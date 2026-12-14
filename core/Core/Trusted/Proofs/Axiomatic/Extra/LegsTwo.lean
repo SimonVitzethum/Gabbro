@@ -99,7 +99,7 @@ theorem two_irun2 {E : Nat → Prop} (hE : ∀ c, ¬ E c) {susp : List Nat} {evs
     (hl : evs.length = 2) (h : IdealRun.IRun twoImpl E susp evs os t) : os = [] := by
   rcases IdealRun.IRun.inv h with ⟨_, rfl, _⟩ | ⟨k, u, o, os', _, hs, _, _⟩ |
     ⟨c, ls, u, os', _, _, rest⟩ |
-    ⟨c, ls, ls2, u, u', v, om, os', n1, n2, _, _, hup1, hne1, _, _, _, _, _, _, _, _⟩
+    ⟨c, ls, ls2, u, u', v, om, os', n1, n2, _, _, hup1, hne1, _, _, _, _, _, _, _⟩
   · rfl
   · exfalso
     rcases IdealRun.IStep.inv hs with ⟨c, ls, _, _, hne, ⟨n, hp0, _⟩, _⟩ | ⟨l, _, _, hst, _⟩
@@ -186,14 +186,14 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
       intro s ls t hp
       induction hp with
       | nil => rfl
-      | cons hs _ rest ih => rw [hstep_len hs, ih]; simp only [List.length_cons]; omega
+      | cons hs _ rest ih => rw [ih, hstep_len hs]; simp only [List.length_cons]; omega
     rcases IdealRun.Path.inv hup1.path with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, hst1, hP1, hp1⟩
     · exact hne1 rfl
     rcases IdealRun.Path.inv hup2.path with ⟨rfl, _⟩ | ⟨l2, u2, ms2, rfl, hst2, hP2, hp2⟩
     · exact hne2 rfl
-    have e1 := hpath_len hup1.path
+    have e1 := hpath_len (IdealRun.Path.mono (fun _ _ _ => True.intro) hup1.path)
     have e2 := hpath_len hq
-    have e3 := hpath_len hup2.path
+    have e3 := hpath_len (IdealRun.Path.mono (fun _ _ _ => True.intro) hup2.path)
     have e4 := hpath_len ht
     simp only [List.length_nil, List.length_cons, Nat.zero_add] at e1 e2 e3 e4
     have hms1 : ms1.length = 0 := by omega
