@@ -445,4 +445,32 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
     hcapLive.2.2.1, hcapLive.2.2.2.1, hcapLive.2.2.2.2, hcapDist, hcontent, hmarked,
     hasked, hrel6, hnonces, hkeysU, hkeysO, hticket⟩
 
+/-- A strictness clause transfers across a cell update at `base` when the old window is
+    vacuous: at the base the generation grows by one, elsewhere the cell is unchanged. -/
+theorem strict_upd_transfer {α : Type} {cellsOld cellsNew : Nat → Option Cell} {base : Nat}
+    {newcell : Cell} {l : List α} {loc gen : α → Nat} {pold pnew : α → Prop}
+    (hcells : ∀ b, cellsNew b = upd cellsOld base (some newcell) b)
+    (hweak : ∀ x ∈ l, ∃ cell, cellsOld (loc x) = some cell ∧ gen x ≤ cell.gen)
+    (hold : ∀ x ∈ l, ∀ cell, cellsOld (loc x) = some cell →
+      gen x < cell.gen ∨ cell.state ≠ .live ∨ pold x)
+    (hpold : ∀ x ∈ l, ¬ pold x)
+    (hgen : ∀ cell0, cellsOld base = some cell0 → newcell.gen = cell0.gen + 1)
+    {x : α} (hx : x ∈ l) {cell : Cell}
+    (hcell : cellsNew (loc x) = some cell) :
+    gen x < cell.gen ∨ cell.state ≠ .live ∨ pnew x := by
+  rw [hcells] at hcell
+  by_cases h1 : loc x = base
+  · rw [h1, updAtSelf] at hcell
+    simp only [Option.some.injEq] at hcell
+    subst hcell
+    obtain ⟨c0, hc0, hle⟩ := hweak x hx
+    rw [h1] at hc0
+    have hg := hgen c0 hc0
+    exact Or.inl (by omega)
+  · rw [updAtOther _ _ h1] at hcell
+    rcases hold x hx cell hcell with h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact (hpold x hx h).elim
+
 end Gabbro.Core.Goal.M1
