@@ -405,7 +405,11 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
     have hinvW : F1Inv decl K _ :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.noise (w := wS) hfin htouches)).1
     refine ⟨some (.noise cellS wS), ⟨v.ref, v.ctl, upd v.uarch cellS wS, v.timeline⟩, CStep.noise (w := wS) (f1_not_codeFinal hF.outside hvInv) htouches, ?_, rfl⟩
-    refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, hpState⟩
+    refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents,
+      hpElapsed, hpNonces, hpKeysU, hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty,
+      hpPrompted, hpAskedBy, hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom,
+      hpShared, hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked,
+      hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩
     · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
         (CStep.noise (w := wS) (f1_not_codeFinal hF.outside hvInv) htouches)).1
     · rw [hpUarch]
