@@ -296,9 +296,30 @@ theorem p_blind_flowsA_false {M : CodeModel}
     [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] htr 0 0
     (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false (.send 0 0 1 0 false none) rfl hins
   have hrel : ((M.init p_blind).ctl 0).rel 0 = false := (hu.2.2.2 0 0).2.2.1
-  simp only [shadowOf, Shadow.sendLab, Shadow.at, Shadow.ctlLab, Shadow.empty, hrel, Flows,
-    Nat.or_zero] at hres
-  exact absurd hres (by decide)
+  have hsend : ((shadowOf (M.code p_blind) (M.init p_blind)
+      [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] 0 0).at
+      ((preState (M.init p_blind)
+        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).pc).sendLab
+      0 0 1 false
+      (((preState (M.init p_blind)
+        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).rel 0) =
+      1 := by
+    show (Shadow.empty.at ((M.init p_blind).ctl 0).pc).sendLab 0 0 1 false
+      ((M.init p_blind).ctl 0).rel 0 = 1
+    rw [hrel]
+    simp only [Shadow.sendLab, Shadow.at, Shadow.ctlLab, Shadow.empty, List.foldl_nil,
+      Bool.false_and, Nat.or_zero]
+  have hres2 : Flows (((shadowOf (M.code p_blind) (M.init p_blind)
+      [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] 0 0).at
+      ((preState (M.init p_blind)
+        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).pc).sendLab
+      0 0 1 false
+      (((preState (M.init p_blind)
+        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).rel 0)) 0 :=
+    hres
+  rw [hsend] at hres2
+  simp only [Flows] at hres2
+  exact absurd hres2 (by decide)
 
 /-- Non-vacuity witness: a run of `p_secret` whose first answer carries secret payload `1`
     at label `1` (not zero at level `0`), followed by its send, which the observer at level
