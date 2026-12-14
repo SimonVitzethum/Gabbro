@@ -156,7 +156,7 @@ theorem r16_decls : DeclsWellFormed r16 := by
       List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or, exists_false,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
-      DeclLine.memLimit.injEq] <;> omega)
+      DeclLine.memLimit.injEq] <;> first | omega | exact Iff.rfl)
 
 theorem r16_wellFormed : WellFormedText r16 := by
   refine wellFormedText_printTextOf r16_declPrintable r16_textOk r16_ne r16_decls ?_ ?_
