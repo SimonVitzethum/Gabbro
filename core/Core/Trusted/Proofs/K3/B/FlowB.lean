@@ -295,7 +295,7 @@ theorem k3_answersB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
     obtain (hpc | hpc) := bInv_pc hu
     · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
       · have hat := bShadowInv_at hsh u.pc
-        rw [rins]
+        subst rins
         have hdeps : ((sh.at u.pc).deps (.send 0 0 0 0 false none)
             (fun m => (((u.msg m).map Prod.fst)).toList)) = [] := by
           simp only [Shadow.deps, Instr.effect, ↓reduceIte, Shadow.inAns, Shadow.ctlAns,
@@ -306,7 +306,7 @@ theorem k3_answersB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
       · omega
     · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
       · omega
-      · rw [rins]
+      · subst rins
         have hdeps : ((sh.at u.pc).deps (.jump 0)
             (fun m => (((u.msg m).map Prod.fst)).toList)) = [] := by
           simp only [Shadow.deps, Instr.effect, Bool.false_eq_true, ↓reduceIte, ite_false]
