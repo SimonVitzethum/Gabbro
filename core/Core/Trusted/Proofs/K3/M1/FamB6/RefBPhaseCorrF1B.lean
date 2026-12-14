@@ -37,7 +37,8 @@ theorem f1_phaseAfter_eq_phaseOf {M : CodeModel} {p : String} {head lbl ch : Nat
     phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) = phaseOf s := by
   obtain ⟨w, hx⟩ := hxB
   have hclass : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
-    f1_b_class hInstr hentry hout hlabel hcpu hx
+    f1_b_class (h := {h with isolated := fun _ => false, wall := w}) hInstr hentry hout
+      hlabel hcpu hx
   set U : List Ev := (List.range s.length).filterMap
     (fun i => (x.event i).map Ev.untimed) with hUdef
   have hall : ∀ i ∈ List.range s.length,

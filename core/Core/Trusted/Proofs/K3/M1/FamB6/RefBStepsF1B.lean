@@ -101,7 +101,8 @@ theorem f1_mb_step_cases {M : CodeModel} {p : String} {head lbl ch : Nat}
       rw [hevx] at h
       exact (Option.some.inj h).symm
   have hform_evx : f1BEventForm head lbl ch qlab evx :=
-    f1_b_class hInstr hentry hout hlabel hcpu hx _ _ hevx
+    f1_b_class (h := {h with isolated := fun _ => false, wall := w}) hInstr hentry hout
+      hlabel hcpu hx _ _ hevx
   have hformU : f1BEventForm head lbl ch qlab e.untimed := by
     rw [heu]
     exact f1BEventForm_untimed hform_evx
