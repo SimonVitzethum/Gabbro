@@ -347,6 +347,9 @@ public import Core.Trusted.Proofs.K3.M1.FamB.PartnerSecureB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetRunsB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetSegB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetThreadB
+public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseB
+public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseEqB
+public import Core.Trusted.Proofs.K3.M1.FamB2.DetLegB
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
