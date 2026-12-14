@@ -228,7 +228,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     ⟨pc', n', cell', w', sc', ds', heq', hpc01'⟩ | ⟨cell', w', heq'⟩ | ⟨l', heq'⟩ <;>
   subst_vars <;>
   simp only [progCtx_p0_send, progCtx_p0_tick, progCtx_p0_touch, progCtx_p0_spec,
-    progCtx_p0_recv, progCtx_p0_crash, progCtx_p0_noise, progCtx_p0_writeBack] at hprog
+    progCtx_p0_recv, progCtx_p0_crash, progCtx_p0_noise, progCtx_p0_writeBack,
+    ↓reduceCtorEq] at hprog
   · rfl
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
