@@ -35,7 +35,7 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
       simp only [List.mem_singleton] at ht
       subst ht
       show (0 : Nat) ≤ 0 ∧ 0 < 0 + 1
-      constructor <;> omega
+      exact ⟨Nat.le_refl 0, Nat.zero_lt_one⟩
   unfold DeclsWellFormed
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -51,9 +51,7 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | exact h13 a (by rw [DeclLine.recover.injEq] at hd; exact hd)
-            | exact nomatch hd)
+          exact h13 a (by rw [DeclLine.recover.injEq] at hd; exact hd))
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           (try rw [DeclLine.durable.injEq] at hd) <;> (try obtain ⟨rfl, rfl⟩ := hd) <;>
           (try have h64 := pow64_pair.1) <;> (try have h65 := pow64_pair.2) <;>
