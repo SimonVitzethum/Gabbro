@@ -333,6 +333,7 @@ public import Core.Trusted.Proofs.K3.B.EffectsB
 public import Core.Trusted.Proofs.K3.B.FlowB
 public import Core.Trusted.Proofs.K3.B.SiteB
 public import Core.Trusted.Proofs.K3.B.SystemB
+public import Core.Trusted.Proofs.K3.B.CounterExecB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
