@@ -97,8 +97,10 @@ theorem implS_mid_drain_erfuellbar :
       (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩)))
       0 = true := by
     classical
-    show decide (0 = 0 ∧ openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
-    rw [decide_eq_true_eq]
+    have h1 : (implS cmpImg genericOs sampHw).midCan cmpSucc
+        (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩)))
+        0 = decide (0 = 0 ∧ openUnitS cmpImg genericOs sampHw cmpSucc 0) := rfl
+    rw [h1, decide_eq_true_eq]
     exact ⟨rfl, openUnitS_cmpSucc⟩
   have hpDrain : unitPredS cmpImg genericOs sampHw 0 cmpSucc
       (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))) :=
@@ -159,8 +161,10 @@ theorem implS_mid_quot_erfuellbar :
       (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0)))
       0 = true := by
     classical
-    show decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
-    rw [decide_eq_true_eq]
+    have hstep : (implS cmpImg genericOs sampHw).midCan cmpSucc
+        (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))) 0 =
+        decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) := rfl
+    rw [hstep, decide_eq_true_eq]
     exact openUnitS_cmpSucc
   have hpQuot : unitPredS cmpImg genericOs sampHw 0 cmpSucc
       (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))) :=
@@ -221,8 +225,10 @@ theorem implS_mid_rem_erfuellbar :
       (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0)))
       0 = true := by
     classical
-    show decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
-    rw [decide_eq_true_eq]
+    have hstep : (implS cmpImg genericOs sampHw).midCan cmpSucc
+        (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))) 0 =
+        decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) := rfl
+    rw [hstep, decide_eq_true_eq]
     exact openUnitS_cmpSucc
   have hpRem : unitPredS cmpImg genericOs sampHw 0 cmpSucc
       (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))) :=
