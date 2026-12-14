@@ -92,14 +92,14 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (.touch 0 cellS0 wS0)] := rfl
   have hlen2 : (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
         visS0 dS0 cellS0 wS0)).length = 10 := rfl
-  have hctx1 : ∀ j s, (emitted CEv.emit es1)[j]? = some s → s.ctx = 0 := by
+  have hctx1 : ∀ (j : Nat) (s : Step), (emitted CEv.emit es1)[j]? = some s → s.ctx = 0 := by
     intro j s hj
     rw [hem1] at hj
     have hj17 : j < 17 := (List.getElem?_eq_some_iff.mp hj).1
     rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp_all only [List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, Step.ctx]
-  have hctx2 : ∀ j s, (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+  have hctx2 : ∀ (j : Nat) (s : Step), (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
         wJ visS0 dS0 cellS0 wS0))[j]? = some s → s.ctx = 1 → j ≤ 4 := by
     intro j s hj hc
     rw [hem2] at hj
@@ -107,7 +107,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp_all only [List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, Step.ctx, reduceCtorEq] <;> omega
-  have hctxfull : ∀ j s, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
+  have hctxfull : ∀ (j : Nat) (s : Step), (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
         dJ cellJ wJ visS0 dS0 cellS0 wS0)))[j]? = some s → s.ctx = 1 → j ≤ 21 := by
     intro j s hj hc
     rw [hrun] at hj
@@ -131,7 +131,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp_all only [List.length_append, List.length_cons, List.length_nil,
         List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, reduceCtorEq]
-  have hnoPreempt : ∀ k c c', (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
+  have hnoPreempt : ∀ (k : Nat) c c', (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
         cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠ some (.preempt c c') := by
     intro k c c' hk
     rw [hrun, hem1, hem2] at hk
