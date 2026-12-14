@@ -221,7 +221,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
       first
         | (rw [heq]
-           show ∀ r, (M.decl p).reach 0 = some r → 0 ∈ r.1
+           show ∀ r, (M.decl p).reach 0 = some r → ch ∈ r.1
            intro r hr
            rw [hreach 0] at hr
            cases hr)
