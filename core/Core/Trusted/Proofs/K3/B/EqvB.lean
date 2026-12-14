@@ -71,7 +71,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
         intro ha hb
         have hac := hb_lt_of_bounds hpo hhand h1
         have hcb := hb_lt_of_bounds hpo hhand h2
-        have hc1 : _ < x.size := by omega
+        have hc1 := lt_trans hcb hb
         exact Hb.trans (ih1 ha hc1) (ih2 hc1 hb)
   constructor
   · intro h
@@ -91,7 +91,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
           intro ha hb
           have hac := hb_lt_of_bounds hpo' hhand' h1
           have hcb := hb_lt_of_bounds hpo' hhand' h2
-          have hc1 : _ < x'.size := by omega
+          have hc1 := lt_trans hcb hb
           exact Hb.trans (ih1 ha hc1) (ih2 hc1 hb)
     exact key' h (by rw [← hsize]; exact ha) (by rw [← hsize]; exact hb)
 
