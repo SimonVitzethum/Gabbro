@@ -219,7 +219,7 @@ theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
             Option.some.injEq] at hi <;> subst hi <;>
-          simp only [Ev.ctx] at hctx <;> (exfalso; omega)
+          dsimp only [Ev.ctx] at hctx <;> (exfalso; omega)
       · have hnone : r286raceEvsA[i]? = none :=
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
         rw [r286raceA_event, hnone] at hi
@@ -240,7 +240,7 @@ theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
           simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
             Option.some.injEq] at hi <;> subst hi <;>
-          simp only [Ev.ctx] at hctx <;> (exfalso; omega)
+          dsimp only [Ev.ctx] at hctx <;> (exfalso; omega)
       · have hnone : r286raceEvsB[i]? = none :=
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
         rw [r286raceB_event, hnone] at hi
