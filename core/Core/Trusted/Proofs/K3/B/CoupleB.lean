@@ -113,11 +113,11 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                     rw [ht2'eq] at htail2
                     have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 0 := hpc2
                     have ht2post := bInvD_emit_send (w := w2) (bInvD_atJoin ht2 _) hpcj2
-                      (hDom' i dm2 hdm2)
+                      (hDom' _ dm2 hdm2)
                     obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                         hm1, hm2⟩ :=
                       ih htail2 ht1post ht2post
-                        (by simp only [BRel, bPhase, hpcj, hpcj2] <;> exact Or.inl True.intro)
+                        (by simp only [BRel, bPhase, TCtl.next, hpcj, hpcj2] <;> exact Or.inl True.intro)
                         (List.pairwise_cons.mp hpair1).2
                         (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                     exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
@@ -233,6 +233,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                   exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
                 · cases h
+                · cases h
         | @done _ => cases hev'
         | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
             simp only [List.cons.injEq, Prod.mk.injEq] at hev'
@@ -245,7 +246,6 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-                · cases h
       · exact couple_stop hiN (Thread.tick hown htk hu htail) h2 ht ht2 hrel hpair1 hmem2
   | @touch t p i evs hown htk htail ih =>
       intro t2 evs' h2 ht ht2 hrel hpair1 hpair2 hmem1 hmem2
