@@ -224,13 +224,13 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         · refine Or.inr (Or.inl ⟨c1, hh, a, ?_⟩)
           have hfix : φ i e = e :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
-          rw [hfix] at hge
-          exact (hgrant i c1 c' hh a).mpr hge
+          rw [hfix]
+          exact hge
         · refine Or.inr (Or.inr ⟨c1, hh, ?_⟩)
           have hfix : φ i e = e :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
-          rw [hfix] at hge
-          exact (hshare i c1 c' hh).mpr hge
+          rw [hfix]
+          exact hge
     · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c, c'', hs, (hpre i c c' hs).mpr hi1,
         (hjoin j c'' c').mpr hi2⟩⟩)))
 
