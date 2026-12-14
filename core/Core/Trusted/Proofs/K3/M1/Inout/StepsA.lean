@@ -25,13 +25,14 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     {u : CSys} (hu : InoutInv base u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code txt) (M.decl txt) h u e v) :
     InoutInv base v ∧ @InoutEvForm base u e ∧ (∀ st ∈ CEv.emit e, AllowedStepInout st) := by
+  have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
   obtain ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv, hmsgLabInv, hctlInv0,
     hmsgInv, hmsg1Inv, htakenInv⟩ := hctlInv
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := inout_ctx_eq_zero hu hstarted
+    have hc0 := inout_ctx_eq_zero hu0 hstarted
     subst hc0
     have haj := ctl_atJoin_fields hctlInv0 (M.code txt)
     have hregA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).reg r = (u.ctl 0).reg r := haj.2.1
@@ -185,8 +186,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           rw [haj.1, hpc] at hbad
           omega
       · simp only [visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩),
-        allowed_emit_inout (u := u) ?_⟩
+      · refine Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
       have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ _)) :=
@@ -268,8 +268,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           simp only [hm1, Option.elim_some]
           exact Nat.mod_eq_of_lt hmprop.2.2
       · simp only [visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)),
-        allowed_emit_inout (u := u) ?_⟩
+      · refine Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩))
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
       have href2 : InoutRefInv (Step.apply (Step.apply u.ref
@@ -322,8 +321,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           rw [hrelA 2]; exact hrelInv 2
         simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, authMsg,
           ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩)))),
-        allowed_emit_inout (u := u) ?_⟩
+      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩))))
         have hlabA2 : ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 := by
           rw [hlabA 2]; exact hlabInv 2
         have hrelA2 : ((u.ctl 0).atJoin (M.code txt)).rel 2 = false := by
@@ -355,8 +353,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         · change base + 1 = base + 4 at hbad
           omega
       · simp only [visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩))))),
-        allowed_emit_inout (u := u) ?_⟩
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)))))
         simp only [visibleTo, Instr.readsArrival]
   | env hfin houtStep =>
     rcases outsideStep_inout_class F hf href houtStep with
@@ -432,7 +429,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    have hc0 := inout_ctx_eq_zero hu hstarted
+    have hc0 := inout_ctx_eq_zero hu0 hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
