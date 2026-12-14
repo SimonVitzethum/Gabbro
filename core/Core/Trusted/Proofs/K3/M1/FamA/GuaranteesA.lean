@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.DeclFacts
+public import Core.Trusted.Proofs.K3.M1.FamA.StepsA
 
 @[expose] public section
 
@@ -94,7 +95,7 @@ theorem f1_allowed_capUsed_none {decl : Decl} {Ls : Nat} {r : Step} (hr : F1Allo
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
 
 /-- An allowed step writes no word by wrapping. -/
-theorem f1_allowed_not_writesMem {decl : Decl} {Ls : Nat} {r : Step} (hr : F1AllowedNF decl Ls r) {l : Loc} :
+theorem f1_f1_allowed_not_writesMem {decl : Decl} {Ls : Nat} {r : Step} (hr : F1AllowedNF decl Ls r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
@@ -147,10 +148,11 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls : Nat} {qlab lev : Nat
       else if pc = K + 1 then some (.jump K) else none)
     (hentryE : ∀ c, (elaborateText p).entry c = K)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
-    (hdf : F1DeclFacts (M.decl p) qlab lev)
+    (hdf : F1DeclFacts (M.decl p) qlab lev) (hLs : Ls = 0)
     {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p h) (M.init p) es u) :
     M.AGuarantees p h es := by
+  subst hLs
   have hcodeCases : ∀ pc i, (M.code p).instr pc = some i →
       (pc = K ∧ i = .send 0 0 Ls 0 false none) ∨ (pc = K + 1 ∧ i = .jump K) :=
     fun pc i hi => f1_instr_cases_of_formula (code := M.code p) (K := K) (Ls := Ls)
@@ -238,7 +240,7 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls : Nat} {qlab lev : Nat
       · exact f1_allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact f1_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact f1_allowed_ne_access (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · exact allowed_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw
+      · exact f1_allowed_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact f1_allowed_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact f1_allowed_ne_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact f1_allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
@@ -338,7 +340,7 @@ theorem k3m1_p_det_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elab
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_det h) (M.init p_det) es u) :
     M.AGuarantees p_det h es :=
   f1_aGuarantees hE pDet_devices pDet_instr pDet_entry pDet_domains pDet_text.2.2.2.2
-    pDet_declFacts hf hc hr
+    pDet_declFacts rfl hf hc hr
 
 /-- The A-guarantees leg for `p_fault`. -/
 theorem k3m1_p_fault_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -346,7 +348,7 @@ theorem k3m1_p_fault_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = el
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_fault h) (M.init p_fault) es u) :
     M.AGuarantees p_fault h es :=
   f1_aGuarantees hE pFault_devices pFault_instr pFault_entry pFault_domains
-    pFault_text.2.2.2.2 pFault_declFacts hf hc hr
+    pFault_text.2.2.2.2 pFault_declFacts rfl hf hc hr
 
 /-- The A-guarantees leg for `p_share`. -/
 theorem k3m1_p_share_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -354,7 +356,7 @@ theorem k3m1_p_share_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = el
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_share h) (M.init p_share) es u) :
     M.AGuarantees p_share h es :=
   f1_aGuarantees hE pShare_devices pShare_instr pShare_entry pShare_domains
-    pShare_text.2.2.2.2 pShare_declFacts hf hc hr
+    pShare_text.2.2.2.2 pShare_declFacts rfl hf hc hr
 
 /-- The A-guarantees leg for `p_secret`. -/
 theorem k3m1_p_secret_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -362,15 +364,36 @@ theorem k3m1_p_secret_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = e
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_secret h) (M.init p_secret) es u) :
     M.AGuarantees p_secret h es :=
   f1_aGuarantees hE pSecret_devices pSecret_instr pSecret_entry pSecret_domains
-    pSecret_text.2.2.2.2 pSecret_declFacts hf hc hr
+    pSecret_text.2.2.2.2 pSecret_declFacts rfl hf hc hr
 
-/-- The A-guarantees leg for `p_blind`. -/
-theorem k3m1_p_blind_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_blind h) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_blind h) (M.init p_blind) es u) :
-    M.AGuarantees p_blind h es :=
-  f1_aGuarantees hE pBlind_devices pBlind_instr pBlind_entry pBlind_domains
-    pBlind_text.2.2.2.2 pBlind_declFacts hf hc hr
-
+/-- Counterexample: the A-guarantees leg is false for `p_blind`.  Its only step of
+    context `0` sends a message of label `1` on channel `0`, and `noDownFlowAt` requires
+    the label to flow to the channel (`Flows 1 0`, i.e. `1 &&& 0 = 1`), which fails; so the
+    one-step send run from the start does not keep `NoDownFlow`, a component of
+    `RunGuarantees`, and hence not `AGuarantees`.  The declared level (`level 0 1`) does
+    not enter `noDownFlowAt`, which reads the channel number itself as the level. -/
+theorem p_blind_aGuarantees_false {M : CodeModel}
+    (hE : ∀ q, M.elaborate q = elaborateText q) :
+    ¬ ∀ {h : Hw}, M.rowsHold p_blind h → h.faults = false → h.cpuFaults = false →
+      ∀ {es : List (Option CEv)} {u : CSys},
+        ReachesBy (M.step p_blind h) (M.init p_blind) es u → M.AGuarantees p_blind h es := by
+  intro hall
+  obtain ⟨h, hrows, hf, hc⟩ := pBlind_rowsHold_witness hE
+  have hF : F1Facts (M.code p_blind) (M.decl p_blind) 2 1 :=
+    f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry pBlind_declFacts.1
+  have hu : F1Inv (M.decl p_blind) 2 (M.init p_blind) :=
+    f1Inv_init hF.entry pBlind_domains pBlind_text.2.2.2.2
+  have hpc : ((M.init p_blind).ctl 0).pc = 2 := by
+    show (Ctl.init (M.code p_blind) 0).pc = 2
+    simp only [Ctl.init, hF.entry 0]
+  obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_send_step hF hc hu hpc
+  have hr : ReachesBy (M.step p_blind h) (M.init p_blind)
+      [some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false)] v :=
+    ReachesBy.cons _ hstep (ReachesBy.refl v)
+  have hAG := hall hrows hf hc hr
+  obtain ⟨hRG, -⟩ := hAG
+  have hnd := hRG.noDownFlow 0 (.send 0 ⟨0, 1, 0⟩ 0 false none) (by rfl)
+  simp only [noDownFlowAt] at hnd
+  exact (by decide : ¬ ((1 : Nat) &&& 0 = 1)) hnd
 
 end Gabbro.Core.Goal.M1.FamA
