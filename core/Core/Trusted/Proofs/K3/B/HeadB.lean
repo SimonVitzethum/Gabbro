@@ -239,11 +239,11 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       | simp only [↓reduceCtorEq, false_and, exists_false] at h1
       | simp only [↓reduceCtorEq, false_and, exists_false] at h2
       | skip
-    · obtain ⟨-, -, -, hph1⟩ := h1
+    · obtain ⟨-, hph1⟩ := h1
       obtain ⟨-, -, -, hph2⟩ := h2
       simp only [BRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
-    · obtain ⟨-, -, -, hph1⟩ := h1
+    · obtain ⟨-, hph1⟩ := h1
       obtain ⟨-, -, -, hph2⟩ := h2
       rcases hph2 with hph2 | hph2 <;>
         simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
