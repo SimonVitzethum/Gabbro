@@ -11,7 +11,7 @@ kernels, drivers and ordinary programs.
 | code generation in the Gabbro compiler (planned) | [`MACHINE-IR-PLAN.md`](MACHINE-IR-PLAN.md) |
 | kernels, drivers and hardware access | [`LOW-LEVEL-SYNTAX-PLAN.md`](LOW-LEVEL-SYNTAX-PLAN.md) |
 
-**Standing words.** *Checked* means a pass of the Lean checker (`Akzeptiert`)
+**Standing words.** *Checked* means a pass of the Lean checker (`accepts`)
 refuses the opposite, by a
 diagnostic code. *Modelled* means the construct has semantics in the Lean model. *Not built* is
 said where a construct is only decided. A code cited without qualification names a Lean checker
@@ -276,7 +276,7 @@ grouping, `(T)` is refused as a type, and `()` is no value or type. Empty and si
 and trailing commas are refused. A tuple annotation, function result or argument type supplies
 the element types; otherwise the frontend infers them and refuses an unknown element type.
 The ordinary record exporter checks the resulting constructions, projections and bindings;
-this sugar introduces no machine G or IR constructor.
+this sugar introduces no model or IR constructor.
 
 A direct `if a == b` or `if a != b` on tagged local names compares tags, then the payloads of
 equal tags. The comparison expands into exhaustive matches; different tagged types
@@ -1550,7 +1550,7 @@ variable-length array tail, `libm`, a hidden OS.
 
 ## 19. The checker — pass order
 
-The checker is the Lean judgment `Akzeptiert`,
+The checker is the Lean judgment `accepts`,
 decided with **no proof-tool dependency**; it reads the
 canonical grammar (handwritten Lean parser, no generator) and runs a **fixed pass order**. *The
 specification is the pass list*: a new pass is a change to this document, booked at this line or

@@ -113,7 +113,7 @@ GIR has **no flags, no registers, no addressing modes, no instruction mnemonics*
 - **Access classes.** `plain` (race-free by `RennfreiBis`, so sequential reasoning is valid), `atomic ord` (a
   barrier for reordering), `device` (never duplicated, removed or reordered), `stack`.
 - **Observable events:** system calls, atomic and device accesses, stores into shared regions, `else` exits, the function
-  result. `Beh(P)` is the set of event traces of `P` over GX. Pure computation moves freely between events; an `else`
+  result. `Beh(P)` is the set of event traces of `P` over machine B. Pure computation moves freely between events; an `else`
   exit does not cross an event.
 - **Cost.** Every function carries its bound from `ZeitAb`. A pass proves `cost(P') ≤ bound` in the abstract cost
   model, so the time guarantee survives optimisation.
@@ -255,7 +255,7 @@ proof is added.
 
 | Name | Statement | Proved |
 |---|---|---|
-| `gir_sem` | the small-step semantics of GIR over GX, with `Beh` | definition, with witnesses |
+| `gir_sem` | the small-step semantics of GIR over machine B, with `Beh` | definition, with satisfiability lemmas |
 | `lower_ok` | `Beh(lower S) = Beh(S)` for every accepted source program `S` | Lean, generic |
 | pass theorems | `Beh(pass P) = Beh(P)`, `FaktenGueltig` preserved, cost bound kept | stated in Lean over the generic model, proved on the Gabbro code of the pass |
 | `tile_ok` | every tiling of `P` denotes `P` | Lean, generic |

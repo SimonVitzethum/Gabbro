@@ -4,7 +4,7 @@ The intended scope below is the design reference for these forms. A form is admi
 within its checked domain below; outside that domain it refuses with a named error.
 
 Every form below follows §3 of `AGENTS.md`: the Lean model first (front end, exporter, the generic theorem of
-the desugaring, or the G extension with `gabbro_ziel` on the standard axioms), then `SYNTAX.md` and
+the desugaring, or the G extension with `GabbroGoal` on the standard axioms), then `SYNTAX.md` and
 `LANGUAGE.md`. Every new refusal gets its code (next free `N`, re-measured),
 its diagnostic sentence and a poison probe in the same commit.
 
@@ -18,7 +18,7 @@ its diagnostic sentence and a poison probe in the same commit.
    (type classes over types, not over objects) and from **sums** — closed (`tagged … by`) or link-time closed (`dyn`).
 3. **The unit of encapsulation is the module** (`opaque`, `pub`), never a class.
 4. **Data-oriented:** an "object" is an index into a table, not a pointer to a record with a vtable.
-5. **Static first:** desugaring, monomorphisation and inlining before machine G. `dyn` is the one form with a
+5. **Static first:** desugaring, monomorphisation and inlining before the model. `dyn` is the one form with a
    run-time dispatch, and it is spelled at every place that pays for it.
 6. **Contracts are never derived.** Every function an adapter or an instantiation produces carries contracts
    the writer wrote; the rule "never derive `ensures`" stands.
@@ -65,7 +65,7 @@ Two facts of the current model shape the design:
 
 ---
 
-## 4. Phase 1 — pure desugaring (machine G unchanged)
+## 4. Phase 1 — pure desugaring (the model unchanged)
 
 ### 4.1 Adapter: `fn … from f`
 
@@ -179,7 +179,7 @@ if exists k in slots of Jobs : Jobs[k].failed { … }
   so normal spec resolution can select the implementation. The ordinary checks retain
   overflow, effect, contract and cost obligations; no range or budget fact is assumed.
   Other range-fold contexts are refused. This is source sugar over existing forms and
-  does not change machine G, `Akzeptiert` or the meaning of the model in `core/`.
+  does not change the model, `accepts` or the meaning of the model in `core/`.
 
 ---
 
@@ -295,7 +295,7 @@ Jobs::push(t)?;
 ### 5.4 Check model A
 
 1. The front end instantiates in this order: parametric modules → generic functions → spec calls → function
-   literals become named functions. The result is an ordinary program; G and `Akzeptiert` run unchanged on it.
+   literals become named functions. The result is an ordinary program; G and `accepts` run unchanged on it.
 2. Lean: the instantiation function in the elaborator, a generic theorem that its output is well-formed and
    uses only existing forms, and a satisfiability lemma on a non-degenerate instance.
 3. Soundness does not depend on conformance: every instance is checked against the real contracts of its
@@ -362,11 +362,11 @@ a sum whose cases are known only at link time — open for the writer of a unit,
 - A new `Ty.dyn S B` at the END of `Ty`; its value is a dependent pair of an implementation index of the
   linked program and a value of that implementation's type.
 - The call is the case analysis on the index followed by the direct call — the same proof shape as a `match`
-  over a sum. `Akzeptiert` gets the conformance Bool and the payload-size rule.
+  over a sum. `accepts` gets the conformance Bool and the payload-size rule.
 - Linking: implementation indices are assigned by `GabbroZielVerbund`; a single unit is checked against the
   implementations it can see plus the spec contract for the rest (that is exactly what conformance buys).
-- `gabbro_ziel` re-proved on the standard axioms; the change of meaning of the model in `core/` is stated
-  explicitly (machine G gains a type; no premise weakened).
+- `GabbroGoal` re-proved on the standard axioms; the change of meaning of the model in `core/` is stated
+  explicitly (the model gains a type; no premise weakened).
 
 **Lowering.** One read-only table of function addresses per (spec, implementation) in the image; the value is
 two words (implementation number, payload); a call is a load and an indirect call. The lowering theorem shows
@@ -399,11 +399,11 @@ explicit style). §15 of `SYNTAX.md` stands as it is. `async fn`/`.await` is sep
 |---|---|---|---|---|
 | 1a | adapter `from`, `?` | desugaring | elaborator export + desugaring theorem + satisfiability lemma | small |
 | 1b | embedding, folds, `exists` expression | desugaring | as 1a | small |
-| 2a | `spec`/`impl`, effect parameters, conformance | desugaring + checker Bool | conformance in `Akzeptiert`-side front end | medium |
+| 2a | `spec`/`impl`, effect parameters, conformance | desugaring + checker Bool | conformance in `accepts`-side front end | medium |
 | 2b | generics, `const` and function parameters, literals, `::[ ]` | instantiation (A) | instantiation function + theorem + satisfiability lemma | medium–large, **critical path** |
 | 2c | parametric modules, first library containers | instantiation | as 2b | medium |
 | 3a | `tagged … by S` | desugaring | as 1a | small (after 2a) |
-| 3b | `dyn S` | **G extension** | `Ty.dyn`, call rule, linking, `gabbro_ziel` | large |
+| 3b | `dyn S` | **G extension** | `Ty.dyn`, call rule, linking, `GabbroGoal` | large |
 | 3c | O43 | **G extension** | contract in `SigPasst`, indirect call | medium–large |
 
 Rough estimate: phase 1 is 2–4 agent rounds, phase 2 6–12, 3a 1–2, 3b 6–10, 3c 4–8. The critical path is
@@ -468,7 +468,7 @@ warning[W004]: filtered traversal over `Orders` (count 65536)
 
 ### 9.4 Obligations
 
-- Lean only (the `Akzeptiert` judgment for the static facts, the compiler backend for backend facts);
+- Lean only (the `accepts` judgment for the static facts, the compiler backend for backend facts);
   no Lean model change beyond this plan, off the trust path. The cost numbers come from the checker's `costs` computation, and
   a test holds them equal to it.
 - Every code: its diagnostic sentence, a positive example that fires and a negative example that must stay

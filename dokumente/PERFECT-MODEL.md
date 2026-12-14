@@ -221,7 +221,7 @@ Bindings that are part of the definitions:
 - `GoalLegs` is defined and proved in `core/` as the whole guarantee of every accepted program, not a
   list of leg names, with every leg for every accepted program: contracts, invariants, deadlock freedom, race
   freedom, ownership, authority, time and call logs. It is stated directly over `core/` and proved from `core/`
-  alone: there is no transport from the frozen model, and no premise, case or quantifier of the frozen `GabbroZiel`
+  alone: there is no transport from the frozen model, and no premise, case or quantifier of the frozen `GabbroGoal`
   (checker, oracle, budget, `Laufzeit`, `lebt0`, order assignments of `SchwachX`, address layout, `spawnSicht`,
   `SchwachX`, `ZeitAbX`) has a counterpart in the proof.
 - Clauses: the written clauses (`requires`, `ensures`, type, module, lock and loop invariants, `decreases`) are
@@ -605,7 +605,7 @@ without flags has one configuration.
   the clause language cannot be written; what can be written is decided. A program whose clauses are true but
   whose written invariants or measures are too weak for its verification conditions is refused with the failing
   condition, and is accepted once the invariant is strong enough.
-- `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never G, GX, W, the image, runs or the
+- `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never the machines A, B or S, the image, runs or the
   error notion. `I` never mentions `Accepted`. The real checker is a separate algorithm that decides `Local`
   exactly: `checker_correct : C.accepts E = true ↔ Local E` (a phase B obligation beside the goal), and
   `checker_explains : C.accepts E = false → Explains E (C.reason E)`: EVERY refusal carries a concrete witness of the
