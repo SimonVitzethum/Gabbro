@@ -38,7 +38,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
     else if pc = 10 then some (.arith .add 3 3 5)
     else if pc = 11 then some (.arith .sub 6 4 3)
     else if pc = 12 then some (.branch 6 7)
-    else if pc = 13 then some .stop
+    else if pc = 13 then some (.stop)
     else none := by
   intro pc
   by_cases h3 : pc = 3
@@ -50,7 +50,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
     rw [hlen] at h
     simp only [↓reduceIte]
     exact h
-    by_cases h4 : pc = 4
+  · by_cases h4 : pc = 4
     · subst h4
       have hs : pTermS[1]? = some (.const (.num 3) 0) := by
         simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -59,7 +59,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
       rw [hlen] at h
       simp only [h3, ↓reduceIte]
       exact h
-      by_cases h5 : pc = 5
+    · by_cases h5 : pc = 5
       · subst h5
         have hs : pTermS[2]? = some (.const (.num 4) 10) := by
           simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -68,7 +68,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
         rw [hlen] at h
         simp only [h3, h4, ↓reduceIte]
         exact h
-        by_cases h6 : pc = 6
+      · by_cases h6 : pc = 6
         · subst h6
           have hs : pTermS[3]? = some (.const (.num 5) 1) := by
             simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -77,7 +77,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
           rw [hlen] at h
           simp only [h3, h4, h5, ↓reduceIte]
           exact h
-          by_cases h7 : pc = 7
+        · by_cases h7 : pc = 7
           · subst h7
             have hs : pTermS[4]? = some (.take (.num 1) (.num 0)) := by
               simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -86,7 +86,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
             rw [hlen] at h
             simp only [h3, h4, h5, h6, ↓reduceIte]
             exact h
-            by_cases h8 : pc = 8
+          · by_cases h8 : pc = 8
             · subst h8
               have hs : pTermS[5]? = some (.msgPayload (.num 2) (.num 1)) := by
                 simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -95,7 +95,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
               rw [hlen] at h
               simp only [h3, h4, h5, h6, h7, ↓reduceIte]
               exact h
-              by_cases h9 : pc = 9
+            · by_cases h9 : pc = 9
               · subst h9
                 have hs : pTermS[6]? = some (.branch (.num 2) 13) := by
                   simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -104,7 +104,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
                 rw [hlen] at h
                 simp only [h3, h4, h5, h6, h7, h8, ↓reduceIte]
                 exact h
-                by_cases h10 : pc = 10
+              · by_cases h10 : pc = 10
                 · subst h10
                   have hs : pTermS[7]? = some (.arith .add (.num 3) (.num 3) (.num 5)) := by
                     simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -113,7 +113,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
                   rw [hlen] at h
                   simp only [h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
                   exact h
-                  by_cases h11 : pc = 11
+                · by_cases h11 : pc = 11
                   · subst h11
                     have hs : pTermS[8]? = some (.arith .sub (.num 6) (.num 4) (.num 3)) := by
                       simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -122,7 +122,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
                     rw [hlen] at h
                     simp only [h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte]
                     exact h
-                    by_cases h12 : pc = 12
+                  · by_cases h12 : pc = 12
                     · subst h12
                       have hs : pTermS[9]? = some (.branch (.num 6) 7) := by
                         simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -131,7 +131,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
                       rw [hlen] at h
                       simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, ↓reduceIte]
                       exact h
-                      by_cases h13 : pc = 13
+                    · by_cases h13 : pc = 13
                       · subst h13
                         have hs : pTermS[10]? = some (.stop) := by
                           simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -140,19 +140,19 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
                         rw [hlen] at h
                         simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ↓reduceIte]
                         exact h
-                      simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte]
-                      by_cases hlt : pc < 3
+                      · simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte]
+                        by_cases hlt : pc < 3
                         · have hdlen : pTermD.length = 3 := rfl
                           have h := elaborateText_printTextOf_instr_header (ds := pTermD)
                             (ss := pTermS) pTerm_textOk pTerm_ne (j := pc) (by
-                                rw [hdlen]; exact hlt)
+                              rw [hdlen]; exact hlt)
                           exact h
                         · have hge : 14 ≤ pc := by omega
                           have hlen : (placed p_term).length = 14 := by
                             show (placed (printTextOf pTermD pTermS)).length = 14
                             rw [placed_printTextOf pTerm_textOk pTerm_ne]
                             simp only [List.length_map, List.length_range, pTermD, pTermS,
-                                  List.length_cons, List.length_nil]
+                              List.length_cons, List.length_nil]
                           have hnone : (placed p_term)[pc]? = none :=
                             List.getElem?_eq_none_iff.mpr (by rw [hlen]; omega)
                           show ((placed p_term)[pc]?).bind Prod.fst = none
