@@ -355,10 +355,23 @@ theorem f1_siteReached {M : CodeModel} {p : String} {K Ls : Nat}
   number of crashes before it.
 -/
 
-open Classical in
+/-- An event is a crash. -/
+def f1IsCrash : Ev → Bool
+  | .crash => true
+  | _ => false
+
+/-- A non-crash event is not a crash. -/
+theorem f1IsCrash_ne {e : Ev} (h : e ≠ .crash) : f1IsCrash e = false := by
+  cases e <;> first | exact absurd rfl h | rfl
+
+/-- An event is a crash, optionally. -/
+def f1IsCrashOpt : Option Ev → Bool
+  | some e => f1IsCrash e
+  | none => false
+
 /-- The number of crashes strictly before index `i` of an event list. -/
-noncomputable def f1CrashesBefore (evs : List Ev) (i : Nat) : Nat :=
-  ((List.range i).filter (fun k => decide (evs[k]? = some .crash))).length
+def f1CrashesBefore (evs : List Ev) (i : Nat) : Nat :=
+  ((List.range i).filter (fun k => f1IsCrashOpt (evs[k]?))).length
 
 /-- Every happens-before edge of a list execution goes forward in the index order. -/
 theorem f1_hb_lt_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
@@ -407,17 +420,20 @@ theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
       exact ⟨fun h => absurd h.1 hc, fun h => absurd h.1 hc⟩
   have hsplit : (List.range evs.length).filter
         (fun k => decide (evs[k]? = some .crash ∧ k < i)) =
-      (List.range i).filter (fun k => decide (evs[k]? = some .crash)) := by
+      (List.range i).filter (fun k => f1IsCrashOpt (evs[k]?)) := by
     have hlen : evs.length = i + (evs.length - i) := by omega
     conv_lhs => rw [hlen, List.range_add]
     rw [List.filter_append]
     have h1 : (List.range i).filter (fun k => decide (evs[k]? = some .crash ∧ k < i)) =
-        (List.range i).filter (fun k => decide (evs[k]? = some .crash)) := by
+        (List.range i).filter (fun k => f1IsCrashOpt (evs[k]?)) := by
       apply List.filter_congr
       intro k hk
       simp only [List.mem_range] at hk
-      simp only [decide_eq_decide]
-      exact ⟨fun h => h.1, fun h => ⟨h, hk⟩⟩
+      cases hgi : evs[k]? with
+      | none => simp only [hgi, f1IsCrashOpt, reduceCtorEq, false_and, decide_false]
+      | some e =>
+        cases e <;> simp only [hgi, f1IsCrashOpt, f1IsCrash, Option.some.injEq, reduceCtorEq,
+          eq_self_iff_true, decide_true, decide_false, hk, and_true, true_and]
     rw [h1]
     have h2 : ((List.range (evs.length - i)).map (fun x => i + x)).filter
         (fun k => decide (evs[k]? = some .crash ∧ k < i)) = [] := by
@@ -433,15 +449,6 @@ theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
   rw [List.filter_congr hpred]
   exact congrArg List.length hsplit
 
-/-- An event is a crash. -/
-def f1IsCrash : Ev → Bool
-  | .crash => true
-  | _ => false
-
-/-- A non-crash event is not a crash. -/
-theorem f1IsCrash_ne {e : Ev} (h : e ≠ .crash) : f1IsCrash e = false := by
-  cases e <;> first | exact absurd rfl h | rfl
-
 /-- Filtering commutes with mapping. -/
 theorem f1_filter_map_comm {α β : Type} (f : α → β) (p : β → Bool) (l : List α) :
     (l.map f).filter p = (l.filter (fun a => p (f a))).map f := by
@@ -455,12 +462,11 @@ theorem f1_filter_map_comm {α β : Type} (f : α → β) (p : β → Bool) (l :
 theorem f1CrashesBefore_append (pre l : List Ev) (j : Nat) :
     f1CrashesBefore (pre ++ l) (pre.length + j) =
       f1CrashesBefore pre pre.length + f1CrashesBefore l j := by
-  classical
   unfold f1CrashesBefore
   rw [List.range_add, List.filter_append, List.length_append]
   have hmap : ((List.range j).map (fun x => pre.length + x)).filter
-        (fun k => decide ((pre ++ l)[k]? = some .crash)) =
-      ((List.range j).filter (fun k => decide (l[k]? = some .crash))).map
+        (fun k => f1IsCrashOpt ((pre ++ l)[k]?)) =
+      ((List.range j).filter (fun k => f1IsCrashOpt (l[k]?))).map
         (fun x => pre.length + x) := by
     rw [f1_filter_map_comm]
     congr 1
@@ -480,21 +486,15 @@ theorem f1CrashesBefore_append (pre l : List Ev) (j : Nat) :
 theorem f1CrashesBefore_cons (e : Ev) (l : List Ev) (i : Nat) :
     f1CrashesBefore (e :: l) (i + 1) =
       (if f1IsCrash e then 1 else 0) + f1CrashesBefore l i := by
-  classical
   have h := f1CrashesBefore_append [e] l i
   rw [show ([e] ++ l) = e :: l from rfl] at h
   simp only [List.length_singleton] at h
   rw [Nat.add_comm i 1]
   rw [h]
   congr 1
-  by_cases he : e = .crash
-  · subst he
-    simp only [f1CrashesBefore, f1IsCrash, List.range_one, List.filter_cons, List.filter_nil,
-      List.length_cons, List.length_nil, List.getElem?_cons_zero, eq_self_iff_true, decide_true,
-      ↓reduceIte, ite_true]
-  · have hfc : f1IsCrash e = false := f1IsCrash_ne he
+  cases hfc : f1IsCrash e <;>
     simp only [f1CrashesBefore, hfc, List.range_one, List.filter_cons, List.filter_nil,
-      List.length_cons, List.length_nil, List.getElem?_cons_zero, Option.some.injEq, he,
-      decide_false, Bool.false_eq_true, ↓reduceIte, ite_true, ite_false]
+      List.length_cons, List.length_nil, List.getElem?_cons_zero, f1IsCrashOpt, ↓reduceIte,
+      Bool.false_eq_true, ite_true, ite_false]
 
 end Gabbro.Core.Goal.M1.FamA
