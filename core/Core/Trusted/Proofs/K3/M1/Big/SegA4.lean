@@ -67,7 +67,7 @@ theorem phase_branch6 {u : CSys} {d w rd : Nat} (hu : PBigInv u)
         (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.reg 0 = 0
     change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 6 ((ArithOp.add.eval (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))) 0 = 0
-    rw [updAtOther _ _ (show (0 : Nat) ≠ 6 by omega)]
+    rw [updAtOther _ _ (by omega)]
     exact hu.reg0.1 (by omega)
   · intro h
     have h2 : (8 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
