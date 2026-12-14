@@ -525,7 +525,7 @@ theorem inv_crash {u : CSys} {w : Nat}
     exact absurd h (by omega)
   · intro _
     show (Step.apply u.ref .crash).askedBy.count (0, 0) = 0
-    exact List.count_nil (0, 0)
+    exact List.count_nil
   · intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
     refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
@@ -566,7 +566,6 @@ theorem inv_crash {u : CSys} {w : Nat}
     · intro _
       rfl
   · intro p hp
-    show p ∈ (Step.apply u.ref .crash).received
     cases hp
   · intro m hm
     cases hm
