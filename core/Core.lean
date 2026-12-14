@@ -311,5 +311,10 @@ public import Core.Trusted.Proofs.K3.NoiseExec
 public import Core.Trusted.Proofs.K3.NoiseB
 public import Core.Trusted.Proofs.K3.GateB
 public import Core.Trusted.Proofs.K3.GateB2
+public import Core.Trusted.Proofs.K3.A.MidA
+public import Core.Trusted.Proofs.K3.B.MidBExec
+public import Core.Trusted.Proofs.K3.B.MidBExec2
+public import Core.Trusted.Proofs.K3.B.MidB
+public import Core.Trusted.Proofs.K3.S.MidS
 
 #check_core
