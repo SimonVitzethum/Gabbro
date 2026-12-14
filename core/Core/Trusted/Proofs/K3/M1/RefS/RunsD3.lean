@@ -229,16 +229,16 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (S.SState.start S.genericOs, .fault 0 1) := rfl
   have htr1 : [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)][1]? =
-      some (s1, .exec 0 1) := rfl
+      some (s1, .exec 0 0) := rfl
   have htr2 : [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)][2]? =
-      some (s2, .exec 0 2) := rfl
+      some (s2, .exec 0 1) := rfl
   have htr3 : [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)][3]? =
-      some (s3, .exec 0 3) := rfl
+      some (s3, .exec 0 2) := rfl
   have htr4 : [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)][4]? =
-      some (s4, .exec 0 4) := rfl
+      some (s4, .exec 0 3) := rfl
   have htr5 : [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)][5]? =
       some (s5, .exec 0 4) := rfl
@@ -280,9 +280,11 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have haddr5 : t5.addr ⟨.rbx, 0⟩ = 4096 := by
     simp only [S.Thread.addr, show t5.reg .rbx = 4096 from rfl, Nat.add_zero, hword4096]
   have hvalrsi : t5.reg .rsi = 1 := by
-    show S.word (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩)) = 1
-    rw [hread1]
-    exact Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
+    simp only [ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread1,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) by decide,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rcx) by decide,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rbx) by decide,
+      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
   have haccess5 : S.STrace.access [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
       (M.simage (rText [.faults 1 none])) 5 = some ⟨0, 4096, true, 1, false, false⟩ := by
@@ -363,7 +365,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         (M.simage (rText [.faults 1 none])) 5).pc 0 = 0 := by
     refine ⟨?_, ?_, ?_⟩ <;> simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
       S.Taint.step0, ht1, ht2, ht3, ht4, ht5, ht1facts.1, ht2facts.1, ht3facts.1, ht4facts.1,
-      ht5facts.1, hcode0, hcode1, hcode2, hcode3, S.Taint.zero, S.Taint.word, S.Taint.byte,
+      ht5facts.1, haddr0, ht1facts.2.2.2.1, hcode0, hcode1, hcode2, hcode3, S.Taint.zero, S.Taint.word, S.Taint.byte,
       S.Taint.pc, List.zip_nil_left, List.filter_nil, ↓reduceIte,
       and_true, show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl] <;> rfl
   have hwrite : S.STrace.writeLabel [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
