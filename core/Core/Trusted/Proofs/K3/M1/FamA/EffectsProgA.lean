@@ -262,6 +262,44 @@ theorem k3m1_p_blind_siteReached {M : CodeModel} (hE : ∀ q, M.elaborate q = el
     (fun pc => by rw [hSi]; exact pBlind_siteOfAddr pc) pBlind_sites (f1_not_device pBlind_devices)
     (pBlind_rowsHold_witness hE)
 
+/-- Counterexample: the flows leg over A is false for `p_blind`.  Its one-step send from
+    the start carries shadow label `1` (the declared send label, with every register label
+    and the control label `0`) on channel `0`, and `Flows 1 0` is `1 &&& 0 = 1`, which
+    fails.  The declared level (`level 0 1`) does not enter the send case of `FlowsKept`,
+    which reads the channel number itself as the level; this is the same one-step run that
+    breaks `AGuarantees` for `p_blind` (`GuaranteesA`). -/
+theorem p_blind_flowsA_false {M : CodeModel}
+    (hE : ∀ q, M.elaborate q = elaborateText q) :
+    ¬ ∀ {h : Hw}, M.rowsHold p_blind h → h.faults = false → h.cpuFaults = false →
+      FlowsKept (M.step p_blind h) (M.code p_blind) (M.decl p_blind).level (M.init p_blind) := by
+  intro hall
+  obtain ⟨h, hrows, hf, hc⟩ := pBlind_rowsHold_witness hE
+  have hF : F1Facts (M.code p_blind) (M.decl p_blind) 2 1 :=
+    f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry pBlind_declFacts.1
+  have hu : F1Inv (M.decl p_blind) 2 (M.init p_blind) :=
+    f1Inv_init hF.entry pBlind_domains pBlind_text.2.2.2.2
+  have hpc : ((M.init p_blind).ctl 0).pc = 2 := by
+    show (Ctl.init (M.code p_blind) 0).pc = 2
+    simp only [Ctl.init, hF.entry 0]
+  obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_send_step hF hc hu hpc
+  have htr : Trace (M.step p_blind h) (M.init p_blind)
+      [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] :=
+    Trace.cons hstep (Trace.nil v)
+  have hins : (M.code p_blind).instr
+      ((preState (M.init p_blind)
+        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).pc =
+      some (.send 0 0 1 0 false none) := by
+    show (M.code p_blind).instr ((M.init p_blind).ctl 0).pc = some (.send 0 0 1 0 false none)
+    rw [hpc, hF.formula]
+    simp only [↓reduceIte]
+  have hres := hall hrows hf hc
+    [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] htr 0 0
+    (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false (.send 0 0 1 0 false none) rfl hins
+  have hrel : ((M.init p_blind).ctl 0).rel 0 = false := (hu.2.2.2 0 0).2.2.1
+  simp only [shadowOf, Shadow.sendLab, Shadow.at, Shadow.ctlLab, Shadow.empty, hrel, Flows,
+    Nat.or_zero] at hres
+  exact absurd hres (by decide)
+
 /-- Non-vacuity witness: a run of `p_secret` whose first answer carries secret payload `1`
     at label `1` (not zero at level `0`), followed by its send, which the observer at level
     `0` sees. -/
