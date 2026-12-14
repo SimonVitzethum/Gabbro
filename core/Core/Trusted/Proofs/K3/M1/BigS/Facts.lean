@@ -40,31 +40,11 @@ theorem big_syscall_at {a : Nat} (h : (bigTemplate[a]?).map Prod.fst = some S.SI
     simp only [Option.map_none] at h
     cases h
   interval_cases a <;>
+    by_cases hc : a ∈ bigCallTable.map Prod.fst <;>
     first
-      | exact ⟨0, by simp [bigCallTable, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
-          bigOffSwap, bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist,
-          bigOffProtect, bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased,
-          bigOffMac, bigOffAuth, bigOffTail]⟩
-      | exact ⟨1, by simp [bigCallTable, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
-          bigOffSwap, bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist,
-          bigOffProtect, bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased,
-          bigOffMac, bigOffAuth, bigOffTail]⟩
-      | exact ⟨2, by simp [bigCallTable, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
-          bigOffSwap, bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist,
-          bigOffProtect, bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased,
-          bigOffMac, bigOffAuth, bigOffTail]⟩
-      | exact ⟨4, by simp [bigCallTable, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
-          bigOffSwap, bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist,
-          bigOffProtect, bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased,
-          bigOffMac, bigOffAuth, bigOffTail]⟩
-      | exact ⟨6, by simp [bigCallTable, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
-          bigOffSwap, bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist,
-          bigOffProtect, bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased,
-          bigOffMac, bigOffAuth, bigOffTail]⟩
-      | exact ⟨7, by simp [bigCallTable, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
-          bigOffSwap, bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist,
-          bigOffProtect, bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased,
-          bigOffMac, bigOffAuth, bigOffTail]⟩
-      | exact absurd h (by decide)
+      | (obtain ⟨⟨x, n⟩, hp, rfl⟩ := List.mem_map.mp hc
+         exact ⟨n, hp⟩)
+      | (refine absurd h ?_
+         decide)
 
 end Gabbro.Core.Goal.M1
