@@ -89,33 +89,37 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         have hcapne : ((u.ctl 0).cap 2) ≠ ((u.ctl 0).atJoin (elaborateText p_big)).cap 1 := by
           intro hcap
           exact hu.capDistinct.1 ⟨by omega, by omega⟩ (congrArg Cap.loc hcap).symm
+        have hne2 : ((u.ctl 0).cap 2).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc :=
+          Ne.symm (hu.capDistinct.1 ⟨by omega, by omega⟩)
         refine ⟨⟨?_, celln, ?_, hliven, hgenn⟩, hwriten, celln, ?_, hkindn, hpurpn, hsizen⟩
         · show ((u.ctl 0).cap 2) ∈ (u.ref.held 0).filter (fun x => x ≠ ((u.ctl 0).atJoin (elaborateText
             p_big)).cap 1)
           exact List.mem_filter.mpr ⟨hheldn, decide_eq_true hcapne⟩
         · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 2).loc = some celln
-          rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.1 ⟨by omega, by omega⟩))]
+          rw [hcellsF, updAtOther _ _ hne2]
           exact hcelln
         · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 2).loc = some celln
-          rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.1 ⟨by omega, by omega⟩))]
+          rw [hcellsF, updAtOther _ _ hne2]
           exact hcelln
       · intro _
         have hcapne : ((u.ctl 0).cap 3) ≠ ((u.ctl 0).atJoin (elaborateText p_big)).cap 1 := by
           intro hcap
           exact hu.capDistinct.2.1 ⟨by omega, by omega⟩ (congrArg Cap.loc hcap).symm
+        have hne3 : ((u.ctl 0).cap 3).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc :=
+          Ne.symm (hu.capDistinct.2.1 ⟨by omega, by omega⟩)
         refine ⟨⟨?_, cell3, ?_, hlive3, hgen3⟩, hwrite3, cell3, ?_, hkind3, hpurp3, hsize3⟩
         · show ((u.ctl 0).cap 3) ∈ (u.ref.held 0).filter (fun x => x ≠ ((u.ctl 0).atJoin (elaborateText
             p_big)).cap 1)
           exact List.mem_filter.mpr ⟨hheld3, decide_eq_true hcapne⟩
         · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 3).loc = some cell3
-          rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.2.1 ⟨by omega, by omega⟩))]
+          rw [hcellsF, updAtOther _ _ hne3]
           exact hcell3
         · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 3).loc = some cell3
-          rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.2.1 ⟨by omega, by omega⟩))]
+          rw [hcellsF, updAtOther _ _ hne3]
           exact hcell3
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun _ => hu.capDistinct.2.2.1 ⟨by omega, by omega⟩, fun h => absurd h (by omega)⟩
