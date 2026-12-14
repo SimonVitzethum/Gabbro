@@ -60,11 +60,11 @@ theorem fillB_event_last {dom0 : Ctx → Nat} {hh : List Execution} {x : Executi
       | e => e := by
   simp only [fillB, newEvent, hsz, ↓reduceIte]
   cases hev : x.event (x.size - 1) with
-  | none => simp only [hev]
+  | none => simp only [hev, ↓reduceIte]
   | some e =>
       cases e with
-      | recv c m => simp only [hev]
-      | _ => simp only [hev]
+      | recv c m => simp only [hev, ↓reduceIte]
+      | _ => simp only [hev, ↓reduceIte]
 
 /-- Canonical hand-overs do not see a filled payload: filling a pick changes no hand-over. -/
 theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : Execution}
@@ -89,7 +89,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
               simp only [canonicalHandoff]
               constructor <;> rintro ⟨hij, hcl⟩
               · refine ⟨hij, ?_⟩
-                rw [hfi, hgi] at hcl ⊢
+                rw [hfi, hgi] at hcl
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
                   ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ | ⟨e1, he1, he2⟩ |
                   ⟨c1, d1, hh, e1, he1, he2, hctx⟩ |
@@ -99,15 +99,14 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 · cases he1
                 · cases he1
                 · cases he1
-                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨.recv c m, rfl, by
-                    rw [hgj] at he2 ⊢; exact he2⟩)))
+                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨.recv c m, hgi, hgj.symm.trans he2⟩)))
                 · cases he1
                 · cases he1
                 · cases he1
                 · cases he1
                 · cases he1
               · refine ⟨hij, ?_⟩
-                rw [← hfi, ← hgi] at hcl ⊢
+                rw [hfi, hgi] at ⊢
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
                   ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ | ⟨e1, he1, he2⟩ |
                   ⟨c1, d1, hh, e1, he1, he2, hctx⟩ |
