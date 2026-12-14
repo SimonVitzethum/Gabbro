@@ -149,9 +149,9 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (u := v3) (r := .recv 0 ⟨0, 1, 7⟩)
     (Or.inr (Or.inr ⟨0, ⟨0, 1, 7⟩, rfl⟩))
     ⟨hstart3, hqlabel.symm, show (7 : Nat) < 2 ^ 64 from by have h22 := pow64_ge_22; omega⟩
-  have hpc3 : (v3.ctl 0).pc = 3 := by
+  have hpc3 : (v3.ctl 0).pc = 4 := by
     rw [hvctl3]
-    show (((v2.ctl 0).atJoin (M.code r5))).pc + 1 = 3
+    show (((v2.ctl 0).atJoin (M.code r5))).pc + 1 = 4
     rw [(ctl_atJoin_fields hctl2 (M.code r5)).1, hpc2']
   have hctl3 : (v3.ctl 0).ctl = [] := by
     rw [hvctl3]
@@ -159,7 +159,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hctlv4 : (v4.ctl 0).ctl = [] := by
     rw [hctl4eq]
     exact hctl3
-  have hpcv4 : (v4.ctl 0).pc = 3 := by
+  have hpcv4 : (v4.ctl 0).pc = 4 := by
     rw [hctl4eq]
     exact hpc3
   have hstart4 : v4.ref.started 0 = true := by
@@ -202,9 +202,9 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (u := v4) (c := 0) (instr := .take 4 3) (r := none)
       (l := l4)
       (not_codeFinal_of hstart4 hend4 hout0) hout0 hstart4 hend4 hinstr3 hexec3
-    have hpc5 : (v5.ctl 0).pc = 4 := by
+    have hpc5 : (v5.ctl 0).pc = 5 := by
       rw [hvctl5]
-      show ((v4.ctl 0).atJoin (M.code r5)).pc + 1 = 4
+      show ((v4.ctl 0).atJoin (M.code r5)).pc + 1 = 5
       rw [(ctl_atJoin_fields hctlv4 (M.code r5)).1, hpcv4]
     have hctl5 : (v5.ctl 0).ctl = [] := by
       rw [hvctl5]
