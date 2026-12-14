@@ -415,7 +415,6 @@ def f1SegCourse (c : Ctx) : Nat → List Ev → List Ev
     else if seg = 0 then
       (if f1CandEv c e then [e.untimed] else []) ++ f1SegCourse c 0 l
     else f1SegCourse c seg l
-
 /-- The indices of a segment, from an offset. -/
 def f1IdxFrom (c : Ctx) : Nat → Nat → List Ev → List Nat
   | _, _, [] => []
