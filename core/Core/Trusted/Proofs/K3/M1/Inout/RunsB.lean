@@ -249,7 +249,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
               (joinLabel (joinLabel
                 (((t.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.label)
                 (((t.atJoin (M.code txt).joinAt).msgLab 1)))
-                (((t.atJoin (M.code txt).joinAt)).ctlLab))).next with ht'def
+                (((t.atJoin (M.code txt).joinAt)).ctlLab))).next) with ht'def
           have hsucc : InoutBInv base
               { t' with
                 owed := some ⟨.msgPayload 2 1, t.view (.msgPayload 2 1),
