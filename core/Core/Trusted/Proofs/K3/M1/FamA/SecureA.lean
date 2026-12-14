@@ -49,7 +49,7 @@ theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : H
   induction hp with
   | nil => rfl
   | cons _ _ _ he _ _ ih =>
-    next u1 v1 e1 _ w1 _ _ _ _ _ _ _ _ _ _ =>
+    next e1 e1' w1 w1' tr1 tr1' =>
     simp only [noiseOf, List.filterMap_cons, he, ih]
     cases e1 with
     | none => rfl
@@ -71,12 +71,8 @@ theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h 
     induction hp with
     | nil => rfl
     | cons hp0 _ _ _ _ _ ih =>
-      simp only [List.map_cons, ih]
-      apply Prod.ext
-      · funext cell
-        simp only [sharedView, hp0.2.2.2.1]
-      · congr 1
-        simp only [CSys.wallTimeline, hp0.2.2.2.2.1]
+      simp only [List.map_cons, ih, sharedView, CSys.wallTimeline, hp0.2.2.2.1,
+        hp0.2.2.2.2.1]
   simp only [sharedSeen, hmap]
 
 /-- The last state of a history is its end state. -/
@@ -201,10 +197,9 @@ theorem f1_allowed_zeroStep {φ : Msg → Msg} {Ls : Nat} {decl : Decl}
     · exact Or.inl (Or.inl rfl)
     · exact Or.inl (Or.inr (Or.inl ⟨d, rd, rfl⟩))
     · exact Or.inl (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
-    · refine Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨φ m, ?_, ?_⟩))))
-      · rw [hφlabel, hφqid]
-        exact hl
-      · exact hφpay m hp
+    · refine Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨φ m, rfl, ?_, hφpay m hp⟩))))
+      rw [hφlabel, hφqid]
+      exact hl
     · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
     · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
     · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
@@ -226,19 +221,19 @@ theorem f1_pairTrace_lowObs {M : CodeModel} {p : String} {K Ls : Nat} {ψ φ : M
     (hp : F1PairTrace ψ φ (M.code p) (M.decl p) h K (M.init p) (M.init p) tr tr') :
     M.lowObs p h ℓ tr = M.lowObs p h ℓ tr' := by
   have hcorrEvList : F1EvCorrList φ
-      (AB.readRun (M.start p) [] (emitted CEv.emit tr))
-      (AB.readRun (M.start p) [] (emitted CEv.emit tr')) :=
+      (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst)))
+      (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) :=
     f1_readRun_corr hF hc hφlabel hφqid hφpay hp (M.start p) (M.start p) [] []
       F1EvCorrList.nil
   obtain ⟨hsize, htick, hhas, hctx, hcorrEv⟩ := f1_ofList_corr hcorrEvList
-  have hallow : ∀ st ∈ emitted CEv.emit tr, F1Allowed (M.decl p) Ls st :=
+  have hallow : ∀ st ∈ emitted CEv.emit (tr.map Prod.fst), F1Allowed (M.decl p) Ls st :=
     hp.emitted_allowed hF hc
   have hformx : ∀ i a, (M.readOf p tr).event i = some a → F1EvForm2 a := by
     intro i a hi
-    have hmem : a ∈ AB.readRun (M.start p) [] (emitted CEv.emit tr) :=
+    have hmem : a ∈ AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst)) :=
       List.mem_of_getElem? hi
     exact f1_readRun_form hallow _ _ (fun ev hev => by cases hev) hmem
-  have hallow' : ∀ st ∈ emitted CEv.emit tr', F1Allowed (M.decl p) Ls st := by
+  have hallow' : ∀ st ∈ emitted CEv.emit (tr'.map Prod.fst), F1Allowed (M.decl p) Ls st := by
     intro st hst
     have heq := f1_emitted_corr hF hc hp
     rw [heq] at hst
@@ -247,7 +242,7 @@ theorem f1_pairTrace_lowObs {M : CodeModel} {p : String} {K Ls : Nat} {ψ φ : M
     exact f1_allowed_zeroStep hφlabel hφqid hφpay (hallow s hs)
   have hformy : ∀ i a, (M.readOf p tr').event i = some a → F1EvForm2 a := by
     intro i a hi
-    have hmem : a ∈ AB.readRun (M.start p) [] (emitted CEv.emit tr') :=
+    have hmem : a ∈ AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst)) :=
       List.mem_of_getElem? hi
     exact f1_readRun_form hallow' _ _ (fun ev hev => by cases hev) hmem
   have hxev : ∀ i, i < (M.readOf p tr).size →
@@ -313,11 +308,11 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
       (M.readOf p tr').SecretsZero (M.decl p).outside ℓ := by
     intro tr tr' hp'
     have hcorrEvList : F1EvCorrList (F1ZeroMsg ℓ)
-        (AB.readRun (M.start p) [] (emitted CEv.emit tr))
-        (AB.readRun (M.start p) [] (emitted CEv.emit tr')) :=
+        (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst)))
+        (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) :=
       f1_readRun_corr hF hc f1ZeroMsg_label f1ZeroMsg_qid f1ZeroMsg_payload_lt hp'
         (M.start p) (M.start p) [] [] F1EvCorrList.nil
-    have hallow' : ∀ st ∈ emitted CEv.emit tr', F1Allowed (M.decl p) Ls st := by
+    have hallow' : ∀ st ∈ emitted CEv.emit (tr'.map Prod.fst), F1Allowed (M.decl p) Ls st := by
       intro st hst
       have heq := f1_emitted_corr hF hc hp'
       rw [heq] at hst
@@ -327,7 +322,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
         (hp'.emitted_allowed hF hc s hs)
     refine f1_secretsZero_corr hcorrEvList ?_ _
     intro i hh e aa d hev
-    have hmem : (.access hh e aa d) ∈ AB.readRun (M.start p) [] (emitted CEv.emit tr') :=
+    have hmem : (.access hh e aa d) ∈ AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst)) :=
       List.mem_of_getElem? hev
     exact f1EvForm2_ne_access (f1_readRun_form hallow' _ _ (fun ev hev2 => by cases hev2) hmem)
       rfl
