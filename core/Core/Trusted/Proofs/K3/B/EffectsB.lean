@@ -163,7 +163,7 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
   · intro x _ c evs u rest ins _ _ _ _ hvis howed hins
     have hu : BInv u := visits_bInv hcpu hvis (bInv_init c)
     obtain (hpc | hpc) := bInv_pc hu
-    · obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
       · constructor
         · intro w i e t' ef hem hef
           rw [rins] at hem
@@ -203,11 +203,9 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
             | send q0 p0 lb ch rel auth ai hA =>
               refine ⟨Effect.send, ?_, List.mem_singleton.mpr rfl⟩
               simp only [Ev.effect]
-      · rw [hpc] at rins
-        cases rins
-    · obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
-      · rw [hpc] at rins
-        cases rins
+      · omega
+    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+      · omega
       · constructor
         · intro w i e t' ef hem _
           rw [rins] at hem
