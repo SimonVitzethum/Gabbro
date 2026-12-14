@@ -412,7 +412,7 @@ theorem inv_crash {u : CSys} {w : Nat}
       exact ⟨c0, rfl, rfl⟩
   refine ⟨?_, ?_, ?_, ?_, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
     ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c'
     rfl
   · intro c'
@@ -428,6 +428,9 @@ theorem inv_crash {u : CSys} {w : Nat}
       exact hentry c'
   · intro c'
     show (Step.apply u.ref .crash).dom c' =
+      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ 106 then 0
+        else if (Ctl.init (elaborateText p_big) 0).pc ≤ 107 then 1 else 0) else 0
+    show u.ref.startDom c' =
       if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ 106 then 0
         else if (Ctl.init (elaborateText p_big) 0).pc ≤ 107 then 1 else 0) else 0
     rw [hentry 0, hu.startDom c']
@@ -518,39 +521,39 @@ theorem inv_crash {u : CSys} {w : Nat}
     · intro h
       rw [hentry 0] at h
       exact absurd h (by omega)
-  · intro _
-    rw [hentry 0]
-    exact absurd (by omega : (87 : Nat) ≤ 3 ∧ 3 ≤ 89) (by omega)
+  · intro h
+    rw [hentry 0] at h
+    exact absurd h (by omega)
   · intro _
     show (Step.apply u.ref .crash).askedBy.count (0, 0) = 0
     exact List.count_nil (0, 0)
   · intro h
     rw [hentry 0] at h
     exact absurd h (by omega)
-  · intro x hx cell hcell
-    obtain ⟨c0, -, rfl⟩ := hfreed x.1.1 cell hcell
-    exact Or.inr (Or.inl (fun h => by cases h))
   · intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
     refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
     rw [hcells, hc0]
     rfl
   · intro x hx cell hcell
-    obtain ⟨c0, -, rfl⟩ := hfreed x.1 cell hcell
-    exact Or.inr (Or.inl (fun h => by cases h))
-  · intro x hx cell hcell
-    obtain ⟨c0, -, rfl⟩ := hfreed x.1 cell hcell
+    obtain ⟨c0, -, rfl⟩ := hfreed x.1.1 cell hcell
     exact Or.inr (Or.inl (fun h => by cases h))
   · intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysUsedWeak x hx
     refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
     rw [hcells, hc0]
     rfl
+  · intro x hx cell hcell
+    obtain ⟨c0, -, rfl⟩ := hfreed x.1 cell hcell
+    exact Or.inr (Or.inl (fun h => by cases h))
   · intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysOnceWeak x hx
     refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
     rw [hcells, hc0]
     rfl
+  · intro x hx cell hcell
+    obtain ⟨c0, -, rfl⟩ := hfreed x.1 cell hcell
+    exact Or.inr (Or.inl (fun h => by cases h))
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro _
       rfl
