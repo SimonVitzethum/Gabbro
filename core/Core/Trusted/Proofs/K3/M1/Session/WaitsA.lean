@@ -44,9 +44,12 @@ theorem sessWaitState_one {M : CodeModel} {vA vB : CSys} :
   by_cases hk0 : k = 0
   · subst hk0
     simp only [sessWaitState, upd, ↓reduceIte, if_true, if_false]
+    have h10 : ¬ ((1 : Nat) = 0) := by omega
+    simp only [h10, ↓reduceIte, if_true, if_false, true_and]
   · by_cases hk1 : k = 1
     · subst hk1
       simp only [sessWaitState, upd, hk0, ↓reduceIte, if_true, if_false]
+      rfl
     · simp only [sessWaitState, upd, hk0, hk1, ↓reduceIte, if_true, if_false]
       have h1 : ¬ ((1 : Nat) = 0) := by omega
       simp only [h1, ↓reduceIte, if_true, if_false, true_and]
@@ -60,13 +63,15 @@ theorem sessWaitState_two {M : CodeModel} {vA vB : CSys} :
     simp only [sessWaitState, upd, ↓reduceIte, if_true, if_false]
     have h2 : ¬ ((2 : Nat) = 1) := by omega
     have h20 : ¬ ((2 : Nat) = 0) := by omega
-    simp only [h2, h20, ↓reduceIte, if_true, if_false, true_and]
+    have h10 : ¬ ((1 : Nat) = 0) := by omega
+    simp only [h2, h20, h10, ↓reduceIte, if_true, if_false, true_and]
   · by_cases hk0 : k = 0
     · subst hk0
       simp only [sessWaitState, upd, hk1, ↓reduceIte, if_true, if_false]
       have h0 : ¬ ((0 : Nat) = 1) := by omega
       have h1 : ¬ ((1 : Nat) = 0) := by omega
-      simp only [h0, h1, ↓reduceIte, if_true, if_false, true_and]
+      have h20 : ¬ ((2 : Nat) = 0) := by omega
+      simp only [h0, h1, h20, ↓reduceIte, if_true, if_false, true_and]
     · simp only [sessWaitState, upd, hk0, hk1, ↓reduceIte, if_true, if_false]
       have h2 : ¬ ((2 : Nat) = 0) := by omega
       have h21 : ¬ ((2 : Nat) = 1) := by omega
@@ -104,6 +109,7 @@ theorem sessWaitLabel_zero {dA cA wA dB cB wB : Nat} :
   by_cases hk0 : k = 0
   · subst hk0
     simp only [sessWaitLabel, only, ↓reduceIte, if_true, if_false]
+    rw [if_pos ⟨True.intro, True.intro⟩]
   · have h1 : ¬ ((0 : Nat) = 0 ∧ k = 0) := by omega
     have h2 : ¬ ((0 : Nat) = 1 ∧ k = 1) := by omega
     simp only [sessWaitLabel, only, h1, h2, hk0, ↓reduceIte, if_true, if_false, true_and]
@@ -116,6 +122,8 @@ theorem sessWaitLabel_one {dA cA wA dB cB wB : Nat} :
   by_cases hk1 : k = 1
   · subst hk1
     simp only [sessWaitLabel, only, ↓reduceIte, if_true, if_false]
+    rw [if_neg (show ¬ ((1 : Nat) = 0 ∧ (1 : Nat) = 0) by omega),
+      if_pos ⟨True.intro, True.intro⟩]
   · have h1 : ¬ ((1 : Nat) = 0 ∧ k = 0) := by omega
     have h2 : ¬ ((1 : Nat) = 1 ∧ k = 1) := by omega
     simp only [sessWaitLabel, only, h1, h2, hk1, ↓reduceIte, if_true, if_false, true_and]
@@ -142,7 +150,7 @@ theorem sessWaitLabel_notBroken {dA cA wA dB cB wB : Nat} {s k : Nat}
   have hdel : deliver (sessWiring.out k) (sessWaitLabel dA cA wA dB cB wB s k) = none := by
     rcases (by omega : s = 0 ∨ s = 1) with rfl | rfl <;>
       rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl <;>
-      simp only [sessWaitLabel, ↓reduceIte, if_true, if_false, true_and, deliver]
+      simp only [sessWaitLabel, ↓reduceIte, if_true, if_false, true_and, deliver] <;> rfl
   exact ⟨hne, hdel⟩
 
 /-- The caller after its ask waits on the callee: at `take`, nothing received, register
@@ -202,10 +210,20 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   obtain ⟨h, hrA, hrB, -, -, -, -, -, -, -, -, -, -, -⟩ := sess_rowsHold_exists hE
   have FA := sessFacts_p_sessA hE
   have FB := sessFacts_p_sessB hE
-  obtain ⟨dA, cA, wA, vA, hstepA, hinvA, hpcA, hrecA, hregA, -⟩ :=
+  obtain ⟨dA, cA, wA, vA, hrestA⟩ :=
     ask_step_pSessA hE (sessInv_init FA) (FA.entryEq 0)
-  obtain ⟨dB, cB, wB, vB, hstepB, hinvB, hpcB, hrecB, hregB, -⟩ :=
+  have hstepA := hrestA.1
+  have hinvA := hrestA.2.1
+  have hpcA := hrestA.2.2.1
+  have hrecA := hrestA.2.2.2.1
+  have hregA := hrestA.2.2.2.2.1
+  obtain ⟨dB, cB, wB, vB, hrestB⟩ :=
     ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
+  have hstepB := hrestB.1
+  have hinvB := hrestB.2.1
+  have hpcB := hrestB.2.2.1
+  have hrecB := hrestB.2.2.2.1
+  have hregB := hrestB.2.2.2.2.1
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
   have hnotBroken : ∀ s, s < 2 → ∀ k, k < 2 →
