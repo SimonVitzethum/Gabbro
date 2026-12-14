@@ -84,8 +84,8 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
               rw [hv]
               rfl
             have hup2 := IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
-            rw [hc] at hup2
-            exact hup2
+            have hup1 := hc ▸ hup2
+            exact hup1
           by_cases hr5 : r = 5
           · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s
                 ([some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))]
@@ -118,8 +118,8 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
               rw [hv]
               rfl
             have hup2 := IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
-            rw [hc] at hup2
-            exact hup2
+            have hup1 := hc ▸ hup2
+            exact hup1
           obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
             (Nat.zero_le 1) (by simp only [List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
