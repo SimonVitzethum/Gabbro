@@ -80,7 +80,8 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     have hnone : (elaborateText p_mem).instr pc = none := by
       have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
         pMem_textOk pMem_ne
-      have hplen : (placed (printTextOf pMemD pMemS)).length = 8 := by
+      have hplen : (placed p_mem).length = 8 := by
+        show (placed (printTextOf pMemD pMemS)).length = 8
         rw [hplaced]
         simp only [pMemD, pMemS, List.length_map, List.length_range,
           List.length_cons, List.length_nil]
@@ -133,7 +134,8 @@ theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 8 ≤ pc) :
     (elaborateText p_mem).instr pc = none := by
   have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
     pMem_textOk pMem_ne
-  have hplen : (placed (printTextOf pMemD pMemS)).length = 8 := by
+  have hplen : (placed p_mem).length = 8 := by
+    show (placed (printTextOf pMemD pMemS)).length = 8
     rw [hplaced]
     simp only [pMemD, pMemS, List.length_map, List.length_range, List.length_cons,
       List.length_nil]
@@ -145,6 +147,7 @@ theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 8 ≤ pc) :
 theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     MemFacts M p_mem 0 := by
   have hdev : devicesOfText p_mem = [] := by
+    show devicesOfText (printTextOf pMemD pMemS) = []
     rw [devicesOfText_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.filterMap_nil, List.foldl_nil]
   have hcode : M.code p_mem = elaborateText p_mem := by
