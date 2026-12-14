@@ -357,10 +357,10 @@ theorem r286race_joinAt_none {M : CodeModel} (hE : M.elaborate = elaborateText) 
     cases hi
     have h9m : 9 ∈ Instr.succs 3 (.branch 1 9) := by
       simp only [Instr.succs, List.mem_cons, List.mem_singleton]
-      exact Or.inl rfl
+      tauto
     have h4m : 4 ∈ Instr.succs 3 (.branch 1 9) := by
       simp only [Instr.succs, List.mem_cons, List.mem_singleton]
-      exact Or.inr rfl
+      tauto
     have h9 := hall 9 h9m
     have h4 := hall 4 h4m
     have e9 := r286race_allReach9 hE h9
