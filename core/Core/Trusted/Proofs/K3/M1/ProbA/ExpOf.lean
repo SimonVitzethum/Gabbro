@@ -43,7 +43,7 @@ theorem sum_range_getD : ∀ ws : List Nat,
 theorem sum_map_mul_const {α : Type} (l : List α) (f : α → ℚ) (b : ℚ) :
     (l.map fun x => f x * b).sum = (l.map f).sum * b := by
   induction l with
-  | nil => simp
+  | nil => simp only [List.map_nil, List.sum_nil, zero_mul]
   | cons x xs ih =>
     simp only [List.map_cons, List.sum_cons, ih, add_mul]
 
@@ -58,7 +58,7 @@ theorem sum_draw_coeff (ws : List Nat) :
       l.sum / (ws.sum : ℚ) := by
     intro l
     induction l with
-    | nil => simp
+    | nil => simp only [List.map_nil, List.sum_nil, zero_div]
     | cons x xs ih =>
       simp only [List.map_cons, List.sum_cons, ih, add_div]
   rw [List.map_map]
@@ -104,7 +104,8 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
         cases hwd : ws.getD d 0 with
         | zero =>
           rw [hwd]
-          simp
+          simp only [Nat.cast_zero, zero_div, zero_mul]
+          exact le_rfl
         | succ m =>
           have hd : Drawable (rnd h (A h)) d := by
             intro ws' hw'
@@ -127,11 +128,11 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
             apply mul_le_mul_of_nonneg_right _ hB0
             rw [sum_draw_coeff]
             cases hws : ws.sum with
-            | zero => simp
+            | zero => simp only [Nat.cast_zero, zero_div]; exact zero_le_one
             | succ m =>
               rw [div_self]
               · exact le_rfl
-              · simp [hws]
+              · exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
         _ = B := one_mul B
 
 /-- The generic expectation is a constant `c` when every reached history gives `c`
@@ -176,7 +177,7 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
         cases hwd : ws.getD d 0 with
         | zero =>
           rw [hwd]
-          simp
+          simp only [Nat.cast_zero, zero_div, zero_mul]
         | succ m =>
           have hd : Drawable (rnd h (A h)) d := by
             intro ws' hw'
