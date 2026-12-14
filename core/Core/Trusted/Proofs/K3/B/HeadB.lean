@@ -271,10 +271,9 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       | simp only [↓reduceCtorEq, false_and, exists_false] at hf1d; done
       | simp only [↓reduceCtorEq, false_and, exists_false] at hf2d; done
       | skip
-    · obtain ⟨-, hev1, -, -⟩ := hf1d
-      obtain ⟨-, hev2, -, -⟩ := hf2d
-      simp only [Ev.tick.injEq] at hev1 hev2
-      rw [hev1, hev2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+    · obtain ⟨-, hev1, hd1, -⟩ := hf1d
+      obtain ⟨-, hev2, hd2, -⟩ := hf2d
+      rw [uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
     · obtain ⟨-, -, -, hph1⟩ := hf1d
       obtain ⟨-, -, -, hph2⟩ := hf2d
       rcases hph2 with hph2 | hph2 <;>
@@ -283,10 +282,9 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       obtain ⟨-, -, -, hph2⟩ := hf2d
       rcases hph1 with hph1 | hph1 <;>
         simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
-    · obtain ⟨-, hev1, -, -⟩ := hf1d
-      obtain ⟨-, hev2, -, -⟩ := hf2d
-      simp only [Ev.tick.injEq] at hev1 hev2
-      rw [hev1, hev2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+    · obtain ⟨-, hev1, hd1, -⟩ := hf1d
+      obtain ⟨-, hev2, hd2, -⟩ := hf2d
+      rw [uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>
@@ -297,11 +295,7 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       | skip
     · obtain ⟨-, -, hev1, hcell, hw2, -⟩ := hf1d
       obtain ⟨-, -, hev2, hcell', hw2', -⟩ := hf2d
-      simp only [Ev.touch.injEq] at hev1 hev2
-      obtain ⟨-, hcell1, hw1⟩ := hev1
-      obtain ⟨-, hcell2, hw3⟩ := hev2
-      rw [hcell1, hw1, hcell2, hw3, hcell, hw2, hcell', hw2',
-        uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+      rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
     · obtain ⟨-, -, -, -, -, hph1⟩ := hf1d
       obtain ⟨-, -, -, -, -, hph2⟩ := hf2d
       simp only [BRel, hph1, hph2] at hrel
@@ -312,11 +306,7 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       exact absurd hrel (by omega)
     · obtain ⟨-, -, hev1, hcell, hw2, -⟩ := hf1d
       obtain ⟨-, -, hev2, hcell', hw2', -⟩ := hf2d
-      simp only [Ev.touch.injEq] at hev1 hev2
-      obtain ⟨-, hcell1, hw1⟩ := hev1
-      obtain ⟨-, hcell2, hw3⟩ := hev2
-      rw [hcell1, hw1, hcell2, hw3, hcell, hw2, hcell', hw2',
-        uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+      rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
   · have hpickeq := hpick (progCtx_p0_touch cell w)
     simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     cases hpickeq
@@ -390,11 +380,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       | skip
     obtain ⟨pc1, n1, w1, sc1, ds1, hev1, hpc1, hph1, htr1⟩ := hf1d
     obtain ⟨pc2, n2, w2, sc2, ds2, hev2, hpc2, hph2, htr2⟩ := hf2d
-    simp only [Ev.spec.injEq] at hev1 hev2
-    obtain ⟨-, hpcEq1, hn1, hcell1, hw1, hsc1, hd1⟩ := hev1
-    obtain ⟨-, hpcEq2, hn2, hcell2, hw3, hsc2, hd2⟩ := hev2
     have hpcEq : pc = pc' := by
-      rw [hpcEq1, hpcEq2, hpc1, hpc2]
+      rw [hpc1, hpc2]
       rcases hph1 with hph1 | hph1 <;> rcases hph2 with hph2 | hph2
       · rw [pc_eq_zero_of_bPhase_zero ht hph1, pc_eq_zero_of_bPhase_zero ht2 hph2]
       · simp only [BRel, hph1, hph2] at hrel
@@ -402,15 +389,13 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       · simp only [BRel, hph1, hph2] at hrel
         exact absurd hrel (by omega)
       · rw [pc_eq_one_of_bPhase_one ht hph1, pc_eq_one_of_bPhase_one ht2 hph2]
-    have hpc12 : pc1 = pc2 := hpcEq1.symm.trans (hpcEq.trans hpcEq2)
-    have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    have hpickeq := hpick (progCtx_p0_spec pc n (hw.timingCell 0) w sc ds)
     simp only [pickB] at hpickeq
     simp only [Ev.spec.injEq] at hpickeq
     obtain ⟨-, -, -, -, -, hscdet, -⟩ := hpickeq
-    obtain ⟨hn, hwdet, hddet⟩ := transientB_det_p0 htr1 htr2 hpc12 ht.1.1 ht2.1.1
+    obtain ⟨hn, hwdet, hddet⟩ := transientB_det_p0 htr1 htr2 hpcEq ht.1.1 ht2.1.1
       ht.1.2.2.2.2.2.2.2.1 ht2.1.2.2.2.2.2.2.2.1
-    rw [hpcEq1, hn1, hcell1, hw1, hsc1, hd1, hpcEq2, hn2, hcell2, hw3, hsc2, hd2, hpc12,
-      hn, hwdet, hddet, hscdet]
+    rw [hpcEq, hn, hwdet, hddet, hscdet]
   · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
     simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     cases hpickeq
