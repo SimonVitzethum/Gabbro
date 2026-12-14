@@ -23,7 +23,20 @@ theorem rndB_none_p0 (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) 
   | none => simp only [rndB, hne, ↓reduceCtorEq]
   | some e =>
       cases e with
-      | recv c m => simp only [rndB, hne, hrandom, ↓reduceIte]
+          | recv c m =>
+              apply propext
+              simp only [canonicalHandoff]
+              constructor <;> rintro ⟨hij, hcl⟩
+              · refine ⟨hij, ?_⟩
+                simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
+                  or_false, and_false, exists_false, true_and, and_true, exists_eq] at hcl ⊢
+                exact hcl
+              · refine ⟨hij, ?_⟩
+                simp only [hgi, Option.some.injEq, ↓reduceCtorEq, false_and, or_false,
+                  and_false, exists_false, true_and, and_true, exists_eq] at hcl
+                simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
+                  or_false, and_false, exists_false, true_and, and_true, exists_eq] at ⊢
+                exact hcl
       | _ => simp only [rndB, hne]
 
 /-- Filling a pick changes no size. -/
@@ -88,7 +101,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
               constructor <;> rintro ⟨hij, hcl⟩
               · refine ⟨hij, ?_⟩
                 simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
-                  or_false, and_false, exists_false] at hcl ⊢
+                  or_false, and_false, exists_false, true_and, and_true] at hcl ⊢
                 rcases hcl with hcl | hcl | hcl | hcl
                 · obtain ⟨c1, d1, hh, a1, he1, hctx⟩ := hcl
                   exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c m, he1, rfl, hctx⟩))
@@ -102,9 +115,10 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                     ⟨hcl, Ev.recv c m, rfl⟩)))))))
               · refine ⟨hij, ?_⟩
-                simp only [hgi] at hcl
+                simp only [hgi, Option.some.injEq, ↓reduceCtorEq, false_and, or_false,
+                  and_false, exists_false, true_and, and_true] at hcl
                 simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
-                  or_false, and_false, exists_false] at ⊢
+                  or_false, and_false, exists_false, true_and, and_true] at ⊢
                 rcases hcl with hcl | hcl | hcl | hcl
                 · obtain ⟨c1, d1, hh, a1, he1, hctx⟩ := hcl
                   exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c { m with payload := d },
@@ -116,9 +130,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   cases he2
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q,
                     { m with payload := d }, he1, rfl, hqid⟩))))))
-                · obtain ⟨he1, he2⟩ := hcl
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-                    ⟨he1, Ev.recv c { m with payload := d }, rfl⟩)))))))
+                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+                    ⟨hcl, Ev.recv c { m with payload := d }, rfl⟩)))))))
           | _ =>
               have hfun : (fillB dom0 hh x d).event = x.event := by
                 funext k
