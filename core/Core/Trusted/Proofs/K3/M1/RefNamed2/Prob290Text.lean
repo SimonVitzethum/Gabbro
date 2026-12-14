@@ -117,11 +117,17 @@ theorem r290e_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
         r290_textOk r290e_ne (i := 1) (s := .jump 1) (by rfl)
       simp only [r290eD, List.length_cons, List.length_nil, h1, ↓reduceIte] at h ⊢
       exact h
-    · have hnone := elaborateText_instr_none_ge (ds := r290eD)
-        r290_textOk r290e_ne (pc := pc) (by
-          show 3 ≤ pc; omega)
-      simp only [h1, h2, ↓reduceIte]
-      exact hnone
+    · by_cases h0 : pc = 0
+      · subst h0
+        have hhead := elaborateText_printTextOf_instr_header (ds := r290eD)
+          r290_textOk r290e_ne (j := 0) (by show (0 : Nat) < 1; omega)
+        simp only [h1, h2, ↓reduceIte]
+        exact hhead
+      · have hnone := elaborateText_instr_none_ge (ds := r290eD)
+          r290_textOk r290e_ne (pc := pc) (by
+            show 3 ≤ pc; omega)
+        simp only [h1, h2, ↓reduceIte]
+        exact hnone
 
 theorem r290e_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r290e).instr pc = some i) :
@@ -170,7 +176,7 @@ theorem r290e_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := r290e_code_cases hE hpc <;> cases hcontra
   have hblindgetd : ((S.osCatalogue (osOfText r290e)).map
       fun c => c.io.blind).getD false = false := by
-    rw [r290e_os]
+    rw [r290e_os (M := M)]
     rfl
   have hblind : ¬ ((S.osCatalogue (osOfText r290e)).map
       fun c => c.io.blind).getD false = true := by
@@ -260,11 +266,17 @@ theorem r290t_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
         r290_textOk r290t_ne (i := 1) (s := .jump 1) (by rfl)
       simp only [r290tD, List.length_cons, List.length_nil, h1, ↓reduceIte] at h ⊢
       exact h
-    · have hnone := elaborateText_instr_none_ge (ds := r290tD)
-        r290_textOk r290t_ne (pc := pc) (by
-          show 3 ≤ pc; omega)
-      simp only [h1, h2, ↓reduceIte]
-      exact hnone
+    · by_cases h0 : pc = 0
+      · subst h0
+        have hhead := elaborateText_printTextOf_instr_header (ds := r290tD)
+          r290_textOk r290t_ne (j := 0) (by show (0 : Nat) < 1; omega)
+        simp only [h1, h2, ↓reduceIte]
+        exact hhead
+      · have hnone := elaborateText_instr_none_ge (ds := r290tD)
+          r290_textOk r290t_ne (pc := pc) (by
+            show 3 ≤ pc; omega)
+        simp only [h1, h2, ↓reduceIte]
+        exact hnone
 
 theorem r290t_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r290t).instr pc = some i) :
@@ -313,7 +325,7 @@ theorem r290t_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := r290t_code_cases hE hpc <;> cases hcontra
   have hblindgetd : ((S.osCatalogue (osOfText r290t)).map
       fun c => c.io.blind).getD false = false := by
-    rw [r290t_os]
+    rw [r290t_os (M := M)]
     rfl
   have hblind : ¬ ((S.osCatalogue (osOfText r290t)).map
       fun c => c.io.blind).getD false = true := by
@@ -403,11 +415,17 @@ theorem r290x_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
         r290_textOk r290x_ne (i := 1) (s := .jump 1) (by rfl)
       simp only [r290xD, List.length_cons, List.length_nil, h1, ↓reduceIte] at h ⊢
       exact h
-    · have hnone := elaborateText_instr_none_ge (ds := r290xD)
-        r290_textOk r290x_ne (pc := pc) (by
-          show 3 ≤ pc; omega)
-      simp only [h1, h2, ↓reduceIte]
-      exact hnone
+    · by_cases h0 : pc = 0
+      · subst h0
+        have hhead := elaborateText_printTextOf_instr_header (ds := r290xD)
+          r290_textOk r290x_ne (j := 0) (by show (0 : Nat) < 1; omega)
+        simp only [h1, h2, ↓reduceIte]
+        exact hhead
+      · have hnone := elaborateText_instr_none_ge (ds := r290xD)
+          r290_textOk r290x_ne (pc := pc) (by
+            show 3 ≤ pc; omega)
+        simp only [h1, h2, ↓reduceIte]
+        exact hnone
 
 theorem r290x_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r290x).instr pc = some i) :
@@ -456,7 +474,7 @@ theorem r290x_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := r290x_code_cases hE hpc <;> cases hcontra
   have hblindgetd : ((S.osCatalogue (osOfText r290x)).map
       fun c => c.io.blind).getD false = false := by
-    rw [r290x_os]
+    rw [r290x_os (M := M)]
     rfl
   have hblind : ¬ ((S.osCatalogue (osOfText r290x)).map
       fun c => c.io.blind).getD false = true := by
