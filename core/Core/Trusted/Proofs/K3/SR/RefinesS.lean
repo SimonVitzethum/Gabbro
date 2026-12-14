@@ -25,7 +25,7 @@ open Gabbro.Core.IdealRun
     ideal units and environment steps. -/
 theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) :
-    ∀ (N : Nat) (ls : List (Option (S.SEv × List (Nat × Nat × Nat)))) {s t : S.SState},
+    ∀ (N : Nat) (ls : List (Option ((implS (M0.simage p0) os hw).Label))) {s t : S.SState},
       ls.length = N → p0Inv s → sNoOutsideS ls →
       IdealRun.Path (implS (M0.simage p0) os hw) (fun _ _ => True) s ls t →
       ∃ obs, IdealRun.IRun (implS (M0.simage p0) os hw)
@@ -35,7 +35,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
   induction N using Nat.strong_induction_on with
   | _ N ihN =>
       intro ls s t hlen hs hout hpath
-      have ihmain : ∀ (ls' : List (Option (S.SEv × List (Nat × Nat × Nat))))
+      have ihmain : ∀ (ls' : List (Option ((implS (M0.simage p0) os hw).Label)))
           {s' t' : S.SState}, ls'.length < N → p0Inv s' → sNoOutsideS ls' →
           IdealRun.Path (implS (M0.simage p0) os hw) (fun _ _ => True) s' ls' t' →
           ∃ obs, IdealRun.IRun (implS (M0.simage p0) os hw)
@@ -76,7 +76,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
                 then 1 else 0) = 0 := by
               rw [hv]
               rfl
-            exact hc ▸ IdealRun.UnitPath.cons hstep (Or.inl ⟨rfl, rfl⟩) (.nil u)
+            exact hc ▸ IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
           by_cases hr5 : r = 5
           · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s
                 [some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))] u :=
@@ -106,7 +106,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
                 then 1 else 0) = 0 := by
               rw [hv]
               rfl
-            exact hc ▸ IdealRun.UnitPath.cons hstep (Or.inl ⟨rfl, rfl⟩) (.nil u)
+            exact hc ▸ IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
           obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
             (Nat.zero_le 1) (by simp only [List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
@@ -117,29 +117,29 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
               (unitPredS (M0.simage p0) os hw 0) s
               [some (.call 0 ncall args rr ps,
                 S.touchedWords (M0.simage p0) os s (.call 0 ncall args rr ps))] u 1 :=
-            IdealRun.UnitPath.cons hstep (Or.inl ⟨rfl, rfl⟩) (.nil u)
+            IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
           obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
             (le_refl 1) (by simp only [List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
             (by simp only [List.length_cons, List.length_nil] at hlen ⊢; omega) hpathrest
           exact ⟨obs', hrun', hobs', hinv'⟩
         · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
-          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env ⟨_, rfl, hS⟩ rfl)
             (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
           rw [hobs']
           exact (List.filter_append _ _ _).symm
         · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
-          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env ⟨_, rfl, hS⟩ rfl)
             (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
           rw [hobs']
           exact (List.filter_append _ _ _).symm
         · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
-          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env ⟨_, rfl, hS⟩ rfl)
             (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
           rw [hobs']
           exact (List.filter_append _ _ _).symm
         · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
-          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env ⟨_, rfl, hS⟩ rfl)
             (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
           rw [hobs']
           exact (List.filter_append _ _ _).symm
