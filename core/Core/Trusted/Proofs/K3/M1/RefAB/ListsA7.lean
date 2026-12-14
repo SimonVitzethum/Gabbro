@@ -64,7 +64,7 @@ theorem r11_decls : DeclsWellFormed r11 := by
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
-        (have h512 := pow64_ge_512; omega))
+        exact True.intro)
 
 theorem r11_wellFormed : WellFormedText r11 := by
   refine wellFormedText_printTextOf r11_declPrintable r11_textOk r11_ne r11_decls ?_ ?_
