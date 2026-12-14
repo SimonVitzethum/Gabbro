@@ -29,8 +29,8 @@ open Gabbro.Core.Goal.M1.FamB4
 def f1RemB (head : Nat) (t : TCtl) : Nat :=
   match t.owed with
   | none => if t.pc = head then 1 else 3
-  | some pd => if pd.ticked then (if t.pc = head then 2 else 5)
-    else (if t.pc = head then 3 else 4)
+  | some pd => if pd.ticked then (if t.pc = head then 2 else 4)
+    else (if t.pc = head then 3 else 5)
 
 /-- A strengthened-invariant control owes between one and five of its own events before
     the next send. -/
@@ -45,11 +45,11 @@ theorem f1RemB_bounds {head lbl ch : Nat} {t : TCtl} (ht : f1BInv head lbl ch t)
     · have hr : f1RemB head t = 3 := by
         simp only [f1RemB, h0, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte]
       omega
-  · have hr : f1RemB head t = 4 := by
+  · have hr : f1RemB head t = 5 := by
       simp only [f1RemB, h0, htk, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte,
         Bool.false_eq_true, ite_false]
     omega
-  · have hr : f1RemB head t = 5 := by
+  · have hr : f1RemB head t = 4 := by
       simp only [f1RemB, h0, htk, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte, ite_true]
     omega
   · have hr : f1RemB head t = 3 := by
@@ -134,12 +134,12 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
       ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
-    · have hrt : f1RemB head t = 4 := by
+    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have hrt : f1RemB head t = 5 := by
         simp only [f1RemB, h0, htk, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte,
           Bool.false_eq_true, ite_false]
-      have hrs : f1RemB head {t with owed := some {pd with ticked := true}} = 3 := by
-        have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
-        subst hpp
+      have hrs : f1RemB head {t with owed := some {pd with ticked := true}} = 4 := by
         simp only [f1RemB, h0, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte, ite_true]
       rw [hfilter, hrt]
       omega
@@ -147,11 +147,11 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hrt : f1RemB head t = 3 := by
+    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have hrt : f1RemB head t = 3 := by
         simp only [f1RemB, h0, htk, hpc, ↓reduceIte, Bool.false_eq_true, ite_false]
       have hrs : f1RemB head {t with owed := some {pd with ticked := true}} = 2 := by
-        have hpp : qd = pd := Option.some.inj (hown.trans h0.symm)
-        subst hpp
         simp only [f1RemB, h0, hpc, ↓reduceIte, ite_true]
       rw [hfilter, hrt]
       omega
@@ -177,7 +177,9 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hrt : f1RemB head t = 5 := by
+    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have hrt : f1RemB head t = 4 := by
         simp only [f1RemB, h0, htk, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte, ite_true]
       have hrs : f1RemB head {t with owed := none} = 3 := by
         simp only [f1RemB, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte]
@@ -187,7 +189,9 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hrt : f1RemB head t = 2 := by simp only [f1RemB, h0, htk, hpc, ↓reduceIte, ite_true]
+    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have hrt : f1RemB head t = 2 := by simp only [f1RemB, h0, htk, hpc, ↓reduceIte, ite_true]
       have hrs : f1RemB head {t with owed := none} = 1 := by
         simp only [f1RemB, hpc, ↓reduceIte]
       rw [hfilter, hrt]
@@ -224,7 +228,9 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
         (evs.filter fun p => isTTB p.2).length := by
       simp only [List.filter_cons, hf, ↓reduceIte, Bool.false_eq_true, ite_false]
     have hrinit : f1RemB head (TCtl.init C 0) = 1 := by
-      simp only [f1RemB, hentry, ↓reduceIte]
+      have hown0 : (TCtl.init C 0).owed = none := rfl
+      have hpc0 : (TCtl.init C 0).pc = head := hentry 0
+      simp only [f1RemB, hown0, hpc0, ↓reduceIte]
     have hpos := (f1RemB_bounds ht).1
     rw [hfilter]
     omega
