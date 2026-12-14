@@ -51,7 +51,7 @@ def f1AInv (head : Nat) (qlab : Nat → Nat) (u : CSys) : Prop :=
     the declared label with a word payload, a crash, a write-back, a transient run of
     context `0`, noise, or a fault with a word value. -/
 def f1AllowedStep (lbl ch : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
-  r = .send 0 ⟨0, lbl, 0⟩ 0 false none ∨ (∃ d rd, r = .tick 0 d rd) ∨
+  r = .send 0 ⟨0, lbl, 0⟩ ch false none ∨ (∃ d rd, r = .tick 0 d rd) ∨
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
@@ -61,7 +61,7 @@ def f1AllowedStep (lbl ch : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
     receive of context `0` at the declared label with a word payload, a crash, a write-back,
     a transient run of context `0` standing at the head or after it, noise, or a fault. -/
 def f1EvForm (head lbl ch : Nat) (qlab : Nat → Nat) (u : CSys) (e : Option CEv) : Prop :=
-  (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ 0 false none)) true d cell w false) ∧
+  (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ ch false none)) true d cell w false) ∧
     (u.ctl 0).pc = head) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = head + 1) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨

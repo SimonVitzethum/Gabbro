@@ -24,7 +24,7 @@ open Gabbro.Core.IdealRun
 
 /-- The label of the sending step of context `0` in the ideal construction. -/
 def f1SendLabel (lbl ch : Nat) : CEv × Bool :=
-  (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ 0 false none)) true 0 0 0 false, false)
+  (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ ch false none)) true 0 0 0 false, false)
 
 /-- The label of the jumping step of context `0` at `p0` in the ideal construction. -/
 def f1JumpLabel : CEv × Bool := (.act 0 none false 0 0 0 false, false)
