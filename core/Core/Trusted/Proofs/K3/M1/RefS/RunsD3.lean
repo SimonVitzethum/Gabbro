@@ -63,9 +63,12 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.faults 1 none] [p0Send])).faults = some (1, none)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
+  have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
+    intro hh
+    cases hh
   have hrows : M.rowsOfS (rText [.faults 1 none]) = [7, 7] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, show ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) by decide, ↓reduceIte, List.nil_append, List.cons_append]
+    simp only [CodeModel.decl, hfaults, hne, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
       (fun i hi => by
