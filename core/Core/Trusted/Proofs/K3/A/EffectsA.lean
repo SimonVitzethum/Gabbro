@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.HardwareChoice
+public import Core.Trusted.Proofs.Code.ComposeNonVacuous
 public import Mathlib.Data.List.GetD
 
 @[expose] public section
@@ -169,14 +170,8 @@ theorem k3_flowsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     have hsend0 : ((shadowOf (M0.code p0) (M0.init p0) tr k 0).at
         ((preState (M0.init p0) tr k).ctl 0).pc).sendLab 0 0 0 false
         (((preState (M0.init p0) tr k).ctl 0).rel 0) = 0 := by
-      simp only [Shadow.sendLab, hlab0, hctlLab0, hrel, Bool.false_and, ↓reduceIte, ite_false,
-        Nat.zero_or, Nat.or_zero]
-    show (((shadowOf (M0.code p0) (M0.init p0) tr k 0).at
-        ((preState (M0.init p0) tr k).ctl 0).pc).sendLab 0 0 0 false
-        (((preState (M0.init p0) tr k).ctl 0).rel 0) &&& 0 =
-      ((shadowOf (M0.code p0) (M0.init p0) tr k 0).at
-        ((preState (M0.init p0) tr k).ctl 0).pc).sendLab 0 0 0 false
-        (((preState (M0.init p0) tr k).ctl 0).rel 0)
+      simp only [Shadow.sendLab, hlab0, hctlLab0, hrel, Bool.false_and, Bool.false_eq_true,
+        ↓reduceIte, ite_false, Nat.zero_or, Nat.or_zero]
     rw [hsend0]
     simp only [Nat.zero_and]
   · rw [hins'] at hins
@@ -210,7 +205,7 @@ theorem k3_answersA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     have hdeps : ((shadowOf (M0.code p0) (M0.init p0) tr k 0).at
         ((preState (M0.init p0) tr k).ctl 0).pc).deps (.jump 0)
         (fun r => (((preState (M0.init p0) tr k).ctl 0).msg r).toList) = [] := by
-      simp only [Shadow.deps, Instr.effect, ↓reduceIte]
+      simp only [Shadow.deps, Instr.effect, Bool.false_eq_true, ↓reduceIte, ite_false]
     rw [hdeps] at hm
     cases hm
 
@@ -254,9 +249,10 @@ theorem k3_systemKept : ∀ (ps : List String) (hs : Nat → Hw) w,
     obtain ⟨halt, -, -, -, -, ts, hsession, -⟩ := hdual.1 l hl
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hsess, _⟩ := p0_decl
     have hmem : ps.getD l.a "" ∈ ps := by
-      rw [List.getD_eq_getElem halt]
+      rw [List.getD_eq_getElem (l := ps) halt]
       exact List.getElem_mem halt
     have hpa : ps.getD l.a "" = p0 := (m0_accepts_iff _).mp (hacc _ hmem)
+    change (M0.decl (ps.getD l.a "")).session l.ch₁ = some (l.q₁, false, ts) at hsession
     rw [hpa] at hsession
     have hnone : (M0.decl p0).session l.ch₁ = none := hsess l.ch₁
     rw [hnone] at hsession
