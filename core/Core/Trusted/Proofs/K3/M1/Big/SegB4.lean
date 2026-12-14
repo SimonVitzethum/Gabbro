@@ -49,15 +49,15 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 106
         then 0 else if ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 107 then 1 else 0) else 0
       exact dom_convert hu.dom (by omega) (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 7) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 7) := h
+      exact absurd h2 (by omega)
     · intro h
       show ((((u.ctl 0).atJoin (elaborateText p_big))).next).reg 0 = 512
       exact hu.reg0.2.1 (by omega)
-  · intro h
-    have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc) := h
+      exact absurd h2 (by omega)
     · intro h
       have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
         (elaborateText p_big))).next).pc ≤ 27 ∨ 31 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧
@@ -87,10 +87,10 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 73 ∨ ((((u.ctl 0).atJoin
           (elaborateText p_big))).next).pc = 77) := h
       exact absurd h2 (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 4 ∨ ((((u.ctl 0).atJoin
-      (elaborateText p_big))).next).pc = 105) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 4 ∨ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).next).pc = 105) := h
+      exact absurd h2 (by omega)
     · intro h
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 18 ∨ 23 ≤ ((((u.ctl 0).atJoin
         (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 27 ∨ 30 ≤
@@ -227,15 +227,15 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 106
         then 0 else if ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 107 then 1 else 0) else 0
       exact dom_convert hu.dom (by omega) (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 7) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 7) := h
+      exact absurd h2 (by omega)
     · intro h
       show ((((u.ctl 0).atJoin (elaborateText p_big))).next).reg 0 = 512
       exact hu.reg0.2.1 (by omega)
-  · intro h
-    have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc) := h
+      exact absurd h2 (by omega)
     · intro h
       have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
         (elaborateText p_big))).next).pc ≤ 27 ∨ 31 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧
@@ -265,10 +265,10 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 73 ∨ ((((u.ctl 0).atJoin
           (elaborateText p_big))).next).pc = 77) := h
       exact absurd h2 (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 4 ∨ ((((u.ctl 0).atJoin
-      (elaborateText p_big))).next).pc = 105) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 4 ∨ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).next).pc = 105) := h
+      exact absurd h2 (by omega)
     · intro h
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 18 ∨ 23 ≤ ((((u.ctl 0).atJoin
         (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 27 ∨ 30 ≤
