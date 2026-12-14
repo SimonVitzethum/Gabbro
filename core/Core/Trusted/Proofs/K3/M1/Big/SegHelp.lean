@@ -142,10 +142,9 @@ theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d
       exact hu.rel.1 0 r hr6
   have hctl0 : ∀ e ∈ ((l0.set rn val lb).next).ctl, e.1 = 0 := by
     intro e he
-    have he' : e ∈ (u.ctl 0).ctl := by
-      apply atJoin_ctl_subset (l := (u.ctl 0))
-      exact he
-    exact (hu.labs 0 0).2.2.2 e he'
+    have he1 : e ∈ l0.ctl := he
+    rw [hl0] at he1
+    exact (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he1)
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     hReg0a, hReg0b, hReg0c, hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5, hCap1, hCapKey,
     hCap4, hCap2, hCap3, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
@@ -155,7 +154,8 @@ theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d
   · intro b cell hb
     exact hu.cells b cell hb
   · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
-    · omega
+    · show hSuppL.length ≤ ((l0.set rn val lb).next).pc
+      omega
     · intro b cell hb hst
       exact hSuppLive b cell hb hst
   · intro c' r
