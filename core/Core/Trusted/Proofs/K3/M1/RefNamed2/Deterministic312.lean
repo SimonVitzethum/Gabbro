@@ -225,7 +225,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨r286LabelsX (M := M), r286XStop (M := M), hreachX, ?_⟩
     simp only [r286X312, r286_evsX hE]
   have hxFaults : (r286X312 (M := M)).FaultsAtMost 1 := by
-    refine ⟨[0], by simp, ?_⟩
+    refine ⟨[0], Nat.le_refl _, ?_⟩
     intro i l v hi
     have hm : Ev.fault l v ∈ r286EvsX := List.mem_of_getElem? hi
     simp only [r286EvsX, List.mem_cons, List.not_mem_nil, or_false, false_or, reduceCtorEq,
