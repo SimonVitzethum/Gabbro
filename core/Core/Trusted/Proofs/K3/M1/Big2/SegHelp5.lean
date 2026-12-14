@@ -523,15 +523,9 @@ theorem inv_crash {u : CSys} {w : Nat}
   · intro h
     rw [hentry 0] at h
     exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
   · intro _
     show (Step.apply u.ref .crash).askedBy.count (0, 0) = 0
     exact List.count_nil (0, 0)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
   · intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
     refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
