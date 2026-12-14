@@ -212,4 +212,138 @@ theorem k3m1_p_blind_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
   f1_progresses (f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry pBlind_declFacts.1)
     pBlind_domains pBlind_text.2.2.2.2 hc
 
+/-- The shares leg for `p_share`: context `0` never waits (its only instructions are the
+    send and the jump), reaches a synchronising send within two extension steps from any
+    reached state, and on a boundedly fair run with finitely many crashes it advances
+    within `3 * k` steps. -/
+theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (_hrows : M.rowsHold p_share h) (hc : h.cpuFaults = false) :
+    SharesKept (M.code p_share) (M.decl p_share) h (M.init p_share) (deviceCtx p_share) := by
+  have hF : F1Facts (M.code p_share) (M.decl p_share) 1 0 :=
+    f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1
+  have hu0 : F1Inv (M.decl p_share) 1 (M.init p_share) :=
+    f1Inv_init hF.entry pShare_domains pShare_text.2.2.2.2
+  have hshare0 : (M.decl p_share).share 0 = some 3 := pShare_decl.1
+  refine ⟨?_, ?_⟩
+  · intro es u c n hreach hstarted _ _ _ hshare _
+    have hinv : F1Inv (M.decl p_share) 1 u :=
+      (f1_class hF.cases hF.entry hF.outside hc hu0 hreach).1
+    have hc0 : c = 0 := f1_ctx_eq_zero hinv hstarted
+    subst hc0
+    have hdom : u.ref.dom 0 = 0 := hinv.1.2.2.1 0
+    rw [hdom, hshare0] at hshare
+    simp only [Option.some.injEq] at hshare
+    subst hshare
+    right
+    rcases hinv.2.1 with hpc | hpc
+    · obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_send_step hF hc hinv hpc
+      refine ⟨[some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)], v,
+        .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
+        ReachesBy.cons _ hstep (ReachesBy.refl v), ?_, ?_, hstep, rfl, True.intro⟩
+      · simp only [List.length_singleton]
+        omega
+      · intro e he
+        simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨fun hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
+          fun l v hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
+          fun c' pc r v cap hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon⟩
+    · obtain ⟨d, cell, w, v, hstepj, hinv', hpc'⟩ := f1_jump_step hF hc hinv hpc
+      obtain ⟨d2, cell2, w2, t, hsteps, -, -⟩ := f1_send_step hF hc hinv' hpc'
+      refine ⟨[some (.act 0 none false d cell w false),
+          some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d2 cell2 w2 false)], t,
+        .send 0 ⟨0, 0, 0⟩ 0 false none, true, d2, cell2, w2, false, t,
+        ReachesBy.cons _ hstepj (ReachesBy.cons _ hsteps (ReachesBy.refl t)), ?_, ?_, hsteps, rfl,
+        True.intro⟩
+      · simp only [List.length_cons, List.length_singleton]
+        omega
+      · intro e he
+        simp only [List.mem_cons, List.mem_singleton] at he
+        rcases he with rfl | rfl
+        · exact ⟨fun hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
+            fun l v hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
+            fun c' pc r v cap hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon⟩
+        · exact ⟨fun hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
+            fun l v hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
+            fun c' pc r v cap hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon⟩
+  · intro k state label hinf hbounded hk _ _ i c n hstarted _ _ _ hshare _
+    have hinv_all : ∀ m, F1Inv (M.decl p_share) 1 (state m) := by
+      intro m
+      induction m with
+      | zero =>
+        rw [hinf.1]
+        exact hu0
+      | succ m ih =>
+        rcases hinf.2 m with hstep | ⟨-, hwait⟩
+        · exact (cstep_f1_class hF.cases hF.entry hF.outside hc ih hstep).1
+        · rw [hwait]
+          exact ih
+    have hc0 : c = 0 := f1_ctx_eq_zero (hinv_all i) hstarted
+    subst hc0
+    have hdom : (state i).ref.dom 0 = 0 := (hinv_all i).1.2.2.1 0
+    rw [hdom, hshare0] at hshare
+    simp only [Option.some.injEq] at hshare
+    subst hshare
+    have hex0 : ∀ m, Enabled (M.code p_share) (M.decl p_share) h (state m) 0 :=
+      fun m => f1_enabled_zero hF hc (hinv_all m)
+    obtain ⟨m1, hm1ge, hm1lt, hact1⟩ := hbounded hk i 0 (fun m _ _ => hex0 m)
+    obtain ⟨r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hact1
+    have hstep1 : CStep (M.code p_share) (M.decl p_share) h (state m1)
+        (some (.act 0 r1 vv1 d1 cell1 w1 _rd1)) (state (m1 + 1)) := by
+      rcases hinf.2 m1 with hstep | ⟨hwait, -⟩
+      · rwa [hlab1] at hstep
+      · rw [hwait] at hlab1
+        cases hlab1
+    obtain ⟨-, hform1⟩ := f1_act_form hF hc (hinv_all m1) hstep1 rfl
+    rcases hform1 with ⟨-, hr1, -⟩ | ⟨hpcj, hr1, hvv1⟩
+    · subst hr1
+      exact ⟨m1, hm1ge, by omega, Or.inl
+        ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩⟩
+    · subst hr1
+      subst hvv1
+      have hpc_next : ((state (m1 + 1)).ctl 0).pc = 1 :=
+        f1_act_jump_pc hF hc (hinv_all m1) hstep1
+      obtain ⟨mb, hmbge, hmble, hactb⟩ := hbounded hk (m1 + 1) 0 (fun m _ _ => hex0 m)
+      have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := ⟨mb, hmbge, hactb⟩
+      set m2 := Nat.find hex2 with hm2def
+      have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
+      have hm2le : m2 ≤ mb := Nat.find_min' hex2 ⟨hmbge, hactb⟩
+      have hpc_all : ∀ k1, m1 + 1 ≤ k1 → k1 ≤ m2 →
+          ((state k1).ctl 0).pc = 1 ∨
+            ∃ t, m1 + 1 ≤ t ∧ t < k1 ∧ label t = some (.env .crash) := by
+        intro k1 hk1 hk2
+        induction k1, hk1 using Nat.le_induction with
+        | base => exact Or.inl hpc_next
+        | succ k1 hk1 ih =>
+          have hih := ih (by omega)
+          rcases hih with hpc_k | ⟨t, ht1, ht2, htcrash⟩
+          · rcases hinf.2 k1 with hstep | ⟨-, hwait⟩
+            · by_cases hcrashk : label k1 = some (.env .crash)
+              · exact Or.inr ⟨k1, hk1, by omega, hcrashk⟩
+              · have hnoact : ∀ r vv d cell w rd,
+                    label k1 ≠ some (.act 0 r vv d cell w rd) := by
+                  intro r vv d cell w _rd heq
+                  exact Nat.find_min hex2 (by omega) ⟨hk1, ⟨r, vv, d, cell, w, _rd, heq⟩⟩
+                have hpres := f1_pc_preserved hF hc (hinv_all k1) hstep hnoact hcrashk
+                exact Or.inl (hpres.trans hpc_k)
+            · rw [hwait]
+              exact Or.inl hpc_k
+          · exact Or.inr ⟨t, ht1, by omega, htcrash⟩
+      rcases hpc_all m2 hm2.1 (Nat.le_refl m2) with hpc2 | ⟨t, ht1, ht2, htcrash⟩
+      · obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hm2.2
+        have hstep2 : CStep (M.code p_share) (M.decl p_share) h (state m2)
+            (some (.act 0 r2 vv2 d2 cell2 w2 _rd2)) (state (m2 + 1)) := by
+          rcases hinf.2 m2 with hstep | ⟨hwait, -⟩
+          · rwa [hlab2] at hstep
+          · rw [hwait] at hlab2
+            cases hlab2
+        obtain ⟨-, hform2⟩ := f1_act_form hF hc (hinv_all m2) hstep2 rfl
+        rcases hform2 with ⟨-, hr2, -⟩ | ⟨hpcj2, -, -⟩
+        · subst hr2
+          exact ⟨m2, by omega, by omega, Or.inl
+            ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩⟩
+        · have hcontra : (1 : Nat) = 1 + 1 := hpc2.symm.trans hpcj2
+          omega
+      · exact ⟨m2, by omega, by omega, Or.inr (Or.inr ⟨t, by omega, by omega, htcrash⟩)⟩
+
 end Gabbro.Core.Goal.M1.FamA
