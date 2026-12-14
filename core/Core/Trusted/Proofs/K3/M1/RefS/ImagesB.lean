@@ -268,23 +268,14 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [↓reduceIte]
   have hsteps : S.stepsOfS (M.simage (rText [.expected 0 0])) S.genericOs 0
       [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] = 1 := by
-    have hpred : (fun j => match ([(some (S.SEv.exec 0 0),
-        S.SState.start S.genericOs)][j]?).bind
-        (fun ch => ch.1.bind S.SEv.thread) with
-      | some k => ((S.lastS S.genericOs
-          ([(some (S.SEv.exec 0 0), S.SState.start S.genericOs)].take j)).threads k).bind
-          (fun t => (M.simage (rText [.expected 0 0])).decl.ctxOf t.entry) ==
-          some 0
-      | none => false) 0 = true := by
-      simp only [List.getElem?_cons_zero, Option.bind_some, S.SEv.thread, S.lastS,
-        List.take_zero, List.getLast?_nil, Option.getD_none, ht0,
+    simp only [S.stepsOfS, List.length_singleton, List.length_eq_one_iff]
+    refine ⟨0, ?_⟩
+    rw [List.range_one, List.filter_cons_of_pos]
+    · simp only [List.filter_nil]
+    · simp only [List.getElem?_cons_zero, Option.bind_some, S.SEv.thread, S.lastS,
+        List.take_zero, List.getLast?_nil, Option.map_none, Option.getD_none, ht0,
         thread_start_facts.2.2.2.2, hctx,
         show ((some (0 : Nat)) == some 0) = true from rfl]
-    simp only [S.stepsOfS, List.length_singleton, List.range_one, List.filter_cons]
-    split with hh
-    · simp only [List.filter_nil, List.length_cons, List.length_nil]
-    · exfalso
-      exact hh hpred
   have hbefore : S.beforeHwS [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] =
       [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] := rfl
   have hexp1 : S.expS (M.simage (rText [.expected 0 0])) S.genericOs hw A
