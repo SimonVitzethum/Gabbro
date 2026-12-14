@@ -123,7 +123,6 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
               split_ifs at hpick2 with hf1 hf2
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
                 obtain ⟨rfl, rfl, rfl⟩ := hpick2
-                rw [hc1, hc2]
                 refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, rfl, rfl, fun _ => rfl, hp2⟩, ?_⟩
                 refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
                 · simp only [afterOutside, hpCtl]
@@ -137,20 +136,21 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                   · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil,
                       hpReceived]
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
-                obtain ⟨rfl, hlabel2, -⟩ := hpick2
+                obtain ⟨rfl, hmEq⟩ := hpick2
+                have hlabel2 : mv.label = m.label := (congrArg Msg.label hmEq).symm
                 have hpos : Flows mv.label ℓ := by
-                  rw [← hlabel2]
+                  rw [hlabel2]
                   exact hf1
                 exact absurd hpos hf2
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
-                obtain ⟨rfl, hlabel2, -⟩ := hpick2
+                obtain ⟨rfl, hmEq⟩ := hpick2
+                have hlabel2 : mv.label = m.label := (congrArg Msg.label hmEq).symm
                 have hpos : Flows m.label ℓ := by
-                  rw [hlabel2]
+                  rw [← hlabel2]
                   exact hf2
                 exact absurd hpos hf1
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
                 obtain ⟨rfl, hmEq⟩ := hpick2
-                rw [hc1, hc2]
                 have hqid2 : mv.qid = m.qid := (congrArg Msg.qid hmEq).symm
                 have hlabel2 : mv.label = m.label := (congrArg Msg.label hmEq).symm
                 refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, hqid2, hlabel2, fun hf => absurd hf hf1,
@@ -160,10 +160,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                     rw [hlabel2]
                     exact hf1
                   simp only [F1ZeroMsg, if_neg hf1, if_neg hnot1]
-                  obtain ⟨q1, l1, p1⟩ := mv
-                  obtain ⟨q2, l2, p2⟩ := m
-                  simp only [] at hqid2 hlabel2 ⊢
-                  rw [hqid2, hlabel2]
+                  exact hmEq.symm
                 refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
                 · simp only [afterOutside, hpCtl]
                 · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces,
