@@ -267,19 +267,17 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [← hrnd2, hnone] at hw'
       simp only [Option.map_none] at hw'
       cases hw'
-    have hst : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
-        ([] ++ [withDraw (M.decl p_term) (lastState (M.init p_term) ([] : List Choice))
-          (termAdv hw (M.init p_term) []) 0]) :=
-      ReachedG.step 0 hd0 ReachedG.nil
-    have hwd0 : withDraw (M.decl p_term) (lastState (M.init p_term) ([] : List Choice))
-        (termAdv hw (M.init p_term) []) 0 = termAdv hw (M.init p_term) [] := by
+    have hr0 : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) [] :=
+      ReachedG.nil
+    have hst := ReachedG.step 0 hd0 hr0
+    have hrnd : ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
+        (fun r => r.2.2)) = none := by
       have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term)
         (h := ([] : List Choice))
       have hrnd2 : randomDraw (Decl.ofText p_term) (termAdv hw (M.init p_term) []).1 =
           (randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1) := rfl
-      simp only [withDraw, ← hrnd2, hnone]
-    simp only [List.nil_append] at hst
-    rw [hwd0] at hst
+      simp only [← hrnd2, hnone, Option.map_none]
+    simp only [List.nil_append, hrnd] at hst
     exact hst
   refine ⟨hAdv0, hreach, ?_⟩
   rw [hAdv0, hseg1]
