@@ -322,13 +322,15 @@ public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.RefinesA
 public import Core.Trusted.Proofs.K3.RefinesASteps
-public import Core.Trusted.Proofs.K3.RefinesASegments
-public import Core.Trusted.Proofs.K3.RefinesACounter
+public import Core.Trusted.Proofs.K3.RefinesAPos
 public import Core.Trusted.Proofs.K3.B.NoiseExec
 public import Core.Trusted.Proofs.K3.B.NoiseB
 public import Core.Trusted.Proofs.K3.B.RunsB
 public import Core.Trusted.Proofs.K3.B.GuaranteesB
 public import Core.Trusted.Proofs.K3.B.BridgeB
+public import Core.Trusted.Proofs.K3.B.MidBExec
+public import Core.Trusted.Proofs.K3.B.MidBExec2
+public import Core.Trusted.Proofs.K3.B.MidB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
@@ -337,5 +339,7 @@ public import Core.Trusted.Proofs.K3.A.ReplayA
 public import Core.Trusted.Proofs.K3.A.SecureA
 public import Core.Trusted.Proofs.K3.A.ProbA
 public import Core.Trusted.Proofs.K3.A.ProbSecureA
+public import Core.Trusted.Proofs.K3.A.MidA
+public import Core.Trusted.Proofs.K3.S.MidS
 
 #check_core
