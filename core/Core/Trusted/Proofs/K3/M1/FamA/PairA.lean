@@ -83,7 +83,7 @@ theorem f1ZeroMsg_payload_lt {ℓ : Nat} {m : Msg} (hp : m.payload < 2 ^ 64) :
   simp only [F1ZeroMsg]
   split
   · exact hp
-  · omega
+  · exact pow_pos (show (0 : Nat) < 2 by omega) 64
 
 /-- Choices fit where the run stands exactly when they fit at a mate state: fitting reads
     the instruction at the address and, for a stale load, the bypass, and no load stands in
@@ -189,8 +189,12 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls ℓ : Nat}
         (cstep_f1_class hF.cases hF.entry hF.outside hc huInv
           (CStep.act hfin hout' hstarted hended hinstr hexec)).1
       cases hexec
-      cases hstep' with
+      obtain ⟨e0, v0, hs0, he0e, hv0eq⟩ : ∃ e0 v0, CStep code decl h v e0 v0 ∧
+          e0 = some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ 0 false none)) true d' cell' w' false) ∧
+          v0 = v' := ⟨_, v', hstep', rfl, rfl⟩
+      cases hs0 with
       | act hf' ho' hs' he' hi' hx' =>
+        rw [← hv0eq] at hinv'
         refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
         · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
           · have hlEq : (((u.ctl 0).atJoin code).next) = (((v.ctl 0).atJoin code).next) :=
@@ -235,8 +239,11 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls ℓ : Nat}
         (cstep_f1_class hF.cases hF.entry hF.outside hc huInv
           (CStep.act hfin hout' hstarted hended hinstr hexec)).1
       cases hexec
-      cases hstep' with
+      obtain ⟨e0, v0, hs0, he0e, hv0eq⟩ : ∃ e0 v0, CStep code decl h v e0 v0 ∧
+          e0 = some (.act 0 none false d' cell' w' false) ∧ v0 = v' := ⟨_, v', hstep', rfl, rfl⟩
+      cases hs0 with
       | act hf' ho' hs' he' hi' hx' =>
+        rw [← hv0eq] at hinv'
         refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
         · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
           · have hlEq : ({ ((u.ctl 0).atJoin code) with pc := K }) =
@@ -292,7 +299,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           hpDurRegion, hpArchElapsed, ?_⟩
         · simp only [Step.apply, huAB, hvAB, List.not_mem_nil, ↓reduceIte, huPrompted,
             hvPrompted]
-        · simp only [Step.apply, List.map_append, hpReceived]
+        · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil, hpReceived]
     · -- crash
       have hinvW : F1Inv decl K _ :=
         (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
@@ -302,20 +309,23 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           (CStep.env (Or.inr (Or.inl rfl)) hout)).1
       · refine ⟨?_, hpDurable, rfl, hpStartDom, rfl, hpEvents, hpElapsed, hpNonces, hpKeysU,
           hpKeysO, rfl, rfl, rfl, hpDurable, rfl, rfl, rfl, hpLockRank, ?_, ?_, rfl, hpAcqAt,
-          hpAcqDom, hpShared, hpStartDom, hpNextT, hpServing, rfl, hpBypass, rfl, hpRevoked,
+          hpAcqDom, hpShared, hpStartDom, hpNextT, hpNextT, rfl, hpBypass, rfl, hpRevoked,
           hpCreator, rfl, rfl, hpDurRegion, hpArchElapsed, rfl⟩
         · simp only [Step.apply]
           rw [hpCells]
-        · simp only [Step.apply, State.inDurable, hpDurRegion, hpWritten]
-        · simp only [Step.apply, State.inDurable, hpDurRegion, hpSecretW]
+        · simp only [Step.apply, State.inDurable, hpDurRegion]
+          rw [hpWritten]
+        · simp only [Step.apply, State.inDurable, hpDurRegion]
+          rw [hpSecretW]
     · -- writeBack
       have hinvW : F1Inv decl K _ :=
         (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+      have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref (.writeBack l) := hout
       refine ⟨some (.env (.writeBack l)), _,
-        CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout, ?_, rfl⟩
+        CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout', ?_, rfl⟩
       refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-          (CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout)).1
+          (CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout')).1
       · simp only [afterOutside, hpCtl]
       · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
           hpKeysO, hpLocks, hpAsked, hpMarked, ?_, ?_, hpPrompted, hpAskedBy, hpLockRank,
