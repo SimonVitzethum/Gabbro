@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Spawn.RunsA
+public import Core.Trusted.Proofs.K3.M1.Spawn2.RunsA
 
 @[expose] public section
 
@@ -9,464 +9,421 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 /-!
-  Machine-A step classification at `p_spawnjoin` (assignment K3-W6): from an `SjInv` state, a step
-  of `CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h` under fault-free hardware
-  keeps the invariant, its event is a classified event (`SjEvForm`), and the steps it emits are
-  allowed (`SjAllowedStep`). The register part of the invariant is preserved by the three control
-  shapes the program's instructions produce (`next`, a jump target, and context `1`'s stop).
+  Machine-A register classification at `p_preempt` (assignment K3-W6): the register, label and
+  remaining control fields of an invariant state, and their preservation or update under the
+  control shapes the program's instructions produce (`next` of either context, the jump of
+  context `2`, the `stop` of context `0`, the two `const`s and the `preempt`, which writes
+  register `0` with the label `1 <<< 64`).
 -/
 
-/-- In an invariant state at address `1`, context `0`'s register `0` is `0`; elsewhere it is `1`. -/
-theorem sj_reg_zero {u : CSys} (hu : SjInv u) :
-    (u.ctl 0).reg 0 = if (u.ctl 0).pc = 1 then 0 else 1 := by
-  have h := (hu.2.2.2.2.2.2.2 0 0).1
+/-- In an invariant state, context `0`'s register `0` is `2` exactly at addresses `2`, `3`, `4`. -/
+theorem pm_reg_zero {u : CSys} (hu : PmInv u) :
+    (u.ctl 0).reg 0 = if (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 then 2 else 0 := by
+  have h := (hu.2.2.2.2.2.2.2.2.2 0 0).1
   rw [h]
-  by_cases hcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ (u.ctl 0).pc ≠ 1
-  · have h1 : ¬ (u.ctl 0).pc = 1 := hcond.2.2
-    rw [if_pos hcond, if_neg h1]
-  · have h1 : (u.ctl 0).pc = 1 := by
-      by_contra hcon
-      exact hcond ⟨rfl, rfl, hcon⟩
-    rw [if_neg hcond, if_pos h1]
+  by_cases hcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧
+      ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)
+  · rw [if_pos hcond, if_pos hcond.2.2]
+  · have h1 : ¬ ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4) := by
+      intro hh
+      exact hcond ⟨rfl, rfl, hh⟩
+    rw [if_neg hcond, if_neg h1]
 
-/-- The register part of the invariant after a `next` step of context `0` from an address other
-    than `1`: the successor stands at an address other than `1`, so register `0` of context `0`
-    still holds `1` exactly when the register is `0`. -/
-theorem sjRegs_next {u : CSys} (hu : SjInv u) (hold : (u.ctl 0).pc ≠ 1) :
-    ∀ c r, ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).reg r =
+/-- In an invariant state, context `0`'s label of register `0` is `1 <<< 64` exactly at
+    address `5` (just after the preempt), and `0` elsewhere. -/
+theorem pm_lab_zero {u : CSys} (hu : PmInv u) :
+    (u.ctl 0).lab 0 = if (u.ctl 0).pc = 5 then 1 <<< 64 else 0 := by
+  have h := (hu.2.2.2.2.2.2.2.2.2 0 0).2.1
+  rw [h]
+  by_cases hcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ (u.ctl 0).pc = 5
+  · rw [if_pos hcond, if_pos hcond.2.2]
+  · have h1 : ¬ (u.ctl 0).pc = 5 := by
+      intro hh
+      exact hcond ⟨rfl, rfl, hh⟩
+    rw [if_neg hcond, if_neg h1]
+
+/-- The register part of the invariant after a `next` step of context `0` from address `2`,
+    `3` or `6`: the successor register and label values match the formula at the successor
+    address (`3`, `4`, `7`). -/
+theorem pmRegs_next0 {u : CSys} (hu : PmInv u)
+    (hpcmem : (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 6) :
+    ∀ c r, ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).reg r =
       (if c = 0 ∧ r = 0 ∧
-        ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc ≠ 1
-        then 1 else 0) ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).lab r = 0 ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).rel r = false ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).cap r = noCap ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).msg r = none ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).capLab r = 0 ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).msgLab r = 0 ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).taken r = 0 ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).ctl = [] := by
-  obtain ⟨-, hpcDisj, -, -, -, -, -, hctlInv⟩ := hu
-  have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
-  have hpcnext : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next.pc ≠ 1 := by
-    have hdisj := hpcDisj
-    show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 ≠ 1
-    rw [haj.1]
-    rcases hdisj with h | h | h | h | h | h | h | h | h <;> omega
-  have hctl0pc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc ≠ 1 := by
+        (((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 2 ∨
+          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 3 ∨
+          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 4)
+        then 2 else 0) ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).lab r =
+      (if c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 5
+        then 1 <<< 64 else 0) ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).rel r = false ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).cap r = noCap ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).msg r = none ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).capLab r = 0 ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).msgLab r = 0 ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).taken r = 0 ∧
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).ctl = [] := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
+  have hpcnext : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
+      (u.ctl 0).pc + 1 := by
     rw [updAtSelf]
-    exact hpcnext
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = (u.ctl 0).pc + 1
+    rw [haj.1]
   intro c r
   by_cases hc0 : c = 0
   · subst hc0
     have holdr := hctlInv 0 r
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg r =
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg r =
         (if (0 : Ctx) = 0 ∧ r = 0 ∧
-          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc ≠ 1
-          then 1 else 0)
+          (((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 2 ∨
+            ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 3 ∨
+            ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 4)
+          then 2 else 0)
       rw [haj.2.1 r, holdr.1]
       by_cases hr0 : r = 0
       · subst hr0
-        have hcond1 : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ (u.ctl 0).pc ≠ 1 := ⟨rfl, rfl, hold⟩
-        have hcond2 : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧
-            ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc ≠ 1 :=
-          ⟨rfl, rfl, hctl0pc⟩
-        rw [if_pos hcond1, if_pos hcond2]
-      · have hcond1 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) :=
+        rcases hpcmem with h1 | h1 | h1
+        · have hnew : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 3 := by
+            rw [hpcnext, h1]
+          rw [if_pos ⟨rfl, rfl, Or.inl h1⟩, if_pos ⟨rfl, rfl, Or.inr (Or.inl hnew)⟩]
+        · have hnew : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 4 := by
+            rw [hpcnext, h1]
+          rw [if_pos ⟨rfl, rfl, Or.inr (Or.inl h1)⟩, if_pos ⟨rfl, rfl, Or.inr (Or.inr hnew)⟩]
+        · have hnew : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 7 := by
+            rw [hpcnext, h1]
+          rw [if_neg (by intro hh; rcases hh.2.2 with hh | hh | hh <;> omega),
+            if_neg (by intro hh; rcases hh.2.2 with hh | hh | hh <;> omega)]
+      · have hcond1 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
+            ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)) :=
           fun hh => hr0 hh.2.1
         have hcond2 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc ≠ 1) :=
+            (((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 2 ∨
+              ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 3 ∨
+              ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 4)) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond1, if_neg hcond2]
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).lab r = 0
-      rw [haj.2.2.1 r]
-      exact holdr.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel r = false
-      rw [haj.2.2.2.1 r]
-      exact holdr.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).cap r = noCap
-      rw [haj.2.2.2.2.1 r]
-      exact holdr.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).msg r = none
-      exact holdr.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).capLab r = 0
-      exact holdr.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).msgLab r = 0
-      exact holdr.2.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).taken r = 0
-      exact holdr.2.2.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctl = []
-      exact haj.2.2.2.2.2.2
-  · have hne : c ≠ 0 := hc0
-    rw [updAtOther _ _ hne]
-    have hcond : ¬ (c = 0 ∧ r = 0 ∧
-        ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc ≠ 1) :=
-      fun hh => hne hh.1
-    refine ⟨?_, (hctlInv c r).2⟩
-    rw [if_neg hcond]
-    have hregold := (hctlInv c r).1
-    rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) from fun hh => hc0 hh.1)] at hregold
-    exact hregold
-
-/-- The register part of the invariant after a jump of context `0` to an address other than `1`. -/
-theorem sjRegs_jump {u : CSys} (hu : SjInv u) {t : Nat} (ht : t ≠ 1)
-    (hold : (u.ctl 0).pc ≠ 1) :
-    ∀ c r, (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).reg r =
-      (if c = 0 ∧ r = 0 ∧
-        (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) 0).pc ≠ 1 then 1 else 0) ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).lab r = 0 ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).rel r = false ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).cap r = noCap ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).msg r = none ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).capLab r = 0 ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).msgLab r = 0 ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).taken r = 0 ∧
-    (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).ctl = [] := by
-  obtain ⟨-, hpcDisj, -, -, -, -, -, hctlInv⟩ := hu
-  have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
-  intro c r
-  by_cases hc0 : c = 0
-  · subst hc0
-    have holdr := hctlInv 0 r
-    have hpcnew : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-        with pc := t }) 0).pc ≠ 1 := by
-      rw [updAtSelf]
-      exact ht
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg r =
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab r =
         (if (0 : Ctx) = 0 ∧ r = 0 ∧
-          (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) 0).pc ≠ 1
-          then 1 else 0)
-      rw [haj.2.1 r, holdr.1]
+          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 5
+          then 1 <<< 64 else 0)
+      rw [haj.2.2.1 r, holdr.2.1]
       by_cases hr0 : r = 0
       · subst hr0
-        have hcond2 : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧
-            (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) 0).pc ≠ 1 :=
-          ⟨rfl, rfl, hpcnew⟩
-        rw [if_pos hcond2]
-        have hcond1 : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ (u.ctl 0).pc ≠ 1 :=
-          ⟨rfl, rfl, hold⟩
-        rw [if_pos hcond1]
-      · have hcond1 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) :=
+        have hnewne : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc ≠ 5 := by
+          rw [hpcnext]
+          rcases hpcmem with h1 | h1 | h1 <;> omega
+        have holdne : (u.ctl 0).pc ≠ 5 := by
+          rcases hpcmem with h1 | h1 | h1 <;> omega
+        rw [if_neg (by intro hh; exact holdne hh.2.2), if_neg (by intro hh; exact hnewne hh.2.2)]
+      · have hcond1 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5) :=
           fun hh => hr0 hh.2.1
         have hcond2 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) 0).pc ≠ 1) :=
+            ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 5) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond1, if_neg hcond2]
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).lab r = 0
-      rw [haj.2.2.1 r]
-      exact holdr.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel r = false
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).rel r = false
       rw [haj.2.2.2.1 r]
       exact holdr.2.2.1
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).cap r = noCap
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).cap r = noCap
       rw [haj.2.2.2.2.1 r]
       exact holdr.2.2.2.1
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).msg r = none
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).msg r = none
       exact holdr.2.2.2.2.1
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).capLab r = 0
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).capLab r = 0
       exact holdr.2.2.2.2.2.1
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).msgLab r = 0
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).msgLab r = 0
       exact holdr.2.2.2.2.2.2.1
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).taken r = 0
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).taken r = 0
       exact holdr.2.2.2.2.2.2.2.1
     · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctl = []
-      exact haj.2.2.2.2.2.2
-  · have hne : c ≠ 0 := hc0
-    rw [updAtOther _ _ hne]
-    have hcond : ¬ (c = 0 ∧ r = 0 ∧
-        (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) 0).pc ≠ 1) :=
-      fun hh => hne hh.1
-    refine ⟨?_, (hctlInv c r).2⟩
-    rw [if_neg hcond]
-    have hregold := (hctlInv c r).1
-    rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) from fun hh => hc0 hh.1)] at hregold
-    exact hregold
-
-/-- The register part of the invariant after context `1`'s stop: only context `1`'s control is
-    replaced by its join-closed self, which agrees on every field. -/
-theorem sjRegs_stop {u : CSys} (hu : SjInv u) :
-    ∀ c r, (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).reg r =
-      (if c = 0 ∧ r = 0 ∧
-        (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) 0).pc ≠ 1 then 1 else 0) ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).lab r = 0 ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).rel r = false ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).cap r = noCap ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).msg r = none ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).capLab r = 0 ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).msgLab r = 0 ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).taken r = 0 ∧
-    (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, -, hctlInv⟩ := hu
-  have haj1 := ctl_atJoin_fields (hctlInv 1 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
-  have hpc0eq : (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) 0).pc =
-      (u.ctl 0).pc := by
-    rw [updAtOther _ _ (show (0 : Ctx) ≠ 1 from Nat.zero_ne_one)]
-  intro c r
-  by_cases hc1 : c = 1
-  · subst hc1
-    have holdr := hctlInv 1 r
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).reg r =
-        (if (1 : Ctx) = 0 ∧ r = 0 ∧
-          (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) 0).pc ≠ 1
-          then 1 else 0)
-      have hcond : ¬ ((1 : Ctx) = 0 ∧ r = 0 ∧
-          (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) 0).pc ≠ 1) := by
-        intro hh
-        exact absurd hh.1 Nat.one_ne_zero
-      rw [if_neg hcond]
-      rw [haj1.2.1 r]
-      have hold1 := holdr.1
-      have hcond' : ¬ ((1 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) := by
-        intro hh
-        exact absurd hh.1 Nat.one_ne_zero
-      rw [if_neg hcond'] at hold1
-      exact hold1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).lab r = 0
-      rw [haj1.2.2.1 r]
-      exact holdr.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).rel r = false
-      rw [haj1.2.2.2.1 r]
-      exact holdr.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).cap r = noCap
-      rw [haj1.2.2.2.2.1 r]
-      exact holdr.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).msg r = none
-      exact holdr.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).capLab r = 0
-      exact holdr.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).msgLab r = 0
-      exact holdr.2.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).taken r = 0
-      exact holdr.2.2.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).ctl = []
-      exact haj1.2.2.2.2.2.2
-  · rw [updAtOther _ _ hc1]
-    have hcond : (c = 0 ∧ r = 0 ∧
-        (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) 0).pc ≠ 1) ↔
-        (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) := by
-      rw [hpc0eq]
-    simp only [hcond]
-    exact hctlInv c r
-
-/-- An outside step at `p_spawnjoin` is a receive for context `0` or `1`, a crash, or a
-    write-back. -/
-theorem sj_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : SjInv u) {r : Step}
-    (hOut : OutsideStep (Decl.ofText p_spawnjoin) h h.confined h.faults h.crashes u.ref r) :
-    (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    ∃ l, r = .writeBack l := by
-  have hout : ∀ c, (Decl.ofText p_spawnjoin).outside c = false := pSpawnJoin_declAt.1
-  have hq : ∀ q, (Decl.ofText p_spawnjoin).qlabel q = 0 := pSpawnJoin_declAt.2.1
-  cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
-  · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
-    · exact sj_ctx_started hu hOut.1
-    · have hl := hOut.2.1
-      rw [hq] at hl
-      exact hl
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr ⟨_, rfl⟩)
-
-/-- The register part of the invariant after the `const` of context `0` at address `1`: register
-    `0` becomes `1` with label `0` (the control label under the invariant), at address `2`. -/
-theorem sjRegs_const {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 1) :
-    ∀ c r, ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).reg r =
-      (if c = 0 ∧ r = 0 ∧
-        ((upd u.ctl 0
-          (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-            ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc ≠ 1
-        then 1 else 0) ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).lab r = 0 ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).rel r = false ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).cap r = noCap ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).msg r = none ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).capLab r = 0 ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).msgLab r = 0 ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).taken r = 0 ∧
-    ((upd u.ctl 0
-      (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-        ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, -, hctlInv⟩ := hu
-  have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
-  have hctlLabA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab = 0 := by
-    simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
-  have hpcnew : (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-      ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next.pc = 2 := by
-    show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2
-    rw [haj.1, hpc]
-  have hmod1 : 1 % 2 ^ 64 = 1 := by omega
-  intro c r
-  by_cases hc0 : c = 0
-  · subst hc0
-    have holdr := hctlInv 0 r
-    have hpc0new : ((upd u.ctl 0
-        (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-          ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc ≠ 1 := by
-      rw [updAtSelf, hpcnew]
-      omega
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [updAtSelf]
-      show (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-          ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).reg r =
-        (if (0 : Ctx) = 0 ∧ r = 0 ∧
-          ((upd u.ctl 0
-            (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-              ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc ≠ 1
-          then 1 else 0)
-      by_cases hr0 : r = 0
-      · subst hr0
-        have hcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧
-            ((upd u.ctl 0
-              (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-                ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc ≠ 1 :=
-          ⟨rfl, rfl, hpc0new⟩
-        rw [if_pos hcond]
-        show upd ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 (1 % 2 ^ 64) 0 = 1
-        rw [updAtSelf, hmod1]
-      · have hcond : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            ((upd u.ctl 0
-              (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-                ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc ≠ 1) :=
-          fun hh => hr0 hh.2.1
-        rw [if_neg hcond]
-        show upd ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 (1 % 2 ^ 64) r = 0
-        rw [updAtOther _ _ hr0, haj.2.1 r]
-        have hold0 := holdr.1
-        have hcond' : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) :=
-          fun hh => hr0 hh.2.1
-        rw [if_neg hcond'] at hold0
-        exact hold0
-    · rw [updAtSelf]
-      show (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-          ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).lab r = 0
-      by_cases hr0 : r = 0
-      · subst hr0
-        show upd ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).lab 0
-          ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab 0 = 0
-        rw [updAtSelf, hctlLabA]
-      · show upd ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).lab 0
-          ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab r = 0
-        rw [updAtOther _ _ hr0, haj.2.2.1 r]
-        exact holdr.2.1
-    · rw [updAtSelf]
-      show (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-          ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).rel r = false
-      show upd ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 false r = false
-      by_cases hr0 : r = 0
-      · subst hr0
-        rw [updAtSelf]
-      · rw [updAtOther _ _ hr0]
-        exact holdr.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).cap r = noCap
-      rw [haj.2.2.2.2.1 r]
-      exact holdr.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).msg r = none
-      exact holdr.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).capLab r = 0
-      exact holdr.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).msgLab r = 0
-      exact holdr.2.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).taken r = 0
-      exact holdr.2.2.2.2.2.2.2.1
-    · rw [updAtSelf]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctl = []
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).ctl = []
       exact haj.2.2.2.2.2.2
   · rw [updAtOther _ _ hc0]
-    have hcond : ¬ (c = 0 ∧ r = 0 ∧
-        ((upd u.ctl 0
-          (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-            ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc ≠ 1) :=
+    have hpc0eq : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
+        (u.ctl 0).pc + 1 := hpcnext
+    have hregnew : ¬ (c = 0 ∧ r = 0 ∧
+        (((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 2 ∨
+          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 3 ∨
+          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 4)) :=
       fun hh => hc0 hh.1
-    refine ⟨?_, (hctlInv c r).2⟩
-    rw [if_neg hcond]
-    have hregold := (hctlInv c r).1
-    rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1) from fun hh => hc0 hh.1)] at hregold
-    exact hregold
+    have hlabnew : ¬ (c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc = 5) :=
+      fun hh => hc0 hh.1
+    refine ⟨?_, ?_, (hctlInv c r).2.2⟩
+    · rw [if_neg hregnew]
+      have hregold := (hctlInv c r).1
+      rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧
+        ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)) from fun hh => hc0 hh.1)] at hregold
+      exact hregold
+    · rw [if_neg hlabnew]
+      have hlabold := (hctlInv c r).2.1
+      rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5) from fun hh => hc0 hh.1)] at hlabold
+      exact hlabold
 
-/-- The invariant after a crash: the reference state restarts and every control is at its entry. -/
-theorem sjInv_after_crash {u : CSys} (hu : SjInv u) :
-    SjInv (⟨Step.apply u.ref .crash, Ctl.init (elaborateText p_spawnjoin), u.uarch,
-      u.timeline⟩ : CSys) := by
-  refine ⟨sjRefInv_crash hu.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine Or.inl ?_
-    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
-    simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-  · intro _
-    show decide ((1 : Ctx) = 0) = false
-    rfl
-  · intro h
-    exfalso
-    have hpc0 : (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1 := by
-      simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-    rw [hpc0] at h
-    rcases h with h | h | h | h <;> omega
-  · intro h
-    exfalso
-    have hpc0 : (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1 := by
-      simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-    rw [hpc0] at h
-    rcases h with h | h | h | h | h | h <;> omega
-  · show (Ctl.init (elaborateText p_spawnjoin) 1).pc = 8
-    simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
-  · intro c hc
-    show (Ctl.init (elaborateText p_spawnjoin) c).pc = 1
-    simp only [Ctl.init, pSpawnJoin_entry_all, hc.2, ↓reduceIte]
-  · intro c r
-    refine ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    show (0 : Nat) = (if c = 0 ∧ r = 0 ∧
-      (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 1 then 1 else 0)
-    by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 1
-    · exfalso
-      apply hcond.2.2
-      simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-    · rw [if_neg hcond]
+/-- The register part after a `next` step of context `2`: context `0` is untouched, so the
+    formula at its (unchanged) address still applies, and context `2`'s registers are `0`. -/
+theorem pmRegs_next2 {u : CSys} (hu : PmInv u) :
+    ∀ c r, ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).reg r =
+      (if c = 0 ∧ r = 0 ∧
+        (((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 2 ∨
+          ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 3 ∨
+          ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 4)
+        then 2 else 0) ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).lab r =
+      (if c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 5
+        then 1 <<< 64 else 0) ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).rel r = false ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).cap r = noCap ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).msg r = none ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).capLab r = 0 ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).msgLab r = 0 ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).taken r = 0 ∧
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).ctl = [] := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
+  have hpc0eq : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc =
+      (u.ctl 0).pc := by
+    rw [updAtOther _ _ (show (0 : Ctx) ≠ 2 from by decide)]
+  intro c r
+  by_cases hc2 : c = 2
+  · subst hc2
+    have holdr := hctlInv 2 r
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).reg r =
+        (if (2 : Ctx) = 0 ∧ r = 0 ∧
+          (((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 2 ∨
+            ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 3 ∨
+            ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 4)
+          then 2 else 0)
+      rw [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0)), haj2.2.1 r]
+      have hold1 := holdr.1
+      rw [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))] at hold1
+      exact hold1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).lab r =
+        (if (2 : Ctx) = 0 ∧ r = 0 ∧
+          ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 5
+          then 1 <<< 64 else 0)
+      rw [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0)), haj2.2.2.1 r]
+      have hold1 := holdr.2.1
+      rw [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))] at hold1
+      exact hold1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).rel r = false
+      rw [haj2.2.2.1 r]
+      exact holdr.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).cap r = noCap
+      rw [haj2.2.2.2.1 r]
+      exact holdr.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).msg r = none
+      exact holdr.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).capLab r = 0
+      exact holdr.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).msgLab r = 0
+      exact holdr.2.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).taken r = 0
+      exact holdr.2.2.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).ctl = []
+      exact haj2.2.2.2.2.2.2
+  · rw [updAtOther _ _ hc2]
+    have hcond : (c = 0 ∧ r = 0 ∧
+        (((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 2 ∨
+          ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 3 ∨
+          ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 4)) ↔
+        (c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)) := by
+      rw [hpc0eq]
+    have hcondL : (c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc = 5) ↔
+        (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5) := by
+      rw [hpc0eq]
+    simp only [hcond, hcondL]
+    exact hctlInv c r
+
+/-- The register part after the jump of context `2` to address `8`: as for its `next` step. -/
+theorem pmRegs_jump2 {u : CSys} (hu : PmInv u) :
+    ∀ c r, (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).reg r =
+      (if c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 2 ∨
+          (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 3 ∨
+          (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 4)
+        then 2 else 0) ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).lab r =
+      (if c = 0 ∧ r = 0 ∧
+        (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 5
+        then 1 <<< 64 else 0) ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).rel r = false ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).cap r = noCap ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).msg r = none ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).capLab r = 0 ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).msgLab r = 0 ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).taken r = 0 ∧
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).ctl = [] := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
+  have hpc0eq : (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc =
+      (u.ctl 0).pc := by
+    rw [updAtOther _ _ (show (0 : Ctx) ≠ 2 from by decide)]
+  intro c r
+  by_cases hc2 : c = 2
+  · subst hc2
+    have holdr := hctlInv 2 r
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).reg r =
+        (if (2 : Ctx) = 0 ∧ r = 0 ∧
+          ((upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 2 ∨
+            (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 3 ∨
+            (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 4)
+          then 2 else 0)
+      rw [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).reg r = 0
+      rw [haj2.2.1 r]
+      have hold1 := holdr.1
+      rwa [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))] at hold1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).lab r =
+        (if (2 : Ctx) = 0 ∧ r = 0 ∧
+          (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 5
+          then 1 <<< 64 else 0)
+      rw [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))]
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).lab r = 0
+      rw [haj2.2.2.1 r]
+      have hold1 := holdr.2.1
+      rwa [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))] at hold1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).rel r = false
+      exact holdr.2.2.1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).cap r = noCap
+      exact holdr.2.2.2.1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).msg r = none
+      exact holdr.2.2.2.2.1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).capLab r = 0
+      exact holdr.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).msgLab r = 0
+      exact holdr.2.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).taken r = 0
+      exact holdr.2.2.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }).ctl = []
+      exact haj2.2.2.2.2.2.2
+  · rw [updAtOther _ _ hc2]
+    have hcond : (c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 2 ∨
+          (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 3 ∨
+          (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 4)) ↔
+        (c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)) := by
+      rw [hpc0eq]
+    have hcondL : (c = 0 ∧ r = 0 ∧
+        (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc = 5) ↔
+        (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5) := by
+      rw [hpc0eq]
+    simp only [hcond, hcondL]
+    exact hctlInv c r
+
+/-- The register part after the `stop` of context `0`: its control is unchanged. -/
+theorem pmRegs_stop0 {u : CSys} (hu : PmInv u) :
+    ∀ c r, (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).reg r =
+      (if c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 2 ∨
+          (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 3 ∨
+          (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 4)
+        then 2 else 0) ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).lab r =
+      (if c = 0 ∧ r = 0 ∧
+        (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 5
+        then 1 <<< 64 else 0) ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).rel r = false ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).cap r = noCap ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).msg r = none ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).capLab r = 0 ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).msgLab r = 0 ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).taken r = 0 ∧
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).ctl = [] := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
+  have hpc0eq : (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc =
+      (u.ctl 0).pc := by
+    rw [updAtSelf, haj.1]
+  intro c r
+  by_cases hc0 : c = 0
+  · subst hc0
+    have holdr := hctlInv 0 r
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg r =
+        (if (0 : Ctx) = 0 ∧ r = 0 ∧
+          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 2 ∨
+            (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 3 ∨
+            (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 4)
+          then 2 else 0)
+      rw [hpc0eq, haj.2.1 r]
+      exact holdr.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab r =
+        (if (0 : Ctx) = 0 ∧ r = 0 ∧
+          (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 5
+          then 1 <<< 64 else 0)
+      rw [hpc0eq, haj.2.2.1 r]
+      exact holdr.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).rel r = false
+      rw [haj.2.2.2.1 r]
+      exact holdr.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).cap r = noCap
+      rw [haj.2.2.2.2.1 r]
+      exact holdr.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).msg r = none
+      exact holdr.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).capLab r = 0
+      exact holdr.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).msgLab r = 0
+      exact holdr.2.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).taken r = 0
+      exact holdr.2.2.2.2.2.2.2.1
+    · rw [updAtSelf]
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).ctl = []
+      exact haj.2.2.2.2.2.2
+  · rw [updAtOther _ _ hc0]
+    have hcond : (c = 0 ∧ r = 0 ∧
+        ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 2 ∨
+          (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 3 ∨
+          (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 4)) ↔
+        (c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)) := by
+      rw [hpc0eq]
+    have hcondL : (c = 0 ∧ r = 0 ∧
+        (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 5) ↔
+        (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5) := by
+      rw [hpc0eq]
+    simp only [hcond, hcondL]
+    exact hctlInv c r
 
 end Gabbro.Core.Goal.M1
