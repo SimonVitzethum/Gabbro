@@ -29,7 +29,7 @@ theorem bigCallTable_fst_cases {p : Nat × Nat} (hp : p ∈ bigCallTable) :
     p.1 = 227 ∨ p.1 = 203 ∨ p.1 = 319 ∨ p.1 = 326 ∨ p.1 = 374 ∨ p.1 = 383 ∨ p.1 = 385 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;>
     simp only [bigOffBranch, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
