@@ -219,7 +219,7 @@ theorem schedAdv_once {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       rw [hAdv] at hrnd
       cases hrnd
   obtain ⟨mm, hm, rfl, rfl⟩ := hex
-  exact hOnceCond h hr mm hm
+  exact hOnceCond h hr m hm
 
 /-- A finite sum of nonnegative rationals is nonnegative. -/
 theorem sum_nonneg_rat : ∀ l : List ℚ, (∀ x ∈ l, 0 ≤ x) → 0 ≤ l.sum := by
