@@ -140,6 +140,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       v.ref.ended 0 = u.ref.ended 0 ∧ newestReceived v.ref 0 0 = newestReceived u.ref 0 0) ∧
     (∀ cell w, e = some (.noise cell w) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       newestReceived v.ref 0 0 = newestReceived u.ref 0 0) := by
+  have hu' := hu
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   have hstarted0 : u.ref.started 0 = true := by
     rw [hcore.1]
@@ -405,7 +406,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
   | env hfin hout =>
     rcases outside_ends_class hf hcore hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
-      refine ⟨invEnds_of_ctl_received hu rfl (fun c => rfl)
+      refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl)
         (fun p hp => List.mem_append_left _ hp) (refCore_recv hcore hl hp), ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         cases heq
@@ -423,14 +424,14 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-      · exact invEnds_crash hu
+      · exact invEnds_crash hu'
       · intro r vv d cell w rd heq
         cases heq
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · refine ⟨invEnds_of_ctl_received hu rfl (fun c => rfl) (fun p hp => hp)
+    · refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp)
         (refCore_writeBack hcore l), ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         cases heq
@@ -444,8 +445,8 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := started_eq_zero_core hcore hstarted
     subst hc0
-    refine ⟨invEnds_of_ctl_received hu rfl (fun c => rfl) (fun p hp => hp)
-      (refCore_spec hcore 0 _ _ _ _ _ _ _), ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp)
+      (refCore_spec hcore 0 _ _ _ _ _ _), ?_, ?_, ?_, ?_, ?_⟩
     · intro r vv d cell w rd heq
       cases heq
     · intro m heq; cases heq
@@ -456,7 +457,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       exact ⟨rfl, rfl, rfl⟩
     · intro cell w heq; cases heq
   | noise hfin htouches =>
-    refine ⟨invEnds_of_ctl_received hu rfl (fun c => rfl) (fun p hp => hp) hcore, ?_, ?_, ?_,
+    refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp) hcore, ?_, ?_, ?_,
       ?_, ?_⟩
     · intro r vv d cell w rd heq
       cases heq
