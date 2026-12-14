@@ -136,7 +136,8 @@ theorem f1_emitted_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
   | cons hp0 hs _ he _ _ ih =>
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hemit := f1_emit_corr_elem (code := code) (φ := φ) hform
-    simp only [emitted, List.map_cons, List.flatMap_cons, ih, List.map_append, he, hemit]
+    simp only [emitted, List.map_cons, List.flatMap_cons] at ih ⊢
+    rw [he, hemit, ih, List.map_append]
 
 /-- Two read events correspond when the second is the first with a receipt payload mapped
     by `φ`, or they are equal and not a receipt. -/
@@ -338,13 +339,17 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
     intro σ σ' evs evs' hcorr
     exact hcorr
   | cons hp0 hs _ he _ _ ih =>
+    rename_i _ _ _ _ e1' _ _ _
     intro σ σ' evs evs' hcorr
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hallowE := fun r hr => f1_allowed_emit hform r hr
     have hemit := f1_emit_corr_elem (code := code) (φ := φ) hform
-    have hallowE' : ∀ r ∈ CEv.emit _, F1Allowed decl Ls r := by
+    have hallowE' : ∀ r ∈ CEv.emit e1', F1Allowed decl Ls r := by
       intro r hr
-      rw [he, hemit] at hr
+      have hemit' : CEv.emit e1' = (CEv.emit _).map (f1ZeroStep φ) := by
+        rw [he]
+        exact hemit
+      rw [hemit'] at hr
       simp only [List.mem_map] at hr
       obtain ⟨s, hs1, rfl⟩ := hr
       have hsallow := hallowE s hs1
