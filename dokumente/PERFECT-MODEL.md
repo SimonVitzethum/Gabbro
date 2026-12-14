@@ -848,7 +848,7 @@ storage of live secrets (§2.1).
 
 ## 5. What the model never contains
 
-`core/` is built without these; they exist only in the frozen `grammatik/`: `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
+`core/` is built without these; they existed only in the removed package `grammatik/` (git history): `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
 `HaltArt.budget`, `HaltArt.hardware` (an answer outside its declared type or promise takes the `else` channel of its
 question), `flagge` as a stop (it becomes a wait with a named condition), `nieZurueck` as a stop (a catalogue row with an
 explicit catalogue-bound wait state or a written exit), the `passes`
@@ -980,17 +980,16 @@ order of the work.
 
 ## 8. Building `core/` — the plan
 
-The model is built FRESH in the package `core/`, not by migrating `grammatik/`. Rules:
-- `grammatik/` is frozen: no new features; only repairs that keep the `master` gate green. Its `gabbro_ziel` stays
-  green and is the interim promise until M12. There is no transport from `grammatik/` to `core/`: `core/` is proved
-  from its own definitions alone, and no package imports both.
-- Porting, never importing: a piece of `grammatik/` (or of an unmerged branch) enters `core/` as a copy rewritten
-  onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
+The model is built FRESH in the package `core/`, the only Lean package of the repository. The earlier packages
+`grammatik/` (the interim model with `gabbro_ziel`), `stage0/` and `programmlogik/` (Stage 0, GabbroV) were removed on
+2026-12-14 and remain in git history. Rules:
+- `core/` is proved from its own definitions alone; there is no transport from the removed packages.
+- Porting, never importing: a piece of a removed package (from git history) or of an unmerged branch enters `core/` as
+  a copy rewritten onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
 - `core/` is green at every commit: the guards of §6 hold from the first semantic commit (M0), so a constructor enters only with
   its complete registry entry, and no step leaves a red build behind.
-- Stage 0 and GabbroV stay on `grammatik/` and are not moved onto `core/`: once `core/` is complete they fall away
-  and the seed chain of [PLAN-SEED.md](PLAN-SEED.md) (Z0/V0 → Z1 → end compiler) takes their place
-  (PLAN-COMPILER-READY, phase B).
+- Stage 0 and GabbroV are not rebuilt on `core/`: the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
+  (Z0/V0 → Z1 → end compiler) takes their place (PLAN-COMPILER-READY, phase B).
 - Each step is merged on its own after a green build of `core/`; sizes are new Lean lines (ranges); no other plan
   text restates them.
 
@@ -1315,8 +1314,8 @@ machine code are not part of the model.
 
 Critical path and order: the table of §8. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
-B7–B22, B25–B46, C11); Stage 0, GabbroV, the compiler and the kernel are not — Stage 0 and GabbroV stay on
-`grammatik/` and fall away once `core/` is complete, replaced by the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
+B7–B22, B25–B46, C11); Stage 0, GabbroV, the compiler and the kernel are not — Stage 0 and GabbroV were removed
+(2026-12-14) and are replaced by the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
 (Z0/V0 → Z1 → end compiler); the compiler and the kernel are built on `core/` directly and get easier
 through it.
 
