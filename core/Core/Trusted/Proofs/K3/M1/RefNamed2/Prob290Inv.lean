@@ -38,21 +38,9 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
   obtain ⟨hstartedAll, hstarted0, hended, hpc⟩ := hu
   cases hstep with
   | act _ _ hstarted _ hinstr hexec =>
-    rename_i c _ _ _ r l _ _ _ _
+    rename_i c _ _ _ _ _ _
     have hc : c = 0 := hstartedAll c hstarted
     subst hc
-    have hrefStarted : ∀ c,
-        (Step.apply (applyOpt u.ref r) (.tick 0
-          (h.dur _ (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) _)) _)).started c =
-          u.ref.started c := by
-      intro c
-      cases r <;> rfl
-    have hrefEnded : ∀ c,
-        (Step.apply (applyOpt u.ref r) (.tick 0
-          (h.dur _ (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) _)) _)).ended c =
-          u.ref.ended c := by
-      intro c
-      cases r <;> rfl
     rcases hpc with hpc | hpc
     · rw [hpc, hcode] at hinstr
       simp only [↓reduceIte, Option.some.injEq] at hinstr
@@ -61,13 +49,11 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
       | const rr v =>
         refine ⟨?_, ?_, ?_, ?_⟩
         · intro c hc
-          rw [hrefStarted] at hc
-          exact hstartedAll c hc
-        · rw [hrefStarted]
-          exact hstarted0
+          exact hstartedAll c (by
+            simpa only [applyOpt, Step.apply, State.charge] using hc)
+        · simpa only [applyOpt, Step.apply, State.charge] using hstarted0
         · intro c
-          rw [hrefEnded]
-          exact hended c
+          simpa only [applyOpt, Step.apply, State.charge] using hended c
         · refine Or.inr ?_
           simp only [upd, ↓reduceIte, Ctl.next, Ctl.set, Ctl.atJoin, hpc]
     · rw [hpc, hcode] at hinstr
@@ -77,16 +63,14 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
       | jump tt =>
         refine ⟨?_, ?_, ?_, ?_⟩
         · intro c hc
-          rw [hrefStarted] at hc
-          exact hstartedAll c hc
-        · rw [hrefStarted]
-          exact hstarted0
+          exact hstartedAll c (by
+            simpa only [applyOpt, Step.apply, State.charge] using hc)
+        · simpa only [applyOpt, Step.apply, State.charge] using hstarted0
         · intro c
-          rw [hrefEnded]
-          exact hended c
+          simpa only [applyOpt, Step.apply, State.charge] using hended c
         · refine Or.inl ?_
           simp only [upd, ↓reduceIte, Ctl.atJoin]
-  | env _ houtstep =>
+  | env hOR houtstep =>
     rename_i r
     have hrCrash : r ≠ .crash := fun hh => heCrash (by rw [hh])
     have hrFault : ∀ l v, r ≠ .fault l v := fun l v hh => heFault l v (by rw [hh])
@@ -132,8 +116,8 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
     · intro c
       exact hended c
     · exact hpc
-  | glitch _ _ _ _ _ _ =>
-    rename_i c pc r v cap
+  | glitch _ _ _ _ _ =>
+    rename_i c pc r v cap _ _ _ _
     exact absurd rfl (heGlitch c pc r v cap)
 
 /-- An invariant-reaching derivation stays invariant under the label exclusions. -/
@@ -155,31 +139,38 @@ theorem inv290r_reaches {M : CodeModel} {t : String} {h : Hw}
     exact ih (fun e' he' => hlabs e' (List.mem_cons_of_mem _ he'))
       (inv290r_step hcode hout hcrashes hhead.1 hhead.2.1 hhead.2.2 hu hstep)
 
+/-- The constant and jump executions take no reference step. -/
+theorem exec_r290_none {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat}
+    {tl : List (Ctx × Nat)} {i : Instr} {step : Option Step} {l' : Ctl}
+    (hi : i = .const 0 7 ∨ i = .jump 1) (hexec : Exec hw s c l d tl i step l') :
+    step = none := by
+  rcases hi with rfl | rfl <;> cases hexec <;> rfl
+
 /-- No acting step with a synchronising step from an invariant state exists. -/
 theorem inv290r_no_sync {M : CodeModel} {t : String} {h : Hw}
     (hcode : ∀ pc, (M.code t).instr pc =
       if pc = 1 then some (.const 0 7)
       else if pc = 2 then some (.jump 1) else none)
-    {u : CSys} (hu : Inv290r u) {c : Ctx} {st : Step} {v d cell w rd : Nat} {u' : CSys}
+    {u : CSys} (hu : Inv290r u) {c : Ctx} {st : Step} {v : Bool} {d cell w rd : Nat} {u' : CSys}
     (hstep : CStep (M.code t) (M.decl t) h u (some (.act c (some st) v d cell w rd)) u') :
     False := by
   obtain ⟨hstartedAll, -, -, hpc⟩ := hu
   cases hstep with
   | act _ _ hstarted _ hinstr hexec =>
-    rename_i c' _ _ _ _ _ _ _ _
+    rename_i c' _ _ _ _ _ _
     have hc : c' = 0 := hstartedAll c' hstarted
     subst hc
     rcases hpc with hpc | hpc
     · rw [hpc, hcode] at hinstr
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
-      cases hexec with
-      | const rr vv => rfl
+      have hnone := exec_r290_none (Or.inl rfl) hexec
+      cases hnone
     · rw [hpc, hcode] at hinstr
       simp only [show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
-      cases hexec with
-      | jump tt => rfl
+      have hnone := exec_r290_none (Or.inr rfl) hexec
+      cases hnone
 
 /-- The start of a loop text satisfies the invariant. -/
 theorem inv290r_init {M : CodeModel} {t : String}
