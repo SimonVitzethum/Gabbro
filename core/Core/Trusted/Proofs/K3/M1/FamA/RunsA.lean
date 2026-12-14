@@ -459,7 +459,7 @@ theorem f1_allowedNF_emit {decl : Decl} {K Ls : Nat} {h : Hw} (hf : h.faults = f
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
 
 /-- The reference invariant at the start state of an F1 program. -/
-theorem f1RefInv_init {decl : Decl} {p : String} (hdom : ∀ c, domainsOfText p c = 0)
+theorem f1RefInv_init {p : String} (hdom : ∀ c, domainsOfText p c = 0)
     (hdur : durableOfText p = none) (M : CodeModel) :
     F1RefInv (M.decl p) (M.start p) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => ?_, fun c => ?_, fun l => rfl, ?_, rfl, rfl, rfl, rfl,
