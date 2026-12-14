@@ -373,6 +373,9 @@ public import Core.Trusted.Proofs.K3.M1.FamB6.RefBPhaseF1B
 public import Core.Trusted.Proofs.K3.M1.FamB6.RefBTrimF1B
 public import Core.Trusted.Proofs.K3.M1.FamB6.RefBPhaseCorrF1B
 public import Core.Trusted.Proofs.K3.M1.FamB6.RefBStepsF1B
+public import Core.Trusted.Proofs.K3.M1.FamB6.RefBSegF1B
+public import Core.Trusted.Proofs.K3.M1.FamB6.RefBMainF1B
+public import Core.Trusted.Proofs.K3.M1.FamB6.LegsRefinesB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseEqB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetLegB
