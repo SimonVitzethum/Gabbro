@@ -118,11 +118,12 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                       rw [hcount]
                       rw [ih]
                       show ((lastState (M.init p_ends) h0).ref.received.filter
-                          (fun p => p.2.qid == 0)).length + 1 =
-                        (((lastState (M.init p_ends) h0).ref.received ++ [(0, m)]).filter
-                          (fun p => p.2.qid == 0)).length
+                          (fun p : Ctx × Msg => p.2.qid == 0)).length + 1 =
+                        (((lastState (M.init p_ends) h0).ref.received ++
+                          [((0, m) : Ctx × Msg)]).filter
+                          (fun p : Ctx × Msg => p.2.qid == 0)).length
                       simp only [List.filter_append, List.length_append, List.filter_cons, hq,
-                        ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
+                        show ((0 : Nat) == 0) = true from rfl, ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
                     · have hcount : (CEv.emit (some (.env (.recv 0 m)))).countP (fun st =>
                           match st with
                           | .recv c' m' => c' == 0 && m'.qid == 0
@@ -140,9 +141,10 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                       rw [hcount, add_zero]
                       rw [ih]
                       show ((lastState (M.init p_ends) h0).ref.received.filter
-                          (fun p => p.2.qid == 0)).length =
-                        (((lastState (M.init p_ends) h0).ref.received ++ [(0, m)]).filter
-                          (fun p => p.2.qid == 0)).length
+                          (fun p : Ctx × Msg => p.2.qid == 0)).length =
+                        (((lastState (M.init p_ends) h0).ref.received ++
+                          [((0, m) : Ctx × Msg)]).filter
+                          (fun p : Ctx × Msg => p.2.qid == 0)).length
                       have hbeq : (m.qid == 0) = false := by
                         cases hb : (m.qid == 0) with
                         | false => rfl
@@ -204,7 +206,6 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                     Bool.false_eq_true, add_zero]
                   rw [ih]
-                  congr 1
               | noise cell w =>
                 cases hCStep with
                 | noise hfin htouches =>
@@ -212,7 +213,6 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                     Bool.false_eq_true, add_zero]
                   rw [ih]
-                  congr 1
               | glitch c pc r' v cap =>
                 cases hCStep with
                 | glitch hfin hcpu hout hstarted hended =>
@@ -320,6 +320,6 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
               [((0, { m with payload := d }) : Ctx × Msg)]).filter
               (fun p : Ctx × Msg => p.2.qid == 0)).length
           simp only [List.filter_append, List.length_append, List.filter_cons, hmq,
-            ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
+            show ((0 : Nat) == 0) = true from rfl, ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
 
 end Gabbro.Core.Goal.M1
