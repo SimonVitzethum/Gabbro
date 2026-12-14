@@ -165,14 +165,20 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0) := by
     rw [hrun, hem1, hem2]
     rfl
+  have stepHb_lt' : ∀ i j, StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
+        cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0))) i j → i < j := by
+    intro i j h
+    induction h with
+    | po hlt _ _ _ _ _ => exact hlt
+    | sync hs => exact hs.1
+    | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
   have hnohb : ∀ i j, StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
         cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0))) i j →
       19 ≤ i → i ≤ 21 → j ≤ 21 := by
     intro i j hij
-    induction hij with
-    | po ii jj aa bb hlt hia hib hctx _ _ =>
-      intro hi19 hi21
-      rcases (show ii = 19 ∨ ii = 20 ∨ ii = 21 by omega) with rfl | rfl | rfl
+    refine StepHb.rec (motive := fun i j _ => 19 ≤ i → i ≤ 21 → j ≤ 21) ?_ ?_ ?_ hij
+    · intro i j a b hlt hia hib hctx _ _ hi19 hi21
+      rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl
       · rw [h19] at hia
         cases hia
         exact hctxfull _ _ hib hctx.symm
@@ -182,9 +188,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rw [h21] at hia
         cases hia
         exact hctxfull _ _ hib hctx.symm
-    | sync hs =>
-      rename_i ii jj
-      intro hi19 hi21
+    · intro i j hs hi19 hi21
       obtain ⟨hlt, hs⟩ := hs
       rcases hs with
         ⟨c, c', l, r, hi, hj, -⟩ | ⟨c, c', d, s, hi, hj, -⟩ | ⟨c, c', hi, hj, -⟩ |
@@ -193,21 +197,20 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hrel, -, -, -, -, -⟩ |
         ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ <;>
         first
-          | (rcases (show ii = 19 ∨ ii = 20 ∨ ii = 21 by omega) with rfl | rfl | rfl <;>
+          | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
               first
                 | (rw [h19] at hi; cases hi)
                 | (rw [h20] at hi; cases hi)
                 | (rw [h21] at hi; cases hi))
           | exact absurd hj (hnoCrash j)
           | exact absurd hj (hnoPreempt j _ _)
-          | (rcases (show ii = 19 ∨ ii = 20 ∨ ii = 21 by omega) with rfl | rfl | rfl <;>
+          | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
               first
                 | (rw [h19] at hi; cases hi; cases hrel)
                 | (rw [h20] at hi; cases hi)
                 | (rw [h21] at hi; cases hi))
-    | trans hij1 hij2 ih1 ih2 =>
-      intro hi19 hi21
-      exact ih2 (le_trans hi19 (Nat.le_of_lt (stepHb_lt hij1))) (ih1 hi19 hi21)
+    · intro i j k hij1 hij2 ih1 ih2 hi19 hi21
+      exact ih2 (le_trans hi19 (Nat.le_of_lt (stepHb_lt' i j hij1))) (ih1 hi19 hi21)
   have hno19 : ¬ StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
         dJ cellJ wJ visS0 dS0 cellS0 wS0))) 19 24 := by
     intro hhb
@@ -216,10 +219,10 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hno24 : ¬ StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
         dJ cellJ wJ visS0 dS0 cellS0 wS0))) 24 19 := by
     intro hhb
-    have hlt := stepHb_lt hhb
+    have hlt := stepHb_lt' _ _ hhb
     omega
-  exact h10.1 19 24 ⟨1, ⟨0, 0, true⟩, ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩, none, dS1,
+  exact h10.1 19 24 (Or.inl ⟨1, ⟨0, 0, true⟩, ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩, none, dS1,
     0, ⟨0, 0, true⟩, ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩, none, dS0,
-    h19, h24, ⟨rfl, show (1 : Nat) ≠ 0 by omega, Or.inl rfl⟩, Or.inl rfl, hno19, hno24⟩
+    h19, h24, ⟨rfl, show (1 : Nat) ≠ 0 by omega, Or.inl rfl⟩, Or.inl rfl, hno19, hno24⟩)
 
 end Gabbro.Core.Goal.M1.RefAB2
