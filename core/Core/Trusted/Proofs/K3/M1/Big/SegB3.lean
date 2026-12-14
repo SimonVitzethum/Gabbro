@@ -28,6 +28,26 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   cases hexec with
+  | allocFail k sizeR label kind purpose layout exec hfail =>
+    exfalso
+    have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 ⟨by omega, by omega⟩
+    obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
+    obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, hdurB⟩ :=
+      allocBasis_exists (pw := h.pageWords) hSuppN
+        (fun b cell hb hst => hSuppLive b cell hb hst)
+        (fun p hp => by have h512 := hSuppSz p hp; omega)
+        (by calc (2 * hSuppL.length + 2) * 512 ≤ (2 * 8 + 2) * 512 := by
+              apply Nat.mul_le_mul _ (le_refl 512)
+              omega
+            _ = 18 * 512 := rfl
+            _ ≤ 32 * 512 := by
+              apply Nat.mul_le_mul _ (le_refl 512)
+              omega
+            _ = 2 ^ 14 := rfl
+            _ ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)) hu.durRegion
+    rcases hfail with h0 | hnone
+    · exact absurd h0 (by omega)
+    · exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 ⟨by omega, by omega⟩
     have hcells10 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0
@@ -44,12 +64,12 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     obtain ⟨husablek, hwritek, cellk, hcellk, hkindk, hpurpk, hsizek⟩ := hcapkey
     obtain ⟨hheldk, cellk2, hcellk2, hlivek, hgenk⟩ := husablek
     have hcellkk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
-    rw [hcellkk] at hcellk2 hkindk hpurpk hsizek hlivek hgenk
+    rw [hcellkk] at hcellk2 hlivek hgenk
     have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
     obtain ⟨husablen, hwriten, celln, hcelln, hkindn, hpurpn, hsizen⟩ := hcapnonce
     obtain ⟨hheldn, celln2, hcelln2, hliven, hgenn⟩ := husablen
     have hcellnn : celln2 = celln := Option.some.inj (hcelln2.symm.trans hcelln)
-    rw [hcellnn] at hcelln2 hkindn hpurpn hsizen hliven hgenn
+    rw [hcellnn] at hcelln2 hliven hgenn
     have hhlivekne : base ≠ ((u.ctl 0).cap 1).loc := by
       intro heq
       have hprem := hdisj ((u.ctl 0).cap 1).loc cellk hcellk (fun hs => by rw [hlivek] at hs; cases hs)
