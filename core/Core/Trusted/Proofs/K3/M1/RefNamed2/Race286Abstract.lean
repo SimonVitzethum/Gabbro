@@ -80,9 +80,9 @@ theorem startOf_eq_zero_of_crashFree {evs : List Ev} {dom : Ctx → Nat}
     | some e =>
       rw [hke] at hk
       exact hfree k e hke (Option.some.inj hk)
-  simp only [Execution.startOf, decide_eq_false_iff_not, List.filter_eq_nil_iff,
+  simp only [Execution.startOf, decide_eq_true_eq, List.filter_eq_nil_iff,
     List.length_eq_zero_iff, not_and]
-  exact fun k _ => hev k
+  exact fun k _ h1 => hev k h1
 
 theorem r286raceA_crashFree : ∀ (i : Nat) (e : Ev), r286raceEvsA[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
@@ -130,8 +130,8 @@ theorem r286raceA_not_input (i : Nat) : ¬ r286raceXA.InputAt r286raceOutside i 
         Option.some.injEq, reduceCtorEq] at hm <;>
       first
         | simp only [r286raceOutside, Bool.false_eq_true] at ho
-        | (subst hm; simp only [Ev.ReadsFrom, Option.some.injEq, reduceCtorEq] at hrf;
-           subst hrf;
+        | (subst hm; simp only [Ev.ReadsFrom, Option.some.injEq, reduceCtorEq] at hrf <;>
+           subst hrf <;>
            rcases hsrc with ⟨h', e', a', d', hj, ho⟩ | ⟨l, v, hj⟩ | hlt <;>
              first
                | simp only [r286raceOutside, Bool.false_eq_true] at ho
@@ -139,10 +139,10 @@ theorem r286raceA_not_input (i : Nat) : ¬ r286raceXA.InputAt r286raceOutside i 
                    r286raceSend, r286raceH, List.getElem?_cons_succ,
                    List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hj
                | simp only [r286raceA_startOf, lt_irrefl] at hlt)
-  · have hnone : r286raceXA.event i = none :=
+  ·     have hnone : r286raceXA.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
-      false_and, or_false]
+      false_and, or_false, exists_false]
 
 /-- No event of trace B is an input. -/
 theorem r286raceB_not_input (i : Nat) : ¬ r286raceXB.InputAt r286raceOutside i := by
@@ -156,8 +156,8 @@ theorem r286raceB_not_input (i : Nat) : ¬ r286raceXB.InputAt r286raceOutside i 
         Option.some.injEq, reduceCtorEq] at hm <;>
       first
         | simp only [r286raceOutside, Bool.false_eq_true] at ho
-        | (subst hm; simp only [Ev.ReadsFrom, Option.some.injEq, reduceCtorEq] at hrf;
-           subst hrf;
+        | (subst hm; simp only [Ev.ReadsFrom, Option.some.injEq, reduceCtorEq] at hrf <;>
+           subst hrf <;>
            rcases hsrc with ⟨h', e', a', d', hj, ho⟩ | ⟨l, v, hj⟩ | hlt <;>
              first
                | simp only [r286raceOutside, Bool.false_eq_true] at ho
@@ -165,10 +165,10 @@ theorem r286raceB_not_input (i : Nat) : ¬ r286raceXB.InputAt r286raceOutside i 
                    r286raceSend, r286raceH, List.getElem?_cons_succ,
                    List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hj
                | simp only [r286raceB_startOf, lt_irrefl] at hlt)
-  · have hnone : r286raceXB.event i = none :=
+  ·     have hnone : r286raceXB.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
-      false_and, or_false]
+      false_and, or_false, exists_false]
 
 /-- A list mapped to `none` everywhere is a replicate. -/
 theorem map_none_replicate (l : List Nat) (f : Nat → Option Ev)
@@ -177,7 +177,7 @@ theorem map_none_replicate (l : List Nat) (f : Nat → Option Ev)
   induction l with
   | nil => rfl
   | cons a l ih =>
-    have ha : f a = none := hf a (List.mem_cons_self a l)
+    have ha : f a = none := hf a List.mem_cons_self
     have hl : ∀ i ∈ l, f i = none := fun i hi => hf i (List.mem_cons_of_mem a hi)
     simp only [List.map_cons, List.length_cons, List.replicate_succ, ha]
     rw [ih hl]
