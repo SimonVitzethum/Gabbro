@@ -41,37 +41,37 @@ theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290e = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 0 ∧
       ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
+  obtain ⟨h0, hplat, -, -, hcrashes0, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
   have hrows : M.rowsHold r290e h0 :=
     rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds hblindH
   have ht : ∀ c, (M.decl r290e).terminates c = false := by
     intro c
     show (Decl.ofText (printTextOf r290eD r290S)).terminates c = false
     rw [decl_terminates_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-    simp only [r290eD, List.foldl_cons, List.foldl_nil]
+    rfl
   have hx : ∀ c, (M.decl r290e).expected c = none := by
     intro c
     show (Decl.ofText (printTextOf r290eD r290S)).expected c = none
     rw [decl_expected_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-    simp only [r290eD, List.foldl_cons, List.foldl_nil]
+    rfl
   have hpv : ∀ q, (M.decl r290e).privacy q = none := by
     intro q
     show (Decl.ofText (printTextOf r290eD r290S)).privacy q = none
     rw [decl_privacy_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-    simp only [r290eD, List.foldl_cons, List.foldl_nil]
+    rfl
   have hg : ∀ q, (M.decl r290e).guess q = none := by
     intro q
     show (Decl.ofText (printTextOf r290eD r290S)).guess q = none
     rw [decl_guess_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-    simp only [r290eD, List.foldl_cons, List.foldl_nil]
+    rfl
   have hends : (M.decl r290e).ends = [(0, 10, 1, 2)] := by
     show (Decl.ofText (printTextOf r290eD r290S)).ends = [(0, 10, 1, 2)]
     rw [decl_ends_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-    simp only [r290eD, List.foldl_cons, List.foldl_nil]
+    rfl
   have honly : ProbOnly (M.decl r290e) 0 :=
     ⟨fun hk => (hk rfl).elim, fun _ => ht, fun _ => hx, fun _ => hpv, fun _ => hg⟩
   have hnotprog : ¬ ProgressEnabled (M.code r290e) (M.decl r290e) h0 (M.init r290e) 0 :=
-    notProgressEnabled_r290 (r290e_code hE) r290e_outside rfl (r290e_entry hE)
+    notProgressEnabled_r290 (r290e_code hE) r290e_outside hcrashes0 (r290e_entry hE)
   refine ⟨r290e, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290e_wellFormed, hrows, honly, ?_⟩
   intro hPG
@@ -94,36 +94,36 @@ theorem k3m1_nv290_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290t = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 1 ∧
       ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
+  obtain ⟨h0, hplat, -, -, hcrashes0, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
   have hrows : M.rowsHold r290t h0 :=
     rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds hblindH
   have hends : (M.decl r290t).ends = [] := by
     show (Decl.ofText (printTextOf r290tD r290S)).ends = []
     rw [decl_ends_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-    simp only [r290tD, List.foldl_cons, List.foldl_nil]
+    rfl
   have ht : (M.decl r290t).terminates 0 = true := by
     show (Decl.ofText (printTextOf r290tD r290S)).terminates 0 = true
     rw [decl_terminates_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-    simp only [r290tD, List.foldl_cons, List.foldl_nil]
+    rfl
   have hx : ∀ c, (M.decl r290t).expected c = none := by
     intro c
     show (Decl.ofText (printTextOf r290tD r290S)).expected c = none
     rw [decl_expected_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-    simp only [r290tD, List.foldl_cons, List.foldl_nil]
+    rfl
   have hpv : ∀ q, (M.decl r290t).privacy q = none := by
     intro q
     show (Decl.ofText (printTextOf r290tD r290S)).privacy q = none
     rw [decl_privacy_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-    simp only [r290tD, List.foldl_cons, List.foldl_nil]
+    rfl
   have hg : ∀ q, (M.decl r290t).guess q = none := by
     intro q
     show (Decl.ofText (printTextOf r290tD r290S)).guess q = none
     rw [decl_guess_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-    simp only [r290tD, List.foldl_cons, List.foldl_nil]
+    rfl
   have honly : ProbOnly (M.decl r290t) 1 :=
     ⟨fun _ => hends, fun hk => (hk rfl).elim, fun _ => hx, fun _ => hpv, fun _ => hg⟩
   have hnotprog : ¬ ProgressEnabled (M.code r290t) (M.decl r290t) h0 (M.init r290t) 0 :=
-    notProgressEnabled_r290 (r290t_code hE) r290t_outside rfl (r290t_entry hE)
+    notProgressEnabled_r290 (r290t_code hE) r290t_outside hcrashes0 (r290t_entry hE)
   refine ⟨r290t, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290t_wellFormed, hrows, honly, ?_⟩
   intro hPG
