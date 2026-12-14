@@ -78,7 +78,9 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
     · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, hcell⟩
       · cases h1
-      · subst hcell
+      · simp only [Step.spec.injEq] at h1
+        obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := h1
+        subst hcell
         subst h2
         refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
@@ -195,7 +197,9 @@ theorem f1_allowed_probStepCorr {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Ste
     · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, hcell⟩
       · cases h1
-      · subst hcell
+      · simp only [Step.spec.injEq] at h1
+        obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := h1
+        subst hcell
         subst h2
         exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
@@ -226,7 +230,7 @@ theorem f1_emit_corrProb_elem {code : Code} {decl : Decl} {K Ls ℓ : Nat}
       ⟨l, h1⟩ | ⟨l, v, h1, -, -⟩ | ⟨pc, n, cell, w, sc, ds, h1, -⟩ | ⟨cell, w, h1⟩
     · cases h1
     · cases h1
-    · simp only [Step.recv.injEq] at h1
+    · simp only [Option.some.injEq, Step.recv.injEq] at h1
       obtain ⟨rfl, rfl⟩ := h1
       exact F1ProbStepCorrList.cons (Or.inl ⟨c, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩)
         F1ProbStepCorrList.nil
