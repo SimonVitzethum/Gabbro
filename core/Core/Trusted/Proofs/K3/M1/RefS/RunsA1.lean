@@ -300,7 +300,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.STrace.thread, htr0, Option.bind_some]
   have hthread1 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)] 1 =
       some 0 := by
-    simp only [S.STrace.thread, htr1]
+    simp only [S.STrace.thread, htr1, Option.bind_some]
   have hop0 : S.STrace.op [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
       (M.simage (rText [])) 0 = some (.acquire 0 0) := by
     rw [op_exec htr0 ht0 hann0]
