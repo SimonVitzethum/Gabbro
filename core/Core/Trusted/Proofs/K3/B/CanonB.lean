@@ -79,7 +79,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
       cases hgi : x.event (x.size - 1) with
       | none =>
           simp only [canonicalHandoff, hfi, hgi, hgj, Option.some.injEq, ↓reduceCtorEq,
-            false_and, or_false, and_false, exists_false]
+            false_and, or_false, false_or, and_false, exists_false]
       | some e =>
           cases e with
           | recv c m =>
@@ -111,7 +111,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
       cases hgi : x.event (x.size - 1) with
       | none =>
           simp only [canonicalHandoff, hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq,
-            false_and, or_false, and_false, exists_false]
+            false_and, or_false, false_or, and_false, exists_false]
       | some e =>
           cases e with
           | recv c m =>
@@ -123,12 +123,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   or_false, and_false, exists_false, true_and, and_true] at hcl ⊢
                 rcases hcl with hcl | hcl | hcl | hcl
                 · obtain ⟨c1, d1, hh, a1, he1, hctx⟩ := hcl
-                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c m, he1, rfl, hctx⟩))
                 · obtain ⟨c1, d1, hh, he1, hctx⟩ := hcl
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, Ev.recv c m, he1,
-                    rfl, hctx⟩))))
-                · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
-                  cases he2
+                · obtain ⟨c1, q, he1, hqid⟩ := hcl
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m, he1,
                     rfl, hqid⟩))))))
                 · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
@@ -140,13 +136,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   or_false, and_false, exists_false, true_and, and_true] at ⊢
                 rcases hcl with hcl | hcl | hcl | hcl
                 · obtain ⟨c1, d1, hh, a1, he1, hctx⟩ := hcl
-                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c { m with payload := d },
-                    he1, rfl, hctx⟩))
                 · obtain ⟨c1, d1, hh, he1, hctx⟩ := hcl
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh,
-                    Ev.recv c { m with payload := d }, he1, rfl, hctx⟩))))
-                · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
-                  cases he2
+                · obtain ⟨c1, q, he1, hqid⟩ := hcl
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q,
                     { m with payload := d }, he1, rfl, hqid⟩))))))
                 · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
