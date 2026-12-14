@@ -88,31 +88,31 @@ theorem term_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
       ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
       ⟨hpc, -, -, -, -⟩
-    · have h := term_act_ask hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_ask hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_const3 hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_const3 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_const4 hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_const4 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_const5 hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_const5 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_take hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_take hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
@@ -124,31 +124,31 @@ theorem term_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_branch9 hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_branch9 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_add hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_add hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_sub hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_sub hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_branch12 hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_branch12 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_stop hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+    · have h := term_act_stop hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
       refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
       · intro m heq; cases heq
       · intro l heq; cases heq
