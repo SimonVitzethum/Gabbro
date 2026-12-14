@@ -21,7 +21,7 @@ open Gabbro.Core.IdealRun
 -/
 
 /-- A label of the impl machine of the image of `p0`. -/
-abbrev labS {os : S.Os} {hw : S.SHw} : Type := (implS (M0.simage p0) os hw).Label
+abbrev labS (os : S.Os) (hw : S.SHw) : Type := (implS (M0.simage p0) os hw).Label
 
 /-- Appending one step to a unit path. -/
 theorem unitPath_append_stepS {M : IdealRun.Impl} {c : Nat}
