@@ -89,13 +89,17 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
               · refine ⟨hij, ?_⟩
                 simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
                   or_false, false_or, and_false, exists_false, true_and, and_true, exists_eq] at hcl ⊢
-                exact hcl
+                obtain ⟨e1, he1, he2⟩ := hcl
+                cases he1
+                exact ⟨⟨Ev.recv c m, rfl⟩, he2⟩
               · refine ⟨hij, ?_⟩
                 simp only [hgi, Option.some.injEq, ↓reduceCtorEq, false_and, or_false,
                   false_or, and_false, exists_false, true_and, and_true, exists_eq] at hcl
                 simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
                   or_false, false_or, and_false, exists_false, true_and, and_true, exists_eq] at ⊢
-                exact hcl
+                obtain ⟨e1, he1, he2⟩ := hcl
+                cases he1
+                exact ⟨⟨Ev.recv c { m with payload := d }, rfl⟩, he2⟩
           | _ => simp only [canonicalHandoff, hfi, hgi, hgj]
   · by_cases hj : j = x.size - 1
     · subst hj
