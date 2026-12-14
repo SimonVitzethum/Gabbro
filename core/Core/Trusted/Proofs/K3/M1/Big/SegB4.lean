@@ -127,9 +127,6 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
         (elaborateText p_big))).next).pc ≤ 87) := h
       exact absurd h2 (by omega)
-    · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 86) := h
-    exact absurd h2 (by omega)
     · intro _
     exact hu.content.2 (Or.inr (by omega))
     · intro h
@@ -308,9 +305,6 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
         (elaborateText p_big))).next).pc ≤ 87) := h
       exact absurd h2 (by omega)
-    · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 86) := h
-    exact absurd h2 (by omega)
     · intro h
     have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 10 ∨ ((((u.ctl 0).atJoin (elaborateText
         p_big))).next).pc = 11) := h
