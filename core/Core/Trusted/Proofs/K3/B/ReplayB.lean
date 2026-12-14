@@ -116,7 +116,7 @@ theorem readRun_append_steps : ∀ {rs1 rs2 : List Step} {σ : State},
         rw [List.append_assoc]
       _ = AB.readRun σ [] (r :: rs) ++
             AB.readRun ((r :: rs).foldl (fun s r => Step.apply s r) σ) [] rs2 := by
-        rw [readRun_cons_allowed h2]
+        simp only [readRun_cons_allowed h2, List.foldl_cons]
 
 /-- Every run of A at `p0` reads, in context `0`'s surviving untimed thread, with every send
     immediately followed by its tick: the send step of A reads as send, tick, touch in immediate
@@ -168,7 +168,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
         have e2 : ∀ σ', AB.readStep σ' [] (.tick 0 d) = .tick 0 d := fun _ => rfl
         have e3 : ∀ σ', AB.readStep σ' [] (.touch 0 cell w) = .touch 0 cell w := fun _ => rfl
         rw [e1, e2, e3]
-        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+        simp only [threadSurvEvs, threadSurvEv, AB.readRun, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
           Ev.ofHw, Ev.timing, Ev.untimed, sendEvN, ↓reduceIte, ite_true, ite_false,
           Bool.true_eq_false, List.nil_append, List.cons_append, List.append_nil,
           Option.toList_some, Option.toList_none, and_true, true_and]
@@ -186,7 +186,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
         have e2 : ∀ σ', AB.readStep σ' [] (.tick 0 d) = .tick 0 d := fun _ => rfl
         have e3 : ∀ σ', AB.readStep σ' [] (.touch 0 cell w) = .touch 0 cell w := fun _ => rfl
         rw [e2, e3]
-        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+        simp only [threadSurvEvs, threadSurvEv, AB.readRun, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
           Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
           List.nil_append, List.cons_append, List.append_nil, Option.toList_some,
           Option.toList_none, and_true, true_and]
@@ -201,7 +201,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
         have e1 : ∀ σ', AB.readStep σ' [] (.recv 0 m) = .recv 0 (AB.toMessage m) :=
           fun _ => rfl
         rw [e1]
-        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+        simp only [threadSurvEvs, threadSurvEv, AB.readRun, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
           Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
           List.nil_append, List.cons_append, List.append_nil, Option.toList_some,
           Option.toList_none, and_true, true_and, AB.toMessage]
@@ -215,7 +215,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
           threadSurvEvs_append]
         have e1 : ∀ σ', AB.readStep σ' [] (.crash) = .crash := fun _ => rfl
         rw [e1]
-        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+        simp only [threadSurvEvs, threadSurvEv, AB.readRun, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
           Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
           List.nil_append, Option.toList_some, Option.toList_none, and_true, true_and,
           Bool.false_and, false_and]
@@ -229,7 +229,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
           threadSurvEvs_append]
         have e1 : ∀ σ', AB.readStep σ' [] (.writeBack l) = .writeBack l := fun _ => rfl
         rw [e1]
-        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+        simp only [threadSurvEvs, threadSurvEv, AB.readRun, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
           Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
           List.nil_append, Option.toList_some, Option.toList_none, and_true, true_and,
           Bool.false_and, false_and]
@@ -245,7 +245,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
         have e1 : ∀ σ', AB.readStep σ' [] (.spec 0 pc n cell w sc ds) =
             .spec 0 pc n cell w sc ds := fun _ => rfl
         rw [e1]
-        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+        simp only [threadSurvEvs, threadSurvEv, AB.readRun, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
           Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
           List.nil_append, Option.toList_some, Option.toList_none, and_true, true_and,
           Bool.false_and, false_and]
@@ -259,7 +259,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
           threadSurvEvs_append]
         have e1 : ∀ σ', AB.readStep σ' [] (.noise cell w) = .noise cell w := fun _ => rfl
         rw [e1]
-        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+        simp only [threadSurvEvs, threadSurvEv, AB.readRun, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
           Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
           List.nil_append, Option.toList_some, Option.toList_none, and_true, true_and,
           Bool.false_and, false_and]
