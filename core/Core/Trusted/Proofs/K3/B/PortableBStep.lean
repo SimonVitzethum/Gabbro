@@ -57,15 +57,17 @@ theorem emits_send_binv {y : Execution} {h' : Hw} {tu : TCtl} (hu : BInv tu) (w 
   have hem := Emits.send (x := y) (hw := h')
     (dur := fun ins' => h'.dur ins' w ((tu.atJoin (M0.code p0).joinAt).view ins')) (c := 0)
     (i := i) (t := tu.atJoin (M0.code p0).joinAt) 0 0 0 0 false none none rfl
-  simpa only [hreg 0, hlab 0, hctlLab, hrel 0, Bool.false_and, ↓reduceIte, ite_false, joinLabel,
-    Nat.or_zero, Nat.zero_or, sendEvN] using hem
+  simpa only [hreg 0, hlab 0, hctlLab, hrel 0, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+    ite_false, joinLabel, Nat.or_zero, Nat.zero_or, sendEvN] using hem
 
 /-- The tick of a list built so far, read off its prefix in the final execution. -/
 theorem uarchAt_append_take {L tail : List Ev} {cell : Nat} :
     (Execution.ofList (L ++ tail) (M0.initDom p0) none).uarchAt L.length cell =
       cellFold cell L := by
-  rw [uarchAt_ofList_take, List.take_left']
-  rfl
+  rw [uarchAt_ofList_take]
+  have htake : (L ++ tail).take L.length = L := by
+    rw [List.take_append_of_le_length (Nat.le_refl _), List.take_length]
+  rw [htake]
 
 /-- The portability simulation over machine B at `p0`. -/
 theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
@@ -89,6 +91,8 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
     exact hpend
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
     intro ht hev tu lst hu hpc hlst hpend
+    have hat := bInv_atJoin ht (M0.code p0).joinAt
+    obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
       ⟨p0, h0, -, -, -⟩
@@ -96,20 +100,16 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       · rw [rins] at hs
         cases hs
       · subst rins
-        have hat := bInv_atJoin ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩
-          (M0.code p0).joinAt
-        obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
         have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := hctlA
         have hownTu : tu.owed = none := by
-          rcases hpend with ⟨-, h2⟩ | ⟨-, p', -, h2, -⟩
+          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -⟩
           · exact h2
-          · rw [hown] at h2
-            cases h2
+          · rw [hown] at h1
+            cases h1
         have hpcTu : tu.pc = 1 := by rw [hpc, hpcx]
         have hinstrTu : (M0.code p0).instr tu.pc = some (.jump 0) := by
           rw [hpcTu, p0_code_instr]
           simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
-        rw [show ins = Instr.jump 0 from rfl] at hs
         cases hs with
         | jump k =>
           have hctlTu : (tu.atJoin (M0.code p0).joinAt).ctl = [] := by
@@ -126,7 +126,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
                 owed := some ⟨.jump 0, t.view (.jump 0),
                   t.touchOf { t.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0),
                   h.timingCell dm, w, false⟩ }
-              { tu.atJoin (M0.code p0).joinAt with pc := 0,
+              { { tu.atJoin (M0.code p0).joinAt with pc := 0 } with
                 owed := some ⟨.jump 0, tu.view (.jump 0),
                   tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0),
                   h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } lst :=
@@ -154,19 +154,18 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       cases hown
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
     intro ht hev tu lst hu hpc hlst hpend
+    have hat := bInv_atJoin ht (M0.code p0).joinAt
+    obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
       ⟨p0, h0, -, -, -⟩
     · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
       · subst rins
-        have hat := bInv_atJoin ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩
-          (M0.code p0).joinAt
-        obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
         have hownTu : tu.owed = none := by
-          rcases hpend with ⟨-, h2⟩ | ⟨-, p', -, h2, -⟩
+          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -⟩
           · exact h2
-          · rw [hown] at h2
-            cases h2
+          · rw [hown] at h1
+            cases h1
         have hpcTu : tu.pc = 0 := by rw [hpc, hpcx]
         have hinstrTu : (M0.code p0).instr tu.pc = some (.send 0 0 0 0 false none) := by
           rw [hpcTu, p0_code_instr]
