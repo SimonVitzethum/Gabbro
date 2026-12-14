@@ -338,6 +338,7 @@ public import Core.Trusted.Proofs.K3.B.ReplayB
 public import Core.Trusted.Proofs.K3.B.PortableBSim
 public import Core.Trusted.Proofs.K3.B.PortableBForms
 public import Core.Trusted.Proofs.K3.B.PortableBThread
+public import Core.Trusted.Proofs.K3.B.PortableB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
