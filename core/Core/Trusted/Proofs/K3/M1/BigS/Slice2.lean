@@ -98,14 +98,14 @@ theorem big_slice_erase (k : Nat) (hk : k < 20) :
     bigTemplate[bigOffErase + k]? = (bigEraseSegT bigOffErase)[k]? := by
   have eoff : bigOffErase = 119 := rfl
   simp only [bigTemplate]
-  erw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
-    List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree1),
-    List.getElem?_append_right (l₁ := bigAllocFailSegT bigOffAllocFail),
-    List.getElem?_append_right (l₁ := bigAccessSegT bigOffAccess),
-    List.getElem?_append_right (l₁ := bigSwapSegT bigOffSwap),
-    List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree2),
-    List.getElem?_append_right (l₁ := bigQuarantineSegT bigOffQuarantine),
-    List.getElem?_append_left (l₁ := bigEraseSegT bigOffErase)]
+  erw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch)]
+  erw [List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree1)]
+  erw [List.getElem?_append_right (l₁ := bigAllocFailSegT bigOffAllocFail)]
+  erw [List.getElem?_append_right (l₁ := bigAccessSegT bigOffAccess)]
+  erw [List.getElem?_append_right (l₁ := bigSwapSegT bigOffSwap)]
+  erw [List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree2)]
+  erw [List.getElem?_append_right (l₁ := bigQuarantineSegT bigOffQuarantine)]
+  erw [List.getElem?_append_left (l₁ := bigEraseSegT bigOffErase)]
   · congr 1 <;> simp only [bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigQuarantineSegT_length, bigEraseSegT_length,
       bigPersistSegT_length, bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
