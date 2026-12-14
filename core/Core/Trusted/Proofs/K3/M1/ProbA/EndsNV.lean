@@ -101,10 +101,10 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
           (lastState u0 h0).ref.ended c = false
       · cases hrecvAt : recvAt (lastState u0 h0) with
         | none =>
-          rw [schedAdv_act hcond hrecvAt]
+          rw [schedAdv_act (code := code) (hw := hw) hcond hrecvAt]
           exact (hact _ ih hcond.1 hcond.2 hrecvAt).2
         | some m =>
-          have hAdv := schedAdv_recv (m := m) hcond hrecvAt
+          have hAdv := schedAdv_recv (code := code) (hw := hw) (m := m) hcond hrecvAt
           have hrnd2 : randomDraw decl (recvChoice (lastState u0 h0) c m).1 =
               if decl.random m.qid = [] then none
               else some (c, m, decl.random m.qid) := randomDraw_recvChoice decl _ c m
@@ -121,7 +121,7 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
             (lastState u0 h0).ref.ended c = false
         · cases hrecvAt : recvAt (lastState u0 h0) with
           | none =>
-            have hAdv := schedAdv_act hcond hrecvAt
+            have hAdv := schedAdv_act (code := code) (hw := hw) hcond hrecvAt
             have hnone := randomDraw_actChoice decl code hw (lastState u0 h0) c
             rw [hAdv, hnone] at hrnd
             cases hrnd
@@ -130,7 +130,7 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
           rw [hAdv] at hrnd
           cases hrnd
       obtain ⟨m, hm, hst, hend⟩ := hex
-      have hAdv := schedAdv_recv (m := m) ⟨hst, hend⟩ hm
+      have hAdv := schedAdv_recv (code := code) (hw := hw) (m := m) ⟨hst, hend⟩ hm
       simp only [hrnd, Option.map_some]
       have hlast : lastState u0 (h0 ++ [withDraw decl (lastState u0 h0)
             (schedAdv code hw u0 c recvAt h0) d]) =
@@ -166,7 +166,7 @@ theorem schedAdv_valid {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       (lastState u0 h).ref.ended c = false
   · cases hrecvAt : recvAt (lastState u0 h) with
     | none =>
-      have hAdv := schedAdv_act hcond hrecvAt
+      have hAdv := schedAdv_act (code := code) (hw := hw) hcond hrecvAt
       have hwd : withDraw decl (lastState u0 h) (schedAdv code hw u0 c recvAt h) d =
           actChoice code hw (lastState u0 h) c := by
         rw [hAdv]
@@ -175,7 +175,7 @@ theorem schedAdv_valid {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       rw [hwd]
       exact (hact _ hinv hcond.1 hcond.2 hrecvAt).1
     | some m =>
-      have hAdv := schedAdv_recv (m := m) hcond hrecvAt
+      have hAdv := schedAdv_recv (code := code) (hw := hw) (m := m) hcond hrecvAt
       rw [hAdv]
       have hd2 : Drawable ((randomDraw decl (recvChoice (lastState u0 h) c m).1).map
           (fun r => r.2.2)) d := by
@@ -203,12 +203,12 @@ theorem schedAdv_once {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
         (lastState u0 h).ref.ended c = false
     · cases hrecvAt : recvAt (lastState u0 h) with
       | none =>
-        have hAdv := schedAdv_act hcond hrecvAt
+        have hAdv := schedAdv_act (code := code) (hw := hw) hcond hrecvAt
         have hnone := randomDraw_actChoice decl code hw (lastState u0 h) c
         rw [hAdv, hnone] at hrnd
         cases hrnd
       | some mm =>
-        have hAdv := schedAdv_recv (m := mm) hcond hrecvAt
+        have hAdv := schedAdv_recv (code := code) (hw := hw) (m := mm) hcond hrecvAt
         have hrnd2 : randomDraw decl (recvChoice (lastState u0 h) c mm).1 =
             some (c, mm, decl.random mm.qid) := by
           rw [randomDraw_recvChoice, if_neg (hrand _ mm hrecvAt)]
@@ -220,6 +220,17 @@ theorem schedAdv_once {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       cases hrnd
   obtain ⟨mm, hm, rfl, rfl⟩ := hex
   exact hOnceCond h hr mm hm
+
+/-- A finite sum of nonnegative rationals is nonnegative. -/
+theorem sum_nonneg_rat : ∀ l : List ℚ, (∀ x ∈ l, 0 ≤ x) → 0 ≤ l.sum := by
+  intro l
+  induction l with
+  | nil => intro _; exact le_rfl
+  | cons x xs ih =>
+    intro hx
+    simp only [List.sum_cons]
+    exact add_nonneg (hx x List.mem_cons_self)
+      (ih (fun y hy => hx y (List.mem_cons_of_mem x hy)))
 
 /-- The generic expectation of a nonnegative function is nonnegative. -/
 theorem expOfG_nonneg_of_nonneg {X : Type} {rnd : List X → X → Option (List Nat)}
@@ -235,7 +246,7 @@ theorem expOfG_nonneg_of_nonneg {X : Type} {rnd : List X → X → Option (List 
     cases rnd h (A h) with
     | none => exact ih _
     | some ws =>
-      apply List.sum_nonneg
+      apply sum_nonneg_rat
       intro x hx
       simp only [List.mem_map] at hx
       obtain ⟨d, -, rfl⟩ := hx
