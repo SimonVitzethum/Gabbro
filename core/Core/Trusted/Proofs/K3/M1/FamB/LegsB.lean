@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB.SecureB
 public import Core.Trusted.Proofs.K3.M1.FamB.ProbB
 public import Core.Trusted.Proofs.K3.M1.FamB.GuaranteesB
 public import Core.Trusted.Proofs.K3.M1.FamB.BridgeB
+public import Core.Trusted.Proofs.K3.M1.FamB.RefinesAPos
 
 @[expose] public section
 
@@ -206,5 +207,54 @@ theorem k3m1_pSecret_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
   exact f1_execsAB (fun pc i hi => pSecret_instr_cases hE hi) (pSecret_entry hE) ho
     (fun q => hlab q) (fun q => hq q) hproto hreach hbudget hmem hhold hrecover hdomains
     hdurable rfl (pSecret_rowsHold_faultfree hE hrows).2 hx
+
+/-- The `RefinesIdeal` leg over A (LegsGoal:38, first conjunct) at `p_det`. -/
+theorem k3m1_pDet_refinesIdealA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_det h) :
+    IdealRun.RefinesIdeal (impl M p_det h) (M.init p_det) := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
+    hdomains, -⟩ := pDet_declF1
+  exact f1_refinesIdealA (pDet_rowsHold_faultfree hE hrows).2 (pDet_instr hE)
+    (fun pc i hi => pDet_instr_cases hE hi) (pDet_entry hE) ho (fun q => hq q) hdomains hdurable
+
+/-- The `RefinesIdeal` leg over A (LegsGoal:38, first conjunct) at `p_fault`. -/
+theorem k3m1_pFault_refinesIdealA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_fault h) :
+    IdealRun.RefinesIdeal (impl M p_fault h) (M.init p_fault) := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
+    hdomains, -⟩ := pFault_declF1
+  exact f1_refinesIdealA (pFault_rowsHold_cpuFaults hE hrows) (pFault_instr hE)
+    (fun pc i hi => pFault_instr_cases hE hi) (pFault_entry hE) ho (fun q => hq q) hdomains
+    hdurable
+
+/-- The `RefinesIdeal` leg over A (LegsGoal:38, first conjunct) at `p_share`. -/
+theorem k3m1_pShare_refinesIdealA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_share h) :
+    IdealRun.RefinesIdeal (impl M p_share h) (M.init p_share) := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
+    hdomains, -⟩ := pShare_declF1
+  exact f1_refinesIdealA (pShare_rowsHold_faultfree hE hrows).2 (pShare_instr hE)
+    (fun pc i hi => pShare_instr_cases hE hi) (pShare_entry hE) ho (fun q => hq q) hdomains
+    hdurable
+
+/-- The `RefinesIdeal` leg over A (LegsGoal:38, first conjunct) at `p_secret`. -/
+theorem k3m1_pSecret_refinesIdealA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_secret h) :
+    IdealRun.RefinesIdeal (impl M p_secret h) (M.init p_secret) := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
+    hdomains, -⟩ := pSecret_declF1
+  exact f1_refinesIdealA (pSecret_rowsHold_faultfree hE hrows).2 (pSecret_instr hE)
+    (fun pc i hi => pSecret_instr_cases hE hi) (pSecret_entry hE) ho (fun q => hq q) hdomains
+    hdurable
+
+/-- The `RefinesIdeal` leg over A (LegsGoal:38, first conjunct) at `p_blind`. -/
+theorem k3m1_pBlind_refinesIdealA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_blind h) :
+    IdealRun.RefinesIdeal (impl M p_blind h) (M.init p_blind) := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
+    hdomains, -⟩ := pBlind_declF1
+  exact f1_refinesIdealA (pBlind_rowsHold_faultfree hE hrows).2 (pBlind_instr hE)
+    (fun pc i hi => pBlind_instr_cases hE hi) (pBlind_entry hE) ho (fun q => hq q) hdomains
+    hdurable
 
 end Gabbro.Core.Goal.M1.FamB
