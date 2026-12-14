@@ -90,7 +90,8 @@ theorem inoutInv_init {M : CodeModel} {txt : String} {base : Nat}
       fun _ => rfl, fun _ => rfl, fun _ => rfl,
       fun _ => rfl, rfl, fun r _ => rfl, fun m hm => by
         change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
-        simp only [Ctl.init] at hm, fun r _ => rfl⟩
+        simp only [Ctl.init] at hm
+        cases hm, fun r _ => rfl⟩
   · intro _
     exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · intro hle
@@ -99,6 +100,7 @@ theorem inoutInv_init {M : CodeModel} {txt : String} {base : Nat}
   · intro m hm
     change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
     simp only [Ctl.init] at hm
+    cases hm
   · intro h
     rcases h with h | h <;> omega
 
