@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.EndsRecvs
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsGuarantees
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsBoundStep
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsBoundDraw
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -43,10 +44,10 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         100 (beforeHw h) then (1 : ℚ) else 0) ≤ endsBh hw (M.init p_ends) h
     by_cases hby : ∃ ch ∈ h, ch.byHardware
     · simp only [endsBh, if_pos hby]
+      exact le_rfl
     · have hnone : ∀ ch ∈ h, ¬ ch.byHardware := fun ch hch hchby => hby ⟨ch, hch, hchby⟩
       have hseg0 : beforeHw h = h := beforeHw_eq_of_none hnone
       simp only [endsBh, if_neg hby]
-      rw [hseg0] at hseg
       exact endsB_ind_le hf hc hseg
   | succ k ih =>
     intro h hr
@@ -61,7 +62,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         intro ch
         obtain ⟨ch0, hch0mem, hch0by⟩ := hby
         simp only [endsBh, if_pos (show ∃ ch ∈ h ++ [ch], ch.byHardware from
-          ⟨ch0, List.mem_append_left _ hch0mem, hch0by⟩), beforeHw_append_of_byHw_mem hby]
+          ⟨ch0, List.mem_append_left _ hch0mem, hch0by⟩), beforeHw_append_of_byHw_mem ⟨ch0, hch0mem, hch0by⟩]
       have hBh0 : endsBh hw (M.init p_ends) h =
           (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) 0
             100 (beforeHw h) then (1 : ℚ) else 0) := by
@@ -74,11 +75,8 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
             intro ws hw'
             simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
             cases hw'
-          have hst := ReachedG.step (rnd := fun _ ch =>
-            (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
-            (fill := fun hh ch d => withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
-            (A := A) 0 hd0 hr
-          simp only [CodeModel.decl, hrnd, Option.map_none] at hst
+          have hst := ReachedG.step 0 hd0 hr
+          simp only [CodeModel.decl, hrnd, Option.map_none, withDraw] at hst
           exact hst
         have hexp : expOf (M.decl p_ends) (M.init p_ends) A
             (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
@@ -140,7 +138,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
             (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
               (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) (k + 1) h =
             ((List.range [1, 1].length).map fun d =>
-              (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+              (((([1, 1].getD d 0 : ℕ) : ℚ)) / ((([1, 1].sum : ℕ) : ℚ))) *
                 expOf (M.decl p_ends) (M.init p_ends) A
                   (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
                     (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
@@ -149,39 +147,36 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
           rfl
         rw [hexp]
         have hterm : ∀ d ∈ List.range [1, 1].length,
-            (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+            (((([1, 1].getD d 0 : ℕ) : ℚ)) / ((([1, 1].sum : ℕ) : ℚ))) *
               expOf (M.decl p_ends) (M.init p_ends) A
                 (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
                   (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
                 (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d]) ≤
-            (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+            (((([1, 1].getD d 0 : ℕ) : ℚ)) / ((([1, 1].sum : ℕ) : ℚ))) *
               (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends)
                 0 100 (beforeHw h) then (1 : ℚ) else 0) := by
           intro d hdmem
           have hdlt : d < 2 := List.mem_range.mp hdmem
           have hd_d : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) d := by
             intro ws' hw'
-            simp only [hrndMap, Option.some.injEq] at hw'
+            simp only [CodeModel.decl, hrndMap, Option.some.injEq] at hw'
             subst hw'
             interval_cases d <;> exact ⟨by omega, Nat.zero_lt_one⟩
           have hrnext : Reached (M.decl p_ends) (M.init p_ends) A
               (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d]) := by
-            have hst := ReachedG.step (rnd := fun _ ch =>
-              (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
-              (fill := fun hh ch d => withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
-              (A := A) d hd_d hr
+            have hst := ReachedG.step d hd_d hr
             simp only [CodeModel.decl, hrndMap] at hst
             exact hst
           exact mul_le_mul_of_nonneg_left (le_trans (ih _ hrnext) (le_of_eq (hBhEq _)))
             (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
         calc ((List.range [1, 1].length).map fun d =>
-                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                (((([1, 1].getD d 0 : ℕ) : ℚ)) / ((([1, 1].sum : ℕ) : ℚ))) *
                   expOf (M.decl p_ends) (M.init p_ends) A
                     (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
                       (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
                     (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d])).sum
             ≤ ((List.range [1, 1].length).map fun d =>
-                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                (((([1, 1].getD d 0 : ℕ) : ℚ)) / ((([1, 1].sum : ℕ) : ℚ))) *
                   (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
                     (M.init p_ends) 0 100 (beforeHw h) then (1 : ℚ) else 0)).sum :=
               sum_le_sum_rat _ hterm
@@ -216,11 +211,8 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
             intro ws hw'
             simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
             cases hw'
-          have hst := ReachedG.step (rnd := fun _ ch =>
-            (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
-            (fill := fun hh ch d => withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
-            (A := A) 0 hd0 hr
-          simp only [CodeModel.decl, hrnd, Option.map_none] at hst
+          have hst := ReachedG.step 0 hd0 hr
+          simp only [CodeModel.decl, hrnd, Option.map_none, withDraw] at hst
           exact hst
         by_cases hbych : (A h).byHardware
         · have hBhNext : endsBh hw (M.init p_ends) (h ++ [A h]) =
@@ -349,10 +341,14 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       simp only [endsBh, List.not_mem_nil, exists_false, ↓reduceIte, beforeHw, List.takeWhile_nil,
         lastState, List.getLast?_nil, Option.map_none, Option.getD_none, endsB, hend0, hpc0,
         Bool.false_eq_true]
-    have hle := ends_expOf_le hE hf hc hValid hOnce k [] ReachedG.nil
-    have h12 : (1 : ℚ) - (1 : ℚ) / 2 = 1 / 2 := by norm_num
-    rw [h12]
-    exact le_trans hle (le_of_eq hBhInit)
+    have hValidM : A.Valid (M.code p_ends) (M.decl p_ends) h (M.init p_ends) := by
+      rw [hcode, hdecl]
+      exact hValid
+    have hOnceM : A.OncePerAsk (M.decl p_ends) (M.init p_ends) := by
+      rw [hdecl]
+      exact hOnce
+    have hle := ends_expOf_le hE hf hc hValidM hOnceM k [] ReachedG.nil
+    exact le_trans (le_trans hle (le_of_eq hBhInit)) (by norm_num)
   · intro c ht
     have h1 := ends_decl_rest.1 c
     rw [h1] at ht
