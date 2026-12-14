@@ -62,7 +62,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
   have hrndD : randomDraw (Decl.ofText p_ends) (A h).1 = some (c, m, [1, 1]) := hrnd
   simp only [expOf, expOfG, CodeModel.decl, hrndD, Option.map_some] at ⊢
   rw [hchEq d] at hstep0
-  rw [hchEq] at ⊢
+  simp only [hchEq] at ⊢
   have hc0 : c = 0 := by
     rcases hstep0 with hCStep | ⟨hve1, hve2⟩
     · cases hCStep with
