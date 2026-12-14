@@ -32,6 +32,10 @@ def evs305 : List Ev := [sendEv305, tickEv305, touchEv305]
 /-- The execution of one send instruction of `r305` without noise. -/
 def x305 : Execution := Execution.ofList evs305 (fun _ => 0) none
 
+/-- The empty header of `r305` is printable. -/
+theorem r305_declPrintable : ∀ d ∈ ([] : List DeclLine), DeclPrintable d :=
+  fun d hd => by cases hd
+
 /-- Every event of the list is one of its three events. -/
 theorem evs305_cases {i : Nat} {e : Ev} (h : evs305[i]? = some e) :
     e = sendEv305 ∨ e = tickEv305 ∨ e = touchEv305 := by
@@ -237,9 +241,9 @@ theorem mca305 {outside : Ctx → Bool} : x305.MultiCopyAtomic outside := by
   refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun i j k h1 h2 => Nat.lt_trans h1 h2,
     fun i j hi _ => (hnoSc i hi).elim, fun i j hi _ => (hnoSc i hi).elim, ?_, ?_⟩
   · intro j hh e a d w v hj
-    exact no305_access hj
+    exact (no305_access hj).elim
   · intro j hh e a d v hj
-    exact no305_access hj
+    exact (no305_access hj).elim
 
 /-- Context `0` is in domain `0` at every index of the one-send execution: no spawn or
     domain switch occurs, and its starting domain is `0`. -/
@@ -330,12 +334,30 @@ theorem thread305 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       some (.send 0 0 1 0 false none) := by
     rw [hpc, r305_code hE]
     simp only [↓reduceIte]
+  have hemits0 : Emits x305 hw (fun ins' => hw.dur ins' 0
+        ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt |>.view ins')) 0 0
+      ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt)
+      (.send 0 0 1 0 false none)
+      (.send 0 ⟨((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).reg 0,
+        joinLabel (joinLabel (joinLabel 1
+          (((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).lab 0))
+          (if false && ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).rel 0
+            then 0 else ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).lab 0))
+        (((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).ctlLab),
+        ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).reg 0⟩
+        0 false none)
+      ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).next :=
+    Emits.send 0 0 1 0 false none none rfl
+  rw [show ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).reg 0 = 0 from rfl,
+    show ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).lab 0 = 0 from rfl,
+    show ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).rel 0 = false from rfl,
+    show ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).ctlLab = 0 from rfl] at hemits0
+  simp only [joinLabel, Nat.or_zero, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hemits0
   have hemits : Emits x305 hw (fun ins' => hw.dur ins' 0
         ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt |>.view ins')) 0 0
       ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt)
       (.send 0 0 1 0 false none) sendEv305
-      ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).next :=
-    Emits.send 0 0 1 0 false none none rfl
+      ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).next := hemits0
   have hdom : x305.DomainAt 0 0 0 := domainAt305 0
   have hrest : Thread x305 (M.code r305) hw 0
       { ((TCtl.init (M.code r305) 0).atJoin (M.code r305).joinAt).next with
@@ -384,7 +406,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r305 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
       ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level := by
-  obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
+  obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
     hholds⟩ := refHwExists
   have hdur : ∀ ins w v, h.dur ins w v = 1 := fun ins w v => by simp only [hdurEq]
   have htouch : ∀ w ins t, h.touch w ins t = 0 := fun w ins t => by simp only [htouchEq]
@@ -479,11 +501,26 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
       some (.send 0 0 1 0 false none) := by
     rw [hpcInit, r305_code hE]
     simp only [↓reduceIte]
+  have hemits0 : Emits x305 h (fun ins' => h.dur ins' 0
+        ((TCtl.init (M.code r305) 0).view ins')) 0 0
+      (TCtl.init (M.code r305) 0) (.send 0 0 1 0 false none)
+      (.send 0 ⟨(TCtl.init (M.code r305) 0).reg 0,
+        joinLabel (joinLabel (joinLabel 1 ((TCtl.init (M.code r305) 0).lab 0))
+          (if false && (TCtl.init (M.code r305) 0).rel 0
+            then 0 else (TCtl.init (M.code r305) 0).lab 0))
+        ((TCtl.init (M.code r305) 0).ctlLab),
+        (TCtl.init (M.code r305) 0).reg 0⟩ 0 false none)
+      (TCtl.init (M.code r305) 0).next :=
+    Emits.send 0 0 1 0 false none none rfl
+  rw [show (TCtl.init (M.code r305) 0).reg 0 = 0 from rfl,
+    show (TCtl.init (M.code r305) 0).lab 0 = 0 from rfl,
+    show (TCtl.init (M.code r305) 0).rel 0 = false from rfl,
+    show (TCtl.init (M.code r305) 0).ctlLab = 0 from rfl] at hemits0
+  simp only [joinLabel, Nat.or_zero, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hemits0
   have hemits : Emits x305 h (fun ins' => h.dur ins' 0
         ((TCtl.init (M.code r305) 0).view ins')) 0 0
       (TCtl.init (M.code r305) 0) (.send 0 0 1 0 false none) sendEv305
-      (TCtl.init (M.code r305) 0).next :=
-    Emits.send 0 0 1 0 false none none rfl
+      (TCtl.init (M.code r305) 0).next := hemits0
   have hvisits : ShadowVisits x305 (M.code r305) h 0 (TCtl.init (M.code r305) 0)
       Shadow.empty [(0, sendEv305), (1, tickEv305), (2, touchEv305)]
       (TCtl.init (M.code r305) 0) Shadow.empty
