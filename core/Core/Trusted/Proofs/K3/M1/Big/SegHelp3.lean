@@ -133,7 +133,8 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
   refine ⟨⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
     ?_, hKeysOS, hTicket, hu.received, ?_⟩, ?_⟩
   · intro c'
     exact hu.started c'
@@ -188,7 +189,7 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
         rw [updAtOther _ _ hb2] at hb2'
         exact hu.disjoint b b' cell cell' hb1' hb2' hne hst hst'
   · refine ⟨(base, 512) :: hSuppL.filter (fun p => p.1 ≠ base), ?_, ?_, ?_, ?_⟩
-    · refine List.Nodup.cons ?_ (List.Nodup.filter _ hSuppN)
+    · refine List.nodup_cons ?_ (hSuppN.filter _)
       intro hmem
       exact (List.mem_filter.mp hmem).2 rfl
     · intro p hp
@@ -219,11 +220,10 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
         simp only [Option.some.injEq] at hb'
         subst hb'
         rw [hsize]
-        exact List.mem_cons_self _ _
+        exact List.mem_cons_self
       · rw [updAtOther _ _ hb1] at hb'
         have hcell := hu.cells b cell hb'
         have hmem := hSuppLive b cell hb' hst
-        rw [hcell.1] at hmem
         exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hmem, hb1⟩)
   · intro c' r
     by_cases hc' : c' = 0
@@ -237,11 +237,10 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
       · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0
         by_cases hr : r = k
-        · subst hr
-          show upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
+        · show upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).capLab) k
-            (joinLabel (l0.lab sizeR) l0.ctlLab) k = 0
-          rw [updAtSelf]
+            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+          rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 := by
             rw [hl0]
             exact (hu.labs 0 sizeR).1
