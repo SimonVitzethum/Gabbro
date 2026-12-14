@@ -116,7 +116,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
           refine ih ?_ ?_
           · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
-          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
+          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ (x.size + 1) (2 ^ 64)
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
