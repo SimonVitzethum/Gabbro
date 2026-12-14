@@ -318,4 +318,10 @@ theorem probeZ5 : ∀ c n, DeclLine.budget c n ∈ r11D → c < 2 ^ 64 ∧ n < 2
     eq_self_iff_true, or_true, true_or, DeclLine.budget.injEq]
   exact ⟨by omega, by omega⟩
 
+theorem probeD1 (c : Domain) (n : Nat) (h : c = 0 ∧ n = 1) :
+    c < 2 ^ 64 ∧ n < 2 ^ 64 := by omega
+
+theorem probeD2 (c : Domain) (n : Nat) (h : c = 0 ∧ n = 1) :
+    (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64 := by omega
+
 end Gabbro.Core.Goal.M1.RefAB
