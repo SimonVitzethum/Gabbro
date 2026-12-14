@@ -84,6 +84,15 @@ theorem implS_mid_drain_erfuellbar :
       (.drain 0 ⟨0, [1]⟩) w := ⟨_, SStep.drain rfl rfl⟩
   obtain ⟨w, hstepDrain⟩ := hstepDrain
   refine ⟨cmpImg, genericOs, sampHw, bufState, w, ?_⟩
+  have hstepExecImpl : (implS cmpImg genericOs sampHw).step bufState
+      (some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0))) cmpSucc :=
+    ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
+  have hpExec : unitPredS cmpImg genericOs sampHw 0 bufState
+      (some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0))) :=
+    Or.inl ⟨rfl, rfl⟩
+  have hstepDrainImpl : (implS cmpImg genericOs sampHw).step cmpSucc
+      (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))) w :=
+    ⟨.drain 0 ⟨0, [1]⟩, rfl, hstepDrain⟩
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩)))
       0 = true := by
@@ -91,6 +100,9 @@ theorem implS_mid_drain_erfuellbar :
     show decide (0 = 0 ∧ openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
     rw [decide_eq_true_eq]
     exact ⟨rfl, openUnitS_cmpSucc⟩
+  have hpDrain : unitPredS cmpImg genericOs sampHw 0 cmpSucc
+      (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))) :=
+    Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩
   have hcontribDrain : (if (implS cmpImg genericOs sampHw).visible
       (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))) &&
       !(implS cmpImg genericOs sampHw).midCan cmpSucc
@@ -107,12 +119,10 @@ theorem implS_mid_drain_erfuellbar :
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))]
       w 0 := by
-    have h := UnitPath.cons ⟨.drain 0 ⟨0, [1]⟩, rfl, hstepDrain⟩
-      (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil w)
+    have h := UnitPath.cons hstepDrainImpl hpDrain (.nil w)
     rw [hcontribDrain] at h
     exact h
-  exact hcontribExec ▸ UnitPath.cons ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
-    (Or.inl ⟨rfl, rfl⟩) hupDrain
+  exact hcontribExec ▸ UnitPath.cons hstepExecImpl hpExec hupDrain
 
 /-- Satisfiable: a unit path on S whose silent `cmp` of thread `0` is followed by a sample of
     the last quotient standing inside the path (shown, counting not). -/
@@ -122,9 +132,25 @@ theorem implS_mid_quot_erfuellbar :
         [some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0)),
          some (.sampled Src.quot 0,
            touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))] t 0 := by
-  have hstepQuot : SStep cmpImg.code genericOs sampHw cmpSucc (.sampled Src.quot 0) cmpSucc :=
-    @SStep.sampled cmpImg.code genericOs sampHw cmpSucc Src.quot 0 (Or.inl rfl) ⟨fun j r h => by cases h, fun j h => by cases h⟩ (by omega) rfl
+  have hstepQuot : SStep cmpImg.code genericOs sampHw cmpSucc (.sampled Src.quot 0) cmpSucc := by
+    refine @SStep.sampled cmpImg.code genericOs sampHw cmpSucc Src.quot 0 (Or.inl rfl) ?_
+      (by omega) rfl
+    constructor
+    · intro j r h
+      cases h
+    · intro j h
+      cases h
   refine ⟨cmpImg, genericOs, sampHw, bufState, cmpSucc, ?_⟩
+  have hstepExecImpl : (implS cmpImg genericOs sampHw).step bufState
+      (some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0))) cmpSucc :=
+    ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
+  have hpExec : unitPredS cmpImg genericOs sampHw 0 bufState
+      (some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0))) :=
+    Or.inl ⟨rfl, rfl⟩
+  have hstepQuotImpl : (implS cmpImg genericOs sampHw).step cmpSucc
+      (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0)))
+      cmpSucc :=
+    ⟨.sampled Src.quot 0, rfl, hstepQuot⟩
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0)))
       0 = true := by
@@ -132,6 +158,9 @@ theorem implS_mid_quot_erfuellbar :
     show decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
     rw [decide_eq_true_eq]
     exact openUnitS_cmpSucc
+  have hpQuot : unitPredS cmpImg genericOs sampHw 0 cmpSucc
+      (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))) :=
+    Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩
   have hcontribQuot : (if (implS cmpImg genericOs sampHw).visible
       (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))) &&
       !(implS cmpImg genericOs sampHw).midCan cmpSucc
@@ -148,12 +177,10 @@ theorem implS_mid_quot_erfuellbar :
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))]
       cmpSucc 0 := by
-    have h := UnitPath.cons ⟨.sampled Src.quot 0, rfl, hstepQuot⟩
-      (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil cmpSucc)
+    have h := UnitPath.cons hstepQuotImpl hpQuot (.nil cmpSucc)
     rw [hcontribQuot] at h
     exact h
-  exact hcontribExec ▸ UnitPath.cons ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
-    (Or.inl ⟨rfl, rfl⟩) hupQuot
+  exact hcontribExec ▸ UnitPath.cons hstepExecImpl hpExec hupQuot
 
 /-- Satisfiable: a unit path on S whose silent `cmp` of thread `0` is followed by a sample of
     the last remainder standing inside the path (shown, counting not). -/
@@ -163,9 +190,25 @@ theorem implS_mid_rem_erfuellbar :
         [some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0)),
          some (.sampled Src.rem 0,
            touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))] t 0 := by
-  have hstepRem : SStep cmpImg.code genericOs sampHw cmpSucc (.sampled Src.rem 0) cmpSucc :=
-    @SStep.sampled cmpImg.code genericOs sampHw cmpSucc Src.rem 0 (Or.inl rfl) ⟨fun j r h => by cases h, fun j h => by cases h⟩ (by omega) rfl
+  have hstepRem : SStep cmpImg.code genericOs sampHw cmpSucc (.sampled Src.rem 0) cmpSucc := by
+    refine @SStep.sampled cmpImg.code genericOs sampHw cmpSucc Src.rem 0 (Or.inl rfl) ?_
+      (by omega) rfl
+    constructor
+    · intro j r h
+      cases h
+    · intro j h
+      cases h
   refine ⟨cmpImg, genericOs, sampHw, bufState, cmpSucc, ?_⟩
+  have hstepExecImpl : (implS cmpImg genericOs sampHw).step bufState
+      (some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0))) cmpSucc :=
+    ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
+  have hpExec : unitPredS cmpImg genericOs sampHw 0 bufState
+      (some (.exec 0 0, touchedWords cmpImg genericOs bufState (.exec 0 0))) :=
+    Or.inl ⟨rfl, rfl⟩
+  have hstepRemImpl : (implS cmpImg genericOs sampHw).step cmpSucc
+      (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0)))
+      cmpSucc :=
+    ⟨.sampled Src.rem 0, rfl, hstepRem⟩
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0)))
       0 = true := by
@@ -173,6 +216,9 @@ theorem implS_mid_rem_erfuellbar :
     show decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
     rw [decide_eq_true_eq]
     exact openUnitS_cmpSucc
+  have hpRem : unitPredS cmpImg genericOs sampHw 0 cmpSucc
+      (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))) :=
+    Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩
   have hcontribRem : (if (implS cmpImg genericOs sampHw).visible
       (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))) &&
       !(implS cmpImg genericOs sampHw).midCan cmpSucc
@@ -189,11 +235,9 @@ theorem implS_mid_rem_erfuellbar :
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))]
       cmpSucc 0 := by
-    have h := UnitPath.cons ⟨.sampled Src.rem 0, rfl, hstepRem⟩
-      (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil cmpSucc)
+    have h := UnitPath.cons hstepRemImpl hpRem (.nil cmpSucc)
     rw [hcontribRem] at h
     exact h
-  exact hcontribExec ▸ UnitPath.cons ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
-    (Or.inl ⟨rfl, rfl⟩) hupRem
+  exact hcontribExec ▸ UnitPath.cons hstepExecImpl hpExec hupRem
 
 end Gabbro.Core.Goal
