@@ -183,6 +183,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
             (n + 1) = courseSeg evs (n + 1) := by
           simp only [courseSeg, segPairs_cons_notcrash (a := (i, .tick 0 (hw.dur qd.ins qd.w qd.view)
             qd.ins.readsArrival)) (by simp only [Ev.ctorIdx]; omega), hcnt, ↓reduceIte]
+          rw [if_neg (by omega : ¬ (0 : Nat) = n + 1)]
         rw [hseg]
         have h1 := ih (List.Pairwise.of_cons hpair) 2 hsucc (n + 1)
         simp only [show ¬ (n + 1 = 0) by omega, ↓reduceIte] at h1 ⊢
@@ -227,6 +228,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
             (n + 1) = courseSeg evs (n + 1) := by
           simp only [courseSeg, segPairs_cons_notcrash (a := (i, .tick 0 (hw.dur qd.ins qd.w qd.view)
             qd.ins.readsArrival)) (by simp only [Ev.ctorIdx]; omega), hcnt, ↓reduceIte]
+          rw [if_neg (by omega : ¬ (0 : Nat) = n + 1)]
         rw [hseg]
         have h1 := ih (List.Pairwise.of_cons hpair) 0 hsucc (n + 1)
         simp only [show ¬ (n + 1 = 0) by omega, ↓reduceIte] at h1 ⊢
@@ -408,14 +410,15 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
     | zero =>
       have hseg : courseSeg ((i, .recv 0 m) :: evs) 0 = .recv 0 m :: courseSeg evs 0 := by
         simp only [courseSeg, segPairs_cons_notcrash (a := (i, .recv 0 m)) (by
-          simp only [Ev.ctorIdx]; omega), hcnt]
+          simp only [Ev.ctorIdx]; omega), hcnt, ↓reduceIte]
         simp only [List.filterMap_cons, courseEv_recv, Option.toList_some]
       rw [hseg]
       exact PatternFrom.recv _ _ _ _ (ih (List.Pairwise.of_cons hpair) p hp 0)
     | succ n =>
       have hseg : courseSeg ((i, .recv 0 m) :: evs) (n + 1) = courseSeg evs (n + 1) := by
         simp only [courseSeg, segPairs_cons_notcrash (a := (i, .recv 0 m)) (by
-          simp only [Ev.ctorIdx]; omega), hcnt]
+          simp only [Ev.ctorIdx]; omega), hcnt, ↓reduceIte]
+        rw [if_neg (by omega : ¬ (0 : Nat) = n + 1)]
       rw [hseg]
       have h1 := ih (List.Pairwise.of_cons hpair) p hp (n + 1)
       simp only [show ¬ (n + 1 = 0) by omega, ↓reduceIte] at h1 ⊢
@@ -431,13 +434,13 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
     cases n with
     | zero =>
       have hseg : courseSeg ((i, Ev.crash) :: evs) 0 = [] := by
-        simp only [courseSeg, segPairs_cons_crash rfl hplt]
-        exact (segPairs_cons_crash rfl hplt).2
+        simp only [courseSeg, segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt]
+        exact (segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt).2
       rw [hseg]
       exact PatternFrom.nil _
     | succ n =>
       have hseg : courseSeg ((i, Ev.crash) :: evs) (n + 1) = courseSeg evs n := by
-        simp only [courseSeg, (segPairs_cons_crash rfl hplt).1]
+        simp only [courseSeg, (segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt).1]
       rw [hseg]
       have h1 := ih (List.Pairwise.of_cons hpair) 0 hinit n
       simp only [show ¬ (n + 1 = 0) by omega, ↓reduceIte]
