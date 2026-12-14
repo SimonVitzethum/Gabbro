@@ -224,14 +224,13 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
             (((v4.ctl 0).atJoin (M.code r5)).ctlLab)) 4 = 0
       rw [updAtSelf,
-        (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.1 3 |>.trans (by
-          have e1 : (v4.ctl 0).lab 3 = (v3.ctl 0).lab 3 :=
-            congrArg (fun l : Ctl => l.lab 3) (congrFun hctl4eq 0)
-          rw [e1, hvctl3]
-          exact (ctl_atJoin_fields hctl2 (M.code r5)).2.2.1 3 |>.trans (by
-            rw [hlab2all 3]
-            exact (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 3 |>.trans
-              (hlab1 3))),
+        (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.1 3 |>.trans
+          ((congrArg (fun l : Ctl => l.lab 3) (congrFun hctl4eq 0)).trans
+            ((congrArg (fun l : Ctl => l.lab 3) hvctl3).trans
+              ((ctl_atJoin_fields hctl2 (M.code r5)).2.2.1 3 |>.trans
+                ((hlab2all 3).trans
+                  ((ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 3 |>.trans
+                    (hlab1 3)))))),
         (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
         joinLabel_zero_right]
     have hctlLab5 : (v5.ctl 0).ctlLab = 0 := by
