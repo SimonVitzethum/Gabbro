@@ -88,7 +88,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
         have heq_list : (acc ++ ([some (e, S.touchedWords (M0.simage p0) os s e)] : List (Option (labS os hw)))) ++ ls =
             acc ++ ((some (e, S.touchedWords (M0.simage p0) os s e) : Option (labS os hw)) :: ls) := by
           simp only [List.append_assoc, List.cons_append, List.nil_append]
-        have hlen1 : ∀ x : labS os hw, (acc ++ [x]).length + ls.length = N := by
+        have hlen1 : ∀ x : Option (labS os hw), (acc ++ [x]).length + ls.length = N := by
           intro x
           have h1 := hlen
           simp only [List.length_cons] at h1
@@ -115,8 +115,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               rw [hv]
               rfl
             have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩)
-            rw [hc] at hup2
-            exact hup2
+            have hup1 := hc ▸ hup2
+            exact hup1
           by_cases hr5 : r = 5
           · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s0
                 (acc ++ ([some (SEv.exec 0 r,
@@ -156,8 +156,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               rw [hv]
               rfl
             have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩)
-            rw [hc] at hup2
-            exact hup2
+            have hup1 := hc ▸ hup2
+            exact hup1
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
             (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
@@ -182,8 +182,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                     S.touchedWords (M0.simage p0) os s (SEv.spec 0 sc obsS))) 0
                 then 1 else 0) = 0 := rfl
             have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩)
-            rw [hc] at hup2
-            exact hup2
+            have hup1 := hc ▸ hup2
+            exact hup1
           obtain ⟨t1, ht1, hrip1⟩ := hripne
           have hth : u.threads = s.threads := spec_threadsS hS
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
@@ -211,8 +211,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   then 1 else 0) = 0 := rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
                 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -231,8 +231,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   then 1 else 0) = 0 := rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
                 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -252,8 +252,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                       S.touchedWords (M0.simage p0) os s (SEv.sampled (.reg 0 r) v))) 0
                   then 1 else 0) = 0 := rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -280,8 +280,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                 rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
                 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -308,8 +308,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                 rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
                 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -335,8 +335,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                 rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
                 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -362,8 +362,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                 rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
                 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -389,8 +389,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                 rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
                 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -410,8 +410,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                       S.touchedWords (M0.simage p0) os s (SEv.sampled (.flags 0) v))) 0
                   then 1 else 0) = 0 := rfl
               have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩)
-              rw [hc] at hup2
-              exact hup2
+              have hup1 := hc ▸ hup2
+              exact hup1
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -450,8 +450,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               rfl
             have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
               (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-            rw [hc] at hup2
-            exact hup2
+            have hup1 := hc ▸ hup2
+            exact hup1
           obtain ⟨t1, ht1, hrip1⟩ := hripne
           have hth : u.threads = s.threads := evict_threadsS hS
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
