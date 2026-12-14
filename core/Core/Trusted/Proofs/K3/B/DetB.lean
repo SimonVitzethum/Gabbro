@@ -383,4 +383,13 @@ theorem pc_eq_one_of_bPhase_one {hw : Hw} {t : TCtl} (ht : BInvD hw t)
     rw [h] at hph
     cases hph
 
+/-- A touch of `p0` shows in its pick only as a mark of its context. -/
+theorem pickB_touch_p0 {ℓ : Nat} {z : Execution} {cell w : Nat} :
+    pickB (M0.decl p0) ℓ z (.touch 0 cell w) =
+      .mark 0 ((Ev.touch 0 cell w).ctorIdx + 1) := by
+  show (if (M0.decl p0).outside 0 = true then Ev.touch 0 cell w
+    else Ev.mark 0 ((Ev.touch 0 cell w).ctorIdx + 1)) = _
+  rw [p0_declAt.1 0]
+  rfl
+
 end Gabbro.Core.Goal
