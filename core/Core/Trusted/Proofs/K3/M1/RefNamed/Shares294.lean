@@ -264,7 +264,6 @@ theorem k3m1_nv294 {M : CodeModel} (hE : M.elaborate = elaborateText)
     | nil =>
       cases hreach' with
       | refl =>
-        simp only [CodeModel.step] at hstepf
         cases hstepf with
         | act _ _ _ _ hinstrf hexecf =>
           rw [hpcAll, hcode1] at hinstrf
