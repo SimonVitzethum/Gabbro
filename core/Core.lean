@@ -320,6 +320,9 @@ public import Core.Trusted.Proofs.K3.M1.Big.SegHelp
 public import Core.Trusted.Proofs.K3.M1.Big.SegHelp2
 public import Core.Trusted.Proofs.K3.M1.Big.SegHelp3
 public import Core.Trusted.Proofs.K3.M1.Big.SegA1
+public import Core.Trusted.Proofs.K3.M1.Big.SegA2
+public import Core.Trusted.Proofs.K3.M1.Big.SegA3
+public import Core.Trusted.Proofs.K3.M1.Big.SegA1
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
