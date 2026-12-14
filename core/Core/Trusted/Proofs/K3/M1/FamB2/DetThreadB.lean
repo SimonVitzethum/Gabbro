@@ -434,8 +434,8 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
     cases n with
     | zero =>
       have hseg : courseSeg ((i, Ev.crash) :: evs) 0 = [] := by
-        simp only [courseSeg, (segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt).2,
-          List.filterMap_nil]
+        simp only [courseSeg]
+        rw [(segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt).2]
       rw [hseg]
       exact PatternFrom.nil _
     | succ n =>
