@@ -173,7 +173,7 @@ theorem k3_flowsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
       simp only [Shadow.sendLab, hlab0, hctlLab0, hrel, Bool.false_and, Bool.false_eq_true,
         ↓reduceIte, ite_false, Nat.zero_or, Nat.or_zero]
     rw [hsend0]
-    simp only [Nat.zero_and]
+    simp only [Flows, Nat.zero_and]
   · rw [hins'] at hins
     simp only [Option.some.injEq] at hins
     subst hins
@@ -249,7 +249,7 @@ theorem k3_systemKept : ∀ (ps : List String) (hs : Nat → Hw) w,
     obtain ⟨halt, -, -, -, -, ts, hsession, -⟩ := hdual.1 l hl
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hsess, _⟩ := p0_decl
     have hmem : ps.getD l.a "" ∈ ps := by
-      rw [List.getD_eq_getElem (l := ps) halt]
+      rw [List.getD_eq_getElem (l := ps) (d := "") halt]
       exact List.getElem_mem halt
     have hpa : ps.getD l.a "" = p0 := (m0_accepts_iff _).mp (hacc _ hmem)
     change (M0.decl (ps.getD l.a "")).session l.ch₁ = some (l.q₁, false, ts) at hsession
