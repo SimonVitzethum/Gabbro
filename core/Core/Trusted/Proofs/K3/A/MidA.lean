@@ -169,10 +169,12 @@ theorem twoCtx_mid_erfuellbar :
         (fun s l => twoCtxImpl.actor s l = some c ∧ twoCtxImpl.error l = false ∨
           twoCtxImpl.actor s l = none ∧ (twoCtxImpl.error l = true ∨
             twoCtxImpl.probe l = some c ∨ twoCtxImpl.peek l = true ∨
-            twoCtxImpl.midCan s l c = true)) (0 : Nat) [some (0 : Nat)] (1 : Nat) 0 :=
-      hcontrib ▸ UnitPath.cons (show twoCtxImpl.step (0 : Nat) (some (0 : Nat)) (1 : Nat) from
+            twoCtxImpl.midCan s l c = true)) (0 : Nat) [some (0 : Nat)] (1 : Nat) 0 := by
+      have h := UnitPath.cons (show twoCtxImpl.step (0 : Nat) (some (0 : Nat)) (1 : Nat) from
           ⟨rfl, rfl, rfl⟩)
         (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil (1 : Nat))
+      rw [hcontrib] at h
+      exact h
     exact ⟨List.cons_ne_nil _ _, ⟨0, hup, Nat.le_refl 0⟩, hdone c⟩
   exact ⟨hunit 0 (Or.inl rfl), hunit 1 (Or.inr rfl)⟩
 

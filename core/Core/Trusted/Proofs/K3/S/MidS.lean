@@ -38,8 +38,8 @@ def cmpThread : Thread :=
 
 /-- The successor of the buffered start state under the silent `cmp` of thread `0`. -/
 def cmpSucc : SState :=
-  ⟨fun j => if j = 0 then some cmpThread else none, fun _ => 0, fun _ => 0, [], 0, (0, 0),
-    [], [], []⟩
+  ⟨fun j => if j = 0 then some cmpThread else bufState.threads j, fun _ => 0, fun _ => 0,
+    [], 0, (0, 0), [], [], []⟩
 
 /-- The predicate of the steps of a unit of `k` in machine S. -/
 def unitPredS (img : SImage) (os : Os) (hw : SHw) (k : Nat) :
@@ -65,13 +65,12 @@ theorem openUnitS_bufState :
 
 /-- Thread `0` still has an open unit in the successor state: the next `cmp` is silent. -/
 theorem openUnitS_cmpSucc :
-    openUnitS cmpImg genericOs sampHw cmpSucc 0 := by
-  refine ⟨.exec 0 1, _, ?_, rfl, rfl⟩
-  exact @SStep.exec cmpImg.code genericOs sampHw cmpSucc 0 cmpThread _ (.cmp .rax .rax) _
-    rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
+    openUnitS cmpImg genericOs sampHw cmpSucc 0 :=
+  ⟨.exec 0 1, _, @SStep.exec cmpImg.code genericOs sampHw cmpSucc 0 cmpThread _ (.cmp .rax .rax)
+    _ rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
     (fun n h => by change (none : Option Nat) = some n at h; cases h)
     (by intro h; cases h)
-    (by intro o r h; rcases h with h | h <;> cases h)
+    (by intro o r h; rcases h with h | h <;> cases h), rfl, rfl⟩
 
 /-- Satisfiable: a unit path on S whose silent `cmp` of thread `0` is followed by the drain of
     its buffered store standing inside the path (shown, counting not). -/
@@ -88,6 +87,7 @@ theorem implS_mid_drain_erfuellbar :
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩)))
       0 = true := by
+    classical
     show decide (0 = 0 ∧ openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
     rw [decide_eq_true_eq]
     exact ⟨rfl, openUnitS_cmpSucc⟩
@@ -106,9 +106,11 @@ theorem implS_mid_drain_erfuellbar :
   have hupDrain : UnitPath (implS cmpImg genericOs sampHw) 0
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))]
-      w 0 :=
-    hcontribDrain ▸ UnitPath.cons ⟨.drain 0 ⟨0, [1]⟩, rfl, hstepDrain⟩
+      w 0 := by
+    have h := UnitPath.cons ⟨.drain 0 ⟨0, [1]⟩, rfl, hstepDrain⟩
       (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil w)
+    rw [hcontribDrain] at h
+    exact h
   exact hcontribExec ▸ UnitPath.cons ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
     (Or.inl ⟨rfl, rfl⟩) hupDrain
 
@@ -121,11 +123,12 @@ theorem implS_mid_quot_erfuellbar :
          some (.sampled Src.quot 0,
            touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))] t 0 := by
   have hstepQuot : SStep cmpImg.code genericOs sampHw cmpSucc (.sampled Src.quot 0) cmpSucc :=
-    SStep.sampled (Or.inl rfl) ⟨fun j r h => by cases h, fun j h => by cases h⟩ (by omega) rfl
+    @SStep.sampled cmpImg.code genericOs sampHw cmpSucc Src.quot 0 (Or.inl rfl) ⟨fun j r h => by cases h, fun j h => by cases h⟩ (by omega) rfl
   refine ⟨cmpImg, genericOs, sampHw, bufState, cmpSucc, ?_⟩
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0)))
       0 = true := by
+    classical
     show decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
     rw [decide_eq_true_eq]
     exact openUnitS_cmpSucc
@@ -144,9 +147,11 @@ theorem implS_mid_quot_erfuellbar :
   have hupQuot : UnitPath (implS cmpImg genericOs sampHw) 0
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))]
-      cmpSucc 0 :=
-    hcontribQuot ▸ UnitPath.cons ⟨.sampled Src.quot 0, rfl, hstepQuot⟩
+      cmpSucc 0 := by
+    have h := UnitPath.cons ⟨.sampled Src.quot 0, rfl, hstepQuot⟩
       (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil cmpSucc)
+    rw [hcontribQuot] at h
+    exact h
   exact hcontribExec ▸ UnitPath.cons ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
     (Or.inl ⟨rfl, rfl⟩) hupQuot
 
@@ -159,11 +164,12 @@ theorem implS_mid_rem_erfuellbar :
          some (.sampled Src.rem 0,
            touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))] t 0 := by
   have hstepRem : SStep cmpImg.code genericOs sampHw cmpSucc (.sampled Src.rem 0) cmpSucc :=
-    SStep.sampled (Or.inl rfl) ⟨fun j r h => by cases h, fun j h => by cases h⟩ (by omega) rfl
+    @SStep.sampled cmpImg.code genericOs sampHw cmpSucc Src.rem 0 (Or.inl rfl) ⟨fun j r h => by cases h, fun j h => by cases h⟩ (by omega) rfl
   refine ⟨cmpImg, genericOs, sampHw, bufState, cmpSucc, ?_⟩
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0)))
       0 = true := by
+    classical
     show decide (openUnitS cmpImg genericOs sampHw cmpSucc 0) = true
     rw [decide_eq_true_eq]
     exact openUnitS_cmpSucc
@@ -182,9 +188,11 @@ theorem implS_mid_rem_erfuellbar :
   have hupRem : UnitPath (implS cmpImg genericOs sampHw) 0
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))]
-      cmpSucc 0 :=
-    hcontribRem ▸ UnitPath.cons ⟨.sampled Src.rem 0, rfl, hstepRem⟩
+      cmpSucc 0 := by
+    have h := UnitPath.cons ⟨.sampled Src.rem 0, rfl, hstepRem⟩
       (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil cmpSucc)
+    rw [hcontribRem] at h
+    exact h
   exact hcontribExec ▸ UnitPath.cons ⟨.exec 0 0, rfl, bufState_exec_cmp⟩
     (Or.inl ⟨rfl, rfl⟩) hupRem
 
