@@ -346,16 +346,16 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
     obtain ⟨hinvw, hevform, hemit⟩ :=
       cstep_f1_class hF.cases hF.entry hF.outside hc hu hs
     obtain ⟨ihallow, ihforms, ihpat⟩ := ih hinvw
-    have hemith : ∀ st ∈ emitted CEv.emit ((e0, w0) :: tr0).map Prod.fst,
+    have hemith : ∀ st ∈ emitted CEv.emit (List.map Prod.fst ((e0, w0) :: tr0)),
         F1Allowed decl Ls st := by
       intro st hst
       simp only [List.map_cons, emitted, List.flatMap_cons, List.mem_append] at hst
       rcases hst with hst | hst
       · exact hemit st hst
       · exact ihallow st hst
-    have hevseq : AB.readRun σ0 [] (emitted CEv.emit ((e0, w0) :: tr0).map Prod.fst) =
+    have hevseq : AB.readRun σ0 [] (emitted CEv.emit (List.map Prod.fst ((e0, w0) :: tr0))) =
         (CEv.emit e0).map f1ReadEv ++ AB.readRun σ0 [] (emitted CEv.emit (tr0.map Prod.fst)) := by
-      have hcons : emitted CEv.emit ((e0, w0) :: tr0).map Prod.fst =
+      have hcons : emitted CEv.emit (List.map Prod.fst ((e0, w0) :: tr0)) =
           CEv.emit e0 ++ emitted CEv.emit (tr0.map Prod.fst) := rfl
       rw [hcons, f1_readRun_map hemith σ0 [], f1_readRun_map ihallow σ0 []]
       simp only [List.map_append, List.nil_append]
