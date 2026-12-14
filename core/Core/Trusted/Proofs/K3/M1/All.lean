@@ -115,3 +115,11 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermActChoice
 public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermProb
 public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermGuarantees
 public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermNV
+public import Core.Trusted.Proofs.K3.M1.Session.Code
+public import Core.Trusted.Proofs.K3.M1.Session.Decl
+public import Core.Trusted.Proofs.K3.M1.Session.Rows
+public import Core.Trusted.Proofs.K3.M1.Session.Pair
+public import Core.Trusted.Proofs.K3.M1.Session.RunsA
+public import Core.Trusted.Proofs.K3.M1.Session.StepsExistA
+public import Core.Trusted.Proofs.K3.M1.Session.WaitsA
+public import Core.Trusted.Proofs.K3.M1.Session.SessionS
