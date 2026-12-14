@@ -225,8 +225,8 @@ theorem preState_cons_succ (u0 : CSys) (e : Option CEv) (v : CSys)
         have hcons : ((e, v) :: tr).getLast? = some p := by
           cases tr with
           | nil =>
-            rw [hg] at *
             simp only [List.getLast?_nil] at hg
+            cases hg
           | cons x xs =>
             rw [List.getLast?_cons_cons]
             exact hg
@@ -247,7 +247,7 @@ theorem trace_step_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     simp only [List.getElem?_nil] at hk
     cases hk
   | cons hstep _ ih =>
-    rename_i s0 v0 e0 tr'
+    rename_i s0 e0 v0 tr'
     intro hu k e v hk
     have hv0 : P0Inv v0 := (cstep_p0_class hf hc hu hstep).1
     cases k with
@@ -296,7 +296,7 @@ theorem shadowInv_step_p0 {sh : Shadow Msg} (h : ShadowInv sh) {pc : Nat}
   rcases hins with rfl | rfl <;>
     simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
       Bool.false_eq_true, ↓reduceIte] <;>
-    exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, hat.2.2.2.2⟩
+    exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, rfl⟩
 
 /-- Along a trace of `p0`, the invariant holds before every step and the shadow of every context
     stays untainted: the only instructions are the send and the jump, which write no register,
@@ -323,7 +323,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         rw [List.getElem?_eq_none_iff] at hget
         omega
       | some p =>
-        exact ⟨p.1, p.2, by rw [hget]; simp only [Prod.exists]⟩
+        exact ⟨p.1, p.2, hget⟩
     obtain ⟨hstepk, -, hinvv⟩ := trace_step_at_p0 hf hc htr p0Inv_init k e v hk
     have hpre : P0Inv (preState (M0.init p0) tr (k + 1)) := by
       have hdef : preState (M0.init p0) tr (k + 1) = v := by
