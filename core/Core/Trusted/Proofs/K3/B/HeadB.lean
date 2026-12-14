@@ -115,7 +115,7 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
               simp only [bPhase, hown, hpc1] <;> rfl
             refine Or.inr (Or.inr (Or.inl ⟨?_, hph⟩))
             simp only [hreg0, hlab0, hrel0, hctlLab, Bool.false_and, ↓reduceIte, joinLabel,
-              Nat.or_zero]
+              Nat.or_zero] <;> rfl
       · rw [rins] at hem
         cases hem
   | @tick t p i evs hown htk hu _ =>
@@ -171,8 +171,8 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
       · obtain ⟨p0, h0b, hins, -, hpcb, hphb⟩ := h1
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl, hpin.1, ?_,
-          hphb⟩)))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl,
+          hpin.1, ?_, hphb⟩))))))))
         rw [hins, hpin.1, (hpin.2.2 hins).2]
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ =>
       have hdm0 : dm = 0 := hDom N dm hdom
