@@ -56,7 +56,7 @@ theorem sessWiring_ne : sessWiring ≠ [] := by
 /-- The one link is ranked: caller `0` below callee `1`. -/
 theorem sessWiring_ranked : sessWiring.Ranked := by
   refine ⟨fun k => k, fun l hl => ?_⟩
-  rw [List.mem_singleton] at hl
+    simp only [sessWiring, List.mem_singleton] at hl
   subst hl
   show (0 : Nat) < 1
   omega
