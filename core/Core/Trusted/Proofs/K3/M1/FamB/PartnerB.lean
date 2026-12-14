@@ -163,7 +163,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   constructor <;> intro h
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
-      ⟨hlt, (⟨c, c', hs, hi1, e, hi2, hcases⟩ | ⟨c, c'', hs, hi1, hi2⟩)⟩
+      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c, c'', hs, hi1, hi2⟩)⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mp hi1,
         (hacc j h2 e2 a2 d2).mp hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -173,10 +173,10 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         exact hctx
       · rw [recvOnly_ofHw hφ] at hof
         exact hof
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c).mp hi1, (hjoin j c c').mp hi2, hlt⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c').mp hi1, (hjoin j c c').mp hi2, hlt⟩)))
     · obtain ⟨e0, hj, rfl⟩ := recvMap_event_preimage hi2
-      refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, (hpre j c c' hs).mp hi1, e0,
-        hj, ?_⟩⟩)))
+      refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, e0,
+        (hpre j c c' hs).mp hjpre, hj, ?_⟩⟩)))
       rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, hge⟩ | ⟨c1, hh, hge⟩
       · refine Or.inl ⟨?_, ?_⟩
         · rw [recvOnly_ctx hφ] at hctx
@@ -197,7 +197,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         (hjoin j c'' c').mp hi2⟩⟩)))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
-      ⟨hlt, (⟨c, c', hs, hi1, e, hi2, hcases⟩ | ⟨c, c'', hs, hi1, hi2⟩)⟩
+      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c, c'', hs, hi1, hi2⟩)⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mpr hi1,
         (hacc j h2 e2 a2 d2).mpr hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -209,9 +209,9 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         exact hctx
       · rw [recvOnly_ofHw hφ]
         exact hof
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c).mpr hi1, (hjoin j c c').mpr hi2, hlt⟩)))
-    · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, (hpre j c c' hs).mpr hi1,
-        φ i e, ?_, ?_⟩⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c').mpr hi1, (hjoin j c c').mpr hi2, hlt⟩)))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, φ i e,
+        (hpre j c c' hs).mpr hjpre, ?_, ?_⟩⟩)))
       · show (x.event i).map (φ i) = some (φ i e)
         rw [hi2]
         rfl
@@ -259,7 +259,6 @@ theorem crashBetween_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : E
   · exact ⟨k, (hcrash k).mp hk, (hb_recvMap hφ x).mp h1, (hb_recvMap hφ x).mp h2⟩
   · exact ⟨k, (hcrash k).mpr hk, (hb_recvMap hφ x).mpr h1, (hb_recvMap hφ x).mpr h2⟩
 
-/-- The start domain is the same for a partner execution. -/
 /-- The start domain is the same for a partner execution. -/
 theorem startDomainAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution)
     {c i d : Nat} : (recvMap φ x).StartDomainAt c i d ↔ x.StartDomainAt c i d := by
