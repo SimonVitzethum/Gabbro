@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.B.PortableBSim
+public import Core.Trusted.Proofs.K3.B.NoiseB
 
 @[expose] public section
 
@@ -37,7 +38,7 @@ def PendCorr (cell' : Nat) (t tu : TCtl) (lst : List Ev) : Prop :=
 theorem yEvForm_ne {e : Ev} (h : YEvForm e) :
     (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   rcases h with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
-    refine ⟨fun c d hcontra => by cases hcontra, fun c c' d hcontra => by cases hcontra⟩
+    refine ⟨fun c d hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
 
 /-- Context `0` is in domain `0` at every index of an execution built from a list of built
     events. -/
@@ -95,7 +96,8 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       · rw [rins] at hs
         cases hs
       · subst rins
-        have hat := bInv_atJoin ht (M0.code p0).joinAt
+        have hat := bInv_atJoin ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩
+          (M0.code p0).joinAt
         obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
         have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := hctlA
         have hownTu : tu.owed = none := by
@@ -112,7 +114,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         | jump k =>
           have hctlTu : (tu.atJoin (M0.code p0).joinAt).ctl = [] := by
             simp only [TCtl.atJoin, hu.2.2.2.2.2.2.2.1, List.filter_nil]
-          have hsuccInv : BInv { tu.atJoin (M0.code p0).joinAt with pc := 0,
+          have hsuccInv : BInv { { tu.atJoin (M0.code p0).joinAt with pc := 0 } with
               owed := some ⟨.jump 0, tu.view (.jump 0),
                 tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0),
                 h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
@@ -157,7 +159,8 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       ⟨p0, h0, -, -, -⟩
     · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
       · subst rins
-        have hat := bInv_atJoin ht (M0.code p0).joinAt
+        have hat := bInv_atJoin ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩
+          (M0.code p0).joinAt
         obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
         have hownTu : tu.owed = none := by
           rcases hpend with ⟨-, h2⟩ | ⟨-, p', -, h2, -⟩
