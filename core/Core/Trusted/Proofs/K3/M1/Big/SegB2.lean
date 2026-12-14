@@ -49,7 +49,8 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           exact le_trans hle1 (le_trans hle2 hle3)) hu.durRegion
     rcases hfail with h0 | hnone
     · exact absurd h0 (by omega)
-    · exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
+    · rw [← hsize] at hdisjB hfitB
+      exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 :=
       hu.reg0.2.1 ⟨by omega, by omega⟩
@@ -58,12 +59,16 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen :=
             (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 1, purpose :=
             3, state := .live, layout := fun _ => some (0, 1), exec := false } := by
-      show upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner :=
-          u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind :=
-          kindOf 1, purpose := 3, state := .live, layout := fun _ => some (0, 1), exec := false }) base =
-          some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen :=
-          (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 1, purpose := 3,
-          state := .live, layout := fun _ => some (0, 1), exec := false }
+      show upd u.ref.cells base (some
+          { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0,
+            gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0,
+            kind := kindOf 1, purpose := 3, state := .live,
+            layout := fun _ => some (0, 1), exec := false }) base =
+        some
+          { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0,
+            gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0,
+            kind := kindOf 1, purpose := 3, state := .live,
+            layout := fun _ => some (0, 1), exec := false }
       rw [updAtSelf]
     have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
@@ -351,7 +356,8 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           exact le_trans hle1 (le_trans hle2 hle3)) hu.durRegion
     rcases hfail with h0 | hnone
     · exact absurd h0 (by omega)
-    · exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
+    · rw [← hsize] at hdisjB hfitB
+      exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 ⟨by omega, by omega⟩
     have hcells9 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false))).cells b = upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 2, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
