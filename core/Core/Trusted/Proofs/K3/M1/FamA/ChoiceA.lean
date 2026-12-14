@@ -97,22 +97,18 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                 rw [hc] at hcpu3
                 cases hcpu3
         | env hf2 hout2 =>
-          simp only [actOf] at hact
-          cases hact
+          simp only [actOf, reduceCtorEq] at hact
         | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
-          simp only [actOf] at hact
-          cases hact
+          simp only [actOf, reduceCtorEq] at hact
         | noise hf2 ht2 =>
-          simp only [actOf] at hact
-          cases hact
+          simp only [actOf, reduceCtorEq] at hact
         | glitch hf2 hcpu2 ho2 hs2 he2 =>
           rw [hc] at hcpu2
           cases hcpu2
       | env hf1 hout1 =>
         cases hs' with
         | act hf2 ho2 hs2 he2 hi2 hx2 =>
-          simp only [actOf] at hact
-          cases hact
+          simp only [actOf, reduceCtorEq] at hact
         | env hf2 hout2 =>
           rcases outsideStep_f1_class hF.outside huInv.1 hout1 with
             (⟨c, m, rfl, hc1, hl1, hp1⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv1⟩)
@@ -120,10 +116,10 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
               (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
             · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
-              split_ifs at hpick2 with hf1 hf2
+              split_ifs at hpick2 with hfl1 hfl2
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
                 obtain ⟨rfl, rfl, rfl⟩ := hpick2
-                refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, rfl, rfl, fun _ => rfl, hp2⟩, ?_⟩
+                refine ⟨Or.inl ⟨0, m, m, rfl, rfl, rfl, rfl, fun _ => rfl, hp2⟩, ?_⟩
                 refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
                 · simp only [afterOutside, hpCtl]
                 · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces,
@@ -140,26 +136,27 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                 have hlabel2 : mv.label = m.label := (congrArg Msg.label hmEq).symm
                 have hpos : Flows mv.label ℓ := by
                   rw [hlabel2]
-                  exact hf1
-                exact absurd hpos hf2
+                  exact hfl1
+                exact absurd hpos hfl2
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
                 obtain ⟨rfl, hmEq⟩ := hpick2
                 have hlabel2 : mv.label = m.label := (congrArg Msg.label hmEq).symm
                 have hpos : Flows m.label ℓ := by
                   rw [← hlabel2]
-                  exact hf2
-                exact absurd hpos hf1
+                  exact hfl2
+                exact absurd hpos hfl1
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
                 obtain ⟨rfl, hmEq⟩ := hpick2
                 have hqid2 : mv.qid = m.qid := (congrArg Msg.qid hmEq).symm
                 have hlabel2 : mv.label = m.label := (congrArg Msg.label hmEq).symm
-                refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, hqid2, hlabel2, fun hf => absurd hf hf1,
+                rw [hc1]
+                refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, hqid2, hlabel2, fun hf => absurd hf hfl1,
                   hp2⟩, ?_⟩
                 have hz : F1ZeroMsg ℓ mv = F1ZeroMsg ℓ m := by
                   have hnot1 : ¬ Flows mv.label ℓ := by
                     rw [hlabel2]
-                    exact hf1
-                  simp only [F1ZeroMsg, if_neg hf1, if_neg hnot1]
+                    exact hfl1
+                  simp only [F1ZeroMsg, if_neg hfl1, if_neg hnot1]
                   exact hmEq.symm
                 refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
                 · simp only [afterOutside, hpCtl]
@@ -174,11 +171,11 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                       hpReceived, hz]
             · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
-              split_ifs at hpick2 <;>
+              try split_ifs at hpick2 <;>
                 simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
             · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
-              split_ifs at hpick2 <;>
+              try split_ifs at hpick2 <;>
                 simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
             · have hftrue : h.faults = true := by
                 simp only [OutsideStep] at hout2
@@ -189,19 +186,27 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
               (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
             · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
-              split_ifs at hpick2 <;>
+              try split_ifs at hpick2 <;>
                 simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
-            · cases hstep'' with
-              | env hf3 hout3 =>
-                refine ⟨?_, ?_⟩
-                · refine Or.inr ⟨?_, ?_⟩
-                  · rfl
-                  · intro c m hcontra
-                    cases hcontra
-                · exact hpair''
+            · refine ⟨?_, ?_⟩
+              · refine Or.inr ⟨?_, ?_⟩
+                · rfl
+                · intro c m hcontra
+                  cases hcontra
+              · refine ⟨hinvW, hinvW', rfl, hpUarch, hpTimeline, ?_⟩
+                refine ⟨?_, hpDurable, rfl, hpStartDom, rfl, hpEvents, hpElapsed, hpNonces,
+                  hpKeysU, hpKeysO, rfl, rfl, rfl, hpDurable, rfl, rfl, rfl, hpLockRank, ?_, ?_,
+                  rfl, hpAcqAt, hpAcqDom, hpShared, hpStartDom, hpNextT, hpNextT, rfl, hpBypass,
+                  rfl, hpRevoked, hpCreator, rfl, rfl, hpDurRegion, hpArchElapsed, rfl⟩
+                · simp only [Step.apply]
+                  rw [hpCells]
+                · simp only [Step.apply, State.inDurable, hpDurRegion]
+                  rw [hpSecretW]
+                · simp only [Step.apply, State.inDurable, hpDurRegion]
+                  rw [hpWritten]
             · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
-              split_ifs at hpick2 <;>
+              try split_ifs at hpick2 <;>
                 simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
             · have hftrue : h.faults = true := by
                 simp only [OutsideStep] at hout2
@@ -212,20 +217,28 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
               (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
             · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
-              split_ifs at hpick2 <;>
+              try split_ifs at hpick2 <;>
                 simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
             · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
-              split_ifs at hpick2 <;>
+              try split_ifs at hpick2 <;>
                 simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
-            · cases hstep'' with
-              | env hf3 hout3 =>
-                refine ⟨?_, ?_⟩
-                · refine Or.inr ⟨?_, ?_⟩
-                  · rfl
-                  · intro c m hcontra
-                    cases hcontra
-                · exact hpair''
+            · refine ⟨?_, ?_⟩
+              · refine Or.inr ⟨?_, ?_⟩
+                · rfl
+                · intro c m hcontra
+                  cases hcontra
+              · refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
+                · simp only [afterOutside, hpCtl]
+                · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces,
+                    hpKeysU, hpKeysO, hpLocks, hpAsked, hpMarked, ?_, ?_, hpPrompted, hpAskedBy,
+                    hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
+                    hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked,
+                    hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩
+                  · simp only [Step.apply]
+                    rw [hpDurable, hpWord]
+                  · simp only [Step.apply]
+                    rw [hpDirty]
             · have hftrue : h.faults = true := by
                 simp only [OutsideStep] at hout2
                 exact hout2.1
@@ -241,7 +254,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside huInv.1 hout1 with
             (⟨c, m, rfl, hc1, hl1, hp1⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv1⟩)
-          · split_ifs at hpick2 <;>
+          · try split_ifs at hpick2 <;>
               simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
@@ -255,7 +268,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside huInv.1 hout1 with
             (⟨c, m, rfl, hc1, hl1, hp1⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv1⟩)
-          · split_ifs at hpick2 <;>
+          · try split_ifs at hpick2 <;>
               simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
@@ -272,14 +285,13 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
         subst hc1
         cases hs' with
         | act hf2 ho2 hs2 he2 hi2 hx2 =>
-          simp only [actOf] at hact
-          cases hact
+          simp only [actOf, reduceCtorEq] at hact
         | env hf2 hout2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
             (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
-          · split_ifs at hpick2 <;>
+          · try split_ifs at hpick2 <;>
               simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
@@ -334,14 +346,13 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
       | noise hf1 ht1 =>
         cases hs' with
         | act hf2 ho2 hs2 he2 hi2 hx2 =>
-          simp only [actOf] at hact
-          cases hact
+          simp only [actOf, reduceCtorEq] at hact
         | env hf2 hout2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
             (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
-          · split_ifs at hpick2 <;>
+          · try split_ifs at hpick2 <;>
               simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
