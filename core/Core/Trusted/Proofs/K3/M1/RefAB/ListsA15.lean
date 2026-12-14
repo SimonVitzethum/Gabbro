@@ -148,8 +148,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   obtain ⟨v4, hstep4, href4, hctl4eq, -⟩ := env_from (M := M) (p := r5) (h := h)
     (u := v3) (r := .recv 0 ⟨0, 1, 7⟩)
     (Or.inr (Or.inr ⟨0, ⟨0, 1, 7⟩, rfl⟩))
-    ⟨hstart3, hqlabel.symm, show (7 : Nat) < 2 ^ 64 from by
-      have h22 := pow64_ge_22; omega⟩
+    ⟨hstart3, hqlabel.symm, show (7 : Nat) < 2 ^ 64 from by have h22 := pow64_ge_22; omega⟩
   have hpc3 : (v3.ctl 0).pc = 3 := by
     rw [hvctl3]
     show (((v2.ctl 0).atJoin (M.code r5))).pc + 1 = 3
