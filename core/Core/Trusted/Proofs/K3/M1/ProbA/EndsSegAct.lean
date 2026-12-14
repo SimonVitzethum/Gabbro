@@ -273,7 +273,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       · rw [hrecvsEq]
         exact hrecvsLe
   · -- stop `6 → 6` ended
-    have hpcSucc : (v.ctl 0).pc = 6 := hpc
+    have hpcSucc : (v.ctl 0).pc = 6 := (hfacts.2.2.2.2.2.1 hpc).1
     have hr6 : r = some (.endCtx 0) := (hfacts.2.2.2.2.2.1 hpc).2
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
@@ -281,27 +281,11 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       simp only [CEv.emit, hr6, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_some]
     have hendSuccT : v.ref.ended 0 = true := by
-      obtain ⟨-, -, -, -, -, hphase1⟩ := hclass.1
-      rcases hphase1 with ⟨-, -, -, hend1, -⟩ | ⟨-, -, -, hend1, -⟩ | ⟨-, -, -, hend1, -⟩ |
-        ⟨-, -, -, hend1, -⟩ | ⟨-, -, -, hend1, -⟩ | ⟨-, -, -, hend1, -⟩ |
-        ⟨-, -, -, hend1, -⟩ | ⟨-, -, -, hend1, -⟩ | ⟨-, -, -, hend1, -⟩
-      · rw [hend1] at hpcSucc
-        omega
-      · rw [hend1] at hpcSucc
-        omega
-      · rw [hend1] at hpcSucc
-        omega
-      · rw [hend1] at hpcSucc
-        omega
-      · rw [hend1] at hpcSucc
-        omega
-      · rw [hend1] at hpcSucc
-        omega
-      · rw [hend1] at hpcSucc
-        omega
-      · rw [hend1] at hpcSucc
-        omega
-      · exact hend1
+      cases hstep with
+      | act hfin hout hstarted hended hinstr hexec =>
+        cases hexec
+        show upd (lastState u0 h0).ref.ended 0 true 0 = true
+        exact updAtSelf _ _ _
     refine ⟨hclass.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hpcNew
       exact absurd (hpcSucc.symm.trans hpcNew) (by omega)
