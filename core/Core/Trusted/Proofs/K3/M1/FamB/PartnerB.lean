@@ -293,17 +293,17 @@ theorem domainAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execu
   simp only [Execution.DomainAt]
   constructor <;> intro h
   · rcases h with ⟨s, hs1, hs2, hs3, hs4⟩ | ⟨hno, hstart⟩
-    · exact Or.inl ⟨s, hs1, (hsw s d).mp hs2, (crashBetween_recvMap hφ x).mp hs3,
-        fun t d' ht1 ht2 ht3 => hs4 t d' ht1 ht2 (fun hc => ht3 ((hsw t d').mpr hc))⟩
+    · exact Or.inl ⟨s, hs1, (hsw s d).mp hs2, fun hc => hs3 ((crashBetween_recvMap hφ x).mpr hc),
+        fun t d' ht1 ht2 ht3 => hs4 t d' ht1 ht2 ((hsw t d').mpr ht3)⟩
     · refine Or.inr ⟨?_, (startDomainAt_recvMap hφ x).mp hstart⟩
       intro s d' hs1 hs2
-      exact (crashBetween_recvMap hφ x).mpr (hno s d' hs1 ((hsw s d').mp hs2))
+      exact (crashBetween_recvMap hφ x).mp (hno s d' hs1 ((hsw s d').mpr hs2))
   · rcases h with ⟨s, hs1, hs2, hs3, hs4⟩ | ⟨hno, hstart⟩
-    · exact Or.inl ⟨s, hs1, (hsw s d).mpr hs2, (crashBetween_recvMap hφ x).mpr hs3,
-        fun t d' ht1 ht2 ht3 => hs4 t d' ht1 ht2 (fun hc => ht3 ((hsw t d').mp hc))⟩
+    · exact Or.inl ⟨s, hs1, (hsw s d).mpr hs2, fun hc => hs3 ((crashBetween_recvMap hφ x).mp hc),
+        fun t d' ht1 ht2 ht3 => hs4 t d' ht1 ht2 ((hsw t d').mp ht3)⟩
     · refine Or.inr ⟨?_, (startDomainAt_recvMap hφ x).mpr hstart⟩
       intro s d' hs1 hs2
-      exact (crashBetween_recvMap hφ x).mp (hno s d' hs1 ((hsw s d').mpr hs2))
+      exact (crashBetween_recvMap hφ x).mpr (hno s d' hs1 ((hsw s d').mp hs2))
 
 /-- Timing-cell states are the same for a partner execution. -/
 theorem uarchAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) :
@@ -324,7 +324,7 @@ theorem uarchAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execut
           (x.event k).bind Ev.setsCell :=
         fun k hk => hmem k (List.mem_cons_of_mem _ hk)
       simp only [List.foldl_cons, ha]
-      exact ih w cell hl
+      exact ih _ cell hl
   intro j cell
   simp only [Execution.uarchAt, recvMap]
   apply key
@@ -341,14 +341,13 @@ theorem filterMap_congr_mem {α β : Type} {f g : α → Option β} (l : List α
   induction l with
   | nil => rfl
   | cons a l ih =>
-    rw [h a List.mem_cons_self, List.filterMap_cons, List.filterMap_cons,
+    simp only [List.filterMap_cons, h a List.mem_cons_self,
       ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
 
 /-- The timeline before an index is the same for a partner execution. -/
 theorem timelineBefore_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) (j : Nat) :
     (recvMap φ x).timelineBefore j = x.timelineBefore j := by
   simp only [Execution.timelineBefore, recvMap]
-  congr 1
   apply filterMap_congr_mem
   intro i _
   cases hxi : x.event i with
@@ -385,7 +384,7 @@ theorem wallAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Executi
           fun p => p.1 = ((recvMap φ x).event i).elim 0 Ev.ctx) =
       (List.range x.size).filter (fun j => i ≤ j ∧
         ((x.event j).bind Ev.tickOf).any fun p => p.1 = (x.event i).elim 0 Ev.ctx) := by
-    apply List.filter_congr_decidable
+    apply List.filter_congr
     intro k _
     rw [htick k, hctxi]
   show wall ((recvMap φ x).timelineBefore
