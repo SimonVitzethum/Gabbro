@@ -67,7 +67,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           subst hc0
           have hfacts := ends_act_facts hu (CStep.act hfin hout hstarted hended
             hinstr hexec)
-          have hclause := hclass.2.1 r vv d' cell w rd rfl
+          have hclause := hclass.2.1 _ _ _ _ _ _ rfl
           have hphase0 := hu.2.2.2.2.2
           rcases hphase0 with ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
             ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, hend2, hmsg2, hendPred, -⟩ |
@@ -76,10 +76,8 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             ⟨hpc, -, -, hendPred, -⟩
           · -- ask
             have hpcSucc := (hfacts.2.1 hpc).1
-            have hnsucc : newestReceived v.ref 0 0 =
-                newestReceived u.ref 0 0 := hclause.1
-            have hendSucc : v.ref.ended 0 =
-                u.ref.ended 0 :=
+            have hnsucc := hclause.1
+            have hendSucc :=
               ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                 (by rw [hpc]; omega)
             have hn0 : newestReceived u.ref 0 0 = none :=
@@ -88,11 +86,9 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ↓reduceIte, Bool.false_eq_true]
           · -- take
             have hpcSucc := hfacts.2.2.1 hpc
-            have hmsgSucc : (v.ctl 0).msg 1 =
-                newestReceived u.ref 0 0 :=
+            have hmsgSucc :=
               hfacts.2.2.2.2.2.2.2.2.2 (Or.inl hpc)
-            have hendSucc : v.ref.ended 0 =
-                u.ref.ended 0 :=
+            have hendSucc :=
               ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                 (by rw [hpc]; omega)
             cases hnew : newestReceived u.ref 0 0 with
@@ -108,10 +104,13 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                   ↓reduceIte, Bool.false_eq_true]
           · -- message payload
             have hpcSucc := hfacts.2.2.2.1 hpc
-            have hmsgEq : (v.ctl 0).msg 1 =
-                (u.ctl 0).msg 1 := hclause.2.2.2
-            have hregSucc : (v.ctl 0).reg 2 =
-                ((u.ctl 0).msg 1).elim 0 Msg.payload := by
+            have hmsgEq := by
+              rcases hclause.2.2.2 with h | hpc37
+              · exact h
+              · cases hpc37 with
+                | inl h37 => exact absurd (hpc.symm.trans h37) (by omega)
+                | inr h37 => exact absurd (hpc.symm.trans h37) (by omega)
+            have hregSucc := by
               have hphase1 := hclass.1.2.2.2.2.2
               rcases hphase1 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
                 ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, hregE, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
@@ -120,15 +119,13 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · rw [hmsgEq] at hregE
-                exact hregE
+              · exact hregE.trans (congrArg (fun x => x.elim 0 Msg.payload) hmsgEq)
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
               · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-            have hendSucc : v.ref.ended 0 =
-                u.ref.ended 0 :=
+            have hendSucc :=
               ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                 (by rw [hpc]; omega)
             cases hmsg1 : (u.ctl 0).msg 1 with
@@ -142,8 +139,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
                   ↓reduceIte, Bool.false_eq_true]
           · -- branch
-            have hendSucc : v.ref.ended 0 =
-                u.ref.ended 0 :=
+            have hendSucc :=
               ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                 (by rw [hpc]; omega)
             have hregEq : (v.ctl 0).reg 2 =
@@ -162,24 +158,23 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
                 show ¬((7 : Nat) = 6) by omega]
           · -- stop
-            have hendSuccT : v.ref.ended 0 = true := by
-              cases (CStep.act hfin hout hstarted hended hinstr hexec) with
-              | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
-                rw [hpc, ends_instr_elab] at hinstr2
-                simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
-                  show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
-                  ↓reduceIte, Option.some.injEq] at hinstr2
-                subst hinstr2
-                cases hexec2
-                show upd u.ref.ended 0 true 0 = true
-                exact updAtSelf _ _ _
-            simp only [endsB, hendSuccT, ↓reduceIte]
+            have hendSuccT := by
+                      cases (CStep.act hfin hout hstarted hended hinstr hexec) with
+                      | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
+                        rw [hpc, ends_instr_elab] at hinstr2
+                        simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
+                          show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
+                          ↓reduceIte, Option.some.injEq] at hinstr2
+                        subst hinstr2
+                        cases hexec2
+                        show upd u.ref.ended 0 true 0 = true
+                        exact updAtSelf _ _ _
+                    simp only [endsB, hendSuccT, ↓reduceIte]
             exact endsB_nonneg
           · -- loop take `7 → 8`
             have hBeq : endsB v = 1 := by
               have hpcSucc := hfacts.2.2.2.2.2.2.1 hpc
-              have hendSucc : v.ref.ended 0 =
-                  u.ref.ended 0 :=
+              have hendSucc :=
                 ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                   (by rw [hpc]; omega)
               simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
@@ -196,8 +191,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           · -- send `8 → 9`
             have hBeq : endsB v = 1 := by
               have hpcSucc := hfacts.2.2.2.2.2.2.2.1 hpc
-              have hendSucc : v.ref.ended 0 =
-                  u.ref.ended 0 :=
+              have hendSucc :=
                 ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                   (by rw [hpc]; omega)
               simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
@@ -214,8 +208,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           · -- jump `9 → 7`
             have hBeq : endsB v = 1 := by
               have hpcSucc := hfacts.2.2.2.2.2.2.2.2.1 hpc
-              have hendSucc : v.ref.ended 0 =
-                  u.ref.ended 0 :=
+              have hendSucc :=
                 ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                   (by rw [hpc]; omega)
               simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
@@ -247,15 +240,9 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               rw [hq0, ends_decl_random_cases] at hrw
               simp only [if_true] at hrw
               cases hrw
-            have hpcEq : (v.ctl 0).pc =
-                (u.ctl 0).pc := by
-              rw [hclause.1]
-            have hmsgEq : (v.ctl 0).msg 1 =
-                (u.ctl 0).msg 1 := by
-              rw [hclause.1]
-            have hregEq : (v.ctl 0).reg 2 =
-                (u.ctl 0).reg 2 := by
-              rw [hclause.1]
+            have hpcEq := congrArg (fun u => (u.ctl 0).pc) hclause.1
+            have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
+            have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
             simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2.2 hq]
         | crash =>
           have hbych' : ¬ Choice.byHardware (some (.env .crash), v) := hbych
@@ -264,15 +251,9 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           cases hCStep with
           | env hfin hout =>
             have hclause := hclass.2.2.2.1 l rfl
-            have hpcEq : (v.ctl 0).pc =
-                (u.ctl 0).pc := by
-              rw [hclause.1]
-            have hmsgEq : (v.ctl 0).msg 1 =
-                (u.ctl 0).msg 1 := by
-              rw [hclause.1]
-            have hregEq : (v.ctl 0).reg 2 =
-                (u.ctl 0).reg 2 := by
-              rw [hclause.1]
+            have hpcEq := congrArg (fun u => (u.ctl 0).pc) hclause.1
+            have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
+            have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
             simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
         | fault l v =>
           cases hCStep with
@@ -318,26 +299,16 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           have hpcEq2 : (v.ctl 0).pc =
               (u.ctl 0).pc := by
             rw [hclause.1]
-          have hmsgEq : (v.ctl 0).msg 1 =
-              (u.ctl 0).msg 1 := by
-            rw [hclause.1]
-          have hregEq : (v.ctl 0).reg 2 =
-              (u.ctl 0).reg 2 := by
-            rw [hclause.1]
+          have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
+          have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
           simp only [endsB, hclause.2.1, hpcEq2, hmsgEq, hregEq, hclause.2.2]
       | noise cell w =>
         cases hCStep with
         | noise hfin htouches =>
-          have hclause := hclass.2.2.2.2.2 cell w rfl
-          have hpcEq : (v.ctl 0).pc =
-              (u.ctl 0).pc := by
-            rw [hclause.1]
-          have hmsgEq : (v.ctl 0).msg 1 =
-              (u.ctl 0).msg 1 := by
-            rw [hclause.1]
-          have hregEq : (v.ctl 0).reg 2 =
-              (u.ctl 0).reg 2 := by
-            rw [hclause.1]
+          have hclause := hclass.2.2.2.2.2 _ _ rfl
+          have hpcEq := congrArg (fun u => (u.ctl 0).pc) hclause.1
+          have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
+          have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
           simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
       | glitch c pc r' v cap =>
         cases hCStep with
