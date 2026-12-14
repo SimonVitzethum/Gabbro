@@ -29,10 +29,16 @@ theorem declsWF_budget : DeclsWellFormed (rText [.budget 0 1]) := by
   unfold DeclsWellFormed
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
       | exact rText_finalLine _
-      | (intro d hd; cases hmem hd; rfl)
+      | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
+          obtain ⟨x, -, rfl⟩ := hd; rfl)
+      | (intro a b c d e h; cases hmem h; exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c h; cases hmem h; exact ⟨by omega, by omega, by omega⟩)
+      | (intro a b h; cases hmem h; exact ⟨by omega, by omega⟩)
+      | (intro a b c d h; cases hmem h; exact ⟨by omega, by omega⟩)
+      | (intro a b c d e h; cases hmem h; exact ⟨by omega, by omega⟩)
       | (rw [rText_declLines hprint]; simp only [List.filterMap_cons, List.filterMap_nil,
           DeclLine.key, Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
           List.not_mem_nil, and_true])
