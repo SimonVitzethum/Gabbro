@@ -74,8 +74,7 @@ theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : H
     rcases he with rfl
     simp only [noiseOf, List.filterMap_cons]
     simp only [noiseOf] at ih
-    rw [ih]
-    exact congrArg _ (f1_noiseOf_fun _ _ _)
+    simp only [f1_noiseOf_fun, ih]
 
 /-- The shared timing cells seen along paired traces agree. -/
 theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
