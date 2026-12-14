@@ -184,4 +184,65 @@ theorem domainAt_agree {x x' : Execution} (heqv : ExecEqv x x')
   ⟨domainAt_of_eqv heqv hpo hpo' hhand hhand' hi,
     domainAt_of_eqv heqv.symm hpo' hpo hhand' hhand (by rw [← heqv.1]; exact hi)⟩
 
+/-- The timeline before an index agrees under observational equivalence. -/
+theorem timelineBefore_agree {x x' : Execution} (hev : ∀ i, x.event i = x'.event i)
+    (j : Nat) : x.timelineBefore j = x'.timelineBefore j := by
+  simp only [Execution.timelineBefore]
+  apply List.filterMap_congr
+  intro k _
+  rw [hev k]
+
+/-- The wall time of an index agrees under observational equivalence. -/
+theorem wallAt_agree {x x' : Execution} (heqv : ExecEqv x x')
+    (wall : List (Ctx × Nat) → Nat) (i : Nat) :
+    x.wallAt wall i = x'.wallAt wall i := by
+  obtain ⟨hsize, hev, -, -, -, -⟩ := heqv
+  simp only [Execution.wallAt, hev, hsize, timelineBefore_agree hev]
+
+/-- The shared timing-cell changes agree under observational equivalence. -/
+theorem sharedSeen_agree {x x' : Execution} (heqv : ExecEqv x x')
+    (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) :
+    x.sharedSeen shared wall = x'.sharedSeen shared wall := by
+  obtain ⟨hsize, hev, -, -, -, -⟩ := heqv
+  have hu : ∀ j, j ≤ x.size → ∀ cell, x.uarchAt j cell = x'.uarchAt j cell :=
+    uarchAt_eq_of_event_eq (fun i hi => hev i)
+  simp only [Execution.sharedSeen, hsize]
+  congr 1
+  apply List.map_congr_left
+  intro i hi
+  have hi2 : i < x.size := by
+    have := List.mem_range.mp hi
+    omega
+  simp only [Execution.sharedViewAt, timelineBefore_agree hev, hu (i + 1) (by omega)]
+
+/-- Enabledness agrees under observational equivalence. -/
+theorem enabledB_agree {x x' : Execution} (heqv : ExecEqv x x')
+    {E : Execution → Prop} {c : Ctx} : EnabledB E x c ↔ EnabledB E x' c := by
+  obtain ⟨hsize, hev, hdom0, -, hpoeq, hhandEq⟩ := heqv
+  constructor <;> rintro ⟨y, e, hEy, hExt, hsz, hev1, hctx, hacts⟩
+  · refine ⟨y, e, hEy, ⟨by omega, by rw [← hdom0]; exact hExt.2.1, ?_, ?_⟩, by omega, ?_,
+      hctx, hacts⟩
+    · intro i hi
+      rw [← hev i]
+      exact hExt.2.2.1 i (by rw [hsize]; exact hi)
+    · intro i j hi hj
+      exact ⟨(hpoeq i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).symm ▸
+        ((hExt.2.2.2 i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).1),
+        (hhandEq i j).symm ▸ ((hExt.2.2.2 i j (by rw [hsize]; exact hi)
+        (by rw [hsize]; exact hj)).2)⟩
+    · rw [← hsize]
+      exact hev1
+  · refine ⟨y, e, hEy, ⟨by omega, by rw [hdom0]; exact hExt.2.1, ?_, ?_⟩, by omega, ?_,
+      hctx, hacts⟩
+    · intro i hi
+      rw [hev i]
+      exact hExt.2.2.1 i (by rw [hsize]; exact hi)
+    · intro i j hi hj
+      exact ⟨(hpoeq i j hi hj).mp ((hExt.2.2.2 i j (by rw [hsize]; exact hi)
+        (by rw [hsize]; exact hj)).1),
+        (hhandEq i j).mp ((hExt.2.2.2 i j (by rw [hsize]; exact hi)
+        (by rw [hsize]; exact hj)).2)⟩
+    · rw [hsize]
+      exact hev1
+
 end Gabbro.Core.Goal
