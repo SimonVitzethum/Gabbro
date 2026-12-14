@@ -18,39 +18,39 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- One acting successor with unit duration, touch `0` and timing cell `0`. -/
-noncomputable def r286raceSucc {M : CodeModel} (u : CSys) (c : Ctx) (r : Option Step)
+noncomputable def r286raceSucc (u : CSys) (c : Ctx) (r : Option Step)
     (l : Ctl) : CSys :=
   { ref := Step.apply (applyOpt u.ref r) (.tick c 1 false), ctl := upd u.ctl c l,
     uarch := upd u.uarch 0 0,
     timeline := u.timeline ++ [(c, (applyOpt u.ref r).dom c, 1)] }
 
 /-- The load step of `r286race` from a state `u` by context `c`. -/
-noncomputable def r286raceLoadStep {M : CodeModel} (u : CSys) (c : Ctx) : Step :=
+noncomputable def r286raceLoadStep (M : CodeModel) (u : CSys) (c : Ctx) : Step :=
   let l := (u.ctl c).atJoin (M.code r286race)
   .access c (l.cap 0)
     ⟨c, .read, l.addr 0 2, .rlx, u.ref.word (l.addr 0 2),
       readsFrom u.ref (l.addr 0 2), 8, 0, 0⟩ none 1
 
 /-- The control after the load of `r286race`. -/
-noncomputable def r286raceLoadCtl {M : CodeModel} (u : CSys) (c : Ctx) : Ctl :=
+noncomputable def r286raceLoadCtl (M : CodeModel) (u : CSys) (c : Ctx) : Ctl :=
   let l := (u.ctl c).atJoin (M.code r286race)
   (l.set 1 (u.ref.word (l.addr 0 2))
     (joinLabel (joinLabel (cellLabel u.ref (l.cap 0)) (l.lab 2))
       (joinLabel (l.capLab 0) l.ctlLab))).next
 
 /-- The store step of `r286race` from a state `u` by context `c`. -/
-noncomputable def r286raceStoreStep {M : CodeModel} (u : CSys) (c : Ctx) : Step :=
+noncomputable def r286raceStoreStep (M : CodeModel) (u : CSys) (c : Ctx) : Step :=
   let l := (u.ctl c).atJoin (M.code r286race)
   .access c (l.cap 0)
     ⟨c, .write, l.addr 0 2, .rlx, l.reg 0, none, 8, 0,
       joinLabel (joinLabel (l.lab 0) (l.lab 2)) (joinLabel (l.capLab 0) l.ctlLab)⟩ none 1
 
 /-- The spawn step of `r286race` from a state `u` by context `c`. -/
-noncomputable def r286raceSpawnStep {M : CodeModel} (u : CSys) (c : Ctx) : Step :=
+noncomputable def r286raceSpawnStep (M : CodeModel) (u : CSys) (c : Ctx) : Step :=
   .spawn c (((u.ctl c).atJoin (M.code r286race)).reg 0) 0
 
 /-- The send step of `r286race` from a state `u` by context `c`. -/
-noncomputable def r286raceSendStep {M : CodeModel} (u : CSys) (c : Ctx) : Step :=
+noncomputable def r286raceSendStep (M : CodeModel) (u : CSys) (c : Ctx) : Step :=
   let l := (u.ctl c).atJoin (M.code r286race)
   .send c ⟨l.reg 3,
       joinLabel (joinLabel (joinLabel 0 (l.lab 3))
@@ -58,7 +58,7 @@ noncomputable def r286raceSendStep {M : CodeModel} (u : CSys) (c : Ctx) : Step :
       l.reg 1⟩ 0 (false && l.rel 1) none
 
 /-- The control after the constant of `r286race`. -/
-noncomputable def r286raceConstCtl {M : CodeModel} (u : CSys) (c : Ctx) : Ctl :=
+noncomputable def r286raceConstCtl (M : CodeModel) (u : CSys) (c : Ctx) : Ctl :=
   let l := (u.ctl c).atJoin (M.code r286race)
   (l.set 0 1 l.ctlLab).next
 
@@ -79,7 +79,7 @@ theorem r286race_step_const {M : CodeModel} {h : Hw}
     (hinstr : (M.code r286race).instr (u.ctl c).pc = some (.const 0 1)) :
     CStep (M.code r286race) (M.decl r286race) h u
       (some (.act c none false 1 0 0 false))
-      (r286raceSucc u c none (r286raceConstCtl u c)) := by
+      (r286raceSucc u c none (r286raceConstCtl M u c)) := by
   obtain ⟨r0, l0, hexec⟩ : ∃ r l, Exec h u.ref c ((u.ctl c).atJoin (M.code r286race))
       (h.dur (.const 0 1) (u.uarch (h.timingCell (u.ref.dom c)))
         (ctlView (u.ctl c) (.const 0 1)))
@@ -99,8 +99,8 @@ theorem r286race_step_load {M : CodeModel} {h : Hw}
     (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
     (hinstr : (M.code r286race).instr (u.ctl c).pc = some (.load 1 0 2 .rlx 0 8)) :
     CStep (M.code r286race) (M.decl r286race) h u
-      (some (.act c (some (r286raceLoadStep u c)) true 1 0 0 false))
-      (r286raceSucc u c (some (r286raceLoadStep u c)) (r286raceLoadCtl u c)) := by
+      (some (.act c (some (r286raceLoadStep M u c)) true 1 0 0 false))
+      (r286raceSucc u c (some (r286raceLoadStep M u c)) (r286raceLoadCtl M u c)) := by
   obtain ⟨r0, l0, hexec⟩ : ∃ r l, Exec h u.ref c ((u.ctl c).atJoin (M.code r286race))
       (h.dur (.load 1 0 2 .rlx 0 8) (u.uarch (h.timingCell (u.ref.dom c)))
         (ctlView (u.ctl c) (.load 1 0 2 .rlx 0 8)))
@@ -122,8 +122,8 @@ theorem r286race_step_store {M : CodeModel} {h : Hw}
     (hinstr : (M.code r286race).instr (u.ctl c).pc =
       some (.store 0 2 0 .rlx 0 8 none)) :
     CStep (M.code r286race) (M.decl r286race) h u
-      (some (.act c (some (r286raceStoreStep u c)) true 1 0 0 false))
-      (r286raceSucc u c (some (r286raceStoreStep u c))
+      (some (.act c (some (r286raceStoreStep M u c)) true 1 0 0 false))
+      (r286raceSucc u c (some (r286raceStoreStep M u c))
         (((u.ctl c).atJoin (M.code r286race)).next)) := by
   obtain ⟨r0, l0, hexec⟩ : ∃ r l, Exec h u.ref c ((u.ctl c).atJoin (M.code r286race))
       (h.dur (.store 0 2 0 .rlx 0 8 none) (u.uarch (h.timingCell (u.ref.dom c)))
@@ -145,8 +145,8 @@ theorem r286race_step_spawn {M : CodeModel} {h : Hw}
     (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
     (hinstr : (M.code r286race).instr (u.ctl c).pc = some (.spawn 0 0)) :
     CStep (M.code r286race) (M.decl r286race) h u
-      (some (.act c (some (r286raceSpawnStep u c)) true 1 0 0 false))
-      (r286raceSucc u c (some (r286raceSpawnStep u c))
+      (some (.act c (some (r286raceSpawnStep M u c)) true 1 0 0 false))
+      (r286raceSucc u c (some (r286raceSpawnStep M u c))
         (((u.ctl c).atJoin (M.code r286race)).next)) := by
   obtain ⟨r0, l0, hexec⟩ : ∃ r l, Exec h u.ref c ((u.ctl c).atJoin (M.code r286race))
       (h.dur (.spawn 0 0) (u.uarch (h.timingCell (u.ref.dom c)))
@@ -168,8 +168,8 @@ theorem r286race_step_send {M : CodeModel} {h : Hw}
     (hinstr : (M.code r286race).instr (u.ctl c).pc =
       some (.send 3 1 0 0 false none)) :
     CStep (M.code r286race) (M.decl r286race) h u
-      (some (.act c (some (r286raceSendStep u c)) true 1 0 0 false))
-      (r286raceSucc u c (some (r286raceSendStep u c))
+      (some (.act c (some (r286raceSendStep M u c)) true 1 0 0 false))
+      (r286raceSucc u c (some (r286raceSendStep M u c))
         (((u.ctl c).atJoin (M.code r286race)).next)) := by
   obtain ⟨r0, l0, hexec⟩ : ∃ r l, Exec h u.ref c ((u.ctl c).atJoin (M.code r286race))
       (h.dur (.send 3 1 0 0 false none) (u.uarch (h.timingCell (u.ref.dom c)))
