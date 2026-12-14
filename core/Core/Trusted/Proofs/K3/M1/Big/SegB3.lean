@@ -167,7 +167,9 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         · intro hcond
           obtain ⟨_, hb1, hb2⟩ := hcond
           rw [hsize] at hb2
-          rcases hprem3 with h | h <;> omega
+          rcases hprem3 with h | h
+          · exact absurd (le_trans h hb1) (by omega)
+          · exact absurd (lt_of_le_of_lt h hb2) (Nat.lt_irrefl _)
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
