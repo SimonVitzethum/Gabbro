@@ -174,9 +174,9 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
   · refine ⟨pmInv_after_crash hu', ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
     · exact pm_allowed_emit (u := u)
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
   · refine ⟨⟨pmRefInv_writeBack href l, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
-      hpcOther, hctlInv⟩, ?_, ?_⟩)
+      hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))
@@ -195,9 +195,9 @@ theorem pm_spec2_class {h : Hw} {u : CSys} (hu : PmInv u) {pc n w ds : Nat} {sc 
   have hc02 : (2 : Ctx) = 0 ∨ (2 : Ctx) = 2 := Or.inr rfl
   refine ⟨⟨pmRefInv_spec href 2 pc n (h.timingCell (u.ref.dom 2)) w sc ds, hpcDisj,
     hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
-      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩))))))))))
+      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩)))))))))))
   · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inl ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
       Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩)))))))))))
