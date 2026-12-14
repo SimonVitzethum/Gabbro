@@ -215,19 +215,37 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   obtain ⟨wA, hwA⟩ := hcA
   obtain ⟨vA, hvA⟩ := hwA
   have hstepA := hvA.1
-  have hinvA := hvA.2.1
-  have hpcA : (vA.ctl 0).pc = 2 := hvA.2.2
-  have hrecA : vA.ref.received = (M.init p_sessA).ref.received := hvA.2.3
-  have hregA : (vA.ctl 0).reg 0 = 0 := hvA.2.4
+  have hrestA1 : SessInv vA ∧ (vA.ctl 0).pc = 2 ∧
+      vA.ref.received = (M.init p_sessA).ref.received ∧ (vA.ctl 0).reg 0 = 0 ∧
+      (vA.ctl 0).msg 1 = ((M.init p_sessA).ctl 0).msg 1 := And.right hvA
+  have hinvA : SessInv vA := And.left hrestA1
+  have hrestA2 : (vA.ctl 0).pc = 2 ∧
+      vA.ref.received = (M.init p_sessA).ref.received ∧ (vA.ctl 0).reg 0 = 0 ∧
+      (vA.ctl 0).msg 1 = ((M.init p_sessA).ctl 0).msg 1 := And.right hrestA1
+  have hpcA : (vA.ctl 0).pc = 2 := And.left hrestA2
+  have hrestA3 : vA.ref.received = (M.init p_sessA).ref.received ∧
+      (vA.ctl 0).reg 0 = 0 ∧ (vA.ctl 0).msg 1 = ((M.init p_sessA).ctl 0).msg 1 :=
+    And.right hrestA2
+  have hrecA : vA.ref.received = (M.init p_sessA).ref.received := And.left hrestA3
+  have hregA : (vA.ctl 0).reg 0 = 0 := And.left (And.right hrestA3)
   obtain ⟨dB, hdB⟩ := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
   obtain ⟨cB, hcB⟩ := hdB
   obtain ⟨wB, hwB⟩ := hcB
   obtain ⟨vB, hvB⟩ := hwB
   have hstepB := hvB.1
-  have hinvB := hvB.2.1
-  have hpcB : (vB.ctl 0).pc = 2 := hvB.2.2
-  have hrecB : vB.ref.received = (M.init p_sessB).ref.received := hvB.2.3
-  have hregB : (vB.ctl 0).reg 0 = 0 := hvB.2.4
+  have hrestB1 : SessInv vB ∧ (vB.ctl 0).pc = 2 ∧
+      vB.ref.received = (M.init p_sessB).ref.received ∧ (vB.ctl 0).reg 0 = 0 ∧
+      (vB.ctl 0).msg 1 = ((M.init p_sessB).ctl 0).msg 1 := And.right hvB
+  have hinvB : SessInv vB := And.left hrestB1
+  have hrestB2 : (vB.ctl 0).pc = 2 ∧
+      vB.ref.received = (M.init p_sessB).ref.received ∧ (vB.ctl 0).reg 0 = 0 ∧
+      (vB.ctl 0).msg 1 = ((M.init p_sessB).ctl 0).msg 1 := And.right hrestB1
+  have hpcB : (vB.ctl 0).pc = 2 := And.left hrestB2
+  have hrestB3 : vB.ref.received = (M.init p_sessB).ref.received ∧
+      (vB.ctl 0).reg 0 = 0 ∧ (vB.ctl 0).msg 1 = ((M.init p_sessB).ctl 0).msg 1 :=
+    And.right hrestB2
+  have hrecB : vB.ref.received = (M.init p_sessB).ref.received := And.left hrestB3
+  have hregB : (vB.ctl 0).reg 0 = 0 := And.left (And.right hrestB3)
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
   have hnotBroken : ∀ s, s < 2 → ∀ k, k < 2 →
