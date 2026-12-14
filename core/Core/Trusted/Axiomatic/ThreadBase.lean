@@ -367,9 +367,9 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
     of its stop, once each, and answers that still arrive. -/
 def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
   (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨
-    p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨
+    p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) false ∨
     p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
-  (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) ∧
+  (∀ p ∈ evs, ∀ q ∈ evs, (∃ d r, p.2 = .tick c d r) → (∃ d r, q.2 = .tick c d r) → p.1 = q.1) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
 
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/

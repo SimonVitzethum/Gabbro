@@ -24,7 +24,7 @@ def Ev.setsCell : Ev → Option (Nat × Nat)
 
 /-- The context and duration of a tick. -/
 def Ev.tickOf : Ev → Option (Ctx × Nat)
-  | .tick c d => some (c, d)
+  | .tick c d _ => some (c, d)
   | .spec c _ _ _ _ _ ds => some (c, ds)
   | _ => none
 

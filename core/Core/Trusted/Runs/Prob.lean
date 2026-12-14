@@ -130,12 +130,12 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
     answer payloads hidden; never the data of the program. Its durations it sees through send times. -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
-  | some (.act c (some (.alloc _ base _ _ k _ _ _ _)) v _ _ _) =>
-    some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false)) v 0 0 0)
-  | some (.act c r v _ _ _) => some (.act c (r.map fun st => match st with
+  | some (.act c (some (.alloc _ base _ _ k _ _ _ _)) v _ _ _ rd) =>
+    some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false)) v 0 0 0 rd)
+  | some (.act c r v _ _ _ rd) => some (.act c (r.map fun st => match st with
       | .access _ _ ev _ _ => .mark c (1000 + (match ev.kind with | .read => 1 | .write => 2 | .rmw => 3))
       | .ask _ q => .mark c (2000 + q)
-      | _ => .mark c (st.ctorIdx + 1)) v 0 0 0)
+      | _ => .mark c (st.ctorIdx + 1)) v 0 0 0 rd)
   | some (.spec c _ _ _ _ sc _) => some (.spec c 0 0 0 0 sc 0)
   | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
   | some (.env (.recv c m)) =>
@@ -234,10 +234,10 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     (a join whose worker can end, a lock whose holder can release, an answer the outside can give) is not
     blocked; only a context in a deadlock cycle, from which no such continuation exists, is. -/
 def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
-  ∃ es u' st v d cell w t, ReachesBy (CStep code decl hw) u es u' ∧
+  ∃ es u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es u' ∧
     (∀ e ∈ es, e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
       ∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap)) ∧
-    CStep code decl hw u' (some (.act c (some st) v d cell w)) t ∧
+    CStep code decl hw u' (some (.act c (some st) v d cell w rd)) t ∧
       st.synchronizes decl.outside = true ∧ st.givesFresh u'.ref
 
 /-- Context `c` has not ended in `h` and is counted as not ended: it has taken `n` steps, was forced out
@@ -245,9 +245,9 @@ def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) :
     state, as B's `StepsWithoutEndB` counts; starving a context that could progress, and stalling the
     context it waits for, are the fairness premise's affair, not this event's. -/
 def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  (n ≤ actsCount c h ∨ (∃ ch ∈ h, ∃ c₀ v d cell w, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w)) ∨
+  (n ≤ actsCount c h ∨ (∃ ch ∈ h, ∃ c₀ v d cell w rd, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w rd)) ∨
     ¬ ProgressEnabled code decl hw (lastState u₀ h) c) ∧
-    ∀ ch ∈ h, ∀ v d cell w, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w)
+    ∀ ch ∈ h, ∀ v d cell w rd, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w rd)
 
 /-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: the declared random weights are positive;
     and for every valid adversary letting each random answer arrive once per ask, ending and expected-step

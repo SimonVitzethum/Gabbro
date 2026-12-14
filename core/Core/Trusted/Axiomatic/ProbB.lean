@@ -73,7 +73,7 @@ noncomputable def probB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P :
 open Classical in
 /-- The instructions context `c` executed in `x`: its ticks, one for each, as A counts its acts. -/
 noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
-  ((List.range x.size).filter fun i => decide (∃ d, x.event i = some (.tick c d))).length
+  ((List.range x.size).filter fun i => decide (∃ d _rd, x.event i = some (.tick c d _rd))).length
 
 /-- Context `c` can progress after `x` in `E`: some execution of `E` extending `x` without a crash, fault
     or glitch reaches a synchronising event of `c`, or the touch of its last instruction whose synchronising

@@ -89,7 +89,7 @@ def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
 /-- Site `s` is acted on in some run from `u₀`, by a context that runs no device: it is no dead code. -/
 def SiteReached (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (siteOf : Nat → Option Nat)
     (isDevice : Ctx → Bool) (s : Nat) : Prop :=
-  ∃ tr k c r v d cell w, Trace step u₀ tr ∧ (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) ∧
+  ∃ tr k c r v d cell w rd, Trace step u₀ tr ∧ (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) ∧
     isDevice c = false ∧ siteOf ((preState u₀ tr k).ctl c).pc = some s
 
 /-- The effects of a run follow the sites of the text: every site is mapped to an address, and to one only (an
@@ -101,7 +101,7 @@ def EffectsFaithful (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys)
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=
   (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
   (∀ pc pc' s, siteOf pc = some s → siteOf pc' = some s → pc = pc') ∧
-  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
+  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     isDevice c = false →
     (∀ ef, r.bind Step.effect = some ef → ∃ s es, siteOf ((preState u₀ tr k).ctl c).pc = some s ∧
       sites[s]? = some es ∧ ef ∈ es) ∧

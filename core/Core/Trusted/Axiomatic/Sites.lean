@@ -44,7 +44,7 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | tick {t u : TCtl} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
       t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
       Visits x code hw c { t with owed := some { p with ticked := true } } evs u rest →
-      Visits x code hw c t ((i, .tick c (hw.dur p.ins p.w p.view)) :: evs) u rest
+      Visits x code hw c t ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) u rest
   /-- The touch of the last instruction, then on. -/
   | touch {t u : TCtl} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → Visits x code hw c { t with owed := none } evs u rest →

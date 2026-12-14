@@ -98,7 +98,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | clock (r : Reg) (v : Nat) :
       (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i)) ∧
         (hw.isolated dm = true → ∃ f : Nat → Nat,
-          (∀ k c' d, k < i → x.event k = some (.tick c' d) → x.DomainAt c' k (f k)) ∧ v = x.elapsedWith f dm i)) →
+          (∀ k c' d rd, k < i → x.event k = some (.tick c' d rd) → x.DomainAt c' k (f k)) ∧ v = x.elapsedWith f dm i)) →
       Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v (joinLabel (1 <<< 64) t.ctlLab)).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
       (ai : Option Nat) (nf : Option Nat) : AuthIdx x c i t algo ai →
@@ -219,7 +219,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       (Instr.clock cr).passable = false →
       (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i ++ done)) ∧
         (hw.isolated dm = true → ∃ f : Nat → Nat,
-          (∀ k c' d, k < i → x.event k = some (.tick c' d) → x.DomainAt c' k (f k)) ∧
+          (∀ k c' d rd, k < i → x.event k = some (.tick c' d rd) → x.DomainAt c' k (f k)) ∧
           v = x.elapsedWith f dm i + (done.map Prod.snd).sum)) →
       TransientB x code hw c i (done ++ [(c, hw.dur (.clock cr) w (t.view (.clock cr)))]) fw n
         { (t.put cr v 0).next with lab := lab }
@@ -342,7 +342,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   | tick {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
       t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
       Thread x code hw c { t with owed := some { p with ticked := true } } evs →
-      Thread x code hw c t ((i, .tick c (hw.dur p.ins p.w p.view)) :: evs)
+      Thread x code hw c t ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs)
   /-- The touch of the last instruction changes the state of its timing cell. -/
   | touch {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → Thread x code hw c { t with owed := none } evs →
