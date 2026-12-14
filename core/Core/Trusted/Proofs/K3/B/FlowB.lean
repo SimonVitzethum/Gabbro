@@ -111,8 +111,10 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       · subst rins
         cases hs with
         | jump k =>
+          have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
+            simp only [TCtl.atJoin, hctl, List.filter_nil]
           refine ih ?_ ?_
-          · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
           · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
     · rw [h0] at hown
@@ -133,8 +135,10 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
         have hpc1 : t.pc + 1 = 1 := by rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
+          have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
+            simp only [TCtl.atJoin, hctl, List.filter_nil]
           refine ih ?_ ?_
-          · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
               Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩
           · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _
       · rw [rins] at hem
