@@ -164,7 +164,8 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   refine ⟨?_, ?_⟩
-  · exact inv_wrapStep hu rfl rfl hpcge hphase
+  · exact inv_wrapStep (key := ((u.ctl 0).atJoin (elaborateText p_big)).cap 1)
+      (dest := ((u.ctl 0).atJoin (elaborateText p_big)).cap 3) hu rfl rfl hpcge hphase
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
