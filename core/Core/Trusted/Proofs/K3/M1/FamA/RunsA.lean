@@ -48,7 +48,7 @@ def F1Inv (decl : Decl) (K : Nat) (u : CSys) : Prop :=
 
 /-- A fault-free reference step of a run at F1. -/
 def F1AllowedNF (decl : Decl) (Ls : Nat) (r : Step) : Prop :=
-  r = .send 0 ⟨0, 0, Ls⟩ 0 false none ∨ (∃ d _rd, r = .tick 0 d _rd) ∨
+  r = .send 0 ⟨0, Ls, 0⟩ 0 false none ∨ (∃ d _rd, r = .tick 0 d _rd) ∨
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
@@ -60,7 +60,7 @@ def F1Allowed (decl : Decl) (Ls : Nat) (r : Step) : Prop :=
 
 /-- An event of a step at F1. -/
 def F1EvForm (decl : Decl) (K Ls : Nat) (h : Hw) (u : CSys) (e : Option CEv) : Prop :=
-  (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, Ls⟩ 0 false none)) true d cell w false) ∧
+  (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ 0 false none)) true d cell w false) ∧
     (u.ctl 0).pc = K) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = K + 1) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64) ∨
@@ -218,7 +218,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
         ((u.ctl 0).atJoin code).reg 0⟩ 0
         (false && ((u.ctl 0).atJoin code).rel 0)
         (authMsg u.ref 0 ((u.ctl 0).atJoin code) none)) : Option Step) =
-        some (.send 0 ⟨0, 0, Ls⟩ 0 false none) := by
+        some (.send 0 ⟨0, Ls, 0⟩ 0 false none) := by
       simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, ite_false,
         joinLabel_zero_right, authMsg, Option.some.injEq, reduceCtorEq]
     have hvis : visibleTo u.ref (some (.send 0 ⟨((u.ctl 0).atJoin code).reg 0,
@@ -260,7 +260,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
             exact (hctlInv 0 r).2.2.2.1
           · show ((u.ctl 0).atJoin code).msg r = none
             rw [haj.2.2.2.2.2.1 r]
-            exact (hctlInv 0 r).2.2.2.2.2.1
+            exact (hctlInv 0 r).2.2.2.2.1
           · show (u.ctl 0).capLab r = 0
             exact (hctlInv 0 r).2.2.2.2.2.1
           · show (u.ctl 0).msgLab r = 0
@@ -277,7 +277,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin code).next)
               (.send 0 0 Ls 0 false none)), ?_, hpc0⟩
         rw [hvis, h1]
-        rw [hvis, h1]
+        simp only [Instr.readsArrival]
       · refine f1_allowed_emit (u := u) ?_
         refine Or.inl ⟨h.dur (.send 0 0 Ls 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 Ls 0 false none)), h.timingCell (u.ref.dom 0),
@@ -285,7 +285,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin code).next)
               (.send 0 0 Ls 0 false none)), ?_, hpc0⟩
         rw [hvis, h1]
-        rw [hvis, h1]
+        simp only [Instr.readsArrival]
     · cases hexec
       refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact f1RefInv_tick href _ _ false
@@ -313,7 +313,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
             exact (hctlInv 0 r).2.2.2.1
           · show ((u.ctl 0).atJoin code).msg r = none
             rw [haj.2.2.2.2.2.1 r]
-            exact (hctlInv 0 r).2.2.2.2.2.1
+            exact (hctlInv 0 r).2.2.2.2.1
           · show (u.ctl 0).capLab r = 0
             exact (hctlInv 0 r).2.2.2.2.2.1
           · show (u.ctl 0).msgLab r = 0
@@ -362,8 +362,8 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
       · refine f1_allowed_emit (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
     · have hftrue : h.faults = true := by
-        cases houtStep with
-        | fault hh => exact hh.1
+        simp only [OutsideStep] at houtStep
+        exact houtStep.1
       refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
       · refine f1_allowed_emit (u := u) ?_
@@ -428,40 +428,40 @@ theorem f1_allowedNF_emit {decl : Decl} {K Ls : Nat} {h : Hw} (hf : h.faults = f
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨l, v, rfl, hv, hftrue⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
-  · simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append, List.mem_cons,
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false] at hst
     rcases hst with rfl | rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
-  · simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append, List.mem_cons,
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false] at hst
     rcases hst with rfl | rfl
     · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
-  · simp only [CEv.emit, Option.toList_some, List.mem_cons, List.not_mem_nil, or_false] at hst
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
-  · simp only [CEv.emit, Option.toList_some, List.mem_cons, List.not_mem_nil, or_false] at hst
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-  · simp only [CEv.emit, Option.toList_some, List.mem_cons, List.not_mem_nil, or_false] at hst
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
   · have hcontra : (false : Bool) = true := hf.symm.trans hftrue
     cases hcontra
-  · simp only [CEv.emit, Option.toList_some, List.mem_cons, List.not_mem_nil, or_false] at hst
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
-  · simp only [CEv.emit, Option.toList_some, List.mem_cons, List.not_mem_nil, or_false] at hst
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
 
 /-- The reference invariant at the start state of an F1 program. -/
 theorem f1RefInv_init {decl : Decl} {p : String} (hdom : ∀ c, domainsOfText p c = 0)
     (hdur : durableOfText p = none) (M : CodeModel) :
-    F1RefInv (M.decl p) (M.start p).ref := by
+    F1RefInv (M.decl p) (M.start p) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => ?_, fun c => ?_, fun l => rfl, ?_, rfl, rfl, rfl, rfl,
     fun p hp => by cases hp⟩
   · show domainsOfText p c = 0
