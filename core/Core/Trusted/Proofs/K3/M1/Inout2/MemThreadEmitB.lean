@@ -31,7 +31,9 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
     (ih : MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } →
       (∀ p ∈ evs, x.event p.1 = some p.2) → ∀ p ∈ evs, AllowedBEvMem base c p.2)
-    {q : Nat × Ev} (hq : q ∈ (i, e) :: evs) : AllowedBEvMem base c q.2 := by
+    : MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ } ∧
+      ∀ p ∈ (i, e) :: evs, AllowedBEvMem base c p.2 := by
   obtain ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ := ht
   obtain ⟨hpcbase, hreg0ge, hreg2le, hreg2ge, hreg3le, hreg4, hcapge, hreg3lt⟩ := hregp
   have hctlA : (t.atJoin (M.code txt).joinAt).ctl = [] := by
@@ -121,13 +123,15 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             · have h1 : t.pc + 1 = base + 8 := hbad
               rw [hpc] at h1
               omega
-        simp only [List.mem_cons] at hq
-        rcases hq with rfl | hq
+        refine ⟨hsucc, ?_⟩
+        intro p hp
+        simp only [List.mem_cons] at hp
+        rcases hp with rfl | hp
         · refine Or.inl ⟨ba, gen, owner,
             hw.dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) w
               (t.view (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)),
             by simp only [hreg0A, cellKindOf, CellKind.withExec], hbound512⟩
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) q hq
+        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
       | @allocFail _ _ _ _ _ _ _ hfail =>
         exfalso
         have hx := hxev _ List.mem_cons_self
@@ -206,10 +210,12 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             · have h1 : t.pc + 1 = base + 8 := hbad
               rw [hpc] at h1
               omega
-        simp only [List.mem_cons] at hq
-        rcases hq with rfl | hq
+        refine ⟨hsucc, ?_⟩
+        intro p hp
+        simp only [List.mem_cons] at hp
+        rcases hp with rfl | hp
         · exact Or.inr (Or.inl ⟨b, g, _, by rw [hcap1A, haddr, hreg2A, hlabEq, hai]⟩)
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) q hq
+        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
     · cases hem with
       | @load _ _ _ _ _ _ _ v lb hRead _ _ =>
         have hreg4A : (t.atJoin (M.code txt).joinAt).reg 4 = 0 := hreg4
@@ -297,10 +303,12 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
               else (t.atJoin (M.code txt).joinAt).reg 3) < 2 ^ 64
             rw [if_pos rfl]
             exact Nat.mod_lt _ (pow_pos (show (0 : Nat) < 2 by omega) 64)
-        simp only [List.mem_cons] at hq
-        rcases hq with rfl | hq
+        refine ⟨hsucc, ?_⟩
+        intro p hp
+        simp only [List.mem_cons] at hp
+        rcases hp with rfl | hp
         · exact Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, by rw [hcap1A, haddr]⟩))
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) q hq
+        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
     · cases hem
     · cases hem with
       | @send _ _ _ _ _ _ _ hA =>
@@ -348,12 +356,14 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             exact hcapge (by omega)
           · intro _
             exact hreg3lt (Or.inr (Or.inl (by omega)))
-        simp only [List.mem_cons] at hq
-        rcases hq with rfl | hq
+        refine ⟨hsucc, ?_⟩
+        intro p hp
+        simp only [List.mem_cons] at hp
+        rcases hp with rfl | hp
         · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))
           simp only [hreg0A, hlabA0, hrelA0, hctlLabA, hai, Bool.false_and,
             Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero]
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) q hq
+        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
     · cases hem
   · rw [h0] at hown
     cases hown

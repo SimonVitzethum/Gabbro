@@ -37,10 +37,10 @@ theorem thread_mem_class {M : CodeModel} {txt : String} {base : Nat}
     cases hq
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
     intro ht hxev q hq
-    exact thread_mem_silent F hown hins hs hdm ht hxev ih hq
+    exact (thread_mem_silent F hown hins hs hdm ht hxev ih).2 q hq
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
     intro ht hxev q hq
-    exact thread_mem_emit F hown hins hem hdm hallocFail hxev ht ih hq
+    exact (thread_mem_emit F hown hins hem hdm hallocFail hxev ht ih).2 q hq
   | @tick t p i evs hown htk hu _ ih =>
     intro ht hxev q hq
     obtain ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ := ht
