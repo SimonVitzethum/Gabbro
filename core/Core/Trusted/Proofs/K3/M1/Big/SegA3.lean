@@ -6,7 +6,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-- Act classification at program counter `5` of `p_big`: the skipped division, for a state there. -/
 theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
-    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d cell w : Nat} {rd : Bool}
+    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
     (hpc : (u.ctl 0).pc = 5)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)

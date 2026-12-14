@@ -7,7 +7,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-- Act classification at program counter `6` of `p_big`: the add. -/
 theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
-    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d cell w : Nat} {rd : Bool}
+    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
     (hpc : (u.ctl 0).pc = 6)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
@@ -49,7 +49,7 @@ theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     (phase_branch6 hu hpc hpcnew)
 /-- Act classification at the branch segment of `p_big`. -/
 theorem act_branch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
-    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d cell w : Nat} {rd : Bool}
+    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
     (hpc : 3 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 6)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
