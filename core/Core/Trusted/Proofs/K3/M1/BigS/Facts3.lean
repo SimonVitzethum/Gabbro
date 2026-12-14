@@ -388,7 +388,8 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
   have lMacMem : bigMacMem.length = 4 := rfl
   have lMacFail : bigMacFail.length = 2 := rfl
   have lNil : ([] : List (S.SInstr × Option S.SOp)).length = 0 := rfl
-  simp only [bigTemplate, bigSegList, List.flatten_cons, List.mem_append, or_assoc] at hx
+  simp only [bigTemplate, bigSegList, List.flatten_cons, List.mem_append, or_assoc,
+    List.flatten_nil, List.not_mem_nil, or_false] at hx
   rcases hx with hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx |
     hx | hx | hx | hx | hx | hx | hx | hx | hx
   · exact ⟨(bigBranchSegT_facts hx).1, fun t ht => by
