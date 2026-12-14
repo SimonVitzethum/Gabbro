@@ -62,7 +62,7 @@ compiler only with a model rule in `core/`; where the model has no rule yet, the
 
 ## 3. What is proved, for each tool
 
-For a tool `T`, `run_T x` is the output of its G program on input `x` (machine G, any oracle that
+For a tool `T`, `run_T x` is the output of its G program on input `x` (the model, any oracle that
 meets the gates' contracts).
 
 ### 3.1 Termination

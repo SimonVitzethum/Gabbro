@@ -11,7 +11,7 @@ PLAN-COMPILER-READY §3), then the compiler on GIR (C, K); until a form is model
 ## 1. The rule
 
 1. **Every machine-level concept a kernel needs is a statement or declaration of the language** with a rule of
-   machine G over the neutral architectural state (§3). Concepts, not instructions: "activate this address space",
+   the model over the neutral architectural state (§3). Concepts, not instructions: "activate this address space",
    not "write CR3"; "jump into the 64-bit kernel state", not "set EFER.LME, set CR0.PG, far jump".
 2. **GIR, its cells and the target table are the compiler's and the model's business.** No user source names an
    instruction, a GIR cell, a target row or a function standing for one instruction. The compiler lowers each
@@ -47,7 +47,7 @@ Per core: execution state (§4.1: width, privilege, translation on/off and activ
 priority, installed vector table (generated), per-core base, the extended register state (float and vector
 registers), the core's identity and run status (parked, started, stopped). Global: physical memory with its
 ownership ledger and epochs, translation tables, device register state (A2: history-dependent), the environment
-services still alive. Every construct below is one rule over this state in machine G (and GX/W for its
+services still alive. Every construct below is one rule over this state in the model (and in machine B for its
 interleavings); every intermediate observable step stays visible to the rely. Architectural nondeterminism is
 covered universally, never resolved to an observed result.
 
@@ -714,7 +714,7 @@ timed core within 5 us else late {                  // this core: interrupts and
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (111 constructs; each gets a G rule, an `Akzeptiert`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (111 constructs; each gets a G rule, an `accepts`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
@@ -1041,12 +1041,12 @@ they are not part of that measure, and neither is the choice of the discovery pa
 ## 7. Implementation and validation order
 
 1. Model first (PLAN-COMPILER-READY L0–L18): the neutral state of §3 and one G rule per construct, typestate
-   acceptance in `Akzeptiert`, generic preservation and an `_erfuellbar` lemma per construct (AGENTS.md §3), the
-   linking theorem of §4.9. `gabbro_ziel` stays on the standard axioms; the low-level assumptions (`ResetState`,
+   acceptance in `accepts`, generic preservation and an `_erfuellbar` lemma per construct (AGENTS.md §3), the
+   linking theorem of §4.9. `GabbroGoal` stays on the standard axioms; the low-level assumptions (`ResetState`,
    `BiosHandoff`, `VirtUnit`, `Iommu`, `SecureUnit`, device contracts with their DMA clause, the firmware services,
    resident firmware, non-maskable delivery) are the closed LOW-LEVEL ASSUMPTION LIST of the goal statement in `core/`;
    each enters premise (c) with its construct.
-2. Connection to G/GX and the no-bypass theorem: no path reaches privileged state except through these constructs.
+2. Connection to the model and the no-bypass theorem: no path reaches privileged state except through these constructs.
 3. Parser/exporter/checker (L10): the constructs above; refusals by name for everything unmodelled. Assembly
    bodies, instruction strings and functions standing for one machine instruction do not exist; the reserved words
    `asm`, `prim`, `raw` and `entrust` are refused (`N594`–`N597`). The duty rules of every construct and their

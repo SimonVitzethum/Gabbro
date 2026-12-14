@@ -124,7 +124,7 @@ guarantee, in both directions (dependent → dependency and back).
 | calls, in both directions, including callbacks and function pointers into the dependent | contracts (`requires`/`ensures`), effects, costs, call-order leg `folge` |
 | exported tables and globals, read and written by the dependent | memory safety, race freedom, lock discipline, table invariants (`invRuhe`/`invSicht`) |
 | locks of either project held across a call into the other | no deadlock, no wait cycle (`KeinWarteZyklus`), lock ranks ONE order over all projects |
-| shared atomics read and written on both sides | the atomic rely (`GeteiltA`), `schwach`, `rennfrei` over GA |
+| shared atomics read and written on both sides | the atomic rely (`SharedA`), `schwach`, `rennfrei` over GA |
 | arenas and allocations handed across (parameters, results, binding calls) | ownership (`besitz`): no double ownership, no use after release, across projects |
 | regions from a provider in one project used in the other | `speicherAdressen`, region extents |
 | threads: the dependent starts threads into the dependency, the dependency spawns threads that call back | all thread-machine legs (`spawnSicht`, `joinFrei`, pool safety) |
@@ -137,12 +137,12 @@ guarantee, in both directions (dependent → dependency and back).
 
 The model has two statements for programs made of parts:
 
-| | Whole program (`GabbroZiel` over ONE `Einheit`) | Separate units + link check (`GabbroZielVerbund`) |
+| | Whole program (`GabbroGoal` over ONE `Einheit`) | Separate units + link check (`GabbroZielVerbund`) |
 |---|---|---|
 | number of parts | any | two |
 | shared atomics, ownership, callbacks, differing initializers or assumptions across the boundary | covered (they are just parts of one program) | not claimed; refused |
 
-**So the linked program is ONE unit for the checker and for `GabbroZiel`**, holding the files of every project it
+**So the linked program is ONE unit for the checker and for `GabbroGoal`**, holding the files of every project it
 uses. Every row of 7.1 is then covered by the statement as it stands -- not by a new, weaker one. What the project
 boundary adds is only the question of REUSE: each project's own proofs (b), its own assumptions (c) and its own start
 must compose into the program's, without re-proving a dependency in every program. That is the Lean work of 7.5.
@@ -203,28 +203,28 @@ where EVERY row of 7.1 crosses the boundary at once (a callback, a shared atomic
 across, a thread spawned back, differing but compatible assumptions). Where the statement moves: a reviewed
 statement diff.
 
-* **L1 -- composition.** `komponiere : List (Projekt D) → Einheit D`: programs, lock families, initial memory, arenas
+* **L1 -- composition.** `compose : List (Project D) → Unit D`: programs, lock families, initial memory, arenas
   and assumptions as unions over disjoint name spaces; the program project's starts. Disjointness is decided by the
-  build (name spaces make it hold by construction). `GabbroZiel` applies to `komponiere ps` unchanged.
+  build (name spaces make it hold by construction). `GabbroGoal` applies to `compose ps` unchanged.
 * **L2 -- the user's proofs compose, with every rely the program can create.** A project's proof of its own bodies
   must survive any program it is linked into. Two things grow in a bigger program and are made explicit:
-  - *shared atomics*: a library proves its bodies against every unguarded atomic it can read (`OffenA`), a superset
-    of `GeteiltA` in any composition; `koerperGutSA_mono` carries it into every program;
+  - *shared atomics*: a library proves its bodies against every unguarded atomic it can read (`OpenA`), a superset
+    of `SharedA` in any composition; `koerperGutSA_mono` carries it into every program;
   - *callbacks*: a body that calls a function pointer or an imported head proves against that head's CONTRACT, which
     the composition holds the actual target to (the existing callee-answer quantification of (b)).
-  Theorem: each project's `NutzerTeilA` (own functions, `OffenA`) + the program's start ⇒ `NutzerPflichtA
-  (komponiere ps)`. For a library proved only against its own `GeteiltA` (the closed-world form, cheaper to prove),
+  Theorem: each project's `UserPartA` (own functions, `OpenA`) + the program's start ⇒ `UserDutyA
+  (compose ps)`. For a library proved only against its own `SharedA` (the closed-world form, cheaper to prove),
   exactly the obligations whose rely grew in this program are re-checked, automatically, and the rest are reused --
   so both styles are usable, and neither weakens anything.
 * **L3 -- assumptions compose.** `HardwareAnnahmen O (vereinige Qs)` ⇒ each part's, given no contradiction; the
   union of assumptions is decided by a Lean Bool function with a soundness theorem.
-* **L4 -- start composes.** `StartPflicht (komponiere ps)` from each part's lock invariants at its own initializers
+* **L4 -- start composes.** `StartDuty (compose ps)` from each part's lock invariants at its own initializers
   (`SperrInvLokal`) and the program's root `requires`.
 * **L5 -- lock order composes.** The composed rank order is a strict order whenever each part's is and the stated
   cross-project constraints are acyclic; then `KeinWarteZyklus` holds for the program.
-* **L6 -- the statement the build relies on:** `gabbro_ziel_projekte`: (a) acceptance of the composed unit, (b) as
+* **L6 -- the statement the build relies on:** `gabbro_goal_projects`: (a) acceptance of the composed unit, (b) as
   L2, (c) as L3, (d) the runtime ⇒ `ZielFX` on every reachable machine of the linked program, `besitz` over the arenas
-  of ALL projects. Proof: `gabbro_ziel` + L1-L5. No leg new, none dropped, none restricted.
+  of ALL projects. Proof: `GabbroGoal` + L1-L5. No leg new, none dropped, none restricted.
 
 ### 7.6 Name spaces (a language change: Lean model first)
 
@@ -247,7 +247,7 @@ of its dependencies.
 ### 7.7 Separate compilation -- the same guarantees, faster
 
 Required, not optional, but ONLY in a form that gives exactly what 7.2 gives:
-1. `GabbroZielVerbund` is extended to n units with every leg of `GabbroZiel` and every row of 7.1 (open-world rely
+1. `GabbroZielVerbund` is extended to n units with every leg of `GabbroGoal` and every row of 7.1 (open-world rely
    across the link, `besitz` across the link, callbacks, differing initializers and assumptions, composed lock
    order) -- a reviewed statement diff -- with a theorem that "each unit accepted alone + link check" implies the
    whole-program acceptance. Then a dependency is checked ONCE and its verdict reused by content fingerprint.
@@ -272,7 +272,7 @@ deterministic), and the program is compiled as one unit.
 **What it says.** A project proved over its OWN declaration `D` (its items and the heads it imports) keeps its
 proof in every program whose declaration `D'` contains it: given an embedding `ι : Einbettung D D'`, every
 obligation `KoerperGutSA`/`InvGutSA`/`InvGutGrundA` of a function `f` of `D` (with the open-world rely) implies the
-same obligation of `ι f` for the translated body in `D'`. With it, `gabbro_ziel_projekte` takes each project's proof
+same obligation of `ι f` for the translated body in `D'`. With it, `gabbro_goal_projects` takes each project's proof
 over its own declaration, not over the link declaration.
 
 **The embedding** (`Einbettung D D'`): injections of every sort (tables with a bijection of their fields, globals,
@@ -307,14 +307,14 @@ events.
 in `D`, so `ZeigerfreiD` keeps every function pointer out of a project's state and interface unless the
 design below applies. The project declares, per pointer signature `n` it hands out or calls through, a HEAD `ext n` (a function
 without a body, conforming to `n`) whose contract is the pointer's contract (source: a contract on the `fnptr` type;
-sugar over the existing model, no new form of G or `Akzeptiert`). The project's proof treats a call through a
+sugar over the existing model, no new form of G or `accepts`). The project's proof treats a call through a
 pointer like any call: against the callee's contract, which for a foreign callee is `ext n`'s. The embedding then
 relates a pointer value of `D` to one of `D'` instead of mapping it: an image function to its image, `ext n` to
 every function of `D'` outside the image that conforms to `num n` (there is no equality test on function pointers,
 so nothing observes the difference). `Treu` and `eval_exE` become relations at `fnptr` types; the keys also record
 the callee of an indirect call; the induced handler answers for `ext n` what the `D'`-handler answered for the actual
 callee. What the link adds is one obligation of the linking program, a premise of the transfer (not of
-`GabbroZiel`): every foreign function it passes as a pointer of signature `num n` refines the contract of `ext n`
+`GabbroGoal`): every foreign function it passes as a pointer of signature `num n` refines the contract of `ext n`
 (its `requires` follows from `ext n`'s, its `ensures` implies `ext n`'s). A program that does not want to prove it
 re-proves the library instead; nothing is assumed.
 
@@ -343,7 +343,7 @@ re-proves the library instead; nothing is assumed.
 **What E3 needs** (`Uebernahme`, the link-time conditions, and the premises of `logikPflicht_E`):
 * the bodies, contracts and invariant predicates of the program are the images (`Fortsetzung`);
 * an image lock protects exactly the images of the lock's carriers under the same invariant;
-* the program's atomic rely is no larger on the image than the project's (`OffenA` on both sides satisfies it);
+* the program's atomic rely is no larger on the image than the project's (`OpenA` on both sides satisfies it);
 * the program's axiom ensures agree with the project's on the image;
 * **an invariant over an image table is an image invariant** (finding: a program may not add an invariant over a
   library table and expect the library's proof to keep it -- the library cannot know it; such an invariant must
@@ -384,7 +384,7 @@ variant -- and it is the critical path of E2/E3.
   top-level module goes below its project's name space, a
   dependency's local name becomes its copy's name space, every item stands in a module, and a path whose head is a
   project the file's project does not declare -- or a module a dependency does not export -- is refused. The program
-  is ONE unit for the checker, as §7.2 says; `gabbro_ziel_projekte`/`gabbro_ziel_verbund_n` are its statements.
+  is ONE unit for the checker, as §7.2 says; `gabbro_goal_projects`/`gabbro_goal_composite_n` are its statements.
 * Open, a language change (Lean model first): carriers and exported items are named by their SHORT name -- in
   `effects { writes T }` and in the product's symbols -- so two projects may not both export an item of one name
   (`N039`). Modules of one name are fine. Lifting it needs qualified carrier names in effects and qualified
