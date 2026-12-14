@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic286States
+public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic312InvBase
 public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.A.StepsA
 
@@ -17,37 +17,6 @@ open Gabbro.Core.Axiomatic
   addresses, register `2` and every handle are untouched, the loaded word is `0` before
   the store and `1` from the load on, and the durable word is `0`.
 -/
-
-/-- The invariant of fault-free reached states of `r286`. -/
-def Inv312 (u : CSys) : Prop :=
-  (∀ c, u.ref.started c = true → c = 0) ∧ u.ref.started 0 = true ∧
-    (∀ c, c ≠ 0 → (u.ctl c).pc = 2) ∧ (u.ctl 0).ctl = [] ∧
-    (∀ r, (u.ctl 0).cap r = noCap) ∧ (u.ctl 0).reg 2 = 0 ∧
-    (u.ref.word 0 = 0 ∨ u.ref.word 0 = 1) ∧ u.ref.durable 0 = 0 ∧
-    ((u.ctl 0).pc = 2 → (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 1 = 0 ∧
-      (u.ref.word 0 = 0 ∨ u.ref.word 0 = 1)) ∧
-    ((u.ctl 0).pc = 3 → (u.ctl 0).reg 0 = 1 ∧ (u.ctl 0).reg 1 = 0) ∧
-    ((u.ctl 0).pc = 4 → (u.ctl 0).reg 0 = 1 ∧ (u.ctl 0).reg 1 = 0 ∧ u.ref.word 0 = 1) ∧
-    ((u.ctl 0).pc = 5 → (u.ctl 0).reg 0 = 1 ∧ (u.ctl 0).reg 1 = 1 ∧ u.ref.word 0 = 1) ∧
-    ((u.ctl 0).pc = 6 → (u.ctl 0).reg 0 = 1 ∧ (u.ctl 0).reg 1 = 1 ∧ u.ref.word 0 = 1) ∧
-    ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨
-      (u.ctl 0).pc = 6)
-
-/-- The initial state of `r286` satisfies the invariant. -/
-theorem inv312_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    Inv312 (M.init r286) := by
-  refine ⟨?_, rfl, ?_, rfl, fun r => rfl, rfl, Or.inl rfl, rfl, fun _ => ⟨rfl, rfl, Or.inl rfl⟩,
-    fun h => absurd h (by simp only [r286_pc_init hE]; omega),
-    fun h => absurd h (by simp only [r286_pc_init hE]; omega),
-    fun h => absurd h (by simp only [r286_pc_init hE]; omega),
-    fun h => absurd h (by simp only [r286_pc_init hE]; omega), Or.inl (r286_pc_init hE)⟩
-  · intro c hc
-    have h2 : decide (c = 0) = true := hc
-    simp only [decide_eq_true_eq] at h2
-    exact h2
-  · intro c _
-    show (Ctl.init (M.code r286) c).pc = 2
-    simp only [Ctl.init, r286_entry_all hE c]
 
 /-- One step without a fault or a register fault from an invariant state stays invariant:
     the only instructions are the five body forms, a crash restarts at the entry with the
@@ -499,37 +468,5 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   | glitch _ hcpuf _ _ _ =>
     rw [hcpu] at hcpuf
     cases hcpuf
-
-/-- The invariant and the step at index `k` of a fault-free trace. -/
-theorem inv312_trace_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
-    (hcpu : h.cpuFaults = false) (hcrash : h.crashes = false) :
-    ∀ {u0 : CSys} {tr : List (Option CEv × CSys)},
-      Inv312 u0 → Trace (M.step r286 h) u0 tr →
-      (∀ p ∈ tr, ∀ l v, p.1 ≠ some (.env (.fault l v))) → ∀ k e v, tr[k]? = some (e, v) →
-        M.step r286 h (preState u0 tr k) e v ∧ Inv312 (preState u0 tr k) ∧ Inv312 v := by
-  intro u0 tr hu0 htr
-  induction htr with
-  | nil s =>
-    intro _ k e v hk
-    simp only [List.getElem?_nil] at hk
-    cases hk
-  | cons hstep _ ih =>
-    rename_i s0 v0 e0 tr' htr'
-    intro hexcl k e v hk
-    have hv0 : Inv312 v0 := inv312_step hE hcpu hcrash hu0
-      (fun l v => hexcl (e0, v0) List.mem_cons_self l v) hstep
-    cases k with
-    | zero =>
-      simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-      obtain ⟨rfl, rfl⟩ := hk
-      exact ⟨hstep, hu0, hv0⟩
-    | succ j =>
-      rw [List.getElem?_cons_succ] at hk
-      have hpre : preState s0 ((e0, v0) :: tr') (j + 1) = preState v0 tr' j :=
-        preState_cons_succ s0 e0 v0 tr' j
-      obtain ⟨hstep', hpreInv, hv⟩ := ih hv0
-        (fun p hp l v => hexcl p (List.mem_cons_of_mem _ hp) l v) j e v hk
-      rw [hpre]
-      exact ⟨hstep', hpreInv, hv⟩
 
 end Gabbro.Core.Goal.M1.RefNamed
