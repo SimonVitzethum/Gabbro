@@ -355,9 +355,9 @@ theorem f1_siteReached {M : CodeModel} {p : String} {K Ls : Nat}
   number of crashes before it.
 -/
 
-/-- The number of crashes strictly before index `i` of an event list. -/
 open Classical in
-def f1CrashesBefore (evs : List Ev) (i : Nat) : Nat :=
+/-- The number of crashes strictly before index `i` of an event list. -/
+noncomputable def f1CrashesBefore (evs : List Ev) (i : Nat) : Nat :=
   ((List.range i).filter (fun k => decide (evs[k]? = some .crash))).length
 
 /-- Every happens-before edge of a list execution goes forward in the index order. -/
@@ -419,7 +419,7 @@ theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
       simp only [decide_eq_decide]
       exact ⟨fun h => h.1, fun h => ⟨h, hk⟩⟩
     rw [h1]
-    have h2 : ((List.range (evs.length - i)).map (· + i)).filter
+    have h2 : ((List.range (evs.length - i)).map (fun x => i + x)).filter
         (fun k => decide (evs[k]? = some .crash ∧ k < i)) = [] := by
       rw [List.filter_eq_nil_iff]
       intro k hk hktrue
@@ -430,6 +430,7 @@ theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
     rw [h2, List.append_nil]
   show ((List.range evs.length).filter (fun k => decide (evs[k]? = some .crash ∧
       Hb (Execution.ofList evs dom dur) k i))).length = _
-  rw [List.filter_congr hpred, hsplit]
+  rw [List.filter_congr hpred]
+  exact congrArg List.length hsplit
 
 end Gabbro.Core.Goal.M1.FamA
