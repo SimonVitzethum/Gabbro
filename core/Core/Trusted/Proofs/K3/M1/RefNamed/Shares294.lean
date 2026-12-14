@@ -269,8 +269,7 @@ theorem k3m1_nv294 {M : CodeModel} (hE : M.elaborate = elaborateText)
           rw [hpcAll, hcode1] at hinstrf
           simp only [Option.some.injEq] at hinstrf
           subst hinstrf
-          cases hexecf with
-          | const r n => simp_all
+          cases hexecf
     | cons e es'' =>
       simp only [List.length_cons] at hlen
       omega
