@@ -328,7 +328,7 @@ theorem newestReceived_some_mem {s : State} {c : Ctx} {q : Nat} {m : Msg}
       cases p with
       | mk a b =>
         simp only [Prod.mk.injEq]
-        exact ⟨hdec.1, rfl⟩
+        exact ⟨hdec.1, True.intro⟩
     rw [← hpEq]
     exact hrec
   · rw [← hpm]
