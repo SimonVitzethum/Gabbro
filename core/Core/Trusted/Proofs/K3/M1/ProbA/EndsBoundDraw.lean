@@ -30,7 +30,8 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     {h : List Choice} (hr : Reached (M.decl p_ends) (M.init p_ends) A h)
     (hby : ¬ ∃ ch ∈ h, ch.byHardware) {c : Ctx} {m : Msg}
     (hA1 : (A h).1 = some (.env (.recv c m))) (hmq : m.qid = 0)
-    (hrnd : randomDraw (M.decl p_ends) (A h).1 = some (c, m, [1, 1])) :
+    (hrnd : randomDraw (M.decl p_ends) (A h).1 = some (c, m, [1, 1])) (d : Nat)
+    (hd : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) d) :
     expOf (M.decl p_ends) (M.init p_ends) A
         (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
           (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) (k + 1) h ≤
@@ -52,13 +53,15 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       some [1, 1] := by
     simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte, Option.map_some,
       show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1]]
-  have hchEq : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d =
-      recvChoice (lastState (M.init p_ends) h) c { m with payload := d } := by
+  have hchEq : ∀ dd : Nat, withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) dd =
+      recvChoice (lastState (M.init p_ends) h) c { m with payload := dd } := by
+    intro dd
     simp only [withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
       show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1], recvChoice]
   have hstep0 := hValid' h d hr hd
   simp only [CodeModel.decl, hrnd, Option.map_some] at ⊢
-  rw [hchEq] at hstep0 ⊢
+  rw [hchEq d] at hstep0
+  rw [hchEq] at ⊢
   have hc0 : c = 0 := by
     rcases hstep0 with hCStep | ⟨hve1, hve2⟩
     · cases hCStep with
