@@ -348,7 +348,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro f hf
     rcases hf with ⟨r, hr⟩ | hr
     · exact (hopnone f r).1 hr
-    · exact (hopnone f).2 hr
+    · exact (hopnone f true).2 hr
   have hlive4 : S.LiveAt [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
       (M.simage (rText [.faults 1 none])) 4 5 :=
