@@ -10,11 +10,11 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 /-!
-  The concrete opening steps of `p_preempt` (assignment K3-W6 counterexample): from states with
-  the stated control and reference facts, the constant, the first send, the spawn, the preempt
-  and the following send fire as steps of machine A over the trusted elaboration. The send after
-  the preempt carries the phantom label `1 <<< 64` that the preempt execution writes into
-  register `0` (`Exec.preempt`), on channel `0`.
+  The concrete opening steps of `p_preempt`: from states with the stated control and
+  reference facts, the constant, the first send, the spawn, the preempt, the overwriting
+  constant and the following send fire as steps of machine A over the trusted elaboration.
+  The `const 0` after the preempt overwrites the phantom label `1 <<< 64` that the preempt
+  execution writes into register `0` (`Exec.preempt`), so the following send carries label `0`.
 -/
 
 /-- The state is not final when context `0` has started and not ended and is no outside party. -/
@@ -296,20 +296,75 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
   · exact hst0
   · exact hend0
 
-/-- The send after the preempt at address `5` of `p_preempt`: register `0` then holds `0` with
-    the phantom label `1 <<< 64`, so the send is `⟨0, 1 <<< 64, 0⟩` on channel `0`. -/
-theorem pm_send_bad_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
-    (hreg : (u.ctl 0).reg 0 = 0) (hlab : (u.ctl 0).lab 0 = 1 <<< 64)
+/-- The overwriting `const` step of context `0` at address `5` of `p_preempt`: register `0`
+    becomes `0` with label `0`, discarding the phantom label of the preceding preempt. -/
+theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
+    (hctlLab : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0)
+    (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
+    (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
+    ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
+        (some (.act 0 none false d cell w false)) v ∧
+      (v.ctl 0).pc = 6 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
+      v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
+      v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
+      v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom := by
+  have haj := ctl_atJoin_fields hctl (elaborateText p_preempt)
+  have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.const 0 0) := by
+    rw [hpc, pPreempt_instr]
+    simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
+      show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+  have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
+      (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.const 0 0))) u.wallTimeline
+      (.const 0 0) none
+      ((((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 0
+        ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) :=
+    Exec.const 0 0
+  have hstep0 := CStep.act hfin (pPreempt_declAt.1 0) hst0 hend0 hinstr hexec
+  have hvis : visibleTo u.ref (none : Option Step) = false := rfl
+  rw [hvis] at hstep0
+  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
+    rw [haj.1, hpc]
+  · simp only [upd, ↓reduceIte]
+    show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (0 % 2 ^ 64) 0 = 0
+    rw [updAtSelf]
+  · simp only [upd, ↓reduceIte]
+    show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0
+      ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab 0 = 0
+    rw [updAtSelf, hctlLab]
+  · simp only [upd, ↓reduceIte]
+    show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 false 0 = false
+    rw [updAtSelf]
+  · simp only [upd, ↓reduceIte]
+    exact haj.2.2.2.2.2.2
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+
+/-- The first send step of context `0` at address `6` of `p_preempt`: register `0` holds `0`
+    with label `0`, so the message is `⟨0, 0, 0⟩` on channel `0`. -/
+theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
+    (hreg : (u.ctl 0).reg 0 = 0) (hlab : (u.ctl 0).lab 0 = 0)
     (hrel : (u.ctl 0).rel 0 = false) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-        (some (.act 0 (some (.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 6 := by
+        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
+      (v.ctl 0).pc = 7 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      v.ref.started = u.ref.started ∧
+      v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
+      v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
+      (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).ctl = [] := by
   have haj := ctl_atJoin_fields hctl (elaborateText p_preempt)
   have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
     rw [haj.2.1 0]; exact hreg
-  have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 1 <<< 64 := by
+  have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
     rw [haj.2.2.1 0]; exact hlab
   have hrelA : ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 = false := by
     rw [haj.2.2.2.1 0]; exact hrel
@@ -318,8 +373,9 @@ theorem pm_send_bad_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-      show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+    simp only [show ¬ ((6 : Nat) = 1) by omega, show ¬ ((6 : Nat) = 2) by omega,
+      show ¬ ((6 : Nat) = 3) by omega, show ¬ ((6 : Nat) = 4) by omega,
+      show ¬ ((6 : Nat) = 5) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -343,11 +399,9 @@ theorem pm_send_bad_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
         ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0⟩ 0
         (false && ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0)
         (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none)) : Option Step) =
-      some (.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none) := by
-    rw [hregA, hlabA, hrelA, hctlLabA]
-    simp only [authMsg, Bool.false_and, ↓reduceIte, Bool.false_eq_true, ite_false,
-      Option.some.injEq, reduceCtorEq]
-    congr <;> omega
+      some (.send 0 ⟨0, 0, 0⟩ 0 false none) := by
+    simp only [hregA, hlabA, hrelA, hctlLabA, authMsg, Bool.false_and, ↓reduceIte,
+      joinLabel_zero_zero, Bool.false_eq_true, ite_false, Option.some.injEq, reduceCtorEq]
   have hvis : visibleTo u.ref (some (.send 0
         ⟨((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0,
           joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
@@ -359,9 +413,17 @@ theorem pm_send_bad_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
           (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, ?_⟩
-  simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
-  rw [haj.1, hpc]
+  refine ⟨_, _, _, _, hstep0, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
+    rw [haj.1, hpc]
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0
+    exact hlabA
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0
+    exact hregA
+  · simp only [upd, ↓reduceIte]
+    exact haj.2.2.2.2.2.2
 
 end Gabbro.Core.Goal.M1

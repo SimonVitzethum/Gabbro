@@ -9,13 +9,12 @@ namespace Gabbro.Core.Goal.M1
 
 open Gabbro.Core.Ref
 
-/-!
-  The `p_preempt` counterexample (assignment K3-W6): the opening run
-  `const 2; send; spawn 2; preempt 2; send` emits, at the send after the preempt, the step
-  `.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none`, because `Exec.preempt` writes register `0` with the
-  phantom label `1 <<< 64` and the preempted context held no handle. That step flows on channel
-  `0` with label `1 <<< 64`, violating `Flows (1 <<< 64) 0`, hence `NoDownFlow`, hence
-  `AGuarantees` at `p_preempt` is false for every model with the elaboration pinning. The same
+"/-!
+  The opening run of `p_preempt` (assignment K3-W6): `const 2; send; spawn 2; preempt 2;
+  const 0; send` fires from the initial state. The `const 0` after the preempt overwrites
+  the register the preempt execution labels with the phantom label `1 <<< 64`
+  (`Exec.preempt` writes it from the number of handles held by the preempted context),
+  so the following send carries label `0` and no down-flow arises on this run. The same
   chain witnesses the `preempt` occurrence for NV:485.
 -/
 
@@ -55,10 +54,11 @@ theorem pm_init_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
   show codeInit (M.code p_preempt) (domainsOfText p_preempt) (durableOfText p_preempt) = _
   rw [pPreempt_code_of hE, hdurable]
 
-/-- The opening run of `p_preempt` up to and including the send after the preempt, with the
-    five acting events and the successor states. -/
+"/-- The opening run of `p_preempt` up to and including the send after the preempt, with the
+    six acting events and the successor states. -/
 theorem pm_opening_run {h : Hw} :
-    ∃ d1 c1 w1 d2 c2 w2 d3 c3 w3 d4 c4 w4 d5 c5 w5 v1 v2 v3 v4 v5,
+    ∃ d1 c1 w1 d2 c2 w2 d3 c3 w3 d4 c4 w4 d5 c5 w5 d6 c6 w6
+      v1 v2 v3 v4 v5 v6,
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h
           (codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none)
           (some (.act 0 none false d1 c1 w1 false)) v1 ∧
@@ -69,7 +69,9 @@ theorem pm_opening_run {h : Hw} :
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v3
           (some (.act 0 (some (.preempt 0 2)) true d4 c4 w4 false)) v4 ∧
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v4
-          (some (.act 0 (some (.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none)) true d5 c5 w5 false)) v5 := by
+          (some (.act 0 none false d5 c5 w5 false)) v5 ∧
+      CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v5
+          (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d6 c6 w6 false)) v6 := by
   set u0 := codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none with hu0
   have hpc0 : (u0.ctl 0).pc = 1 := by
     show (Ctl.init (elaborateText p_preempt) 0).pc = 1
@@ -133,10 +135,23 @@ theorem pm_opening_run {h : Hw} :
       (fun lk => htickets3 2 lk) hheld23
   have hfin4 : ¬ CodeFinal (Decl.ofText p_preempt) v4 :=
     pm_not_codeFinal hst04 hend04 (pPreempt_declAt.1 0)
-  obtain ⟨d5, c5, w5, v5, hs5, -⟩ :=
-    pm_send_bad_step (u := v4) hpc4 hreg4 hlab4 hrel4 hctl4 hst04 hend04 hfin4
-  exact ⟨d1, c1, w1, d2, c2, w2, d3, c3, w3, d4, c4, w4, d5, c5, w5, v1, v2, v3, v4, v5,
-    hs1, hs2, hs3, hs4, hs5⟩
+  have hctlLab4 : ((v4.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
+    have haj4 := ctl_atJoin_fields hctl4 (elaborateText p_preempt)
+    simp only [Ctl.ctlLab, haj4.2.2.2.2.2.2, List.foldl_nil]
+  obtain ⟨d5, c5, w5, v5, hs5, hpc5, hreg5, hlab5, hrel5, hctl5, hend5eq, hst5eq, -, -, -, -⟩ :=
+    pm_const0_step (u := v4) hpc4 hctlLab4 hst04 hend04 hfin4 hctl4
+  have hst05 : v5.ref.started 0 = true := by
+    rw [hst5eq]
+    exact hst04
+  have hend05 : v5.ref.ended 0 = false := by
+    rw [hend5eq]
+    exact hend04
+  have hfin5 : ¬ CodeFinal (Decl.ofText p_preempt) v5 :=
+    pm_not_codeFinal hst05 hend05 (pPreempt_declAt.1 0)
+  obtain ⟨d6, c6, w6, v6, hs6, -⟩ :=
+    pm_send0_step (u := v5) hpc5 hreg5 hlab5 hrel5 hctl5 hst05 hend05 hfin5
+  exact ⟨d1, c1, w1, d2, c2, w2, d3, c3, w3, d4, c4, w4, d5, c5, w5, d6, c6, w6,
+    v1, v2, v3, v4, v5, v6, hs1, hs2, hs3, hs4, hs5, hs6⟩
 
 /-- The preempt occurs at `p_preempt`: the opening run reaches the preempt step. -/
 theorem k3m1_nv485_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -146,45 +161,9 @@ theorem k3m1_nv485_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborate
   obtain ⟨h, hrows, hf, hc⟩ := pm_rowsHold_witness hE
   refine ⟨h, hrows, ?_⟩
   rw [pm_init_of hE, pm_step_of hE]
-  obtain ⟨d1, c1, w1, d2, c2, w2, d3, c3, w3, d4, c4, w4, -, -, -, v1, v2, v3, v4, -,
-    hs1, hs2, hs3, hs4, -⟩ := pm_opening_run (h := h)
+  obtain ⟨d1, c1, w1, d2, c2, w2, d3, c3, w3, d4, c4, w4, -, -, -, -, -, -, v1, v2, v3, v4, -, -,
+    hs1, hs2, hs3, hs4, -, -⟩ := pm_opening_run (h := h)
   exact ⟨v3, v4, d4, c4, w4,
     Reaches.cons _ hs1 (Reaches.cons _ hs2 (Reaches.cons _ hs3 (Reaches.refl v3))), hs4⟩
-
-/-- **Counterexample**: `AGuarantees` at `p_preempt` is false under every elaboration pinning.
-    The opening run emits at index `11` the send `.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none`;
-    `NoDownFlow` at that step is `Flows (1 <<< 64) 0`, i.e. `(1 <<< 64) &&& 0 = 1 <<< 64`,
-    which is false. So the A-guarantees leg for `p_preempt` as written cannot be proved; the
-    defect is in the program text (the send after the preempt reads the register the preempt
-    execution labels with the phantom label), not in the model. -/
-theorem k3m1_preempt_not_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∃ h, M.rowsHold p_preempt h ∧ ∃ es u,
-      ReachesBy (M.step p_preempt h) (M.init p_preempt) es u ∧
-      ¬ M.AGuarantees p_preempt h es := by
-  obtain ⟨h, hrows, hf, hc⟩ := pm_rowsHold_witness hE
-  refine ⟨h, hrows, ?_⟩
-  rw [pm_init_of hE, pm_step_of hE]
-  obtain ⟨d1, c1, w1, d2, c2, w2, d3, c3, w3, d4, c4, w4, d5, c5, w5, v1, v2, v3, v4, v5,
-    hs1, hs2, hs3, hs4, hs5⟩ := pm_opening_run (h := h)
-  refine ⟨[some (.act 0 none false d1 c1 w1 false),
-      some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d2 c2 w2 false),
-      some (.act 0 (some (.spawn 0 2 0)) true d3 c3 w3 false),
-      some (.act 0 (some (.preempt 0 2)) true d4 c4 w4 false),
-      some (.act 0 (some (.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none)) true d5 c5 w5 false)],
-    v5, ?_, ?_⟩
-  · exact ReachesBy.cons _ hs1 (ReachesBy.cons _ hs2 (ReachesBy.cons _ hs3
-      (ReachesBy.cons _ hs4 (ReachesBy.cons _ hs5 (ReachesBy.refl v5)))))
-  · intro hag
-    have hk11 : (emitted CEv.emit [some (.act 0 none false d1 c1 w1 false),
-        some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d2 c2 w2 false),
-        some (.act 0 (some (.spawn 0 2 0)) true d3 c3 w3 false),
-        some (.act 0 (some (.preempt 0 2)) true d4 c4 w4 false),
-        some (.act 0 (some (.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none)) true d5 c5 w5 false)])[11]? =
-        some (.send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none) := rfl
-    have hbad := hag.1.noDownFlow 11 _ hk11
-    have hbad2 : (1 <<< 64) &&& 0 = 1 <<< 64 := hbad
-    rw [Nat.and_zero] at hbad2
-    omega
-
 
 end Gabbro.Core.Goal.M1
