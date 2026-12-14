@@ -194,7 +194,7 @@ theorem lowInputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
           · cases he
             rw [hz, h2]
             have hnf : ¬ Flows m2.label ℓ := by rw [hlab]; exact hf
-            simp only [Execution.inputOf, hnf, ↓reduceIte]
+            simp only [Execution.inputOf, hnf, hf, ↓reduceIte]
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -237,25 +237,73 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         show (x.event i).map (φ i) = some (φ i e)
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
-        rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-  have hview : ∀ i, (recvMap φ x).viewOf (M.decl p).outside (M.decl p).level ℓ i
-        ((recvMap φ x).event i) =
-      x.viewOf (M.decl p).outside (M.decl p).level ℓ i (x.event i) := by
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+      · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, -, -, -⟩
+        · rw [hz, h1]
+          simp only [Execution.obsOf]
+        · cases he
+          rw [hz, h2]
+          simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
+  have hview1 : ∀ i, x.viewOf (M.decl p).outside (M.decl p).level ℓ i = none := by
     intro i
     cases hxi : x.event i with
-    | none => simp only [recvMap, hxi, Option.map_none, Execution.viewOf]
+    | none => simp only [Execution.viewOf, hxi]
+    | some e =>
+      rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+        simp only [Execution.viewOf, hxi]
+  have hview2 : ∀ i, (recvMap φ x).viewOf (M.decl p).outside (M.decl p).level ℓ i = none := by
+    intro i
+    cases hxi : x.event i with
+    | none => simp only [Execution.viewOf, recvMap, hxi, Option.map_none]
     | some e =>
       have hz : (recvMap φ x).event i = some (φ i e) := by
         show (x.event i).map (φ i) = some (φ i e)
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
-        rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
+      · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, -, -, -⟩
+        · rw [hz, h1]
+          simp only [Execution.viewOf]
+        · cases he
+          rw [hz, h2]
+          simp only [Execution.viewOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.viewOf]
   simp only [Execution.lowOutputs]
   apply flatMap_congr_mem
   intro i _
-  rw [hobs i, hview i, wallAt_recvMap hφ x h.wall i]
+  rw [hobs i, hview1 i, hview2 i, wallAt_recvMap hφ x h.wall i]
 
 /-- The noise list of a partner execution agrees with the original: noise and transient
     events are fixed, every other classified event carries no noise. -/
@@ -279,15 +327,34 @@ theorem noiseList_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
       show (x.event i).map (φ i) = some (φ i e)
       rw [hxi, Option.map_some]
     rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
-      rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, -, -, -⟩
+      · rw [hz, h1, hxi]
+        simp only [Ev.noiseOf]
+      · cases he
+        rw [hz, h2, hxi]
+        simp only [Ev.noiseOf]
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
 
 /-- The shared timing cells seen along a partner execution agree with the original:
     timing-cell states and timelines agree pointwise. -/
 theorem sharedSeen_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution)
     (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) :
     (recvMap φ x).sharedSeen shared wall = x.sharedSeen shared wall := by
-  simp only [Execution.sharedSeen, Execution.sharedViewAt, uarchAt_recvMap hφ x,
-    timelineBefore_recvMap hφ x]
+  simp only [Execution.sharedSeen]
+  congr 1
+  apply List.map_congr_left
+  intro j _
+  congr 1
+  · funext cell
+    simp only [Execution.sharedViewAt, uarchAt_recvMap hφ x]
+  · exact timelineBefore_recvMap hφ x (j + 1)
 
 end Gabbro.Core.Goal.M1.FamB
