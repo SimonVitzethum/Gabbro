@@ -393,16 +393,17 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           ⟨cell, w, rfl⟩ <;> exact True.intro)
     · exact sj_allSteps_allowed hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-          ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
-          first
-            | (intro d lim hlim; change (Decl.ofText p_spawnjoin).memLimit d = some lim at hlim;
-              rw [hmem d] at hlim; cases hlim)
-            | (intro l lim c rank hlim _;
-              change (Decl.ofText p_spawnjoin).holdLimit l = some lim at hlim;
-              rw [hhold l] at hlim; cases hlim)
-            | (intro c d hsw; cases hsw))
+        refine ⟨?_, ?_, ?_⟩
+        · intro d lim hlim
+          change (Decl.ofText p_spawnjoin).memLimit d = some lim at hlim
+          rw [hmem d] at hlim
+          cases hlim
+        · intro l lim c rank hlim _
+          change (Decl.ofText p_spawnjoin).holdLimit l = some lim at hlim
+          rw [hhold l] at hlim
+          cases hlim
+        · intro c d hsw
+          exact absurd hsw (sj_allowed_ne_switchDomain hr))
     · exact sj_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
