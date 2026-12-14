@@ -330,6 +330,7 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermActC
 public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermClass
 public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermRem
 public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermSeg
+public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermSegMain
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
