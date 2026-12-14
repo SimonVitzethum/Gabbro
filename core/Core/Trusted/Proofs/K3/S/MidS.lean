@@ -119,7 +119,9 @@ theorem implS_mid_drain_erfuellbar :
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))]
       w 0 := by
-    have h := UnitPath.cons hstepDrainImpl hpDrain (.nil w)
+    have hnil : UnitPath (implS cmpImg genericOs sampHw) 0
+        (unitPredS cmpImg genericOs sampHw 0) w [] w 0 := .nil w
+    have h := UnitPath.cons hstepDrainImpl hpDrain hnil
     rw [hcontribDrain] at h
     exact h
   exact hcontribExec ▸ UnitPath.cons hstepExecImpl hpExec hupDrain
@@ -177,7 +179,9 @@ theorem implS_mid_quot_erfuellbar :
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))]
       cmpSucc 0 := by
-    have h := UnitPath.cons hstepQuotImpl hpQuot (.nil cmpSucc)
+    have hnil : UnitPath (implS cmpImg genericOs sampHw) 0
+        (unitPredS cmpImg genericOs sampHw 0) cmpSucc [] cmpSucc 0 := .nil cmpSucc
+    have h := UnitPath.cons hstepQuotImpl hpQuot hnil
     rw [hcontribQuot] at h
     exact h
   exact hcontribExec ▸ UnitPath.cons hstepExecImpl hpExec hupQuot
@@ -235,7 +239,9 @@ theorem implS_mid_rem_erfuellbar :
       (unitPredS cmpImg genericOs sampHw 0) cmpSucc
       [some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))]
       cmpSucc 0 := by
-    have h := UnitPath.cons hstepRemImpl hpRem (.nil cmpSucc)
+    have hnil : UnitPath (implS cmpImg genericOs sampHw) 0
+        (unitPredS cmpImg genericOs sampHw 0) cmpSucc [] cmpSucc 0 := .nil cmpSucc
+    have h := UnitPath.cons hstepRemImpl hpRem hnil
     rw [hcontribRem] at h
     exact h
   exact hcontribExec ▸ UnitPath.cons hstepExecImpl hpExec hupRem
