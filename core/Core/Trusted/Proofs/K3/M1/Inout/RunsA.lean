@@ -88,14 +88,17 @@ theorem inoutInv_init {M : CodeModel} {txt : String} {base : Nat}
     simp only [Ctl.init, F.entryEq c]
   · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
       fun _ => rfl, fun _ => rfl, fun _ => rfl,
-      fun _ => rfl, rfl, fun r _ => rfl, fun m hm => by cases hm, fun r _ => rfl⟩
+      fun _ => rfl, rfl, fun r _ => rfl, fun m hm => by
+        change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
+        simp only [Ctl.init] at hm, fun r _ => rfl⟩
   · intro _
     exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · intro hle
     omega
   · exact Nat.zero_le _
   · intro m hm
-    cases hm
+    change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
+    simp only [Ctl.init] at hm
   · intro h
     rcases h with h | h <;> omega
 
@@ -188,9 +191,6 @@ theorem inoutRefInv_writeBack {s : State} (hs : InoutRefInv s) (l : Loc) :
     InoutRefInv (Step.apply s (.writeBack l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12⟩
-  · show s.dirty.filter (fun p => !decide (p.1 = l)) = []
-    rw [h9]
-    rfl
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -198,6 +198,9 @@ theorem inoutRefInv_writeBack {s : State} (hs : InoutRefInv s) (l : Loc) :
       exact h6 l
     · rw [updAtOther _ _ hx]
       exact h7 x
+  · show s.dirty.filter (fun p => !decide (p.1 = l)) = []
+    rw [h9]
+    rfl
 
 /-- Applying a send step changes no reference state. -/
 theorem apply_send_eq_inout (s : State) (c : Ctx) (m : Msg) (ch : Nat) (rel : Bool)
