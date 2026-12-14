@@ -351,6 +351,11 @@ public import Core.Trusted.Proofs.K3.B.PortableBThread
 public import Core.Trusted.Proofs.K3.B.PortableBStep
 public import Core.Trusted.Proofs.K3.B.PortableBSteps
 public import Core.Trusted.Proofs.K3.B.PortableB
+public import Core.Trusted.Proofs.K3.BR.PhaseB
+public import Core.Trusted.Proofs.K3.BR.ThreadTrimB
+public import Core.Trusted.Proofs.K3.BR.PhaseCorrB
+public import Core.Trusted.Proofs.K3.BR.DoneB
+public import Core.Trusted.Proofs.K3.BR.RefinesBPos
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
