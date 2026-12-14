@@ -1,0 +1,165 @@
+module
+
+public import Core.Trusted.Proofs.K3.SR.SegS
+public import Core.Trusted.Proofs.K3.S.GoalSAssembly
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.S
+open Gabbro.Core.IdealRun
+
+/-!
+  The S refinement leg for `M0` at `p0`: every run of the image of `p0`, grouped by the segment
+  lemma into ideal units — the moves before a call as a unit counted `0`, then the echoed unit
+  of the output call, the jump and the next moves counted `1`, each ending `Done` at the call
+  address `6` — with single environment steps between units and a crash releasing a suspended
+  beginning. The image of `p0` therefore refines its ideal run, and `S.SGoal` for `M0` follows
+  by `k3_sgoal_of_refines`.
+-/
+
+/-- Every path of the image of `p0` from a `p0Inv` state without outside steps groups into
+    ideal units and environment steps. -/
+theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
+    (hhw : M0.hwOkS p0 hw) :
+    ∀ (N : Nat) (ls : List (Option (S.SEv × List (Nat × Nat × Nat)))) {s t : S.SState},
+      ls.length = N → p0Inv s → sNoOutsideS ls →
+      IdealRun.Path (implS (M0.simage p0) os hw) (fun _ _ => True) s ls t →
+      ∃ obs, IdealRun.IRun (implS (M0.simage p0) os hw)
+        (fun c => ¬ IdealRun.Done (implS (M0.simage p0) os hw) c t) [] s obs t ∧
+        obs = ls.filter (implS (M0.simage p0) os hw).shown ∧ p0Inv t := by
+  intro N
+  induction N using Nat.strong_induction_on with
+  | _ N ihN =>
+      intro ls s t hlen hs hout hpath
+      have ihmain : ∀ (ls' : List (Option (S.SEv × List (Nat × Nat × Nat))))
+          {s' t' : S.SState}, ls'.length < N → p0Inv s' → sNoOutsideS ls' →
+          IdealRun.Path (implS (M0.simage p0) os hw) (fun _ _ => True) s' ls' t' →
+          ∃ obs, IdealRun.IRun (implS (M0.simage p0) os hw)
+            (fun c => ¬ IdealRun.Done (implS (M0.simage p0) os hw) c t') [] s' obs t' ∧
+            obs = ls'.filter (implS (M0.simage p0) os hw).shown ∧ p0Inv t' :=
+        fun ls' _ _ hlt hs' hout' hp' => ihN ls'.length hlt ls' rfl hs' hout' hp'
+      rcases IdealRun.Path.inv hpath with ⟨rfl, rfl⟩ |
+        ⟨l', u, ms, hls, hstep, -, hpathrest⟩
+      · exact ⟨[], IdealRun.IRun.nil s (by intro c hc; cases hc), rfl, hs⟩
+      · subst hls
+        obtain ⟨e, rfl, hS⟩ := hstep
+        obtain ⟨hu, hform⟩ := s_step_cases_s hos hhw hs hS
+        have hout_head := hout e _ (List.mem_cons_self _ _)
+        have hout_tail : sNoOutsideS ms :=
+          fun e' ws' hm' => hout e' ws' (List.mem_cons_of_mem _ hm')
+        have hlenlt : ms.length < N := by
+          have hlen2 := hlen
+          simp only [List.length_cons] at hlen2
+          omega
+        rcases hform with ⟨d, imm, r, rfl, hcode⟩ | ⟨rfl, hcode⟩ |
+          ⟨ncall, args, rr, ps, rfl, hn1, hps, ha0, ha1, ha2, ha4⟩ |
+          ⟨sc, obsS, rfl⟩ | ⟨src, v, rfl⟩ | rfl | ⟨w, rfl⟩ |
+          ⟨party, a, vv, rfl⟩ | ⟨party, a, rfl⟩
+        · obtain ⟨t', ht', hripsucc⟩ := mov_succ_ripS hS hcode
+          have hv : (implS (M0.simage p0) os hw).visible
+              (some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))) = false :=
+            visibleB_exec_movS hcode
+          have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
+              (unitPredS (M0.simage p0) os hw 0) s
+              [some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))] u 0 := by
+            have hc : (if (implS (M0.simage p0) os hw).visible
+                (some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))) &&
+                !(implS (M0.simage p0) os hw).midCan s
+                  (some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))) 0
+                then 1 else 0) = 0 := by
+              rw [hv]
+              rfl
+            exact hc ▸ IdealRun.UnitPath.cons hstep (Or.inl ⟨rfl, rfl⟩) (.nil u)
+          by_cases hr5 : r = 5
+          · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s
+                [some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))] u :=
+              ⟨List.cons_ne_nil _ _, ⟨0, hup0, Nat.zero_le 1⟩,
+                doneS_rip6 hos hhw hu ht' (by omega)⟩
+            obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
+            refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.unit hunit)
+              (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
+            rw [hobs']
+            exact (List.filter_append _ _ _).symm
+          · obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
+              (Nat.zero_le 1) (by simp only [List.length_cons, List.length_nil]; omega)
+              hu ⟨t', ht', by omega⟩ hout_tail
+              (by simp only [List.length_cons, List.length_nil] at hlen ⊢; omega) hpathrest
+            exact ⟨obs', hrun', hobs', hinv'⟩
+        · obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
+          have hv : (implS (M0.simage p0) os hw).visible
+              (some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))) = false :=
+            visibleB_exec_jmpS hcode
+          have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
+              (unitPredS (M0.simage p0) os hw 0) s
+              [some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))] u 0 := by
+            have hc : (if (implS (M0.simage p0) os hw).visible
+                (some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))) &&
+                !(implS (M0.simage p0) os hw).midCan s
+                  (some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))) 0
+                then 1 else 0) = 0 := by
+              rw [hv]
+              rfl
+            exact hc ▸ IdealRun.UnitPath.cons hstep (Or.inl ⟨rfl, rfl⟩) (.nil u)
+          obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
+            (Nat.zero_le 1) (by simp only [List.length_cons, List.length_nil]; omega)
+            hu ⟨t', ht', by omega⟩ hout_tail
+            (by simp only [List.length_cons, List.length_nil] at hlen ⊢; omega) hpathrest
+          exact ⟨obs', hrun', hobs', hinv'⟩
+        · obtain ⟨t', ht', hripsucc⟩ := call_succ_ripS hs hS
+          have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
+              (unitPredS (M0.simage p0) os hw 0) s
+              [some (.call 0 ncall args rr ps,
+                S.touchedWords (M0.simage p0) os s (.call 0 ncall args rr ps))] u 1 :=
+            IdealRun.UnitPath.cons hstep (Or.inl ⟨rfl, rfl⟩) (.nil u)
+          obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
+            (le_refl 1) (by simp only [List.length_cons, List.length_nil]; omega)
+            hu ⟨t', ht', by omega⟩ hout_tail
+            (by simp only [List.length_cons, List.length_nil] at hlen ⊢; omega) hpathrest
+          exact ⟨obs', hrun', hobs', hinv'⟩
+        · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+            (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
+          rw [hobs']
+          exact (List.filter_append _ _ _).symm
+        · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+            (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
+          rw [hobs']
+          exact (List.filter_append _ _ _).symm
+        · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+            (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
+          rw [hobs']
+          exact (List.filter_append _ _ _).symm
+        · obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
+          refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.env hstep rfl)
+            (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
+          rw [hobs']
+          exact (List.filter_append _ _ _).symm
+        · exact absurd rfl (hout_head.1 party a vv)
+        · exact absurd rfl (hout_head.2 party a)
+
+/-- The S leg at `p0`: the image of `p0` refines its ideal run under every host keeping its
+    contract and every hardware its selected rows. -/
+theorem k3_s_refinesIdeal {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
+    (hhw : M0.hwOkS p0 hw) : S.RefinesIdealS (M0.simage p0) os hw := by
+  refine ⟨k3_s_lawful os hw, fun tr s hrun hkeep => ?_⟩
+  have hpath := srun_pathS hrun
+  have hout := sNoOutsideS_of_run hkeep
+  obtain ⟨obs, hirun, hobs, -⟩ :=
+    s_group_auxS hos hhw _ _ rfl (p0_inv_start os) hout hpath
+  refine ⟨s, obs, hirun, ?_, ?_⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
+  · rw [hobs]
+    exact IdealRun.Hoist.refl _
+
+/-- The S goal of `M0`. -/
+theorem k3_sgoal : S.SGoal M0.srules M0.sdeclOf M0.scontract
+    (fun p => M0.accepts p = true) M0.hwOkS :=
+  k3_sgoal_of_refines (fun os hw hos hhw => k3_s_refinesIdeal hos hhw)
+
+end Gabbro.Core.Goal
