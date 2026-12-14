@@ -49,7 +49,7 @@ theorem startOf_eq_crashCountBefore {x : Execution} (hwf : x.WellFormed)
   have hisize : i < x.size := (hwf.domain i).mp (by simp only [hi, Option.isSome_some])
   have hcrashEv : ∀ k, x.event k = some .crash ↔ (k, Ev.crash) ∈ evs :=
     fun k => ⟨fun hk => hevOf.1 k _ hk (Or.inr rfl),
-      fun hk => (hevOf.2.1 hk).1⟩
+      fun hk => (hevOf.2.1 (k, Ev.crash) hk).1⟩
   have hb_iff : ∀ k, x.event k = some .crash → (Hb x k i ↔ k < i) :=
     fun k hk => ⟨fun h => hwf.hbForward _ _ h, fun h => hwf.crashOut k i hk ⟨e, hi⟩ h⟩
   have heq : (List.range x.size).filter
@@ -65,14 +65,14 @@ theorem startOf_eq_crashCountBefore {x : Execution} (hwf : x.WellFormed)
       refine List.mem_map.mpr ⟨(k, Ev.crash), ?_, rfl⟩
       refine List.mem_filter.mpr ⟨(hcrashEv k).mp hkev, ?_⟩
       simp only [decide_eq_true_eq]
-      exact ⟨rfl, (hb_iff k hkev).mp hkHb⟩
+      exact ⟨True.intro, (hb_iff k hkev).mp hkHb⟩
     · intro hk
       obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hk
       obtain ⟨hpev, hpred⟩ := List.mem_filter.mp hp
       obtain ⟨hctor, hplt⟩ := decide_eq_true_eq.mp hpred
       have hpe : p.2 = .crash := ctorIdx_eq_crash.mp hctor
       have hkev : x.event p.1 = some .crash := by
-        have h1 := (hevOf.2.1 hpev).1
+        have h1 := (hevOf.2.1 p hpev).1
         rw [hpe] at h1
         exact h1
       refine List.mem_filter.mpr ⟨List.mem_range.mpr (lt_trans hplt hisize), ?_⟩
@@ -244,8 +244,8 @@ def SegViewHyp (x : Execution) (outside : Ctx → Bool) (p : Nat × Ev) : Prop :
         ¬ x.InputAt outside p.1) ∨
      courseEv p.2 = none)
 
-/-- The blanked course segment is the course indices mapped by input-view entries. -/
 open Classical in
+/-- The blanked course segment is the course indices mapped by input-view entries. -/
 theorem courseSeg_blanks_aux {x : Execution} {outside : Ctx → Bool} :
     ∀ {l : List (Nat × Ev)}, (∀ p ∈ l, SegViewHyp x outside p) →
       (l.filterMap (fun p => courseEv p.2)).map blanksMap =
@@ -261,8 +261,7 @@ theorem courseSeg_blanks_aux {x : Execution} {outside : Ctx → Bool} :
     obtain ⟨i, e⟩ := a
     rcases hac with ⟨⟨c, m, rfl⟩, hce, hia⟩ | ⟨hce, hbl, hia⟩ | hce
     · simp only [List.filterMap_cons, hce, Option.toList_some, List.map_cons, List.filter_cons,
-        Option.isSome_some, ↓reduceIte, List.map_cons, haev, hia]
-      simp only [Ev.untimed]
+        Option.isSome_some, ↓reduceIte, List.map_cons, haev, hia, blanksMap]
       exact congrArg _ (ih htail)
     · simp only [List.filterMap_cons, hce, Option.toList_some, List.map_cons, List.filter_cons,
         Option.isSome_some, ↓reduceIte, List.map_cons, hbl]
@@ -273,8 +272,8 @@ theorem courseSeg_blanks_aux {x : Execution} {outside : Ctx → Bool} :
       rw [if_neg (by intro hcon; cases hcon)]
       exact ih htail
 
-/-- The blanked course segment is the course indices mapped by input-view entries. -/
 open Classical in
+/-- The blanked course segment is the course indices mapped by input-view entries. -/
 theorem courseSeg_blanks {x : Execution} {outside : Ctx → Bool} {evs : List (Nat × Ev)}
     {n : Nat} (hseg : ∀ p ∈ segPairs evs n, SegViewHyp x outside p) :
     (courseSeg evs n).map blanksMap =
