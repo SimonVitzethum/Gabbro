@@ -26,10 +26,12 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     (hstep : CStep (M.code txt) (M.decl txt) h u e v) :
     InoutInv base v ∧ @InoutEvForm base u e ∧ (∀ st ∈ CEv.emit e, AllowedStepInout st) := by
   have hu0 := hu
-  obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
+  obtain ⟨href, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
   obtain ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv, hmsgLabInv, hctlInv0,
     hmsgInv, hmsg1Inv, htakenInv⟩ := hctlInv
+  have hctlInvFull : InoutCtlInv (u.ctl 0) := ⟨hregInv, hreg2Inv, hlabInv, hrelInv,
+    hcapInv, hcapLabInv, hmsgLabInv, hctlInv0, hmsgInv, hmsg1Inv, htakenInv⟩
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := inout_ctx_eq_zero hu0 hstarted
@@ -362,7 +364,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     · subst hc0
       have href2 : InoutRefInv (Step.apply u.ref (.recv 0 m)) :=
         inoutRefInv_recv href hl hp
-      refine ⟨⟨href2, hpcInv, hpcOther, hctlInv, ?_, ?_, ?_, ?_, hsendCorr⟩, ?_,
+      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, ?_, ?_, ?_, ?_, hsendCorr⟩, ?_,
         allowed_emit_inout (u := u) ?_⟩
       · intro hbase
         have hb := hbaseCorr hbase
@@ -423,7 +425,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
     · have href2 : InoutRefInv (Step.apply u.ref (.writeBack l)) :=
         inoutRefInv_writeBack href l
-      refine ⟨⟨href2, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
+      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
         ?_, allowed_emit_inout (u := u) ?_⟩
       · exact htakenLe
       · exact hmsgMem
@@ -433,23 +435,23 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     have hc0 := inout_ctx_eq_zero hu0 hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
-    refine ⟨⟨?_, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
+    refine ⟨⟨?_, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, htakenLe, hmsgMem,
       hsendCorr⟩, ?_, allowed_emit_inout (u := u) ?_⟩
     · exact inoutRefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, ?_⟩)))))))
+        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, ?_⟩))))))))
       rw [hpcEq]
       exact hpcInv
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, ?_⟩)))))))
+        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, ?_⟩))))))))
       rw [hpcEq]
       exact hpcInv
   | noise hfin htouches =>
     refine ⟨hu, ?_, allowed_emit_inout (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨_, _, rfl⟩)))))))
+        ⟨_, _, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨_, _, rfl⟩)))))))
+        ⟨_, _, rfl⟩))))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
