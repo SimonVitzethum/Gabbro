@@ -342,7 +342,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)]])) 0 0 8 =
       [0, 0] := by
     simp only [S.sentKinds, hio, hargs5, hargs7, S.genericContract, Nat.sub_zero, Nat.zero_add,
-      List.range_succ, List.filterMap_append, List.filterMap_cons, List.filterMap_nil,
+      List.range_succ, List.range_zero, List.filterMap_append, List.filterMap_cons,
+      List.filterMap_nil, Option.toList_some, Option.toList_none, List.append_nil, ↓reduceIte,
       List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hNoCrash : ¬ S.CrashBetween [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
       (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
