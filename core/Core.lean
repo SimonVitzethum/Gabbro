@@ -321,11 +321,11 @@ public import Core.Trusted.Proofs.K3.M1.Big.SegHelp2
 public import Core.Trusted.Proofs.K3.M1.Big.SegHelp3
 public import Core.Trusted.Proofs.K3.M1.Big.SegA1
 public import Core.Trusted.Proofs.K3.M1.Big.SegA2
-public import Core.Trusted.Proofs.K3.M1.Big.SegA3
 public import Core.Trusted.Proofs.K3.M1.Big.SegA4
 public import Core.Trusted.Proofs.K3.M1.Big.SegA5
 public import Core.Trusted.Proofs.K3.M1.Big.SegB1
 public import Core.Trusted.Proofs.K3.M1.Big.SegB2
+public import Core.Trusted.Proofs.K3.M1.Big.SegB2b
 public import Core.Trusted.Proofs.K3.M1.Big.SegB3
 public import Core.Trusted.Proofs.K3.M1.Big.SegB4
 public import Core.Trusted.Proofs.K3.M1.Big.SegB5
