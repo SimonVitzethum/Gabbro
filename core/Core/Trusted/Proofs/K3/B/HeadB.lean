@@ -387,6 +387,10 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_recv m)
+    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick progCtx_p0_crash
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
@@ -491,6 +495,10 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     try split at hpickeq
     all_goals cases hpickeq
     rfl
+  · have hpickeq := hpick (progCtx_p0_noise cell w)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_writeBack l)
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
