@@ -24,7 +24,7 @@ theorem range_pairwise_lt (n : Nat) : (List.range n).Pairwise (· < ·) := by
   | zero => exact List.Pairwise.nil
   | succ n ih =>
     rw [List.range_succ, List.pairwise_append]
-    refine ⟨ih, List.Pairwise.cons (fun a ha => (List.not_mem_nil a ha).elim) List.Pairwise.nil, ?_⟩
+    refine ⟨ih, List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil, ?_⟩
     intro a ha b hb
     simp only [List.mem_singleton] at hb
     subst hb
@@ -51,7 +51,7 @@ theorem pairwise_filterMap_fst {x : Execution} (hwf : x.WellFormed) :
       refine ⟨?_, ih hl⟩
       intro b hb
       obtain ⟨q, hq, hqeq⟩ := List.mem_filterMap.mp hb
-      obtain ⟨e0, -, rfl⟩ := Option.map_eq_some.mp hqeq
+      obtain ⟨e0, -, rfl⟩ := Option.map_eq_some_iff.mp hqeq
       exact hwf.hbForward a.1 q.1 (ha q hq)
 
 /-- A family execution carries its patterned thread segments. -/
@@ -81,6 +81,7 @@ theorem exists_thread_pattern {M : CodeModel} {p : String} {head lbl ch : Nat}
 theorem startOf_eq {x : Execution} {evs : List (Nat × Ev)}
     (hevOf : x.EventsOf 0 evs) (hwf : x.WellFormed) {i : Nat} {e : Ev}
     (hi : (i, e) ∈ evs) : x.startOf i = crashCountBefore evs i := by
+  classical
   have hpairF : ((List.range x.size).filter
       (fun k => decide (x.event k = some .crash ∧ Hb x k i))).Pairwise (· < ·) :=
     (range_pairwise_lt x.size).filter _
@@ -133,8 +134,8 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   obtain ⟨is, hpairIs, hmemIs, hmapIs⟩ := hc
-  have hnoend : ∀ i (j : Nat), x.event j = some (.endCtx 0) → False := by
-    intro i j hj
+  have hnoend : ∀ (j : Nat), x.event j = some (.endCtx 0) → False := by
+    intro j hj
     rcases hform j _ hj with heq | ⟨dd, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hinc : ∀ i, x.InCourse (M.decl p).outside 0 n i ↔ x.CourseCand (M.decl p).outside 0 n i := by
@@ -327,6 +328,7 @@ theorem inputView_eq_blanksMap {M : CodeModel} {p : String} {head lbl ch : Nat}
     {x : Execution} (hx : M.execsB p h x) {evs : List (Nat × Ev)} (hevOf : x.EventsOf 0 evs)
     {n : Nat} {es : List Ev} (hc : x.CourseIn (M.decl p).outside 0 n es) :
     ∃ vs, x.InputViewIn (M.decl p).outside 0 n vs ∧ vs = es.map blanksMap := by
+  classical
   have hwf : x.WellFormed := hx.1.1
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
