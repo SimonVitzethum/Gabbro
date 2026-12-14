@@ -90,7 +90,8 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                       match st with
                       | .recv c' m' => c' == 0 && m'.qid == 0
                       | _ => false) = _
-                  rw [countP_recv_emit_act hfacts.1, add_zero, ih]
+                  simp only [countP_recv_emit_act hfacts.1, add_zero]
+                  rw [ih]
                   congr 1
                   cases hexec <;> exact rfl
               | env r =>
