@@ -134,8 +134,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro _
         show ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false))).word base = 0
         simp only [Step.apply]
-        rw [if_pos ⟨hkeep, Nat.le_refl _, by rw [hsize];
-          exact Nat.lt_add_of_pos_right (Nat.succ_pos 511)⟩]
+        rw [if_pos ⟨hkeep, Nat.le_refl _, by rw [hsize]; exact Nat.lt_add_of_pos_right (Nat.succ_pos 511)⟩]
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
