@@ -246,7 +246,9 @@ theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
   · by_cases hc0 : c = 0
     · subst hc0
       exact ⟨11, Or.inl rfl⟩
-    · obtain h01 | h01 := r286raceA_ctx i e hi <;> (exfalso; omega)
+    · obtain h01 | h01 := r286raceA_ctx i e hi
+      · exact absurd (h01.symm.trans hctx) (by omega)
+      · exact absurd (h01.symm.trans hctx) (by omega)
 
 /-- Trace B is complete. -/
 theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
@@ -258,7 +260,9 @@ theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
   · by_cases hc0 : c = 0
     · subst hc0
       exact ⟨5, Or.inl rfl⟩
-    · obtain h01 | h01 := r286raceB_ctx i e hi <;> (exfalso; omega)
+    · obtain h01 | h01 := r286raceB_ctx i e hi
+      · exact absurd (h01.symm.trans hctx) (by omega)
+      · exact absurd (h01.symm.trans hctx) (by omega)
 
 /-- The two race traces refute determinism: the courses of context `1` differ in length
     while both traces are complete and crash-free and their inputs agree. -/
@@ -267,7 +271,7 @@ theorem r286race_not_det :
   intro hdet
   obtain ⟨_θ, _hagree, hcourse⟩ := hdet r286raceXA r286raceXB (Or.inl rfl) (Or.inr rfl) 0
     ⟨id, r286race_inputsAgree⟩
-  obtain ⟨_hpre, heq⟩ := hcourse 1 r286raceEsA r286raceEsB r286raceA_course r286raceB_course
+  have heq := (hcourse 1 r286raceEsA r286raceEsB r286raceA_course r286raceB_course).2
     r286raceA_complete r286raceB_complete r286raceA_noCrash r286raceB_noCrash
   have hlen := congrArg List.length heq
   simp only [List.length_map, r286raceEsA, r286raceEsB, List.length_cons, List.length_nil] at hlen
