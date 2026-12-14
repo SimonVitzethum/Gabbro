@@ -35,7 +35,7 @@ def sessWaitLabel (dA cA wA dB cB wB : Nat) (t k : Nat) : Option CEv :=
 theorem sessWaitState_zero {M : CodeModel} {vA vB : CSys} :
     sessWaitState M vA vB 0 = fun k => M.init (sessPair.getD k "") := by
   funext k
-  simp only [sessWaitState]
+  simp only [sessWaitState, ↓reduceIte, if_true, if_false]
 
 /-- The waiting state at time `1` is the caller asking. -/
 theorem sessWaitState_one {M : CodeModel} {vA vB : CSys} :
@@ -43,13 +43,13 @@ theorem sessWaitState_one {M : CodeModel} {vA vB : CSys} :
   funext k
   by_cases hk0 : k = 0
   · subst hk0
-    simp only [sessWaitState, upd]
+    simp only [sessWaitState, upd, ↓reduceIte, if_true, if_false]
   · by_cases hk1 : k = 1
     · subst hk1
-      simp only [sessWaitState, upd, hk0]
-    · simp only [sessWaitState, upd, hk0, hk1]
+      simp only [sessWaitState, upd, hk0, ↓reduceIte, if_true, if_false]
+    · simp only [sessWaitState, upd, hk0, hk1, ↓reduceIte, if_true, if_false]
       have h1 : ¬ ((1 : Nat) = 0) := by omega
-      simp only [h1, ↓reduceIte]
+      simp only [h1, ↓reduceIte, if_true, if_false, true_and]
 
 /-- The waiting state at time `2` is both having asked. -/
 theorem sessWaitState_two {M : CodeModel} {vA vB : CSys} :
@@ -57,21 +57,21 @@ theorem sessWaitState_two {M : CodeModel} {vA vB : CSys} :
   funext k
   by_cases hk1 : k = 1
   · subst hk1
-    simp only [sessWaitState, upd]
+    simp only [sessWaitState, upd, ↓reduceIte, if_true, if_false]
     have h2 : ¬ ((2 : Nat) = 1) := by omega
     have h20 : ¬ ((2 : Nat) = 0) := by omega
-    simp only [h2, h20, ↓reduceIte]
+    simp only [h2, h20, ↓reduceIte, if_true, if_false, true_and]
   · by_cases hk0 : k = 0
     · subst hk0
-      simp only [sessWaitState, upd, hk1]
+      simp only [sessWaitState, upd, hk1, ↓reduceIte, if_true, if_false]
       have h0 : ¬ ((0 : Nat) = 1) := by omega
       have h1 : ¬ ((1 : Nat) = 0) := by omega
-      simp only [h0, h1, ↓reduceIte]
-    · simp only [sessWaitState, upd, hk0, hk1]
+      simp only [h0, h1, ↓reduceIte, if_true, if_false, true_and]
+    · simp only [sessWaitState, upd, hk0, hk1, ↓reduceIte, if_true, if_false]
       have h2 : ¬ ((2 : Nat) = 0) := by omega
       have h21 : ¬ ((2 : Nat) = 1) := by omega
       have h1 : ¬ ((1 : Nat) = 0) := by omega
-      simp only [h2, h21, h1, ↓reduceIte]
+      simp only [h2, h21, h1, ↓reduceIte, if_true, if_false, true_and]
 
 /-- From time `2` on the waiting state stands. -/
 theorem sessWaitState_succ {M : CodeModel} {vA vB : CSys} {t : Nat} (ht : 2 ≤ t) :
@@ -79,22 +79,22 @@ theorem sessWaitState_succ {M : CodeModel} {vA vB : CSys} {t : Nat} (ht : 2 ≤ 
   funext k
   by_cases hk0 : k = 0
   · subst hk0
-    simp only [sessWaitState]
+    simp only [sessWaitState, ↓reduceIte, if_true, if_false]
     have h1 : ¬ (t + 1 = 0) := by omega
     have h2 : ¬ (t = 0) := by omega
-    simp only [h1, h2, ↓reduceIte]
+    simp only [h1, h2, ↓reduceIte, if_true, if_false, true_and]
   · by_cases hk1 : k = 1
     · subst hk1
-      simp only [sessWaitState]
+      simp only [sessWaitState, ↓reduceIte, if_true, if_false]
       have h1 : ¬ (t + 1 = 0) := by omega
       have h2 : ¬ (t = 0) := by omega
       have h3 : ¬ (t + 1 = 1) := by omega
       have h4 : ¬ (t = 1) := by omega
-      simp only [h1, h2, h3, h4, ↓reduceIte]
-    · simp only [sessWaitState]
+      simp only [h1, h2, h3, h4, ↓reduceIte, if_true, if_false, true_and]
+    · simp only [sessWaitState, ↓reduceIte, if_true, if_false]
       have h1 : ¬ (t + 1 = 0) := by omega
       have h2 : ¬ (t = 0) := by omega
-      simp only [h1, h2, hk0, hk1, ↓reduceIte]
+      simp only [h1, h2, hk0, hk1, ↓reduceIte, if_true, if_false, true_and]
 
 /-- At time `0` only the caller asks. -/
 theorem sessWaitLabel_zero {dA cA wA dB cB wB : Nat} :
@@ -103,10 +103,10 @@ theorem sessWaitLabel_zero {dA cA wA dB cB wB : Nat} :
   funext k
   by_cases hk0 : k = 0
   · subst hk0
-    simp only [sessWaitLabel, only]
+    simp only [sessWaitLabel, only, ↓reduceIte, if_true, if_false]
   · have h1 : ¬ ((0 : Nat) = 0 ∧ k = 0) := by omega
     have h2 : ¬ ((0 : Nat) = 1 ∧ k = 1) := by omega
-    simp only [sessWaitLabel, only, h1, h2, hk0, ↓reduceIte]
+    simp only [sessWaitLabel, only, h1, h2, hk0, ↓reduceIte, if_true, if_false, true_and]
 
 /-- At time `1` only the callee asks. -/
 theorem sessWaitLabel_one {dA cA wA dB cB wB : Nat} :
@@ -115,10 +115,10 @@ theorem sessWaitLabel_one {dA cA wA dB cB wB : Nat} :
   funext k
   by_cases hk1 : k = 1
   · subst hk1
-    simp only [sessWaitLabel, only]
+    simp only [sessWaitLabel, only, ↓reduceIte, if_true, if_false]
   · have h1 : ¬ ((1 : Nat) = 0 ∧ k = 0) := by omega
     have h2 : ¬ ((1 : Nat) = 1 ∧ k = 1) := by omega
-    simp only [sessWaitLabel, only, h1, h2, hk1, ↓reduceIte]
+    simp only [sessWaitLabel, only, h1, h2, hk1, ↓reduceIte, if_true, if_false, true_and]
 
 /-- From time `2` on the waiting label is nothing. -/
 theorem sessWaitLabel_ge {dA cA wA dB cB wB : Nat} {t : Nat} (ht : 2 ≤ t) :
@@ -126,7 +126,7 @@ theorem sessWaitLabel_ge {dA cA wA dB cB wB : Nat} {t : Nat} (ht : 2 ≤ t) :
   funext k
   have h1 : ¬ (t = 0 ∧ k = 0) := by omega
   have h2 : ¬ (t = 1 ∧ k = 1) := by omega
-  simp only [sessWaitLabel, h1, h2, ↓reduceIte]
+  simp only [sessWaitLabel, h1, h2, ↓reduceIte, if_true, if_false, true_and]
 
 /-- No linked send is delivered at the ask steps of the waiting group, and no step is a
     crash: no step before time `2` is broken. -/
@@ -134,10 +134,16 @@ theorem sessWaitLabel_notBroken {dA cA wA dB cB wB : Nat} {s k : Nat}
     (hs : s < 2) (hk : k < 2) :
     sessWaitLabel dA cA wA dB cB wB s k ≠ some (.env .crash) ∧
       deliver (sessWiring.out k) (sessWaitLabel dA cA wA dB cB wB s k) = none := by
-  rcases (by omega : s = 0 ∨ s = 1) with rfl | rfl <;>
-    rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl <;>
-    simp only [sessWaitLabel, deliver] <;>
-    refine ⟨fun hh => by cases hh, rfl⟩
+  have hne : sessWaitLabel dA cA wA dB cB wB s k ≠ some (.env .crash) := by
+    rcases (by omega : s = 0 ∨ s = 1) with rfl | rfl <;>
+      rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl <;>
+      simp only [sessWaitLabel, ↓reduceIte, if_true, if_false, true_and] <;>
+      (intro hh; cases hh)
+  have hdel : deliver (sessWiring.out k) (sessWaitLabel dA cA wA dB cB wB s k) = none := by
+    rcases (by omega : s = 0 ∨ s = 1) with rfl | rfl <;>
+      rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl <;>
+      simp only [sessWaitLabel, ↓reduceIte, if_true, if_false, true_and, deliver]
+  exact ⟨hne, hdel⟩
 
 /-- The caller after its ask waits on the callee: at `take`, nothing received, register
     `0` holding the asked question `0`, fed by the wire out of program `1`. -/
@@ -153,8 +159,10 @@ theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   · exact hinvA.1.2.1 0
   · rw [hpcA]
     exact F.instrTake
-  · rw [hregA, hrecA]
-    rfl
+  · rw [hregA]
+    have hrecv0 : (M.init p_sessA).ref.received = [] := rfl
+    simp only [newestReceived, hrecA, hrecv0, List.filter_nil, List.getLast?_nil,
+      Option.map_none]
   · rw [hregA]
     exact ⟨⟨0, 0, 0, 0⟩, by
       show (⟨0, 0, 0, 0⟩ : Wire) ∈ Wiring.out sessWiring 1
@@ -175,8 +183,10 @@ theorem sessWaitsOnB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   · exact hinvB.1.2.1 0
   · rw [hpcB]
     exact F.instrTake
-  · rw [hregB, hrecB]
-    rfl
+  · rw [hregB]
+    have hrecv0 : (M.init p_sessB).ref.received = [] := rfl
+    simp only [newestReceived, hrecB, hrecv0, List.filter_nil, List.getLast?_nil,
+      Option.map_none]
   · rw [hregB]
     exact ⟨⟨0, 1, 0, 0⟩, by
       show (⟨0, 1, 0, 0⟩ : Wire) ∈ Wiring.out sessWiring 0
@@ -257,19 +267,19 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
       show WaitsOn sessWiring ((fun k => M.code (sessPair.getD k "")) 0) 0 1
         (sessWaitState M vA vB 2 0) 0
       have hw : sessWaitState M vA vB 2 0 = vA := by
-        simp only [sessWaitState]
+        simp only [sessWaitState, ↓reduceIte, if_true, if_false]
         have h1 : ¬ ((2 : Nat) = 0) := by omega
-        simp only [h1, ↓reduceIte]
+        simp only [h1, ↓reduceIte, if_true, if_false, true_and]
       rw [hw]
       exact sessWaitsOnA hE hinvA hpcA hrecA' hregA
     · refine ⟨show (1 : Nat) < 2 by omega, (0, 0), List.mem_cons_self, ?_⟩
       show WaitsOn sessWiring ((fun k => M.code (sessPair.getD k "")) 1) 1 0
         (sessWaitState M vA vB 2 1) 0
       have hw : sessWaitState M vA vB 2 1 = vB := by
-        simp only [sessWaitState]
+        simp only [sessWaitState, ↓reduceIte, if_true, if_false]
         have h1 : ¬ ((2 : Nat) = 0) := by omega
         have h2 : ¬ ((2 : Nat) = 1) := by omega
-        simp only [h1, h2, ↓reduceIte]
+        simp only [h1, h2, ↓reduceIte, if_true, if_false, true_and]
       rw [hw]
       exact sessWaitsOnB hE hinvB hpcB hrecB' hregB
 
