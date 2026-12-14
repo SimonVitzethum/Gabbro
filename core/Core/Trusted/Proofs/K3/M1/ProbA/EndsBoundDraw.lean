@@ -168,13 +168,20 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
         endsB (lastState (M.init p_ends) h) := by
       intro dd hdd
       rw [hBh dd hdd, if_neg (by rw [hpc]; omega)]
-    refine le_trans (sum_le_sum_rat _ ?_) ?_
+    refine le_trans (sum_le_sum_rat _ (g := fun dd =>
+      ((([1, 1].getD dd 0 : ℕ) : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
+        endsB (lastState (M.init p_ends) h)) ?_) ?_
     · intro dd hdmem
       have hdd : dd < 2 := List.mem_range.mp hdmem
       exact mul_le_mul_of_nonneg_left (le_trans (ih _ (hrnext_d dd hdd))
         (le_of_eq (hBhpc dd hdd))) (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-    · rw [sum_map_mul_const, sum_draw_coeff]
-      norm_num
+    · have hcoeff : ((List.range [1, 1].length).map fun dd =>
+          ((([1, 1].getD dd 0 : ℕ) : ℚ) / (([1, 1].sum : ℕ) : ℚ))).sum = 1 := by
+        rw [sum_draw_coeff]
+        exact div_self (by
+          simp only [show ([1, 1] : List Nat).sum = 2 from rfl]
+          norm_num)
+      rw [sum_map_mul_const, hcoeff, one_mul]
   · -- pc `3`: the draws give `0` and `1`, average `1/2`
     have hBh0 : endsBh hw (M.init p_ends)
         (h ++ [recvChoice (lastState (M.init p_ends) h) 0 { m with payload := 0 }]) = 0 := by
@@ -265,13 +272,20 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           endsB (lastState (M.init p_ends) h) := by
         intro dd hdd
         rw [hBh dd hdd, if_neg (by rw [hpc]; omega)]
-      refine le_trans (sum_le_sum_rat _ ?_) ?_
+      refine le_trans (sum_le_sum_rat _ (g := fun dd =>
+        ((([1, 1].getD dd 0 : ℕ) : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
+          endsB (lastState (M.init p_ends) h)) ?_) ?_
       · intro dd hdmem
         have hdd : dd < 2 := List.mem_range.mp hdmem
         exact mul_le_mul_of_nonneg_left (le_trans (ih _ (hrnext_d dd hdd))
           (le_of_eq (hBhpc dd hdd))) (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-      · rw [sum_map_mul_const, sum_draw_coeff]
-        norm_num
+      · have hcoeff : ((List.range [1, 1].length).map fun dd =>
+            ((([1, 1].getD dd 0 : ℕ) : ℚ) / (([1, 1].sum : ℕ) : ℚ))).sum = 1 := by
+          rw [sum_draw_coeff]
+          exact div_self (by
+            simp only [show ([1, 1] : List Nat).sum = 2 from rfl]
+            norm_num)
+        rw [sum_map_mul_const, hcoeff, one_mul]
 
 
 
