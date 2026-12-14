@@ -182,14 +182,13 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     have ht0rip : t0.rip = 0 := rfl
     have hseq : execSucc (S.SState.start S.genericOs) 0 { t0 with rip := 0 }
         (S.SState.start S.genericOs).mem = S.SState.start S.genericOs := by
-      refine S.SState.ext ?_ rfl rfl rfl rfl rfl rfl rfl rfl
+      simp only [execSucc, S.SState.start]
+      congr 1
       funext j
-      simp only [execSucc_threads]
       by_cases hj : j = 0
       · subst hj
-        simp only [↓reduceIte]
-        rw [ht0def]
-      · simp only [hj, ↓reduceIte, S.SState.start]
+        simp only [↓reduceIte, ht0def]
+      · simp only [hj, ↓reduceIte]
     rw [ht0rip, hseq] at h
     exact h
   set A : S.SAdversary :=
@@ -220,14 +219,11 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     | nil => rfl
     | step d hd hreach ih =>
         rename_i h
+        simp only [hdrawA h]
         have hlast : S.lastS S.genericOs (h ++ [A h]) = (A h).2 := by
           simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
           try rfl
-        have hmatch : (match S.drawS (M.simage (rText [.expected 0 0])) (A h) with
-            | some _ => S.fillS S.genericOs hw h (A h) d
-            | none => A h) = A h := by
-          rw [hdrawA h]
-        rw [hmatch, hlast]
+        rw [hlast]
         rfl
   have hvalid : S.ValidS (M.simage (rText [.expected 0 0])) S.genericOs hw A := by
     constructor
@@ -243,11 +239,10 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       | some ch =>
           have hchmem : ch ∈ h := List.mem_iff_getElem?.mpr ⟨j, hh⟩
           rw [hh, hmem_choice hreach ch hchmem] at hj
-          simp only [Option.bind_some, Option.map_some, Option.some.injEq,
-            Prod.mk.injEq] at hj
-          obtain ⟨-, hp2⟩ := hj
-          exact ⟨fun party a v hv => by rw [← hp2] at hv; exact S.SEv.noConfusion hv,
-            fun party a hv => by rw [← hp2] at hv; exact S.SEv.noConfusion hv⟩
+          simp only [Option.bind_some, Option.map_some, Option.some.injEq] at hj
+          have hp2 : p.2 = S.SEv.exec 0 0 := (congrArg Prod.snd hj).symm
+          exact ⟨fun party a v hv => by rw [hp2] at hv; exact S.SEv.noConfusion hv,
+            fun party a hv => by rw [hp2] at hv; exact S.SEv.noConfusion hv⟩
     · intro h d hreach hd
       right
       have hpick : S.pickS (M.simage (rText [.expected 0 0])) S.genericOs hw A h d =
@@ -283,10 +278,13 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       | none => false) 0 = true := by
       simp only [List.getElem?_cons_zero, Option.bind_some, S.SEv.thread, S.lastS,
         List.take_zero, List.getLast?_nil, Option.getD_none, ht0,
-        thread_start_facts.2.2.2.2, hctx]
-    simp only [S.stepsOfS, List.length_singleton, List.range_one]
-    rw [List.filter_cons_of_pos hpred, List.filter_nil]
-    rfl
+        thread_start_facts.2.2.2.2, hctx,
+        show ((some (0 : Nat)) == some 0) = true from rfl]
+    simp only [S.stepsOfS, List.length_singleton, List.range_one, List.filter_cons]
+    split with hh
+    · simp only [List.filter_nil, List.length_cons, List.length_nil]
+    · exfalso
+      exact hh hpred
   have hbefore : S.beforeHwS [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] =
       [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] := rfl
   have hexp1 : S.expS (M.simage (rText [.expected 0 0])) S.genericOs hw A
