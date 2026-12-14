@@ -138,6 +138,7 @@ public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableC
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutableB
+public import Core.Trusted.Proofs.Axiomatic.Extra.LegsTwo
 public import Core.Trusted.Proofs.Axiomatic.ProbSecureRefutableB
 public import Core.Trusted.Proofs.Axiomatic.Flow
 public import Core.Katalog.Rows.LibAB.Link
@@ -149,6 +150,7 @@ public import Core.Katalog.Rows.LibAB.Protocols.Units
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
+public import Core.Trusted.Proofs.Ideal.SplitSat
 public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
 public import Core.Trusted.Proofs.Ideal.TransportStep2
