@@ -203,6 +203,11 @@ theorem k3m1_sessFam_aGuarantees {M : CodeModel} {txt : String}
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
           ⟨cell, w, rfl⟩ <;> exact True.intro),
+      allSteps_allowed_sess hallowed (by
+        intro s r hr
+        rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+          ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
+          ⟨cell, w, rfl⟩ <;> exact True.intro),
       askProvenance_sess F hf hc hr,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact allSteps_allowed_sess hallowed (by
