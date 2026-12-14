@@ -327,5 +327,7 @@ public import Core.Trusted.Proofs.K3.RefinesACounter
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
+public import Core.Trusted.Proofs.K3.A.PortableA
+public import Core.Trusted.Proofs.K3.A.ReplayA
 
 #check_core
