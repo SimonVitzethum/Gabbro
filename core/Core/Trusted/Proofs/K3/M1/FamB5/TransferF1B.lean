@@ -124,7 +124,7 @@ theorem f1_thread_transfer_append {M : CodeModel} {p : String} {head lbl ch : Na
             owed := some ⟨.jump head, t.view (.jump head),
             t.touchOf {t.atJoin (M.code p).joinAt with pc := head} (.jump head),
             h.timingCell 0, w, false⟩} :=
-          f1BInv_silent_jump (f1BInv_atJoin ht (M.code p).joinAt) hpc1
+          f1BInv_silent_jump ht hpc1
         obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ := ih hsucc hev
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq, htuEq, -⟩
         · exact ⟨t, tail', Or.inl rfl,
@@ -162,7 +162,7 @@ theorem f1_thread_transfer_append {M : CodeModel} {p : String} {head lbl ch : Na
             t.view (.send 0 0 lbl ch false none),
             t.touchOf (t.atJoin (M.code p).joinAt).next (.send 0 0 lbl ch false none),
             h.timingCell 0, w, false⟩} :=
-          f1BInv_emit_send (f1BInv_atJoin ht (M.code p).joinAt) hpc1
+          f1BInv_emit_send ht hpc1
         obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
           ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
         have hreg0 : (t.atJoin (M.code p).joinAt).reg 0 = 0 := ht.1 0
@@ -172,8 +172,8 @@ theorem f1_thread_transfer_append {M : CodeModel} {p : String} {head lbl ch : Na
           (f1BInv_atJoin ht (M.code p).joinAt).2.2.2.2.2.2.2.1
         have hctlLab : (t.atJoin (M.code p).joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        simp only [hreg0, hlab0, hrel0, hctlLab, Bool.false_and, ↓reduceIte, joinLabel,
-          Nat.or_zero, Nat.zero_or, f1SendEv]
+        simp only [hreg0, hlab0, hrel0, hctlLab, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+          ite_false, joinLabel, Nat.or_zero, Nat.zero_or, f1SendEv]
         have hemZ : ∀ w' : Nat, Emits (Execution.ofList (evList y ++ tail') (M.initDom p) none)
             h (fun ins' => h.dur ins' w' (t.view ins')) 0 i (t.atJoin (M.code p).joinAt)
             (.send 0 0 lbl ch false none) (f1SendEv lbl ch) ((t.atJoin (M.code p).joinAt).next) :=
