@@ -69,11 +69,11 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
           · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, hqid, hlab, -⟩
-            · simp only [Option.map_some, h1, restoreEv, hi, ↓reduceIte, hxi,
-                if_pos ⟨rfl, rfl, rfl⟩]
+            · simp only [Option.map_some, h1, restoreEv, hi, ↓reduceIte, hxi]
+              split <;> rfl
             · cases he
-              simp only [Option.map_some, h2, restoreEv, hi, ↓reduceIte, hxi,
-                if_pos ⟨rfl, hqid.symm, hlab.symm⟩]
+              simp only [Option.map_some, h2, restoreEv, hi, ↓reduceIte, hxi]
+              rw [if_pos ⟨trivial, trivial, trivial⟩]
           · simp only [Option.map_some]
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
@@ -92,7 +92,8 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
       · intro i1 j1 hi1 hj1
         exact ⟨(hext.2.2.2 i1 j1 hi1 hj1).1, (hext.2.2.2 i1 j1 hi1 hj1).2⟩
     · show (y.event j).map (restoreEv x j j) = some e
-      rw [hev, Option.map_some, restoreEv_of_ge (Nat.le_refl j) e]
+      have hev' : y.event j = some e := hev
+      rw [hev', Option.map_some, restoreEv_of_ge (Nat.le_refl j) e]
   · rintro ⟨y, e, hy, hext, hsz, hev, hctx, hacts⟩
     have hexti : ∀ i, i < j → y.event i = x.event i :=
       fun i hi => hext.2.2.1 i hi
@@ -105,12 +106,12 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
       · intro i1 j1 hi1 hj1
         exact ⟨(hext.2.2.2 i1 j1 hi1 hj1).1, (hext.2.2.2 i1 j1 hi1 hj1).2⟩
     · show (y.event j).map (φ j) = some (φ j e)
-      rw [hev, Option.map_some]
+      have hev' : y.event j = some e := hev
+      rw [hev', Option.map_some]
     · rw [recvOnly_ctx hφ]
       exact hctx
-    · rw [recvOnly_acts hφ] at hacts
       rcases hacts with ha | ⟨cell, w, ha⟩
-      · exact Or.inl ha
+      · exact Or.inl (by rw [recvOnly_acts hφ]; exact ha)
       · refine Or.inr ⟨cell, w, ?_⟩
         rw [ha]
         exact recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
@@ -206,7 +207,8 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             · rw [hxi, Option.map_some, zeroEv_recv_of_flows hf0] at hzi
               rw [hzi] at hi
               cases hi
-              simp only [restoreEv, hi2, ↓reduceIte, hxi, if_pos ⟨rfl, rfl, rfl⟩]
+              simp only [restoreEv, hi2, ↓reduceIte, hxi]
+              split <;> rfl
             · rw [hxi, Option.map_some, zeroEv_recv_of_not_flows hf0] at hzi
               rw [hzi] at hi
               cases hi
@@ -229,10 +231,11 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
       · exact restoreEv_of_ge (Nat.le_of_not_lt hi2) _
     refine ⟨recvMap (restoreEv x x.size) z',
       execsB_recvMap (restoreEv_recvOnly hx x.size) hInstr hentry hout hlabel hcpu hz', ?_,
-      lowInputs_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size) hflows,
-      noiseList_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size),
-      lowOutputs_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size),
-      sharedSeen_recvMap (restoreEv_recvOnly hx x.size) z' h.outsideTouches h.wall,
+      (lowInputs_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)
+        hflows).symm,
+      (noiseList_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)).symm,
+      (lowOutputs_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)).symm,
+      (sharedSeen_recvMap (restoreEv_recvOnly hx x.size) z' h.outsideTouches h.wall).symm,
       (enabledChangesB_recvMap hInstr hentry hout hlabel hcpu hz'
         (restoreEv_recvOnly hx x.size)).symm⟩
     refine ⟨hext'.1, hext'.2.1, ?_, ?_⟩
@@ -255,10 +258,11 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · by_cases hf : Flows m.label ℓ
           · rw [hzi, hxi, Option.map_some, zeroEv_recv_of_flows hf]
-            simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi, if_pos ⟨rfl, rfl, rfl⟩]
+            simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
+            split <;> rfl
           · rw [hzi, hxi, Option.map_some, zeroEv_recv_of_not_flows hf]
-            simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi,
-              if_pos ⟨rfl, rfl, rfl⟩]
+            simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
+            rw [if_pos ⟨trivial, trivial, trivial⟩]
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
