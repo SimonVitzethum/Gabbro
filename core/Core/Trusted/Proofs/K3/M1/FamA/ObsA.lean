@@ -277,13 +277,18 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       rw [ha, ha']
       rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
       · simp only [Execution.inputOf]
-        split_ifs with h1 h2
+        split_ifs with h1
         · simp only [AB.toMessage, hφqid, hφlabel, hφflows m h1]
-        · rw [show (AB.toMessage (φ m)).label = m.label from hφlabel m] at h2
-          exact absurd h1 h2
-        · rw [show (AB.toMessage (φ m)).label = m.label from hφlabel m] at h2
-          exact absurd h2 h1
-        · rfl
+          split
+          · rfl
+          · rename_i h2
+            rw [show (AB.toMessage (φ m)).label = m.label from hφlabel m] at h2
+            exact absurd h1 h2
+        · split
+          · rename_i h2
+            rw [show (AB.toMessage (φ m)).label = m.label from hφlabel m] at h2
+            exact absurd h2 h1
+          · rfl
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
