@@ -272,6 +272,9 @@ theorem not_allSteps_at {init : State} {steps : Run} {P : State → Step → Pro
 
 theorem domain_eq_nat : Domain = Nat := rfl
 
+/-- The context type is the natural numbers (for rewriting Ctx-typed goals). -/
+theorem ctx_eq_nat : Ctx = Nat := rfl
+
 /-- `512` is below `2 ^ 64`, for the bounded declaration goals over Domain literals. -/
 theorem pow64_ge_512 : 512 ≤ 2 ^ 64 := by
   have h : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
