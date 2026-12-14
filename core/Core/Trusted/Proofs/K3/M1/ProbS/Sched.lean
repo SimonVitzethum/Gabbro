@@ -33,7 +33,7 @@ noncomputable def answerOf {os : S.Os} (hos : S.OsOk S.genericContract os)
 
 open Classical in
 /-- The schedule's pick at a history: the next step of thread `0` from the last state. -/
-noncomputable def schedPick {img : S.SImage} (os : S.Os) (hw : S.SHw)
+noncomputable def schedPick (img : S.SImage) (os : S.Os) (hw : S.SHw)
     (hos : S.OsOk S.genericContract os) (privQ privA : Nat) (h : List S.SChoice) :
     S.SChoice :=
   let s := S.lastS os h
