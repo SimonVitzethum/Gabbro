@@ -235,9 +235,10 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
-    solve
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h1)
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h2)
+    first
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | skip
     · obtain ⟨-, -, -, hph1⟩ := h1
       obtain ⟨-, -, -, hph2⟩ := h2
       simp only [BRel, hph1, hph2] at hrel
@@ -250,9 +251,10 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
-    solve
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h1)
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h2)
+    first
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | skip
     · obtain ⟨-, -, -, hph1⟩ := h1
       obtain ⟨-, hph2⟩ := h2
       simp only [BRel, hph1, hph2] at hrel
@@ -265,9 +267,10 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
-    solve
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h1)
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h2)
+    first
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | skip
     · obtain ⟨-, -, hd1, -⟩ := h1
       obtain ⟨-, -, hd2, -⟩ := h2
       rw [hd1, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
@@ -286,11 +289,12 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
-    solve
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h1)
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h2)
-    · obtain ⟨-, heq2, hcell, hw2, -⟩ := h1
-      obtain ⟨-, heq2', hcell', hw2', -⟩ := h2
+    first
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | skip
+    · obtain ⟨-, -, heq2, hcell, hw2, -⟩ := h1
+      obtain ⟨-, -, heq2', hcell', hw2', -⟩ := h2
       cases heq2
       cases heq2'
       rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
@@ -302,8 +306,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       obtain ⟨-, -, -, -, -, hph2⟩ := h2
       simp only [BRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
-    · obtain ⟨-, heq2, hcell, hw2, -⟩ := h1
-      obtain ⟨-, heq2', hcell', hw2', -⟩ := h2
+    · obtain ⟨-, -, heq2, hcell, hw2, -⟩ := h1
+      obtain ⟨-, -, heq2', hcell', hw2', -⟩ := h2
       cases heq2
       cases heq2'
       rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
@@ -374,9 +378,10 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
-    solve
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h1)
-      | (simp only [↓reduceCtorEq, false_and, exists_false] at h2)
+    first
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | skip
     obtain ⟨pc1, n1, w1, sc1, ds1, heq2, hpc1, hph1, htr1⟩ := h1
     obtain ⟨pc2, n2, w2, sc2, ds2, heq2', hpc2, hph2, htr2⟩ := h2
     cases heq2
