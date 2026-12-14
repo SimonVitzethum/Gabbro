@@ -392,11 +392,6 @@ theorem f1_lastState_endState (u : CSys) :
           have hnil : (c :: tr) = [] := List.getLast?_eq_none_iff.mp hgl
           cases hnil
         | some x => simp only [hgl, Option.map_some, Option.getD_some]
-        cases hgl : (c :: tr).getLast? with
-        | none =>
-          have hnil : (c :: tr) = [] := List.getLast?_eq_none_iff.mp hgl
-          cases hnil
-        | some x => simp only [hgl, Option.map_some, Option.getD_some]
       rw [h1, ih]
       rfl
 
