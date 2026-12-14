@@ -24,7 +24,7 @@ theorem range_pairwise_lt (n : Nat) : (List.range n).Pairwise (· < ·) := by
   | zero => exact List.Pairwise.nil
   | succ n ih =>
     rw [List.range_succ, List.pairwise_append]
-    refine ⟨ih, List.pairwise_singleton _, ?_⟩
+    refine ⟨ih, List.Pairwise.cons (fun a ha => (List.not_mem_nil a ha).elim) List.Pairwise.nil, ?_⟩
     intro a ha b hb
     simp only [List.mem_singleton] at hb
     subst hb
@@ -51,8 +51,8 @@ theorem pairwise_filterMap_fst {x : Execution} (hwf : x.WellFormed) :
       refine ⟨?_, ih hl⟩
       intro b hb
       obtain ⟨q, hq, hqeq⟩ := List.mem_filterMap.mp hb
-      cases hqeq
-      exact hwf.hbForward a.1 q.1 (ha q hq.1)
+      obtain ⟨e0, -, rfl⟩ := Option.map_eq_some.mp hqeq
+      exact hwf.hbForward a.1 q.1 (ha q hq)
 
 /-- A family execution carries its patterned thread segments. -/
 theorem exists_thread_pattern {M : CodeModel} {p : String} {head lbl ch : Nat}
@@ -73,8 +73,7 @@ theorem exists_thread_pattern {M : CodeModel} {p : String} {head lbl ch : Nat}
   refine ⟨evs, hevOf, hth, hevOf.2.2, fun n => ?_⟩
   have hinit : PhaseInv head lbl ch 0 (TCtl.init (M.code p) 0) := by
     refine ⟨f1BInv_init hentry 0, ?_⟩
-    simp only [f1Phase, TCtl.init, hentry]
-    rw [if_pos rfl]
+    simp only [f1Phase, TCtl.init, hentry, ↓reduceIte]
   have hpat := patternFrom_thread hInstr hentry hcpu hwf hth hevOf.2.2 0 hinit n
   by_cases hn : n = 0 <;> simp only [hn, ↓reduceIte] at hpat ⊢ <;> exact hpat
 
@@ -97,15 +96,15 @@ theorem startOf_eq {x : Execution} {evs : List (Nat × Ev)}
     simp only [List.mem_filter, List.mem_range, List.mem_map]
     constructor
     · rintro ⟨hk1, hk2⟩
-      simp only [decide_eq_true_eq] at hk2
-      obtain ⟨hkev, hkhb⟩ := hk2
+      obtain ⟨hkev, hkhb⟩ := of_decide_eq_true hk2
       have hmem : (k, Ev.crash) ∈ evs :=
         hevOf.1 k .crash hkev (Or.inr rfl)
       refine ⟨(k, Ev.crash), ⟨hmem, ?_, hwf.hbForward k i hkhb⟩, rfl⟩
       rw [ctorIdx_eq_crash]
       exact hkev
     · rintro ⟨q, hq, rfl⟩
-      obtain ⟨hqev, hqcr, hqlt⟩ := List.mem_filter.mp hq
+      obtain ⟨hqev, hqpred⟩ := hq
+      obtain ⟨hqcr, hqlt⟩ := of_decide_eq_true hqpred
       have hkev : x.event q.1 = some .crash := by
         have h2 := (hevOf.2.1 q hqev).1
         rw [h2, ctorIdx_eq_crash.mp hqcr]
