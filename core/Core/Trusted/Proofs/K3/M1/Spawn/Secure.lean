@@ -75,6 +75,37 @@ theorem sj_readStep_form {r : Step} (hr : SjAllowedStep r) (s : State) (evs : Li
   · intro hh e a d hev
     cases hev
 
+/-- Reading an allowed step of `p_spawnjoin` does not depend on the state or on the events
+    read so far. -/
+theorem sj_readStep_eq_of_allowed {r : Step} (hr : SjAllowedStep r)
+    (σ σ' : State) (evs evs' : List Ev) :
+    AB.readStep σ evs r = AB.readStep σ' evs' r := by
+  rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+    ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
+    ⟨cell, w, rfl⟩ <;> rfl
+
+/-- Reading a run of allowed steps of `p_spawnjoin` after events already read appends those
+    events. -/
+theorem sj_readRun_append_allowed {σ : State} {acc : List Ev} {rs : List Step}
+    (hallow : ∀ st ∈ rs, SjAllowedStep st) :
+    AB.readRun σ acc rs = acc ++ AB.readRun σ [] rs := by
+  induction rs generalizing σ acc with
+  | nil =>
+    simp only [AB.readRun, List.append_nil]
+  | cons r rs ih =>
+    have hr : SjAllowedStep r := hallow r List.mem_cons_self
+    have htail : ∀ st ∈ rs, SjAllowedStep st :=
+      fun st hst => hallow st (List.mem_cons_of_mem _ hst)
+    calc AB.readRun σ acc (r :: rs) =
+          AB.readRun (r.apply σ) (acc ++ [AB.readStep σ acc r]) rs := rfl
+      _ = (acc ++ [AB.readStep σ acc r]) ++ AB.readRun (r.apply σ) [] rs := ih htail
+      _ = acc ++ ([AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs) := by
+          rw [sj_readStep_eq_of_allowed hr σ σ acc [], List.append_assoc]
+      _ = acc ++ AB.readRun σ [] (r :: rs) := by
+          simp only [AB.readRun, List.nil_append]
+          rw [show AB.readRun (r.apply σ) [AB.readStep σ [] r] rs =
+            [AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs from ih htail]
+
 /-- Every event read from a run of allowed steps of `p_spawnjoin` has the read form. -/
 theorem sj_readRun_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, SjAllowedStep r)
     {ev : Ev} (hev : ev ∈ AB.readRun s [] rs) : SjReadForm ev := by
@@ -87,7 +118,7 @@ theorem sj_readRun_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, SjAllowed
         fun st hst => hallow st (List.mem_cons_of_mem _ hst)
       have hsplit : AB.readRun s [] (r :: rs) =
           [AB.readStep s [] r] ++ AB.readRun (r.apply s) [] rs :=
-        readRun_append_allowed htail
+        sj_readRun_append_allowed htail
       rw [hsplit] at hev
       simp only [List.mem_append, List.mem_singleton] at hev
       rcases hev with rfl | hev
