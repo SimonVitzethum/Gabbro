@@ -75,8 +75,10 @@ theorem thread_head_form {C : Code} {head lbl ch : Nat}
                 subst hpp
                 have hdm0 : dm = 0 := hDom _ dm hdm
                 have hv : t.view (.jump head) = ⟨head + 1, fun _ => 0, 0, []⟩ := by
+                  have htaddr : t.touchAddr (.jump head) = 0 := touchAddr_f1 t (Or.inr rfl)
+                  have hcell : t.cellBases (.jump head) = [] := cellBases_f1 t (Or.inr rfl)
                   simp only [TCtl.view, hpc1, show t.reg = fun _ => 0 from funext ht.1.1,
-                    touchAddr_f1 _ (Or.inr rfl), cellBases_f1 _ (Or.inr rfl)]
+                    htaddr, hcell]
                 refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, ?_, Or.inr hph1⟩))))
                 rw [← hu1, hdm0, hv]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>

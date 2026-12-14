@@ -178,7 +178,11 @@ theorem view_eq_of_reg_zero {head lbl ch : Nat} {t t2 : TCtl} {ins : Instr} (hpc
     t.view ins = t2.view ins := by
   have hf1 : t.reg = fun _ => 0 := funext h1
   have hf2 : t2.reg = fun _ => 0 := funext h2
-  simp only [TCtl.view, hpc, hf1, hf2, touchAddr_f1 _ hins, cellBases_f1 _ hins]
+  have ha1 : t.touchAddr ins = 0 := touchAddr_f1 t hins
+  have ha2 : t2.touchAddr ins = 0 := touchAddr_f1 t2 hins
+  have hc1 : t.cellBases ins = [] := cellBases_f1 t hins
+  have hc2 : t2.cellBases ins = [] := cellBases_f1 t2 hins
+  simp only [TCtl.view, hpc, hf1, hf2, ha1, ha2, hc1, hc2]
 
 /-- Two all-zero control steps of a send or jump show the same touch. -/
 theorem touchOf_eq_of_reg_zero {head lbl ch : Nat} {t t2 t' t2' : TCtl} {ins : Instr} (hpc : t.pc = t2.pc)
@@ -190,8 +194,13 @@ theorem touchOf_eq_of_reg_zero {head lbl ch : Nat} {t t2 t' t2' : TCtl} {ins : I
   have hf2 : t2.reg = fun _ => 0 := funext h2
   have hf1' : t'.reg = fun _ => 0 := funext h1'
   have hf2' : t2'.reg = fun _ => 0 := funext h2'
-  simp only [TCtl.touchOf, hpc, hpc', hf1, hf2, hf1', hf2', touchAddr_f1 _ hins,
-    cellBases_f1 _ hins, takenPayload_f1 _ hins]
+  have ha1 : t.touchAddr ins = 0 := touchAddr_f1 t hins
+  have ha2 : t2.touchAddr ins = 0 := touchAddr_f1 t2 hins
+  have hc1 : t.cellBases ins = [] := cellBases_f1 t hins
+  have hc2 : t2.cellBases ins = [] := cellBases_f1 t2 hins
+  have hp1 : t'.takenPayload ins = 0 := takenPayload_f1 t' hins
+  have hp2 : t2'.takenPayload ins = 0 := takenPayload_f1 t2' hins
+  simp only [TCtl.touchOf, hpc, hpc', hf1, hf2, hf1', hf2', ha1, ha2, hc1, hc2, hp1, hp2]
 
 /-- The starting control keeps the strengthened invariant: it owes nothing. -/
 theorem bInvD_init {C : Code} {head lbl ch : Nat}
@@ -296,11 +305,19 @@ theorem bInvD_emit_send {head lbl ch : Nat} {hw : Hw} {t : TCtl} (ht : BInvD hea
     refine ⟨congrArg hw.timingCell hdm, ?_, ?_⟩
     · intro _
       constructor
-      · simp only [TCtl.view, hpc, hfreg, touchAddr_f1 _ (Or.inl rfl),
-          cellBases_f1 _ (Or.inl rfl)]
+      · have htaddr : t.touchAddr (.send 0 0 lbl ch false none) = 0 :=
+          touchAddr_f1 t (Or.inl rfl)
+        have hcell : t.cellBases (.send 0 0 lbl ch false none) = [] :=
+          cellBases_f1 t (Or.inl rfl)
+        simp only [TCtl.view, hpc, hfreg, htaddr, hcell]
       · have hfregnext : t.next.reg = fun _ => 0 := funext h1
-        simp only [TCtl.touchOf, hpc, hpcnext, hfreg, hfregnext, touchAddr_f1 _ (Or.inl rfl),
-          cellBases_f1 _ (Or.inl rfl), takenPayload_f1 _ (Or.inl rfl)]
+        have htaddr : t.touchAddr (.send 0 0 lbl ch false none) = 0 :=
+          touchAddr_f1 t (Or.inl rfl)
+        have hcell : t.cellBases (.send 0 0 lbl ch false none) = [] :=
+          cellBases_f1 t (Or.inl rfl)
+        have htaken : t.next.takenPayload (.send 0 0 lbl ch false none) = 0 :=
+          takenPayload_f1 t.next (Or.inl rfl)
+        simp only [TCtl.touchOf, hpc, hpcnext, hfreg, hfregnext, htaddr, hcell, htaken]
     · intro hins
       cases hins
 
@@ -326,11 +343,15 @@ theorem bInvD_silent_jump {head lbl ch : Nat} {hw : Hw} {t : TCtl} (ht : BInvD h
       cases hins
     · intro _
       constructor
-      · simp only [TCtl.view, hpc, hfreg, touchAddr_f1 _ (Or.inr rfl),
-          cellBases_f1 _ (Or.inr rfl)]
+      · have htaddr : t.touchAddr (.jump head) = 0 := touchAddr_f1 t (Or.inr rfl)
+        have hcell : t.cellBases (.jump head) = [] := cellBases_f1 t (Or.inr rfl)
+        simp only [TCtl.view, hpc, hfreg, htaddr, hcell]
       · have hfreg' : ({ t with pc := head } : TCtl).reg = fun _ => 0 := funext h1
-        simp only [TCtl.touchOf, hpc, hfreg, hfreg', touchAddr_f1 _ (Or.inr rfl),
-          cellBases_f1 _ (Or.inr rfl), takenPayload_f1 _ (Or.inr rfl)]
+        have htaddr : t.touchAddr (.jump head) = 0 := touchAddr_f1 t (Or.inr rfl)
+        have hcell : t.cellBases (.jump head) = [] := cellBases_f1 t (Or.inr rfl)
+        have htaken : ({ t with pc := head } : TCtl).takenPayload (.jump head) = 0 :=
+          takenPayload_f1 _ (Or.inr rfl)
+        simp only [TCtl.touchOf, hpc, hfreg, hfreg', htaddr, hcell, htaken]
 
 /-- The send of a family program is a program event of context `0`. -/
 theorem progCtx_f1_send {decl : Decl} {lbl ch : Nat} (hout : decl.outside 0 = false) :
@@ -382,13 +403,17 @@ theorem progCtx_f1_fault {decl : Decl} (hout : decl.outside 0 = false) (l v : Na
 theorem pickB_recv_of_flows {decl : Decl} {ℓ : Nat} {z : Execution} {c : Ctx}
     {m : Message} (h : Flows m.label ℓ) :
     pickB decl ℓ z (.recv c m) = .recv c m := by
-  simp only [pickB, h, ↓reduceIte]
+  show (if Flows m.label ℓ then Ev.recv c m else Ev.recv c { m with payload := 0 }) =
+    Ev.recv c m
+  rw [if_pos h]
 
 /-- An answer whose label does not flow shows in its pick with payload zeroed. -/
 theorem pickB_recv_of_not_flows {decl : Decl} {ℓ : Nat} {z : Execution} {c : Ctx}
     {m : Message} (h : ¬ Flows m.label ℓ) :
     pickB decl ℓ z (.recv c m) = .recv c { m with payload := 0 } := by
-  simp only [pickB, h, ↓reduceIte]
+  show (if Flows m.label ℓ then Ev.recv c m else Ev.recv c { m with payload := 0 }) =
+    Ev.recv c { m with payload := 0 }
+  rw [if_neg h]
 
 /-- Phase `0` stands at the head address. -/
 theorem pc_eq_head_of_bPhase_zero {head lbl ch : Nat} {hw : Hw} {t : TCtl}

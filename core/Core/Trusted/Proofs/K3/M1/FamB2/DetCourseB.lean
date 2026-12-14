@@ -45,7 +45,7 @@ theorem startOf_eq_crashCountBefore {x : Execution} (hwf : x.WellFormed)
     {evs : List (Nat × Ev)} (hevOf : x.EventsOf 0 evs) {i : Nat} {e : Ev}
     (hi : x.event i = some e) (hcr : e ≠ .crash) :
     x.startOf i = crashCountBefore evs i := by
-  have hisize : i < x.size := (hwf.domain i).mp ⟨e, hi⟩
+  have hisize : i < x.size := (hwf.domain i).mp (by simp only [hi, Option.isSome_some])
   have hcrashEv : ∀ k, x.event k = some .crash ↔ (k, Ev.crash) ∈ evs :=
     fun k => ⟨fun hk => hevOf.1 k _ hk (Or.inr rfl),
       fun hk => (hevOf.2.1 k Ev.crash hk).1⟩
