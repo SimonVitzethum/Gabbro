@@ -383,5 +383,11 @@ public import Core.Trusted.Proofs.K3.SR.SegS
 public import Core.Trusted.Proofs.K3.SR.RefinesS
 public import Core.Trusted.Proofs.K3.Goal.LegsGoal
 public import Core.Trusted.Proofs.K3.Goal.Assembly
+public import Core.Trusted.Proofs.K3.SRe.Os
+public import Core.Trusted.Proofs.K3.SRe.Common
+public import Core.Trusted.Proofs.K3.SRe.Forward
+public import Core.Trusted.Proofs.K3.SRe.Backward
+public import Core.Trusted.Proofs.K3.SRe.Main
+public import Core.Trusted.Proofs.K3.Goal.SRealisesAssembly
 
 #check_core
