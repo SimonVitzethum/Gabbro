@@ -38,7 +38,7 @@ def InoutBInv (base : Nat) (t : TCtl) : Prop :=
      (p.ins = .msgPayload 2 1 ∧ t.pc = base + 3) ∨
      (p.ins = .send 0 2 0 0 false none ∧ t.pc = base + 4) ∨
      (p.ins = .jump (base + 1) ∧ t.pc = base + 1)))) ∧
-  (((t.pc = base + 3 ∨ t.pc = base + 4) →
+  ((t.pc = base + 3 ∨ t.pc = base + 4) →
     t.reg 2 = ((t.msg 1).elim 0 fun p => p.2.payload))
 
 /-- An event of a thread of the ask-once family. -/
@@ -129,17 +129,18 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · cases hs
       · cases hs with
         | @take _ _ j msg hev hqid hhb hnc hmax =>
+          set t' := { t.atJoin (M.code txt).joinAt with
+            msg := fun r => if r = 1 then some (j, msg) else
+              (t.atJoin (M.code txt).joinAt).msg r,
+            msgLab := fun r => if r = 1 then
+              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+                ((t.atJoin (M.code txt).joinAt).ctlLab)
+              else (t.atJoin (M.code txt).joinAt).msgLab r,
+            pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'def
           have hsucc : InoutBInv base
-              { { t.atJoin (M.code txt).joinAt with
-                  msg := fun r => if r = 1 then some (j, msg) else
-                    (t.atJoin (M.code txt).joinAt).msg r,
-                  msgLab := fun r => if r = 1 then
-                    joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
-                      ((t.atJoin (M.code txt).joinAt).ctlLab)
-                    else (t.atJoin (M.code txt).joinAt).msgLab r,
-                  pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with
+              { t' with
                 owed := some ⟨.take 1 0, t.view (.take 1 0),
-                  t.touchOf _ (.take 1 0), hw.timingCell dm, w, false⟩ } := by
+                  t.touchOf t' (.take 1 0), hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, ?_, hctlA, ?_, ?_⟩,
               Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · intro r
@@ -180,17 +181,18 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
                 omega
           exact ih hsucc q hq
         | @takeNone _ _ hnone =>
+          set t' := { t.atJoin (M.code txt).joinAt with
+            msg := fun r => if r = 1 then none else
+              (t.atJoin (M.code txt).joinAt).msg r,
+            msgLab := fun r => if r = 1 then
+              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+                ((t.atJoin (M.code txt).joinAt).ctlLab)
+              else (t.atJoin (M.code txt).joinAt).msgLab r,
+            pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'def
           have hsucc : InoutBInv base
-              { { t.atJoin (M.code txt).joinAt with
-                  msg := fun r => if r = 1 then none else
-                    (t.atJoin (M.code txt).joinAt).msg r,
-                  msgLab := fun r => if r = 1 then
-                    joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
-                      ((t.atJoin (M.code txt).joinAt).ctlLab)
-                    else (t.atJoin (M.code txt).joinAt).msgLab r,
-                  pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with
+              { t' with
                 owed := some ⟨.take 1 0, t.view (.take 1 0),
-                  t.touchOf _ (.take 1 0), hw.timingCell dm, w, false⟩ } := by
+                  t.touchOf t' (.take 1 0), hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, ?_, hctlA, ?_, ?_⟩,
               Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · intro r
@@ -242,15 +244,16 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
               have hmprop := hmsg1 p.1 p.2 hm1
               simp only [hm1, Option.elim_some, hmprop.2.1, hml, hctlLabA, joinLabel,
                 Nat.or_zero]
+          set t' := (((t.atJoin (M.code txt).joinAt).put 2
+              (((t.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.payload)
+              (joinLabel (joinLabel
+                (((t.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.label)
+                (((t.atJoin (M.code txt).joinAt).msgLab 1)))
+                (((t.atJoin (M.code txt).joinAt)).ctlLab))).next with ht'def
           have hsucc : InoutBInv base
-              { (((t.atJoin (M.code txt).joinAt).put 2
-                  (((t.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.payload)
-                  (joinLabel (joinLabel
-                    (((t.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.label)
-                    (((t.atJoin (M.code txt).joinAt).msgLab 1)))
-                    (((t.atJoin (M.code txt).joinAt)).ctlLab))).next with
+              { t' with
                 owed := some ⟨.msgPayload 2 1, t.view (.msgPayload 2 1),
-                  t.touchOf _ (.msgPayload 2 1), hw.timingCell dm, w, false⟩ } := by
+                  t.touchOf t' (.msgPayload 2 1), hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
               Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · intro r' hr'
@@ -323,7 +326,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
           have hsucc : InoutBInv base
               { { (t.atJoin (M.code txt).joinAt) with pc := base + 1 } with
                 owed := some ⟨.jump (base + 1), t.view (.jump (base + 1)),
-                  t.touchOf _ (.jump (base + 1)), hw.timingCell dm, w, false⟩ } := by
+                  t.touchOf ({ (t.atJoin (M.code txt).joinAt) with pc := base + 1 }) (.jump (base + 1)), hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, hmsgLab, hctlA,
               hmsg, hmsg1⟩, Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
@@ -351,7 +354,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
           have hsucc : InoutBInv base
               { (t.atJoin (M.code txt).joinAt).next with
                 owed := some ⟨.ask 0, t.view (.ask 0),
-                  t.touchOf _ (.ask 0), hw.timingCell dm, w, false⟩ } := by
+                  t.touchOf ((t.atJoin (M.code txt).joinAt).next) (.ask 0), hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, hmsgLab, hctlA,
               hmsg, hmsg1⟩, Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · exact Or.inl ⟨rfl, by
@@ -380,7 +383,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
               { (t.atJoin (M.code txt).joinAt).next with
                 owed := some ⟨.send 0 2 0 0 false none,
                   t.view (.send 0 2 0 0 false none),
-                  t.touchOf _ (.send 0 2 0 0 false none),
+                  t.touchOf ((t.atJoin (M.code txt).joinAt).next) (.send 0 2 0 0 false none),
                   hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, hmsgLab, hctlA,
               hmsg, hmsg1⟩, Or.inr ⟨_, rfl, ?_⟩, ?_⟩
