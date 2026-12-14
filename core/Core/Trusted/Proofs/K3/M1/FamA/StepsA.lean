@@ -164,7 +164,7 @@ theorem f1_act_form {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts code 
       ((u.ctl 0).pc = K + 1 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_f1_class hF.cases hF.entry hF.outside hc hu hs
   rw [he] at hev
-  rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
+  rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
