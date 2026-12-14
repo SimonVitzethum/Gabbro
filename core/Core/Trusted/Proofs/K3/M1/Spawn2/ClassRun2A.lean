@@ -99,7 +99,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       exact hpcOther c hc
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.send 0 0 0 0 false none)
         (u.uarch (h.timingCell (u.ref.dom 2)))
-        (ctlView (u.ctl 2) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 2),))))))
+        (ctlView (u.ctl 2) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 2),
         h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.send 0 0 0 0 false none)
         (touchOf (u.ctl 2) (((u.ctl 2).atJoin (elaborateText p_preempt)).next)
           (.send 0 0 0 0 false none)), by
@@ -143,7 +143,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       exact hpcOther c hc
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 8)
         (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 8)),
-        h.timingCell (u.ref.dom 2),)))))))
+        h.timingCell (u.ref.dom 2),
         h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 8)
         (touchOf (u.ctl 2) ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
           with pc := 8 }) (.jump 8)), by
