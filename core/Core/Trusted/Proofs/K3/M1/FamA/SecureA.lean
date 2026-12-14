@@ -74,7 +74,8 @@ theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : H
     rcases he with rfl
     simp only [noiseOf, List.filterMap_cons]
     simp only [noiseOf] at ih
-    rw [f1_noiseOf_fun, ih]
+    rw [ih]
+    exact congrArg _ (f1_noiseOf_fun _ _ _)
 
 /-- The shared timing cells seen along paired traces agree. -/
 theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
@@ -296,12 +297,14 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
     have hsuftr : Trace (M.step p h) (F1EndState (M.init p) tr) suf :=
       f1_trace_suffix htr hz
     obtain ⟨suf'', hpsuf⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ)
-      (φ := F1ZeroMsg ℓ) (f1_zeroMsg_idem ℓ) f1ZeroMsg_label f1ZeroMsg_qid
-      f1ZeroMsg_payload_lt hp'.end_pair hsuftr
+      (φ := F1ZeroMsg ℓ) (f1_zeroMsg_idem ℓ) (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m))
+      (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m))
+      (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hp'.end_pair hsuftr
     have hpz := hp'.append hpsuf
     have hObsz := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
-      (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) f1ZeroMsg_label
-      f1ZeroMsg_qid f1ZeroMsg_payload_lt hpz
+      (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm])
+      (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m))
+      (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hpz
     exact ⟨tr' ++ suf'', hpz.trace_right, ⟨suf'', rfl⟩, hsec_of hpz,
       (congrArg (fun x => x.2.2.2) hObsz).symm, f1_noiseOf_corr hpz,
       (congrArg Prod.fst hObsz).symm, f1_sharedSeen_corr hpz,
