@@ -76,7 +76,9 @@ theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : H
     simp only [noiseOf] at ih
     rw [ih]
     congr 1
-    exact f1_noiseOf_fun _ _ _
+    exact f1_noiseOf_fun _
+      ⟨State.empty (fun _ => 0) none, fun _ => Ctl.init code 0, fun _ => 0, []⟩
+      ⟨State.empty (fun _ => 0) none, fun _ => Ctl.init code 0, fun _ => 0, []⟩
 
 /-- The shared timing cells seen along paired traces agree. -/
 theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
