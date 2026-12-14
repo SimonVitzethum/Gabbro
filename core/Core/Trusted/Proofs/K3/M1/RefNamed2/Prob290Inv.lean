@@ -157,8 +157,7 @@ theorem inv290r_no_sync {M : CodeModel} {t : String} {h : Hw}
   obtain ⟨hstartedAll, -, -, hpc⟩ := hu
   cases hstep with
   | act _ _ hstarted _ hinstr hexec =>
-    rename_i c' _ _ _ _ _ _
-    have hc : c' = 0 := hstartedAll c' hstarted
+    have hc : c = 0 := hstartedAll c hstarted
     subst hc
     rcases hpc with hpc | hpc
     · rw [hpc, hcode] at hinstr
