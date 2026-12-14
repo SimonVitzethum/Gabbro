@@ -15,7 +15,7 @@ theorem zeroEv_zeroEv (ℓ : Nat) (e : Ev) : zeroEv ℓ (zeroEv ℓ e) = zeroEv 
   cases e with
   | recv c m =>
       by_cases hf : Flows m.label ℓ
-      · rw [zeroEv_recv_of_flows hf]
+      · rw [zeroEv_recv_of_flows hf, zeroEv_recv_of_flows hf]
       · rw [zeroEv_recv_of_not_flows hf,
           zeroEv_recv_of_not_flows (m := { m with payload := 0 }) hf]
   | _ => rfl
