@@ -159,9 +159,9 @@ theorem thread296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     have hCNone : Thread x296 (M.code r294) hw 0 { tC with owed := none }
         [(2, tickEvN), (3, touchEvN)] :=
       Thread.silent 0 0 rfl hinstrJ hsilentJ (hdom _) hJtick
-    rw [show touchEvN = .touch 0 (hw.timingCell 0)
+    rw [show (1, touchEvN) = (1, .touch 0 (hw.timingCell 0)
         (hw.touch (x296.uarchAt 1 (hw.timingCell 0)) (.const 0 7)
-          ((TCtl.init (M.code r294) 0).touchOf tC (.const 0 7))) from by
+          ((TCtl.init (M.code r294) 0).touchOf tC (.const 0 7)))) from by
       simp only [touchEvN, tcell 0, htouch]]
     exact @Thread.touch x296 (M.code r294) hw 0
         { tC with owed := some ⟨.const 0 7, (TCtl.init (M.code r294) 0).view (.const 0 7),
@@ -176,8 +176,8 @@ theorem thread296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     have hu0 : x296.uarchAt 0 (hw.timingCell 0) = 0 := by
       rw [tcell 0]
       rfl
-    rw [show tickEvN = .tick 0 (hw.dur (.const 0 7) 0
-        ((TCtl.init (M.code r294) 0).view (.const 0 7))) false from by
+    rw [show (0, tickEvN) = (0, .tick 0 (hw.dur (.const 0 7) 0
+        ((TCtl.init (M.code r294) 0).view (.const 0 7))) false) from by
       simp only [tickEvN, hdur]]
     exact @Thread.tick x296 (M.code r294) hw 0
         { tC with owed := some ⟨.const 0 7, (TCtl.init (M.code r294) 0).view (.const 0 7),
