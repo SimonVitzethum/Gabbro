@@ -46,7 +46,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
     · exact rfl
-    · refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
+    · refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
         fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
     · exact rfl
     · exact rfl
