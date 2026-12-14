@@ -115,11 +115,11 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-      refine ⟨?_, fun st hst => by cases hst⟩
-      exact inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
-        hdisj hfreebase hfit hphase
-      simp only [Option.some.injEq] at hst
-      subst hst
-      exact (inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
-        hdisj hfreebase hfit hphase).2
+    refine ⟨?_, fun st hst => by cases hst⟩
+    exact inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
+      hdisj hfreebase hfit hphase
+    simp only [Option.some.injEq] at hst
+    subst hst
+    exact (inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
+      hdisj hfreebase hfit hphase).2
 end Gabbro.Core.Goal.M1
