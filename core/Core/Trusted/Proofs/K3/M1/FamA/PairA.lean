@@ -383,13 +383,12 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
     have hinvW : F1Inv decl K _ :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc huInv
         (CStep.spec hfin hout' hstarted hended hpcEq hwin htrans)).1
-    have hstepV : CStep code decl h v
-        (some (.spec 0 (u.ctl 0).pc _ (v.uarch (h.timingCell (v.ref.dom 0))) _ _ _)) _ :=
-      CStep.spec (f1_not_codeFinal hF.outside hvInv) (hF.outside 0)
-        ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) hpcV hwin htransV
-    refine ⟨_, _, hstepV, ?_, ?_⟩
+    refine ⟨_, _, CStep.spec (f1_not_codeFinal hF.outside hvInv) (hF.outside 0)
+      ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) hpcV hwin htransV, ?_, ?_⟩
     · refine ⟨hinvW, ?_, hpCtl, ?_, ?_, ?_⟩
-      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv hstepV).1
+      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
+          (CStep.spec (f1_not_codeFinal hF.outside hvInv) (hF.outside 0)
+            ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) hpcV hwin htransV)).1
       · rw [hpUarch, hpDom0]
       · rw [hpTimeline, hpDom0]
       · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
