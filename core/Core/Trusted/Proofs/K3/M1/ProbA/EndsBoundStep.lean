@@ -84,6 +84,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               hpc2new hpc
             simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hnsucc, hn0,
               ↓reduceIte, Bool.false_eq_true]
+            exact le_rfl
           · -- take
             have hpcSucc := hfacts.2.2.1 hpc
             have hmsgSucc :=
