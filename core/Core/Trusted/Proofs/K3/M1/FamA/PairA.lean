@@ -371,24 +371,25 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
       have hcontra : (false : Bool) = true := hf.symm.trans hftrue
       cases hcontra
   | spec hfin hout' hstarted hended hpcEq hwin htrans =>
+    rename_i pcS nS wS dsS scS
     have hc0 := f1_ctx_eq_zero huInv hstarted
     subst hc0
     have hpcV : (u.ctl 0).pc = (v.ctl 0).pc := by
       rw [hpCtl0]
     have htransV : Transient code h v.ref 0 v.wallTimeline [] []
-        _ { (v.ctl 0) with pc := (u.ctl 0).pc }
-        (v.uarch (h.timingCell (v.ref.dom 0))) _ _ _ := by
+        nS { (v.ctl 0) with pc := pcS }
+        (v.uarch (h.timingCell (v.ref.dom 0))) wS dsS scS := by
       rw [← hpCtl0, ← hpUarch, ← hpDom, ← hpWall]
       exact f1_transient_transport hF htrans
     have hinvW : F1Inv decl K _ :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc huInv
         (CStep.spec hfin hout' hstarted hended hpcEq hwin htrans)).1
     refine ⟨_, _, CStep.spec (f1_not_codeFinal hF.outside hvInv) (hF.outside 0)
-      ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) hpcV hwin htransV, ?_, ?_⟩
+      ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) (hpcEq.trans hpcV) hwin htransV, ?_, ?_⟩
     · refine ⟨hinvW, ?_, hpCtl, ?_, ?_, ?_⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
           (CStep.spec (f1_not_codeFinal hF.outside hvInv) (hF.outside 0)
-            ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) hpcV hwin htransV)).1
+            ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) (hpcEq.trans hpcV) hwin htransV)).1
       · rw [hpUarch, hpDom0]
       · rw [hpTimeline, hpDom0]
       · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
