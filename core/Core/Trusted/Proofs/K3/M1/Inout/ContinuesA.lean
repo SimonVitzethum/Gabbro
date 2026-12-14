@@ -45,17 +45,17 @@ theorem k3m1_inoutFam_continues {M : CodeModel} {txt : String} {base : Nat}
       simp only [List.mem_cons, List.mem_singleton] at hh
       rcases hh with hh | hh | hh <;>
         first | (simp only [Option.some.injEq, reduceCtorEq] at hh) |
-          exact (List.not_mem_nil _ hh).elim
+          exact (List.not_mem_nil hh).elim
     · intro l vv hh
       simp only [List.mem_cons, List.mem_singleton] at hh
       rcases hh with hh | hh | hh <;>
         first | (simp only [Option.some.injEq, reduceCtorEq] at hh) |
-          exact (List.not_mem_nil _ hh).elim
+          exact (List.not_mem_nil hh).elim
     · intro c' pc r' vv cap hh
       simp only [List.mem_cons, List.mem_singleton] at hh
       rcases hh with hh | hh | hh <;>
         first | (simp only [Option.some.injEq, reduceCtorEq] at hh) |
-          exact (List.not_mem_nil _ hh).elim
+          exact (List.not_mem_nil hh).elim
   · obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
       msgPayload_step_inout F hf hcpu hinv hpc
     obtain ⟨vv, d3, cell3, w3, v3, hstep3, -, -, -⟩ :=
@@ -96,17 +96,17 @@ theorem k3m1_inoutFam_continues {M : CodeModel} {txt : String} {base : Nat}
       simp only [List.mem_cons, List.mem_singleton] at hh
       rcases hh with hh | hh | hh | hh <;>
         first | (simp only [Option.some.injEq, reduceCtorEq] at hh) |
-          exact (List.not_mem_nil _ hh).elim
+          exact (List.not_mem_nil hh).elim
     · intro l vv hh
       simp only [List.mem_cons, List.mem_singleton] at hh
       rcases hh with hh | hh | hh | hh <;>
         first | (simp only [Option.some.injEq, reduceCtorEq] at hh) |
-          exact (List.not_mem_nil _ hh).elim
+          exact (List.not_mem_nil hh).elim
     · intro c' pc r' vv cap hh
       simp only [List.mem_cons, List.mem_singleton] at hh
       rcases hh with hh | hh | hh | hh <;>
         first | (simp only [Option.some.injEq, reduceCtorEq] at hh) |
-          exact (List.not_mem_nil _ hh).elim
+          exact (List.not_mem_nil hh).elim
 
 /-- Continuation over A at `p_inout`, for a model elaborating by `elaborateText`. -/
 theorem k3m1_inout_continues {M : CodeModel} (hE : M.elaborate = elaborateText) :
