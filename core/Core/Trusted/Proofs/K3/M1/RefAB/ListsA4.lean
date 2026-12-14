@@ -27,14 +27,22 @@ theorem r8_ne : ([] : List DeclLine).length + r8S.length ≠ 0 := by
 
 theorem r8_textOk : ∀ s ∈ r8S, StmtTextOk s := by
   intro s hs
-  simp only [r8S, List.mem_cons, List.mem_singleton, or_false] at hs
-  rcases hs with rfl | rfl <;> exact stmtTextOk_ask
+  have h1 : s = .ask (.num 0) ∨ s = .ask (.num 0) := by
+    have h2 := List.mem_cons.mp hs
+    rcases h2 with h | h
+    · exact Or.inl h
+    · exact Or.inr (List.mem_singleton.mp h)
+  rcases h1 with h | h <;> subst h <;> exact stmtTextOk_ask
 
 theorem r8_wellFormed : WellFormedText r8 :=
   wellFormed_printNil r8_textOk r8_ne (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r8S, List.mem_cons, List.mem_singleton, or_false] at hs
-    rcases hs with rfl | rfl <;> rcases hst with h | ⟨r, h⟩ <;> cases h)
+    have h1 : s = .ask (.num 0) ∨ s = .ask (.num 0) := by
+      have h2 := List.mem_cons.mp hs
+      rcases h2 with h | h
+      · exact Or.inl h
+      · exact Or.inr (List.mem_singleton.mp h)
+    rcases h1 with h | h <;> subst h <;> rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The two `ask` steps from the start state of the ask-twice refuter text. -/
 theorem r8_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
@@ -42,11 +50,11 @@ theorem r8_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
       ReachesBy (M.step r8 h) (M.init r8)
         [some (.act 0 (some (.ask 0 0))
             (visibleTo (M.init r8).ref (some (.ask 0 0))) d1 cell1 w1
-            (.ask 0).readsArrival),
+            (Instr.ask 0).readsArrival),
           some (.act 0 (some (.ask 0 0)) vis2 d2 cell2 w2 rd2)] u ∧
-      ((M.start r8).after [.ask 0 0, .tick 0 d1 (.ask 0).readsArrival,
+      ((M.start r8).after [.ask 0 0, .tick 0 d1 (Instr.ask 0).readsArrival,
         .touch 0 cell1 w1]).askedBy = [(0, 0)] ∧
-      ((M.start r8).after [.ask 0 0, .tick 0 d1 (.ask 0).readsArrival,
+      ((M.start r8).after [.ask 0 0, .tick 0 d1 (Instr.ask 0).readsArrival,
         .touch 0 cell1 w1]).received = [] := by
   have hcode : M.code r8 = elaborateText r8 :=
     code_eq_elaborate hE (devices_printNil r8_textOk r8_ne)
@@ -69,7 +77,7 @@ theorem r8_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
         (h.dur (.ask 0) ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0)))
           (ctlView ((M.init r8).ctl 0) (.ask 0)))
         (M.init r8).wallTimeline (.ask 0)
-        (some (.ask 0 (((M.init r8).ctl 0).atJoin (M.code r8)).reg 0))
+        (some (.ask 0 ((((M.init r8).ctl 0).atJoin (M.code r8)).reg 0)))
         ((((M.init r8).ctl 0).atJoin (M.code r8)).next) := Exec.ask 0
     rw [(init_atJoin_fields (M := M) (p := r8) 0).2.1] at h0
     exact h0
@@ -128,14 +136,14 @@ theorem r8_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
     (outside_zero_printNil r8_textOk r8_ne) hstart1 hend1 hinstr1 hexec1
   have hasked : ((M.start r8).after [.ask 0 0,
       .tick 0 (h.dur (.ask 0) ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0)))
-        (ctlView ((M.init r8).ctl 0) (.ask 0))) (.ask 0).readsArrival,
+        (ctlView ((M.init r8).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival,
       .touch 0 (h.timingCell ((M.init r8).ref.dom 0))
         (h.touch ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0))) (.ask 0)
           (touchOf ((M.init r8).ctl 0) ((((M.init r8).ctl 0).atJoin (M.code r8)).next)
             (.ask 0)))]).askedBy = [(0, 0)] := by
     show (((M.start r8).after [.ask 0 0]).after
       [.tick 0 (h.dur (.ask 0) ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0)))
-          (ctlView ((M.init r8).ctl 0) (.ask 0))) (.ask 0).readsArrival,
+          (ctlView ((M.init r8).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival,
         .touch 0 (h.timingCell ((M.init r8).ref.dom 0))
           (h.touch ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0))) (.ask 0)
             (touchOf ((M.init r8).ctl 0) ((((M.init r8).ctl 0).atJoin (M.code r8)).next)
@@ -147,14 +155,14 @@ theorem r8_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
     rfl
   have hrecv : ((M.start r8).after [.ask 0 0,
       .tick 0 (h.dur (.ask 0) ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0)))
-        (ctlView ((M.init r8).ctl 0) (.ask 0))) (.ask 0).readsArrival,
+        (ctlView ((M.init r8).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival,
       .touch 0 (h.timingCell ((M.init r8).ref.dom 0))
         (h.touch ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0))) (.ask 0)
           (touchOf ((M.init r8).ctl 0) ((((M.init r8).ctl 0).atJoin (M.code r8)).next)
             (.ask 0)))]).received = [] := by
     show (((M.start r8).after [.ask 0 0]).after
       [.tick 0 (h.dur (.ask 0) ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0)))
-          (ctlView ((M.init r8).ctl 0) (.ask 0))) (.ask 0).readsArrival,
+          (ctlView ((M.init r8).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival,
         .touch 0 (h.timingCell ((M.init r8).ref.dom 0))
           (h.touch ((M.init r8).uarch (h.timingCell ((M.init r8).ref.dom 0))) (.ask 0)
             (touchOf ((M.init r8).ctl 0) ((((M.init r8).ctl 0).atJoin (M.code r8)).next)
@@ -183,9 +191,9 @@ theorem k3m1_nv228_j8 {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨_, u, hreach, ?_⟩
   intro hg
   have h8 : AskProvenance (M.start r8) (emitted CEv.emit _) := hg
-  have h0 : ((M.start r8).after [.ask 0 0, .tick 0 d1 (.ask 0).readsArrival,
+  have h0 : ((M.start r8).after [.ask 0 0, .tick 0 d1 (Instr.ask 0).readsArrival,
         .touch 0 cell1 w1]).askedBy.count (0, 0) ≤
-      ((M.start r8).after [.ask 0 0, .tick 0 d1 (.ask 0).readsArrival,
+      ((M.start r8).after [.ask 0 0, .tick 0 d1 (Instr.ask 0).readsArrival,
         .touch 0 cell1 w1]).received.countP (fun p => p.1 == 0 && p.2.qid == 0) :=
     h8 3 (.ask 0 0) (by rfl)
   rw [hasked, hrecv] at h0
@@ -207,9 +215,9 @@ theorem k3m1_nv228_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨_, u, hreach, ?_⟩
   intro hg
   have h22 : AskOnceRun (M.start r8) (emitted CEv.emit _) := hg
-  have h0 : ((M.start r8).after [.ask 0 0, .tick 0 d1 (.ask 0).readsArrival,
+  have h0 : ((M.start r8).after [.ask 0 0, .tick 0 d1 (Instr.ask 0).readsArrival,
         .touch 0 cell1 w1]).askedBy.count (0, 0) ≤
-      ((M.start r8).after [.ask 0 0, .tick 0 d1 (.ask 0).readsArrival,
+      ((M.start r8).after [.ask 0 0, .tick 0 d1 (Instr.ask 0).readsArrival,
         .touch 0 cell1 w1]).received.countP (fun p => p.1 == 0 && p.2.qid == 0) :=
     h22 3 (.ask 0 0) (by rfl)
   rw [hasked, hrecv] at h0

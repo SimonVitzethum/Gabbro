@@ -154,10 +154,12 @@ theorem k3m1_nv228_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ((M.init r1).uarch (h.timingCell ((M.init r1).ref.dom 0)))
         (ctlView ((M.init r1).ctl 0) (.store 0 0 0 .sc 0 1 (some 0))))
       (M.init r1).wallTimeline (.store 0 0 0 .sc 0 1 (some 0))
-      (some (.access noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩
+      (some (Step.access 0 noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩
         (some ⟨0, 0, 2 ^ 64⟩) d))
       ((((M.init r1).ctl 0).atJoin (M.code r1)).next) := by
-    refine ⟨_, ?_⟩
+    refine ⟨h.dur (.store 0 0 0 .sc 0 1 (some 0))
+      ((M.init r1).uarch (h.timingCell ((M.init r1).ref.dom 0)))
+      (ctlView ((M.init r1).ctl 0) (.store 0 0 0 .sc 0 1 (some 0))), ?_⟩
     have h0 := Exec.store (hw := h) (s := (M.init r1).ref) (c := 0)
       (l := ((M.init r1).ctl 0).atJoin (M.code r1))
       (d := h.dur (.store 0 0 0 .sc 0 1 (some 0))
@@ -167,14 +169,18 @@ theorem k3m1_nv228_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hrecv : (M.init r1).ref.received = [] := rfl
     obtain ⟨-, hreg, -, -, hlab, -, hcapLab, -, hctlLab, -⟩ :=
       init_atJoin_fields (M := M) (p := r1) 0
-    simp only [hreg, hlab, hcapLab, hctlLab, Ctl.addr,
-      (init_atJoin_fields (M := M) (p := r1) 0).2.2.1, authMsg, newestReceived, hrecv,
-      joinLabel_zero_right, joinLabel_zero_left] at h0
+    have hauth : authMsg (M.init r1).ref 0 (((M.init r1).ctl 0).atJoin (M.code r1))
+        (some 0) = some ⟨0, 0, 2 ^ 64⟩ := by
+      simp only [authMsg, hreg, newestReceived, hrecv]
+      rfl
+    simp only [hreg, hlab, hcapLab, hctlLab, Ctl.addr, wrapLoc,
+      (init_atJoin_fields (M := M) (p := r1) 0).2.2.1, hauth,
+      joinLabel_zero_right, joinLabel_zero_left, Nat.zero_mod] at h0
     exact h0
   obtain ⟨d, hexec⟩ := hexec
   obtain ⟨v, hstep, -, -, -⟩ := act_from (M := M) (p := r1) (h := h)
     (u := M.init r1) (c := 0) (instr := .store 0 0 0 .sc 0 1 (some 0))
-    (r := some (.access noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩
+    (r := some (Step.access 0 noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩
       (some ⟨0, 0, 2 ^ 64⟩) d))
     (l := (((M.init r1).ctl 0).atJoin (M.code r1)).next)
     (not_codeFinal_of rfl rfl (outside_zero_printNil r1_textOk r1_ne))
@@ -183,7 +189,7 @@ theorem k3m1_nv228_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h1 : ToctouFree (M.start r1) (emitted CEv.emit _) := hg
   have h0 : (0, (⟨0, 0, 2 ^ 64⟩ : Msg)) ∈ (M.start r1).received :=
-    (h1 0 (.access noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩
+    (h1 0 (Step.access 0 noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩
       (some ⟨0, 0, 2 ^ 64⟩) d) (by rfl)).2
   have hh : (M.start r1).received = [] := rfl
   rw [hh] at h0

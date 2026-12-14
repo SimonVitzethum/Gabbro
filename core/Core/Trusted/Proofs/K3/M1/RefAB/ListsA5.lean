@@ -27,20 +27,28 @@ theorem r0_ne : ([] : List DeclLine).length + r0S.length ≠ 0 := by
 
 theorem r0_textOk : ∀ s ∈ r0S, StmtTextOk s := by
   intro s hs
-  simp only [r0S, List.mem_cons, List.mem_singleton, or_false] at hs
-  rcases hs with rfl | rfl
-  · exact stmtTextOk_const
-  · exact stmtTextOk_load
+  have h2 := List.mem_cons.mp hs
+  rcases h2 with h | h
+  · subst h
+    exact stmtTextOk_const
+  · have h3 := List.mem_singleton.mp h
+    subst h3
+    exact stmtTextOk_load
 
 theorem r0_wellFormed : WellFormedText r0 :=
   wellFormed_printNil r0_textOk r0_ne (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r0S, List.mem_cons, List.mem_singleton, or_false] at hs
-    rcases hs with rfl | rfl <;> rcases hst with h | ⟨r, h⟩ <;> cases h)
+    have h2 := List.mem_cons.mp hs
+    rcases h2 with h | h
+    · subst h
+      rcases hst with h | ⟨r, h⟩ <;> cases h
+    · have h3 := List.mem_singleton.mp h
+      subst h3
+      rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The bad-load step of the refuter text. -/
 def r0LoadStep (d : Nat) : Step :=
-  .access noCap ⟨0, .read, 99999, .sc, 0, none, 1, 0, 0⟩ none d
+  .access 0 noCap ⟨0, .read, 99999, .sc, 0, none, 1, 0, 0⟩ none d
 
 /-- The const-then-load run from the start state of the bad-load refuter text, with
     the reference fields after the const's tick and touch: no cell, no handle, no
@@ -89,16 +97,13 @@ theorem r0_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
   have hend1 : v1.ref.ended 0 = false := by
     rw [href1, (apply_tick_fields _ 0 _ _).2.2.2.1]
     rfl
-  have hexec1 : ∃ d, Exec h v1.ref 0 ((v1.ctl 0).atJoin (M.code r0))
+  have hexec1 : ∃ l, Exec h v1.ref 0 ((v1.ctl 0).atJoin (M.code r0))
       (h.dur (.load 2 0 1 .sc 0 1) (v1.uarch (h.timingCell (v1.ref.dom 0)))
         (ctlView (v1.ctl 0) (.load 2 0 1 .sc 0 1)))
-      v1.wallTimeline (.load 2 0 1 .sc 0 1) (some (r0LoadStep d))
-      (((v1.ctl 0).atJoin (M.code r0)).set 2 0
-        (joinLabel (joinLabel (joinLabel ((v1.ref.cells noCap.loc).elim 0 Cell.label)
-          (((v1.ctl 0).atJoin (M.code r0)).lab 1))
-          (joinLabel (((v1.ctl 0).atJoin (M.code r0)).capLab 0)
-            (((v1.ctl 0).atJoin (M.code r0)).ctlLab)))).next) := by
-    refine ⟨_, ?_⟩
+      v1.wallTimeline (.load 2 0 1 .sc 0 1)
+      (some (r0LoadStep (h.dur (.load 2 0 1 .sc 0 1)
+        (v1.uarch (h.timingCell (v1.ref.dom 0)))
+        (ctlView (v1.ctl 0) (.load 2 0 1 .sc 0 1))))) l := by
     have h0 := Exec.load (hw := h) (s := v1.ref) (c := 0)
       (l := (v1.ctl 0).atJoin (M.code r0))
       (d := h.dur (.load 2 0 1 .sc 0 1) (v1.uarch (h.timingCell (v1.ref.dom 0)))
@@ -117,18 +122,14 @@ theorem r0_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
     have hrdf : readsFrom v1.ref 99999 = none := by
       simp only [readsFrom, lastWriteAt, hevents, List.length_nil, List.range_zero,
         List.reverse_nil, List.find?_nil]
-    simp only [Ctl.addr, cellLabel, hcapL, hregL, noCap, Nat.zero_add,
+    simp only [Ctl.addr, wrapLoc, cellLabel, hcapL, hregL, noCap, Nat.zero_add,
       show (99999 : Nat) % 2 ^ 64 = 99999 from Nat.mod_eq_of_lt (by omega),
       hword, hrdf, r0LoadStep] at h0
-    exact h0
-  obtain ⟨d2, hexec1⟩ := hexec1
+    exact ⟨_, h0⟩
+  obtain ⟨l2, hexec1⟩ := hexec1
   obtain ⟨v2, hstep2, -, -, -⟩ := act_from (M := M) (p := r0) (h := h)
-    (u := v1) (c := 0) (instr := .load 2 0 1 .sc 0 1) (r := some (r0LoadStep d2))
-    (l := (((v1.ctl 0).atJoin (M.code r0)).set 2 0
-      (joinLabel (joinLabel (joinLabel ((v1.ref.cells noCap.loc).elim 0 Cell.label)
-        (((v1.ctl 0).atJoin (M.code r0)).lab 1))
-        (joinLabel (((v1.ctl 0).atJoin (M.code r0)).capLab 0)
-          (((v1.ctl 0).atJoin (M.code r0)).ctlLab)))).next)
+    (u := v1) (c := 0) (instr := .load 2 0 1 .sc 0 1) (r := some (r0LoadStep (h.dur (.load 2 0 1 .sc 0 1) (v1.uarch (h.timingCell (v1.ref.dom 0))) (ctlView (v1.ctl 0) (.load 2 0 1 .sc 0 1)))))
+    (l := l2)
     (not_codeFinal_of hstart1 hend1 (outside_zero_printNil r0_textOk r0_ne))
     (outside_zero_printNil r0_textOk r0_ne) hstart1 hend1 hinstr1 hexec1
   have hcells : ((M.start r0).after [.tick 0 d1 false, .touch 0 cell1 w1]).cells =
@@ -143,7 +144,12 @@ theorem r0_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
       [] := by
     rw [after_tick_touch, (apply_tick_fields _ 0 _ _).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1]
     rfl
-  exact ⟨d1, cell1, w1, d2, _, _, _, _, v2,
+  exact ⟨d1, cell1, w1, h.dur (.load 2 0 1 .sc 0 1)
+      (v1.uarch (h.timingCell (v1.ref.dom 0)))
+      (ctlView (v1.ctl 0) (.load 2 0 1 .sc 0 1)), h.timingCell (v1.ref.dom 0),
+    h.touch (v1.uarch (h.timingCell (v1.ref.dom 0))) (.load 2 0 1 .sc 0 1)
+      (touchOf (v1.ctl 0) l2 (.load 2 0 1 .sc 0 1)),
+    visibleTo v1.ref (some (r0LoadStep (h.dur (.load 2 0 1 .sc 0 1) (v1.uarch (h.timingCell (v1.ref.dom 0))) (ctlView (v1.ctl 0) (.load 2 0 1 .sc 0 1))))), (Instr.load 2 0 1 .sc 0 1).readsArrival, v2,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl v2)),
     hcells, hheld, hsince⟩
 
