@@ -70,10 +70,10 @@ def pairSegT (off : Nat) (label kind purpose : Nat)
     List (S.SInstr × Option S.SOp) :=
   [(S.SInstr.movRI .rbx 512, none), (S.SInstr.movRI .rdi 4096, none),
    (S.SInstr.movRI .rax 2, none), (S.SInstr.syscall, none)] ++
-  bigGuard (off + 16 + memOps.length + 1) ++
+  bigGuard (off + 16 + memOps.length) ++
   [(S.SInstr.movRR .rbp .rax, some (S.SOp.alloc .rbp .rdi label kind purpose))] ++
   memOps ++
-  [(S.SInstr.jmp (off + 16 + memOps.length + 1 + failOps.length), none)] ++
+  [(S.SInstr.jmp (off + 16 + memOps.length + failOps.length), none)] ++
   failOps ++ tailOps ++
   [(S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp true))]
 
