@@ -279,11 +279,9 @@ theorem foldl_openInstr_true : ∀ (l : List Ev), (∀ e ∈ l, e ≠ .crash) �
       by_cases heq : e = .crash
       · exact absurd heq he
       · cases e <;> first
-          | exact absurd rfl he
           | exact absurd rfl heq
           | rfl
-          | (split <;> rfl)
-          | (split <;> split <;> rfl)
+          | (split <;> first | rfl | contradiction | (split <;> rfl))
     rw [hstep]
     exact ih hl
 
