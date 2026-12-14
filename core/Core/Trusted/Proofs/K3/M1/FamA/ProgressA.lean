@@ -279,6 +279,8 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     have hex0 : ∀ m, Enabled (M.code p_share) (M.decl p_share) h (state m) 0 :=
       fun m => f1_enabled_zero hF hc (hinv_all m)
     obtain ⟨m1, hm1ge, hm1lt, hact1⟩ := hbounded hk i 0 (fun m _ _ => hex0 m)
+    have hb1 : m1 < i + 3 * k :=
+      Nat.lt_of_lt_of_le hm1lt (Nat.add_le_add_left (Nat.le_add_right k (k + k)) i)
     obtain ⟨r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hact1
     have hstep1 : CStep (M.code p_share) (M.decl p_share) h (state m1)
         (some (.act 0 r1 vv1 d1 cell1 w1 _rd1)) (state (m1 + 1)) := by
@@ -289,7 +291,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     obtain ⟨-, hform1⟩ := f1_act_form hF hc (hinv_all m1) hstep1 rfl
     rcases hform1 with ⟨-, hr1, -⟩ | ⟨hpcj, hr1, hvv1⟩
     · subst hr1
-      exact ⟨m1, hm1ge, by omega, Or.inl (Or.inl
+      exact ⟨m1, hm1ge, hb1, Or.inl (Or.inl
         ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩)⟩
     · classical
       subst hr1
@@ -301,6 +303,12 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
       set m2 := Nat.find hex2 with hm2def
       have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
       have hm2le : m2 ≤ mb := Nat.find_min' hex2 ⟨hmbge, hactb⟩
+      have hb2ge : i ≤ m2 := (hm1ge.trans (Nat.le_succ m1)).trans hm2.1
+      have hb2lt : m2 < i + 3 * k :=
+        Nat.lt_of_le_of_lt hm2le
+          (Nat.lt_of_lt_of_le hmble
+            ((Nat.add_le_add_right (Nat.succ_le_of_lt hm1lt) k).trans
+              (Nat.add_le_add_left (Nat.le_add_right (k + k) k) i)))
       have hpc_all : ∀ k1, m1 + 1 ≤ k1 → k1 ≤ m2 →
           ((state k1).ctl 0).pc = 1 ∨
             ∃ t, m1 + 1 ≤ t ∧ t < k1 ∧ label t = some (.env .crash) := by
@@ -312,16 +320,17 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
           rcases hih with hpc_k | ⟨t, ht1, ht2, htcrash⟩
           · rcases hinf.2 k1 with hstep | ⟨-, hwait⟩
             · by_cases hcrashk : label k1 = some (.env .crash)
-              · exact Or.inr ⟨k1, hk1, by omega, hcrashk⟩
+              · exact Or.inr ⟨k1, hk1, Nat.lt_succ_self k1, hcrashk⟩
               · have hnoact : ∀ r vv d cell w rd,
                     label k1 ≠ some (.act 0 r vv d cell w rd) := by
                   intro r vv d cell w _rd heq
-                  exact Nat.find_min hex2 (by omega) ⟨hk1, ⟨r, vv, d, cell, w, _rd, heq⟩⟩
+                  exact Nat.find_min hex2 (Nat.lt_of_succ_le hk2)
+                    ⟨hk1, ⟨r, vv, d, cell, w, _rd, heq⟩⟩
                 have hpres := f1_pc_preserved hF hc (hinv_all k1) hstep hnoact hcrashk
                 exact Or.inl (hpres.trans hpc_k)
             · rw [hwait]
               exact Or.inl hpc_k
-          · exact Or.inr ⟨t, ht1, by omega, htcrash⟩
+          · exact Or.inr ⟨t, ht1, Nat.lt_of_lt_of_le ht2 (Nat.le_succ k1), htcrash⟩
       rcases hpc_all m2 hm2.1 (Nat.le_refl m2) with hpc2 | ⟨t, ht1, ht2, htcrash⟩
       · obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hm2.2
         have hstep2 : CStep (M.code p_share) (M.decl p_share) h (state m2)
@@ -333,10 +342,11 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         obtain ⟨-, hform2⟩ := f1_act_form hF hc (hinv_all m2) hstep2 rfl
         rcases hform2 with ⟨-, hr2, -⟩ | ⟨hpcj2, -, -⟩
         · subst hr2
-          exact ⟨m2, by omega, by omega, Or.inl (Or.inl
+          exact ⟨m2, hb2ge, hb2lt, Or.inl (Or.inl
             ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩)⟩
         · have hcontra : (1 : Nat) = 1 + 1 := hpc2.symm.trans hpcj2
           omega
-      · exact ⟨m2, by omega, by omega, Or.inr (Or.inr ⟨t, by omega, by omega, htcrash⟩)⟩
+      · exact ⟨m2, hb2ge, hb2lt, Or.inr (Or.inr
+          ⟨t, (hm1ge.trans (Nat.le_succ m1)).trans ht1, Nat.le_of_lt ht2, htcrash⟩)⟩
 
 end Gabbro.Core.Goal.M1.FamA
