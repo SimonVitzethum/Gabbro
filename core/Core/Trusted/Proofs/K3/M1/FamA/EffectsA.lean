@@ -453,7 +453,6 @@ theorem f1CrashesBefore_append (pre l : List Ev) (j : Nat) :
   classical
   unfold f1CrashesBefore
   rw [List.range_add, List.filter_append, List.length_append]
-  congr 1
   have hmap : ((List.range j).map (fun x => pre.length + x)).filter
         (fun k => decide ((pre ++ l)[k]? = some .crash)) =
       ((List.range j).filter (fun k => decide (l[k]? = some .crash))).map
@@ -465,6 +464,12 @@ theorem f1CrashesBefore_append (pre l : List Ev) (j : Nat) :
     simp only [Function.comp_apply, List.getElem?_append_right (Nat.le_add_right _ _),
       Nat.add_sub_cancel_left]
   rw [hmap, List.length_map]
+  congr 1
+  congr 1
+  apply List.filter_congr
+  intro k hk
+  simp only [List.mem_range] at hk
+  simp only [List.getElem?_append_left hk]
 
 /-- Crashes before an index in a cons list. -/
 theorem f1CrashesBefore_cons (e : Ev) (l : List Ev) (i : Nat) :
@@ -473,6 +478,7 @@ theorem f1CrashesBefore_cons (e : Ev) (l : List Ev) (i : Nat) :
   classical
   have h := f1CrashesBefore_append [e] l i
   rw [show ([e] ++ l) = e :: l from rfl] at h
+  simp only [List.length_singleton] at h
   rw [Nat.add_comm i 1]
   rw [h]
   congr 1
