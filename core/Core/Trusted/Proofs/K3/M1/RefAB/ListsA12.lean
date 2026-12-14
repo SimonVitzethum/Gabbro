@@ -54,7 +54,8 @@ theorem r28_decls : DeclsWellFormed r28 := by
       List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or, exists_false,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
-      DeclLine.protocol.injEq] <;> first | omega | exact Iff.rfl)
+      DeclLine.protocol.injEq] <;>
+      first | omega | exact Iff.rfl | (dsimp only []; omega))
 
 theorem r28_wellFormed : WellFormedText r28 := by
   refine wellFormedText_printTextOf r28_declPrintable r28_textOk r28_ne r28_decls ?_ ?_
@@ -280,7 +281,8 @@ theorem r29_decls : DeclsWellFormed r29 := by
       List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or, exists_false,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
-      DeclLine.sends.injEq, DeclLine.asks.injEq] <;> first | omega | exact Iff.rfl)
+      DeclLine.sends.injEq, DeclLine.asks.injEq] <;>
+      first | omega | exact Iff.rfl | (dsimp only []; omega))
 
 theorem r29_wellFormed : WellFormedText r29 := by
   refine wellFormedText_printTextOf r29_declPrintable r29_textOk r29_ne r29_decls ?_ ?_

@@ -65,7 +65,8 @@ theorem r18_decls : DeclsWellFormed r18 := by
       List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or, exists_false,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
-      DeclLine.outside.injEq] <;> first | omega | exact Iff.rfl)
+      DeclLine.outside.injEq] <;>
+      first | omega | exact Iff.rfl | (dsimp only []; omega))
 
 theorem r18_wellFormed : WellFormedText r18 := by
   refine wellFormedText_printTextOf r18_declPrintable r18_textOk r18_ne r18_decls ?_ ?_
