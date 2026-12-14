@@ -283,10 +283,9 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
             rw [show (AB.toMessage (φ m)).label = m.label from hφlabel m]
             exact h1
           exact absurd hpos h2
-        · have hpos : Flows (AB.toMessage m).label ℓ := by
-            rw [show (AB.toMessage (φ m)).label = m.label from hφlabel m] at h2
-            exact h2
-          exact absurd hpos h1
+        · rename_i h2
+          rw [show (AB.toMessage (φ m)).label = m.label from hφlabel m] at h2
+          exact absurd h2 h1
         · rfl
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
