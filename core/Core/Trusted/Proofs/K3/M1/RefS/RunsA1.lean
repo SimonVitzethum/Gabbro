@@ -58,8 +58,8 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_singleton] at hp
       subst hp
-      exact ⟨fun party a v hv => (S.SEv.noConfusion hv).elim,
-          fun party a hv => (S.SEv.noConfusion hv).elim⟩)
+      exact ⟨fun party a v hv => S.SEv.noConfusion hv,
+          fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1, by rw [hacc]; exact Bool.false_ne_true,
     wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
@@ -128,8 +128,8 @@ theorem ref232_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_singleton] at hp
       subst hp
-      exact ⟨fun party a v hv => (S.SEv.noConfusion hv).elim,
-          fun party a hv => (S.SEv.noConfusion hv).elim⟩)
+      exact ⟨fun party a v hv => S.SEv.noConfusion hv,
+          fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1, by rw [hacc]; exact Bool.false_ne_true,
     wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
@@ -203,8 +203,8 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;>
-        exact ⟨fun party a v hv => (S.SEv.noConfusion hv).elim,
-          fun party a hv => (S.SEv.noConfusion hv).elim⟩)
+        exact ⟨fun party a v hv => S.SEv.noConfusion hv,
+          fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true, wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
@@ -283,8 +283,8 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;>
-        exact ⟨fun party a v hv => (S.SEv.noConfusion hv).elim,
-          fun party a hv => (S.SEv.noConfusion hv).elim⟩)
+        exact ⟨fun party a v hv => S.SEv.noConfusion hv,
+          fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true, wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
