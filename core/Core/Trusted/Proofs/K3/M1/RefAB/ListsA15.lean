@@ -108,8 +108,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     rw [hpc2', hcode]
     have h0 := elaborateText_printTextOf_instr r5_textOk r5_ne (i := 2)
       (s := .ask (.num 3))
-      (by simp only [r5S, List.getElem?_cons_succ, List.getElem?_cons_succ,
-        List.getElem?_cons_zero])
+      (by simp only [r5S, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [r5, elaborateStmt, elaborateOperand,
       show r5D.length + 2 = 3 from rfl] using h0
   have hreg32 : ((v2.ctl 0).atJoin (M.code r5)).reg 3 = 0 :=
@@ -426,54 +425,39 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (ctlView (v2.ctl 0) (.ask 3))) (Instr.ask 3).readsArrival) := href3
       have href5' : v5.ref = Step.apply v4.ref
           (.tick 0 (h.dur (.take 4 3) (v4.uarch (h.timingCell (v4.ref.dom 0)))
-            (ctlView (v4.ctl 0) (.take 4 3))) (Instr.take 4 3).readsArrival) :=
+            (ctlView (v4.ctl 0) (.take 4 3))) (Instr.take 4 3).readsArrival) := href5
         href5
       have href6' : v6.ref = Step.apply v5.ref
-          (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch
-            (h.timingCell (v5.ref.dom 0)))
-            (ctlView (v5.ctl 0) (.msgPayload 2 4)))
-            (Instr.msgPayload 2 4).readsArrival) := href6
+          (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch (h.timingCell (v5.ref.dom 0)))
+            (ctlView (v5.ctl 0) (.msgPayload 2 4))) (Instr.msgPayload 2 4).readsArrival) := href6
       have href7' : v7.ref = Step.apply (Step.apply v6.ref
           (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
-          (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none)
-            (v6.uarch (h.timingCell (v6.ref.dom 0)))
+          (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
             (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
             (Instr.store 1 2 2 .sc 0 1 none).readsArrival) := href7
-      have hstate : ∀ es : List (Option CEv),
-          List.take 16 (emitted CEv.emit es) =
-            [            (.tick 0 (h.dur (.const 0 512) ((M.init r5).uarch
-              (h.timingCell ((M.init r5).ref.dom 0)))
+      have hstate : ∀ es : List (Option CEv), List.take 16 (emitted CEv.emit es) =
+            [            (.tick 0 (h.dur (.const 0 512) ((M.init r5).uarch (h.timingCell ((M.init r5).ref.dom 0)))
               (ctlView ((M.init r5).ctl 0) (.const 0 512))) false),
-            (.touch 0 cell1 w1),
-            (.alloc 0 0 512 1 .data 0 dA (fun _ => some (0, 1)) false),
+            (.touch 0 cell1 w1), (.alloc 0 0 512 1 .data 0 dA (fun _ => some (0, 1)) false),
             (.tick 0 dA (Instr.alloc 1 0 1 0 0 (fun _ => some (0, 1))
-              false).readsArrival),
-            (.touch 0 cell2 w2),
-            (.ask 0 0),
+              false).readsArrival), (.touch 0 cell2 w2), (.ask 0 0),
             (.tick 0 (h.dur (.ask 3) (v2.uarch (h.timingCell (v2.ref.dom 0)))
-              (ctlView (v2.ctl 0) (.ask 3))) (Instr.ask 3).readsArrival),
-            (.touch 0 (h.timingCell (v2.ref.dom 0))
+              (ctlView (v2.ctl 0) (.ask 3))) (Instr.ask 3).readsArrival), (.touch 0 (h.timingCell (v2.ref.dom 0))
               (h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.ask 3)
                 (touchOf (v2.ctl 0) (((v2.ctl 0).atJoin (M.code r5)).next)
-                  (.ask 3)))),
-            (.recv 0 (⟨0, 1, 7⟩ : Msg)),
+                  (.ask 3)))), (.recv 0 (⟨0, 1, 7⟩ : Msg)),
             (.tick 0 (h.dur (.take 4 3) (v4.uarch (h.timingCell (v4.ref.dom 0)))
-              (ctlView (v4.ctl 0) (.take 4 3))) (Instr.take 4 3).readsArrival),
-            (.touch 0 (h.timingCell (v4.ref.dom 0))
+              (ctlView (v4.ctl 0) (.take 4 3))) (Instr.take 4 3).readsArrival), (.touch 0 (h.timingCell (v4.ref.dom 0))
               (h.touch (v4.uarch (h.timingCell (v4.ref.dom 0))) (.take 4 3)
                 (touchOf (v4.ctl 0) { ((v4.ctl 0).atJoin (M.code r5)) with
                   msg := upd ((v4.ctl 0).atJoin (M.code r5)).msg 4
                     (newestReceived v4.ref 0 (((v4.ctl 0).atJoin (M.code r5)).reg 3)),
                   msgLab := upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
                     (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
-                      (((v4.ctl 0).atJoin (M.code r5)).ctlLab)),
-                  taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4
-                    v4.ref.received.length,
-                  pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)))),
-            (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch
-              (h.timingCell (v5.ref.dom 0)))
-              (ctlView (v5.ctl 0) (.msgPayload 2 4)))
-              (Instr.msgPayload 2 4).readsArrival),
+                      (((v4.ctl 0).atJoin (M.code r5)).ctlLab)), taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4
+                    v4.ref.received.length, pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)))),
+            (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch (h.timingCell (v5.ref.dom 0)))
+              (ctlView (v5.ctl 0) (.msgPayload 2 4))) (Instr.msgPayload 2 4).readsArrival),
             (.touch 0 (h.timingCell (v5.ref.dom 0))
               (h.touch (v5.uarch (h.timingCell (v5.ref.dom 0)))
                 (.msgPayload 2 4) (touchOf (v5.ctl 0)
@@ -483,12 +467,9 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                       ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.label)
                       (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
                       (((v5.ctl 0).atJoin (M.code r5)).ctlLab))).next
-                  (.msgPayload 2 4)))),
-            (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5),
-            (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none)
-              (v6.uarch (h.timingCell (v6.ref.dom 0)))
-              (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
-              (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
+                  (.msgPayload 2 4)))), (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5),
+            (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
+              (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))) (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
             (.touch 0 (h.timingCell (v6.ref.dom 0))
               (h.touch (v6.uarch (h.timingCell (v6.ref.dom 0)))
                 (.store 1 2 2 .sc 0 1 none)
