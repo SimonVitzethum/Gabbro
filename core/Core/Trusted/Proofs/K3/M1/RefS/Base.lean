@@ -113,11 +113,12 @@ theorem filterMap_entry_eq_nil {ds : List DeclLine}
       cases d with
       | entry c l => exact absurd rfl (h _ List.mem_cons_self c l)
       | _ => rfl
-    simp only [List.filterMap_cons, hd, Option.map_none, List.append_nil]
+    simp only [List.filterMap_cons, hd, Option.toList_none, List.nil_append]
     exact ih (fun x hx => h x (List.mem_cons_of_mem d hx))
 
 theorem rText_entries {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (h : ∀ d ∈ ds, ∀ c l, d ≠ DeclLine.entry c l) : entriesOfText (rText ds) = [] := by
+  show entriesOfText (printTextOf ds [p0Send]) = []
   rw [entriesOfText_printTextOf hds rText_textOk (rText_ne ds)]
   exact filterMap_entry_eq_nil h
 
@@ -128,21 +129,23 @@ theorem declPrintable_true {ds : List DeclLine}
     ∀ d ∈ ds, DeclPrintable d := by
   intro d hd
   cases d with
-  | recover as => exact absurd rfl (h d hd as)
-  | random q ws => exact absurd rfl (h2 d hd q ws)
-  | device dv c ps => exact absurd rfl (h3 d hd dv c ps)
+  | recover as => exact absurd rfl (h _ hd as)
+  | random q ws => exact absurd rfl (h2 _ hd q ws)
+  | device dv c ps => exact absurd rfl (h3 _ hd dv c ps)
   | _ => exact True.intro
 
 /-- The sending instruction of a refuter text elaborates to the plain send. -/
 theorem elaborate_p0Send (names : List (List Char)) :
     elaborateStmt names p0Send = .send 0 0 0 0 false none := by
-  simp only [p0Send, elaborateStmt, elaborateOperand]
+  simp only [p0Send, elaborateStmt, elaborateOperand, Option.map_none]
 
 /-- The instruction of a refuter text at each address: the send at its body line, none
     elsewhere. -/
 theorem rText_elaborate_instr {ds : List DeclLine} (a : Nat) :
     (elaborateText (rText ds)).instr a =
       if a = ds.length then some (.send 0 0 0 0 false none) else none := by
+  show (elaborateText (printTextOf ds [p0Send])).instr a =
+    if a = ds.length then some (.send 0 0 0 0 false none) else none
   by_cases ha : a = ds.length
   · subst ha
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send]) rText_textOk
@@ -154,11 +157,11 @@ theorem rText_elaborate_instr {ds : List DeclLine} (a : Nat) :
     by_cases hlt : a < ds.length
     · exact elaborateText_printTextOf_instr_header rText_textOk (rText_ne ds) hlt
     · have ha' : ds.length + 1 ≤ a := by omega
-      have hnone : (placed (rText ds))[a]? = none := by
+      have hnone : (placed (printTextOf ds [p0Send]))[a]? = none := by
         rw [placed_printTextOf rText_textOk (rText_ne ds)]
         have hlen : ((List.range (ds.length + [p0Send].length)).map
             (fun j => if j < ds.length then ((none, none) : Option Instr × Option Nat)
-              else (some (elaborateStmt (namedRegs (rText ds))
+              else (some (elaborateStmt (namedRegs (printTextOf ds [p0Send]))
                 ([p0Send][j - ds.length]?.getD .stop)), some j))).length =
             ds.length + [p0Send].length := by simp only [List.length_map, List.length_range]
         rw [List.getElem?_eq_none_iff]
@@ -178,9 +181,9 @@ theorem filterMap_device_eq_nil {ds : List DeclLine}
       have hd : (match d with
           | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = none := by
         cases d with
-        | device dv c ps => exact absurd rfl (h d List.mem_cons_self dv c ps)
+        | device dv c ps => exact absurd rfl (h _ List.mem_cons_self dv c ps)
         | _ => rfl
-      simp only [List.filterMap_cons, hd, Option.map_none, List.append_nil]
+      simp only [List.filterMap_cons, hd, Option.toList_none, List.nil_append]
       exact ih (fun x hx => h x (List.mem_cons_of_mem d hx))
   rw [h1]
   rfl
@@ -188,6 +191,7 @@ theorem filterMap_device_eq_nil {ds : List DeclLine}
 theorem rText_devices {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (h : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps) :
     devicesOfText (rText ds) = [] := by
+  show devicesOfText (printTextOf ds [p0Send]) = []
   rw [devicesOfText_printTextOf hds rText_textOk (rText_ne ds)]
   exact filterMap_device_eq_nil h
 
@@ -214,10 +218,11 @@ theorem rText_osOfText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d
       intro hh
       have hdinit : (match d with | .os n => n | _ => (0 : Nat)) = 0 := by
         cases d with
-        | os n => exact absurd rfl (hh d List.mem_cons_self n)
+        | os n => exact absurd rfl (hh _ List.mem_cons_self n)
         | _ => rfl
       simp only [List.foldl_cons, hdinit]
       exact ih (fun x hx => hh x (List.mem_cons_of_mem d hx))
+  show osOfText (printTextOf ds [p0Send]) = 0
   rw [osOfText_printTextOf hds rText_textOk (rText_ne ds)]
   exact key ds h
 
