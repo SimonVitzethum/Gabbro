@@ -232,7 +232,7 @@ theorem f1_emit_corrProb_elem {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     · cases h1
     · simp only [Option.some.injEq, Step.recv.injEq] at h1
       obtain ⟨rfl, rfl⟩ := h1
-      exact F1ProbStepCorrList.cons (Or.inl ⟨c, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩)
+      exact F1ProbStepCorrList.cons (Or.inl ⟨0, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩)
         F1ProbStepCorrList.nil
     · cases h1
     · cases h1
