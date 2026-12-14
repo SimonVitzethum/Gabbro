@@ -344,31 +344,32 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hallowE := fun r hr => f1_allowed_emit hform r hr
     have hemit := f1_emit_corr_elem (code := code) (φ := φ) hform
-    have hallowE' : ∀ r ∈ CEv.emit (F1ZeroEvOpt φ e), F1Allowed decl Ls r := by
-      intro r hr
-      rw [hemit] at hr
-      simp only [List.mem_map] at hr
-      obtain ⟨s, hs1, rfl⟩ := hr
-      have hsallow := hallowE s hs1
-      rcases hsallow with hNF | ⟨l, vv, rfl, hv⟩
-      · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp2⟩ | rfl |
-          ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact Or.inl (Or.inl rfl)
-        · exact Or.inl (Or.inr (Or.inl ⟨d, rd, rfl⟩))
-        · exact Or.inl (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
-        · refine Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨φ m, ?_, ?_⟩))))
-          · rw [hφlabel, hφqid]
-            exact hl
-          · exact hφpay m hp2
-        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
-        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
-        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
-        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨cell, w, rfl⟩)))))))
-      · exact Or.inr ⟨l, vv, rfl, hv⟩
     simp only [emitted, List.map_cons, List.flatMap_cons]
-    rw [f1_readRun_append hallowE, f1_readRun_append hallowE']
+    rw [f1_readRun_append hallowE, f1_readRun_append (by
+        intro r hr
+        rw [hemit] at hr
+        simp only [List.mem_map] at hr
+        obtain ⟨s, hs1, rfl⟩ := hr
+        have hsallow := hallowE s hs1
+        rcases hsallow with hNF | ⟨l, vv, rfl, hv⟩
+        · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp2⟩ | rfl |
+            ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
+          · exact Or.inl (Or.inl rfl)
+          · exact Or.inl (Or.inr (Or.inl ⟨d, rd, rfl⟩))
+          · exact Or.inl (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
+          · refine Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨φ m, ?_, ?_⟩))))
+            · rw [hφlabel, hφqid]
+              exact hl
+            · exact hφpay m hp2
+          · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+          · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
+          · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+              ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
+          · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+              ⟨cell, w, rfl⟩)))))))
+        · exact Or.inr ⟨l, vv, rfl, hv⟩
+      )]
+
     apply ih
     apply F1EvCorrList.append hcorr
     have h1 := f1_readRun_corr_list hallowE σ σ' [] [] F1EvCorrList.nil
