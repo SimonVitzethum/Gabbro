@@ -425,4 +425,52 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
     rw [hdom0]
     exact pShare_decl.1
 
+/-- Non-vacuity witness: an execution of `p_fault` under faulting hardware with one memory
+    fault, at most the declared one fault. -/
+theorem k3m1_nv_faults {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    (hacc : M.accepts p_fault) :
+    ∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧
+      h.faults = true ∧ 0 < k ∧
+      ∃ x, M.execsA p h x ∧ x.FaultsAtMost k ∧ ∃ i l v, x.event i = some (.fault l v) := by
+  have hF : F1Facts (M.code p_fault) (M.decl p_fault) 1 0 :=
+    f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1
+  have hu0 : F1Inv (M.decl p_fault) 1 (M.init p_fault) :=
+    f1Inv_init hF.entry pFault_domains pFault_text.2.2.2.2
+  obtain ⟨h, hrows, hftrue, hcpu⟩ := pFault_rowsHold_witness hE
+  have hpayload : (0 : Nat) < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (by decide : (0 : Nat) < 2 ^ 3) (Nat.pow_le_pow_right (by decide) (by decide))
+  have hstep : CStep (M.code p_fault) (M.decl p_fault) h (M.init p_fault)
+      (some (.env (.fault 0 0)))
+      ⟨(Step.fault 0 0).apply (M.init p_fault).ref,
+        afterOutside (M.code p_fault) (.fault 0 0) (M.init p_fault).ctl,
+        (M.init p_fault).uarch, (M.init p_fault).timeline⟩ :=
+    CStep.env (Or.inl (f1_not_codeFinal hF.outside hu0)) ⟨hftrue, hpayload⟩
+  refine ⟨p_fault, h, 1, none, hacc, hrows, pFault_decl, hftrue, by omega,
+    M.readOf p_fault [(some (.env (.fault 0 0)),
+      ⟨(Step.fault 0 0).apply (M.init p_fault).ref,
+        afterOutside (M.code p_fault) (.fault 0 0) (M.init p_fault).ctl,
+        (M.init p_fault).uarch, (M.init p_fault).timeline⟩)], ?_, ?_, ⟨0, 0, 0, rfl⟩⟩
+  · exact ⟨[some (.env (.fault 0 0))],
+      ⟨(Step.fault 0 0).apply (M.init p_fault).ref,
+        afterOutside (M.code p_fault) (.fault 0 0) (M.init p_fault).ctl,
+        (M.init p_fault).uarch, (M.init p_fault).timeline⟩,
+      ReachesBy.cons _ hstep (ReachesBy.refl _), rfl⟩
+  · refine ⟨[0], by simp, ?_⟩
+    intro i l v hev
+    have hevlist : ∀ i, (M.readOf p_fault
+        [(some (.env (.fault 0 0)),
+          ⟨(Step.fault 0 0).apply (M.init p_fault).ref,
+            afterOutside (M.code p_fault) (.fault 0 0) (M.init p_fault).ctl,
+            (M.init p_fault).uarch, (M.init p_fault).timeline⟩)]).event i =
+        ([.fault 0 0] : List Ev)[i]? := fun i => rfl
+    rw [hevlist i] at hev
+    cases i with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hev
+      obtain ⟨rfl, -⟩ := hev
+      exact List.mem_singleton.mpr rfl
+    | succ i =>
+      simp only [List.getElem?_cons_succ, List.getElem?_nil] at hev
+      cases hev
+
 end Gabbro.Core.Goal.M1.FamA
