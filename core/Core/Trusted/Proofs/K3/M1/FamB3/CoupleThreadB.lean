@@ -71,10 +71,10 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
             apply ih h2 ht1post ht2 _ hpair1 hpair2 hmem1 hmem2
             simp only [BRel, hph1] at hrel
             rcases hrel with h | ⟨-, h⟩ | ⟨h, -⟩
-            · refine Or.inr (Or.inr ⟨by simp only [bPhase, ↓reduceIte], h.symm⟩)
+            · refine Or.inr (Or.inr ⟨by simp only [bPhase, ↓reduceIte, Bool.false_eq_true], h.symm⟩)
             · refine Or.inl ?_
               rw [h]
-              simp only [bPhase, ↓reduceIte]
+              simp only [bPhase, ↓reduceIte, Bool.false_eq_true]
             · cases h
   | @emit t t' ins i e evs dm w hown hins hem hdm htail ih =>
       intro t2 evs' h2 ht ht2 hrel hpair1 hpair2 hmem1 hmem2
@@ -422,14 +422,14 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
                       · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                             hm1, hm2, hsub1, hsub2⟩ :=
                           ih htail3 ht ht2s
-                            (by exact Or.inr (Or.inl ⟨h, by simp only [bPhase, ↓reduceIte]⟩))
+                            (by exact Or.inr (Or.inl ⟨h, by simp only [bPhase, ↓reduceIte, Bool.false_eq_true]⟩))
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
                       · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                             hm1, hm2, hsub1, hsub2⟩ :=
                           ih htail3 ht ht2s
-                            (by exact Or.inr (Or.inl ⟨h, by simp only [bPhase, ↓reduceIte]⟩))
+                            (by exact Or.inr (Or.inl ⟨h, by simp only [bPhase, ↓reduceIte, Bool.false_eq_true]⟩))
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
