@@ -40,10 +40,10 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
     rw [h1r, h2r, joinLabel_zero_zero, joinLabel_zero_zero]
   refine ⟨?_, fun st hst => by cases hst⟩
-  exact inv_setStep hu rfl rfl hlab (by show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set
-      6 (ArithOp.div.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText
-      p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl
-      0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc;
-      omega)
+  have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl
+      0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+      p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc := by omega
+  exact inv_setStep hu rfl rfl hlab hpcge
     (phase_branch5 hu hpc hpcnew)
 end Gabbro.Core.Goal.M1
