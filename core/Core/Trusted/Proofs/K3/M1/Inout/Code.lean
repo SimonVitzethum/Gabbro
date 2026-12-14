@@ -197,8 +197,7 @@ theorem devicesOfText_inout {ds : List DeclLine}
   have hf : ds.filterMap (fun d => match d with
       | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = [] :=
     filterMap_session hsess _ (fun ch q side ts => rfl)
-  rw [hf]
-  rfl
+  simp only [hf]
 
 /-- The rows of an ask-once text over session lines only are rows `7` and `3`, under any
     model elaborating by `elaborateText`: no instruction selects another row, the host
@@ -254,8 +253,8 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).faults = none
     rw [decl_faults_printTextOf hds hok hne]
     exact foldl_session hsess _ (fun a ch q side ts => rfl) none
-  simp only [CodeModel.rowsOf, hrowstext, hno, hnoct, hblind, hfaults, ↓reduceIte,
-    List.nil_append, List.append_nil]
+  simp only [CodeModel.rowsOf, hrowstext, hno, hnoct, hblind, hfaults, Bool.false_eq_true,
+    ↓reduceIte, List.nil_append, List.append_nil]
 
 /-- Rows `7` and `3` hold only of fault-free hardware, at an ask-once text. -/
 theorem rowsHold_inout_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -289,10 +288,9 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hf : ds.filterMap (fun d => match d with
         | .entry c l => some (c, l) | _ => none) = [] :=
       filterMap_session hsess _ (fun ch q side ts => rfl)
-    rw [hf]
-    rfl
+    simp only [hf, List.find?_nil]
   refine ⟨hcode, fun c => by rw [hcode]; exact hentry c, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_⟩
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
@@ -309,7 +307,7 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
       (i := 3) (s := .send (.num 0) (.num 2) 0 0 false none) hok hne rfl
-    simpa only [elaborateStmt, elaborateOperand] using h
+    simpa only [elaborateStmt, elaborateOperand, Option.map_none] using h
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
       (i := 4) (s := .jump (ds.length + 1)) hok hne rfl
@@ -341,7 +339,7 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     have h2 : (ds.any fun d => match d with
         | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) = false :=
       any_session hsess _ (fun ch q side ts => rfl)
-    simp only [h2, ↓reduceIte]
+    simp only [h2, Bool.false_eq_true, ↓reduceIte]
   · intro d
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).budget d = none
     rw [decl_budget_printTextOf hds hok hne]
