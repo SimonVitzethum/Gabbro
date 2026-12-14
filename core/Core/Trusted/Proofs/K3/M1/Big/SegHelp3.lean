@@ -189,9 +189,11 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
         rw [updAtOther _ _ hb2] at hb2'
         exact hu.disjoint b b' cell cell' hb1' hb2' hne hst hst'
   · refine ⟨(base, 512) :: hSuppL.filter (fun p => p.1 ≠ base), ?_, ?_, ?_, ?_⟩
-    · refine List.nodup_cons ?_ (hSuppN.filter _)
+    · refine List.nodup_cons.mpr ⟨?_, hSuppN.filter _⟩
       intro hmem
-      exact (List.mem_filter.mp hmem).2 rfl
+      have h2 := (List.mem_filter.mp hmem).2
+      rw [decide_eq_true_eq] at h2
+      exact h2 rfl
     · intro p hp
       simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
@@ -224,7 +226,7 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
       · rw [updAtOther _ _ hb1] at hb'
         have hcell := hu.cells b cell hb'
         have hmem := hSuppLive b cell hb' hst
-        exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hmem, hb1⟩)
+        exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hmem, decide_eq_true hb1⟩)
   · intro c' r
     by_cases hc' : c' = 0
     · subst hc'
