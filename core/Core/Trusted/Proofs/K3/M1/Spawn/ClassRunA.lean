@@ -139,7 +139,8 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [hvpc] at h
           rcases h with h | h | h | h <;> omega
         · intro _
-          rfl
+          show upd u.ref.started (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0) true 1 = true
+          rw [hregA, updAtSelf]
         · simp only [upd, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -230,7 +231,9 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rcases h with h | h | h <;> omega
         · intro _
           exact hendedJ
-        · exact hcorr3 (Or.inr (Or.inl hpc))
+        · intro _
+          show u.ref.started 1 = true
+          exact hcorr3 (Or.inr (Or.inl hpc))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
