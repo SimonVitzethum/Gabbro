@@ -121,7 +121,8 @@ theorem act_branch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           (u.ctl 0).pc + 1 := by
         show (6 : Nat) = (u.ctl 0).pc + 1
         omega
-      refine ⟨inv_branch hu rfl rfl (by omega) ?_, fun st hst => by cases hst⟩
+      refine ⟨inv_branch hu rfl rfl ?_ ?_, fun st hst => by cases hst⟩
+      · omega
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_⟩
       · exact ended_convert hu.ended hpcnew (by omega) (by omega)

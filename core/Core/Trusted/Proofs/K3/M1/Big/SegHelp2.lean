@@ -13,7 +13,7 @@ open Gabbro.Core.Goal
     counter `11`): the key and nonce handles are `1` and `2`, the purpose is `3`, no
     algorithm is cited, and the phase bundle at the new state is supplied by the caller.
     Also returns the step form of the emitted crypto step. -/
-theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w : Nat}
+theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
     (hpc11 : (u.ctl 0).pc = 11) (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref
@@ -143,7 +143,7 @@ theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w
 /-- Preservation by a `free`: the cell at the handle becomes freed and the handle leaves
     the held list; every other cell, generation and list is unchanged, the control
     advances by one, and the phase bundle at the new state is supplied by the caller. -/
-theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cell w : Nat}
+theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
     (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d)) (.tick c d rd),
@@ -319,7 +319,7 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
 /-- Preservation by a `wrap`: the reference step is the identity, the control advances by
     one, and the phase bundle at the new state is supplied by the segment lemma. -/
 theorem inv_wrapStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : Cap}
-    {d cell w : Nat} {rd : Bool} (hu : PBigInv u) (hc0 : c = 0)
+    {d w : Nat} {rd : Bool} (hu : PBigInv u) (hc0 : c = 0)
     (hl0 : l0 = (u.ctl c).atJoin (M.code p_big)) (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.next),
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :

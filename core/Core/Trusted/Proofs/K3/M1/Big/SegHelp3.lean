@@ -14,7 +14,7 @@ open Gabbro.Core.Goal
     at the base increase, the control gains the new handle, and the phase bundle at the
     new state is supplied by the caller. Also returns the step form of the alloc step. -/
 theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR label kind
-    purpose base d cell w : Nat} {layout : Nat → Option (Nat × Nat)} {execFlag : Bool}
+    purpose base d w : Nat} {layout : Nat → Option (Nat × Nat)} {execFlag : Bool}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
     (hsize : l0.reg sizeR = 512) (hlabel : label = 0)
     (hkind : (kindOf kind = .data ∧ purpose = 0) ∨ (kindOf kind = .key ∧ purpose = 3) ∨
