@@ -50,17 +50,14 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
     · rw [rins] at hsil
       cases hsil
     · subst rins
-      cases hsil with
-      | const r v =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
+      cases hsil
+      exact TransientB.silent lab hinstr htrans hpass (Silent.const 3 0) ih
     · subst rins
-      cases hsil with
-      | const r v =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
+      cases hsil
+      exact TransientB.silent lab hinstr htrans hpass (Silent.const 4 10) ih
     · subst rins
-      cases hsil with
-      | const r v =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
+      cases hsil
+      exact TransientB.silent lab hinstr htrans hpass (Silent.const 5 1) ih
     · subst rins
       cases hsil with
       | @take m q j msg hEv hqid hHb1 hCrash hMax =>
@@ -84,30 +81,41 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
           rcases hMax j' msg' hxEv hj'qid hxHb hxCrash with rfl | hHb2
           · exact Or.inl rfl
           · exact Or.inr ((hHb hjlt' hjlt).mp hHb2)
+      | @takeNone m q hMaxNone =>
+        refine TransientB.silent lab hinstr htrans hpass ?_ ih
+        refine Silent.takeNone m q ?_
+        intro j msg hEvZ hqid hHbZ
+        have hjlt : j < bound := lt_trans (hWFz.hbForward _ _ hHbZ) hi
+        have hxEv : x.event j = some (.recv c msg) := by
+          rw [← hEvEq j hjlt]
+          exact hEvZ
+        have hxHb : Hb x j i := (hHb hjlt hi).mpr hHbZ
+        obtain ⟨k, hkcr, hjk, hki⟩ := hMaxNone j msg hxEv hqid hxHb
+        have hklt : k < bound := lt_trans (hWFx.hbForward _ _ hki) hi
+        refine ⟨k, ?_, (hHb hjlt hklt).mp hjk, (hHb hklt hi).mp hki⟩
+        rw [hEvEq k hklt]
+        exact hkcr
+    · subst rins
+      cases hsil
+      exact TransientB.silent lab hinstr htrans hpass (Silent.msgPayload 2 1) ih
     · subst rins
       cases hsil with
-      | msgPayload r m =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.msgPayload r m) ih
+      | branchTaken _ _ hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 2 13 hr) ih
+      | branchNext _ _ hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 2 13 hr) ih
+    · subst rins
+      cases hsil
+      exact TransientB.silent lab hinstr htrans hpass (Silent.arith .add 3 3 5) ih
+    · subst rins
+      cases hsil
+      exact TransientB.silent lab hinstr htrans hpass (Silent.arith .sub 6 4 3) ih
     · subst rins
       cases hsil with
-      | branchTaken r k hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken r k hr) ih
-      | branchNext r k hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext r k hr) ih
-    · subst rins
-      cases hsil with
-      | arith o r a b =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.arith o r a b) ih
-    · subst rins
-      cases hsil with
-      | arith o r a b =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.arith o r a b) ih
-    · subst rins
-      cases hsil with
-      | branchTaken r k hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken r k hr) ih
-      | branchNext r k hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext r k hr) ih
+      | branchTaken _ _ hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 6 7 hr) ih
+      | branchNext _ _ hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 6 7 hr) ih
     · rw [rins] at hsil
       cases hsil
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
@@ -149,7 +157,7 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
       ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.load r k off order ty width) hinstr <;>
       simp only [reduceCtorEq] at rins
-  | @halt done fw n t w w' ds sc hinstr htail =>
+  | @halt done fw n t w w' ds sc hinstr htail ih =>
     exact TransientB.halt hinstr ih
   | @redirect done fw n t w w' ds sc pc' hredir htail ih =>
     exact TransientB.redirect pc' hredir ih
@@ -190,7 +198,7 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
   | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr
       htail =>
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
-      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.allocS k st size label kind purpose layout exec) hinstr <;>
       simp only [reduceCtorEq] at rins
   | @squash done fw t w ch sc hfit =>
     refine TransientB.squash ?_
@@ -222,10 +230,10 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
       rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
         ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
       · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
-          ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
+          ⟨-, rins⟩) := hInstr t.pc (.allocS k st size label kind purpose layout exec) hins <;>
           simp only [reduceCtorEq] at rins
       · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
-          ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
+          ⟨-, rins⟩) := hInstr t.pc (.allocS k st size label kind purpose layout exec) hins <;>
           simp only [reduceCtorEq] at rins
     | current a =>
       obtain ⟨r, k, off, order, ty, width, hins⟩ := hFz.1
