@@ -189,3 +189,13 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbGoal
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsProgA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbSharesA
+public import Core.Trusted.Proofs.K3.M1.Session2.Program
+public import Core.Trusted.Proofs.K3.M1.Session2.Code
+public import Core.Trusted.Proofs.K3.M1.Session2.Decl
+public import Core.Trusted.Proofs.K3.M1.Session2.Rows
+public import Core.Trusted.Proofs.K3.M1.Session2.SessionS2
+public import Core.Trusted.Proofs.K3.M1.Session2.StepsS
+public import Core.Trusted.Proofs.K3.M1.Session2.TracesS
+public import Core.Trusted.Proofs.K3.M1.Session2.EventsS
+public import Core.Trusted.Proofs.K3.M1.Session2.IoS
+public import Core.Trusted.Proofs.K3.M1.Session2.PairS
