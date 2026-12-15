@@ -27,17 +27,133 @@ theorem big_call_facts : ∀ p ∈ bigCallTable,
   intro p hp
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> refine ⟨?_, ?_⟩ <;>
-    simp only [Nat.add_sub_assoc] <;> first
-      | rw [big_slice_branch] | rw [big_slice_allocFree1] | rw [big_slice_allocFail]
-      | rw [big_slice_access] | rw [big_slice_swap] | rw [big_slice_allocFree2]
-      | rw [big_slice_quarantine] | rw [big_slice_erase] | rw [big_slice_persist]
-      | rw [big_slice_protect] | rw [big_slice_revoke] | rw [big_slice_grant]
-      | rw [big_slice_share] | rw [big_slice_ctEq] | rw [big_slice_released]
-      | rw [big_slice_hash] | rw [big_slice_mac] | rw [big_slice_fence]
-      | rw [big_slice_lock] | rw [big_slice_mark] | rw [big_slice_assert]
-      | rw [big_slice_switch] | rw [big_slice_auth] | rw [big_slice_tail] <;> first
-      | rfl | omega
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨by
+      show bigTemplate[bigOffAllocFree1 + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_allocFree1 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffAllocFree1 + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_allocFree1 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffAllocFail + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_allocFail 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffAllocFail + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_allocFail 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffAccess + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_access 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffAccess + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_access 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffSwap + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_swap 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffSwap + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_swap 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffAllocFree2 + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_allocFree2 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffAllocFree2 + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_allocFree2 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffQuarantine + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_quarantine 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffQuarantine + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_quarantine 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffErase + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_erase 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffErase + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_erase 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffPersist + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_persist 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffPersist + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_persist 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffProtect + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_protect 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffProtect + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_protect 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffRevoke + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_revoke 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffRevoke + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_revoke 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffGrant + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_grant 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffGrant + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_grant 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffShare + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_share 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffShare + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_share 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffCtEq + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_ctEq 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffCtEq + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_ctEq 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffCtEq + 18]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_ctEq 18 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffCtEq + 19]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_ctEq 19 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffGrant + 21]? = some (S.SInstr.movRI .rax 6, none)
+      rw [big_slice_grant 21 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffGrant + 22]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_grant 22 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffRevoke + 21]? = some (S.SInstr.movRI .rax 7, none)
+      rw [big_slice_revoke 21 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffRevoke + 22]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_revoke 22 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffReleased + 5]? = some (S.SInstr.movRI .rax 1, none)
+      rw [big_slice_released 5 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffReleased + 6]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_released 6 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffMac + 2]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_mac 2 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffMac + 3]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_mac 3 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffAuth + 1]? = some (S.SInstr.movRI .rax 0, none)
+      rw [big_slice_auth 1 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffAuth + 2]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_auth 2 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffAuth + 10]? = some (S.SInstr.movRI .rax 1, none)
+      rw [big_slice_auth 10 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffAuth + 11]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_auth 11 (by omega)]; rfl⟩
+  · exact ⟨by
+      show bigTemplate[bigOffTail + 0]? = some (S.SInstr.movRI .rax 4, none)
+      rw [big_slice_tail 0 (by omega)]; rfl,
+    by
+      show (bigTemplate[bigOffTail + 1]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_tail 1 (by omega)]; rfl⟩
 
 /-- Every system call of the `Branch` segment range is a call site (the segment has none). -/
 theorem big_syscall_at_branch {a : Nat} (h1 : bigOffBranch ≤ a) (h2 : a < bigOffBranch + 12)
