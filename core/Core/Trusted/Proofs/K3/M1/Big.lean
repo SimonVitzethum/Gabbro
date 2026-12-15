@@ -74,7 +74,7 @@ theorem allocOpBody_textOk {op : Stmt} (hop : StmtTextOk op) :
   · exact hop
 
 /-- The `Branch` segment of `p_big`. -/
-def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) 7, .arith .div (.num 6) (.num 5) (.num 5),
+def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) 8, .arith .div (.num 6) (.num 5) (.num 5),
     .arith .add (.num 6) (.num 5) (.num 5)]
 
 theorem pBigBranchSeg_textOk : ∀ s ∈ pBigBranchSeg, StmtTextOk s := by
