@@ -11,7 +11,6 @@ namespace Gabbro.Core.Goal.M1.RefAB3
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal.M1.RefAB
-open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   Runtime consistency of a classified execution with one lock wait and
@@ -120,9 +119,10 @@ theorem rB8_textOk : ∀ s ∈ rB8S, StmtTextOk s := by
   exact stmtTextOk_lock
 
 theorem rB8_decls : DeclsWellFormed rB8 := by
-  refine declsWellFormed_printTextOf rB8_declPrintable rB8_textOk rB8_ne
+  refine Gabbro.Core.Goal.M1.RefNamed.declsWellFormed_printTextOf
+    rB8_declPrintable rB8_textOk rB8_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (rB8_textOk s hs)) <;>
     ((repeat intro) <;> simp_all only [rB8D, rB8S,
@@ -142,7 +142,8 @@ theorem rB8_decls : DeclsWellFormed rB8 := by
         (have h512 := pow64_ge_512; omega))
 
 theorem rB8_wellFormed : WellFormedText rB8 := by
-  refine wellFormedText_printTextOf rB8_declPrintable rB8_textOk rB8_ne rB8_decls ?_ ?_
+  refine Gabbro.Core.Goal.M1.RefNamed.wellFormedText_printTextOf
+    rB8_declPrintable rB8_textOk rB8_ne rB8_decls ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB8S, List.mem_singleton] at hs
