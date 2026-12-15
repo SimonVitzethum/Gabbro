@@ -333,7 +333,7 @@ theorem pPriv_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc
     simp only [pPrivD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
     have hpc' : pc = 28 := hpc
-    simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
+    simp only [hpc', hi2, Option.map_none, eq_self_iff_true, and_true, true_or, or_true]
   · have hs25 : pPrivS[25]? = some .stop := rfl
     rw [hs25] at hs
     simp only [Option.some.injEq] at hs
