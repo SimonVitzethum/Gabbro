@@ -297,7 +297,10 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h4 : RaceFree xRaceB14 := hg
   have hcon := h4 10 13 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
-    noHandle ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1 rfl rfl (by omega) rfl
+    noHandle ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1 rfl rfl (by
+      intro h
+      change (0 : Nat) = 1 at h
+      omega) rfl
     (Or.inl rfl) (Or.inl rfl)
   rcases hcon with h | h
   · exact raceB14_not_hb_10_13 h
