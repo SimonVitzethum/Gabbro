@@ -66,6 +66,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                          else some ((M.simage p_ends).decl.random q)
                        | none => none) := by
                     simp only [hpickA, S.drawS]
+                    rfl
                   rw [hdraw0] at hdraw
                   cases hinput : (M.simage p_ends).io.input 0 t.args with
                   | none =>
