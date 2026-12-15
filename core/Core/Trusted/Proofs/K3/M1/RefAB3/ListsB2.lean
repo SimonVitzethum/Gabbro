@@ -125,4 +125,315 @@ theorem threadSpawn6 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
         1 [(2, touchEvN)] rfl rfl hu htick
   exact Thread.emit 0 0 rfl hinstr hemits domainAtSpawn6_zero hrest
 
+/-- The thread of context `0` for the two asks of `r8`. -/
+theorem threadAsk8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
+    (hdur : ∀ ins w v, hw.dur ins w v = 1)
+    (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
+    Thread xAsk8 (M.code r8) hw 0 (TCtl.init (M.code r8) 0)
+      [(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN), (5, touchEvN)] := by
+  have hcode : M.code r8 = elaborateText r8 :=
+    code_eq_elaborate hE (devices_printNil r8_textOk r8_ne)
+  have hpc0 : (TCtl.init (M.code r8) 0).pc = 0 := by
+    show (M.code r8).entry 0 = 0
+    rw [hcode]
+    exact entry_printTextOf_default (fun d hd => absurd hd List.not_mem_nil)
+      r8_textOk r8_ne 0 (by rfl)
+  have hinstr0 : (M.code r8).instr (TCtl.init (M.code r8) 0).pc = some (.ask 0) := by
+    rw [hpc0, hcode]
+    have h0 := elaborateText_printTextOf_instr r8_textOk r8_ne (i := 0)
+      (s := .ask (.num 0)) (by simp only [r8S, List.getElem?_cons_zero])
+    simpa only [r8, elaborateStmt, elaborateOperand, List.length_nil] using h0
+  set t0 : TCtl := (TCtl.init (M.code r8) 0).atJoin (M.code r8).joinAt with ht0
+  set t1 : TCtl := t0.next with ht1
+  have hpc1 : t1.pc = 1 := by
+    show t0.pc + 1 = 1
+    rw [show t0.pc = 0 from hpc0]
+  have hinstr1 : (M.code r8).instr (t1.atJoin (M.code r8).joinAt).pc = some (.ask 0) := by
+    show (M.code r8).instr t1.pc = some (.ask 0)
+    rw [hpc1, hcode]
+    have h0 := elaborateText_printTextOf_instr r8_textOk r8_ne (i := 1)
+      (s := .ask (.num 0))
+      (by simp only [r8S, List.getElem?_cons_succ, List.getElem?_cons_zero])
+    simpa only [r8, elaborateStmt, elaborateOperand, List.length_nil] using h0
+  have hemits0 : Emits xAsk8 hw (fun ins' => hw.dur ins' 0 (t0.view ins')) 0 0 t0
+      (.ask 0) askEv8 t1 :=
+    Emits.ask 0
+  have hemits1 : Emits xAsk8 hw (fun ins' => hw.dur ins' 0
+        ((t1.atJoin (M.code r8).joinAt).view ins')) 0 3
+      (t1.atJoin (M.code r8).joinAt) (.ask 0) askEv8
+      ((t1.atJoin (M.code r8).joinAt).next) :=
+    Emits.ask 0
+  have hdom0 : xAsk8.DomainAt 0 0 0 := domainAtAsk8 0
+  have hdom3 : xAsk8.DomainAt 0 3 0 := domainAtAsk8 3
+  have hrest2 : Thread xAsk8 (M.code r8) hw 0
+      { (t1.atJoin (M.code r8).joinAt).next with
+        owed := some ⟨.ask 0, t1.view (.ask 0),
+          t1.touchOf ((t1.atJoin (M.code r8).joinAt).next) (.ask 0),
+          hw.timingCell 0, 0, false⟩ }
+      [(4, tickEvN), (5, touchEvN)] := by
+    have hu4 : xAsk8.uarchAt 4 (hw.timingCell 0) = 0 := by
+      rw [tcell 0]
+      rfl
+    have htick2 : Thread xAsk8 (M.code r8) hw 0
+        { (t1.atJoin (M.code r8).joinAt).next with
+          owed := some ⟨.ask 0, t1.view (.ask 0),
+            t1.touchOf ((t1.atJoin (M.code r8).joinAt).next) (.ask 0),
+            hw.timingCell 0, 0, true⟩ }
+        [(5, touchEvN)] := by
+      rw [show touchEvN = .touch 0 (hw.timingCell 0)
+          (hw.touch (xAsk8.uarchAt 5 (hw.timingCell 0)) (.ask 0)
+            (t1.touchOf ((t1.atJoin (M.code r8).joinAt).next) (.ask 0))) from by
+        simp only [touchEvN, tcell 0, htouch]]
+      exact @Thread.touch xAsk8 (M.code r8) hw 0 _ ⟨.ask 0, t1.view (.ask 0),
+            t1.touchOf ((t1.atJoin (M.code r8).joinAt).next) (.ask 0),
+            hw.timingCell 0, 0, true⟩
+        5 [] rfl rfl (Thread.done _)
+    rw [show tickEvN = .tick 0 (hw.dur (.ask 0) 0 (t1.view (.ask 0))) false from by
+      simp only [tickEvN, hdur]]
+    exact @Thread.tick xAsk8 (M.code r8) hw 0 _ ⟨.ask 0, t1.view (.ask 0),
+          t1.touchOf ((t1.atJoin (M.code r8).joinAt).next) (.ask 0),
+          hw.timingCell 0, 0, false⟩
+      4 [(5, touchEvN)] rfl rfl hu4 htick2
+  have hemit2 : Thread xAsk8 (M.code r8) hw 0 { t1 with owed := none }
+      [(3, askEv8), (4, tickEvN), (5, touchEvN)] :=
+    Thread.emit 0 0 rfl hinstr1 hemits1 hdom3 hrest2
+  have hrest1 : Thread xAsk8 (M.code r8) hw 0
+      { t1 with owed := some ⟨.ask 0, (TCtl.init (M.code r8) 0).view (.ask 0),
+        (TCtl.init (M.code r8) 0).touchOf t1 (.ask 0), hw.timingCell 0, 0, false⟩ }
+      [(1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN), (5, touchEvN)] := by
+    have hu1 : xAsk8.uarchAt 1 (hw.timingCell 0) = 0 := by
+      rw [tcell 0]
+      rfl
+    have htick1 : Thread xAsk8 (M.code r8) hw 0
+        { t1 with owed := some ⟨.ask 0, (TCtl.init (M.code r8) 0).view (.ask 0),
+          (TCtl.init (M.code r8) 0).touchOf t1 (.ask 0), hw.timingCell 0, 0, true⟩ }
+        [(2, touchEvN), (3, askEv8), (4, tickEvN), (5, touchEvN)] := by
+      rw [show touchEvN = .touch 0 (hw.timingCell 0)
+          (hw.touch (xAsk8.uarchAt 2 (hw.timingCell 0)) (.ask 0)
+            ((TCtl.init (M.code r8) 0).touchOf t1 (.ask 0))) from by
+        simp only [touchEvN, tcell 0, htouch]]
+      exact @Thread.touch xAsk8 (M.code r8) hw 0 _ ⟨.ask 0,
+            (TCtl.init (M.code r8) 0).view (.ask 0),
+            (TCtl.init (M.code r8) 0).touchOf t1 (.ask 0),
+            hw.timingCell 0, 0, true⟩
+        2 [(3, askEv8), (4, tickEvN), (5, touchEvN)] rfl rfl hemit2
+    rw [show tickEvN = .tick 0 (hw.dur (.ask 0) 0
+        ((TCtl.init (M.code r8) 0).view (.ask 0))) false from by
+      simp only [tickEvN, hdur]]
+    exact @Thread.tick xAsk8 (M.code r8) hw 0 _ ⟨.ask 0,
+          (TCtl.init (M.code r8) 0).view (.ask 0),
+          (TCtl.init (M.code r8) 0).touchOf t1 (.ask 0),
+          hw.timingCell 0, 0, false⟩
+      1 [(2, touchEvN), (3, askEv8), (4, tickEvN), (5, touchEvN)] rfl rfl hu1 htick1
+  exact Thread.emit 0 0 rfl hinstr0 hemits0 hdom0 hrest1
+
+/-- The ask-twice execution of `r8` is an execution of B. -/
+theorem execsB_ask8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
+    (hdur : ∀ ins w v, hw.dur ins w v = 1)
+    (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0)
+    (hmca : hw.mca = false) (hout : ∀ c, (M.decl r8).outside c = false) :
+    M.execsB r8 hw xAsk8 := by
+  have hpre : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ 0 hs) →
+      ∀ p ∈ [(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN),
+        (5, touchEvN)], j < p.1 →
+      (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
+        ∃ k, j < k ∧ k < p.1 ∧ xAsk8.event k = some .crash :=
+    fun j c₀ hs hj => (evsAsk8_no_preempt hj).elim
+  have hpre2 : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ 0 hs) →
+      ∀ p ∈ [(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN),
+        (5, touchEvN)], p.1 < j →
+      (∀ q ∈ [(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN),
+        (5, touchEvN)], p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv 0 m) →
+      (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
+        (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
+        ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
+    fun j c₀ hs hj => (evsAsk8_no_preempt hj).elim
+  refine ⟨⟨ofList_wellFormed_any, ?_, runtimeAsk8,
+    fun i l v hi => (evsAsk8_no_fault hi).elim,
+    fun i hi => (evsAsk8_no_crash hi).elim,
+    fun hm => absurd hm (by rw [hmca]; exact Bool.false_ne_true),
+    fun i cell w hi => (evsAsk8_no_noise hi).elim,
+    fun i l hi => (evsAsk8_no_writeBack hi).elim, ?_, rfl⟩,
+    rfl, fun i c m hi => (evsAsk8_no_recv hi).elim,
+    fun i hh e a d hi => (evsAsk8_no_access hi).elim,
+    fun i l v hi => (evsAsk8_no_fault hi).elim,
+    fun i c base size gen owner label kind purpose du ly hi =>
+      (evsAsk8_no_alloc hi).elim⟩
+  · funext c
+    show (0 : Nat) = domainsOfText r8 c
+    rw [show r8 = printTextOf [] r8S from rfl,
+      domainsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne]
+  · intro c
+    by_cases hc : c = 0
+    · subst hc
+      exact ⟨[(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN),
+          (5, touchEvN)], eventsOfAsk8_zero,
+        fun _ => ⟨threadAsk8 hE hdur htouch tcell, fun hne => absurd rfl hne, hpre, hpre2⟩,
+        fun ht => absurd ht (by rw [hout 0]; exact Bool.false_ne_true)⟩
+    · have hpreC : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ c hs) →
+          ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
+          (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
+            ∃ k, j < k ∧ k < p.1 ∧ xAsk8.event k = some .crash :=
+        fun j c₀ hs hj => (evsAsk8_no_preempt hj).elim
+      have hpreC2 : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ c hs) →
+          ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
+          (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j →
+            ∃ m, q.2 = .recv c m) →
+          (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
+            (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
+            ∃ pc r v h, p.2 = .glitch c pc r v h :=
+        fun j c₀ hs hj => (evsAsk8_no_preempt hj).elim
+      have hctx0 : ∀ (i : Nat) (e : Ev), evsAsk8[i]? = some e → e.ctx = 0 := by
+        intro i e hi
+        have hcc := evsAsk8_cases hi
+        rcases hcc with rfl | rfl | rfl <;> rfl
+      exact ⟨[], eventsOf_empty_of_ctx0 hc hctx0 (fun i hi => evsAsk8_no_crash hi),
+        fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil, hpreC, hpreC2⟩,
+        fun ht => absurd ht (by rw [hout c]; exact Bool.false_ne_true)⟩
+
+/-- The spawn execution of `r6` is an execution of B. -/
+theorem execsB_spawn6 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
+    (hdur : ∀ ins w v, hw.dur ins w v = 1)
+    (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0)
+    (hmca : hw.mca = false) (hout : ∀ c, (M.decl r6).outside c = false) :
+    M.execsB r6 hw xSpawn6 := by
+  have hpre : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ 0 hs) →
+      ∀ p ∈ [(0, spawnEv6), (1, tickEvN), (2, touchEvN)], j < p.1 →
+      (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
+        ∃ k, j < k ∧ k < p.1 ∧ xSpawn6.event k = some .crash :=
+    fun j c₀ hs hj => (evsSpawn6_no_preempt hj).elim
+  have hpre2 : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ 0 hs) →
+      ∀ p ∈ [(0, spawnEv6), (1, tickEvN), (2, touchEvN)], p.1 < j →
+      (∀ q ∈ [(0, spawnEv6), (1, tickEvN), (2, touchEvN)], p.1 < q.1 → q.1 < j →
+        ∃ m, q.2 = .recv 0 m) →
+      (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
+        (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
+        ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
+    fun j c₀ hs hj => (evsSpawn6_no_preempt hj).elim
+  refine ⟨⟨ofList_wellFormed_any, ?_, runtimeSpawn6,
+    fun i l v hi => (evsSpawn6_no_fault hi).elim,
+    fun i hi => (evsSpawn6_no_crash hi).elim,
+    fun hm => absurd hm (by rw [hmca]; exact Bool.false_ne_true),
+    fun i cell w hi => (evsSpawn6_no_noise hi).elim,
+    fun i l hi => (evsSpawn6_no_writeBack hi).elim, ?_, rfl⟩,
+    rfl, fun i c m hi => (evsSpawn6_no_recv hi).elim,
+    fun i hh e a d hi => (evsSpawn6_no_access hi).elim,
+    fun i l v hi => (evsSpawn6_no_fault hi).elim,
+    fun i c base size gen owner label kind purpose du ly hi =>
+      (evsSpawn6_no_alloc hi).elim⟩
+  · funext c
+    show (0 : Nat) = domainsOfText r6 c
+    rw [show r6 = printTextOf [] r6S from rfl,
+      domainsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne]
+  · intro c
+    by_cases hc : c = 0
+    · subst hc
+      exact ⟨[(0, spawnEv6), (1, tickEvN), (2, touchEvN)], eventsOfSpawn6_zero,
+        fun _ => ⟨threadSpawn6 hE hdur htouch tcell, fun hne => absurd rfl hne, hpre, hpre2⟩,
+        fun ht => absurd ht (by rw [hout 0]; exact Bool.false_ne_true)⟩
+    · have hpreC : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ c hs) →
+          ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
+          (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
+            ∃ k, j < k ∧ k < p.1 ∧ xSpawn6.event k = some .crash :=
+        fun j c₀ hs hj => (evsSpawn6_no_preempt hj).elim
+      have hpreC2 : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ c hs) →
+          ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
+          (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j →
+            ∃ m, q.2 = .recv c m) →
+          (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
+            (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
+            ∃ pc r v h, p.2 = .glitch c pc r v h :=
+        fun j c₀ hs hj => (evsSpawn6_no_preempt hj).elim
+      have hctx0 : ∀ (i : Nat) (e : Ev), evsSpawn6[i]? = some e → e.ctx = 0 := by
+        intro i e hi
+        have hcc := evsSpawn6_cases hi
+        rcases hcc with rfl | rfl | rfl <;> rfl
+      exact ⟨[], eventsOf_empty_of_ctx0 hc hctx0 (fun i hi => evsSpawn6_no_crash hi),
+        fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil, hpreC, hpreC2⟩,
+        fun ht => absurd ht (by rw [hout c]; exact Bool.false_ne_true)⟩
+
+/-- NV:230 index `29` (`AskOnce`): the second ask of `r8` stands before any
+    answer, so its ask count exceeds its receive count. -/
+theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (hacc : M.accepts r8 = false) :
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+      ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 29 True := by
+  obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
+      hmcaE, hholds⟩ :=
+    refHwExists
+  have hdur : ∀ ins w v, h.dur ins w v = 1 := fun ins w v => by rw [hdurE]
+  have htouch : ∀ w ins t, h.touch w ins t = 0 := fun w ins t => by rw [htouchE]
+  have tcell : ∀ d, h.timingCell d = 0 := fun d => by rw [htcellE]
+  have houtall : ∀ c, (M.decl r8).outside c = false := by
+    intro c
+    show (Decl.ofText (printTextOf [] r8S)).outside c = false
+    rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne]
+    rfl
+  have hrow : ∀ i ∈ rowsOfText r8, (catalogue i).holds h := by
+    intro i hi
+    have h1 : rowsOfText r8 = [] := by
+      show rowsOfText (printTextOf [] r8S) = []
+      rw [rowsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne]
+    rw [h1] at hi
+    exact absurd hi List.not_mem_nil
+  have hos : osOfText r8 = 0 := by
+    show osOfText (printTextOf [] r8S) = 0
+    rw [osOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne]
+    rfl
+  have hrowsH : M.rowsHold r8 h :=
+    rowsHold_printHeader hE (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne hplat
+      hblind hholds hrow hos
+  refine ⟨r8, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], r8_wellFormed,
+    hrowsH, xAsk8, execsB_ask8 hE hdur htouch tcell hmcaE houtall, ?_⟩
+  intro hg
+  have h29 : AskOnce xAsk8 := hg
+  have hle := h29 3 0 0 rfl
+  have hnc : ∀ k, ¬ xAsk8.CrashBetween k 3 := by
+    intro k hk
+    obtain ⟨k', hk', -, -⟩ := hk
+    exact evsAsk8_no_crash hk'
+  have hdec : ∀ k, decide (xAsk8.CrashBetween k 3) = false :=
+    fun k => decide_eq_false (hnc k)
+  simp only [Execution.askCount, Execution.recvCount, List.range_succ, List.countP_cons,
+    List.countP_nil, xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN, touchEvN,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, hdec] at hle
+
+/-- NV:230 index `30` (`SpawnsConfined`): the spawn of `r6` spawns context
+    `0`, which already runs. -/
+theorem k3m1_nv230_j30 {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (hacc : M.accepts r6 = false) :
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+      ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 30 True := by
+  obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
+      hmcaE, hholds⟩ :=
+    refHwExists
+  have hdur : ∀ ins w v, h.dur ins w v = 1 := fun ins w v => by rw [hdurE]
+  have htouch : ∀ w ins t, h.touch w ins t = 0 := fun w ins t => by rw [htouchE]
+  have tcell : ∀ d, h.timingCell d = 0 := fun d => by rw [htcellE]
+  have houtall : ∀ c, (M.decl r6).outside c = false := by
+    intro c
+    show (Decl.ofText (printTextOf [] r6S)).outside c = false
+    rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne]
+    rfl
+  have hrow : ∀ i ∈ rowsOfText r6, (catalogue i).holds h := by
+    intro i hi
+    have h1 : rowsOfText r6 = [] := by
+      show rowsOfText (printTextOf [] r6S) = []
+      rw [rowsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne]
+    rw [h1] at hi
+    exact absurd hi List.not_mem_nil
+  have hos : osOfText r6 = 0 := by
+    show osOfText (printTextOf [] r6S) = 0
+    rw [osOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne]
+    rfl
+  have hrowsH : M.rowsHold r6 h :=
+    rowsHold_printHeader hE (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne hplat
+      hblind hholds hrow hos
+  refine ⟨r6, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], r6_wellFormed,
+    hrowsH, xSpawn6, execsB_spawn6 hE hdur htouch tcell hmcaE houtall, ?_⟩
+  intro hg
+  have h30 : SpawnsConfined xSpawn6 (M.decl r6).device := hg
+  obtain ⟨hsp, -, -⟩ := h30
+  exact hsp 0 0 0 rfl
+
 end Gabbro.Core.Goal.M1.RefAB3
