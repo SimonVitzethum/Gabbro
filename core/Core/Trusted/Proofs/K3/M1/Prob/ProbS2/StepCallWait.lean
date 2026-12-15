@@ -23,7 +23,7 @@ theorem endsInv_step_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hrax' : t'.reg .rax = S.word r)
     (hregq : ∀ q, q ≠ .rax → q ≠ .rcx → q ≠ .r11 → t'.reg q = S.word (t.reg q))
     (hflags' : t'.flags = t.flags) (hrlt : r < 2 ^ 64) (hbuf' : t'.buf = [])
-    (hentry' : t'.entry = t.entry ∨ e = .crash)
+    (hentry' : t'.entry = t.entry ∨ e = .crash) (hrip16 : t.rip ≤ 16)
     (hentry : t.entry = 0) (hblocked : t.blocked = true → t.rip = 2)
     (hdone : t.done = true → t.rip = 9) (hrdi : 1 ≤ t.rip → t.reg .rdi = 0)
     (hrax2 : t.rip = 2 → t.reg .rax = 0) (hrax8 : t.rip = 8 → t.reg .rax = 4)
@@ -204,7 +204,7 @@ theorem endsInv_step_wait {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hcodei : (M.simage p_ends).code t.rip = some .syscall) (hrax0step : t.reg .rax = 0)
     (hblocked' : t'.blocked = true) (hrip' : t'.rip = t.rip) (hreg' : t'.reg = t.reg)
     (hflags' : t'.flags = t.flags) (hdone' : t'.done = t.done) (hbuf' : t'.buf = [])
-    (hentry' : t'.entry = t.entry ∨ e = .crash) (hentry : t.entry = 0)
+    (hentry' : t'.entry = t.entry ∨ e = .crash) (hrip16 : t.rip ≤ 16) (hentry : t.entry = 0)
     (hdone : t.done = true → t.rip = 9) (hrdi : 1 ≤ t.rip → t.reg .rdi = 0)
     (hrax8 : t.rip = 8 → t.reg .rax = 4) (hrax15 : t.rip = 15 → t.reg .rax = 1) :
     t'.entry = 0 ∧ t'.buf = [] ∧ t'.rip ≤ 16 ∧
