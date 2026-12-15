@@ -80,6 +80,8 @@ theorem endsHistInv_preserved_exec
       hw.splitDetect = false ∨ tt.addr o % 64 ≤ 56)
     (hstep_exec : S.SStep (M.simage p_ends).code os hw (S.lastS os h)
       (.exec k tt.rip) st')
+    (hthreads : st'.threads =
+      fun j => if j = k then some t'' else (S.lastS os h).threads j)
     (he : e = .exec k tt.rip)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -122,8 +124,7 @@ theorem endsHistInv_preserved_exec
     rw [hbefore, hlast] at htt
     have ht''0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 =
         some t'' := by
-      rw [hgen2]
-      cases hstep_exec
+      rw [hgen2, hthreads]
       rfl
     rw [ht''0] at htt
     cases htt
@@ -142,8 +143,7 @@ theorem endsHistInv_preserved_exec
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
-      rw [hgen2]
-      cases hstep_exec
+      rw [hgen2, hthreads]
       simp only [hj, ↓reduceIte]
       exact hinv0'.1 j hj
     exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
