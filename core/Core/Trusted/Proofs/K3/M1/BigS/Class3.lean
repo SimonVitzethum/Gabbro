@@ -125,9 +125,9 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   have hinv_all := hinv
   obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
   have hk_of_thread : ∀ {k : Nat} {t : S.Thread}, s.threads k = some t → k = 0 :=
-    fun {k t} hk => @Decidable.rec (k = 0) (fun _ => k = 0) (fun h => h)
-      (fun h => absurd hk (fun hh => by rw [hinv_threads k h] at hh; cases hh))
-      (Nat.decEq k 0)
+    fun {k t} hk => match Nat.decEq k 0 with
+      | isTrue h => h
+      | isFalse h => absurd hk (fun hh => by rw [hinv_threads k h] at hh; cases hh)
   cases hstep with
   | exec hk hdone hblocked hcode henc hexec _ _ _ =>
       exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl rfl
