@@ -231,10 +231,10 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
     (hq : m'.qid = m.qid) (hl : m'.label = m.label) :
     Execution.ofList (l ++ [.recv c m']) dom dur =
       {Execution.ofList (l ++ [.recv c m]) dom dur with
-        event := fun i => if i = (l ++ [.recv c m]).length - 1 then some (.recv c m')
+        event := fun i => if i = (l ++ [.recv c m]).length - 1 then some (Ev.recv c m')
           else (Execution.ofList (l ++ [.recv c m]) dom dur).event i} := by
   have hlen : (l ++ [.recv c m]).length - 1 = l.length := by
-    simp only [List.length_append, List.length_singleton]
+    simp only [List.length_append, List.length_singleton, Nat.add_sub_cancel]
   have hne : ∀ k, k ≠ l.length →
       (l ++ [.recv c m'])[k]? = (l ++ [.recv c m])[k]? := by
     intro k hk
@@ -251,6 +251,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
     simp only [Nat.sub_self, List.getElem?_singleton, ↓reduceIte]
   simp only [Execution.ofList]
   congr 1
+  · simp only [List.length_append, List.length_singleton]
   · funext i
     by_cases hi : i = l.length
     · subst hi
