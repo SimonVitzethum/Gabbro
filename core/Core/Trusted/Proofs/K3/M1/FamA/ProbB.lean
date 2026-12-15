@@ -14,7 +14,6 @@ open Gabbro.Core.Axiomatic
   K3-W1a): noise, shared timing cells, enabled changes and low observations agree, and
   uniform paired traces (zeroing or identity payload maps) are probabilistically paired.
 -/
-
 /-- The noise of probabilistically paired traces agrees. -/
 theorem f1_noiseOf_corrProb {code : Code} {decl : Decl} {h : Hw} {K ℓ : Nat}
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
@@ -28,7 +27,6 @@ theorem f1_noiseOf_corrProb {code : Code} {decl : Decl} {h : Hw} {K ℓ : Nat}
     rcases he with ⟨c, m, mv, rfl, rfl, -, -, -, -⟩ | ⟨rfl, -⟩
     · rfl
     · rfl
-
 /-- The shared timing cells along probabilistically paired traces agree. -/
 theorem f1_sharedSeen_corrProb {code : Code} {decl : Decl} {h : Hw} {K ℓ : Nat}
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
@@ -54,7 +52,6 @@ theorem f1Prob_map_congr {α β : Type} {f g : α → β} {l : List α}
   | cons a l ih =>
     simp only [List.map_cons, h a List.mem_cons_self,
       ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
-
 /-- The enabled changes along probabilistically paired traces agree. -/
 theorem f1_enabledChanges_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
@@ -78,7 +75,6 @@ theorem f1_enabledChanges_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
         exact (f1_enabled_iff_zero hF hc hpair.1).mpr ((f1_enabled_iff_zero hF hc hpair.2.1).mp h1)
     · simp only [obsTimeA, CSys.wallTimeline, hpair.2.2.2.2.1]
   simp only [enabledChanges, hseen]
-
 /-- The low observations of probabilistically paired traces agree. -/
 theorem f1_pairTraceProb_lowObs {M : CodeModel} {p : String} {K Ls ℓ : Nat}
     (hF : F1Facts (M.code p) (M.decl p) K Ls)
@@ -167,7 +163,6 @@ theorem f1_pairTraceProb_lowObs {M : CodeModel} {p : String} {K Ls ℓ : Nat}
     f1_enabledChanges_corrProb hF hc hp
   simp only [CodeModel.lowObs]
   exact Prod.ext hobs.1 (Prod.ext hshared.symm (Prod.ext henabled hobs.2))
-
 /-- A uniform paired trace with the zeroing map is probabilistically paired. -/
 theorem F1PairTraceProb.of_uniform_zeroMsg {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
@@ -222,7 +217,6 @@ theorem F1PairTraceProb.of_uniform_zeroMsg {code : Code} {decl : Decl} {K Ls ℓ
         rfl
       · intro c m hcontra
         cases hcontra
-
 /-- The identity payload map fixes every event. -/
 theorem f1ZeroEv_id (e : CEv) : F1ZeroEv (fun m => m) e = e := by
   cases e with
@@ -234,7 +228,6 @@ theorem f1ZeroEv_id (e : CEv) : F1ZeroEv (fun m => m) e = e := by
   | spec c pc n cell w sc ds => rfl
   | noise cell w => rfl
   | glitch c pc r vv cap => rfl
-
 /-- A uniform paired trace with the identity payload map is probabilistically paired. -/
 theorem F1PairTraceProb.of_uniform_id {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
@@ -291,7 +284,6 @@ theorem F1PairTraceProb.of_uniform_id {code : Code} {decl : Decl} {K Ls ℓ : Na
 
 
 
-
 /-- Probabilistic pairing is symmetric. -/
 theorem F1PairTraceProb.symm {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
@@ -331,7 +323,6 @@ theorem F1PairTraceProb.symm {code : Code} {decl : Decl} {K Ls ℓ : Nat}
   the segment number.
 -/
 
-
 /-- The literal forms of the read events of the F1 family. -/
 def F1EvForm2' (decl : Decl) (Ls : Nat) (ev : Ev) : Prop :=
   ev = .send 0 ⟨0, Ls, 0⟩ 0 false none ∨ (∃ d, ev = .tick 0 d false) ∨
@@ -340,7 +331,6 @@ def F1EvForm2' (decl : Decl) (Ls : Nat) (ev : Ev) : Prop :=
     m.payload < 2 ^ 64) ∨
   ev = .crash ∨ (∃ l, ev = .writeBack l) ∨
   (∃ pc n cell w sc ds, ev = .spec 0 pc n cell w sc ds) ∨ (∃ cell w, ev = .noise cell w)
-
 /-- The send/tick pattern of a read event list, by segment phase: a crash resets the
     phase, a send is forced at phase `0`, a tick at phases `1` and `2`, every other
     event leaves the phase unchanged. -/
