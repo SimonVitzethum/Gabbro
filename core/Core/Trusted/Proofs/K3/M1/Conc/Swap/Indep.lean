@@ -74,11 +74,11 @@ theorem tickSwap_filter_map_untimed {pre : List Ev} {f t t' : Ev} {c : Ctx}
       rw [h1, h2]
     have ht2' : ¬ (t'.ctx == c) := by rw [htctx]; exact ht2
     simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
-      ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht, List.append_nil]
+      Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht, List.append_nil, List.nil_append]
   · by_cases ht2 : t.ctx == c
     · have ht2' : t'.ctx == c := by rw [htctx]; exact ht2
       simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
-        ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht, List.append_nil]
+        Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht, List.append_nil, List.nil_append]
     · have ht2' : ¬ (t'.ctx == c) := by rw [htctx]; exact ht2
       simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
         ↓reduceIte, List.map_append, List.map_nil, List.append_nil]
@@ -90,8 +90,9 @@ theorem sharedIn_tickSwap {pre : List Ev} {f t t' : Ev} {b : Nat}
     sharedIn (pre ++ [f, t]) b = sharedIn (pre ++ [t', f]) b := by
   have e1 : ∀ l : List Ev, sharedIn l b = l.any (sharedPred b) := fun _ => rfl
   rw [e1, e1]
-  simp only [List.any_append, List.any_cons, List.any_nil, ht b]
-  exact Bool.or_comm _ _
+  simp only [List.any_append, List.any_cons, List.any_nil, ht b, Bool.or_false]
+  cases h1 : sharedPred b f <;> cases h2 : sharedPred b t <;>
+    cases h3 : pre.any (sharedPred b) <;> rfl
 
 /-- `sharedIn` is unchanged by permuting the list. -/
 theorem sharedIn_perm {l₁ l₂ : List Ev} (h : l₁.Perm l₂) (b : Nat) :
@@ -104,7 +105,7 @@ theorem sharedIn_perm {l₁ l₂ : List Ev} (h : l₁.Perm l₂) (b : Nat) :
   | swap x y l =>
       simp only [List.any_cons]
       cases h1 : sharedPred b x <;> cases h2 : sharedPred b y <;>
-        cases h3 : l.any (sharedPred b) <;> simp only [h1, h2, h3]
+        cases h3 : l.any (sharedPred b) <;> rfl
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
 
 /-- Visibility after a list depends on the list only through `sharedIn`, and
@@ -157,7 +158,6 @@ theorem shown_tickSwap {pre suf : List Ev} {f t t' e e' : Ev}
   rw [e1, e1]
   simp only [List.append_assoc, List.any_append, List.any_cons, List.any_nil, ht b]
   cases h1 : sharedPred b f <;> cases h2 : sharedPred b t <;>
-    cases h3 : pre.any (sharedPred b) <;> cases h4 : suf.any (sharedPred b) <;>
-    simp only [h1, h2, h3, h4]
+    cases h3 : pre.any (sharedPred b) <;> cases h4 : suf.any (sharedPred b) <;> rfl
 
 end Gabbro.Core.Goal.M1
