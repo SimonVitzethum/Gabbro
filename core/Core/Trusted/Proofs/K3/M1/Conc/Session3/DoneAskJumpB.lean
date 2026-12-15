@@ -18,14 +18,67 @@ open Gabbro.Core.Goal
   provider, so the three take modes share one ask and one jump construction.
 -/
 
+/-- The take-mode hypothesis on a prefix list: every answer on question `0`
+    has a crash after it, or a latest answer without a crash after it is named,
+    or an appended answer may be used freely. -/
+def SessTakeMode (L : List Ev) : Prop :=
+  (∀ (j : Nat) (msg : Message), L[j]? = some (Ev.recv 0 msg) → msg.qid = 0 →
+    ∃ k, j < k ∧ L[k]? = some Ev.crash) ∨
+  (∃ (j : Nat) (msg : Message), L[j]? = some (Ev.recv 0 msg) ∧ msg.qid = 0 ∧
+    msg.label = 0 ∧ msg.payload < 2 ^ 64 ∧ (∀ k, j < k → L[k]? ≠ some Ev.crash) ∧
+    ∀ (j' : Nat) (msg' : Message), L[j']? = some (Ev.recv 0 msg') → msg'.qid = 0 →
+      (∃ k, j' < k ∧ L[k]? = some Ev.crash) ∨ j' ≤ j) ∨
+  True
+
+/-- The take-mode hypothesis transports over a middle list with no answer and
+    no crash in it. -/
+theorem sess_takeMode_append {L mid : List Ev} (hmode : SessTakeMode L)
+    (hmid : ∀ e ∈ mid, (∀ msg, e ≠ Ev.recv 0 msg) ∧ e ≠ Ev.crash) :
+    SessTakeMode (L ++ mid) := by
+  rcases hmode with h | h | h
+  · refine Or.inl (fun j msg hj hqid => ?_)
+    by_cases hjlt : j < L.length
+    · have hevL : L[j]? = some (Ev.recv 0 msg) := by
+        rwa [List.getElem?_append_left hjlt] at hj
+      obtain ⟨k, hjk, hk⟩ := h j msg hevL hqid
+      have hklt : k < L.length := (List.getElem?_eq_some_iff.mp hk).choose
+      exact ⟨k, hjk, by rw [List.getElem?_append_left hklt]; exact hk⟩
+    · have hevMid : mid[j - L.length]? = some (Ev.recv 0 msg) := by
+        rwa [List.getElem?_append_right (by omega : L.length ≤ j)] at hj
+      exact ((hmid _ (List.mem_of_getElem? hevMid)).1 msg rfl).elim
+  · obtain ⟨j, msg, hj, hqid, hlab, hpay, hnocrash, hmaxL⟩ := h
+    have hjlt : j < L.length := (List.getElem?_eq_some_iff.mp hj).choose
+    refine Or.inr (Or.inl ⟨j, msg, ?_, hqid, hlab, hpay, ?_, ?_⟩)
+    · rw [List.getElem?_append_left hjlt]
+      exact hj
+    · intro k hjk hk
+      by_cases hklt : k < L.length
+      · apply hnocrash k hjk
+        rwa [List.getElem?_append_left hklt] at hk
+      · have hevMid : mid[k - L.length]? = some .crash := by
+          rwa [List.getElem?_append_right (by omega : L.length ≤ k)] at hk
+        exact (hmid _ (List.mem_of_getElem? hevMid)).2 rfl
+    · intro j' msg' hev' hqid'
+      by_cases hj'lt : j' < L.length
+      · have hevL : L[j']? = some (Ev.recv 0 msg') := by
+          rwa [List.getElem?_append_left hj'lt] at hev'
+        rcases hmaxL j' msg' hevL hqid' with ⟨k, hjk, hk⟩ | hle
+        · have hklt : k < L.length := (List.getElem?_eq_some_iff.mp hk).choose
+          exact Or.inl ⟨k, hjk, by rw [List.getElem?_append_left hklt]; exact hk⟩
+        · exact Or.inr hle
+      · have hevMid : mid[j' - L.length]? = some (Ev.recv 0 msg') := by
+          rwa [List.getElem?_append_right (by omega : L.length ≤ j')] at hev'
+        exact ((hmid _ (List.mem_of_getElem? hevMid)).1 msg' rfl).elim
+  · exact Or.inr (Or.inr h)
+
 /-- From a control standing at the ask owing nothing, its event, tick and
     touch and a provider's take-to-send tail extend the thread. -/
 theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 1)
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 1) (hmode : SessTakeMode L)
     {P : List Ev → Prop}
     (htake : ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm e) →
-      SessBInv u' → u'.owed = none → u'.pc = 2 →
+      SessTakeMode L' → SessBInv u' → u'.owed = none → u'.pc = 2 →
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ P tail) :
@@ -76,7 +129,18 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
         exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
       · rw [htouchdef]
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
-  obtain ⟨tail, hcont0, hYtail, hP⟩ := htake hL' hu1 rfl hpc1
+  obtain ⟨tail, hcont0, hYtail, hP⟩ := htake hL'
+    (sess_takeMode_append hmode (fun e he => by
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl | rfl
+      · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
+          by simp only [reduceCtorEq]⟩
+      · rw [htickdef]
+        exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
+          by simp only [reduceCtorEq]⟩
+      · rw [htouchdef]
+        exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
+          by simp only [reduceCtorEq]⟩)) hu1 rfl hpc1
   have hList : (L ++ [.ask 0 0, tickEv, touchEv]) ++ tail =
       L ++ ([.ask 0 0, tickEv, touchEv] ++ tail) :=
     List.append_assoc _ _ _
@@ -184,10 +248,10 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
     a provider's take-to-send tail extend the thread. -/
 theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 5)
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 5) (hmode : SessTakeMode L)
     {P : List Ev → Prop}
     (htake : ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm e) →
-      SessBInv u' → u'.owed = none → u'.pc = 2 →
+      SessTakeMode L' → SessBInv u' → u'.owed = none → u'.pc = 2 →
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ P tail) :
@@ -232,7 +296,16 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
         exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
       · rw [htouchdef]
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
-  obtain ⟨tail, hcont0, hYtail, hP⟩ := htake hL' hu1 rfl hpc1
+  obtain ⟨tail, hcont0, hYtail, hP⟩ := htake hL'
+    (sess_takeMode_append hmode (fun e he => by
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl
+      · rw [htickdef]
+        exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
+          by simp only [reduceCtorEq]⟩
+      · rw [htouchdef]
+        exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
+          by simp only [reduceCtorEq]⟩)) hu1 rfl hpc1
   have hList : (L ++ [tickEv, touchEv]) ++ tail =
       L ++ ([tickEv, touchEv] ++ tail) :=
     List.append_assoc _ _ _
