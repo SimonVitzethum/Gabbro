@@ -23,7 +23,8 @@ open Gabbro.Core.IdealRun
 /-- The program-counter behaviour of a classified step at `p_preempt`. -/
 def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
   (l = some FamB.f1JumpLabel ∧ (((u.ctl 0).pc = 1 ∧ (v.ctl 0).pc = 2) ∨
-    ((u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6)) ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
+    ((u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6)) ∧ u.ref.started 0 = true ∧
+    u.ref.ended 0 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
   (l = some pmSendALabel ∧ (u.ctl 0).pc = 2 ∧ (v.ctl 0).pc = 3 ∧
     (v.ctl 2).pc = (u.ctl 2).pc) ∨
   (l = some pmSendBLabel ∧ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7 ∧
@@ -220,7 +221,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
               visibleTo, Instr.readsArrival]
             rw [hro]
           apply Or.inl
-          exact ⟨hlab, Or.inl ⟨hpc, hvpc⟩, hvpc2⟩
+          exact ⟨hlab, Or.inl ⟨hpc, hvpc⟩, hstarted, hended, hvpc2⟩
         · -- send at 2
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
@@ -321,7 +322,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
               visibleTo, Instr.readsArrival]
             rw [hro]
           apply Or.inl
-          exact ⟨hlab, Or.inr ⟨hpc, hvpc⟩, hvpc2⟩
+          exact ⟨hlab, Or.inr ⟨hpc, hvpc⟩, hstarted, hended, hvpc2⟩
         · -- send at 6
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
