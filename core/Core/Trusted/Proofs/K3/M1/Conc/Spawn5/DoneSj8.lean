@@ -45,9 +45,9 @@ theorem sj_done_append_tick_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
     sjBInv0_pres_tick (t := { t with owed := some { p with w := cellFold p.cell L } })
       (p := { p with w := cellFold p.cell L }) rfl htk htfin
   have ht1 : SjBInv0 { t with owed := none } :=
-    sjBInv0_pres_touch (t := { t with owed := some
-        { { p with w := cellFold p.cell L } with ticked := true } })
-      (p := { { p with w := cellFold p.cell L } with ticked := true }) rfl rfl ht1t
+    sjBInv0_pres_touch (t := { t with owed := some (Pending.mk p.ins p.view p.touch p.cell
+        (cellFold p.cell L) true) })
+      (p := Pending.mk p.ins p.view p.touch p.cell (cellFold p.cell L) true) rfl rfl ht1t
   obtain ⟨tickEv, touchEv, hthFin, htick, htouch, hrelFin⟩ :=
     thread_append_finish_tick (L := L) (dom0 := dom0) (dur := dur) hown htk
   have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SjBEventForm qlab e := by
@@ -177,8 +177,11 @@ theorem sj_done_append_touch_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
   have hLen : List.length (L ++ [touchEv]) = L.length + 1 := by
     simp only [List.length_append, List.length_singleton]
   rw [hList, hLen] at hthP
-  have huarch : (Execution.ofList (L ++ ([touchEv] ++ tailPc)) dom0 dur).uarchAt
-      L.length p.cell = cellFold p.cell L := uarchAt_append_take_term
+  have huarch : (Execution.ofList (L ++ [touchEv] ++ tailPc) dom0 dur).uarchAt
+      L.length p.cell = cellFold p.cell L := by
+    have h0 := uarchAt_append_add_term (dom0 := dom0) (dur := dur) (L := L)
+      (tail := [touchEv] ++ tailPc) 0 p.cell
+    simpa only [List.take_zero, List.append_nil, Nat.add_zero] using h0
   have hder : Thread (Execution.ofList (L ++ [touchEv] ++ tailPc) dom0 dur) C hw 0 t
       ((L.length, .touch 0 p.cell (hw.touch
         ((Execution.ofList (L ++ [touchEv] ++ tailPc) dom0 dur).uarchAt L.length p.cell)
