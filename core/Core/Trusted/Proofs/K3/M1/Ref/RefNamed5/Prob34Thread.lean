@@ -492,13 +492,16 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
     have ht1owed : ((t.atJoin code.joinAt).next).owed = none := htowed
     have hle1 : s + 1 ≤ N :=
       Nat.le_trans (Nat.le.intro
-        (show s + 1 + (5 * k + 4 + r) = s + 5 * (k + 1) + r by omega)) hsN
+        (show s + 1 + (5 * k + 4 + r) = s + 5 * (k + 1) + r by
+          rw [Nat.mul_succ]; ac_rfl)) hsN
     have hle3 : s + 3 ≤ N :=
       Nat.le_trans (Nat.le.intro
-        (show s + 3 + (5 * k + 2 + r) = s + 5 * (k + 1) + r by omega)) hsN
+        (show s + 3 + (5 * k + 2 + r) = s + 5 * (k + 1) + r by
+          rw [Nat.mul_succ]; ac_rfl)) hsN
     have hle4 : s + 4 ≤ N :=
       Nat.le_trans (Nat.le.intro
-        (show s + 4 + (5 * k + 1 + r) = s + 5 * (k + 1) + r by omega)) hsN
+        (show s + 4 + (5 * k + 1 + r) = s + 5 * (k + 1) + r by
+          rw [Nat.mul_succ]; ac_rfl)) hsN
     refine threadEmitTriple hdur htouch htc ?_ rfl hemits (domainAt34 v N s) ?_ htowed
       ht1owed ?_
     · rw [htpc]; exact hsend
@@ -515,7 +518,7 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
           (suffix34 v (s + 5) (5 * k + r))
         refine ih (s + 5)
           ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 })
-          (by omega) hm5 hr hsN' rfl ht1owed ?_ ?_ ?_ ?_ ?_
+          (Nat.le_trans hs8 (Nat.le_add_right s 5)) hm5 hr hsN' rfl ht1owed ?_ ?_ ?_ ?_ ?_
         · exact hreg0
         · exact hreg2
         · exact hlab0
