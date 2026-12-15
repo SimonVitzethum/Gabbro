@@ -4,7 +4,8 @@ public import Core.Trusted.Proofs.K3.M1.Programs
 public import Core.Trusted.Proofs.K3.M1.ProgramsB
 public import Core.Trusted.Proofs.K3.M1.Programs2
 public import Core.Trusted.Proofs.K3.M1.Big
-public import Core.Trusted.Proofs.K3.M1.Session.SessionS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session.SessionS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2.SessionS2
 public import Core.Trusted.Proofs.K3.Model
 
 @[expose] public section
@@ -14,7 +15,7 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 /-!
-  The model `M1` (assignment K3-W16a): the eighteen texts of `L`, the rules `srules1`
+  The model `M1` (assignment K3-W16a): the nineteen texts of `L`, the rules `srules1`
   and the model itself, with the pinning, acceptance and split facts the already merged
   K3 theorems assume of a model. The template cases of `srules1` are the templates the
   merged S theorems assume (`p0Template` of `M0`, `Session.sessTemplate` of W5); every
@@ -23,10 +24,11 @@ open Gabbro.Core.Ref
   line and the join of the segments is the whole text.
 -/
 
-/-- The eighteen program texts accepted by `M1`, in the order of the programme list. -/
+/-- The nineteen program texts accepted by `M1`, in the order of the programme list. -/
 def L : List String :=
   [p0, p_det, p_fault, p_share, p_secret, p_blind, p_inout, p_mem, p_big,
-   p_spawnjoin, p_preempt, p_sessA, p_sessB, p_ends, p_term, p_priv, p_guess, p_out]
+   p_spawnjoin, p_preempt, p_sessA, p_sessB, Session2.p_sessC, p_ends, p_term, p_priv,
+   p_guess, p_out]
 
 /-- The head segment of `p_spawnjoin`: header and body up to the entry line `8`, with
     the joining newline. -/
@@ -35,12 +37,12 @@ def spawnJoinSegHead : String := printTextOf pSpawnJoinD (pSpawnJoinS.take 7) ++
 /-- The tail segment of `p_spawnjoin`: the spawned context from the entry line on. -/
 def spawnJoinSegTail : String := printTextOf [] (pSpawnJoinS.drop 7)
 
-/-- The head segment of `p_preempt`: header and body up to the entry line `7`, with the
+/-- The head segment of `p_preempt`: header and body up to the entry line `8`, with the
     joining newline. -/
-def preemptSegHead : String := printTextOf pPreemptD (pPreemptS.take 6) ++ "\n"
+def preemptSegHead : String := printTextOf pPreemptD (pPreemptS.take 7) ++ "\n"
 
 /-- The tail segment of `p_preempt`: the spawned context from the entry line on. -/
-def preemptSegTail : String := printTextOf [] (pPreemptS.drop 6)
+def preemptSegTail : String := printTextOf [] (pPreemptS.drop 7)
 
 /-- The rules of `M1`: every text is one form, except the two entry programs, which cut
     at their entry line; the template of a form is by text, the merged cases first and
@@ -52,6 +54,7 @@ def srules1 : S.Rules where
   template := fun f => if f = p0 then p0Template
     else if f = p_sessA then Session.sessTemplate
     else if f = p_sessB then Session.sessTemplate
+    else if f = Session2.p_sessC then Session2.sessCTemplate
     else [(S.SInstr.movRI .rax 4, none), (S.SInstr.syscall, none)]
 
 /-- The model `M1`: the trusted elaboration, the checker accepting exactly the texts of
@@ -62,7 +65,7 @@ def M1 : CodeModel where
   siteOf := siteOfAddr
   srules := srules1
 
-/-- `M1` accepts a text exactly when it is one of the eighteen texts. -/
+/-- `M1` accepts a text exactly when it is one of the nineteen texts. -/
 theorem m1_accepts_iff : ∀ p, M1.accepts p = true ↔ p ∈ L := by
   intro p
   simp only [M1, decide_eq_true_eq]
@@ -132,6 +135,11 @@ theorem m1_accepts_p_sessA : M1.accepts p_sessA = true :=
 
 /-- `M1` accepts `p_sessB`. -/
 theorem m1_accepts_p_sessB : M1.accepts p_sessB = true :=
+  m1_accepts_of_mem (by simp only [L, List.mem_cons, List.not_mem_nil, or_false,
+    eq_self_iff_true, or_true, true_or])
+
+/-- `M1` accepts `p_sessC`. -/
+theorem m1_accepts_p_sessC : M1.accepts Session2.p_sessC = true :=
   m1_accepts_of_mem (by simp only [L, List.mem_cons, List.not_mem_nil, or_false,
     eq_self_iff_true, or_true, true_or])
 
@@ -239,16 +247,16 @@ theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = 
 /-- The segments of `p_preempt` join to its text. -/
 theorem preemptSegs_join : String.join [preemptSegHead, preemptSegTail] = p_preempt := by
   have hne1 : pPreemptD.map (fun d => joinWords (printDeclWords d)) ++
-        (pPreemptS.take 6).map (fun s => joinWords (printStmt s)) ≠ [] :=
+        (pPreemptS.take 7).map (fun s => joinWords (printStmt s)) ≠ [] :=
     List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _
-  have hts : pPreemptS.drop 6 ≠ [] := by
-    have hlen : (pPreemptS.drop 6).length = 2 := rfl
+  have hts : pPreemptS.drop 7 ≠ [] := by
+    have hlen : (pPreemptS.drop 7).length = 2 := rfl
     intro hcontra
     rw [hcontra] at hlen
     simp only [List.length_nil] at hlen
     cases hlen
-  have h := printTextOf_append_newline (ss := pPreemptS.take 6)
-    (ts := pPreemptS.drop 6) hne1 hts
+  have h := printTextOf_append_newline (ss := pPreemptS.take 7)
+    (ts := pPreemptS.drop 7) hne1 hts
   rw [List.take_append_drop] at h
   have hjoin : String.join [preemptSegHead, preemptSegTail] =
       preemptSegHead ++ preemptSegTail := by
@@ -343,6 +351,29 @@ theorem srules1_forms_of_ne {p : String} (h1 : p ≠ p_spawnjoin) (h2 : p ≠ p_
     srules1.forms p = [p] := by
   simp only [srules1, h1, h2, ↓reduceIte]
 
+/-- `p_sessC` is not `p0`: the headers differ. -/
+theorem p_sessC_ne_p0 : Session2.p_sessC ≠ p0 := by
+  intro h
+  have hd := congrArg declLines h
+  rw [Session2.pSessC_text.1, p0_declLines] at hd
+  simp only [Session2.pSessCD, List.cons_ne_nil] at hd
+
+/-- `p_sessC` is not `p_sessA`: the sites differ (a send stands first). -/
+theorem p_sessC_ne_p_sessA : Session2.p_sessC ≠ p_sessA := by
+  intro h
+  have hd := congrArg sitesOf h
+  rw [Session2.pSessC_sites, pSessA_sites] at hd
+  simp only [List.cons.injEq, reduceCtorEq] at hd
+  exact hd.1.1
+
+/-- `p_sessC` is not `p_sessB`: the session sides differ. -/
+theorem p_sessC_ne_p_sessB : Session2.p_sessC ≠ p_sessB := by
+  intro h
+  have hd := congrArg declLines h
+  rw [Session2.pSessC_text.1, pSessB_text.1] at hd
+  simp only [Session2.pSessCD, pSessBD, List.cons.injEq, DeclLine.session.injEq] at hd
+  cases hd.1.2.2.1
+
 /-- The template of `p0` under `srules1` is the template of `M0`. -/
 theorem srules1_template_p0 : srules1.template p0 = p0Template := by
   simp only [srules1, eq_self_iff_true, ↓reduceIte]
@@ -354,6 +385,12 @@ theorem srules1_template_sessA : srules1.template p_sessA = Session.sessTemplate
 /-- The template of `p_sessB` under `srules1` is the session template. -/
 theorem srules1_template_sessB : srules1.template p_sessB = Session.sessTemplate := by
   simp only [srules1, p_sessB_ne_p0, p_sessB_ne_p_sessA, ↓reduceIte, eq_self_iff_true]
+
+/-- The template of `p_sessC` under `srules1` is the output-first template. -/
+theorem srules1_template_sessC : srules1.template Session2.p_sessC =
+    Session2.sessCTemplate := by
+  simp only [srules1, p_sessC_ne_p0, p_sessC_ne_p_sessA, p_sessC_ne_p_sessB, ↓reduceIte,
+    eq_self_iff_true]
 
 /-- The forms of `p0` under `M1`: one form. -/
 theorem m1_forms_p0 : M1.srules.forms p0 = [p0] :=
@@ -397,6 +434,24 @@ theorem m1_sessB_srules : M1.srules.forms p_sessB = [p_sessB] ∧
     simp only [pSessBD, pPreemptD, List.cons.injEq, reduceCtorEq] at hd
     cases hd.1
   exact ⟨srules1_forms_of_ne h1 h2, srules1_template_sessB⟩
+
+/-- The forms of `p_sessC` under `M1` and its output-first template: the hypotheses
+    of the output-first session S theorems at `M1`. -/
+theorem m1_sessC_srules : M1.srules.forms Session2.p_sessC = [Session2.p_sessC] ∧
+    M1.srules.template Session2.p_sessC = Session2.sessCTemplate := by
+  have h1 : Session2.p_sessC ≠ p_spawnjoin := by
+    intro h
+    have hd := congrArg declLines h
+    rw [Session2.pSessC_text.1, pSpawnJoin_text.1] at hd
+    simp only [Session2.pSessCD, pSpawnJoinD, List.cons.injEq, reduceCtorEq] at hd
+    cases hd.1
+  have h2 : Session2.p_sessC ≠ p_preempt := by
+    intro h
+    have hd := congrArg declLines h
+    rw [Session2.pSessC_text.1, pPreempt_text.1] at hd
+    simp only [Session2.pSessCD, pPreemptD, List.cons.injEq, reduceCtorEq] at hd
+    cases hd.1
+  exact ⟨srules1_forms_of_ne h1 h2, srules1_template_sessC⟩
 
 /-- The forms of `p_preempt` under `M1`: its two entry segments. -/
 theorem m1_forms_preempt : M1.srules.forms p_preempt =
