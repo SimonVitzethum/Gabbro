@@ -52,7 +52,8 @@ public meta def registryPinRoot :
   RegistryEntry `Gabbro.Core.Ref.Stmt.hash (Gabbro.Core.Ref.stmtSchema `Gabbro.Core.Ref.Stmt.hash) ×
   RegistryEntry `Gabbro.Core.Ref.Stmt.mac (Gabbro.Core.Ref.stmtSchema `Gabbro.Core.Ref.Stmt.mac) ×
   RegistryEntry `Gabbro.Core.Ref.Stmt.flushTiming (Gabbro.Core.Ref.stmtSchema `Gabbro.Core.Ref.Stmt.flushTiming) ×
-  RegistryEntry `Gabbro.Core.Ref.Stmt.preempt (Gabbro.Core.Ref.stmtSchema `Gabbro.Core.Ref.Stmt.preempt) 
+  RegistryEntry `Gabbro.Core.Ref.Stmt.preempt (Gabbro.Core.Ref.stmtSchema `Gabbro.Core.Ref.Stmt.preempt) ×
+  RegistryEntry `Gabbro.Core.Ref.Stmt.allocP (Gabbro.Core.Ref.stmtSchema `Gabbro.Core.Ref.Stmt.allocP)
   := (Gabbro.Core.Ref.registryEntry_const, Gabbro.Core.Ref.registryEntry_arith, Gabbro.Core.Ref.registryEntry_jump,
   Gabbro.Core.Ref.registryEntry_branch, Gabbro.Core.Ref.registryEntry_alloc, Gabbro.Core.Ref.registryEntry_allocS,
   Gabbro.Core.Ref.registryEntry_free, Gabbro.Core.Ref.registryEntry_load, Gabbro.Core.Ref.registryEntry_store,

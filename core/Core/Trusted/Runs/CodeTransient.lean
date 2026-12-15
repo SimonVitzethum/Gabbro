@@ -28,8 +28,8 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
   | .pass => ∃ i, code.instr l.pc = some i ∧ i.passable = true
   | .alloc _ => (∃ k size label kind purpose layout exec,
       code.instr l.pc = some (.alloc k size label kind purpose layout exec)) ∨
-      ∃ k st size label kind purpose layout exec,
-      code.instr l.pc = some (.allocS k st size label kind purpose layout exec) ∨
+      (∃ k st size label kind purpose layout exec,
+        code.instr l.pc = some (.allocS k st size label kind purpose layout exec)) ∨
       ∃ k st pages label purpose, code.instr l.pc = some (.allocP k st pages label purpose)
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)

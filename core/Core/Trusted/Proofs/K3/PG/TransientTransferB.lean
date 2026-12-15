@@ -131,6 +131,12 @@ theorem transientB_transfer_pg {x z : Execution} {hw : Hw} {c i : Nat}
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩) :=
       p0_code_instr_cases t.pc (.allocS k st size label kind purpose layout exec) hinstr <;>
       cases hcontra
+  | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr
+      htail =>
+    intro t2 _ _ _ _ _ _
+    obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩) :=
+      p0_code_instr_cases t.pc (.allocP k st pages label purpose) hinstr <;>
+      cases hcontra
   | @squash done fw t w ch sc hfit =>
     intro t2 hpc _ _ _ _ _
     refine TransientB.squash ?_
@@ -162,12 +168,15 @@ theorem transientB_transfer_pg {x z : Execution} {hw : Hw} {c i : Nat}
       exact ⟨ins, hins, hps⟩
     | alloc base =>
       rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
-        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
+        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩ | ⟨k, st, pages, label, purpose, hins⟩
       · obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩) :=
           p0_code_instr_cases t2.pc (.alloc k size label kind purpose layout exec) hins <;>
           simp only [reduceCtorEq] at hcontra
       · obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩) :=
           p0_code_instr_cases t2.pc (.allocS k st size label kind purpose layout exec) hins <;>
+          simp only [reduceCtorEq] at hcontra
+      · obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩) :=
+          p0_code_instr_cases t2.pc (.allocP k st pages label purpose) hins <;>
           simp only [reduceCtorEq] at hcontra
     | current a =>
       obtain ⟨r, k, off, order, ty, width, hins⟩ := hFz.1
