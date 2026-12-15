@@ -26,13 +26,14 @@ theorem silent_take_fresh_rest_inout {M : CodeModel} {txt : String} {base : Nat}
     {tickE : Ev} (htick : tickE = .tick 0
       (hw.dur (.take 1 0) (cellFold (hw.timingCell 0) L) (t.view (.take 1 0)))
       (Instr.take 1 0).readsArrival)
-    {rest : List Ev} (hrest : ∀ e ∈ rest, YEvFormInout e) :
-    ∃ t', Silent (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none) hw.hash 0
-        (nextIndex (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none)
-          (idxList L.length (tickE :: rest)))
-        (t.atJoin (M.code txt).joinAt) (.take 1 0) t' ∧
-      InoutBInv base { t' with owed := some ⟨.take 1 0, t.view (.take 1 0),
-        t.touchOf t' (.take 1 0), hw.timingCell 0, w, false⟩ } := by
+    :
+    ∃ t', ∀ {rest : List Ev}, (∀ e ∈ rest, YEvFormInout e) →
+      Silent (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none) hw.hash 0
+          (nextIndex (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none)
+            (idxList L.length (tickE :: rest)))
+          (t.atJoin (M.code txt).joinAt) (.take 1 0) t' ∧
+        InoutBInv base { t' with owed := some ⟨.take 1 0, t.view (.take 1 0),
+          t.touchOf t' (.take 1 0), hw.timingCell 0, w, false⟩ } := by
   obtain ⟨t', hs0, -⟩ := silent_take_fresh_inout F hL ht h0 hpc w htick
     (rest := [.touch 0 (hw.timingCell 0) 0]) (by
       intro e he
@@ -42,6 +43,8 @@ theorem silent_take_fresh_rest_inout {M : CodeModel} {txt : String} {base : Nat}
   have hins : (M.code txt).instr t.pc = some (.take 1 0) := by
     rw [hpc]
     exact F.instrTake
+  refine ⟨t', ?_⟩
+  intro rest hrest
   have hzWF := ofList_wellFormed_any (evs := L ++ tickE :: rest)
     (dom := M.initDom txt) (dur := none)
   have hz0WF := ofList_wellFormed_any (evs := L ++ tickE :: [.touch 0 (hw.timingCell 0) 0])
@@ -179,7 +182,7 @@ theorem silent_take_fresh_rest_inout {M : CodeModel} {txt : String} {base : Nat}
             hevZof hj0lt hEvL, rfl, rfl, rfl⟩)
           have hlt : j' < j0 := hz0WF.hbForward _ _ hHbZ0
           omega
-    exact ⟨_, hs, bInv_silent_inout (evs := idxList L.length (tickE :: rest)) F hrecvZ
+    exact ⟨hs, bInv_silent_inout (evs := idxList L.length (tickE :: rest)) F hrecvZ
       h0 hins hs ht⟩
   | @takeNone _ _ hnone0 =>
     have hs : Silent (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none)
@@ -207,7 +210,7 @@ theorem silent_take_fresh_rest_inout {M : CodeModel} {txt : String} {base : Nat}
       have hkL : k < L.length := hz0WF.hbForward _ _ hk2
       have hkcrL : L[k]? = some .crash := hLof0 hkcr hkL
       exact hcrashBetweenZ hj'lt ⟨k, hkj, hkL, hkcrL⟩
-    exact ⟨_, hs, bInv_silent_inout (evs := idxList L.length (tickE :: rest)) F hrecvZ
+    exact ⟨hs, bInv_silent_inout (evs := idxList L.length (tickE :: rest)) F hrecvZ
       h0 hins hs ht⟩
 
 end Gabbro.Core.Goal.M1.Inout
