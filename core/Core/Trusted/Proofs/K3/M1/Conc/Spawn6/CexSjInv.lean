@@ -26,7 +26,8 @@ theorem mb_path_append_form {E : Execution → Prop}
     ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
       {t : (implB E (fun _ => false) none).State},
       Path (implB E (fun _ => false) none) P s ls t →
-      ∃ evs : List Ev, t = s ++ evs ∧ evs.length = ls.length := by
+      ∃ evs : List Ev, (show List Ev from t) = (show List Ev from s) ++ evs ∧
+        evs.length = ls.length := by
   intro s ls t
   induction ls generalizing s t with
   | nil =>
@@ -68,8 +69,10 @@ theorem mb_path_length {E : Execution → Prop}
       subst hls2
       obtain ⟨e, x, -, -, hu, -⟩ := hstep
       have hih := ih htail
-      rw [hu] at hih
-      simp only [List.length_append, List.length_singleton, List.length_cons] at hih ⊢
+      have hulen : List.length u' = List.length s + 1 := by
+        rw [hu]
+        simp only [List.length_append, List.length_singleton]
+      simp only [List.length_cons]
       omega
 
 theorem mb_path_label_at {E : Execution → Prop}
@@ -77,8 +80,8 @@ theorem mb_path_label_at {E : Execution → Prop}
     ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
       {t : (implB E (fun _ => false) none).State},
       Path (implB E (fun _ => false) none) P s ls t → ∀ {i}, i < ls.length →
-      ls[i]? = some ((((t : List Ev)[List.length s + i]?).getD .crash).untimed,
-        (((t : List Ev)[List.length s + i]?).getD .crash).shown (fun _ => false) none
+      ls[i]? = some ((((show List Ev from t)[List.length s + i]?).getD .crash).untimed,
+        (((show List Ev from t)[List.length s + i]?).getD .crash).shown (fun _ => false) none
           (t.take (List.length s + i))) := by
   intro s ls t
   induction ls generalizing s t with
@@ -96,7 +99,7 @@ theorem mb_path_label_at {E : Execution → Prop}
       cases i with
       | zero =>
         obtain ⟨evs, ht, -⟩ := mb_path_append_form htail
-        have hget : ((t : List Ev)[List.length s + 0]?) = some e := by
+        have hget : ((show List Ev from t)[List.length s + 0]?) = some e := by
           rw [ht, hu, Nat.add_zero]
           simp only [List.getElem?_append_left (by simp), List.getElem?_append_right
             (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
@@ -266,8 +269,7 @@ theorem sjCex_path_from_aux {h : Hw}
     have hdrop_eq : sjCexLabs.drop k =
         sjCexLabs[k]'(by rw [hlen]; omega) :: sjCexLabs.drop (k + 1) := by
       rw [hl', ha, htail]
-    convert Path.cons (sjCex_step hexec hk11) trivial (ih (k + 1) (by omega)) using 2
-    exact hdrop_eq
+    exact hdrop_eq.symm ▸ Path.cons (sjCex_step hexec hk11) trivial (ih (k + 1) (by omega))
 
 theorem sjCex_path_from {h : Hw}
     (hexec : M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall }
