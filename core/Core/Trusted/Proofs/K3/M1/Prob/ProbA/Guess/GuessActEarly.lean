@@ -304,6 +304,9 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
               ((u.ctl 0).atJoin (elaborateText p_guess)).reg 3) % 2 ^ 64) 6 =
           ((u.ctl 0).reg 2 + (u.ctl 0).reg 3) % 2 ^ 64
         rw [updAtSelf]
+        show ((u.ctl 0).reg 2 + (u.ctl 0).reg 3) % 2 ^ 64 =
+          ((u.ctl 0).reg 2 + (u.ctl 0).reg 3) % 2 ^ 64
+        rfl
     · -- land at `13` to `14`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬((13 : Nat) = 4) by omega, show ¬((13 : Nat) = 5) by omega,
