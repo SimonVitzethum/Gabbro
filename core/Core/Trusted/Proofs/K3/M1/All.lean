@@ -408,3 +408,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbNoRecvB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenTransientStepB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenTransientDetB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleDefB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleTickB
