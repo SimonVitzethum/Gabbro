@@ -80,7 +80,8 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 0).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 0 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 0 (by omega)]; exact hc6) hstep']
-      simp only [cStateAt, show ¬ (6 + 13 * r + 0 + 1 < 6) from not_lt6_add1, ↓reduceIte,
+      simp only [cStateAt,
+        show ¬ (6 + 13 * r + 0 + 1 < 6) from not_lt6_add1 (r := r) (j := 0), ↓reduceIte,
         div13_sub6_add1 r 0 (by omega),
         mod13_sub6_add1 r 0 (by omega), cSegStateAt, cSegThreadAt, cSegT1]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
