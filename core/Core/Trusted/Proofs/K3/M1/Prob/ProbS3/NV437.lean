@@ -291,7 +291,12 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
       [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := by
-    simp only [endsSchedPath, fillPath_succ, S.pickS]
+    cases hdrawcase : S.drawS (M.simage p_ends)
+        (schedPick (M.simage p_ends) os hw hos 999 0
+          (fillPath (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw)
+            (schedPick (M.simage p_ends) os hw hos 999 0) (fun j => if j = 4 then 1 else 0) k)) with
+    | none => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
+    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) = st' := by
     rw [hpath_pick, hpick_eq]
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
@@ -312,8 +317,11 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
   · rw [hpath_pick, hpick_eq, stepsOfS_append]
     simp only [hevthread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
       ↓reduceIte]
-  · rw [hpath_pick, hpick_eq, firstAnswerS_append]
-    simp only [hfa_match, Option.or_none]
+  · have hchoice1 : (S.pickS (M.simage p_ends) os hw
+          (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
+          ((fun j => if j = 4 then 1 else 0) k)).1 = some ev := by
+      rw [hpick_eq]
+    rw [hpath_pick, firstAnswerS_append, hchoice1, hfa_match]
     cases hfa0 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) with
     | none => rfl
     | some a => rfl
@@ -390,7 +398,12 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
       [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := by
-    simp only [endsSchedPath, fillPath_succ, S.pickS]
+    cases hdrawcase : S.drawS (M.simage p_ends)
+        (schedPick (M.simage p_ends) os hw hos 999 0
+          (fillPath (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw)
+            (schedPick (M.simage p_ends) os hw hos 999 0) (fun j => if j = 4 then 1 else 0) k)) with
+    | none => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
+    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) =
       S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 [] := by
     rw [hpath_pick, hpick_eq]
@@ -412,8 +425,12 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   · rw [hpath_pick, hpick_eq, stepsOfS_append]
     simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
       ↓reduceIte]
-  · rw [hpath_pick, hpick_eq, firstAnswerS_append]
-    simp only [hinput0, hfa_none, ↓reduceIte, Option.none_or]
+  · have hchoice1 : (S.pickS (M.simage p_ends) os hw
+          (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
+          ((fun j => if j = 4 then 1 else 0) k)).1 = some (.call 0 0 t.args 1 []) := by
+      rw [hpick_eq]
+    rw [hpath_pick, firstAnswerS_append, hchoice1, hinput0, hfa_none]
+    exact rfl
   · intro ch hch
     rw [hpath_pick, hpick_eq] at hch
     rw [List.mem_append] at hch
@@ -429,7 +446,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   · rw [hlaststate]
     have hoff : (S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 []).offer =
         (S.lastS os (endsSchedPath M os hw hos k)).offer.erase (0, t.reg .rax) := rfl
-    rw [hoff, hofferk, hrax0t]
+    simp only [hoff, hofferk, hrax0t, List.erase_cons_head, List.erase_nil]
   · intro t' ht'
     rw [hlaststate, htnext] at ht'
     exact (Option.some.inj ht').symm
