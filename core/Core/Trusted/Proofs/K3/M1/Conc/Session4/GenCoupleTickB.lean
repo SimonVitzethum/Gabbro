@@ -45,15 +45,15 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
     (hpair1 : ((i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs).Pairwise
       (fun p q => p.1 < q.1))
     (hpair2 : evs'.Pairwise (fun p q => p.1 < q.1))
-    (hmem1 : ∀ p ∈ (i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs,
-      p.1 < N → p ∈ evs')
-    (hmem2 : ∀ p ∈ evs',
-      p.1 < N → p ∈ (i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) :
+    (hmem1 : ∀ q ∈ (i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs,
+      q.1 < N → q ∈ evs')
+    (hmem2 : ∀ q ∈ evs',
+      q.1 < N → q ∈ (i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) :
     ∃ th th2 eh eh', Thread z C hw 0 th eh ∧ Thread z' C hw 0 th2 eh' ∧
       SessGenBInvD outFirst hw th ∧ SessGenBInvD outFirst hw th2 ∧ SessGenBRel th th2 ∧
       (∀ p ∈ eh, N ≤ p.1) ∧ (∀ p ∈ eh', N ≤ p.1) ∧
-      (∀ p ∈ (i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs,
-        N ≤ p.1 → p ∈ eh) ∧ (∀ p ∈ evs', N ≤ p.1 → p ∈ eh') ∧
+      (∀ q ∈ (i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs,
+        N ≤ q.1 → q ∈ eh) ∧ (∀ p ∈ evs', N ≤ p.1 → p ∈ eh') ∧
       List.Sublist eh ((i, .tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) ∧
       List.Sublist eh' evs' := by
   have hInstr6 : ∀ pc i, C.instr pc = some i →
