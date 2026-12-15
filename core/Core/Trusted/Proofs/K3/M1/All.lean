@@ -283,6 +283,7 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivInv
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivClass
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivStep
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivActEarly
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivActMid
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivActLate
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivGuaranteesRest
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessInstr
