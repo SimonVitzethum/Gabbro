@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Spawn.Code
+public import Core.Trusted.Proofs.K3.M1.Spawn.CodePreempt
 public import Core.Trusted.Proofs.K3.RunsA
 
 @[expose] public section
