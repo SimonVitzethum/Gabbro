@@ -28,7 +28,7 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
     by_cases h3 : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = true <;>
     simp only [CodeModel.rowsOf, pBig_text.2.1, h1, h2, h3, ↓reduceIte, List.mem_append,
       List.mem_cons, List.not_mem_nil, or_false] at hi ⊢ <;>
-    tauto
+    omega
 
 /-- The A-guarantees leg for `p_big` fails: there is a hardware choice satisfying the
     selected rows, fault-free and cpu-fault-free, and a one-step outside run from the
@@ -39,10 +39,11 @@ theorem pBig_aGuarantees_false {M : CodeModel} (hM : M.elaborate = elaborateText
         ¬ M.AGuarantees p_big h es := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, hdurable, -⟩ := pBig_declAt
   obtain ⟨h0, hplat, hf0, hcf0, hcr0, hb0, -, -, -, -, -, -, -, -, -, -, hrows0⟩ :=
-    refHwExists
+    RefNamed.refHwExists
   set h : Hw := { h0 with confined := fun _ => false } with hhdef
   have hplat' : h.PlatformOk :=
-    platformOk_with hplat h0.faults h0.cpuFaults h0.crashes h0.mca h0.blindHost (fun _ => false)
+    RefNamed.platformOk_with hplat h0.faults h0.cpuFaults h0.crashes h0.mca h0.blindHost
+      (fun _ => false)
   have hblind : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = false := by
     rw [pBig_text.2.2.1]
   have hrows : M.rowsHold p_big h := by
