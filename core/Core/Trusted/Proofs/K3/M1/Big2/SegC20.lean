@@ -52,9 +52,21 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
-    · exact ⟨fun _ => hu.capLive1.1 (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega)⟩
+    · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      intro _
+      obtain ⟨husable78, hw78, cell78, hcell78b, hkind78, hpurp78, hsize78⟩ :=
+        hu.capLive1.1 (by omega)
+      obtain ⟨cell78u, hcell78u, hstate78, hgen78⟩ := husable78.2
+      have heq78 : cell78u = cell78 := Option.some.inj (hcell78u.symm.trans hcell78b)
+      subst heq78
+      refine ⟨⟨?_, cell78, hcell78b, hstate78, hgen78⟩, hw78, cell78, hcell78b, hkind78,
+        hpurp78, hsize78⟩
+      show (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 ∈
+        upd u.ref.held (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 _ 0
+      rw [updAtOther _ _ (show (0 : Nat) ≠ (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 by
+        omega)]
+      exact husable78.1
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -71,7 +83,7 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 3,
       (((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, hreg3, husable⟩
 /-- Act classification at program counter `78` of `p_big`: freeing the data cell. -/
