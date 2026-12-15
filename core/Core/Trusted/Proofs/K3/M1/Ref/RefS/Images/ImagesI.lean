@@ -35,7 +35,9 @@ theorem op_ne_released_of_ann_none {img : S.SImage} (hann : ∀ a, img.ann a = n
           cases hi
       | call k n args r ps =>
           cases hth : st.threads k <;>
-            simp only [S.STrace.op, htr, hth, hann] at hi
+            simp only [S.STrace.op, htr, hth, hann, Option.bind_none, Option.map_none,
+              Option.bind_some, Option.map_some] at hi <;>
+            cases hi
       | drain k p => simp only [S.STrace.op, htr] at hi; cases hi
       | flush k a => simp only [S.STrace.op, htr] at hi; cases hi
       | evict w => simp only [S.STrace.op, htr] at hi; cases hi
@@ -62,15 +64,22 @@ theorem label_tag_facts {n : Nat} :
       d ≠ DeclLine.durable b m) ∧
     (∀ d ∈ ([.label 0 1, .switch n n] : List DeclLine), ∀ c l,
       d ≠ DeclLine.entry c l) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    (intro d hd; simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff,
-      or_false] at hd; rcases hd with rfl | rfl) <;>
-    first
-      | exact True.intro
-      | (intro dv c ps h; cases h)
-      | (intro m h; cases h)
-      | (intro b m h; cases h)
-      | (intro c l h; cases h)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro d hd
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> exact True.intro
+  · intro d hd dv c ps h
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  · intro d hd m h
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  · intro d hd b m h
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  · intro d hd c l h
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
 
 /-- The gadget template of the `Secure` refuters. -/
 def inOutTemplate : List (S.SInstr × Option S.SOp) :=
@@ -93,7 +102,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
       ¬ S.Secure (M.simage (rText [.label 0 1, .switch n n])) S.genericOs hw 0 timed := by
   obtain ⟨hprint, hdev, hos, hdur, hentry⟩ := label_tag_facts (n := n)
   have hprintLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), DeclPrintable d :=
-    fun d hd => hprint d (List.mem_cons_self _ _)
+    fun d hd => hprint d (List.mem_cons_self)
   have hrowsText : rowsOfText (rText [.label 0 1, .switch n n]) = [] := by
     show rowsOfText (printTextOf [.label 0 1, .switch n n] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
@@ -115,8 +124,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
         obtain ⟨i, hi, hm, -⟩ := hc
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl | rfl <;> omega)
-      (image_code_lt hforms hT) (by simp only [inOutTemplate, List.length_cons,
-        List.length_nil]; omega)
+      (image_code_lt hforms hT) (by simp only [inOutTemplate, List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
   have hcodeOf : ∀ a, (M.simage (rText [.label 0 1, .switch n n])).code a =
       (inOutTemplate[a]?).map Prod.fst := fun a => (image_code_of hforms hT a).1
@@ -231,7 +239,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
     rw [ht2rip]; exact hcode1) hstop2 hspawn2
     (fun m hm => by
       rw [ht2buf]; simp only [List.append_nil, List.length_nil]; omega)
-    (fun _ => ⟨ht2blocked, List.mem_cons_self _ _⟩)
+    (fun _ => ⟨ht2blocked, List.mem_cons_self⟩)
     pow64_pair.2 (fun p hp => absurd hp List.not_mem_nil) (by
       rw [ht2rax]; exact generic_answer_input pow64_pair.2)
   set tc : S.Thread := { t2 with
@@ -437,13 +445,13 @@ theorem ref235_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       ¬ (sImageList (M.simage (rText [.label 0 1, .switch 20000 20000])) os hw).getD 0 True := by
   obtain ⟨hprint, -, hos, hdur, hentry⟩ := label_tag_facts (n := 20000)
   have hprintLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), DeclPrintable d :=
-    fun d hd => hprint d (List.mem_cons_self _ _)
+    fun d hd => hprint d (List.mem_cons_self)
   have hentryLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), ∀ c l,
       d ≠ DeclLine.entry c l :=
-    fun d hd c l => hentry d (List.mem_cons_self _ _) c l
+    fun d hd c l => hentry d (List.mem_cons_self) c l
   obtain ⟨hw, hhw, hnot⟩ := ref235_secure_aux hE (by omega) hacc hforms hT (timed := false)
-  refine ⟨S.genericOs, hw, hacc, rText_wellFormed hprint
-    (declsWF_switch_append hprint hentry (by omega) declsWF_label)
+  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, rText_wellFormed hprint
+    (declsWF_switch_append (ds := [.label 0 1]) (n := 20000) hprint hentry (by omega) declsWF_label)
     (rText_entries hprint hentry), hhw, rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   exact hnot (hget 0)
@@ -461,8 +469,8 @@ theorem ref235_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       ¬ (sImageList (M.simage (rText [.label 0 1, .switch 20001 20001])) os hw).getD 1 True := by
   obtain ⟨hprint, -, hos, hdur, hentry⟩ := label_tag_facts (n := 20001)
   obtain ⟨hw, hhw, hnot⟩ := ref235_secure_aux hE (by omega) hacc hforms hT (timed := true)
-  refine ⟨S.genericOs, hw, hacc, rText_wellFormed hprint
-    (declsWF_switch_append hprint hentry (by omega) declsWF_label)
+  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, rText_wellFormed hprint
+    (declsWF_switch_append (ds := [.label 0 1]) (n := 20001) hprint hentry (by omega) declsWF_label)
     (rText_entries hprint hentry), hhw, rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   exact hnot (hget 0)
