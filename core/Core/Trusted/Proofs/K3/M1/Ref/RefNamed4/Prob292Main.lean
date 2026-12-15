@@ -91,7 +91,7 @@ theorem loopAdvB_reached {decl : Decl} {h : List Execution}
   induction hrG with
   | nil =>
     refine ⟨fun x hx => absurd hx List.not_mem_nil, rfl⟩
-  | step d hd hpre ih =>
+  | @step h0 d hd hpre ih =>
     obtain ⟨hmem, hlast⟩ := ih
     have hrnd := loopAdvB_rndB_none (decl := decl) hlast
     simp only [hrnd]
@@ -100,7 +100,7 @@ theorem loopAdvB_reached {decl : Decl} {h : List Execution}
       rcases List.mem_append.mp hx with hx | hx
       · exact hmem x hx
       · simp only [List.mem_singleton] at hx
-        exact ⟨h.length + 1, by rw [hx]; exact loopAdvB_eq hlast⟩
+        exact ⟨h0.length + 1, by rw [hx]; exact loopAdvB_eq hlast⟩
     · simp only [lastExec, List.getLast?_append, List.getLast?_singleton, Option.some_or,
         Option.getD_some]
       rw [loopAdvB_eq hlast]
@@ -135,26 +135,27 @@ theorem prefixExec_handoff_false {N i j : Nat} : ¬ (prefixExec N).handoff i j :
   obtain ⟨-, hdisj⟩ := h
   rcases hdisj with h | h | h | h | h | h | h | h | h
   · obtain ⟨c, c', l, rank, hi, hj, -⟩ := h
-    exact noLoop_lockAcquire hj
+    exact noLoop_lockAcquire (show (loopEvs N)[j]? = some (.lockAcquire c' l rank) from hj)
   · obtain ⟨c, c', p, hi, hj⟩ := h
-    exact noLoop_require hj
+    exact noLoop_require (show (loopEvs N)[j]? = some (.require c' p) from hj)
   · obtain ⟨c, d, hh, a, e, hi, hj, hctx⟩ := h
     rcases prefixExec_event_cases hi with h1 | h1 <;>
       simp only [reduceCtorEq] at h1
   · obtain ⟨e, hi, hj⟩ := h
-    exact noLoop_crash hj
+    exact noLoop_crash (show (loopEvs N)[j]? = some .crash from hj)
   · obtain ⟨c, d, hh, e, hi, hj, hctx⟩ := h
     rcases prefixExec_event_cases hi with h1 | h1 <;>
       simp only [reduceCtorEq] at h1
   · obtain ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hfree, -, -,
       halloc, -, -⟩ := h
-    exact noLoop_alloc halloc
+    exact noLoop_alloc (show (loopEvs N)[j]? =
+      some (.alloc c2 b s g o l k p du ly) from halloc)
   · obtain ⟨c, q, m, hi, hj, hqid⟩ := h
-    exact noLoop_recv hj
+    exact noLoop_recv (show (loopEvs N)[j]? = some (.recv c m) from hj)
   · obtain ⟨hi, e, hj⟩ := h
-    exact noLoop_crash hi
+    exact noLoop_crash (show (loopEvs N)[i]? = some .crash from hi)
   · obtain ⟨c, c', l, hi, hj⟩ := h
-    exact noLoop_lockWait hj
+    exact noLoop_lockWait (show (loopEvs N)[j]? = some (.lockWait c' l) from hj)
 
 theorem prefixExec_extends_succ (m : Nat) :
     (prefixExec m).Extends (prefixExec (m + 1)) := by
@@ -202,12 +203,14 @@ theorem beforeHwB_eq_of_crashfree {hh : List Execution}
   induction hh with
   | nil => rfl
   | cons a hh ih =>
+    classical
     have ha := hcf a List.mem_cons_self
     have hdec : decide (∀ i, a.event i ≠ some .crash ∧
         ∀ l v, a.event i ≠ some (.fault l v)) = true := by
       simp only [decide_eq_true_eq]
       exact ha
     simp only [beforeHwB, List.takeWhile_cons, hdec, ↓reduceIte]
+    show a :: beforeHwB hh = a :: hh
     rw [ih (fun x hx => hcf x (List.mem_cons_of_mem a hx))]
 
 theorem stepsB_prefix {E : Execution → Prop} {outside : Ctx → Bool}
@@ -219,8 +222,8 @@ theorem stepsB_prefix {E : Execution → Prop} {outside : Ctx → Bool}
     exact hnm
   · intro i hi
     rw [hlast] at hi
-    rcases prefixExec_event_cases hi with h1 | h1 <;> rw [h1] at hi <;>
-      simp only [Option.some.injEq, reduceCtorEq] at hi
+    rcases prefixExec_event_cases hi with h1 | h1 <;>
+      simp only [reduceCtorEq] at h1
 
 theorem stepsB_of_reached {decl : Decl} {E : Execution → Prop} {outside : Ctx → Bool}
     {h' : List Execution} (hr : ReachedB decl (fun _ => 0) loopAdvB h')
@@ -238,11 +241,14 @@ theorem stepsB_of_reached {decl : Decl} {E : Execution → Prop} {outside : Ctx 
 theorem probB_loop_eq_one {decl : Decl} {k : Nat} {P : List Execution → Prop}
     (hP : ∀ h', ReachedB decl (fun _ => 0) loopAdvB h' → h'.length = k → P h') :
     probB decl (fun _ => 0) loopAdvB P k = 1 := by
+  classical
   obtain ⟨h', hr', hlen, hval⟩ := expOfG_none_chain
     (rnd := rndB decl (fun _ => 0)) (fill := fillB (fun _ => 0)) (A := loopAdvB)
     (f := fun hh => if P hh then (1 : ℚ) else 0)
     (fun h hr => loopAdvB_rndB_none_of_reached hr) k [] ReachedG.nil
-  have hlenk : h'.length = k := hlen
+  have hlenk : h'.length = k := by
+    rw [hlen]
+    simp only [List.length_nil, Nat.zero_add]
   show expOfG (rndB decl (fun _ => 0)) (fillB (fun _ => 0)) loopAdvB
     (fun hh => if P hh then (1 : ℚ) else 0) k [] = 1
   rw [hval, if_pos (hP h' hr' hlenk)]
@@ -250,10 +256,13 @@ theorem probB_loop_eq_one {decl : Decl} {k : Nat} {P : List Execution → Prop}
 theorem expB_loop_eq {decl : Decl} {f : List Execution → ℚ} {k : Nat} {v : ℚ}
     (hf : ∀ h', ReachedB decl (fun _ => 0) loopAdvB h' → h'.length = k → f h' = v) :
     expB decl (fun _ => 0) loopAdvB f k = v := by
+  classical
   obtain ⟨h', hr', hlen, hval⟩ := expOfG_none_chain
     (rnd := rndB decl (fun _ => 0)) (fill := fillB (fun _ => 0)) (A := loopAdvB)
     (f := f) (fun h hr => loopAdvB_rndB_none_of_reached hr) k [] ReachedG.nil
-  have hlenk : h'.length = k := hlen
+  have hlenk : h'.length = k := by
+    rw [hlen]
+    simp only [List.length_nil, Nat.zero_add]
   show expOfG (rndB decl (fun _ => 0)) (fillB (fun _ => 0)) loopAdvB f k [] = v
   rw [hval]
   exact hf h' hr' hlenk
@@ -266,7 +275,7 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 0 ∧
       ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
         (M.initDom p) := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
+  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   have hrows : M.rowsHold r290e h0 :=
     rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds hblindH
@@ -324,7 +333,7 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 1 ∧
       ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
         (M.initDom p) := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
+  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   have hrows : M.rowsHold r290t h0 :=
     rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds hblindH
@@ -382,7 +391,7 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 2 ∧
       ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
         (M.initDom p) := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
+  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   have hrows : M.rowsHold r290x h0 :=
     rowsHold_r290 (r290x_rowsOf hE) (r290x_os (M := M)) hplat hholds hblindH
