@@ -62,10 +62,10 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
     · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro l vv hh
+    · intro l vv hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro c' pc r' vv cap hh
+    · intro c' pc r' vv cap hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
   · obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2⟩ :=
@@ -99,10 +99,10 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
     · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro l vv hh
+    · intro l vv hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro c' pc r' vv cap hh
+    · intro c' pc r' vv cap hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
   · obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
@@ -131,10 +131,10 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
     · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro l vv hh
+    · intro l vv hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro c' pc r' vv cap hh
+    · intro c' pc r' vv cap hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
   · obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
@@ -160,10 +160,10 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
     · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro l vv hh
+    · intro l vv hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro c' pc r' vv cap hh
+    · intro c' pc r' vv cap hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
   · obtain ⟨hh5, ea5, au5, dd5, cell5, w5, v5, hstep5, hinv5, hpc5⟩ :=
@@ -185,10 +185,10 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
     · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro l vv hh
+    · intro l vv hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
-      · intro c' pc r' vv cap hh
+    · intro c' pc r' vv cap hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
   · obtain ⟨hh6, ea6, au6, dd6, cell6, w6, v6, hstep6, hinv6, hpc6⟩ :=
