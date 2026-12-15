@@ -60,8 +60,9 @@ theorem foldl_or_filter_zero (l : List (Nat × Nat)) (p : Nat × Nat → Bool) :
       intro hall
       simp only [List.filter_cons]
       split
-      · simp only [List.foldl_cons, key, hall a List.mem_cons_self, Nat.zero_or]
-        exact ih (fun e he => hall e (List.mem_cons_of_mem a he))
+      · simp only [List.foldl_cons]
+        rw [key, hall a List.mem_cons_self, ih (fun e he => hall e (List.mem_cons_of_mem a he))]
+        simp only [Nat.zero_or]
       · exact ih (fun e he => hall e (List.mem_cons_of_mem a he))
   exact key2 l hall
 
@@ -84,6 +85,7 @@ theorem ev34val_ge8 {v s : Nat} (hs : 8 ≤ s) :
     if_neg (show ¬ s = 2 by omega), if_neg (show ¬ s = 3 by omega),
     if_neg (show ¬ s = 4 by omega), if_neg (show ¬ s = 5 by omega),
     if_neg (show ¬ s = 6 by omega), if_neg (show ¬ s = 7 by omega)]
+  rfl
 
 theorem ev34val_send {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     ev34val v s = sendEv34 v := by
@@ -126,9 +128,11 @@ theorem recv34_cases {v n j : Nat} {m : Message}
       · simp only [touchEv34, recvEv34, reduceCtorEq] at h3
       · split at h3
         · rename_i hj3'
-          refine ⟨hj3', ?_⟩
-          simp only [recvEv34, Ev.recv.injEq, Prod.mk.injEq] at h3
-          exact h3.2.symm
+          subst hj3'
+          refine ⟨rfl, ?_⟩
+          have h4 : Ev.recv 0 m = Ev.recv 0 ⟨0, 1, v⟩ := he
+          simp only [Ev.recv.injEq, Prod.mk.injEq] at h4
+          exact h4.2.symm
         · split at h3
           · simp only [tickTEv34, recvEv34, reduceCtorEq] at h3
           · split at h3
@@ -156,10 +160,10 @@ theorem pairs34_eq_suffix (v n : Nat) : pairs34 v n = suffix34 v 0 n := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    show (List.range (n + 1)).map (fun i => (i, ev34val v i)) =
-      (List.range' 0 (n + 1)).map (fun i => (i, ev34val v i))
-    rw [List.range_succ, ih]
-    rfl
+    simp only [pairs34, suffix34] at ih
+    simp only [pairs34, suffix34, List.range_succ, List.range'_succ, List.map_append,
+      List.map_singleton, Nat.zero_add]
+    rw [ih]
 
 /-- A suffix splits at an offset. -/
 theorem suffix34_append (v s m k : Nat) :
