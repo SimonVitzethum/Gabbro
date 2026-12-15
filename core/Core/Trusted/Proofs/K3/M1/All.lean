@@ -301,15 +301,17 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemAllStepsA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemPredA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemCrashA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemGuaranteesA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemBridgeB
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemRunsB
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemThreadSilentB
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemThreadEmitB
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemThreadB
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemRunsBClass
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemOrderB
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemGuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemBridgeB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadSilentB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsBClass
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemSecureProbA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetStep
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetSmall
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProbSecureA
+
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemSecureProbB
