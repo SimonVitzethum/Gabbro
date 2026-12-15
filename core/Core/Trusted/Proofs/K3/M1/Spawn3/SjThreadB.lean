@@ -186,7 +186,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
             rw [hreg1 r']
             by_cases hr' : r' = 0
             · subst hr'
-              rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+              rw [if_pos rfl, if_pos ⟨rfl,
+                Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))⟩]
             · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
       · exfalso
         rw [hpc] at hpcNone
@@ -208,7 +209,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
             rw [hreg1 r']
             by_cases hr' : r' = 0
             · subst hr'
-              rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+              rw [if_pos rfl, if_pos ⟨rfl,
+                Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))⟩]
             · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
     · rw [h0] at hown
       cases hown
@@ -241,7 +243,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
-            exact True.intro
+            exact Or.inl True.intro
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩,
@@ -265,7 +267,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           simp only [List.mem_cons] at hq
           rcases hq with rfl | hq
           · simp only [SjAllowedB0Ev, hreg0]
-            exact True.intro
+            exact Or.inr (Or.inl True.intro)
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩,
@@ -295,7 +297,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
-            exact True.intro
+            exact Or.inl True.intro
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩,
@@ -319,7 +321,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           simp only [List.mem_cons] at hq
           rcases hq with rfl | hq
           · simp only [SjAllowedB0Ev, hreg0]
-            exact True.intro
+            exact Or.inr (Or.inr (Or.inl True.intro))
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩,
@@ -349,7 +351,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
-            exact True.intro
+            exact Or.inl True.intro
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩,
@@ -385,7 +387,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
-            exact True.intro
+            exact Or.inl True.intro
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
                 Or.inl ⟨hown, hpcNone⟩⟩,
@@ -414,7 +416,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
       subst hpp
       have hsucc : SjBInv0 { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inr (Or.inr ⟨qd, rfl, rfl, hdisj⟩))⟩
+          Or.inr (Or.inr ⟨_, rfl, rfl, hdisj⟩)⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur qd.ins qd.w qd.view,
@@ -453,7 +455,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, n,
-          hw.timingCell dm, w, sc, ds, rfl, ?_⟩)))))))
+          hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))
         rw [hpcEq]
         exact hpc
       · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
