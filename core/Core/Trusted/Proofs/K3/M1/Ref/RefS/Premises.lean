@@ -260,7 +260,11 @@ def refPairs : List (String × List (S.SInstr × Option S.SOp)) :=
    (rText ([.label 0 1] ++ [.switch 20002 20002]),
       [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
         (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
-        (S.SInstr.syscall, none)])]
+        (S.SInstr.syscall, none)]),
+   (rText ([] ++ [.switch 20006 20006]),
+      [(S.SInstr.movRI .rbx 60, none), (S.SInstr.movRI .rax 7, none),
+        (S.SInstr.xchg ⟨.rbx, 0⟩ .rax, none), (S.SInstr.load .rdx ⟨.rbx, 0⟩, none),
+        (S.SInstr.jmp 4, none)])]
 
 open Classical in
 /-- The template function of the joint model: the gadget of the refuter whose tag
@@ -374,6 +378,10 @@ noncomputable def refTemplate (f : String) : List (S.SInstr × Option S.SOp) :=
     [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
       (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
       (S.SInstr.syscall, none)]
+  else if declLines f = ([] : List DeclLine) ++ [.switch 20006 20006] then
+    [(S.SInstr.movRI .rbx 60, none), (S.SInstr.movRI .rax 7, none),
+      (S.SInstr.xchg ⟨.rbx, 0⟩ .rax, none), (S.SInstr.load .rdx ⟨.rbx, 0⟩, none),
+      (S.SInstr.jmp 4, none)]
   else [(S.SInstr.movRI .rax 4, none), (S.SInstr.syscall, none)]
 
 /-- The joint model of the refuter premises: trusted elaboration, refusal of every

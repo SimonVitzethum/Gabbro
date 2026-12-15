@@ -432,4 +432,52 @@ theorem refTemplate_235_2 :
     if_neg (tagged_list_ne_of_tag_ne (show (20002 : Nat) ≠ 20000 by omega)),
     if_neg (tagged_list_ne_of_tag_ne (show (20002 : Nat) ≠ 20001 by omega)), if_pos rfl]
 
+/-- The joint template of the refuter for `NV:235` index `6`. -/
+theorem refTemplate_235_6 :
+    refTemplate (rText ([] ++ [.switch 20006 20006])) =
+      [(S.SInstr.movRI .rbx 60, none), (S.SInstr.movRI .rax 7, none),
+        (S.SInstr.xchg ⟨.rbx, 0⟩ .rax, none), (S.SInstr.load .rdx ⟨.rbx, 0⟩, none),
+        (S.SInstr.jmp 4, none)] := by
+  unfold refTemplate
+  rw [rText_declLines (printable_refBase_nil 20006),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10000 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10001 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10002 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10003 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10004 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10005 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10006 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10007 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10008 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10009 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10010 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10011 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10012 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10013 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10014 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10015 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10016 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10017 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10018 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10019 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10020 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10021 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10022 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10023 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10024 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10025 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10026 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10027 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 10028 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20003 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20004 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20007 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20008 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20009 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20011 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20012 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20000 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20001 by omega)),
+    if_neg (tagged_list_ne_of_tag_ne (show (20006 : Nat) ≠ 20002 by omega)), if_pos rfl]
+
 end Gabbro.Core.Goal.M1.RefS

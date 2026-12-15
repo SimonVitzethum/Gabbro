@@ -306,6 +306,8 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Images.ImagesI
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Images.ImagesK
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Images.ImagesL
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Images.ImagesM
+public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Images.ImagesN
+public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Images.ImagesO
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Tag
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Premises
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.PremisesA
