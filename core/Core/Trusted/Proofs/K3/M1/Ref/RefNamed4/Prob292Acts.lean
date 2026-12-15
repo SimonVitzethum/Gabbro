@@ -31,7 +31,7 @@ theorem prefix_tick_decide {N i : Nat} (hi : i < N) :
     have hiff : (∃ d rd, some (Ev.touch 0 0 0) = some (Ev.tick 0 d rd)) ↔ i % 2 = 0 :=
       ⟨fun h => by
         obtain ⟨d, rd, hh⟩ := h
-        simp only [reduceCtorEq] at hh, fun hh => absurd hh he⟩
+        simp only [Option.some.injEq, reduceCtorEq] at hh, fun hh => absurd hh he⟩
     simp only [hiff]
 
 theorem actsOf_prefixExec (N : Nat) :
@@ -54,15 +54,16 @@ theorem evenFilter_length (n : Nat) :
       have e2 : List.range (2 * n + 1) = List.range (2 * n) ++ [2 * n] :=
         List.range_succ (n := 2 * n)
       rw [e1, e2, List.append_assoc]
+      rfl
     have hd1 : decide ((2 * n) % 2 = 0) = true := by
       simp only [decide_eq_true_eq]
       exact two_mul_mod_two n
     have hd2 : decide ((2 * n + 1) % 2 = 0) = false := by
       simp only [decide_eq_false_iff_not]
       exact mod2_succ (two_mul_mod_two n)
-    rw [hrange, List.filter_append, List.length_append]
-    simp only [List.filter_cons, hd1, hd2, ↓reduceIte, List.filter_nil,
-      List.length_cons, List.length_nil, ih]
+    rw [hrange, List.filter_append, List.length_append,
+      List.filter_cons_of_pos hd1, List.filter_cons_of_neg hd2, List.filter_nil]
+    simp only [List.length_cons, List.length_nil, Nat.zero_add, ih]
 
 theorem actsOf_prefixExec_even (n : Nat) : (prefixExec (2 * n)).actsOf 0 = n := by
   rw [actsOf_prefixExec, evenFilter_length]
