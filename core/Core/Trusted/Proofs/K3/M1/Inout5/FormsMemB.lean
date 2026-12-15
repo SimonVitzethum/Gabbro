@@ -194,7 +194,7 @@ theorem recv_label_mem {M : CodeModel} {txt : String} {base : Nat}
     execution whose classified events exclude spawns, ends and forced exits
     (the access synchronises-with case is transferred by the event equalities
     on the prefix). -/
-theorem hb_append_iff_gen {base : Nat} {y : Execution} (hWF : y.WellFormed)
+theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
     (hnoSpawn : ∀ i e, y.event i = some e → ∀ c0 c d, e ≠ .spawn c0 c d)
     (hnoEnd : ∀ i e, y.event i = some e → ∀ c, e ≠ .endCtx c)
     (hnoPreempt : ∀ i e, y.event i = some e → ∀ c0 c hs, e ≠ .preempt c0 c hs)
