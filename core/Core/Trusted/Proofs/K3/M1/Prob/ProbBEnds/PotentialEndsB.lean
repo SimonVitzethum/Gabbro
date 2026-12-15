@@ -148,7 +148,7 @@ theorem endsVal_le_one (x : Execution) : endsVal x ≤ 1 := by
 /-- Appending an execution to a chain: either the part before the first crash or
     fault is unchanged, or the whole chain was crash- and fault-free and the new
     execution is good, so the whole appended chain is. -/
-theorem beforeHwB_append_cases {dom0 : Ctx → Nat} :
+theorem beforeHwB_append_cases :
     ∀ (h : List Execution) (z : Execution),
       beforeHwB (h ++ [z]) = beforeHwB h ∨
         (beforeHwB h = h ∧ beforeHwB (h ++ [z]) = h ++ [z]) := by
