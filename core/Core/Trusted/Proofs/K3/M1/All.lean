@@ -142,3 +142,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB6.RefBStepsF1B
 public import Core.Trusted.Proofs.K3.M1.FamB6.RefBSegF1B
 public import Core.Trusted.Proofs.K3.M1.FamB6.RefBMainF1B
 public import Core.Trusted.Proofs.K3.M1.FamB6.LegsRefinesB
+public import Core.Trusted.Proofs.K3.M1.Model.Model
+public import Core.Trusted.Proofs.K3.M1.Model.DeclRefuters
+public import Core.Trusted.Proofs.K3.M1.Model.EmptyRefuters
+public import Core.Trusted.Proofs.K3.M1.Model.Premises
