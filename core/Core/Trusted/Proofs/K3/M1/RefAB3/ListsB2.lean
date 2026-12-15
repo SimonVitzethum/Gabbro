@@ -360,6 +360,30 @@ theorem execsB_spawn6 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil, hpreC, hpreC2⟩,
         fun ht => absurd ht (by rw [hout c]; exact Bool.false_ne_true)⟩
 
+theorem askCount3_of {x : Execution}
+    (hev0 : x.event 0 = some askEv8) (hev1 : x.event 1 = some tickEvN)
+    (hev2 : x.event 2 = some touchEvN)
+    (hnc : ∀ k, ¬ x.CrashBetween k 3) :
+    x.askCount 3 0 0 = 1 := by
+  classical
+  have hdec0 : decide (x.CrashBetween 0 3) = false := decide_eq_false (hnc 0)
+  have hr : List.range 3 = [0, 1, 2] := rfl
+  simp only [Execution.askCount, hr, List.countP_cons, List.countP_nil, hev0, hev1, hev2,
+    askEv8, tickEvN, touchEvN, hdec0, Bool.and_true, Bool.and_false, Bool.not_false,
+    ↓reduceIte]
+  simp only [show ((0 : Nat) == 0) = true from rfl, Bool.and_true, reduceCtorEq,
+    eq_self_iff_true, if_true, if_false]
+
+theorem recvCount3_of {x : Execution}
+    (hev0 : x.event 0 = some askEv8) (hev1 : x.event 1 = some tickEvN)
+    (hev2 : x.event 2 = some touchEvN) :
+    x.recvCount 3 0 0 = 0 := by
+  classical
+  have hr : List.range 3 = [0, 1, 2] := rfl
+  simp only [Execution.recvCount, hr, List.countP_cons, List.countP_nil, hev0, hev1, hev2,
+    askEv8, tickEvN, touchEvN]
+  simp only [reduceCtorEq, if_true, if_false]
+
 /-- NV:230 index `29` (`AskOnce`): the second ask of `r8` stands before any
     answer, so its ask count exceeds its receive count. -/
 theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -401,22 +425,11 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro k hk
     obtain ⟨k', hk', -, -⟩ := hk
     exact evsAsk8_no_crash hk'
-  classical
   have hr : List.range 3 = [0, 1, 2] := rfl
   have hev0 : xAsk8.event 0 = some askEv8 := rfl
   have hev1 : xAsk8.event 1 = some tickEvN := rfl
   have hev2 : xAsk8.event 2 = some touchEvN := rfl
-  have hceq1 : xAsk8.askCount 3 0 0 = 1 := by
-    simp only [Execution.askCount, hr, List.countP_cons, List.countP_nil, hev0, hev1, hev2,
-      askEv8, tickEvN, touchEvN, decide_eq_false (hnc 0), Bool.and_true, Bool.and_false,
-      Bool.not_false, ↓reduceIte]
-    simp only [show ((0 : Nat) == 0) = true from rfl, Bool.and_true, reduceCtorEq,
-      eq_self_iff_true, if_true, if_false]
-  have hceq0 : xAsk8.recvCount 3 0 0 = 0 := by
-    simp only [Execution.recvCount, hr, List.countP_cons, List.countP_nil, hev0, hev1, hev2,
-      askEv8, tickEvN, touchEvN]
-    simp only [reduceCtorEq, if_true, if_false]
-  rw [hceq1, hceq0] at hle
+  rw [askCount3_of hev0 hev1 hev2 hnc, recvCount3_of hev0 hev1 hev2] at hle
   omega
 
 /-- NV:230 index `30` (`SpawnsConfined`): the spawn of `r6` spawns context
