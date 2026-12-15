@@ -1,0 +1,111 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286States
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.RefNamed
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  The events read off the two runs of `r286race` (NV:286): `AB.readRun` of the emitted
+  labels of trace A is the explicit list of `44` events below (the loads of value `1`
+  read from the store events at indices `17` and `32`), and of trace B the explicit
+  list of `38` events (its loads of value `1` read from the store at index `7`).
+-/
+
+/-- The events of trace A, read concretely. -/
+def r286raceRunEvsA : List Ev :=
+  [.tick 0 1 false, .touch 0 0 0,
+    .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
+    .tick 0 1 false, .touch 0 0 0, .tick 0 1 false, .touch 0 0 0,
+    .spawn 0 1 0, .tick 0 1 false, .touch 0 0 0,
+    .tick 1 1 false, .touch 1 0 0,
+    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
+    .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
+    .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
+    .tick 1 1 false, .touch 1 0 0,
+    .spawn 1 1 0, .tick 1 1 false, .touch 1 0 0,
+    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 17, 8, 0, 0⟩ none 1,
+    .tick 1 1 false, .touch 1 0 0,
+    .send 1 ⟨0, 0, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
+    .endCtx 1, .tick 1 1 false, .touch 1 0 0,
+    .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
+    .tick 0 1 false, .touch 0 0 0,
+    .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 32, 8, 0, 0⟩ none 1,
+    .tick 0 1 false, .touch 0 0 0,
+    .send 0 ⟨0, 0, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
+    .endCtx 0, .tick 0 1 false, .touch 0 0 0]
+
+/-- The events of trace B, read concretely. -/
+def r286raceRunEvsB : List Ev :=
+  [.tick 0 1 false, .touch 0 0 0,
+    .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
+    .tick 0 1 false, .touch 0 0 0, .tick 0 1 false, .touch 0 0 0,
+    .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
+    .tick 0 1 false, .touch 0 0 0,
+    .spawn 0 1 0, .tick 0 1 false, .touch 0 0 0,
+    .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 7, 8, 0, 0⟩ none 1,
+    .tick 0 1 false, .touch 0 0 0,
+    .send 0 ⟨0, 0, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
+    .endCtx 0, .tick 0 1 false, .touch 0 0 0,
+    .tick 1 1 false, .touch 1 0 0,
+    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 7, 8, 0, 0⟩ none 1,
+    .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
+    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 7, 8, 0, 0⟩ none 1,
+    .tick 1 1 false, .touch 1 0 0,
+    .send 1 ⟨0, 0, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
+    .endCtx 1, .tick 1 1 false, .touch 1 0 0]
+
+theorem r286raceRunEvsA_length : r286raceRunEvsA.length = 44 := rfl
+
+theorem r286raceRunEvsB_length : r286raceRunEvsB.length = 38 := rfl
+
+/-- The events read off trace A are the explicit list. -/
+theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsA (M := M))) =
+      r286raceRunEvsA := by
+  rw [r286race_start]
+  simp only [r286raceLabelsA, emitted, CEv.emit, AB.readRun, AB.readStep,
+    Option.toList_some, Option.toList_none, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.cons_append, List.nil_append, r286raceLoadStep,
+    r286raceStoreStep, r286raceSpawnStep, r286raceSendStep, r286raceA16, r286raceA15,
+    r286raceA14, r286raceA13, r286raceA12, r286raceA11, r286raceA10, r286raceA9,
+    r286raceA8, r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2,
+    r286raceA1, r286raceA0, r286raceSucc, r286raceLoadCtl, r286raceConstCtl, AB.toHandle,
+    AB.toMessage, Ctl.atJoin, Ctl.set, Ctl.next, Ctl.branched, Ctl.addr, upd, joinLabel,
+    cellLabel, Step.apply, State.charge, applyOpt, CodeModel.init, codeInit, Ctl.init,
+    State.empty, Nat.or_zero, Nat.zero_or, Ctl.ctlLab, List.filter_nil, List.foldl_nil,
+    ↓reduceIte, Nat.add_zero, Nat.zero_add, Option.bind_none, r286raceRunEvsA,
+    r286race_joinAt_none hE]
+  exact rfl
+
+/-- The events read off trace B are the explicit list. -/
+theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsB (M := M))) =
+      r286raceRunEvsB := by
+  rw [r286race_start]
+  simp only [r286raceLabelsB, emitted, CEv.emit, AB.readRun, AB.readStep,
+    Option.toList_some, Option.toList_none, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.cons_append, List.nil_append, r286raceLoadStep,
+    r286raceStoreStep, r286raceSpawnStep, r286raceSendStep, r286raceB14, r286raceB13,
+    r286raceB12, r286raceB11, r286raceB10, r286raceB9, r286raceB8, r286raceB7, r286raceB6,
+    r286raceB5, r286raceB4, r286raceB3, r286raceB2, r286raceB1, r286raceB0, r286raceSucc,
+    r286raceLoadCtl, r286raceConstCtl, AB.toHandle, AB.toMessage, Ctl.atJoin, Ctl.set,
+    Ctl.next, Ctl.branched, Ctl.addr, upd, joinLabel, cellLabel, Step.apply, State.charge,
+    applyOpt, CodeModel.init, codeInit, Ctl.init, State.empty, Nat.or_zero, Nat.zero_or,
+    Ctl.ctlLab, List.filter_nil, List.foldl_nil, ↓reduceIte, Nat.add_zero, Nat.zero_add,
+    Option.bind_none, r286raceRunEvsB, r286race_joinAt_none hE]
+  exact rfl
+
+/-- Trace A as an execution. -/
+noncomputable def r286raceRunXA {M : CodeModel} : Execution :=
+  Execution.ofList r286raceRunEvsA (M.initDom r286race) (durableOfText r286race)
+
+/-- Trace B as an execution. -/
+noncomputable def r286raceRunXB {M : CodeModel} : Execution :=
+  Execution.ofList r286raceRunEvsB (M.initDom r286race) (durableOfText r286race)
+
+end Gabbro.Core.Goal.M1.RefNamed
