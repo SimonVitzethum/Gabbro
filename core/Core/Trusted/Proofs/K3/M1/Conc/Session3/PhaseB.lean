@@ -51,35 +51,35 @@ theorem sessRemB_bounds {t : TCtl} (ht : SessBInv t) :
     ⟨pd, h0, hins, htk, hpc⟩ | ⟨pd, h0, hins, htk, hpc⟩ |
     ⟨pd, h0, hins, htk, hpc⟩ | ⟨pd, h0, hins, htk, hpc⟩ |
     ⟨pd, h0, hins, htk, hpc⟩ | ⟨pd, h0, hins, htk, hpc⟩
-  · have hr : sessRemB t = 8 := by unfold sessRemB; rw [h0, hpc]
+  · have hr : sessRemB t = 8 := by simp only [sessRemB, h0, hpc]; decide
     omega
-  · have hr : sessRemB t = 5 := by unfold sessRemB; rw [h0, hpc]
+  · have hr : sessRemB t = 5 := by simp only [sessRemB, h0, hpc]; decide
     omega
-  · have hr : sessRemB t = 3 := by unfold sessRemB; rw [h0, hpc]
+  · have hr : sessRemB t = 3 := by simp only [sessRemB, h0, hpc]; decide
     omega
-  · have hr : sessRemB t = 1 := by unfold sessRemB; rw [h0, hpc]
+  · have hr : sessRemB t = 1 := by simp only [sessRemB, h0, hpc]; decide
     omega
-  · have hr : sessRemB t = 7 := by unfold sessRemB; rw [h0, hpc]
+  · have hr : sessRemB t = 7 := by simp only [sessRemB, h0, hpc]; decide
     omega
-  · have hr : sessRemB t = 7 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 7 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 6 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 6 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 5 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 5 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 4 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 4 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 3 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 3 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 2 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 2 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 9 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 9 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 8 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 8 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 7 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 7 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 6 := by unfold sessRemB; rw [h0, hins, htk]
+  · have hr : sessRemB t = 6 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
 
 /-- The tick-or-touch filter length of a thread with no send and no crash in it
@@ -112,7 +112,7 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_take (j := 0) (msg := ⟨0, 0, 0⟩) ht hpc1 hnow hs
       have hbound := ih hsucc hnoev
-      have hrt : sessRemB t = 5 := by unfold sessRemB; rw [hown, hpc1]
+      have hrt : sessRemB t = 5 := by simp only [sessRemB, hown, hpc1]; decide
       
       have hrs : sessRemB { t' with owed := some ⟨Instr.take 1 0, t.view (Instr.take 1 0),
           t.touchOf t' (Instr.take 1 0), hw.timingCell dm, w, false⟩ } = 5 := by
