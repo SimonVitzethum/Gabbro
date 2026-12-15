@@ -111,7 +111,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
                 exact hnc' ⟨k, hevK,
                   sess_hb_append hWF hcls hHoffY hj'lt hklt hk1,
                   sess_hb_append hWF hcls hHoffY hklt hi hk2⟩
-              rcases hmax j' msg' hevL hqid' hHbY hncY with rfl | hHbJJ
+              rcases hmax j' msg' hevL (hqid'.trans (hreg 0)) hHbY hncY with rfl | hHbJJ
               · exact Or.inl rfl
               · exact Or.inr (sess_hb_append hWF hcls hHoffY hj'lt hj hHbJJ))
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
@@ -128,7 +128,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
           simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, hpc,
             show t2.reg = t.reg from funext hreg, show t2.cap = t.cap from funext hcap]
         rw [htouch]
-        refine ih (by rw [hpc]) (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+        refine ih (by rw [hpc]) (fun r => hreg r) (fun r => hlab r) (fun r => hrel r)
+          (fun r => hcap r) hctl howed
           (fun r => by
             by_cases hr1 : r = 1
             · subst hr1
@@ -185,7 +186,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
           simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, hpc,
             show t2.reg = t.reg from funext hreg, show t2.cap = t.cap from funext hcap]
         rw [htouch]
-        refine ih (by rw [hpc]) (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+        refine ih (by rw [hpc]) (fun r => hreg r) (fun r => hlab r) (fun r => hrel r)
+          (fun r => hcap r) hctl howed
           (fun r => by
             by_cases hr1 : r = 1
             · subst hr1
@@ -241,7 +243,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
               exact hlab r) (fun r => by
             simp only [TCtl.put, TCtl.next]
-            exact hrel r) (fun r => rfl) ?_ howed (fun r => by
+            exact hrel r) (fun r => hcap r) ?_ howed (fun r => by
             simp only [TCtl.put, TCtl.next]
             exact hmsg r) (fun r => by
             simp only [TCtl.put, TCtl.next]
@@ -269,7 +271,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
           (Silent.jump 2) ?_
         rw [hview, htouch]
-        refine ih rfl (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+        refine ih rfl (fun r => hreg r) (fun r => rfl) (fun r => hrel r) (fun r => hcap r)
+          hctl howed
           (fun r => rfl) (fun r => rfl)
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
     intro t2 hpc hreg hlab hrel hcap hctl howed hmsg hmsgLab
@@ -301,7 +304,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             exact False.elim hw') hem2 ?_ ?_ ?_
         · exact True.intro
         · rw [hview, htouch]
-          refine ih ?_ (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+          refine ih ?_ (fun r => hreg r) (fun r => hlab r) (fun r => hrel r) (fun r => hcap r)
+            hctl howed
             (fun r => rfl) (fun r => rfl)
           show t2.pc + 1 = t.pc + 1
           rw [hpc]
@@ -336,7 +340,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             exact False.elim hw') hem2 ?_ ?_ ?_
         · exact True.intro
         · rw [hview, htouch]
-          refine ih ?_ (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+          refine ih ?_ (fun r => hreg r) (fun r => hlab r) (fun r => hrel r) (fun r => hcap r)
+            hctl howed
             (fun r => rfl) (fun r => rfl)
           show t2.pc + 1 = t.pc + 1
           rw [hpc]
