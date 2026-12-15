@@ -242,9 +242,9 @@ def refPairs : List (String × List (S.SInstr × Option S.SOp)) :=
    (rText ([.faults 1 (some 0)] ++ [.switch 20012 20012]),
       [(S.SInstr.movRI .rax 0, some (.mark 0))])]
 
+open Classical in
 /-- The template function of the joint model: the gadget of the refuter whose tag
     ends the declarations of the form, and an exit-shaped fragment otherwise. -/
-open Classical in
 noncomputable def refTemplate (f : String) : List (S.SInstr × Option S.SOp) :=
   if declLines f = ([] : List DeclLine) ++ [.switch 10000 10000] then
     [(S.SInstr.load .rax ⟨.rbx, 0⟩, none)]
