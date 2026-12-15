@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.ProbEndsB
+import Mathlib.Tactic.NormNum
 
 @[expose] public section
 
