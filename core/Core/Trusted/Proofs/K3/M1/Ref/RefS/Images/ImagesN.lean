@@ -16,14 +16,12 @@ open Gabbro.Core.S
   hardware traps instead, so no run there shows that load. This file holds
   the detecting-hardware invariant: the word at `60` always reads `0`.
 -/
-
 /-- The gadget template of the `Portable` refuter: set the address, set the
     value `7`, exchange it into memory at `60`, load it back, loop. -/
 def port6Template : List (S.SInstr × Option S.SOp) :=
   [(S.SInstr.movRI .rbx 60, none), (S.SInstr.movRI .rax 7, none),
     (S.SInstr.xchg ⟨.rbx, 0⟩ .rax, none), (S.SInstr.load .rdx ⟨.rbx, 0⟩, none),
     (S.SInstr.jmp 4, none)]
-
 /-- The phase of the single thread of the exchange gadget on detecting
     hardware: before the exchange (at `rip` `0`, `1` or `2`), or trapped at
     the exchange (`done` at `rip` `2`). -/
@@ -35,13 +33,11 @@ def Port6Phase (t : S.Thread) : Prop :=
   (t.rip = 2 ∧ t.reg .rbx = 60 ∧ t.reg .rax = 7 ∧ t.reg .rdx = 0 ∧ t.buf = [] ∧
     t.done = false) ∨
   (t.done = true ∧ t.rip = 2 ∧ t.buf = [])
-
 /-- The single-thread state of the exchange gadget: still before (or trapped
     at) the exchange, and the word at `60` still reads `0`. -/
 def Port6State (s : S.SState) : Prop :=
   ∃ t, (∀ j, s.threads j = if j = 0 then some t else none) ∧ Port6Phase t ∧
     S.read64 s.mem 60 = 0
-
 /-- One step without environment events preserves the exchange-gadget
     invariant on detecting hardware. -/
 theorem port6_preserve {img : S.SImage} {hw : S.SHw}
@@ -312,14 +308,12 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             · rw [hdone_t] at hdone
               cases hdone
       exact ih henv_rest hstate'
-
 /-- The start state satisfies the exchange-gadget invariant. -/
 theorem port6_start : Port6State (S.SState.start S.genericOs) :=
   ⟨S.Thread.start S.genericOs.startRegs S.genericOs.startFlags,
     fun j => start_thread j,
     Or.inl ⟨thread_start_facts.1, start_reg .rbx, start_reg .rax, start_reg .rdx,
       thread_start_facts.2.2.2.1, thread_start_facts.2.1⟩, rfl⟩
-
 /-- Every environment-free run of the exchange gadget on detecting hardware
     stays before (or trapped at) the exchange, with the word at `60` reading
     `0`. -/
@@ -336,7 +330,6 @@ theorem port6_inv {img : S.SImage} {hw : S.SHw}
     (henv : S.envSeq tr = []) :
     Port6State s :=
   port6_preserve hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hspd hrun henv port6_start
-
 /-- The concrete run on undetecting hardware: the exchange executes, and the
     load reads the exchanged word `7` at `60`, recorded at context `0`. -/
 theorem port6_concrete {img : S.SImage}
@@ -501,5 +494,4 @@ theorem port6_concrete {img : S.SImage}
     simp only [hthread3, hctx3, ↓reduceIte]
     simp only [S.stepRecord, htr3, ht3, hcode3, hop3, ht3addr, hval3']
   exact ⟨tr, hruns, henv, hrec⟩
-
 end Gabbro.Core.Goal.M1.RefS
