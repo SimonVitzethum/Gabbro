@@ -19,18 +19,7 @@ open Gabbro.Core.Goal
 /-- Every row `p_big` selects lies in the list the reference hardware satisfies. -/
 theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big) :
     i ∈ ([3, 5, 7, 10, 12, 15] : List Nat) := by
-  classical
-  change i ∈ rowsOfText p_big ++
-      (if (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
-          (∃ pc k n pu al, (M.code p_big).instr pc = some (.crypto k n pu al)) ∨
-          (∃ pc k d, (M.code p_big).instr pc = some (.wrap k d)) ∨
-          (∃ pc k sz lb pu ly ex, (M.code p_big).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
-          ∃ pc k st sz lb pu ly ex, (M.code p_big).instr pc = some (.allocS k st sz lb 1 pu ly ex)
-        then [5, 10, 12, 15] else []) ++
-      (if ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b) then [5, 15] else []) ++
-      (if ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = true
-        then [5, 15] else []) ++
-      [7] ++ (if (M.decl p_big).faults = none then [3] else []) at hi
+  unfold CodeModel.rowsOf at hi
   rw [pBig_text.2.1] at hi
   by_cases h1 : (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_big).instr pc = some (.crypto k n pu al)) ∨
