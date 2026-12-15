@@ -202,7 +202,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h6, h7,
-          h8, ?_, hend, True.intro⟩))))))))⟩, rfl, hend, Or.inr (Or.inr hpc),
+          h8, ?_, hend, True.intro⟩)))))))⟩, rfl, hend, Or.inr (Or.inr hpc),
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ true
       · exact congrArg (· + 1) hpc
