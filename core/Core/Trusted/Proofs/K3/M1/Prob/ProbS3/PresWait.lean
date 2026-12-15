@@ -26,6 +26,7 @@ theorem endsHistInv_preserved_wait
     (hhw : M.hwOkS p_ends hw)
     (hinv0' : endsInv (S.lastS os h)) (ht0' : (S.lastS os h).threads 0 = some t)
     (hentry : t.entry = 0) (hbuf : t.buf = [])
+    (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
     (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
@@ -72,6 +73,10 @@ theorem endsHistInv_preserved_wait
     (hk : (S.lastS os h).threads k = some tt) (hdonex : tt.done = false)
     (hcodei : (M.simage p_ends).code tt.rip = some .syscall)
     (hblocks : os.blocks (tt.reg .rax) tt.args = true) (hblockedf : tt.blocked = false)
+    (hst' : st' = ⟨fun j => if j = k then some { tt with blocked := true }
+      else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
+      (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
+      (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩)
     (he : e = .wait k)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -120,7 +125,7 @@ theorem endsHistInv_preserved_wait
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
-    rw [hbefore, hlast, hgen2]
+    rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
       (S.SStep.wait ht0' hdonex hcodei hblocks hblockedf)
   have hfa : S.firstAnswerS (M.simage p_ends) 0
@@ -138,7 +143,7 @@ theorem endsHistInv_preserved_wait
     haiff.mpr (by omega)
   have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 =
       some { t with blocked := true } := by
-    rw [hgen2]
+    rw [hgen2, hst']
     rfl
   have hrip' : ({ t with blocked := true } : S.Thread).rip = t.rip := rfl
   refine ⟨hreach', hinv_next, ?_, ?_⟩
@@ -196,7 +201,7 @@ theorem endsHistInv_preserved_wait
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
-      rw [hgen2]
+      rw [hgen2, hst']
       simp only [hj, ↓reduceIte]
       exact hinv0'.1 j hj
     exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)

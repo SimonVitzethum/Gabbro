@@ -26,6 +26,7 @@ theorem endsHistInv_preserved_call_draw
     (hhw : M.hwOkS p_ends hw)
     (hinv0' : endsInv (S.lastS os h)) (ht0' : (S.lastS os h).threads 0 = some t)
     (hentry : t.entry = 0) (hbuf : t.buf = [])
+    (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
     (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
@@ -82,6 +83,7 @@ theorem endsHistInv_preserved_call_draw
     (hans : os.answer (tt.reg .rax) tt.args (tt.view (S.lastS os h).mem)
       (S.lastS os h).mapped r ps)
     (hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1])
+    (hst' : st' = S.callState os hw (S.lastS os h) k tt r ps)
     (he : e = .call k (tt.reg .rax) tt.args r ps)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -115,7 +117,7 @@ theorem endsHistInv_preserved_call_draw
     call_props hos hio hinv0'.1 ht0' (hsys hcodei)
       (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans)
   have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t'' := by
-    rw [hgen2]
+    rw [hgen2, hst']
     exact ht''0
   have hbefore : S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d]) =
       h ++ [S.pickS (M.simage p_ends) os hw A h d] := by
@@ -126,7 +128,7 @@ theorem endsHistInv_preserved_call_draw
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
-    rw [hbefore, hlast, hgen2]
+    rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
       (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans)
   · have hAhreg : ∃ ce cs, A h = (ce, cs) := ⟨(A h).1, (A h).2, Prod.ext rfl rfl⟩
@@ -305,7 +307,7 @@ theorem endsHistInv_preserved_call_draw
       have honly : ∀ j, j ≠ 0 →
           (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
         intro j hj
-        rw [hgen2]
+        rw [hgen2, hst']
         exact honly'' j hj
       exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
         hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
