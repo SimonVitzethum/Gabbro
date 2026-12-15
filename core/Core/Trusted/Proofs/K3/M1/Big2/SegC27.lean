@@ -34,7 +34,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   subst hinstr
   cases hexec
   have hcapkey := hu.capLive1.2.1 (by omega)
-  obtain ⟨husablek, hwritek, cellk, hcellk, hkindk, hpurpk, hsizek⟩ := hcapkey
+  obtain ⟨husablek, hwritek, cellk2, hcellk2, hkindk, hpurpk, hsizek⟩ := hcapkey
   obtain ⟨cellk2, hcellk2, hstatek, hgenk⟩ := husablek.2
   have heqcellk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
   subst heqcellk
@@ -50,8 +50,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) ∉ u.ref.keysOnce := by
     intro hmem
     have hcellk' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc =
-        some cellk := hcellk
-    have hns := hu.keysOnceStrict _ hmem cellk hcellk'
+        some cellk2 := hcellk
+    have hns := hu.keysOnceStrict _ hmem cellk2 hcellk'
     rcases hns with hlt | hne | ⟨-, hpc97⟩
     · rw [hgenk] at hlt
       omega
@@ -61,8 +61,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) ∉ u.ref.keysUsed := by
     intro hmem
     have hcellk' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc =
-        some cellk := hcellk
-    have hns := hu.keysUsedStrict _ hmem cellk hcellk'
+        some cellk2 := hcellk
+    have hns := hu.keysUsedStrict _ hmem cellk2 hcellk'
     rcases hns with hlt | hne | ⟨-, hpc97⟩
     · rw [hgenk] at hlt
       omega
@@ -78,7 +78,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
           (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) :: u.ref.keysUsed := hx
       simp only [List.mem_cons] at hx'
       rcases hx' with rfl | hxold
-      · refine ⟨cellk, ?_, ?_⟩
+      · refine ⟨cellk2, ?_, ?_⟩
         · exact hcellk
         · exact le_of_eq hgenk
       · exact hu.keysUsedWeak x hxold
@@ -87,7 +87,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
           (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) :: u.ref.keysOnce := hx
       simp only [List.mem_cons] at hx'
       rcases hx' with rfl | hxold
-      · refine ⟨cellk, ?_, ?_⟩
+      · refine ⟨cellk2, ?_, ?_⟩
         · exact hcellk
         · exact le_of_eq hgenk
       · exact hu.keysOnceWeak x hxold
@@ -132,7 +132,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))))
-    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, 3, d, cellk, rfl, rfl, hcellk,
+    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, 3, d, cellk2, rfl, rfl, hcellk2,
       hkindk, hpurpk, hsizek, hnotOnce, hnotUsed⟩
 /-- Act classification at program counter `97` of `p_big`: freeing the key cell. -/
 theorem act_mac97 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
@@ -225,7 +225,7 @@ theorem act_mac97 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       · exact absurd hwin (by omega)
     · intro x hx cell hcell
       obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1) cell hcell
-      rcases hu.keysUsedStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
+      rcases hu.keysUsedStrict x hx c0 hc0 with h | h | ⟨hxeq, -⟩
       · exact Or.inl (hgen.symm ▸ h)
       · refine Or.inr (Or.inl ?_)
         by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc
@@ -235,10 +235,16 @@ theorem act_mac97 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
           cases hf
         · intro hliv
           exact h (by rw [← hne hx1]; exact hliv)
-      · exact absurd hwin (by omega)
+      · refine Or.inr (Or.inl ?_)
+        intro hliv
+        have hx1 : x.1 = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc :=
+          congrArg Prod.fst hxeq
+        have hf := hfed hx1
+        rw [hliv] at hf
+        cases hf
     · intro x hx cell hcell
       obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1) cell hcell
-      rcases hu.keysOnceStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
+      rcases hu.keysOnceStrict x hx c0 hc0 with h | h | ⟨hxeq, -⟩
       · exact Or.inl (hgen.symm ▸ h)
       · refine Or.inr (Or.inl ?_)
         by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc
@@ -248,7 +254,13 @@ theorem act_mac97 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
           cases hf
         · intro hliv
           exact h (by rw [← hne hx1]; exact hliv)
-      · exact absurd hwin (by omega)
+      · refine Or.inr (Or.inl ?_)
+        intro hliv
+        have hx1 : x.1 = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc :=
+          congrArg Prod.fst hxeq
+        have hf := hfed hx1
+        rw [hliv] at hf
+        cases hf
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
