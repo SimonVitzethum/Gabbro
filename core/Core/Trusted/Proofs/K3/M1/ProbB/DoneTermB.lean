@@ -113,55 +113,16 @@ theorem thread_append_tick_touch_term {M : CodeModel} {L : List Ev}
           [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view) p.ins.readsArrival] := rfl
       rw [htake]
       exact cellFold_append_single_none rfl
-    have hderTouch : Thread (Execution.ofList
-          (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view) p.ins.readsArrival,
-            .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
-          (M.initDom p_term) none) (M.code p_term) hw 0
-          {t with owed := some ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩}
-          (((L.length + 1, .touch 0 p.cell (hw.touch
-            ((Execution.ofList (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
-                p.ins.readsArrival,
-              .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
-              (M.initDom p_term) none).uarchAt (L.length + 1) p.cell) p.ins p.touch)) ::
-            idxList (L.length + 2) []) :=
-      Thread.touch (t := {t with owed := some ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩})
-        (p := ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩) rfl rfl (Thread.done _)
-    have hevEqTouch : (((L.length + 1, .touch 0 p.cell (hw.touch
-            ((Execution.ofList (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
-                p.ins.readsArrival,
-              .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
-              (M.initDom p_term) none).uarchAt (L.length + 1) p.cell) p.ins p.touch)) ::
-            idxList (L.length + 2) []) =
-          idxList (L.length + 1)
-            [.touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)] := by
-      show (((L.length + 1, .touch 0 p.cell (hw.touch
-            ((Execution.ofList (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
-                p.ins.readsArrival,
-              .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
-              (M.initDom p_term) none).uarchAt (L.length + 1) p.cell) p.ins p.touch)) ::
-            idxList (L.length + 2) []) =
-          ((L.length + 1, .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)) ::
-            idxList (L.length + 2) [])
-      rw [huarch1]
-    rw [hevEqTouch] at hderTouch
-    have hderTick : Thread (Execution.ofList
-          (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view) p.ins.readsArrival,
-            .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
-          (M.initDom p_term) none) (M.code p_term) hw 0
-          {t with owed := some {p with w := cellFold p.cell L}}
-          (((L.length, .tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
-              p.ins.readsArrival)) ::
-            idxList (L.length + 1)
-              [.touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)]) :=
-      Thread.tick (t := {t with owed := some {p with w := cellFold p.cell L}})
-        (p := {p with w := cellFold p.cell L}) rfl htk huarch0 hderTouch
-    have hevEq : (((L.length, .tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
-            p.ins.readsArrival)) ::
-          idxList (L.length + 1)
-            [.touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)]) =
-        idxList L.length [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view) p.ins.readsArrival,
-          .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)] := rfl
-    rwa [hevEq] at hderTick
+    have hderTouch := Thread.touch
+      (x := Execution.ofList (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
+          p.ins.readsArrival, .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
+        (M.initDom p_term) none) (code := M.code p_term) (hw := hw) (c := 0)
+      (i := L.length + 1)
+      (t := {t with owed := some ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩})
+      (p := ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩) rfl rfl (Thread.done _)
+    rw [huarch1] at hderTouch
+    exact Thread.tick (t := {t with owed := some {p with w := cellFold p.cell L}})
+      (p := {p with w := cellFold p.cell L}) rfl htk huarch0 hderTouch
 
 /-- From a control standing at the ask owing nothing, the ask event alone extends the
     thread by one event. -/
@@ -256,61 +217,21 @@ theorem thread_append_silent_term {M : CodeModel} {L : List Ev}
     exact cellFold_append_single_none rfl
   refine Thread.silent 0 (cellFold (hw.timingCell 0) L) hown hinstr (hsil _ _)
     (domainAt_append_term (M := M) hL hforms _) ?_
-  have hderTouch : Thread (Execution.ofList
-        (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L) (t.view ins))
-            ins.readsArrival, .touch 0 (hw.timingCell 0)
-            (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
-        (M.initDom p_term) none) (M.code p_term) hw 0
-        {t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩}
-        (((L.length + 1, .touch 0 (hw.timingCell 0) (hw.touch
-          ((Execution.ofList (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L)
-              (t.view ins)) ins.readsArrival, .touch 0 (hw.timingCell 0)
-              (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
-            (M.initDom p_term) none).uarchAt (L.length + 1) (hw.timingCell 0)) ins
-          (t.touchOf t' ins))) :: idxList (L.length + 2) []) :=
-    Thread.touch (t := {t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩})
-      (p := ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩) rfl rfl (Thread.done _)
-  have hevEqTouch : (((L.length + 1, .touch 0 (hw.timingCell 0) (hw.touch
-          ((Execution.ofList (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L)
-              (t.view ins)) ins.readsArrival, .touch 0 (hw.timingCell 0)
-              (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
-            (M.initDom p_term) none).uarchAt (L.length + 1) (hw.timingCell 0)) ins
-          (t.touchOf t' ins))) :: idxList (L.length + 2) []) =
-        idxList (L.length + 1) [.touch 0 (hw.timingCell 0)
-          (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))] := by
-    show (((L.length + 1, .touch 0 (hw.timingCell 0) (hw.touch
-          ((Execution.ofList (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L)
-              (t.view ins)) ins.readsArrival, .touch 0 (hw.timingCell 0)
-              (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
-            (M.initDom p_term) none).uarchAt (L.length + 1) (hw.timingCell 0)) ins
-          (t.touchOf t' ins))) :: idxList (L.length + 2) []) =
-        ((L.length + 1, .touch 0 (hw.timingCell 0)
-          (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))) ::
-          idxList (L.length + 2) [])
-    rw [huarch1]
-  rw [hevEqTouch] at hderTouch
-  have hderTick : Thread (Execution.ofList
-        (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L) (t.view ins))
-            ins.readsArrival, .touch 0 (hw.timingCell 0)
-            (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
-        (M.initDom p_term) none) (M.code p_term) hw 0
-        {t' with owed := some {ins, t.view ins, t.touchOf t' ins, hw.timingCell 0,
-          cellFold (hw.timingCell 0) L, false}}
-        (((L.length, .tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L) (t.view ins))
-            ins.readsArrival)) ::
-          idxList (L.length + 1) [.touch 0 (hw.timingCell 0)
-            (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))]) :=
-    Thread.tick (t := {t' with owed := some {ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, false}})
-      (p := {ins, t.view ins, t.touchOf t' ins, hw.timingCell 0,
-        cellFold (hw.timingCell 0) L, false}) rfl rfl huarch0 hderTouch
-  have hevEq : (((L.length, .tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L) (t.view ins))
-          ins.readsArrival)) ::
-        idxList (L.length + 1) [.touch 0 (hw.timingCell 0)
-          (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))]) =
-      idxList L.length [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L) (t.view ins))
+  have hderTouch := Thread.touch
+    (x := Execution.ofList (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L) (t.view ins))
         ins.readsArrival, .touch 0 (hw.timingCell 0)
-        (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))] := rfl
-  rwa [hevEq] at hderTick
+        (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
+      (M.initDom p_term) none) (code := M.code p_term) (hw := hw) (c := 0)
+    (i := L.length + 1)
+    (t := {t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0,
+      cellFold (hw.timingCell 0) L, true⟩})
+    (p := ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0,
+      cellFold (hw.timingCell 0) L, true⟩) rfl rfl (Thread.done _)
+  rw [huarch1] at hderTouch
+  exact Thread.tick
+    (t := {t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0,
+      cellFold (hw.timingCell 0) L, false⟩})
+    (p := ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0,
+      cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch0 hderTouch
 
 end Gabbro.Core.Goal.M1.ProbB
