@@ -336,6 +336,7 @@ public import Core.Trusted.Proofs.K3.M1.Spawn2.ClassSetA
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ClassRun2A
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ClassRunA
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ClassReachA
+public import Core.Trusted.Proofs.K3.M1.Spawn2.StepsA
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
