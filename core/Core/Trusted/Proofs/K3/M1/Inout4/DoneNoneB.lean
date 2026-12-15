@@ -301,7 +301,6 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
       · have hcontra : ({ t'jump with owed := some pjump } : TCtl).owed = some pjump :=
           rfl
         rw [hcontra] at h0n
-        cases h0n
       · have hpp : p0 = pjump := Option.some.inj
           (h0s.symm.trans (show ({ t'jump with owed := some pjump } : TCtl).owed =
             some pjump from rfl))
@@ -310,13 +309,9 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
         rcases hcorr with ⟨hins1, -⟩ | ⟨hins1, -⟩ | ⟨hins1, -⟩ | ⟨hins1, -⟩ |
           ⟨-, hpc1⟩
         · rw [hinsjump] at hins1
-          cases hins1
         · rw [hinsjump] at hins1
-          cases hins1
         · rw [hinsjump] at hins1
-          cases hins1
         · rw [hinsjump] at hins1
-          cases hins1
         · exact hpc1
     have ht2 : InoutBInv base { { t'jump with owed := some pjump } with owed := none } :=
       bInv_touch_inout htSucc rfl
