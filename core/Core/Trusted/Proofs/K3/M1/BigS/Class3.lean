@@ -167,7 +167,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rcases Nat.lt_or_ge t.rip 386 with h | h
         · exact h
         · have hnone : bigTemplate[t.rip]? = none :=
-            List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
+            List.getElem?_eq_none_iff.mpr (bigTemplate_length.le.trans h)
           have hcode' := hcode
           rw [k3m1_big_image_code hS hT, hnone] at hcode'
           simp only [Option.map_none] at hcode'
