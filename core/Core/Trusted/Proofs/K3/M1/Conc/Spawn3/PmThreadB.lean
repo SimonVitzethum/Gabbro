@@ -191,8 +191,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
             intro hh
             rw [hpc'] at hh
             rcases hh with h | h | h <;> cases h
-          · intro hh
-            exact absurd hpc' hh.2.2.2
+          · intro _
+            rfl
       · rw [rins] at hs
         cases hs
       · rw [rins] at hs
@@ -325,6 +325,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
         have hpcne : t.pc ≠ 2 ∧ t.pc ≠ 3 ∧ t.pc ≠ 4 ∧ t.pc ≠ 5 := by omega
         have hreg01 := pmBInv0_reg_zero htInv hpcne
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 0 := hreg01.1
+        have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg01.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
         have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
           show t.pc + 1 = 7
@@ -334,7 +335,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
           have hai : ai = none := hA
           simp only [List.mem_cons] at hq
           rcases hq with rfl | hq
-          · simp only [PmAllowedB0Ev, hreg0, hreg01.2, hrel0, pmBInv0_atJoin_ctlLab htInv, hai,
+          · simp only [PmAllowedB0Ev, hreg0, hlab0, hrel0, pmBInv0_atJoin_ctlLab htInv, hai,
               Bool.false_and, Bool.false_eq_true, ↓reduceIte, joinLabel, Nat.or_zero]
             exact Or.inr (Or.inl True.intro)
           · refine ih ⟨?_, ?_, hrel, hcap, hcapLab, hmsg, hmsgLab, pmBInv0_atJoin_ctl htInv, ?_,
@@ -416,7 +417,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨pc, n,
-          hw.timingCell dm, w, sc, ds, rfl, ?_⟩)))))))
+          hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))))
         rw [hpcEq]
         exact hpc
       · exact ih ht q hq
