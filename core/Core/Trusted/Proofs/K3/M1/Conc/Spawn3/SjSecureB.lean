@@ -89,6 +89,6 @@ theorem k3m1_spawnjoin_secureB {M : CodeModel} (hE : M.elaborate = elaborateText
     rw [hdecl]
     exact pSpawnJoin_declAt.1 c
   exact sj_secureB (sjInstrTable_spawnjoin hE) (sjEntry_spawnjoin hE).1 (sjEntry_spawnjoin hE).2
-    hout (fun q => sj_labelOfText q) hcpu (fun q => rfl)
+    hout (fun q => sj_labelOfText q) hcpu (fun _ => Nat.zero_and ℓ)
 
 end Gabbro.Core.Goal.M1
