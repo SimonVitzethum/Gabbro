@@ -86,7 +86,7 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       intro _
       refine ⟨?_, ?_⟩
       · have hb' : upd u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 4 3) ((((u.ctl 0).atJoin (elaborateText p_big))).reg 2) (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = 7 := by
-          rw [haddr, updAtOther _ _ (Ne.symm hdist)]
+          rw [haddr, updAtOther _ _ hdist]
           exact (hu.content.1 (by omega)).1
         exact hb'
       · intro _
