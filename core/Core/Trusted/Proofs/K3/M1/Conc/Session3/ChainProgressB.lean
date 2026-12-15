@@ -106,8 +106,10 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       have hlt67 : t6 < t7 := Nat.lt_of_succ_le ht7
       have hlt78 : t7 < t8 := Nat.lt_of_succ_le ht8
       have hlt89 : t8 < t9 := Nat.lt_of_succ_le ht9
-      have hlt19 : t1 < t9 := Nat.lt_of_succ_le (le_trans ht2 (le_trans ht3
-        (le_trans ht4 (le_trans ht5 (le_trans ht6 (le_trans ht7 (le_trans ht8 ht9)))))))
+      have hlt19 : t1 < t9 := Nat.lt_of_succ_le (le_trans ht2 (le_trans (Nat.le_of_succ_le ht3)
+        (le_trans (Nat.le_of_succ_le ht4) (le_trans (Nat.le_of_succ_le ht5)
+        (le_trans (Nat.le_of_succ_le ht6) (le_trans (Nat.le_of_succ_le ht7)
+        (le_trans (Nat.le_of_succ_le ht8) (Nat.le_of_succ_le ht9))))))))
       have ha9 : a ≤ t9 + 1 := Nat.le_succ_of_le (le_trans ht1a hlt19.le)
       have hlt1 : t1 < t9 + 1 := Nat.lt_succ_of_le hlt19.le
       have hlt2 : t2 < t9 + 1 := Nat.lt_succ_of_le (le_trans (Nat.le_of_succ_le ht3)
