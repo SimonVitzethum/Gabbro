@@ -199,7 +199,6 @@ theorem port6_record_step {img : S.SImage}
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
             | exec hk hdone hblocked hcodestep henc hexec hbuf _ _ =>
-                rw [← hk'] at hk
                 obtain ⟨t, htk⟩ : ∃ t, s.threads k' = some t := ⟨_, hk⟩
                 have hteq := Option.some.inj (htk.symm.trans hk)
                 subst hteq
@@ -301,7 +300,6 @@ theorem port6_record_step {img : S.SImage}
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
             | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
-                rw [← hk'] at hk
                 obtain ⟨t, htk⟩ : ∃ t, s.threads k' = some t := ⟨_, hk⟩
                 have hteq := Option.some.inj (htk.symm.trans hk)
                 subst hteq
