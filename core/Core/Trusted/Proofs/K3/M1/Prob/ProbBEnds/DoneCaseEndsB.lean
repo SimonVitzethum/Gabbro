@@ -277,7 +277,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_send_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_send hE)
         hreg0 (hw := h)
     refine ⟨t, [sendEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr (Or.inr (Or.inl ⟨0, m, by simp only [hSendEq, List.getElem?_cons_zero]⟩))),
+      Or.inr (Or.inr (Or.inr ⟨0, m, by simp only [hSendEq, List.getElem?_cons_zero]⟩)),
       ?_, ?_, hth⟩
     · intro e he
       simp only [List.mem_singleton] at he
