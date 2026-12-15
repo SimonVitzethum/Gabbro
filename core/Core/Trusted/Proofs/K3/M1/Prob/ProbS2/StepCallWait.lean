@@ -29,7 +29,7 @@ theorem endsInv_step_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hrax2 : t.rip = 2 → t.reg .rax = 0) (hrax8 : t.rip = 8 → t.reg .rax = 4)
     (hrax15 : t.rip = 15 → t.reg .rax = 1) (hrbx : 5 ≤ t.rip → t.reg .rbx = 1)
     (hloop : 9 ≤ t.rip → t.done = false → t.reg .r12 = 1)
-    (hdonef_of : ∀ {c : Nat}, t.rip ≠ 9 → t.done = false) :
+    (hdonef_of : t.rip ≠ 9 → t.done = false) :
     t'.entry = 0 ∧ t'.buf = [] ∧ t'.rip ≤ 16 ∧
     (t'.blocked = true → t'.rip = 2) ∧ (t'.done = true → t'.rip = 9) ∧
     (1 ≤ t'.rip → t'.reg .rdi = 0) ∧ (t'.rip = 2 → t'.reg .rax = 0) ∧
@@ -192,7 +192,7 @@ theorem endsInv_step_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
           omega
         · intro _ _
           rw [hregq .r12 (by intro h; cases h) (by intro h; cases h) (by intro h; cases h),
-            hloop (by omega) (hdonef_of (c := 9) (by omega))]
+            hloop (by omega) (hdonef_of (by omega))]
           exact word_one
     · rw [hcrash] at he
       cases he
