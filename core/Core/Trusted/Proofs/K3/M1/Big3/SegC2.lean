@@ -141,7 +141,7 @@ theorem act_allocFree18 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
 theorem act_allocFree1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + pBigBase + 10 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 15)
+    (hpc : pBigBase + 13 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 15)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -311,7 +311,7 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
 theorem act_allocFailSeg {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + pBigBase + 13 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17)
+    (hpc : pBigBase + 16 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,

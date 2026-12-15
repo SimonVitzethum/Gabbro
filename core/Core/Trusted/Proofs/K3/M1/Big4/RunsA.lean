@@ -211,7 +211,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h17 : (u.ctl 0).pc ≤ pBigBase + 89
-    · have h1 : pBigBase + pBigBase + 84 ≤ (u.ctl 0).pc := by omega
+    · have h1 : pBigBase + 87 ≤ (u.ctl 0).pc := by omega
       have h2 : (u.ctl 0).pc ≤ pBigBase + 89 := h17
       interval_cases hpcE : (u.ctl 0).pc
       · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some iS := by
