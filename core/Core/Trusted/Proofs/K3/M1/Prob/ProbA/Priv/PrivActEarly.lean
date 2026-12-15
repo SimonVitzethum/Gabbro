@@ -179,7 +179,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, h3, h4, h5, h6, h7,
-          h8, h9, hm, hend, True.intro⟩)))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
+          h8, h9, hm, hend, True.intro⟩))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2
