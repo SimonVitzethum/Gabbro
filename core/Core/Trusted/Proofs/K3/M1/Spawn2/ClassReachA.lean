@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Spawn.ClassRunA
+public import Core.Trusted.Proofs.K3.M1.Spawn2.ClassRunA
 
 @[expose] public section
 
@@ -9,17 +9,17 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 /-!
-  Reachable-state classification at `p_spawnjoin` (assignment K3-W6): by induction on the run,
-  every reachable state keeps `SjInv`, every event is classified, and every emitted step is
+  Reachable-state classification at `p_preempt` (assignment K3-W6): by induction on the run,
+  every reachable state keeps `PmInv`, every event is classified, and every emitted step is
   allowed; plus the model-parametric form.
 -/
 
-/-- Reachable-state classification at `p_spawnjoin` by induction on the run. -/
-theorem sj_a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, SjInv s →
-    ReachesBy (CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h) s es u →
-    SjInv u ∧ (∀ e ∈ es, ∃ s, @SjEvForm s e) ∧
-      (∀ st ∈ emitted CEv.emit es, SjAllowedStep st) := by
+/-- Reachable-state classification at `p_preempt` by induction on the run. -/
+theorem pm_a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, PmInv s →
+    ReachesBy (CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h) s es u →
+    PmInv u ∧ (∀ e ∈ es, ∃ s, @PmEvForm s e) ∧
+      (∀ st ∈ emitted CEv.emit es, PmAllowedStep st) := by
   intro s es u hs hr
   induction hr with
   | refl s =>
@@ -29,7 +29,7 @@ theorem sj_a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := cstep_sj_class hf hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := cstep_pm_class hf hc hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'
@@ -43,48 +43,48 @@ theorem sj_a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
       · exact hemit st hst
       · exact ihsteps st hst
 
-/-- The reachable states and steps of `p_spawnjoin` under a model pinning and rows-holding
+/-- The reachable states and steps of `p_preempt` under a model pinning and rows-holding
     hardware. -/
-theorem sj_a_class_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
-    (hrows : M.rowsHold p_spawnjoin h) {es : List (Option CEv)} {u : CSys}
-    (hr : ReachesBy (M.step p_spawnjoin h) (M.init p_spawnjoin) es u) :
-    SjInv u ∧ (∀ e ∈ es, ∃ s, @SjEvForm s e) ∧
-      (∀ st ∈ emitted CEv.emit es, SjAllowedStep st) := by
-  obtain ⟨hf, hc⟩ := pSpawnJoin_rowsHold_faultfree hE hrows
-  have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE
-  have hdurable : durableOfText p_spawnjoin = none := by
+theorem pm_a_class_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_preempt h) {es : List (Option CEv)} {u : CSys}
+    (hr : ReachesBy (M.step p_preempt h) (M.init p_preempt) es u) :
+    PmInv u ∧ (∀ e ∈ es, ∃ s, @PmEvForm s e) ∧
+      (∀ st ∈ emitted CEv.emit es, PmAllowedStep st) := by
+  obtain ⟨hf, hc⟩ := pPreempt_rowsHold_faultfree hE hrows
+  have hcode : M.code p_preempt = elaborateText p_preempt := pPreempt_code_of hE
+  have hdurable : durableOfText p_preempt = none := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hd⟩ :=
-      pSpawnJoin_declAt
+      pPreempt_declAt
     exact hd
-  have hinit : M.init p_spawnjoin = codeInit (elaborateText p_spawnjoin)
-      (domainsOfText p_spawnjoin) none := by
-    show codeInit (M.code p_spawnjoin) (domainsOfText p_spawnjoin)
-      (durableOfText p_spawnjoin) = _
+  have hinit : M.init p_preempt = codeInit (elaborateText p_preempt)
+      (domainsOfText p_preempt) none := by
+    show codeInit (M.code p_preempt) (domainsOfText p_preempt)
+      (durableOfText p_preempt) = _
     rw [hcode, hdurable]
-  have hMstep : M.step p_spawnjoin h =
-      CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h := by
-    show CStep (M.code p_spawnjoin) (M.decl p_spawnjoin) h = _
+  have hMstep : M.step p_preempt h =
+      CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h := by
+    show CStep (M.code p_preempt) (M.decl p_preempt) h = _
     rw [hcode]
     rfl
   rw [hinit, hMstep] at hr
-  exact sj_a_class hf hc sjInv_init hr
+  exact pm_a_class hf hc pmInv_init hr
 
-/-- The step relation of `p_spawnjoin` under an elaboration pinning is the trusted `CStep`. -/
-theorem sj_step_of {M : CodeModel} (hE : M.elaborate = elaborateText) (h : Hw) :
-    M.step p_spawnjoin h = CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h := by
-  show CStep (M.code p_spawnjoin) (M.decl p_spawnjoin) h = _
-  rw [pSpawnJoin_code_of hE]
+/-- The step relation of `p_preempt` under an elaboration pinning is the trusted `CStep`. -/
+theorem pm_step_of_class {M : CodeModel} (hE : M.elaborate = elaborateText) (h : Hw) :
+    M.step p_preempt h = CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h := by
+  show CStep (M.code p_preempt) (M.decl p_preempt) h = _
+  rw [pPreempt_code_of hE]
   rfl
 
-/-- The start state of `p_spawnjoin` under an elaboration pinning. -/
-theorem sj_init_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.init p_spawnjoin = codeInit (elaborateText p_spawnjoin)
-      (domainsOfText p_spawnjoin) none := by
-  have hdurable : durableOfText p_spawnjoin = none := by
+/-- The start state of `p_preempt` under an elaboration pinning. -/
+theorem pm_init_of_class {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    M.init p_preempt = codeInit (elaborateText p_preempt)
+      (domainsOfText p_preempt) none := by
+  have hdurable : durableOfText p_preempt = none := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hd⟩ :=
-      pSpawnJoin_declAt
+      pPreempt_declAt
     exact hd
-  show codeInit (M.code p_spawnjoin) (domainsOfText p_spawnjoin) (durableOfText p_spawnjoin) = _
-  rw [pSpawnJoin_code_of hE, hdurable]
+  show codeInit (M.code p_preempt) (domainsOfText p_preempt) (durableOfText p_preempt) = _
+  rw [pPreempt_code_of hE, hdurable]
 
 end Gabbro.Core.Goal.M1
