@@ -37,6 +37,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have h1 := (hos.spawns n args e.1 e.2 (by rw [hsp])).1
         exact absurd h1 hn
   have hk4le : 4 ≤ k := Nat.le_trans (by decide) hk17
+  have hk1 : 1 ≤ k := Nat.le_trans (by decide) hk17
   have hkne4 : ¬ k = 4 := Nat.ne_of_gt (Nat.lt_of_le_of_lt (by decide) hk17)
   have hk17le1 : 17 ≤ k + 1 := Nat.le_succ_of_le hk17
   have hk1ne2 : ¬ k + 1 = 2 := by
@@ -52,15 +53,14 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rw [hh] at hk17le1
     exact absurd hk17le1 (by decide)
   have hmodlt : (k - 17) % 8 < 8 := Nat.mod_lt _ (by decide)
-  have hk161 : k + 1 - 17 = (k - 17) + 1 := (Nat.add_sub_assoc hk17 1).trans (Nat.add_comm 1 (k - 17))
+  have hk161 : k + 1 - 17 = (k - 17) + 1 := by
+    rw [Nat.add_comm k 1]; exact (Nat.add_sub_assoc hk17 1).trans (Nat.add_comm 1 (k - 17))
   have hstage : ∀ j, 17 ≤ j → stageRip j = 9 + (j - 17) % 8 := by
       intro j hj
       have htmp : stageRip ((j - 17) + 17) = 9 + (j - 17) % 8 := rfl
       rwa [Nat.sub_add_cancel hj] at htmp
   have hstagek : stageRip k = 9 + (k - 17) % 8 := hstage k hk17
-  have hstagek1 : stageRip (k + 1) = 9 + ((k - 17) + 1) % 8 := by
-    have h1 := hstage (k + 1) (Nat.le_succ_of_le hk17)
-    rwa [hk161] at h1
+  have hstagek1 : stageRip (k + 1) = 9 + ((k - 17) + 1) % 8 := hk161 ▸ hstage (k + 1) (Nat.le_succ_of_le hk17)
   have hthread_exec : ∀ {t'' : S.Thread}, t''.rip = t.rip + 1 → t''.done = false →
       (∀ t', (S.lastS os (endsSchedPath M os hw hos (k + 1))).threads 0 = some t' → t' = t'') →
       (k - 17) % 8 ≠ 7 → ∀ t', (S.lastS os (endsSchedPath M os hw hos (k + 1))).threads 0 = some t' →
@@ -92,6 +92,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq]))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq])))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by rw [hmLeq])))))))
+  rcases hripdisj with hripL | hripL | hripL | hripL | hripL | hripL | hripL | hripL
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .rdi 0) := by
       rw [ends_code_table hf ht, hripL]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
