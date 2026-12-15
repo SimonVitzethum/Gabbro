@@ -370,20 +370,14 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetSmall
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProbSecureA
 
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemSecureProbB
-
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsExistA
-
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemContinuesA
-
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProgressA
-
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemOccursAB
-
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderEmitB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderTickB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemNoEvB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemConsistentB
-
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.GuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThreadB
@@ -394,3 +388,10 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThread2B
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThreadB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmRunsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmSecureB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.SpawnPc
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.SpawnOnce
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjGuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmHoldsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmGuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.ReadRunIdx
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.Nv488B
