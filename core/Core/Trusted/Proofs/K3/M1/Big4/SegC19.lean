@@ -115,7 +115,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       have hlen22 : 2 * hSuppL.length + 2 ≤ 154 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 72) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 154 := by rw [pBigBase_eq]; decide
+          _ ≤ 154 := by decide
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 154 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (154 : Nat) * 512 ≤ 256 * 512 :=

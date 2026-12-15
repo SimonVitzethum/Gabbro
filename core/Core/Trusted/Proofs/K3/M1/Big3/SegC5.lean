@@ -114,7 +114,7 @@ theorem act_swap29 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       have hlen22 : 2 * hSuppL.length + 2 ≤ 62 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 26) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 62 := by rw [pBigBase_eq]; decide
+          _ ≤ 62 := by decide
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 62 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (62 : Nat) * 512 ≤ 64 * 512 :=
