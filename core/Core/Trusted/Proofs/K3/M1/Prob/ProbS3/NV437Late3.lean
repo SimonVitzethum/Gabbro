@@ -1,11 +1,7 @@
 module
-
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Late2
-
 @[expose] public section
-
 namespace Gabbro.Core.Goal.M1
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 

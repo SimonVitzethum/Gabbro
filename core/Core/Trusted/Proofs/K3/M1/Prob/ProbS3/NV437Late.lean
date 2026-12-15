@@ -49,9 +49,6 @@ theorem endsSchedPath_succ_late1a {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hkstage : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 := by
       omega
   rcases hkstage with hk | hk | hk | hk
-  · have hk9cases : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 := by
-      omega
-    rcases hk9cases with hk | hk | hk | hk | hk | hk | hk | hk
   · subst hk
     have hrip9 : t.rip = 9 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRI .rdi 0) := by

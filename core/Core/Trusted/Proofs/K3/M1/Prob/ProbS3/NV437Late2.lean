@@ -43,9 +43,6 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hkstage : k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 := by
       omega
   rcases hkstage with hk | hk | hk | hk
-  · have hk9cases : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 := by
-      omega
-    rcases hk9cases with hk | hk | hk | hk | hk | hk | hk | hk
   · subst hk
     have hrip13 : t.rip = 13 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRI .r8 0) := by
