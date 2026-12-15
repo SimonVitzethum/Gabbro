@@ -459,6 +459,11 @@ is not a way past a lock or an ownership mark. A write needs `rw` **and** the wr
 enclosing contract (`R002`/`R003`). The barrier follows from the **space**: an `mmio` access is
 volatile and unreorderable, a store to `dma` carries the target's publication barrier, and a
 carrier with generated `ops` is not placed in `dma` (`R001`).
+A carrier in `dma`, and every cell a program grants or shares to an outside party, is allocated in whole
+pages (`alloc pages`, the kernel instruction `allocP`): its base is page aligned and its size a whole number of
+pages, whatever the page size of the hardware, which the program does not know. The checker refuses a grant or
+share to an outside party of a cell that is not page aligned and a whole number of pages long on every hardware the
+program admits (`outsideClearAt`).
 
 **Aliasing is decided at calls, not by an alias analysis.**
 
