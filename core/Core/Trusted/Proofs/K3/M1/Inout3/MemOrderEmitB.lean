@@ -56,7 +56,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
     (ht : MemBInv base t) (hxev : ∀ p ∈ (i, e) :: evs, x.event p.1 = some p.2)
     (hpair : ((i, e) :: evs).Pairwise (fun p q => Hb x p.1 q.1))
     (hcomplete : (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
-        (i, e) ∈ ((i, e) :: evs) ∨ i ≤ memHeadIdx x ((i, e) :: evs))
+        (i, e) ∈ ((i, e) :: evs) ∨ i ≤ memHeadIdx x ((i, e) :: evs)))
     (hsince : (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
         x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
         a < memHeadIdx x (i, e) :: evs ∧ b + 512 ≤ 2 ^ 64 ∧
