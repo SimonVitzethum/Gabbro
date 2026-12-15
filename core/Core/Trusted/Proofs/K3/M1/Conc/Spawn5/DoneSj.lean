@@ -474,8 +474,8 @@ theorem sj_emits_send {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨1, 0, 1⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
-  obtain ⟨hreg, hlab, hrel, -, -, -, -, -, -⟩ := ht
   have hreg1 := sjBInv0_reg_one ht hpc
+  obtain ⟨hreg, hlab, hrel, -, -, -, -, -, -⟩ := ht
   have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
   have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
   have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
@@ -504,7 +504,7 @@ theorem sj0_thread_append_send1 {C : Code} (hInstrF : SjInstrTableF C)
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
     {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
     (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
-    Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none] dom0 dur)
+    Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none]) dom0 dur)
       C hw 0 t (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none]) := by
   have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
     rcases hpc with h | h | h | h <;> rw [h]
@@ -532,7 +532,7 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
     {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
     (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
     ∃ tickEv touchEv,
-      Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv]
+      Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv])
         dom0 dur) C hw 0 t
         (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv]) ∧
       tickEv = .tick 0 (hw.dur (.send 0 0 0 0 false none)
