@@ -135,7 +135,11 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
             | takeNone m2 q2 _ =>
                 have ht2j := sessGenBInvD_atJoin ht2 C.joinAt
                 have hpcj2 : (t2.atJoin C.joinAt).pc = 2 := hpc2
-                have ht2s := sessGenBInvD_silent_take ht2j hpcj2 (hDom' _ dm2 hdm2)
+                have ht2s : SessGenBInvD outFirst hw { sessPostTake (t2.atJoin C.joinAt) with
+                      owed := some (⟨.take 1 0, (t2.atJoin C.joinAt).view (.take 1 0),
+                        (t2.atJoin C.joinAt).touchOf (sessPostTake (t2.atJoin C.joinAt))
+                          (.take 1 0), hw.timingCell dm2, w2, false⟩ : Pending) } :=
+                    sessGenBInvD_silent_take ht2j hpcj2 (hDom' _ dm2 hdm2)
                 cases htail2 with
                 | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                     cases hown3
@@ -230,7 +234,12 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
             | msgPayload r2 m2 =>
                 have ht2j := sessGenBInvD_atJoin ht2 C.joinAt
                 have hpcj2 : (t2.atJoin C.joinAt).pc = 3 := hpc2
-                have ht2s := sessGenBInvD_silent_msgPayload ht2j hpcj2 (hDom' _ dm2 hdm2)
+                have ht2s : SessGenBInvD outFirst hw { sessPostMsgPayload (t2.atJoin C.joinAt) with
+                      owed := some (⟨.msgPayload 2 1,
+                        (t2.atJoin C.joinAt).view (.msgPayload 2 1),
+                        (t2.atJoin C.joinAt).touchOf (sessPostMsgPayload (t2.atJoin C.joinAt))
+                          (.msgPayload 2 1), hw.timingCell dm2, w2, false⟩ : Pending) } :=
+                    sessGenBInvD_silent_msgPayload ht2j hpcj2 (hDom' _ dm2 hdm2)
                 cases htail2 with
                 | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                     cases hown3
@@ -378,7 +387,11 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
             | jump k2 =>
                 have ht2j := sessGenBInvD_atJoin ht2 C.joinAt
                 have hpcj2 : (t2.atJoin C.joinAt).pc = 5 := hpc2
-                have ht2s := sessGenBInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
+                have ht2s : SessGenBInvD outFirst hw { { (t2.atJoin C.joinAt) with pc := 2 } with
+                      owed := some (⟨.jump 2, (t2.atJoin C.joinAt).view (.jump 2),
+                        (t2.atJoin C.joinAt).touchOf { (t2.atJoin C.joinAt) with pc := 2 }
+                          (.jump 2), hw.timingCell dm2, w2, false⟩ : Pending) } :=
+                    sessGenBInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
                 cases htail2 with
                 | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                     cases hown3
