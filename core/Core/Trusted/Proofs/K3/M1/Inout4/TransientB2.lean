@@ -287,7 +287,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         rw [← hview]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass (Silent.jump (base + 1)) ?_
         rw [hview, htouch]
-        refine ih (by show t2.pc + 1 = t.pc + 1; rw [hpc]) (fun r => hreg r)
+        refine ih rfl (fun r => hreg r)
           (fun r => rfl) (fun r => hrel r) hctl
           hctlLab howed (fun r => hmsg r) (fun r => hmsgLab r)
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
@@ -321,7 +321,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
     · cases hem
     · cases hem
     · cases hem with
-      | @send _ _ _ _ _ _ _ hA =>
+      | @send _ _ _ _ _ _ ai hA =>
         have hai : ai = none := hA
         subst hai
         have hem2 := Emits.send (x := Execution.ofList (evList x ++ tail) dom none)
