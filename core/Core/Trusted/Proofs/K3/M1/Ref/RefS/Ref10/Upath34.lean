@@ -25,7 +25,6 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hsamp : hw.sampling = false) (hspecf : hw.specFollowsCode = true)
     (hspd : hw.splitDetect = false)
     {s : S.SState} {ls : List (Option (S.implS img os hw).Label)} {t : S.SState} {n : Nat}
-    (hs : Weak10 s) (hrip : ∃ t0, s.threads 0 = some t0 ∧ 3 ≤ t0.rip)
     (h : IdealRun.UnitPath (S.implS img os hw) 0
       (fun s l => (S.implS img os hw).actor s l = some 0 ∧
           (S.implS img os hw).error l = false ∨
@@ -33,6 +32,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
           ((S.implS img os hw).error l = true ∨ (S.implS img os hw).probe l = some 0 ∨
             (S.implS img os hw).peek l = true ∨ (S.implS img os hw).midCan s l 0 = true))
       s ls t n) :
+    ∀ (hs : Weak10 s) (hrip : ∃ t0, s.threads 0 = some t0 ∧ 3 ≤ t0.rip),
     Weak10 t ∧ (∀ ts tt, s.threads 0 = some ts → t.threads 0 = some tt →
         ts.rip ≤ tt.rip ∧ tt.reg .rdx = ts.reg .rdx ∧ tt.reg .rcx = ts.reg .rcx) ∧
       (∀ l ∈ ls, (S.implS img os hw).visible l = true →
