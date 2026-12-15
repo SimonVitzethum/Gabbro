@@ -180,7 +180,7 @@ theorem deliver_sess_send1 {v d cell w : Nat} :
 theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
     {u : CSys} (hu : SessInv u) {k k' c : Nat}
     (hw : WaitsOn sessWiring (M.code (sessPair.getD k "")) k k' u c) :
-    k < 2 ∧ c = 0 ∧ (u.ctl 0).pc = 2 ∧ k' ≠ k ∧ (u.ctl 0).reg 0 = 0 := by
+    k < 2 ∧ c = 0 ∧ (u.ctl 0).pc = 2 ∧ k' ≠ k ∧ (u.ctl 0).reg 0 = 0 ∧ k' < 2 := by
   obtain ⟨mreg, q, hstarted, -, hinstr, -, hfeeds⟩ := hw
   obtain ⟨x, hx, hprog, hdst, hqid⟩ := hfeeds
   have hk2 : k < 2 ∧ k' < 2 ∧ ((k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0)) := by
@@ -243,7 +243,7 @@ theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
   subst hmreg
   subst hq
   rw [hc0] at hpc2'
-  refine ⟨hk, hc0, hpc2', ?_, ?_⟩
+  refine ⟨hk, hc0, hpc2', ?_, ?_, hk2.2.1⟩
   · rcases hk2.2.2 with ⟨-, hkk'⟩ | ⟨-, hkk'⟩ <;> omega
   · rcases sessWiring_out k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
     · have hreg0 : (u.ctl c).reg 0 = 0 := hqid.symm
