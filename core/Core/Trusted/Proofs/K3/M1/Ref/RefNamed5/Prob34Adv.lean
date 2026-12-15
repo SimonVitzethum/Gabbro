@@ -224,4 +224,322 @@ theorem advStep34_x34 {v k forced : Nat} (hv : forced = v) :
     · simp only [hk3, hks, ↓reduceIte]
       exact ev34val_indep hk3 hks v
 
+/-- Replacing the last event by a receive with the same question and label
+    gives the execution with its event updated there. -/
+theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
+    {dur : Option (Nat × Nat)} {c : Ctx} {m m' : Message}
+    (hq : m'.qid = m.qid) (hl : m'.label = m.label) :
+    Execution.ofList (l ++ [.recv c m']) dom dur =
+      {Execution.ofList (l ++ [.recv c m]) dom dur with
+        event := fun i => if i = (l ++ [.recv c m]).length - 1 then some (.recv c m')
+          else (Execution.ofList (l ++ [.recv c m]) dom dur).event i} := by
+  have hlen : (l ++ [.recv c m]).length - 1 = l.length := by
+    simp only [List.length_append, List.length_singleton]
+  have hne : ∀ k, k ≠ l.length →
+      (l ++ [.recv c m'])[k]? = (l ++ [.recv c m])[k]? := by
+    intro k hk
+    by_cases hk2 : k < l.length
+    · rw [List.getElem?_append_left hk2, List.getElem?_append_left hk2]
+    · have hkle : l.length < k := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hk2) (Ne.symm hk)
+      rw [List.getElem?_append_right hkle.le, List.getElem?_append_right hkle.le]
+      simp only [List.getElem?_singleton, show ¬ (k - l.length = 0) by omega, ↓reduceIte]
+  have hlenm : (l ++ [.recv c m'])[l.length]? = some (.recv c m') := by
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton, ↓reduceIte]
+  have hlenm0 : (l ++ [.recv c m])[l.length]? = some (.recv c m) := by
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton, ↓reduceIte]
+  simp only [Execution.ofList]
+  congr 1
+  · funext i
+    by_cases hi : i = l.length
+    · subst hi
+      simp only [hlen, ↓reduceIte]
+      exact hlenm
+    · simp only [hi, ↓reduceIte]
+      exact hne i hi
+  · funext i j
+    simp only [ofList_po]
+    constructor <;> rintro ⟨hlt, a, b, ha, hb, hctx, hfa, hfb⟩
+    · by_cases hi : i = l.length
+      · subst hi
+        rw [hlenm] at ha
+        have ha2 : a = .recv c m' := (Option.some_inj.mp ha).symm
+        subst ha2
+        refine ⟨hlt, .recv c m, b, hlenm0, ?_, ?_, ?_, hfb⟩
+        · by_cases hj : j = l.length
+          · subst hj
+            rw [hlenm] at hb
+            have hb2 : b = .recv c m' := (Option.some_inj.mp hb).symm
+            subst hb2
+            rfl
+          · rw [hne j hj] at hb
+            exact hb
+        · rfl
+        · rfl
+      · by_cases hj : j = l.length
+        · subst hj
+          rw [hlenm] at hb
+          have hb2 : b = .recv c m' := (Option.some_inj.mp hb).symm
+          subst hb2
+          refine ⟨hlt, a, .recv c m, ?_, hlenm0, ?_, hfa, rfl⟩
+          · rw [hne i hi] at ha
+            exact ha
+          · rfl
+        · refine ⟨hlt, a, b, ?_, ?_, hctx, hfa, hfb⟩
+          · rw [hne i hi] at ha
+            exact ha
+          · rw [hne j hj] at hb
+            exact hb
+    · by_cases hi : i = l.length
+      · subst hi
+        rw [hlenm0] at ha
+        have ha2 : a = .recv c m := (Option.some_inj.mp ha).symm
+        subst ha2
+        refine ⟨hlt, .recv c m', b, hlenm, ?_, ?_, ?_, hfb⟩
+        · by_cases hj : j = l.length
+          · subst hj
+            rw [hlenm0] at hb
+            have hb2 : b = .recv c m := (Option.some_inj.mp hb).symm
+            subst hb2
+            rfl
+          · rw [← hne j hj] at hb
+            exact hb
+        · rfl
+        · rfl
+      · by_cases hj : j = l.length
+        · subst hj
+          rw [hlenm0] at hb
+          have hb2 : b = .recv c m := (Option.some_inj.mp hb).symm
+          subst hb2
+          refine ⟨hlt, a, .recv c m', ?_, hlenm, ?_, hfa, rfl⟩
+          · rw [← hne i hi] at ha
+            exact ha
+          · rfl
+        · refine ⟨hlt, a, b, ?_, ?_, hctx, hfa, hfb⟩
+          · rw [← hne i hi] at ha
+            exact ha
+          · rw [← hne j hj] at hb
+            exact hb
+  · funext i j
+    have aux : ∀ {a b : Nat → Option Ev},
+        (∀ k, k ≠ l.length → a k = b k) →
+        a l.length = some (.recv c m') → b l.length = some (.recv c m) →
+        (∀ k, k ≠ l.length → b k = a k) →
+        b l.length = some (.recv c m) → a l.length = some (.recv c m') →
+        canonicalHandoff a i j ↔ canonicalHandoff b i j := by
+      intro a b key ha hb key2 hb2 ha2
+      constructor <;> intro hh
+      · obtain ⟨hlt, hdisj⟩ := hh
+        refine ⟨hlt, ?_⟩
+        rcases hdisj with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+        · obtain ⟨c1, c2, ll, rank, e1, e2, hk⟩ := h1
+          refine Or.inl ⟨c1, c2, ll, rank, ?_, ?_, ?_⟩
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+          · intro k hk1 hk2 c'' r
+            by_cases hkk : k = l.length
+            · subst hkk
+              rw [ha]
+              exact ⟨fun hh => by simp only [reduceCtorEq] at hh,
+                fun hh => by simp only [reduceCtorEq] at hh⟩
+            · rw [← key k hkk]
+              exact hk k hk1 hk2 c'' r
+        · obtain ⟨c1, c2, p, e1, e2⟩ := h1
+          refine Or.inr (Or.inl ⟨c1, c2, p, ?_, ?_⟩)
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+        · obtain ⟨c1, d, hh2, aa, e, e1, e2, he⟩ := h1
+          refine Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, aa, e, ?_, ?_, he⟩))
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+        · obtain ⟨⟨e, e1⟩, e2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, ?_⟩, ?_⟩)))
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+        · obtain ⟨c1, d, hh2, e, e1, e2, he⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, e, ?_, ?_, he⟩))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+        · obtain ⟨c1, hh2, d, sz, aa, c2, bb, s, g, o, ll, kk, p, du, ly, e1, halt, hex,
+              e2, hb1, hb2⟩ := h1
+          obtain ⟨c', o', l', kk', p', d', ly', ea, haa⟩ := hex
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨c1, hh2, d, sz, aa, c2, bb, s, g, o, ll, kk, p, du, ly, ?_, halt,
+              ⟨c', o', l', kk', p', d', ly', ?_, ?_⟩, ?_, hb1, hb2⟩)))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases haa2 : aa = l.length
+            · subst haa2; rw [ha] at ea; simp only [reduceCtorEq] at ea
+            · rw [← key aa haa2]; exact ea
+          · intro a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+            by_cases hakk : a' = l.length
+            · subst hakk
+              rw [ha]
+              simp only [reduceCtorEq]
+            · rw [← key a' hakk]
+              exact haa a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+        · obtain ⟨c1, q, mm, e1, e2, hq2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨c1, q, mm, ?_, ?_, hq2⟩))))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj
+              rw [ha] at e2
+              simp only [Ev.recv.injEq, Prod.mk.injEq] at e2
+              rw [hb]
+              exact ⟨rfl, by rw [← hq]; exact e2.2.1⟩
+            · rw [← key j hj]; exact e2
+        · obtain ⟨e1, e, e2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨?_, e, ?_⟩)))))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+        · obtain ⟨c1, c2, ll, e1, e2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨c1, c2, ll, ?_, ?_⟩)))))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [ha] at e1; simp only [reduceCtorEq] at e1
+            · rw [← key i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [ha] at e2; simp only [reduceCtorEq] at e2
+            · rw [← key j hj]; exact e2
+      · obtain ⟨hlt, hdisj⟩ := hh
+        refine ⟨hlt, ?_⟩
+        rcases hdisj with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+        · obtain ⟨c1, c2, ll, rank, e1, e2, hk⟩ := h1
+          refine Or.inl ⟨c1, c2, ll, rank, ?_, ?_, ?_⟩
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+          · intro k hk1 hk2 c'' r
+            by_cases hkk : k = l.length
+            · subst hkk
+              rw [hb]
+              exact ⟨fun hh => by simp only [reduceCtorEq] at hh,
+                fun hh => by simp only [reduceCtorEq] at hh⟩
+            · rw [key2 k hkk]
+              exact hk k hk1 hk2 c'' r
+        · obtain ⟨c1, c2, p, e1, e2⟩ := h1
+          refine Or.inr (Or.inl ⟨c1, c2, p, ?_, ?_⟩)
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+        · obtain ⟨c1, d, hh2, aa, e, e1, e2, he⟩ := h1
+          refine Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, aa, e, ?_, ?_, he⟩))
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+        · obtain ⟨⟨e, e1⟩, e2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, ?_⟩, ?_⟩)))
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+        · obtain ⟨c1, d, hh2, e, e1, e2, he⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, e, ?_, ?_, he⟩))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+        · obtain ⟨c1, hh2, d, sz, aa, c2, bb, s, g, o, ll, kk, p, du, ly, e1, halt, hex,
+              e2, hb1, hb2⟩ := h1
+          obtain ⟨c', o', l', kk', p', d', ly', ea, haa⟩ := hex
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨c1, hh2, d, sz, aa, c2, bb, s, g, o, ll, kk, p, du, ly, ?_, halt,
+              ⟨c', o', l', kk', p', d', ly', ?_, ?_⟩, ?_, hb1, hb2⟩)))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases haa2 : aa = l.length
+            · subst haa2; rw [hb] at ea; simp only [reduceCtorEq] at ea
+            · rw [key2 aa haa2]; exact ea
+          · intro a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+            by_cases hakk : a' = l.length
+            · subst hakk
+              rw [hb]
+              simp only [reduceCtorEq]
+            · rw [key2 a' hakk]
+              exact haa a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+        · obtain ⟨c1, q, mm, e1, e2, hq2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨c1, q, mm, ?_, ?_, hq2⟩))))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj
+              rw [hb] at e2
+              simp only [Ev.recv.injEq, Prod.mk.injEq] at e2
+              rw [ha]
+              exact ⟨rfl, by rw [hq]; exact e2.2.1⟩
+            · rw [key2 j hj]; exact e2
+        · obtain ⟨e1, e, e2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨?_, e, ?_⟩)))))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+        · obtain ⟨c1, c2, ll, e1, e2⟩ := h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨c1, c2, ll, ?_, ?_⟩)))))))
+          · by_cases hi : i = l.length
+            · subst hi; rw [hb] at e1; simp only [reduceCtorEq] at e1
+            · rw [key2 i hi]; exact e1
+          · by_cases hj : j = l.length
+            · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
+            · rw [key2 j hj]; exact e2
+    exact propext (aux hne hlenm hlenm0 hne' hlenm0 hlenm)
+  where hne' : ∀ k, k ≠ l.length → (l ++ [.recv c m])[k]? = (l ++ [.recv c m'])[k]? :=
+    fun k hk => (hne k hk).symm
+
 end Gabbro.Core.Goal.M1.RefNamed
