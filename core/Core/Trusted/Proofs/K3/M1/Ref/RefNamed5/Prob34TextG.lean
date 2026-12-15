@@ -62,7 +62,7 @@ theorem r34g_declPrintable : ∀ d ∈ r34gD, DeclPrintable d := by
 theorem r34g_labelOfText0 : labelOfText r34g 0 = 1 := by
   show labelOfText (printTextOf r34gD r34gS) 0 = 1
   simp only [labelOfText, declLines_printTextOf r34g_declPrintable r34g_textOk r34g_ne]
-  simp only [r34gD, List.foldl_cons, List.foldl_nil]
+  simp only [r34gD, List.foldl_cons, List.foldl_nil, ↓reduceIte]
 
 theorem r34g_decls : DeclsWellFormed r34g := by
   refine declsWellFormed_printTextOf r34g_declPrintable r34g_textOk r34g_ne
@@ -77,9 +77,7 @@ theorem r34g_decls : DeclsWellFormed r34g := by
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
-  · rename_i q p r g hq hfl
-    obtain ⟨rfl, -, -, -⟩ := hq
-    have hlab : labelOfText (printTextOf
+  · have hlab : labelOfText (printTextOf
         [DeclLine.random 0 [1, 1], DeclLine.guess 0 1 2 2, DeclLine.label 0 1]
         [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
           .send (.num 0) (.num 2) 0 0 false none, .jump 6]) 0 = 1 := r34g_labelOfText0
