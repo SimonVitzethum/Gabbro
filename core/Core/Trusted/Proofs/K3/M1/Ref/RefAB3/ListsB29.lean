@@ -81,8 +81,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [devicesOfText_printTextOf rB11_declPrintable rB11_textOk rB11_ne]
       rfl)
   have hpc0 : (TCtl.init (M.code rB11) 0).pc = 1 := by
-    show (M.code rB11).entry 0 = 1
-    rw [hcode]
+    show (M.code rB11).entry 0 = 1; rw [hcode]
     exact entry_printTextOf_default rB11_declPrintable rB11_textOk rB11_ne 0 (by rfl)
   have hpc1 : (TCtl.init (M.code rB11) 1).pc = 5 := by
     show (M.code rB11).entry 1 = 5
@@ -240,26 +239,27 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
           spawnEvB11, tickEvN, touchEvN])) :=
     thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (crashB11_dom 0) rfl (hdur _ _ _) rfl
       (htouch _ _ _) (tcell 0)
-      (thread_emit_tick_touch0 rfl hinstr1 hemits1 (crashB11_dom 2) crashB11_uarch3 (hw := h\') tcell (hdur _ _ _) rfl
+      (thread_emit_tick_touch0 rfl hinstr1 hemits1 (crashB11_dom 2) crashB11_uarch3 (hw := h') tcell (hdur _ _ _) rfl
         (htouch _ _ _) (tcell 0)
         (thread_silent_tick_touch0 rfl hinstr2 (Silent.const 2 1) (crashB11_dom 5)
-          crashB11_uarch6 (hw := h\') tcell (hdur _ _ _) rfl
+          crashB11_uarch6 (hw := h') tcell (hdur _ _ _) rfl
           (htouch _ _ _) (tcell 0)
-          (thread_emit_tick_touch0 rfl hinstr3 hemitsSpawn (crashB11_dom 7) crashB11_uarch8 (hw := h\') tcell (hdur _ _ _) rfl
-            (htouch _ _ _) (tcell 0)
+          (thread_emit_tick_touch0 rfl hinstr3 hemitsSpawn (crashB11_dom 7)
+            crashB11_uarch8 (hw := h') tcell (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
             (Thread.crash
-              (thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (crashB11_dom 11) crashB11_uarch12 (hw := h\') tcell
-                (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
+              (thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (crashB11_dom 11)
+                crashB11_uarch12 (hw := h') tcell (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
                 (thread_emit_tick_touch0 rfl hinstr1 hemits1post (crashB11_dom 13)
-                  crashB11_uarch14 (hw := h\') tcell (hdur _ _ _) rfl
+                  crashB11_uarch14 (hw := h') tcell (hdur _ _ _) rfl
                   (htouch _ _ _) (tcell 0)
-                  (thread_silent_tick_touch0 rfl hinstr2post (Silent.const 2 1) (crashB11_dom 16) crashB11_uarch17 (hw := h\') tcell
-                    (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
-                    (thread_emit_tick_touch0 rfl hinstr3post hemitsSpawnPost (crashB11_dom 18) crashB11_uarch19 (hw := h\') tcell
-                      (hdur _ _ _) rfl (htouch _ _ _) (tcell 0) (Thread.done _))))))))
+                  (thread_silent_tick_touch0 rfl hinstr2post (Silent.const 2 1) (crashB11_dom 16)
+                    crashB11_uarch17 (hw := h') tcell (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
+                    (thread_emit_tick_touch0 rfl hinstr3post hemitsSpawnPost (crashB11_dom 18)
+                      crashB11_uarch19 (hw := h') tcell (hdur _ _ _) rfl (htouch _ _ _)
+                      (tcell 0) (Thread.done _))))))))
   have hthread1 : Thread xCrashB11 (M.code rB11) h' 1 (TCtl.init (M.code rB11) 1)
       ([(10, Ev.crash)] ++ (idxFrom 21 [freeEvB11, tickEvB11, touchEvB11])) :=
-    Thread.crash (thread_emit_tick_touch1 rfl hinstrFree hemitsFree crashB11_dom1_21 crashB11_uarch22 (hw := h\') tcell
+    Thread.crash (thread_emit_tick_touch1 rfl hinstrFree hemitsFree crashB11_dom1_21 crashB11_uarch22 (hw := h') tcell
       (hdur _ _ _) rfl (htouch _ _ _) (tcell 0) (Thread.done _))
   have houtall : ∀ c, (M.decl rB11).outside c = false := by
     intro c
