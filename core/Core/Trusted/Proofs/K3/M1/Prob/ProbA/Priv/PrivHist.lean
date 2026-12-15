@@ -177,4 +177,46 @@ theorem recvEvCount_append (decl : Decl) (c q : Nat) (h : List Choice) (ch : Cho
   simp only [recvEvCount, List.map_append, List.map_cons, List.map_nil, List.filter_append,
     List.length_append]
 
+
+/-- The instruction at the first ask of `p_priv`. -/
+theorem priv_instr_ask7 : (elaborateText p_priv).instr 7 = some (.ask 7) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
+    show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+
+/-- The instruction at the second ask of `p_priv`. -/
+theorem priv_instr_ask8 : (elaborateText p_priv).instr 10 = some (.ask 8) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((10 : Nat) = 4) by omega, show ¬((10 : Nat) = 5) by omega,
+    show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
+    show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
+
+/-- The instruction at the third ask of `p_priv`. -/
+theorem priv_instr_ask9 : (elaborateText p_priv).instr 13 = some (.ask 9) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((13 : Nat) = 4) by omega, show ¬((13 : Nat) = 5) by omega,
+    show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
+    show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
+    show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
+    show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
+
+/-- An acting choice at an ask increments the ask count of its question. -/
+theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
+    (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask r))
+    (hreg : ((u.ctl 0).atJoin (elaborateText p_priv)).reg r = q) :
+    asksBy 0 q (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = asksBy 0 q h0 + 1 := by
+  rw [asksBy_append]
+  have hfask : (actChoice (elaborateText p_priv) hw u 0).1 =
+      some (.act 0 (some (.ask 0 ((u.ctl 0).atJoin (elaborateText p_priv)).reg r))
+        (visibleTo u.ref (some (.ask 0 ((u.ctl 0).atJoin (elaborateText p_priv)).reg r)))
+        (actDur hw u 0 (.ask r)) (hw.timingCell (u.ref.dom 0))
+        (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.ask r)
+          (touchOf (u.ctl 0)
+            (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) (.ask r)) (.ask r)))
+        ((Instr.ask r).readsArrival)) := by
+    simp only [actChoice, hi, execStepOf]
+  rw [hfask]
+  simp only [CEv.emit, Option.toList_some, hreg, List.countP_cons, List.countP_nil,
+    List.append_cons, List.append_nil, beq_self_eq_true, Bool.true_and, ↓reduceIte]
+
 end Gabbro.Core.Goal.M1
