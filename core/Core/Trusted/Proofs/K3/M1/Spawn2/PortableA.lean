@@ -201,4 +201,19 @@ theorem pm_stop0_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool
   cases hs with
   | act _ _ hstarted hended _ _ => exact ⟨hstarted, hended⟩
 
+
+/-- The spawner of context `2` is context `0` at addresses `4` and later. -/
+theorem pm_spawner_of_pc_ge4 {u : CSys} (hu : PmInv u)
+    (hpc : (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7) :
+    u.ref.spawner 2 = some 0 :=
+  hu.2.2.2.2.2.2.2.2.2.2 hpc
+
+/-- The labels `p_preempt` declares are all `0`. -/
+theorem pm_labelOfText : ∀ q, labelOfText p_preempt q = 0 := by
+  intro q
+  simp only [p_preempt, labelOfText_printTextOf pPreempt_declPrintable pPreempt_textOk
+    pPreempt_ne]
+  simp only [pPreemptD]
+  rfl
+
 end Gabbro.Core.Goal.M1
