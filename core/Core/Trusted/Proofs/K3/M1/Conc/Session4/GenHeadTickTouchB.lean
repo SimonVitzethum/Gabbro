@@ -97,8 +97,8 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 have hfregj : (t.atJoin (M.code txt).joinAt).reg = fun _ => 0 :=
                   funext (sessGenBInvD_reg_zero htj)
                 refine Or.inr (Or.inr (Or.inl ⟨?_, ?_, Or.inr hph1⟩))
-                · rw [hins1, hw1, hview1, hcell1, hdm0] at hu1 ⊢
-                  rw [← hu1]
+                · rw [hcell1, hdm0, hw1] at hu1
+                  rw [hins1, hw1, hview1, ← hu1]
                   congr 2
                   simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                 · rw [hins1]
@@ -143,8 +143,8 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 have hfregj : (t.atJoin (M.code txt).joinAt).reg = fun _ => 0 :=
                   funext (sessGenBInvD_reg_zero htj)
                 refine Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, Or.inr hph1⟩)))
-                · rw [hins1, hw1, hview1, hcell1, hdm0] at hu1 ⊢
-                  rw [← hu1]
+                · rw [hcell1, hdm0, hw1] at hu1
+                  rw [hins1, hw1, hview1, ← hu1]
                   congr 2
                   simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                 · rw [hins1]
@@ -190,8 +190,8 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 have hfregj : (t.atJoin (M.code txt).joinAt).reg = fun _ => 0 :=
                   funext (sessGenBInvD_reg_zero htj)
                 refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, Or.inr hph1⟩)))))
-                · rw [hins1, hw1, hview1, hcell1, hdm0] at hu1 ⊢
-                  rw [← hu1]
+                · rw [hcell1, hdm0, hw1] at hu1
+                  rw [hins1, hw1, hview1, ← hu1]
                   congr 2
                   simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                 · rw [hins1]
@@ -264,7 +264,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
           simp only [TCtl.view, hpc] at hpcv
           exact absurd hpcv (by omega)
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph⟩)))
+            ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph⟩))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
