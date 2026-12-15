@@ -209,18 +209,15 @@ theorem sess_hb_append {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
       hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩
     · exact (sessB_not_access (hcls _ _ hiEv) rfl).elim
     · rw [hHoffY] at hh
-      exact Hb.sw (Or.inr (Or.inl ((sess_canonical_append_iff hWF tail hi hj).mpr hh)))
+      exact Hb.sw (Or.inr (Or.inl ((sess_canonical_append_iff (dom := dom) hWF tail hi hj).mpr hh)))
     · exact (sessB_not_spawn (hcls _ _ hsp) rfl).elim
     · exact (sessB_not_endCtx (hcls _ _ hEnd) rfl).elim
     · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
       · exact (sessB_not_preempt (hcls _ _ hpreJ) rfl).elim
       · exact (sessB_not_preempt (hcls _ _ hpreI) rfl).elim
   | trans h1 h2 ih1 ih2 =>
-    refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
-    · have hbc := hWF.hbForward _ _ h2
-      omega
-    · have hbc := hWF.hbForward _ _ h1
-      omega
+    have hk1 : _ < y.size := Nat.lt_trans (hWF.hbForward _ _ h2) hj
+    exact Hb.trans (ih1 hi hk1) (ih2 hk1 hj)
 
 /-- Happens-before on a prefix is preserved backwards under appending, at any
     domain map. -/
@@ -245,7 +242,7 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
       exact (sessB_not_access (hcls _ _ hevi) rfl).elim
     · exact Hb.sw (Or.inr (Or.inl (by
         rw [hHoffY]
-        exact (sess_canonical_append_iff hWF tail hi hj).mp hh)))
+        exact (sess_canonical_append_iff (dom := dom) hWF tail hi hj).mp hh)))
     · have hevi : y.event _ = some (.spawn c c' d) := by
         have h2 : (evList y ++ tail)[_]? = some (.spawn c c' d) := by
           have h3 : (Execution.ofList (evList y ++ tail) dom none).event _ =
@@ -284,11 +281,8 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
           rw [he, Option.some.inj (hi'.symm.trans h2)]
         exact (sessB_not_preempt (hcls _ _ hevi) rfl).elim
   | trans h1 h2 ih1 ih2 =>
-    refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
-    · have hbc := hwfZ.hbForward _ _ h2
-      omega
-    · have hbc := hwfZ.hbForward _ _ h1
-      omega
+    have hk1 : _ < y.size := Nat.lt_trans (hwfZ.hbForward _ _ h2) hj
+    exact Hb.trans (ih1 hi hk1) (ih2 hk1 hj)
 
 /-- The indexed events of a list are pairwise increasing. -/
 theorem sess_idxList_pairwise_lt {n : Nat} {l : List Ev} :
@@ -383,12 +377,12 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
           obtain ⟨k, hik, hk⟩ := mem_idxList.mp hp
           obtain ⟨k', hik', hk'⟩ := mem_idxList.mp hq
           have hevp : (evList y ++ tail)[p.1]? = some p.2 := by
-            rw [hik, List.getElem?_append_right (by omega : (evList y).length ≤ p.1)]
+            rw [hik, List.getElem?_append_right (by omega)]
             have hsub : p.1 = (evList y).length + k := by omega
             rw [hsub, Nat.add_sub_cancel_left]
             exact hk
           have hevq : (evList y ++ tail)[q.1]? = some q.2 := by
-            rw [hik', List.getElem?_append_right (by omega : (evList y).length ≤ q.1)]
+            rw [hik', List.getElem?_append_right (by omega)]
             have hsub : q.1 = (evList y).length + k' := by omega
             rw [hsub, Nat.add_sub_cancel_left]
             exact hk'
@@ -416,7 +410,7 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
             exact hev
           exact h2
         have hevq : (evList y ++ tail)[q.1]? = some q.2 := by
-          rw [hik', List.getElem?_append_right (by omega : (evList y).length ≤ q.1)]
+          rw [hik', List.getElem?_append_right (by omega)]
           have hsub : q.1 = (evList y).length + k' := by omega
           rw [hsub, Nat.add_sub_cancel_left]
           exact hk'
@@ -543,7 +537,7 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · simp only [reduceCtorEq] at hcase
       · simp only [Ev.recv.injEq] at hcase
         obtain ⟨-, rfl⟩ := hcase
-        exact ⟨by rw [labelOfText_eq_qlabel, F.qlabelF] at hlab ⊢; exact hlab, hpay⟩
+        exact ⟨by rw [labelOfText_eq_qlabel, F.qlabelF]; exact hlab, hpay⟩
   have hExtendsZ : y.Extends (Execution.ofList (evList y ++ tail) (M.initDom txt) none) := by
     refine ⟨?_, hDom0.symm, fun i hi => hevZ i hi, fun i j hi hj => ?_⟩
     · rw [hsizeZ]
