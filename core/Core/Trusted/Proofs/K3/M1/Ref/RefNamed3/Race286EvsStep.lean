@@ -311,8 +311,10 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The first load of trace A reads word `0` from no visible update. -/
 theorem readStep_loadA1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsA.take 2) (r286raceLoadStep M (r286raceA1 (M := M)) 0) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0])
+      (r286raceLoadStep M (r286raceA1 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsA.take 2) (r286raceLoadStep M (r286raceA1 (M := M)) 0) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA1,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA1, r286raceA0,
@@ -331,8 +333,14 @@ theorem readStep_loadA1 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The load of context `1` in trace A reads word `0` from no visible update. -/
 theorem readStep_loadA5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsA.take 12) (r286raceLoadStep M (r286raceA5 (M := M)) 1) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.spawn 0 1 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 1 1 false] ++
+        [.touch 1 0 0])
+      (r286raceLoadStep M (r286raceA5 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsA.take 12) (r286raceLoadStep M (r286raceA5 (M := M)) 1) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA5,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA5, r286raceA4,
@@ -351,8 +359,19 @@ theorem readStep_loadA5 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The load of context `1` in trace A reads `1` from the store at index `20`. -/
 theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsA.take 23) (r286raceLoadStep M (r286raceA9 (M := M)) 1) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.spawn 0 1 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 1 1 false] ++
+        [.touch 1 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
+        [.spawn 1 1 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0])
+      (r286raceLoadStep M (r286raceA9 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsA.take 23) (r286raceLoadStep M (r286raceA9 (M := M)) 1) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA9,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA9, r286raceA8,
@@ -372,8 +391,25 @@ theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The second load of context `0` in trace A reads `1` from the store at index `32`. -/
 theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsA.take 35) (r286raceLoadStep M (r286raceA13 (M := M)) 0) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.spawn 0 1 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 1 1 false] ++
+        [.touch 1 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
+        [.spawn 1 1 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.send 1 ⟨0, 0, 1⟩ 0 false none] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.endCtx 1] ++ [.tick 1 1 false] ++
+        [.touch 1 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0])
+      (r286raceLoadStep M (r286raceA13 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 32, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsA.take 35) (r286raceLoadStep M (r286raceA13 (M := M)) 0) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA13,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA13, r286raceA12,
@@ -395,8 +431,10 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The first load of trace B reads word `0` from no visible update. -/
 theorem readStep_loadB1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsB.take 2) (r286raceLoadStep M (r286raceB1 (M := M)) 0) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0])
+      (r286raceLoadStep M (r286raceB1 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsB.take 2) (r286raceLoadStep M (r286raceB1 (M := M)) 0) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuB1,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceB1, r286raceB0,
@@ -414,8 +452,15 @@ theorem readStep_loadB1 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The second load of context `0` in trace B reads `1` from the store at index `10`. -/
 theorem readStep_loadB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsB.take 13) (r286raceLoadStep M (r286raceB5 (M := M)) 0) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.spawn 0 1 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0])
+      (r286raceLoadStep M (r286raceB5 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsB.take 13) (r286raceLoadStep M (r286raceB5 (M := M)) 0) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuB5,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceB5, r286raceB4,
@@ -434,8 +479,19 @@ theorem readStep_loadB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The load of context `1` in trace B reads `1` from the store at index `10`. -/
 theorem readStep_loadB9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsB.take 24) (r286raceLoadStep M (r286raceB9 (M := M)) 1) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.spawn 0 1 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.send 0 ⟨0, 0, 1⟩ 0 false none] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0] ++ [.tick 0 1 false] ++
+        [.touch 0 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0])
+      (r286raceLoadStep M (r286raceB9 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsB.take 24) (r286raceLoadStep M (r286raceB9 (M := M)) 1) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuB9,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceB9, r286raceB8,
@@ -456,8 +512,21 @@ theorem readStep_loadB9 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The second load of context `1` in trace B reads `1` from the store at index `10`. -/
 theorem readStep_loadB11 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (hs : s.durRegion = none) :
-    AB.readStep s (r286raceRunEvsB.take 29) (r286raceLoadStep M (r286raceB11 (M := M)) 1) =
+    AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.spawn 0 1 0] ++ [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.send 0 ⟨0, 0, 1⟩ 0 false none] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0] ++ [.tick 0 1 false] ++
+        [.touch 0 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0])
+      (r286raceLoadStep M (r286raceB11 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1 := by
+  show AB.readStep s (r286raceRunEvsB.take 29) (r286raceLoadStep M (r286raceB11 (M := M)) 1) = _
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuB12,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceB11, r286raceB10,
