@@ -408,11 +408,11 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
       · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
       · rw [hcell]; exact x34_uarch0 v N (s + 4) (by omega)
       · show Thread (x34 v N) code hw 0
-          ({ { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
-            owed := none }) (suffix34 v (s + 5) (5 * k))
+          ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 })
+          (suffix34 v (s + 5) (5 * k))
         refine ih (s + 5)
-          ({ { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
-            owed := none }) (by omega) hm5 hsN' rfl rfl ?_ ?_ ?_ ?_ ?_
+          ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 })
+          (by omega) hm5 hsN' rfl ht1owed ?_ ?_ ?_ ?_ ?_
         · exact hreg0
         · exact hreg2
         · exact hlab0
