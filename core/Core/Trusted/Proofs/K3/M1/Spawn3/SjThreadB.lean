@@ -128,7 +128,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
             show t.pc + 1 = 2
             rw [hpc]
           refine ih ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl hpc'⟩)⟩ q hq
+            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl ⟨rins, hpc'⟩)⟩ q hq
           · intro r'
             by_cases hr' : r' = 0
             · subst hr'
@@ -180,7 +180,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
             sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
               Or.inl ⟨hown, hpcNone⟩⟩,
-            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rins, rfl⟩))))⟩)⟩ q hq
+            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rins, rfl⟩)))⟩)⟩ q hq
           · intro r'
             show t.reg r' = _
             rw [hreg1 r']
@@ -202,7 +202,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
             sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
               Or.inl ⟨hown, hpcNone⟩⟩,
-            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rins, rfl⟩))))⟩)⟩ q hq
+            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rins, rfl⟩)))⟩)⟩ q hq
           · intro r'
             show t.reg r' = _
             rw [hreg1 r']
