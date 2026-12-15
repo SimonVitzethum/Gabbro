@@ -417,6 +417,8 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
         · exact hreg2
         · exact hlab0
         · exact hlab2
-        · exact ctlLab_atJoin_zero (ctlLab_atJoin_zero hctl _) _
+        · have h2 : ((t.atJoin code.joinAt).next).ctlLab = 0 :=
+            ctlLab_atJoin_zero hctl code.joinAt
+          exact ctlLab_atJoin_zero h2 code.joinAt
 
 end Gabbro.Core.Goal.M1.RefNamed
