@@ -61,7 +61,7 @@ theorem r314mark_decls : DeclsWellFormed r314mark := by
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
-    (try refine ⟨by omega, fun o h => h.elim⟩)
+    (try refine ⟨by omega, fun o h => by simp only [Option.some.injEq] at h; omega⟩)
 
 /-- `r314mark` is a well-formed text. -/
 theorem r314mark_wellFormed : WellFormedText r314mark := by
@@ -76,12 +76,12 @@ theorem r314mark_wellFormed : WellFormedText r314mark := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq, reduceCtorEq, or_false] at h
       · simp only [Stmt.jump.injEq] at h
-        subst h
+        rw [← h]
         exact Or.inl ⟨by simp only [r314markD, List.length_cons, List.length_nil]; omega,
           by simp only [r314markD, r314markS, List.length_cons, List.length_nil]; omega⟩
   · intro c l hl
     simp only [r314markD, List.mem_cons, List.not_mem_nil, or_false] at hl
-    simp only [DeclLine.entry.injEq, DeclLine.faults.injEq, reduceCtorEq] at hl
+    simp only [DeclLine.entry.injEq, DeclLine.faults.injEq, reduceCtorEq, false_or] at hl
 
 /-- No devices are declared in `r314mark`. -/
 theorem r314mark_devices : devicesOfText r314mark = [] := by
