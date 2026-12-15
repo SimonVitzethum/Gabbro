@@ -220,17 +220,22 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
         takenPayload_sessGen (Or.inr (Or.inr (Or.inl rfl)))
       simp only [TCtl.touchOf, hpc, hpcnext, hfreg, hfregnext, htaddr, hcell, htaken]
 
+/-- The control after the silent take at address `2` with no answer held:
+    the message register is cleared, the taken label is the join label, and
+    the next address is `3`. -/
+def sessPostTake (t : TCtl) : TCtl :=
+  { t with msg := fun r => if r = 1 then none else t.msg r,
+      msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
+      pc := t.pc + 1 }
+
 /-- The silent take-none from an invariant control at `2` leaves the
     strengthened invariant, with the take's pinned view and touch. -/
 theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 2) {dm w : Nat} (hdm : dm = 0) :
-    SessGenBInvD outFirst hw { t with msg := fun r => if r = 1 then none else t.msg r,
-          msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
-          pc := t.pc + 1,
-          owed := some (⟨.take 1 0, t.view (.take 1 0),
-          t.touchOf { t with msg := fun r => if r = 1 then none else t.msg r,
-            msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
-            pc := t.pc + 1 } (.take 1 0), hw.timingCell dm, w, false⟩ : Pending) } := by
+    SessGenBInvD outFirst hw { sessPostTake t with
+        owed := some (⟨.take 1 0, t.view (.take 1 0),
+          t.touchOf (sessPostTake t) (.take 1 0), hw.timingCell dm, w, false⟩ :
+          Pending) } := by
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
   obtain ⟨hB, hr2, hmsg, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
@@ -257,14 +262,12 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
   · intro r
     by_cases hr1 : r = 1
     · subst hr1
-      simp only [↓reduceIte]
-    · simp only [hr1, ↓reduceIte]
+      simp only [sessPostTake, ↓reduceIte]
+    · simp only [sessPostTake, hr1, ↓reduceIte]
       exact hmsg r
   · intro p' hp'
     have hpe : p' = ⟨.take 1 0, t.view (.take 1 0),
-        t.touchOf { t with msg := fun r => if r = 1 then none else t.msg r,
-          msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
-          pc := t.pc + 1 } (.take 1 0), hw.timingCell dm, w, false⟩ :=
+        t.touchOf (sessPostTake t) (.take 1 0), hw.timingCell dm, w, false⟩ :=
       (Option.some.inj hp').symm
     subst hpe
     refine ⟨congrArg hw.timingCell hdm, (fun hins => by cases hins), ?_,
@@ -277,20 +280,14 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
       have hcell : t.cellBases (.take 1 0) = [0] :=
         cellBases_sessGen_at (htreg 0) (Or.inr rfl)
       simp only [TCtl.view, hpc, hfreg, htaddr, hcell]
-    · have hfregpost : ({ t with msg := fun r => if r = 1 then none else t.msg r,
-          msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
-          pc := t.pc + 1 } : TCtl).reg = fun _ => 0 := funext htreg
+    · have hfregpost : (sessPostTake t).reg = fun _ => 0 := funext htreg
       have htaddr : t.touchAddr (.take 1 0) = 0 :=
         touchAddr_sessGen (Or.inr (Or.inl rfl))
       have hcell : t.cellBases (.take 1 0) = [0] :=
         cellBases_sessGen_at (htreg 0) (Or.inr rfl)
-      have htaken : ({ t with msg := fun r => if r = 1 then none else t.msg r,
-          msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
-          pc := t.pc + 1 } : TCtl).takenPayload (.take 1 0) = 0 := by
-        show ((({ t with msg := fun r => if r = 1 then none else t.msg r,
-          msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
-          pc := t.pc + 1 } : TCtl).msg 1).map (fun p => p.2.payload)).getD 0 = 0
-        simp only [↓reduceIte, Option.map_none, Option.getD_none]
+      have htaken : (sessPostTake t).takenPayload (.take 1 0) = 0 := by
+        show (((sessPostTake t).msg 1).map (fun p => p.2.payload)).getD 0 = 0
+        simp only [sessPostTake, ↓reduceIte, Option.map_none, Option.getD_none]
       simp only [TCtl.touchOf, hpc, hpc3, hfreg, hfregpost, htaddr, hcell, htaken]
 
 /-- The silent payload read from an invariant control at `3` leaves the
@@ -378,7 +375,7 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
     invariant, with the jump's pinned view and touch. -/
 theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 5) {dm w : Nat} (hdm : dm = 0) :
-    SessGenBInvD outFirst hw { t with pc := 2,
+    SessGenBInvD outFirst hw { { t with pc := 2 } with
         owed := some (⟨.jump 2, t.view (.jump 2), t.touchOf { t with pc := 2 } (.jump 2),
           hw.timingCell dm, w, false⟩ : Pending) } := by
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
