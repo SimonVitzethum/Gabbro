@@ -185,13 +185,13 @@ theorem endsB_sum_const {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversa
     (hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = B)
     (hBh : endsB (M := M) h = B) :
     ((List.range [1, 1].length).map fun d =>
-      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+      ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
         endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsB (M := M) h := by
   have hmap : ((List.range [1, 1].length).map fun d =>
-        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+        ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
           endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) =
       ((List.range [1, 1].length).map fun d =>
-        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) * B) := by
+        ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) * B) := by
     apply List.map_congr_left
     intro d _
     rw [hnext d]
@@ -209,7 +209,7 @@ theorem endsB_sum_none_not_bad {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.S
     (hin : (M.simage p_ends).io.input n args = some 0)
     (htk : (S.lastS os h).threads k = some t) :
     ((List.range [1, 1].length).map fun d =>
-      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+      ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
         endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsB (M := M) h := by
   have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
     endsB_of_some_ne_one (fun hh2 => by cases hh2)
@@ -217,10 +217,10 @@ theorem endsB_sum_none_not_bad {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.S
   have hnext1 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
     endsB_of_some_one (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
   have hsum : ((List.range [1, 1].length).map fun d =>
-        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+        ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
           endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
     show ((List.range 2).map fun d =>
-        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+        ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
           endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
     simp only [List.range_succ, List.map_append, List.map_singleton,
       List.sum_append, List.map_nil, List.sum_nil, List.sum_cons, List.range_zero,
@@ -228,7 +228,7 @@ theorem endsB_sum_none_not_bad {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.S
       show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
       show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
       show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
-      mul_zero, mul_one, add_zero, zero_add]
+      mul_zero, mul_one, add_zero, zero_add, show (1 : ℚ) + 1 = 2 from rfl]
   exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
 
 open Classical in
@@ -243,12 +243,12 @@ theorem ends_sum_le_endsB {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdver
     (hreach_fill : ∀ d, d < 2 →
       S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d])) :
     ((List.range [1, 1].length).map fun d =>
-      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+      ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
         Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
           (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
             then (1 : ℚ) else 0) n (h ++ [S.fillS os hw h (A h) d])).sum ≤
     ((List.range [1, 1].length).map fun d =>
-      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+      ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
         endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum := by
   apply sum_le_sum_range
   intro d hd
