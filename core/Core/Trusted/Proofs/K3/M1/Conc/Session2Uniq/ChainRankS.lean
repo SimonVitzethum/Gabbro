@@ -67,14 +67,14 @@ theorem chainRankC11_lt {r : Nat} :
     chainRank 0 (6 + 13 * r + 11) < chainRank 1 (13 * (r + 1) + 4) := by
   rw [chainRankC_seg (r := r) (u := 11) (by omega),
     chainRankB_form (r := r + 1) (u := 4) (by omega), form26r30, form26r36]
-  exact Nat.add_lt_add_right (by omega) _
+  exact Nat.add_lt_add_right (show (30 : Nat) < 36 by decide) _
 
 /-- The rank of a `p_sessB` send precedes the matching `p_sessC` receipt. -/
 theorem chainRankB11_lt {r : Nat} :
     chainRank 1 (13 * r + 11) < chainRank 0 (6 + 13 * r + 4) := by
   rw [chainRankB_form (r := r) (u := 11) (by omega),
     chainRankC_seg (r := r) (u := 4) (by omega), form26r17, form26r23]
-  exact Nat.add_lt_add_right (by omega) _
+  exact Nat.add_lt_add_right (show (17 : Nat) < 23 by decide) _
 
 /-- The rank of `p_sessC` is strictly monotone. -/
 theorem chainRankC_mono {i j : Nat} (h : i < j) : chainRank 0 i < chainRank 0 j := by
@@ -114,7 +114,7 @@ theorem chainRankC_mono {i j : Nat} (h : i < j) : chainRank 0 i < chainRank 0 j 
             Nat.add_le_add_left (Nat.le_of_lt_succ hv) _
           have hlt1 : 6 + 13 * b + 12 < 6 + 13 * a := by
             have step1 : 13 * b + 12 < 13 * b + 13 :=
-              Nat.add_lt_add_left (show (12 : Nat) < 13 by omega) _
+              Nat.add_lt_add_left (show (12 : Nat) < 13 by decide) _
             have step3 : (13 * b + 12) + 6 < 13 * a + 6 :=
               Nat.lt_of_lt_of_le (Nat.add_lt_add_right step1 6)
                 (Nat.add_le_add_right h1 6)
@@ -126,7 +126,7 @@ theorem chainRankC_mono {i j : Nat} (h : i < j) : chainRank 0 i < chainRank 0 j 
     rcases hab with hab | ⟨rfl, huv⟩
     · calc 19 + 26 * a + u ≤ 19 + 26 * a + 12 :=
             Nat.add_le_add_left (Nat.le_of_lt_succ hu) _
-        _ < 19 + 26 * a + 26 := Nat.add_lt_add_right (by omega) _
+        _ < 19 + 26 * a + 26 := Nat.add_lt_add_right (show (12 : Nat) < 26 by decide) _
         _ = 19 + 26 * (a + 1) := by
               rw [Nat.mul_add, Nat.mul_one, Nat.add_assoc]
         _ ≤ 19 + 26 * b :=
@@ -165,7 +165,7 @@ theorem chainRankB_mono {i j : Nat} (h : i < j) : chainRank 1 i < chainRank 1 j 
   rcases hab with hab | ⟨rfl, huv⟩
   · calc 6 + 26 * a + u ≤ 6 + 26 * a + 12 :=
           Nat.add_le_add_left (Nat.le_of_lt_succ hu) _
-      _ < 6 + 26 * a + 26 := Nat.add_lt_add_right (by omega) _
+      _ < 6 + 26 * a + 26 := Nat.add_lt_add_right (show (12 : Nat) < 26 by decide) _
       _ = 6 + 26 * (a + 1) := by
             rw [Nat.mul_add, Nat.mul_one, Nat.add_assoc]
       _ ≤ 6 + 26 * b :=
