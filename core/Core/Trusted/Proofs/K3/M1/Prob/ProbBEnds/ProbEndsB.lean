@@ -421,7 +421,9 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           · have hx2 : x ∈ beforeHwB hh := by
               rw [hbh]
               exact hx
-            exact pos_of_mem_takeWhile_ends hx2
+            have hx2' : x ∈ hh.takeWhile (fun x => decide (∀ i, x.event i ≠ some .crash ∧
+                ∀ l v, x.event i ≠ some (.fault l v))) := hx2
+            exact pos_of_mem_takeWhile_ends hx2'
           · simp only [List.mem_singleton] at hx
             subst hx
             exact decide_eq_true_eq.mpr (hgoodAll d hd)
@@ -516,7 +518,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     (hEF.1.1.domain j).mp (Option.isSome_iff_ne_none.mpr hj)
                   omega
                 rcases htrd hd hpre hzbound ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
-                · exact hend h1
+                · obtain ⟨i, e, hi2, rfl⟩ := h1
+                  exact hend ⟨i, hi2⟩
                 · rw [hfillEv d] at he
                   cases he
               · obtain ⟨j, m, hj, hqid, hpay⟩ := hbad
@@ -526,7 +529,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
             rw [endsVal_of_bad hend hbad]
             have hsumEq : ((List.range ws.length).map fun d =>
                 ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
-                  endsVal (fillB (M.initDom p_ends) hh (A hh) d)) = 1 := by
+                  endsVal (fillB (M.initDom p_ends) hh (A hh) d)).sum = 1 := by
               have h1 : ∀ d ∈ List.range ws.length,
                   endsVal (fillB (M.initDom p_ends) hh (A hh) d) = 1 := by
                 intro d hdmem
@@ -538,11 +541,11 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 exact hΦ1 d hd
               calc ((List.range ws.length).map fun d =>
                     ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
-                      endsVal (fillB (M.initDom p_ends) hh (A hh) d))
+                      endsVal (fillB (M.initDom p_ends) hh (A hh) d)).sum
                   = ((List.range ws.length).map fun d =>
-                      ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * 1) :=
-                    List.map_congr_left (fun d hdmem => by rw [h1 d hdmem])
-                _ = 1 := by rw [hws]; exact sum_weighted_eq (by norm_num) (1 : ℚ)
+                      ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * 1).sum :=
+                    congrArg List.sum (List.map_congr_left (fun d hdmem => by rw [h1 d hdmem]))
+                _ = 1 := by rw [hws]; exact sum_weighted_eq (ws := [1, 1]) (by norm_num) (1 : ℚ)
             rw [hsumEq]
           · by_cases hrecv : ∃ j m, (lastExec (M.initDom p_ends) hh).event j =
                 some (.recv 0 m) ∧ m.qid = 0
@@ -586,7 +589,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 refine endsVal_of_recv0 ?_ ?_ ?_
                 · rintro ⟨i, hi⟩
                   rcases htrd (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
-                  · exact hend h1
+                  · obtain ⟨i, e, hi2, rfl⟩ := h1
+                  exact hend ⟨i, hi2⟩
                   · rw [hfillEv 0] at he
                     cases he
                 · rintro ⟨j, m2, hj, hqid2, hpay2⟩
@@ -619,7 +623,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 refine endsVal_of_bad ?_ ?_
                 · rintro ⟨i, hi⟩
                   rcases htrd (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
-                  · exact hend h1
+                  · obtain ⟨i, e, hi2, rfl⟩ := h1
+                  exact hend ⟨i, hi2⟩
                   · rw [hfillEv 1] at he
                     cases he
                 · exact ⟨(lastExec (M.initDom p_ends) hh).size, {m with payload := 1},
@@ -644,7 +649,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           · exact absurd ⟨d, h2⟩ hright
         simp only [hΦconst]
         rw [hws]
-        exact le_of_eq (sum_weighted_eq (by norm_num) _)
+        exact le_of_eq (sum_weighted_eq (ws := [1, 1]) (by norm_num) _)
   have hexp := expOfG_le_of_potential (rnd := rndB (M.decl p_ends) (M.initDom p_ends))
     (fill := fillB (M.initDom p_ends)) (A := A)
     (f := fun hh => if StepsWithoutEndB (M.execsB p_ends h) (M.decl p_ends).outside
