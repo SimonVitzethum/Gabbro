@@ -182,8 +182,7 @@ theorem thread_ends_class {C : Code}
       omega
   | @emit t t' ins i e evs dm w hown hinstr hem hdm _ ih =>
     intro ht hpair
-    obtain ⟨heform, hcontinv⟩ : (_ ∨ _) ∧ endsInvX x { t' with owed :=
-        some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } :=
+    obtain ⟨heform, hcontinv⟩ : (_ ∨ _) ∧ endsInvX x { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } :=
       endsInvX_emit hInstr ht hown hinstr hem
     obtain ⟨hforms, hticks, hask⟩ := ih hcontinv (List.pairwise_cons.mp hpair).2
     refine ⟨?_, ?_, ?_⟩
