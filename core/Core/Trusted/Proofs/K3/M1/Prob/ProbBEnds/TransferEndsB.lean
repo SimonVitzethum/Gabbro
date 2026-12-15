@@ -100,7 +100,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
       rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq,
         htuEq, -⟩
       · exact ⟨t, tail', Or.inl rfl,
-          Thread.silent 0 w hown hinstr (hsilZ _ _) (hdomZ hL tail' hforms' _) hth',
+          Thread.silent 0 w hown hinstr (hsilZ _ _) (hdomZ hL hforms' _) hth',
           hforms', hprog', haskImpl', hnoc'⟩
       · have hp1 : p1 = ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell 0, w, false⟩ :=
           (Option.some.inj hs1).symm
@@ -113,7 +113,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
               htkEq.symm⟩
         rw [htuEq, hp2] at hth'
         exact ⟨t, tail', Or.inl rfl,
-          Thread.silent 0 p2.w hown hinstr (hsilZ _ _) (hdomZ hL tail' hforms' _) hth',
+          Thread.silent 0 p2.w hown hinstr (hsilZ _ _) (hdomZ hL hforms' _) hth',
           hforms', hprog', haskImpl', hnoc'⟩
     have hAskOfPc : (∃ j, y.event j = some (.ask 0 0)) := by
       rcases hAsk with ha | ⟨hpc2, -⟩
@@ -203,7 +203,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
           hcellEq, htuEq, -⟩
         · exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 w hown hinstr hsilZ (hdomZ hL tail' hforms' _) hth',
+            Thread.silent 0 w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
             hforms', hprog', haskImpl', hnoc'⟩
         · have hp1 : p1 = ⟨(.take 1 0), t.view (.take 1 0), t.touchOf t' (.take 1 0),
               h.timingCell 0, w, false⟩ := (Option.some.inj hs1).symm
@@ -217,7 +217,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
                 htkEq.symm⟩
           rw [htuEq, hp2] at hth'
           exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 p2.w hown hinstr hsilZ (hdomZ hL tail' hforms' _) hth',
+            Thread.silent 0 p2.w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
             hforms', hprog', haskImpl', hnoc'⟩
       | nil =>
         obtain ⟨tail, hth, hforms, hprog, haskImpl, hnoc⟩ :=
@@ -310,7 +310,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
           hcellEq, htuEq, -⟩
         · exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 w hown hinstr hsilZ (hdomZ hL tail' hforms' _) hth',
+            Thread.silent 0 w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
             hforms', hprog', haskImpl', hnoc'⟩
         · have hp1 : p1 = ⟨(.take 1 0), t.view (.take 1 0), t.touchOf t' (.take 1 0),
               h.timingCell 0, w, false⟩ := (Option.some.inj hs1).symm
@@ -324,7 +324,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
                 htkEq.symm⟩
           rw [htuEq, hp2] at hth'
           exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 p2.w hown hinstr hsilZ (hdomZ hL tail' hforms' _) hth',
+            Thread.silent 0 p2.w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
             hforms', hprog', haskImpl', hnoc'⟩
       | nil =>
         obtain ⟨tail, hth, hforms, hprog, haskImpl, hnoc⟩ :=
@@ -349,14 +349,14 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
           obtain (⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ |
             ⟨h1, -⟩ | ⟨h1, -⟩) := hInstrCases t.pc ins hinstr <;>
             first | omega | (rw [heSend] at hem; cases hem)
-    obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
-      ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) (Or.inl hAskY)
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
       ⟨-, rins⟩ | ⟨-, rins⟩) :=
       hInstrCases t.pc ins hinstr
     · subst rins
       cases hem with
       | ask q =>
+        obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
+          ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) (Or.inl hAskY)
         have hreg0 : (t.atJoin (M.code p_ends).joinAt).reg 0 = 0 :=
           ht.2.2.2.2.1 0 (by decide)
         have hemZ : ∀ w' : Nat, Emits
@@ -370,8 +370,9 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
             (i := i) (t := t.atJoin (M.code p_ends).joinAt) 0
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq,
           htuEq, -⟩
-        · refine ⟨t, tail', Or.inl rfl, ?_, hforms', hprog', haskImpl', hnoc'⟩
-          exact Thread.emit 0 w hown hinstr (hemZ w) (hdomZ hL tail' hforms' i) hth'
+        · exact ⟨t, tail', Or.inl rfl,
+            Thread.emit 0 w hown hinstr (hemZ w) (hdomZ hL hforms' i) hth',
+            hforms', hprog', haskImpl', hnoc'⟩
         · have hp1 : p1 = ⟨(.ask 0), t.view (.ask 0), t.touchOf (t.atJoin (M.code p_ends).joinAt).next (.ask 0),
               h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
@@ -384,8 +385,9 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
               exact ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro,
                 htkEq.symm⟩
           rw [htuEq, hp2] at hth'
-          refine ⟨t, tail', Or.inl rfl, ?_, hforms', hprog', haskImpl', hnoc'⟩
-          exact Thread.emit 0 p2.w hown hinstr (hemZ p2.w) (hdomZ hL tail' hforms' i) hth'
+          exact ⟨t, tail', Or.inl rfl,
+            Thread.emit 0 p2.w hown hinstr (hemZ p2.w) (hdomZ hL hforms' i) hth',
+            hforms', hprog', haskImpl', hnoc'⟩
     · rw [rins] at hem
       cases hem
     · rw [rins] at hem
@@ -399,8 +401,10 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     · subst rins
       cases hem with
       | @send q p label channel released auth ai hAuth =>
-        have hreg0 : (t.atJoin (M.code p_ends).joinAt).reg 0 = 0 :=
-          ht.2.2.2.2.1 0 (by decide)
+        have hai : ai = none := hAuth
+        subst hai
+        obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
+          ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) (Or.inl hAskY)
         have hemZ : ∀ w' : Nat, Emits
             (Execution.ofList (evList y ++ tail') (M.initDom p_ends) none) h
             (fun ins' => h.dur ins' w' (t.view ins')) 0 i (t.atJoin (M.code p_ends).joinAt)
@@ -416,8 +420,9 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
           exact Emits.send 0 0 0 0 false none none rfl
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq,
           htuEq, -⟩
-        · refine ⟨t, tail', Or.inl rfl, ?_, hforms', hprog', haskImpl', hnoc'⟩
-          exact Thread.emit 0 w hown hinstr (hemZ w) (hdomZ hL tail' hforms' i) hth'
+        · exact ⟨t, tail', Or.inl rfl,
+            Thread.emit 0 w hown hinstr (hemZ w) (hdomZ hL hforms' i) hth',
+            hforms', hprog', haskImpl', hnoc'⟩
         · have hp1 : p1 = ⟨(.send 0 0 0 0 false none), t.view (.send 0 0 0 0 false none),
               t.touchOf (t.atJoin (M.code p_ends).joinAt).next (.send 0 0 0 0 false none),
               h.timingCell 0, w, false⟩ :=
@@ -432,8 +437,9 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
               exact ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro,
                 htkEq.symm⟩
           rw [htuEq, hp2] at hth'
-          refine ⟨t, tail', Or.inl rfl, ?_, hforms', hprog', haskImpl', hnoc'⟩
-          exact Thread.emit 0 p2.w hown hinstr (hemZ p2.w) (hdomZ hL tail' hforms' i) hth'
+          exact ⟨t, tail', Or.inl rfl,
+            Thread.emit 0 p2.w hown hinstr (hemZ p2.w) (hdomZ hL hforms' i) hth',
+            hforms', hprog', haskImpl', hnoc'⟩
     · rw [rins] at hem
       cases hem
   | @tick t p i evs hown htk hu hsub ih =>
@@ -500,7 +506,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
       (fun j hj => hcrashfree j) hWF ofList_wellFormed_any htrans
     rw [← huarchEq tail' i hi.le (h.timingCell 0)] at htr
     exact ⟨t, tail', Or.inl rfl,
-      Thread.spec 0 hown (hdomZ hL tail' hforms' i) hpcEq hn htr hth',
+      Thread.spec 0 hown (hdomZ hL hforms' i) hpcEq hn htr hth',
       hforms', hprog', haskImpl', hnoc'⟩
   | @stop t i evs dm hown hins hdom htail =>
     intro _ hev _
