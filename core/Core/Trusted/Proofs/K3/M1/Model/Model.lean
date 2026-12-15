@@ -73,7 +73,7 @@ theorem m1_accepts_of_mem {p : String} (hp : p ∈ L) : M1.accepts p = true :=
 
 /-- `M1` accepts `p0`, `p_det` and `p_fault`. -/
 theorem m1_accepts_p0 : M1.accepts p0 = true :=
-  m1_accepts_of_mem (by simp only [L, List.mem_cons, eq_self_iff_true, or_true])
+  m1_accepts_of_mem (by simp only [L, List.mem_cons, eq_self_iff_true, true_or])
 
 /-- `M1` accepts `p_det`. -/
 theorem m1_accepts_p_det : M1.accepts p_det = true :=
@@ -177,12 +177,9 @@ theorem joinLines_append_ne {A B : List (List Char)} (hA : A ≠ []) (hB : B ≠
     | nil =>
       cases B with
       | nil => exact absurd rfl hB
-      | cons b B =>
-        simp only [List.cons_append, List.nil_append, joinLines, List.isEmpty_cons,
-          List.isEmpty_nil, ↓reduceIte, List.append_nil, List.append_assoc]
+      | cons b B => rfl
     | cons a' A =>
-      have hA' : (a' :: A) ≠ [] := List.cons_ne_nil _ _
-      have ih' := ih (fun h => hA' rfl) hB
+      have ih' := ih hB
       cases B with
       | nil => exact absurd rfl hB
       | cons b B =>
@@ -204,14 +201,17 @@ theorem printTextOf_append_newline {ds ss ts : List Stmt} {dss : List DeclLine}
   have h := joinLines_append_ne hne1 hB
   simp only [printTextOf, String.toList_append, String.toList_ofList,
     show ("\n" : String).toList = ['\n'] from rfl, List.map_append, List.map_nil,
-    List.nil_append, ← List.append_assoc]
+    List.nil_append]
+  rw [← List.append_assoc (dss.map fun d => joinWords (printDeclWords d))
+    (ss.map fun s => joinWords (printStmt s)) (ts.map fun s => joinWords (printStmt s))]
+  simp only [List.append_assoc]
   exact h.symm
 
 /-- The segments of `p_spawnjoin` join to its text. -/
 theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = p_spawnjoin := by
   have hne1 : pSpawnJoinD.map (fun d => joinWords (printDeclWords d)) ++
         (pSpawnJoinS.take 7).map (fun s => joinWords (printStmt s)) ≠ [] :=
-    List.append_ne_nil_of_left_ne_nil (by simp only [pSpawnJoinD, List.map_cons, List.cons_ne_nil])
+    List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _)
   have hts : pSpawnJoinS.drop 7 ≠ [] := by
     have hlen : (pSpawnJoinS.drop 7).length = 3 := rfl
     intro hcontra
@@ -228,7 +228,7 @@ theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = 
 theorem preemptSegs_join : String.join [preemptSegHead, preemptSegTail] = p_preempt := by
   have hne1 : pPreemptD.map (fun d => joinWords (printDeclWords d)) ++
         (pPreemptS.take 6).map (fun s => joinWords (printStmt s)) ≠ [] :=
-    List.append_ne_nil_of_left_ne_nil (by simp only [pPreemptD, List.map_cons, List.cons_ne_nil])
+    List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _)
   have hts : pPreemptS.drop 6 ≠ [] := by
     have hlen : (pPreemptS.drop 6).length = 2 := rfl
     intro hcontra
@@ -283,7 +283,6 @@ theorem p_sessA_ne_p0 : p_sessA ≠ p0 := by
   have hd := congrArg declLines h
   rw [pSessA_text.1, p0_declLines] at hd
   simp only [pSessAD, List.cons_ne_nil] at hd
-  cases hd
 
 /-- `p_sessB` is not `p0`: the headers differ. -/
 theorem p_sessB_ne_p0 : p_sessB ≠ p0 := by
@@ -291,7 +290,6 @@ theorem p_sessB_ne_p0 : p_sessB ≠ p0 := by
   have hd := congrArg declLines h
   rw [pSessB_text.1, p0_declLines] at hd
   simp only [pSessBD, List.cons_ne_nil] at hd
-  cases hd
 
 /-- `p_sessB` is not `p_sessA`: the session sides differ. -/
 theorem p_sessB_ne_p_sessA : p_sessB ≠ p_sessA := by
