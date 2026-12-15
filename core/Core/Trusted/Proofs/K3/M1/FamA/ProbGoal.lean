@@ -538,8 +538,8 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     refine ⟨?_, ?_⟩
     · rw [hrenmap, hes_eq, hes'_eq]
       rcases hpref with h | h
-      · exact f1CourseOfView_prefix _ h
-      · exact List.IsPrefix.symm (f1CourseOfView_prefix _ h)
+      · exact Or.inl (f1CourseOfView_prefix _ h)
+      · exact Or.inr (f1CourseOfView_prefix _ h)
     · intro hcomplx hcomply _ _
       have hes0 : es = [] :=
         hempty_of_complete hcomplx hmemx hformsx hxevx (hes_of_map hmapx2)
