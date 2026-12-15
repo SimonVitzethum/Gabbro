@@ -109,4 +109,70 @@ theorem pBigForm_emit_act {s : State} {c : Ctx} {r : Option Step} {vis : Bool}
     · exact Or.inl ⟨0, d, rd, rfl, rfl⟩
     · exact Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩)
 
+/-- A grant by the outside party `1` keeps the invariant: it changes only the held
+    lists and the shared cells, and a handle of context `0` held before stays held. -/
+theorem pBigInv_grant {u : CSys} (hu : PBigInv u) {dd : Ctx} {cap : Cap} {a : Option Msg} :
+    PBigInv ⟨Step.apply u.ref (.grant 1 dd cap a), u.ctl, u.uarch, u.timeline⟩ := by
+  have husable0 : ∀ cap0 : Cap, Usable u.ref 0 cap0 →
+      Usable (Step.apply u.ref (.grant 1 dd cap a)) 0 cap0 := by
+    intro cap0 hc
+    obtain ⟨hmem, cell0, hcell0, hlive0, hgen0⟩ := hc
+    refine ⟨?_, cell0, hcell0, hlive0, hgen0⟩
+    show cap0 ∈ upd (upd u.ref.held 1 ((u.ref.held 1).filter fun x => decide (x ≠ cap))) dd
+      (cap :: u.ref.held dd) 0
+    by_cases hdd : dd = 0
+    · subst hdd
+      rw [updAtSelf]
+      exact List.mem_cons_of_mem _ hmem
+    · rw [updAtOther _ _ (fun h => hdd h.symm), updAtOther _ _ (show (0 : Nat) ≠ 1 by omega)]
+      exact hmem
+  refine ⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
+    hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, ?_, hu.capDistinct,
+    hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
+    hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
+    hu.msgFacts⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro h
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.2 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+
+/-- A share by the outside party `1` keeps the invariant, as a grant does. -/
+theorem pBigInv_share {u : CSys} (hu : PBigInv u) {dd : Ctx} {cap : Cap} :
+    PBigInv ⟨Step.apply u.ref (.share 1 dd cap), u.ctl, u.uarch, u.timeline⟩ := by
+  have husable0 : ∀ cap0 : Cap, Usable u.ref 0 cap0 →
+      Usable (Step.apply u.ref (.share 1 dd cap)) 0 cap0 := by
+    intro cap0 hc
+    obtain ⟨hmem, cell0, hcell0, hlive0, hgen0⟩ := hc
+    refine ⟨?_, cell0, hcell0, hlive0, hgen0⟩
+    show cap0 ∈ upd u.ref.held dd (cap :: u.ref.held dd) 0
+    by_cases hdd : dd = 0
+    · subst hdd
+      rw [updAtSelf]
+      exact List.mem_cons_of_mem _ hmem
+    · rw [updAtOther _ _ (fun h => hdd h.symm)]
+      exact hmem
+  refine ⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
+    hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, ?_, hu.capDistinct,
+    hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
+    hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
+    hu.msgFacts⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro h
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.1 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.2 h
+    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
+
 end Gabbro.Core.Goal.M1
