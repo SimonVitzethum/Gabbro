@@ -404,3 +404,5 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenLegsB
 public import Core.Trusted.Proofs.K3.M1.Inout4.SuccB
 
 public import Core.Trusted.Proofs.K3.M1.Inout4.FormsB
+
+public import Core.Trusted.Proofs.K3.M1.Inout4.DoneStepsB
