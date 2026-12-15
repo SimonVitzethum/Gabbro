@@ -224,10 +224,13 @@ theorem foldl_lockStep_none {l : List Ev}
     cases e with
     | lockAcquire c l r => exact (he.1 c l r rfl).elim
     | lockRelease c l =>
-      funext l'
-      by_cases hl' : l' = l <;>
-        simp only [lockStep, hl', eq_self_iff_true, Option.map_none, reduceCtorEq,
-          and_false, if_false, if_true, true_and]
+      have hstep : lockStep (fun _ => none) (.lockRelease c l) = fun _ => none := by
+        funext l'
+        by_cases hl' : l' = l <;>
+          simp only [lockStep, hl', eq_self_iff_true, Option.map_none, reduceCtorEq,
+            and_false, if_false, if_true, true_and]
+      rw [hstep]
+      exact ih hl
     | crash => exact ih hl
     | _ => exact ih hl
 
@@ -276,16 +279,14 @@ theorem foldl_ticketStep_fst_none {l : List Ev}
     by_cases hcrash : e = .crash
     · subst hcrash
       have h1 : (ticketStep tk .crash).1 = fun _ _ => none := rfl
-      rw [← h1]
-      exact ih hl _ rfl
+      exact ih hl _ h1
     · have h1 : (ticketStep tk e).1 = tk.1 := by
         cases e <;> first
           | rfl
           | exact (hacq ⟨_, _, _, rfl⟩).elim
           | exact (hwait ⟨_, _, rfl⟩).elim
           | exact (hcrash rfl).elim
-      rw [← h1]
-      exact ih hl tk htk
+      exact ih hl (ticketStep tk e) (by rw [h1]; exact htk)
 
 /-- No ticket is outstanding at any index of a list execution with no acquire
     or wait. -/
@@ -357,8 +358,8 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
                 (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
                   some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∧
               ∃ n c' size o lb k pu du ly,
-                (Execution.ofList (evList y ++ tail) (M.initDom p) none).Created n hh.base
-                  size hh.gen o lb k pu ∧
+                (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n =
+                  some (.alloc c' hh.base size hh.gen o lb k pu du ly) ∧
                 OnPages h hh.base size e.loc ∧
                 (hh.base ≤ e.loc → e.loc < hh.base + size →
                   ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
