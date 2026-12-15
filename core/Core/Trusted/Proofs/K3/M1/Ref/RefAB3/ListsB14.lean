@@ -256,6 +256,6 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hcur := h5.1 0 noHandle ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩ 1 1 rfl
   obtain ⟨c, m, hev, -⟩ := hcur
   rw [show xStoreR1.event 1 = some tickEvN from rfl] at hev
-  simp only [tickEvN, reduceCtorEq] at hev
+  simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hev
 
 end Gabbro.Core.Goal.M1.RefAB3
