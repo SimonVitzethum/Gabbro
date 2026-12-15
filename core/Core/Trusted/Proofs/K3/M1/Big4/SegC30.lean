@@ -353,7 +353,7 @@ theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   · show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1
     omega
   · refine pBigPhase_intro (q := pBigBase + 107) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · show ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1) = 110
+    · show ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1) = pBigBase + 107
       have haj : (((u.ctl 0).atJoin (elaborateText p_big))).pc = pBigBase + 106 := hpc
       omega
     · exact ended_convert hu.ended (by omega) (by omega)
