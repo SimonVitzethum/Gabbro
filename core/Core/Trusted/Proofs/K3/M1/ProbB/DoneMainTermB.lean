@@ -136,7 +136,7 @@ theorem thread_append_take_term {M : CodeModel} {L : List Ev}
     intro e he
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
     rcases he with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, 0⟩, rfl, rfl, Nat.pow_pos (by omega) 64⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, 0⟩, rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by omega)⟩)))
     · exact Or.inr (Or.inl ⟨_, _, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
   have hEvL : (L ++ [.recv 0 (⟨0, 0, 0⟩ : Message),
