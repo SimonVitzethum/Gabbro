@@ -216,9 +216,6 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
     refine ⟨t, .send 0 ⟨0, 0, (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none,
       Or.inl rfl, sess_thread_append_send (hw := hw) F hL ht' h0 hpc, ?_, rfl,
       Or.inl rfl⟩
-    intro e he
-    simp only [List.mem_singleton] at he
-    subst he
     exact Or.inr (Or.inl ⟨_, rfl, ht'.2.1⟩)
   · -- At the jump: its tick alone.
     set tickEv : Ev := .tick 0 (hw.dur (Instr.jump 2) (cellFold (hw.timingCell 0) (evList y))
