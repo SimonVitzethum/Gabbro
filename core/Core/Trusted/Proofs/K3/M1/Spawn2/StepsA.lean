@@ -36,7 +36,7 @@ theorem const1_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       ((((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 2
         ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) :=
     Exec.const 0 2
-  have hstep0 := CStep.act (pm_not_codeFinal hu' (pm_not_ended_zero hu' (by omega)))
+  have hstep0 := CStep.act (pm_not_codeFinalS hu' (pm_not_ended_zero hu' (by omega)))
     (pm_not_outside 0) (pm_started_zero hu') (pm_not_ended_zero hu' (by omega)) hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
@@ -66,7 +66,7 @@ theorem const5_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       ((((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 0
         ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) :=
     Exec.const 0 0
-  have hstep0 := CStep.act (pm_not_codeFinal hu' (pm_not_ended_zero hu' (by omega)))
+  have hstep0 := CStep.act (pm_not_codeFinalS hu' (pm_not_ended_zero hu' (by omega)))
     (pm_not_outside 0) (pm_started_zero hu') (pm_not_ended_zero hu' (by omega)) hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
@@ -111,7 +111,7 @@ theorem send2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none)))
       (((u.ctl 0).atJoin (elaborateText p_preempt)).next) :=
     Exec.send 0 0 0 0 false none
-  have hstep0 := CStep.act (pm_not_codeFinal hu' (pm_not_ended_zero hu' (by omega)))
+  have hstep0 := CStep.act (pm_not_codeFinalS hu' (pm_not_ended_zero hu' (by omega)))
     (pm_not_outside 0) (pm_started_zero hu') (pm_not_ended_zero hu' (by omega)) hinstr hexec
   have hr : (some (.send 0 ⟨((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0,
         joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
@@ -179,7 +179,7 @@ theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none)))
       (((u.ctl 0).atJoin (elaborateText p_preempt)).next) :=
     Exec.send 0 0 0 0 false none
-  have hstep0 := CStep.act (pm_not_codeFinal hu' (pm_not_ended_zero hu' (by omega)))
+  have hstep0 := CStep.act (pm_not_codeFinalS hu' (pm_not_ended_zero hu' (by omega)))
     (pm_not_outside 0) (pm_started_zero hu') (pm_not_ended_zero hu' (by omega)) hinstr hexec
   have hr : (some (.send 0 ⟨((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0,
         joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
@@ -230,7 +230,7 @@ theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
       (some (.spawn 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) 0))
       (((u.ctl 0).atJoin (elaborateText p_preempt)).next) :=
     Exec.spawn 0 0
-  have hstep0 := CStep.act (pm_not_codeFinal hu' (pm_not_ended_zero hu' (by omega)))
+  have hstep0 := CStep.act (pm_not_codeFinalS hu' (pm_not_ended_zero hu' (by omega)))
     (pm_not_outside 0) (pm_started_zero hu') (pm_not_ended_zero hu' (by omega)) hinstr hexec
   have hr : (some (.spawn 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) 0) :
       Option Step) = some (.spawn 0 2 0) := by
@@ -290,7 +290,7 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
         (joinLabel (1 <<< 64) ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next :=
     Exec.preempt 0 hprem
-  have hstep0 := CStep.act (pm_not_codeFinal hu' (pm_not_ended_zero hu' (by omega)))
+  have hstep0 := CStep.act (pm_not_codeFinalS hu' (pm_not_ended_zero hu' (by omega)))
     (pm_not_outside 0) (pm_started_zero hu') (pm_not_ended_zero hu' (by omega)) hinstr hexec
   have hr : (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)) :
       Option Step) = some (.preempt 0 2) := by
@@ -326,7 +326,7 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         (ctlView (u.ctl 0) .stop)) u.wallTimeline
       .stop (some (.endCtx 0)) ((u.ctl 0).atJoin (elaborateText p_preempt)) :=
     Exec.stop
-  have hstep0 := CStep.act (pm_not_codeFinal hu' hend0)
+  have hstep0 := CStep.act (pm_not_codeFinalS hu' hend0)
     (pm_not_outside 0) (pm_started_zero hu') hend0 hinstr hexec
   have hvis : visibleTo u.ref (some (.endCtx 0)) = true := by
     simp only [visibleTo]
