@@ -73,8 +73,8 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
     rw [labelOfText_eq_qlabel, F.qlabelF] at h1
     exact ⟨h1, h2⟩
   have hlen : (evList y).length = y.size := length_evList hWF
-  by_cases hEx : ∃ (j : Nat) (msg : Message), (evList y)[j]? = some (.recv 0 msg) ∧
-        msg.qid = 0 ∧ ∀ k, j < k → (evList y)[k]? ≠ some .crash
+  by_cases hEx : (∃ (j : Nat) (msg : Message), (evList y)[j]? = some (.recv 0 msg) ∧
+        msg.qid = 0 ∧ ∀ k, j < k → (evList y)[k]? ≠ some .crash)
     · -- Redo the continuation from a latest crash-free answer.
       obtain ⟨j0, msg0, hj0, hqid0, hnc0⟩ := hEx
       obtain ⟨j', msg', hj', hqid', hnc', hmax'⟩ :
