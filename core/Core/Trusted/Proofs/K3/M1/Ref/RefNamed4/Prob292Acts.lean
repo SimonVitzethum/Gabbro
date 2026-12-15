@@ -18,10 +18,15 @@ open Gabbro.Core.Axiomatic
 theorem two_mul_mod_two (n : Nat) : (2 * n) % 2 = 0 :=
   Nat.mul_mod_right 2 n
 
-open Classical in
-theorem prefix_tick_decide {N i : Nat} (hi : i < N) :
-    decide (∃ d rd, (prefixExec N).event i = some (.tick 0 d rd)) = decide (i % 2 = 0) := by
-  rw [prefixExec_event hi]
+theorem actsOf_prefixExec (N : Nat) :
+    (prefixExec N).actsOf 0 =
+      ((List.range N).filter (fun i => decide (i % 2 = 0))).length := by
+  simp only [Execution.actsOf, prefixExec_size]
+  congr 1
+  apply List.filter_congr
+  intro i hi
+  have hiN : i < N := List.mem_range.mp hi
+  rw [prefixExec_event hiN]
   by_cases he : i % 2 = 0
   · rw [loopEv_even he]
     have hiff : (∃ d rd, some (Ev.tick 0 1 false) = some (Ev.tick 0 d rd)) ↔ i % 2 = 0 :=
@@ -33,15 +38,6 @@ theorem prefix_tick_decide {N i : Nat} (hi : i < N) :
         obtain ⟨d, rd, hh⟩ := h
         simp only [Option.some.injEq, reduceCtorEq] at hh, fun hh => absurd hh he⟩
     simp only [hiff]
-
-theorem actsOf_prefixExec (N : Nat) :
-    (prefixExec N).actsOf 0 =
-      ((List.range N).filter (fun i => decide (i % 2 = 0))).length := by
-  simp only [Execution.actsOf, prefixExec_size]
-  congr 1
-  apply List.filter_congr
-  intro i hi
-  exact prefix_tick_decide (List.mem_range.mp hi)
 
 theorem evenFilter_length (n : Nat) :
     ((List.range (2 * n)).filter (fun i => decide (i % 2 = 0))).length = n := by
