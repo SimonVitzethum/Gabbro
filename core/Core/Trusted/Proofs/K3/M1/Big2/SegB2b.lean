@@ -39,11 +39,11 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       rw [h512]
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen9 : hSuppL.length ≤ 9 := hSuppLen.trans_eq hpc
+      have hlen9 : hSuppL.length ≤ pBigBase + 6 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 22 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * 9 + 2 :=
+        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 6) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen9) 2
-          _ ≤ 22 := by decide
+          _ ≤ 22 := by have hB := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 22 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (22 : Nat) * 512 ≤ 32 * 512 :=
@@ -165,20 +165,20 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-            (10 = 12 ∨ 10 = 13))
+            (pBigBase + 7 = pBigBase + 9 ∨ pBigBase + 7 = pBigBase + 10))
           (fun b => hcells9 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-            (10 = 12 ∨ 10 = 13 ∨ 10 = 97))
+            (pBigBase + 7 = pBigBase + 9 ∨ pBigBase + 7 = pBigBase + 10 ∨ pBigBase + 7 = pBigBase + 94))
           (fun b => hcells9 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
-          (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ 10 = 97)
+          (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ pBigBase + 7 = pBigBase + 94)
           (fun b => hcells9 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
