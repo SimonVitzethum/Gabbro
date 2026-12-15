@@ -109,4 +109,78 @@ theorem vuB9 : visibleUpdate none (r286raceRunEvsB.take 24) 0 = some 10 := rfl
 /-- The second load of context `1` in trace B reads the store at index `10`. -/
 theorem vuB12 : visibleUpdate none (r286raceRunEvsB.take 29) 0 = some 10 := rfl
 
+/-- The spawn of context `1` in trace A reads as `spawn 0 1 0`. -/
+theorem readStep_spawnA3 {M : CodeModel} (s : State) (evs : List Ev) :
+    AB.readStep s evs (r286raceSpawnStep M (r286raceA3 (M := M)) 0) = .spawn 0 1 0 := by
+  simp only [AB.readStep, r286raceSpawnStep, r286raceA3_reg0]
+
+/-- The spawn of context `1` by context `1` in trace A reads as `spawn 1 1 0`. -/
+theorem readStep_spawnA7 {M : CodeModel} (s : State) (evs : List Ev) :
+    AB.readStep s evs (r286raceSpawnStep M (r286raceA7 (M := M)) 1) = .spawn 1 1 0 := by
+  simp only [AB.readStep, r286raceSpawnStep,
+    show (((r286raceA7 (M := M)).ctl 1).atJoin (M.code r286race)).reg 0 = 1 from rfl]
+
+/-- The spawn of context `1` in trace B reads as `spawn 0 1 0`. -/
+theorem readStep_spawnB3 {M : CodeModel} (s : State) (evs : List Ev) :
+    AB.readStep s evs (r286raceSpawnStep M (r286raceB3 (M := M)) 0) = .spawn 0 1 0 := by
+  simp only [AB.readStep, r286raceSpawnStep,
+    show (((r286raceB3 (M := M)).ctl 0).atJoin (M.code r286race)).reg 0 = 1 from rfl]
+
+/-- The store of context `1` in trace A reads as the relaxed write of `1` at word `0`. -/
+theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (s : State) (evs : List Ev) :
+    AB.readStep s evs (r286raceStoreStep M (r286raceA8 (M := M)) 1) =
+      .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1 := by
+  have hjoin := r286race_joinAt_none hE
+  simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
+    wrapLoc, joinLabel, Ctl.ctlLab, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
+    r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
+    r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, applyOpt,
+    Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
+    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or,
+    show ¬ ((0 : Nat) = 1) by omega, show ¬ ((1 : Nat) = 0) by omega,
+    show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl]
+
+/-- The store of context `0` in trace A reads as the relaxed write of `1` at word `0`. -/
+theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (s : State) (evs : List Ev) :
+    AB.readStep s evs (r286raceStoreStep M (r286raceA12 (M := M)) 0) =
+      .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1 := by
+  have hjoin := r286race_joinAt_none hE
+  simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
+    wrapLoc, joinLabel, Ctl.ctlLab, r286raceA12, r286raceA11, r286raceA10, r286raceA9,
+    r286raceA8, r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2,
+    r286raceA1, r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl,
+    r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, r286raceSendStep, applyOpt,
+    Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
+    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or,
+    show ¬ ((0 : Nat) = 1) by omega, show ¬ ((1 : Nat) = 0) by omega,
+    show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl]
+
+/-- The store of context `0` in trace B reads as the relaxed write of `1` at word `0`. -/
+theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (s : State) (evs : List Ev) :
+    AB.readStep s evs (r286raceStoreStep M (r286raceB4 (M := M)) 0) =
+      .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1 := by
+  have hjoin := r286race_joinAt_none hE
+  simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
+    wrapLoc, joinLabel, Ctl.ctlLab, r286raceB4, r286raceB3, r286raceB2, r286raceB1,
+    r286raceB0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep,
+    r286raceSpawnStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set,
+    Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
+    ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
+    Nat.or_zero, Nat.zero_or, show ¬ ((0 : Nat) = 1) by omega,
+    show ¬ ((1 : Nat) = 0) by omega, show ((1 : Nat) % 2 ^ 64 = 1) by rfl,
+    show ((0 : Nat) % 2 ^ 64 = 0) by rfl]
+
+/-- Trace A as an execution. -/
+noncomputable def r286raceRunXA {M : CodeModel} : Execution :=
+  Execution.ofList r286raceRunEvsA (M.initDom r286race) (durableOfText r286race)
+
+/-- Trace B as an execution. -/
+noncomputable def r286raceRunXB {M : CodeModel} : Execution :=
+  Execution.ofList r286raceRunEvsB (M.initDom r286race) (durableOfText r286race)
+
 end Gabbro.Core.Goal.M1.RefNamed
