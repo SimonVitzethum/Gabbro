@@ -141,7 +141,7 @@ theorem ctlLab_eq_zero {t : TCtl} (h : ∀ e ∈ t.ctl, e.1 = 0) : t.ctlLab = 0 
     | cons e m ihm =>
       have he : e.1 = 0 := hm e List.mem_cons_self
       rw [List.foldl_cons, he]
-      simp only [Nat.lor_zero]
+      simp only [Nat.or_zero]
       exact ihm (fun e' he' => hm e' (List.mem_cons_of_mem _ he'))
   exact hstep 0 t.ctl h
 
@@ -163,7 +163,7 @@ theorem ctlLab_eq_of_ctlRelT {a b : TCtl} (h : CtlRelT a b) : a.ctlLab = b.ctlLa
     | cons e m ihm =>
       have he : e.1 = 0 := hm e List.mem_cons_self
       rw [List.foldl_cons, he]
-      simp only [Nat.lor_zero]
+      simp only [Nat.or_zero]
       exact ihm (fun e' he' => hm e' (List.mem_cons_of_mem _ he'))
   show a.ctl.foldl (fun acc e => acc ||| e.1) 0 = b.ctl.foldl (fun acc e => acc ||| e.1) 0
   rw [ha, hb, List.foldl_append, List.foldl_append, hstep _ _ hla, hstep _ _ hlb]
@@ -176,8 +176,8 @@ theorem ctlRelT_symm {a b : TCtl} (h : CtlRelT a b) : CtlRelT b a := by
     does not depend on the tail. -/
 theorem findLabel_append_eq {l la lb : List (Nat × Nat)}
     (hla : ∀ e ∈ la, e.1 = 0) (hlb : ∀ e ∈ lb, e.1 = 0) (p : Nat × Nat → Bool) :
-    ((l ++ la).find? p).map Prod.fst |>.getD 0 =
-      ((l ++ lb).find? p).map Prod.fst |>.getD 0 := by
+    (((l ++ la).find? p).map Prod.fst).getD 0 =
+      (((l ++ lb).find? p).map Prod.fst).getD 0 := by
   induction l with
   | nil =>
     simp only [List.nil_append]
@@ -218,7 +218,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     ⟨⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, howned⟩, hlabEq, hmsgLabEq,
       l, la, lb, hctlA, hctlB, hla0, hlb0⟩
   have hfindEq : ∀ {r : Reg},
-      ((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0 =
+      (((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0 =
         ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0 := by
     intro r
     rw [hctlA, hctlB]
