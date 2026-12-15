@@ -39,12 +39,13 @@ theorem pm_emits_send2 {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨2, 0, 2⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
+  have ht' : PmBInv0 t := ht
   obtain ⟨-, hlab, hrel, -, -, -, -, -, -, -, -⟩ := ht
-  have hreg01 := pmBInv0_reg_two ht hpc
+  have hreg01 := pmBInv0_reg_two ht' hpc
   have hreg0 : (t.atJoin C.joinAt).reg 0 = 2 := hreg01.1
   have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg01.2
   have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-  have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := pmBInv0_atJoin_ctlLab ht
+  have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := pmBInv0_atJoin_ctlLab ht'
   have hem := Emits.send (x := z) (hw := hw)
     (dur := fun ins' => hw.dur ins' w (t.view ins')) (c := 0) (i := i)
     (t := t.atJoin C.joinAt) 0 0 0 0 false none none rfl
@@ -58,12 +59,13 @@ theorem pm_emits_send6 {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨0, 0, 0⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
+  have ht' : PmBInv0 t := ht
   obtain ⟨-, hlab, hrel, -, -, -, -, -, -, -, -⟩ := ht
-  have hreg01 := pmBInv0_reg_zero ht (by omega)
+  have hreg01 := pmBInv0_reg_zero ht' (by omega)
   have hreg0 : (t.atJoin C.joinAt).reg 0 = 0 := hreg01.1
   have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg01.2
   have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-  have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := pmBInv0_atJoin_ctlLab ht
+  have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := pmBInv0_atJoin_ctlLab ht'
   have hem := Emits.send (x := z) (hw := hw)
     (dur := fun ins' => hw.dur ins' w (t.view ins')) (c := 0) (i := i)
     (t := t.atJoin C.joinAt) 0 0 0 0 false none none rfl
@@ -82,7 +84,7 @@ theorem pm0_thread_append_send2_1 {C : Code} (hF : PmInstrTableF C)
     rw [hpc]
     exact pm_instr2 hF
   exact Thread.emit 0 0 h0 hins (pm_emits_send2 ht (Or.inl hpc) L.length 0)
-    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 (hL e he))
+    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 he)
       (fun e he => pmTailForm_props0 he) hL (fun e he => by
         simp only [List.mem_singleton] at he
         subst he
@@ -100,7 +102,7 @@ theorem pm0_thread_append_send6_1 {C : Code} (hF : PmInstrTableF C)
     rw [hpc]
     exact pm_instr6 hF
   exact Thread.emit 0 0 h0 hins (pm_emits_send6 ht hpc L.length 0)
-    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 (hL e he))
+    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 he)
       (fun e he => pmTailForm_props0 he) hL (fun e he => by
         simp only [List.mem_singleton] at he
         subst he
@@ -190,8 +192,7 @@ theorem pm0_thread_append_send2 {C : Code} (hF : PmInstrTableF C)
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
         (.send 0 0 0 0 false none)
         (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur)
-      C hw 0 { (t.atJoin C.joinAt).next with owed := some
-          (Pending.mk (.send 0 0 0 0 false none) (t.view (.send 0 0 0 0 false none))
+      C hw 0 { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.send 0 0 0 0 false none) (t.view (.send 0 0 0 0 false none))
             (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))
             (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) }
       [(L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
@@ -222,7 +223,7 @@ theorem pm0_thread_append_send2 {C : Code} (hF : PmInstrTableF C)
   rw [heqTouch] at hderTouch
   refine Thread.emit 0 (cellFold (hw.timingCell 0) L) h0 hins
     (pm_emits_send2 ht (Or.inl hpc) L.length (cellFold (hw.timingCell 0) L))
-    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 (hL e he))
+    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 he)
       (fun e he => pmTailForm_props0 he) hL htail _) ?_
   refine Thread.tick (p := ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
     t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none), hw.timingCell 0,
@@ -313,8 +314,7 @@ theorem pm0_thread_append_send6 {C : Code} (hF : PmInstrTableF C)
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
         (.send 0 0 0 0 false none)
         (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur)
-      C hw 0 { (t.atJoin C.joinAt).next with owed := some
-          (Pending.mk (.send 0 0 0 0 false none) (t.view (.send 0 0 0 0 false none))
+      C hw 0 { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.send 0 0 0 0 false none) (t.view (.send 0 0 0 0 false none))
             (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))
             (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) }
       [(L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
@@ -345,7 +345,7 @@ theorem pm0_thread_append_send6 {C : Code} (hF : PmInstrTableF C)
   rw [heqTouch] at hderTouch
   refine Thread.emit 0 (cellFold (hw.timingCell 0) L) h0 hins
     (pm_emits_send6 ht hpc L.length (cellFold (hw.timingCell 0) L))
-    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 (hL e he))
+    (pm_domainAt_append hdom0 (fun e he => pmForm_props0 he)
       (fun e he => pmTailForm_props0 he) hL htail _) ?_
   refine Thread.tick (p := ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
     t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none), hw.timingCell 0,
