@@ -155,3 +155,8 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286CourseActB
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286Facts
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286CourseAct
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309Text
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309Steps
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309States
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309Shadow
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309Main
