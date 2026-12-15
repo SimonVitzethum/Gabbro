@@ -180,6 +180,6 @@ theorem evsEraseB12_cases {i : Nat} {e : Ev} (h : evsEraseB12[i]? = some e) :
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))))))))
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨rfl, h.symm⟩))))))))))))))
+            (Or.inr ⟨rfl, h.symm⟩))))))))))))))
 
 end Gabbro.Core.Goal.M1.RefAB3
