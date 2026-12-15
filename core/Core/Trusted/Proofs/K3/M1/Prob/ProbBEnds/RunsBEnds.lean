@@ -111,7 +111,9 @@ def askCountOf (evs : List (Nat × Ev)) : Nat :=
 
 theorem askCountOf_cons_ask {i : Nat} {evs : List (Nat × Ev)} :
     askCountOf ((i, .ask 0 0) :: evs) = askCountOf evs + 1 := by
-  simp only [askCountOf, List.filter_cons, ↓reduceIte, List.length_cons]
+  simp only [askCountOf, List.filter_cons,
+    show ((0 : Nat) == 0 && (0 : Nat) == 0) = true from rfl, ↓reduceIte,
+    List.length_cons]
 
 theorem askCountOf_cons_notask {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
     (he : ∀ c q, e ≠ .ask c q ∨ c ≠ 0 ∨ q ≠ 0) :
@@ -128,7 +130,7 @@ theorem askCountOf_cons_notask {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
       · cases hc : q == 0 with
         | false => simp only [hc, Bool.and_false]
         | true => simp only [beq_iff_eq] at hc; exact absurd hc h
-    simp only [hf, ↓reduceIte]
+    simp only [hf, Bool.false_eq_true, ↓reduceIte]
   | _ => rfl
 
 end Gabbro.Core.Goal.M1.ProbB
