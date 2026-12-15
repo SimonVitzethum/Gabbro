@@ -85,11 +85,13 @@ theorem po_append_iff_term {y : Execution} (hWF : y.WellFormed)
     have hctx : a.ctx = b.ctx := hWF.poSameCtx i j a b hpo ha hb
     rw [ofList_po]
     refine ⟨hlt, a, b, ?_, ?_, hctx, hfa, hfb⟩
-    · have hevi := ofList_append_event_term hWF tail hi
+    · have hevi : (Execution.ofList (evList y ++ tail) dom0 dur).event i =
+          y.event i := ofList_append_event_term hWF tail hi
       rw [ofList_event] at hevi
       rw [hevi]
       exact ha
-    · have hevj := ofList_append_event_term hWF tail hj
+    · have hevj : (Execution.ofList (evList y ++ tail) dom0 dur).event j =
+          y.event j := ofList_append_event_term hWF tail hj
       rw [ofList_event] at hevj
       rw [hevj]
       exact hb
