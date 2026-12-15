@@ -55,7 +55,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
     | false =>
       obtain ⟨tu, tickEv, touchEv, hrel', hth, -, hTouchEq, hf1, hf2⟩ :=
         thread_append_tick_touch_term (M := M) hL ho htk (hw := h)
-      refine ⟨tu, [tickEv, touchEv], hrel', ?_, Or.inr (Or.inr ⟨1, p.cell, hw.touch (cellFold p.cell (evList y)) p.ins p.touch, by rw [hTouchEq]⟩),
+      refine ⟨tu, [tickEv, touchEv], hrel', ?_, Or.inr (Or.inr ⟨1, p.cell, h.touch (cellFold p.cell (evList y)) p.ins p.touch, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩),
         fun _ => hAsk', ?_, hth⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
@@ -74,7 +74,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
     | true =>
       obtain ⟨touchEv, hth, hTouchEq, hf⟩ :=
         thread_append_touch_term (M := M) hL ho htk (hw := h)
-      refine ⟨t, [touchEv], Or.inl rfl, ?_, Or.inr (Or.inr ⟨0, p.cell, hw.touch (cellFold p.cell (evList y)) p.ins p.touch, by rw [hTouchEq]⟩),
+      refine ⟨t, [touchEv], Or.inl rfl, ?_, Or.inr (Or.inr ⟨0, p.cell, h.touch (cellFold p.cell (evList y)) p.ins p.touch, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩),
         fun _ => hAsk', ?_, hth⟩
       · intro e he
         simp only [List.mem_singleton] at he
@@ -137,7 +137,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -161,7 +161,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -185,7 +185,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -209,7 +209,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [.recv 0 ⟨0, 0, 0⟩, tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨2, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨2, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl | rfl
@@ -236,7 +236,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -261,7 +261,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         rw [hTouchEq]
         exact ⟨_, _, rfl⟩
       refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-        Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+        Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl
@@ -283,7 +283,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         rw [hTouchEq]
         exact ⟨_, _, rfl⟩
       refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-        Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+        Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl
@@ -307,7 +307,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -349,7 +349,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -373,7 +373,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, cell, w, by rw [hTouchForm]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
