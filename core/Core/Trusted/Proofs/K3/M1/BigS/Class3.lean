@@ -124,12 +124,10 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   obtain ⟨hio_eq, hspawnCall, hexitCall⟩ := big_scontract_facts (M := M)
   have hinv_all := hinv
   obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
-  have hk_of_thread : ∀ {k : Nat} {t : S.Thread}, s.threads k = some t → k = 0 := by
-    intro k t hk
-    by_cases hk0 : k = 0
-    · exact hk0
-    · rw [hinv_threads k hk0] at hk
-      cases hk
+  have hk_of_thread : ∀ {k : Nat} {t : S.Thread}, s.threads k = some t → k = 0 :=
+    fun {k t} hk => @Decidable.rec (k = 0) (fun _ => k = 0) (fun h => h)
+      (fun h => absurd hk (fun hh => by rw [hinv_threads k h] at hh; cases hh))
+      (Nat.decEq k 0)
   cases hstep with
   | exec hk hdone hblocked hcode henc hexec _ _ _ =>
       exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl rfl
@@ -163,15 +161,14 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      have hrip_lt : t.rip < 386 := by
-        rcases Nat.lt_or_ge t.rip 386 with h | h
-        · exact h
-        · have hnone : bigTemplate[t.rip]? = none :=
-            List.getElem?_eq_none_iff.mpr (bigTemplate_length.le.trans h)
+      have hrip_lt : t.rip < 386 :=
+        (Nat.lt_or_ge t.rip 386).elim id (fun hge => absurd hcode (by
+          have hnone : bigTemplate[t.rip]? = none :=
+            List.getElem?_eq_none_iff.mpr (bigTemplate_length.le.trans hge)
           have hcode' := hcode
           rw [k3m1_big_image_code hS hT, hnone] at hcode'
           simp only [Option.map_none] at hcode'
-          cases hcode'
+          cases hcode'))
       refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some t.next else s.threads j) = none
