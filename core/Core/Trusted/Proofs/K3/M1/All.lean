@@ -313,3 +313,6 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThread2B
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThreadB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmRunsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmSecureB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjExec
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjThread
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjLeg
