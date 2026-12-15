@@ -209,7 +209,7 @@ theorem cEvAt_form (hw : S.SHw) : ∀ i,
     have hd : (6 + 13 * r + j - 6) / 13 = r := by omega
     have hm : (6 + 13 * r + j - 6) % 13 = j := by omega
     simp only [cEvAt, show ¬ (6 + 13 * r + j < 6) by omega, ↓reduceIte, hd, hm]
-    interval_cases j <;> simp only [cSegEvAt] <;>
+    interval_cases j <;>
       first
         | exact Or.inl ⟨_, rfl⟩
         | exact Or.inr (Or.inl ⟨_, _, _, _, rfl⟩)
@@ -228,7 +228,7 @@ theorem bEvAt_form (hw : S.SHw) : ∀ i,
   have hd : (13 * r + j) / 13 = r := by omega
   have hm : (13 * r + j) % 13 = j := by omega
   simp only [bEvAt, hd, hm]
-  interval_cases j <;> simp only [bSegEvAt] <;>
+  interval_cases j <;>
     first
       | exact Or.inl ⟨_, rfl⟩
       | exact Or.inr (Or.inl ⟨_, _, _, _, rfl⟩)
@@ -310,9 +310,8 @@ theorem cPref_no_crash (hw : S.SHw) : ∀ (n i : Nat) (s : S.SState),
     rw [hnone] at hi
     cases hi
   rw [cPref_getElem hin] at hi
-  have h2 : cEvAt hw i = S.SEv.crash := by
-    have h3 := congrArg Prod.snd hi
-    exact h3
+  have h2 : cEvAt hw i = S.SEv.crash :=
+    congrArg Prod.snd (Option.some.inj hi)
   exact cEvAt_ne_crash hw i h2
 
 /-- No step of a prefix of `p_sessB`'s infinite trace is a crash. -/
@@ -326,7 +325,7 @@ theorem bPref_no_crash (hw : S.SHw) : ∀ (n i : Nat) (s : S.SState),
     rw [hnone] at hi
     cases hi
   rw [bPref_getElem hin] at hi
-  have h2 : bEvAt hw i = S.SEv.crash := congrArg Prod.snd hi
+  have h2 : bEvAt hw i = S.SEv.crash := congrArg Prod.snd (Option.some.inj hi)
   exact bEvAt_ne_crash hw i h2
 
 /-- A prefix of `p_sessC`'s infinite trace keeps every window. -/
@@ -398,7 +397,7 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
       exact step_exec_movRI hbuf (by omega) (cS_threads0 hw).2.2.2.1 cT4_facts.2.1
         cT4_facts.2.2.1 cT4_facts.2.2.2 (by rw [cT4_facts.1]; exact hc4)
     · show S.SStep (M.simage p_sessC).code S.genericOs hw cS5
-        (.call 0 (cT5.reg .rax) cT5.args 0 []) cS6
+        (.call 0 (cT5.reg .rax) cT5.args 0 []) (cS6 hw)
       exact step_call_out hbuf (cS_threads0 hw).2.2.2.2.1 cT5_facts.2.1
         (by rw [cT5_facts.1]; exact hc5) cT5_facts.2.2.2.2.1 cT5_facts.2.2.2.2.2.1
         cT5_facts.2.2.2.2.2.2.1 cT5_facts.2.2.2.1
@@ -468,388 +467,5 @@ theorem bPref_run {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   | succ n ih =>
     rw [bPref_succ]
     exact srun_append_step ih (bStepAt_spec hbuf hfB htB n)
-
-/-- A step of `p_sessC`'s infinite trace from its state lands in the next
-    state there (the step forms are forced). -/
-theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
-    (hfC : M.srules.forms p_sessC = [p_sessC])
-    (htC : M.srules.template p_sessC = sessCTemplate) :
-    ∀ i (s' : S.SState), S.SStep (M.simage p_sessC).code S.genericOs hw
-      (cStateAt hw i) (cEvAt hw i) s' → s' = cStateAt hw (i + 1) := by
-  intro i s' hstep
-  by_cases hi : i < 6
-  · interval_cases i
-    · change S.SStep (M.simage p_sessC).code S.genericOs hw cS0 (.exec 0 0) s' at hstep
-      cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht := Option.some.inj hth
-        subst ht
-        cases hexec
-        rfl
-      | _ => cases hstep
-    · change S.SStep (M.simage p_sessC).code S.genericOs hw cS1 (.exec 0 1) s' at hstep
-      cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cT1 := Option.some.inj ((cS_threads0 hw).1.symm.trans hth)
-        subst ht
-        cases hexec
-        rfl
-      | _ => cases hstep
-    · change S.SStep (M.simage p_sessC).code S.genericOs hw cS2 (.exec 0 2) s' at hstep
-      cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cT2 := Option.some.inj ((cS_threads0 hw).2.1.symm.trans hth)
-        subst ht
-        cases hexec
-        rfl
-      | _ => cases hstep
-    · change S.SStep (M.simage p_sessC).code S.genericOs hw cS3 (.exec 0 3) s' at hstep
-      cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cT3 := Option.some.inj ((cS_threads0 hw).2.2.1.symm.trans hth)
-        subst ht
-        cases hexec
-        rfl
-      | _ => cases hstep
-    · change S.SStep (M.simage p_sessC).code S.genericOs hw cS4 (.exec 0 4) s' at hstep
-      cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cT4 :=
-          Option.some.inj ((cS_threads0 hw).2.2.2.1.symm.trans hth)
-        subst ht
-        cases hexec
-        rfl
-      | _ => cases hstep
-    · change S.SStep (M.simage p_sessC).code S.genericOs hw cS5
-        (.call 0 (cT5.reg .rax) cT5.args 0 []) s' at hstep
-      cases hstep with
-      | call hth _ _ _ _ _ _ _ _ _ _ =>
-        have ht : _ = cT5 :=
-          Option.some.inj ((cS_threads0 hw).2.2.2.2.1.symm.trans hth)
-        subst ht
-        rfl
-      | _ => cases hstep
-  · obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 6 + 13 * r + j :=
-      ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega), by omega⟩
-    have hd : (6 + 13 * r + j - 6) / 13 = r := by omega
-    have hm : (6 + 13 * r + j - 6) % 13 = j := by omega
-    simp only [cStateAt, cEvAt, show ¬ (6 + 13 * r + j < 6) by omega, ↓reduceIte, hd, hm] at hstep
-    have hthj := cSeg_threads (hw := hw) (cRoundState_threads hw r) (cRoundThread_inv hw r)
-    interval_cases j
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 0 :=
-          Option.some.inj ((hthj 0 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 0 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 0 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 0 + 1 - 6) % 13 = 1 by omega, cSegStateAt]
-        rfl
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 1 :=
-          Option.some.inj ((hthj 1 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 1 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 1 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 1 + 1 - 6) % 13 = 2 by omega, cSegStateAt]
-        rfl
-      | _ => cases hstep
-    · cases hstep with
-      | wait hth _ _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 2 :=
-          Option.some.inj ((hthj 2 (by omega)).symm.trans hth)
-        subst ht
-        simp only [cStateAt, show ¬ (6 + 13 * r + 2 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 2 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 2 + 1 - 6) % 13 = 3 by omega, cSegStateAt, cSegT2w]
-        rfl
-      | _ => cases hstep
-    · cases hstep with
-      | outsideOffer hth _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 3 :=
-          Option.some.inj ((hthj 3 (by omega)).symm.trans hth)
-        subst ht
-        have hrax3 : (cSegThreadAt hw (cRoundThread hw r) 3).reg .rax = 0 := by
-          have h := (cSegThreadAt_regs (hw := hw) (cRoundThread_inv hw r) 3 (by omega)).1
-          simpa using h
-        simp only [cStateAt, show ¬ (6 + 13 * r + 3 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 3 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 3 + 1 - 6) % 13 = 4 by omega, cSegStateAt, cSegS4offer, hrax3]
-      | _ => cases hstep
-    · cases hstep with
-      | call hth _ _ _ _ _ _ _ _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 4 :=
-          Option.some.inj ((hthj 4 (by omega)).symm.trans hth)
-        subst ht
-        simp only [cStateAt, show ¬ (6 + 13 * r + 4 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 4 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 4 + 1 - 6) % 13 = 5 by omega, cSegStateAt, cSegS5]
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 5 :=
-          Option.some.inj ((hthj 5 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 5 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 5 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 5 + 1 - 6) % 13 = 6 by omega, cSegStateAt, cSegS6]
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 6 :=
-          Option.some.inj ((hthj 6 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 6 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 6 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 6 + 1 - 6) % 13 = 7 by omega, cSegStateAt, cSegS7]
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 7 :=
-          Option.some.inj ((hthj 7 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 7 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 7 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 7 + 1 - 6) % 13 = 8 by omega, cSegStateAt, cSegS8]
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 8 :=
-          Option.some.inj ((hthj 8 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 8 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 8 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 8 + 1 - 6) % 13 = 9 by omega, cSegStateAt, cSegS9]
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 9 :=
-          Option.some.inj ((hthj 9 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 9 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 9 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 9 + 1 - 6) % 13 = 10 by omega, cSegStateAt, cSegS10]
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 10 :=
-          Option.some.inj ((hthj 10 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 10 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 10 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 10 + 1 - 6) % 13 = 11 by omega, cSegStateAt, cSegS11]
-      | _ => cases hstep
-    · cases hstep with
-      | call hth _ _ _ _ _ _ _ _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 11 :=
-          Option.some.inj ((hthj 11 (by omega)).symm.trans hth)
-        subst ht
-        simp only [cStateAt, show ¬ (6 + 13 * r + 11 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 11 + 1 - 6) / 13 = r by omega,
-          show (6 + 13 * r + 11 + 1 - 6) % 13 = 12 by omega, cSegStateAt, cSegS12]
-      | _ => cases hstep
-    · cases hstep with
-      | exec hth _ _ _ _ hexec _ _ _ =>
-        have ht : _ = cSegThreadAt hw (cRoundThread hw r) 12 :=
-          Option.some.inj ((hthj 12 (by omega)).symm.trans hth)
-        subst ht
-        cases hexec
-        simp only [cStateAt, show ¬ (6 + 13 * r + 12 + 1 < 6) by omega, ↓reduceIte,
-          show (6 + 13 * r + 12 + 1 - 6) / 13 = r + 1 by omega,
-          show (6 + 13 * r + 12 + 1 - 6) % 13 = 0 by omega, cSegStateAt, cRoundState,
-          cSegS12, cSegT11]
-        rfl
-      | _ => cases hstep
-
-/-- A step of `p_sessB`'s infinite trace from its state lands in the next
-    state there (the step forms are forced). -/
-theorem bStepAt_result_unique {M : CodeModel} {hw : S.SHw}
-    (hfB : M.srules.forms p_sessB = [p_sessB])
-    (htB : M.srules.template p_sessB = Session.sessTemplate) :
-    ∀ i (s' : S.SState), S.SStep (M.simage p_sessB).code S.genericOs hw
-      (bStateAt hw i) (bEvAt hw i) s' → s' = bStateAt hw (i + 1) := by
-  intro i s' hstep
-  obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 13 * r + j :=
-    ⟨i / 13, i % 13, Nat.mod_lt _ (by omega), by omega⟩
-  have hd : (13 * r + j) / 13 = r := by omega
-  have hm : (13 * r + j) % 13 = j := by omega
-  simp only [bStateAt, bEvAt, hd, hm] at hstep
-  have hthj := bSeg_threads (hw := hw) (bRoundState_threads hw r) (bRoundThread_inv hw r)
-  interval_cases j
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 0 :=
-        Option.some.inj ((hthj 0 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 0 + 1) / 13 = r by omega,
-        show (13 * r + 0 + 1) % 13 = 1 by omega, bSegStateAt]
-      rfl
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 1 :=
-        Option.some.inj ((hthj 1 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 1 + 1) / 13 = r by omega,
-        show (13 * r + 1 + 1) % 13 = 2 by omega, bSegStateAt]
-      rfl
-    | _ => cases hstep
-  · cases hstep with
-    | wait hth _ _ _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 2 :=
-        Option.some.inj ((hthj 2 (by omega)).symm.trans hth)
-      subst ht
-      simp only [bStateAt, show (13 * r + 2 + 1) / 13 = r by omega,
-        show (13 * r + 2 + 1) % 13 = 3 by omega, bSegStateAt, bSegT2w]
-      rfl
-    | _ => cases hstep
-  · cases hstep with
-    | outsideOffer hth _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 3 :=
-        Option.some.inj ((hthj 3 (by omega)).symm.trans hth)
-      subst ht
-      have hrax3 : (bSegThreadAt hw (bRoundThread hw r) 3).reg .rax = 0 := by
-        have h := (bSegThreadAt_regs (hw := hw) (bRoundThread_inv hw r) 3 (by omega)).1
-        simpa using h
-      simp only [bStateAt, show (13 * r + 3 + 1) / 13 = r by omega,
-        show (13 * r + 3 + 1) % 13 = 4 by omega, bSegStateAt, bSegS4offer, hrax3]
-    | _ => cases hstep
-  · cases hstep with
-    | call hth _ _ _ _ _ _ _ _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 4 :=
-        Option.some.inj ((hthj 4 (by omega)).symm.trans hth)
-      subst ht
-      simp only [bStateAt, show (13 * r + 4 + 1) / 13 = r by omega,
-        show (13 * r + 4 + 1) % 13 = 5 by omega, bSegStateAt, bSegS5]
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 5 :=
-        Option.some.inj ((hthj 5 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 5 + 1) / 13 = r by omega,
-        show (13 * r + 5 + 1) % 13 = 6 by omega, bSegStateAt, bSegS6]
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 6 :=
-        Option.some.inj ((hthj 6 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 6 + 1) / 13 = r by omega,
-        show (13 * r + 6 + 1) % 13 = 7 by omega, bSegStateAt, bSegS7]
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 7 :=
-        Option.some.inj ((hthj 7 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 7 + 1) / 13 = r by omega,
-        show (13 * r + 7 + 1) % 13 = 8 by omega, bSegStateAt, bSegS8]
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 8 :=
-        Option.some.inj ((hthj 8 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 8 + 1) / 13 = r by omega,
-        show (13 * r + 8 + 1) % 13 = 9 by omega, bSegStateAt, bSegS9]
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 9 :=
-        Option.some.inj ((hthj 9 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 9 + 1) / 13 = r by omega,
-        show (13 * r + 9 + 1) % 13 = 10 by omega, bSegStateAt, bSegS10]
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 10 :=
-        Option.some.inj ((hthj 10 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 10 + 1) / 13 = r by omega,
-        show (13 * r + 10 + 1) % 13 = 11 by omega, bSegStateAt, bSegS11]
-    | _ => cases hstep
-  · cases hstep with
-    | call hth _ _ _ _ _ _ _ _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 11 :=
-        Option.some.inj ((hthj 11 (by omega)).symm.trans hth)
-      subst ht
-      simp only [bStateAt, show (13 * r + 11 + 1) / 13 = r by omega,
-        show (13 * r + 11 + 1) % 13 = 12 by omega, bSegStateAt, bSegS12]
-    | _ => cases hstep
-  · cases hstep with
-    | exec hth _ _ _ _ hexec _ _ _ =>
-      have ht : _ = bSegThreadAt hw (bRoundThread hw r) 12 :=
-        Option.some.inj ((hthj 12 (by omega)).symm.trans hth)
-      subst ht
-      cases hexec
-      simp only [bStateAt, show (13 * r + 12 + 1) / 13 = r + 1 by omega,
-        show (13 * r + 12 + 1) % 13 = 0 by omega, bSegStateAt, bRoundState, bSegS12,
-        bSegT11]
-      rfl
-    | _ => cases hstep
-
-/-- The end state of a run of a prefix of `p_sessC`'s infinite trace is forced. -/
-theorem cPref_end_unique {M : CodeModel} {hw : S.SHw}
-    (hfC : M.srules.forms p_sessC = [p_sessC])
-    (htC : M.srules.template p_sessC = sessCTemplate) :
-    ∀ n (s : S.SState), S.SRun (M.simage p_sessC) S.genericOs hw cS0 (cPref hw n) s →
-      s = cStateAt hw n := by
-  intro n
-  induction n with
-  | zero =>
-    intro s h
-    cases h
-    rfl
-  | succ n ih =>
-    intro s h
-    rw [cPref_succ] at h
-    obtain ⟨s1, h1, h2⟩ := srun_append_inv h
-    have hs1 : s1 = cStateAt hw n := ih s1 h1
-    subst hs1
-    cases h2 with
-    | cons hstep _ =>
-      exact cStepAt_result_unique hfC htC n s hstep
-
-/-- The end state of a run of a prefix of `p_sessB`'s infinite trace is forced. -/
-theorem bPref_end_unique {M : CodeModel} {hw : S.SHw}
-    (hfB : M.srules.forms p_sessB = [p_sessB])
-    (htB : M.srules.template p_sessB = Session.sessTemplate) :
-    ∀ n (s : S.SState), S.SRun (M.simage p_sessB) S.genericOs hw cS0 (bPref hw n) s →
-      s = bStateAt hw n := by
-  intro n
-  induction n with
-  | zero =>
-    intro s h
-    cases h
-    rfl
-  | succ n ih =>
-    intro s h
-    rw [bPref_succ] at h
-    obtain ⟨s1, h1, h2⟩ := srun_append_inv h
-    have hs1 : s1 = bStateAt hw n := ih s1 h1
-    subst hs1
-    cases h2 with
-    | cons hstep _ =>
-      exact bStepAt_result_unique hfB htB n s hstep
 
 end Gabbro.Core.Goal.M1.Session2
