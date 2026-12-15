@@ -65,6 +65,15 @@ theorem fillPath_reached {X : Type} {rnd : List X → X → Option (List Nat)}
       rw [fillPath_succ]
       exact hstep
 
+/-- A sum of nonnegative rationals is nonnegative. -/
+theorem list_sum_nonneg {l : List ℚ} (h : ∀ x ∈ l, 0 ≤ x) : 0 ≤ l.sum := by
+  induction l with
+  | nil => simp only [List.sum_nil, le_refl]
+  | cons x xs ih =>
+      simp only [List.sum_cons]
+      exact add_nonneg (h x List.mem_cons_self)
+        (ih (fun y hy => h y (List.mem_cons_of_mem x hy)))
+
 /-- One term of a sum of nonnegative rationals does not exceed the sum. -/
 theorem single_le_sum_map {l : List Nat} {g : Nat → ℚ}
     (hg : ∀ x ∈ l.map g, 0 ≤ x) {a : Nat} (ha : a ∈ l) :
@@ -75,7 +84,7 @@ theorem single_le_sum_map {l : List Nat} {g : Nat → ℚ}
       simp only [List.map_cons, List.sum_cons]
       rcases List.mem_cons.mp ha with rfl | ha
       · exact le_add_of_nonneg_right
-          (List.sum_nonneg (fun y hy => hg y (List.mem_cons_of_mem (g x) hy)))
+          (list_sum_nonneg (fun y hy => hg y (List.mem_cons_of_mem (g x) hy)))
       · exact le_trans
           (ih (fun y hy => hg y (List.mem_cons_of_mem (g x) hy)) ha)
           (le_add_of_nonneg_left (hg (g x) List.mem_cons_self))
