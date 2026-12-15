@@ -442,8 +442,10 @@ theorem inOutAdv_zero_no_out1 {img : S.SImage} {hw : S.SHw}
                   S.SEv.call 0 ((inOutAdvT5 hw 0).reg .rax) (inOutAdvT5 hw 0).args 0 []) := rfl
             rw [hidx] at hi'eq
             simp only [Option.some.injEq, Prod.mk.injEq, S.SEv.call.injEq] at hi'eq
-            obtain ⟨-, -, -, hr'eq, -⟩ := hi'eq.2
-            cases hr'eq
+            obtain ⟨-, hn_eq, -, -, -⟩ := hi'eq.2
+            have h5rax : (inOutAdvT5 hw 0).reg .rax = 1 := rfl
+            rw [h5rax] at hn_eq
+            cases hn_eq
           · omega
         rw [hr'0, hpay] at hgetD
         have hw0 : S.word 0 = 0 := rfl
