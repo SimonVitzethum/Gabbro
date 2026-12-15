@@ -101,9 +101,10 @@ theorem sharedIn_perm {l₁ l₂ : List Ev} (h : l₁.Perm l₂) (b : Nat) :
   induction h with
   | nil => rfl
   | cons a _ ih => exact congrArg _ ih
-  | swap a b l =>
+  | swap x y l =>
       simp only [List.any_cons]
-      cases sharedPred b✝ a <;> cases sharedPred b✝ b <;> cases l.any (sharedPred b✝) <;> rfl
+      cases h1 : sharedPred b x <;> cases h2 : sharedPred b y <;>
+        cases h3 : l.any (sharedPred b) <;> simp only [h1, h2, h3]
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
 
 /-- Visibility after a list depends on the list only through `sharedIn`, and
@@ -155,7 +156,8 @@ theorem shown_tickSwap {pre suf : List Ev} {f t t' e e' : Ev}
   have e1 : ∀ l : List Ev, sharedIn l b = l.any (sharedPred b) := fun _ => rfl
   rw [e1, e1]
   simp only [List.append_assoc, List.any_append, List.any_cons, List.any_nil, ht b]
-  cases sharedPred b f <;> cases sharedPred b t <;>
-    cases pre.any (sharedPred b) <;> cases suf.any (sharedPred b) <;> rfl
+  cases h1 : sharedPred b f <;> cases h2 : sharedPred b t <;>
+    cases h3 : pre.any (sharedPred b) <;> cases h4 : suf.any (sharedPred b) <;>
+    simp only [h1, h2, h3, h4]
 
 end Gabbro.Core.Goal.M1
