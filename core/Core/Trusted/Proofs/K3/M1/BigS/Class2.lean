@@ -47,10 +47,10 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
   have hrip_lt : t.rip < 386 := by
     by_contra hc
-    have hnone : (M.simage p_big).code t.rip = none := by
-      rw [k3m1_big_image_code hS hT]
-      exact List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
-    rw [hnone] at hcode
+    have hnone : bigTemplate[t.rip]? = none :=
+      List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
+    rw [k3m1_big_image_code hS hT, hnone] at hcode
+    simp only [Option.map_none] at hcode
     cases hcode
   obtain ⟨o, ho⟩ := big_code_mem hS hT hcode
   have htgt : ∀ {tg : Nat}, i = S.SInstr.jmp tg → tg < 386 ∧ tg ≠ 8 ∧ tg ≠ 374 := by
@@ -78,7 +78,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ((t.set d imm).next).rip = t.rip + 1 := rfl
@@ -86,9 +86,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode with hd hi
-          subst hd
-          subst hi
+          cases hcode
           show S.word p.2 = p.2
           exact Nat.mod_eq_of_lt (bigCallTable_num_lt hp)
         · intro hb
@@ -106,7 +104,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ((t.set d (t.reg s)).next).rip = t.rip + 1 := rfl
@@ -114,7 +112,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -130,7 +128,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ((t.set d (S.read64 (t.view s.mem) (t.addr o))).next).rip =
@@ -139,7 +137,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -155,7 +153,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ({ t.next with buf := t.buf ++
@@ -164,7 +162,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -180,7 +178,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ({ (t.set d (o.eval (t.reg d) (t.reg s))).next with
@@ -190,7 +188,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -206,7 +204,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ({ ((t.set .rax ((t.reg .rdx * S.wordMod + t.reg .rax) / t.reg s)).set
@@ -217,7 +215,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -233,7 +231,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) } : S.Thread).rip =
@@ -242,7 +240,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -300,7 +298,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : (t.next).rip = t.rip + 1 := rfl
@@ -308,7 +306,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -324,7 +322,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ((t.set r (S.read64 s.mem (t.addr o))).next).rip = t.rip + 1 := rfl
@@ -332,7 +330,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -348,7 +346,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ({ t.next with
@@ -358,7 +356,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -374,7 +372,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ({ (t.set .rax (S.read64 s.mem (t.addr o))).next with
@@ -384,7 +382,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -400,7 +398,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : (t.next).rip = t.rip + 1 := rfl
@@ -408,7 +406,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -424,7 +422,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : (t.afterRow (hw.undef t.rip t.flags (t.reg a) (t.reg b)) d
@@ -433,7 +431,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -449,7 +447,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : ((t.set d (S.word (t.reg d / 256 * 256 +
@@ -458,7 +456,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -474,7 +472,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : (t.afterRow (hw.undef t.rip t.flags 0 (t.reg a)) d
@@ -483,7 +481,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
@@ -499,7 +497,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
-            injection hcode
+            injection hcode with hcode'; cases hcode'
           · omega
         · intro _ p hp hrip'
           have h1 : (t.next).rip = t.rip + 1 := rfl
@@ -507,7 +505,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           have hfact := big_code_pred hS hT hp
           rw [← hrip''] at hfact
           rw [hfact] at hcode
-          injection hcode
+          injection hcode with hcode'; cases hcode'
         · intro hb
           change t.blocked = true at hb
           rw [hblocked] at hb
