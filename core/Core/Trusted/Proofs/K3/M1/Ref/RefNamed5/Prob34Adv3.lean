@@ -29,7 +29,7 @@ theorem advStep34_x34_gen {v k f : Nat} (hk3 : k = 3 → f = v) :
   by_cases hk3' : k = 3
   · subst hk3'
     have hv : f = v := hk3 rfl
-    subst hv
+    rw [hv]
     unfold advStep34
     have hans : (x34 v 3).answersTo 0 = 0 := rfl
     simp only [hans, ↓reduceIte, show ev34val v 3 = recvEv34 v from rfl, recvEv34]
@@ -52,29 +52,29 @@ theorem adv34_x34_gen {v n f : Nat} (hk3 : n = 3 → f = v) {h : List Execution}
 theorem ev34val_not_recv {v n : Nat} (hn : n ≠ 3) : ∀ c m, ev34val v n ≠ Ev.recv c m := by
   intro c m hbad
   by_cases h0 : n = 0
-  · subst h0; simp only [show ev34val v 0 = askEv34 from rfl, askEv34] at hbad
+  · subst h0; simp only [show ev34val v 0 = askEv34 from rfl, askEv34, reduceCtorEq] at hbad
   · by_cases h1 : n = 1
-    · subst h1; simp only [show ev34val v 1 = tickEv34 from rfl, tickEv34] at hbad
+    · subst h1; simp only [show ev34val v 1 = tickEv34 from rfl, tickEv34, reduceCtorEq] at hbad
     · by_cases h2 : n = 2
-      · subst h2; simp only [show ev34val v 2 = touchEv34 from rfl, touchEv34] at hbad
+      · subst h2; simp only [show ev34val v 2 = touchEv34 from rfl, touchEv34, reduceCtorEq] at hbad
       · by_cases h4 : n = 4
-        · subst h4; simp only [show ev34val v 4 = tickTEv34 from rfl, tickTEv34] at hbad
+        · subst h4; simp only [show ev34val v 4 = tickTEv34 from rfl, tickTEv34, reduceCtorEq] at hbad
         · by_cases h5 : n = 5
-          · subst h5; simp only [show ev34val v 5 = touchEv34 from rfl, touchEv34] at hbad
+          · subst h5; simp only [show ev34val v 5 = touchEv34 from rfl, touchEv34, reduceCtorEq] at hbad
           · by_cases h6 : n = 6
-            · subst h6; simp only [show ev34val v 6 = tickEv34 from rfl, tickEv34] at hbad
+            · subst h6; simp only [show ev34val v 6 = tickEv34 from rfl, tickEv34, reduceCtorEq] at hbad
             · by_cases h7 : n = 7
-              · subst h7; simp only [show ev34val v 7 = touchEv34 from rfl, touchEv34] at hbad
+              · subst h7; simp only [show ev34val v 7 = touchEv34 from rfl, touchEv34, reduceCtorEq] at hbad
               · have h8 : 8 ≤ n := by omega
-                rw [ev34val_ge8 h8] at hbad
+                rw [ev34val_ge8 h8, reduceCtorEq] at hbad
                 by_cases hm0 : (n - 8) % 5 = 0
-                · simp only [hm0] at hbad
+                · simp only [hm0, sendEv34, reduceCtorEq] at hbad
                 · by_cases hm1 : (n - 8) % 5 = 1
-                  · simp only [hm1] at hbad
+                  · simp only [hm1, tickEv34, reduceCtorEq] at hbad
                   · by_cases hm2 : (n - 8) % 5 = 2
-                    · simp only [hm2] at hbad
+                    · simp only [hm2, touchEv34, reduceCtorEq] at hbad
                     · by_cases hm3 : (n - 8) % 5 = 3
-                      · simp only [hm3] at hbad
+                      · simp only [hm3, tickEv34, reduceCtorEq] at hbad
                       · have hm4 : (n - 8) % 5 = 4 := by
                           have hlt : (n - 8) % 5 < 5 := Nat.mod_lt _ (Nat.zero_lt_succ 4)
                           cases hh : (n - 8) % 5 with
@@ -94,7 +94,7 @@ theorem ev34val_not_recv {v n : Nat} (hn : n ≠ 3) : ∀ c m, ev34val v n ≠ E
                                   | succ k =>
                                     rw [hh] at hlt
                                     exact absurd hlt (Nat.not_lt_of_le (Nat.le_add_left 5 k))
-                        simp only [hm4] at hbad
+                        simp only [hm4, touchEv34, reduceCtorEq] at hbad
 
 /-- A prefix execution extends its predecessor even when the payload
     parameter changes above the predecessor's size. -/
@@ -150,8 +150,7 @@ theorem fillB_adv34_recv {f d : Nat} {h : List Execution}
     simp only [hans, ↓reduceIte]
   have hadv : adv34 f (fun _ => 0) h =
       Execution.ofList (evs34 0 3 ++ [Ev.recv 0 ⟨0, 1, f⟩]) (fun _ => 0) none := by
-    simp only [adv34, hlast, x34_size, evListOf_x34, hstep] at hstep ⊢
-    exact hstep
+    simp only [adv34, hlast, x34_size, evListOf_x34, hstep]
   have hnew : newEvent (fun _ => 0) h (adv34 f (fun _ => 0) h) =
       some (Ev.recv 0 ⟨0, 1, f⟩) := by
     rw [newEvent_adv34, hstep]
@@ -189,7 +188,7 @@ theorem adv34_reached {decl : Decl} (hrand : decl.random 0 = [1, 1])
       rw [hlast, x34_size]
     have hstep : advStep34 (lastExec (fun _ => 0) h0) (lastExec (fun _ => 0) h0).size 0 =
         ev34val v h0.length := by
-      rw [hlast, hsize]
+      rw [hsize, hlast]
       exact advStep34_x34_gen (fun hm => (hv3 hm.le).symm)
     have hnew : newEvent (fun _ => 0) h0 (adv34 0 (fun _ => 0) h0) =
         some (ev34val v h0.length) := by
@@ -201,7 +200,7 @@ theorem adv34_reached {decl : Decl} (hrand : decl.random 0 = [1, 1])
           intro hb; cases hb
         simp only [rndB, hnew, hn3, hv0,
           show ev34val 0 3 = recvEv34 0 from rfl, recvEv34]
-        rw [show (⟨0, 1, 0⟩ : Message).qid = 0 from rfl, hrand, if_neg hne]
+        rw [hrand, if_neg hne]
       have hd2 : d < 2 := (hd [1, 1] hrnd).1
       have happ : fillB (fun _ => 0) h0 (adv34 0 (fun _ => 0) h0) d = x34 d 4 := by
         apply fillB_adv34_recv
@@ -223,14 +222,12 @@ theorem adv34_reached {decl : Decl} (hrand : decl.random 0 = [1, 1])
         · simp only [List.mem_singleton] at hx
           refine ⟨d, 4, ?_, ?_, fun hm => absurd hm (by decide),
             fun _ => Nat.le_of_lt_succ hd2⟩
-          · rw [hx, hn3] at hmatch
+          · rw [hx]
+            rw [hn3] at hmatch
             exact hmatch
           · rw [List.length_append, List.length_singleton, hn3]
       · simp only [lastExec, List.getLast?_append, List.getLast?_singleton, Option.some_or,
-          Option.getD_some]
-        rw [hmatch]
-        congr 1
-        simp only [List.length_append, List.length_singleton]
+          Option.getD_some, hmatch, List.length_append, List.length_singleton]
     · have hrnd : rndB decl (fun _ => 0) h0 (adv34 0 (fun _ => 0) h0) = none := by
         simp only [rndB, hnew]
         rcases ev34val_cases5 v h0.length with h1 | h1 | h1 | h1 | h1 | h1
@@ -275,9 +272,6 @@ theorem adv34_reached {decl : Decl} (hrand : decl.random 0 = [1, 1])
               simpa only [List.length_append, List.length_singleton] using hm)⟩
           rw [List.length_append, List.length_singleton]
       · simp only [lastExec, List.getLast?_append, List.getLast?_singleton, Option.some_or,
-          Option.getD_some]
-        rw [hmatch]
-        congr 1
-        simp only [List.length_append, List.length_singleton]
+          Option.getD_some, hmatch, List.length_append, List.length_singleton]
 
 end Gabbro.Core.Goal.M1.RefNamed
