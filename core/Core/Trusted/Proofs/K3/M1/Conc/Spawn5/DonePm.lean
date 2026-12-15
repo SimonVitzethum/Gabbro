@@ -244,7 +244,6 @@ theorem pmForm_props2 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
       fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
       fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
-  · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
 /-- Tail-form version of `pmForm_props0`. -/
 theorem pmTailForm_props0 {e : Ev} (h : PmTailForm e) :
     (∀ d', e ≠ .switchDomain 0 d') ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) :=
