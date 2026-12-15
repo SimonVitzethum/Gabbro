@@ -251,7 +251,9 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
         | inl hA =>
           have hr1 := hA.2.1
           subst hr1
-          exact hsecond (m1 + 1) ((state m1).ctl 0).pc (by omega)
+          have hvv1 := hA.2.2
+          subst hvv1
+          exact hsecond (m1 + 1) ((state m1).ctl 0).pc + 1 (by omega)
             (pm_act_const_pc hf hcpu (hinv_all m1) hstep1 hA.1)
             (by rcases hA.1 with h1 | h1 <;> omega)
         | inr hB =>
@@ -278,6 +280,10 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
               | inr hE =>
                 cases hE with
                 | inl hE1 =>
+                  have hr1 := hE1.2.1
+                  subst hr1
+                  have hvv1 := hE1.2.2
+                  subst hvv1
                   have hpc5 : ((state (m1 + 1)).ctl 0).pc = 5 :=
                     pm_act_preempt_pc hf hcpu (hinv_all m1) hstep1
                   have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 :=
