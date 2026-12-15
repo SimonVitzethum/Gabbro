@@ -24,12 +24,14 @@ theorem probe_spec10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
     (S.implS img os hw).probe (some (S.SEv.spec k sc obs, ws)) = some k := rfl
 
 /-- The mid-run test at a drain label. -/
+open Classical in
 theorem midCan_drain10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
     {k : Nat} {p : S.Pending} {ws : List (Nat × Nat × Nat)} {c : Nat} :
     S.midSCan img os hw s (some (S.SEv.drain k p, ws)) c =
       decide (k = c ∧ S.openUnitS img os hw s c) := rfl
 
 /-- The mid-run test at an eviction label. -/
+open Classical in
 theorem midCan_evict10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
     {w : Nat} {ws : List (Nat × Nat × Nat)} {c : Nat} :
     S.midSCan img os hw s (some (S.SEv.evict w, ws)) c =

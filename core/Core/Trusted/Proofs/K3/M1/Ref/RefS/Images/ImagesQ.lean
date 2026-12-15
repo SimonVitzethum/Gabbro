@@ -260,12 +260,14 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
       cases hactor
 
 /-- The actor of an S label is the thread of its event. -/
-theorem actor_thread10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+theorem actor_thread10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    {s : (S.implS img os hw).State}
     {e : S.SEv} {ws : List (Nat × Nat × Nat)} :
     (S.implS img os hw).actor s (some (e, ws)) = e.thread := rfl
 
 /-- Only fault and glitch labels are errors. -/
-theorem error10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+theorem error10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    {s : (S.implS img os hw).State}
     {e : S.SEv} {ws : List (Nat × Nat × Nat)}
     (h1 : ∀ a v, e ≠ S.SEv.fault a v) (h2 : ∀ k r v, e ≠ S.SEv.glitch k r v) :
     (S.implS img os hw).error (some (e, ws)) = false := by
@@ -288,7 +290,8 @@ theorem error10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
   | offer k n => rfl
 
 /-- Only spec and buffer/register/flags sample labels are probes. -/
-theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    {s : (S.implS img os hw).State}
     {e : S.SEv} {ws : List (Nat × Nat × Nat)}
     (h1 : ∀ k sc obs, e ≠ S.SEv.spec k sc obs)
     (h2 : ∀ j r v, e ≠ S.SEv.sampled (S.Src.reg j r) v)
@@ -325,7 +328,8 @@ theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
   | offer k n => rfl
 
 /-- Only memory and stale sample labels are peeks. -/
-theorem peek10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+theorem peek10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    {s : (S.implS img os hw).State}
     {e : S.SEv} {ws : List (Nat × Nat × Nat)}
     (h1 : ∀ a v, e ≠ S.SEv.sampled (S.Src.mem a) v)
     (h2 : ∀ i v, e ≠ S.SEv.sampled (S.Src.stale i) v) :
