@@ -167,7 +167,7 @@ theorem mod_two_pow64_512 : (512 : Nat) % 2 ^ 64 = 512 := by
 theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
     (hended : (∀ c, c ≠ 0 → v.ref.ended c = false) ∧ (q ≠ 112 → v.ref.ended 0 = false) ∧
       (v.ref.ended 0 = true → q = 112))
-    (hpcRange : 3 ≤ q ∧ q ≤ 112 ∧ ∀ c, c ≠ 0 → (v.ctl c).pc = 3)
+    (hpcRange : 3 ≤ q ∧ q ≤ 112 ∧ ∀ c, c ≠ 0 → (v.ctl c).pc = pBigBase)
     (hdom : ∀ c, v.ref.dom c =
       if c = 0 then (if q ≤ 106 then 0 else if q ≤ 107 then 1 else 0) else 0)
     (hreg0 : ((q ≤ 7 ∨ q = 20 ∨ q = 21) → (v.ctl 0).reg 0 = 0) ∧

@@ -117,7 +117,7 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
 /-- Preservation by a crash: every context restarts at its entry (program counter `3`
     for `p_big`), every cell is freed, and the invariant at `3` is re-established. -/
 theorem inv_crash {u : CSys}
-    (hu : PBigInv u) (hentry : ∀ c, (Ctl.init (elaborateText p_big) c).pc = 3) :
+    (hu : PBigInv u) (hentry : ∀ c, (Ctl.init (elaborateText p_big) c).pc = pBigBase) :
     PBigInv ⟨Step.apply u.ref .crash, Ctl.init (elaborateText p_big), u.uarch,
       u.timeline⟩ := by
   have hcells : ∀ b, (Step.apply u.ref .crash).cells b =
@@ -150,15 +150,15 @@ theorem inv_crash {u : CSys}
       exact hentry c'
   · intro c'
     show (Step.apply u.ref .crash).dom c' =
-      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ 106 then 0
-        else if (Ctl.init (elaborateText p_big) 0).pc ≤ 107 then 1 else 0) else 0
+      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 103 then 0
+        else if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 104 then 1 else 0) else 0
     show u.ref.startDom c' =
-      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ 106 then 0
-        else if (Ctl.init (elaborateText p_big) 0).pc ≤ 107 then 1 else 0) else 0
+      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 103 then 0
+        else if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 104 then 1 else 0) else 0
     rw [hentry 0, hu.startDom c']
     by_cases hc' : c' = 0
     · subst hc'
-      simp only [show ((3 : Nat) ≤ 106) by omega, ↓reduceIte]
+      simp only [show (pBigBase ≤ pBigBase + 103) by omega, ↓reduceIte]
     · simp only [hc', ↓reduceIte]
   · intro b cell hb
     obtain ⟨c0, hc0, rfl⟩ := hfreed b cell hb
