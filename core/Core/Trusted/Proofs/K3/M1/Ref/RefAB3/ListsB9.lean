@@ -72,7 +72,7 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
     fun i c base size gen owner label kind purpose du ly hi =>
-      hAlloc i c base size gen owner label kind purpose du kind ly hi⟩
+      hAlloc i c base size gen owner label purpose du kind ly hi⟩
   · funext c
     show (0 : Nat) = M.initDom p c
     exact (hdoms c).symm
@@ -306,14 +306,6 @@ theorem domainAt_three_zero {ev : Ev} (hclass : classifiedEv ev = true) (i : Nat
   domainAt_zero_ofList (fun _ _ _ hi => three_no_switch hclass hi)
     (fun _ _ _ _ hi => three_no_spawn hclass hi) i
 
-/-- The timing-cell state at the tick of a classified three-event execution
-    is `0` on hardware with a zero timing cell. -/
-theorem uarchAt_three_one {ev : Ev} {hw : Hw} (htc : hw.timingCell 0 = 0) :
-    (Execution.ofList [ev, tickEvN, touchEvN] (fun _ => 0) none).uarchAt 1
-      (hw.timingCell 0) = 0 := by
-  rw [htc]
-  rfl
-
 /-- No context holds any handle at index `0` of a well-formed execution:
     happens-before into `0` is impossible. -/
 theorem not_holds_zero {x : Execution} (hx : x.WellFormed) {c : Ctx} {h : Handle} :
@@ -412,11 +404,13 @@ theorem k3m1_nv230_j23 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (((TCtl.init (M.code r25) 0).atJoin (M.code r25).joinAt).next) :=
     Emits.share 0 0
   have hclass : classifiedEv shareEv25 = true := rfl
+  have hu : xShare25.uarchAt 1 (h.timingCell 0) = 0 := by
+    rw [tcell 0]
+    rfl
   have hthread : Thread xShare25 (M.code r25) h 0 (TCtl.init (M.code r25) 0)
       (idxFrom 0 [shareEv25, tickEvN, touchEvN]) :=
     thread_emit_tick_touch0 rfl hinstr hemits (domainAt_three_zero hclass 0)
-      (uarchAt_three_one (tcell 0)) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
-      (Thread.done _)
+      hu (hdur _ _ _) rfl (htouch _ _ _) (tcell 0) (Thread.done _)
   have hout0 : (M.decl r25).outside 0 = false := by
     show (Decl.ofText (printTextOf [] r25S)).outside 0 = false
     rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) r25_textOk r25_ne]
