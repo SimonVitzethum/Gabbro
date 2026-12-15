@@ -239,13 +239,16 @@ theorem port6_record_step {img : S.SImage}
                 obtain ⟨ins, hcodeins⟩ : ∃ ins, img.code _ = some ins := ⟨_, hcodestep⟩
                 cases ins with
                 | load d o =>
-                    exact Or.inl ⟨i, s, k', _, htr, hk, (hload3 _ _ _ hcodeins).1⟩
+                    have hrip3 := (hload3 _ _ _ hcodeins).1
+                    rw [hrip3] at htr
+                    exact Or.inl ⟨i, s, k', _, htr, hk, hrip3⟩
                 | xchg o r =>
                     simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
                       Prod.mk.injEq] at hi
                     obtain ⟨-, haddr, -, hval, -⟩ := hi
-                    refine Or.inr (Or.inl ⟨i, s, k', _, htr, hk, (hxchg2 _ _ _ hcodeins).1, ?_⟩)
-                    rw [(hxchg2 _ _ _ hcodeins).2.1] at hval
+                    have hrip2 := (hxchg2 _ _ _ hcodeins).1
+                    rw [hrip2] at htr
+                    refine Or.inr (Or.inl ⟨i, s, k', _, htr, hk, hrip2, ?_⟩)
                     rw [haddr] at hval
                     exact hval
                 | cmpxchg o r =>
