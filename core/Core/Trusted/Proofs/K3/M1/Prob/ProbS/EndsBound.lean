@@ -179,6 +179,49 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
               rw [ht] at hth
               cases hth
 
+/-- The weighted sum of a constant bound along the filled picks of `p_ends`. -/
+theorem endsB_sum_const {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
+    {h : List S.SChoice} {B : ℚ} (hW : (([1, 1].sum : Nat) : ℚ) ≠ 0)
+    (hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = B)
+    (hBh : endsB (M := M) h = B) :
+    ((List.range [1, 1].length).map fun d =>
+      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+        endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsB (M := M) h := by
+  simp only [hnext]
+  exact le_of_eq ((weighted_sum_const hW B).trans hBh.symm)
+
+/-- The weighted sum of the bound along the filled picks of `p_ends` before the first
+    answer, with no crash or fault in the history: it is `1/2`. -/
+theorem endsB_sum_none_not_bad {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
+    {h : List S.SChoice} {k n r : Nat} {args : List Nat} {ps : List S.Pending}
+    {t : S.Thread}
+    (hh : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
+    (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = none)
+    (hA1 : (A h).1 = some (.call k n args r ps))
+    (hin : (M.simage p_ends).io.input n args = some 0)
+    (htk : (S.lastS os h).threads k = some t) :
+    ((List.range [1, 1].length).map fun d =>
+      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+        endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsB (M := M) h := by
+  have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
+    endsB_of_some_ne_one (fun hh2 => by cases hh2)
+      (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
+  have hnext1 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
+    endsB_of_some_one (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
+  have hsum : ((List.range [1, 1].length).map fun d =>
+        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
+    show ((List.range 2).map fun d =>
+        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
+    simp only [List.range_succ, List.map_append, List.map_singleton,
+      List.sum_append, List.map_nil, List.sum_nil, List.range_zero,
+      hnext0, hnext1, show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
+      show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
+      show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
+      mul_zero, mul_one, zero_add]
+  exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
+
 open Classical in
 /-- One step of the ending bound of `p_ends` when the pick draws: the bound along the filled
     picks averages to at most the bound along the history. -/
@@ -213,48 +256,22 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
     | some v =>
         by_cases hv : v = 1
         · subst hv
-          have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 :=
-            fun d => endsB_of_some_one (firstAnswer_beforeHwS_append_some hfa)
-          simp only [hnext]
-          exact le_of_eq ((weighted_sum_const hW 1).trans
-            (endsB_of_some_one hfa).symm)
-        · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 0 :=
-            fun d => endsB_of_some_ne_one hv (firstAnswer_beforeHwS_append_some hfa)
-          simp only [hnext]
-          exact le_of_eq ((weighted_sum_const hW 0).trans
-            (endsB_of_some_ne_one hv hfa).symm)
+          exact endsB_sum_const hW
+            (fun d => endsB_of_some_one (firstAnswer_beforeHwS_append_some hfa))
+            (endsB_of_some_one hfa)
+        · exact endsB_sum_const hW
+            (fun d => endsB_of_some_ne_one hv (firstAnswer_beforeHwS_append_some hfa))
+            (endsB_of_some_ne_one hv hfa)
     | none =>
         by_cases hbad : ∃ ch ∈ h, ch.1 = some .crash ∨
             ∃ a v, ch.1 = some (.fault a v)
-        · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 / 2 :=
-            fun d => endsB_of_none (by
-              rw [firstAnswer_beforeHwS_append_of_bad hbad, hfa])
-          simp only [hnext]
-          exact le_of_eq ((weighted_sum_const hW (1 / 2)).trans
-            (endsB_of_none hfa).symm)
+        · exact endsB_sum_const hW
+            (fun d => endsB_of_none (by
+              rw [firstAnswer_beforeHwS_append_of_bad hbad, hfa]))
+            (endsB_of_none hfa)
         · have hh := not_bad_all_of_not_exists hbad
-          have htk : ∃ t, (S.lastS os h).threads k = some t :=
-            ends_threads_of_valid_call hvalid hreach hA1 hdraw
-          obtain ⟨t, htk⟩ := htk
-          have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
-            endsB_of_some_ne_one (fun hh2 => by cases hh2)
-              (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
-          have hnext1 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
-            endsB_of_some_one
-              (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
-          have hsum : ((List.range [1, 1].length).map fun d =>
-                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
-                  endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
-            show ((List.range 2).map fun d =>
-                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
-                  endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
-            simp only [List.range_succ, List.map_append, List.map_singleton,
-              List.sum_append, List.map_nil, List.sum_nil, List.range_zero,
-              hnext0, hnext1, show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
-              show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
-              show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
-              mul_zero, mul_one, zero_add]
-          exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
+          obtain ⟨t, htk⟩ := ends_threads_of_valid_call hvalid hreach hA1 hdraw
+          exact endsB_sum_none_not_bad hh hfa hA1 hin htk
 
 open Classical in
 /-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
