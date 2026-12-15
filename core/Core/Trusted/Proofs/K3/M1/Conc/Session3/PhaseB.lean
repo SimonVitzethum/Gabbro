@@ -115,8 +115,7 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       have hrt : sessRemB t = 5 := by simp only [sessRemB, hown, hpc1]; decide
       
       have hrs : sessRemB { t' with owed := some ⟨Instr.take 1 0, t.view (Instr.take 1 0),
-          t.touchOf t' (Instr.take 1 0), hw.timingCell dm, w, false⟩ } = 5 := by
-        decide
+          t.touchOf t' (Instr.take 1 0), hw.timingCell dm, w, false⟩ } = 5 := by rfl
       rw [hrt]
       exact le_trans hbound (le_of_eq hrs)
     · subst rins
@@ -125,12 +124,11 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_msgPayload ht hpc1 hs
       have hbound := ih hsucc hnoev
-      have hrt : sessRemB t = 3 := by unfold sessRemB; rw [hown, hpc1]
+      have hrt : sessRemB t = 3 := by simp only [sessRemB, hown, hpc1]; decide
       
       have hrs : sessRemB { t' with owed := some ⟨Instr.msgPayload 2 1,
           t.view (Instr.msgPayload 2 1), t.touchOf t' (Instr.msgPayload 2 1),
-          hw.timingCell dm, w, false⟩ } = 3 := by
-        decide
+          hw.timingCell dm, w, false⟩ } = 3 := by rfl
       rw [hrt]
       exact le_trans hbound (le_of_eq hrs)
     · rw [rins] at hs
@@ -141,11 +139,10 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_jump ht hs
       have hbound := ih hsucc hnoev
-      have hrt : sessRemB t = 7 := by unfold sessRemB; rw [hown, hpc1]
+      have hrt : sessRemB t = 7 := by simp only [sessRemB, hown, hpc1]; decide
       
       have hrs : sessRemB { t' with owed := some ⟨Instr.jump 2, t.view (Instr.jump 2),
-          t.touchOf t' (Instr.jump 2), hw.timingCell dm, w, false⟩ } = 7 := by
-        decide
+          t.touchOf t' (Instr.jump 2), hw.timingCell dm, w, false⟩ } = 7 := by rfl
       rw [hrt]
       exact le_trans hbound (le_of_eq hrs)
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
@@ -158,21 +155,17 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_emit_ask ht hpc1 hem
       have hbound := ih hsucc (fun p hp => hnoev p (List.mem_cons_of_mem _ hp))
-      have hrt : sessRemB t = 8 := by unfold sessRemB; rw [hown, hpc1]
+      have hrt : sessRemB t = 8 := by simp only [sessRemB, hown, hpc1]; decide
       
       have hrs : sessRemB { t' with owed := some ⟨Instr.ask 0, t.view (Instr.ask 0),
-          t.touchOf t' (Instr.ask 0), hw.timingCell dm, w, false⟩ } = 7 := by
-        decide
-      have hf : isTTB (Ev.ask 0 0) = false := rfl
+          t.touchOf t' (Instr.ask 0), hw.timingCell dm, w, false⟩ } = 7 := by rfl
+      have hf : ∀ r, isTTB (Ev.ask 0 r) = false := fun _ => rfl
       have hfilter : (((i, e) :: evs).filter fun p => isTTB p.2).length =
           (evs.filter fun p => isTTB p.2).length := by
         cases hem with
         | ask q =>
           simp only [List.filter_cons, hf, ↓reduceIte, Bool.false_eq_true, ite_false]
       rw [hfilter, hrt]
-      have hle : sessRemB { t' with owed := some ⟨Instr.ask 0, t.view (Instr.ask 0),
-          t.touchOf t' (Instr.ask 0), hw.timingCell dm, w, false⟩ } ≤ 8 := by
-        rw [hrs]
       omega
     · rw [rins] at hem
       cases hem
