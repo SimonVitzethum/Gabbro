@@ -199,99 +199,56 @@ theorem port6_record_step {img : S.SImage}
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
             | exec hk hdone hblocked hcodestep henc hexec hbuf _ _ =>
-                obtain ⟨t, htk⟩ : ∃ t, s.threads k' = some t := ⟨_, hk⟩
-                have hteq := Option.some.inj (htk.symm.trans hk)
-                subst hteq
-                obtain ⟨ins, hcodestep⟩ : ∃ ins, img.code t.rip = some ins := ⟨_, hcodestep⟩
-                cases ins with
-                | load d o =>
-                    have hrip3 : t.rip = 3 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧ d = S.GReg.rdx := by
-                      rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨
-                          t.rip = 4 ∨ 5 ≤ t.rip by omega) with
-                        rfl | rfl | rfl | rfl | rfl | h5ge
-                      · rw [hcode0] at hcodestep; cases hcodestep
-                      · rw [hcode1] at hcodestep; cases hcodestep
-                      · rw [hcode2] at hcodestep; cases hcodestep
-                      · simp only [hcode3, Option.some.injEq, S.SInstr.load.injEq] at hcodestep
-                        exact ⟨rfl, hcodestep.2.symm, hcodestep.1.symm⟩
-                      · rw [hcode4] at hcodestep; cases hcodestep
-                      · rw [hcode5 t.rip h5ge] at hcodestep; cases hcodestep
-                    exact Or.inl ⟨i, s, k', t, htr, hk, hrip3.1⟩
-                | xchg o r =>
-                    have hrip2 : t.rip = 2 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧ r = S.GReg.rax := by
-                      rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨
-                          t.rip = 4 ∨ 5 ≤ t.rip by omega) with
-                        rfl | rfl | rfl | rfl | rfl | h5ge
-                      · rw [hcode0] at hcodestep; cases hcodestep
-                      · rw [hcode1] at hcodestep; cases hcodestep
-                      · simp only [hcode2, Option.some.injEq, S.SInstr.xchg.injEq] at hcodestep
-                        exact ⟨rfl, hcodestep.1.symm, hcodestep.2.symm⟩
-                      · rw [hcode3] at hcodestep; cases hcodestep
-                      · rw [hcode4] at hcodestep; cases hcodestep
-                      · rw [hcode5 t.rip h5ge] at hcodestep; cases hcodestep
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi
-                    obtain ⟨-, haddr, -, hval, -⟩ := hi
-                    refine Or.inr (Or.inl ⟨i, s, k', t, htr, hk, hrip2.1, ?_⟩)
-                    rw [hrip2.2.1] at hval
-                    rw [haddr] at hval
-                    exact hval
-                | cmpxchg o r =>
-                    exfalso
-                    rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨
-                        t.rip = 4 ∨ 5 ≤ t.rip by omega) with
-                      rfl | rfl | rfl | rfl | rfl | h5ge
-                    · rw [hcode0] at hcodestep; cases hcodestep
-                    · rw [hcode1] at hcodestep; cases hcodestep
-                    · rw [hcode2] at hcodestep; cases hcodestep
-                    · rw [hcode3] at hcodestep; cases hcodestep
-                    · rw [hcode4] at hcodestep; cases hcodestep
-                    · rw [hcode5 t.rip h5ge] at hcodestep; cases hcodestep
-                | movRI d imm =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | movRR d src =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | store o r =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | alu o d r =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | div r =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | cmp a b =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | jmp kk =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | jcc cc kk =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | hash d a b =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | setcc d cc =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | mac d kk a =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | lfence =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | mfence =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | clflush o =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
-                | syscall =>
-                    simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
-                      Prod.mk.injEq] at hi; omega
+                have hload3 : ∀ (r : Nat) (d : S.GReg) (o : S.Mem),
+                    img.code r = some (.load d o) → r = 3 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧
+                      d = S.GReg.rdx := by
+                  intro r d o hr
+                  rcases (show r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ 5 ≤ r by omega) with
+                    rfl | rfl | rfl | rfl | rfl | h5ge
+                  · rw [hcode0] at hr; cases hr
+                  · rw [hcode1] at hr; cases hr
+                  · rw [hcode2] at hr; cases hr
+                  · simp only [hcode3, Option.some.injEq, S.SInstr.load.injEq] at hr
+                    exact ⟨rfl, hr.2.symm, hr.1.symm⟩
+                  · rw [hcode4] at hr; cases hr
+                  · rw [hcode5 r h5ge] at hr; cases hr
+                have hxchg2 : ∀ (r : Nat) (o : S.Mem) (g : S.GReg),
+                    img.code r = some (.xchg o g) → r = 2 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧
+                      g = S.GReg.rax := by
+                  intro r o g hr
+                  rcases (show r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ 5 ≤ r by omega) with
+                    rfl | rfl | rfl | rfl | rfl | h5ge
+                  · rw [hcode0] at hr; cases hr
+                  · rw [hcode1] at hr; cases hr
+                  · simp only [hcode2, Option.some.injEq, S.SInstr.xchg.injEq] at hr
+                    exact ⟨rfl, hr.1.symm, hr.2.symm⟩
+                  · rw [hcode3] at hr; cases hr
+                  · rw [hcode4] at hr; cases hr
+                  · rw [hcode5 r h5ge] at hr; cases hr
+                have hcmpx : ∀ (r : Nat) (o : S.Mem) (g : S.GReg),
+                    img.code r = some (.cmpxchg o g) → False := by
+                  intro r o g hr
+                  rcases (show r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ 5 ≤ r by omega) with
+                    rfl | rfl | rfl | rfl | rfl | h5ge
+                  · rw [hcode0] at hr; cases hr
+                  · rw [hcode1] at hr; cases hr
+                  · rw [hcode2] at hr; cases hr
+                  · rw [hcode3] at hr; cases hr
+                  · rw [hcode4] at hr; cases hr
+                  · rw [hcode5 r h5ge] at hr; cases hr
+                simp only [S.stepRecord, htr, hk, hcodestep] at hi
+                split at hi <;>
+                  first
+                    | exact Or.inl ⟨i, s, k', _, htr, hk, (hload3 _ _ _ hcodestep).1⟩
+                    | (refine Or.inr (Or.inl ⟨i, s, k', _, htr, hk, (hxchg2 _ _ _ hcodestep).1, ?_⟩);
+                       simp only [Option.some.injEq, Prod.mk.injEq] at hi;
+                       obtain ⟨-, haddr, -, hval, -⟩ := hi;
+                       rw [(hxchg2 _ _ _ hcodestep).2.1] at hval;
+                       rw [haddr] at hval;
+                       exact hval)
+                    | exact (hcmpx _ _ _ hcodestep).elim
+                    | (simp only [Option.some.injEq, Prod.mk.injEq] at hi;
+                       obtain ⟨-, h60, -, -, -⟩ := hi; cases h60)
         | call k' n args r ps =>
             have hk' : k' = k := by
               have hh := hthr
@@ -300,10 +257,7 @@ theorem port6_record_step {img : S.SImage}
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
             | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
-                obtain ⟨t, htk⟩ : ∃ t, s.threads k' = some t := ⟨_, hk⟩
-                have hteq := Option.some.inj (htk.symm.trans hk)
-                subst hteq
-                exact Or.inr (Or.inr ⟨i, s, k', t, n, args, r, ps, htr, hk⟩)
+                exact Or.inr (Or.inr ⟨i, s, k', _, n, args, r, ps, htr, hk⟩)
         | drain k' p =>
             simp only [S.stepRecord, htr] at hi; cases hi
         | flush k' a =>
