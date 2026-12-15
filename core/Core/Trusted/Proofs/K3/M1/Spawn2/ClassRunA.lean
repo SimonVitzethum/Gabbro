@@ -227,7 +227,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [haj0.1]
         have hst2 : u.ref.started 2 = true := hstT (Or.inl hpc)
         have hend2 : u.ref.ended 2 = false := hendF (Or.inr (Or.inr (Or.inr hpc)))
-        refine ⟨⟨pmRefInv_tick (pmRefInv_preempt href) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+        refine ⟨⟨pmRefInv_tick (pmRefInv_preempt_gen href hregA) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_set_next hu' hpcnew
             (by rw [hv0, if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 2 ∨ (u.ctl 0).pc + 1 = 3 ∨
                 (u.ctl 0).pc + 1 = 4)]; rfl)
@@ -239,8 +239,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [hvpc] at h
           rcases h with h | h | h <;> omega
         · intro _
-          show upd u.ref.ended 2 true 2 = true
-          rw [updAtSelf]
+          show upd u.ref.ended (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) true 2 = true
+          rw [hregA, updAtSelf]
         · intro h
           exfalso
           rw [hvpc] at h
@@ -248,7 +248,10 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro _
           exact hst2
         · rcases hend0d with h | h
-          · exact Or.inl h
+          · refine Or.inl ?_
+            show upd u.ref.ended (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) true 0 = false
+            rw [hregA, updAtOther _ _ (show (0 : Ctx) ≠ 2 from by decide)]
+            exact h
           · exfalso
             omega
         · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
@@ -311,7 +314,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           exact hstT (Or.inr (Or.inl hpc))
         · rcases hend0d with h | h
           · exact Or.inl h
-          · exfalso)
+          · exfalso
             omega
         · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
           exact hpc2d
