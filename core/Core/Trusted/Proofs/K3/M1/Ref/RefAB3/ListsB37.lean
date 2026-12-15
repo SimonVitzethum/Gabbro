@@ -292,31 +292,31 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
           tickEvN, touchEvN, reduceCtorEq] at hcase
     · obtain ⟨-, hpre⟩ := h
       rcases hpre with hpre | hpre2
-        · obtain ⟨c, c', hs, e, evj, evi, hor⟩ := hpre
-          rcases hor with hor | hor | hor
-          · have hjc := evsEraseB12_cases evj
-            rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-              simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
-                tickEvN, touchEvN, reduceCtorEq] at hcase
-          · obtain ⟨c₁, hh', a, rfl⟩ := hor
-            have hic := evsEraseB12_cases evi
-            rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-              simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
-                tickEvN, touchEvN, reduceCtorEq] at hcase
-          · obtain ⟨c₁, hh', rfl⟩ := hor
-            have hic := evsEraseB12_cases evi
-            rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-              ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-              simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
-                tickEvN, touchEvN, reduceCtorEq] at hcase
+      · obtain ⟨c, c', hs, e, evj, evi, hor⟩ := hpre
+        rcases hor with hor | hor | hor
+        · have hjc := evsEraseB12_cases evj
+          rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+            simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
+              tickEvN, touchEvN, reduceCtorEq] at hcase
+        · obtain ⟨c₁, hh', a, rfl⟩ := hor
+          have hic := evsEraseB12_cases evi
+          rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+            simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
+              tickEvN, touchEvN, reduceCtorEq] at hcase
+        · obtain ⟨c₁, hh', rfl⟩ := hor
+          have hic := evsEraseB12_cases evi
+          rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+            ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+            simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
+              tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨c, c', hs, c'', evi, -⟩ := hpre2
         have hic := evsEraseB12_cases evi
         rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
