@@ -114,9 +114,33 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       pPreempt_instr_cases _ _ hinstr
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · rw [pm_send2_step_eq hu hpc'] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
@@ -125,34 +149,178 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     · cases hexec
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
 theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
@@ -167,24 +335,120 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       pPreempt_instr_cases _ _ hinstr
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · rw [pm_send6_step_eq hu hpc'] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
@@ -192,15 +456,63 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       rw [haj.1, hpc']
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · cases hexec
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · rcases hL.2 with hA | hB
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · rcases hB with hB1 | hC
+          · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+          · rcases hC with hC1 | hD
+            · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+            · rcases hD with hD1 | hE
+              · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+              · rcases hE with hE1 | hF
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+                · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
 theorem pm_act_spawn_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
@@ -244,39 +556,95 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       pPreempt_instr_cases _ _ hinstr
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · rcases hR.2 with hS | hJ
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · rcases hR.2 with hS | hJ
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · rcases hR.2 with hS | hJ
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · rcases hR.2 with hS | hJ
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · rcases hR.2 with hS | hJ
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · rcases hR.2 with hS | hJ
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
-      simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
-        Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-        show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      rcases hform with hL | hR
+      · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+      · rcases hR.2 with hS | hJ
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
+        · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
+          Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
     · rw [pm_send8_step_eq hu] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
