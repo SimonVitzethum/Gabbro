@@ -355,11 +355,12 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
       rw [Nat.mul_succ, Nat.add_comm (5 * k) 5, ← Nat.add_assoc] at hsN
       exact hsN
     have hm5 : ((s + 5) - 8) % 5 = 0 := by
-      have h1 : (s + 5) - 8 = (s - 8) + 5 := by
+      have h1 : (s + 5) - 8 = 5 + (s - 8) := by
         rw [Nat.add_comm s 5]
         exact Nat.add_sub_assoc hs8 5
       rw [h1, Nat.add_mod, hm]
-    rw [suffix34_five, ev34val_send hs8 hm, ev34val_tick1 hs8 hm, ev34val_touch2 hs8 hm,
+    rw [Nat.mul_succ, suffix34_five, ev34val_send hs8 hm, ev34val_tick1 hs8 hm,
+      ev34val_touch2 hs8 hm,
       ev34val_tick3 hs8 hm, ev34val_touch4 hs8 hm]
     have hcell : hw.timingCell 0 = 0 := by rw [htc]
     have hemits : Emits (x34 v N) hw (fun ins' => hw.dur ins' 0 (t.view ins')) 0 s
