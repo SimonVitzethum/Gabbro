@@ -472,3 +472,12 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenClassB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenAskB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenLegsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjExec
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjThread
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjLeg
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjInv
+public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Untimed
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadExec
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadThread
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadLeg
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadSwap
