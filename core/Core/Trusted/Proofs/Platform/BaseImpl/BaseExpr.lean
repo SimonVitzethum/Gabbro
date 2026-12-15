@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.BaseImpl.Base
+public import Core.Trusted.Proofs.Platform.BaseImpl.Base
 
 @[expose] public section
 
