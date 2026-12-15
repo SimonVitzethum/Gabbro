@@ -332,4 +332,178 @@ theorem F1PairTraceProb.symm {code : Code} {decl : Decl} {K Ls ℓ : Nat}
 -/
 
 
+/-- The literal forms of the read events of the F1 family. -/
+def F1EvForm2' (decl : Decl) (Ls : Nat) (ev : Ev) : Prop :=
+  ev = .send 0 ⟨0, Ls, 0⟩ 0 false none ∨ (∃ d, ev = .tick 0 d false) ∨
+  (∃ cell w, ev = .touch 0 cell w) ∨
+  (∃ m, ev = .recv 0 (AB.toMessage m) ∧ m.label = decl.qlabel m.qid ∧
+    m.payload < 2 ^ 64) ∨
+  ev = .crash ∨ (∃ l, ev = .writeBack l) ∨
+  (∃ pc n cell w sc ds, ev = .spec 0 pc n cell w sc ds) ∨ (∃ cell w, ev = .noise cell w)
+
+/-- The send/tick pattern of a read event list, by segment phase: a crash resets the
+    phase, a send is forced at phase `0`, a tick at phases `1` and `2`, every other
+    event leaves the phase unchanged. -/
+def f1EvsPat : Nat → List Ev → Prop
+  | _, [] => True
+  | p, e :: l => match e with
+    | .crash => f1EvsPat 0 l
+    | .send _ _ _ _ _ => p = 0 ∧ f1EvsPat 1 l
+    | .tick _ _ _ => (p = 1 ∧ f1EvsPat 2 l) ∨ (p = 2 ∧ f1EvsPat 0 l)
+    | _ => f1EvsPat p l
+
+
+/-- A non-crash non-candidate head event is skipped by the segment course. -/
+theorem f1_segCourse_cons_skip {c seg : Nat} {e : Ev} {l : List Ev}
+    (hcrash : f1IsCrash e = false) (hcand : f1CandEv c e = false) :
+    f1SegCourse c seg (e :: l) = f1SegCourse c seg l := by
+  cases seg with
+  | zero =>
+    simp only [f1SegCourse, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
+      List.nil_append]
+  | succ m =>
+    simp only [f1SegCourse, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
+      show ¬ (m + 1 = 0) by omega]
+
+/-- The segment course of a patterned event list follows the pattern from the segment
+    start, with only send, tick and receipt events. -/
+theorem f1_segCourse_patpref {decl : Decl} :
+    ∀ (phase seg : Nat) (evs : List Ev),
+      (∀ e ∈ evs, F1EvForm2' decl 0 e) → f1EvsPat phase evs →
+      f1PatPref (match seg with | 0 => phase | _ + 1 => 0)
+        ((f1SegCourse 0 seg evs).filter f1NotRecv) ∧
+      (∀ e ∈ f1SegCourse 0 seg evs, e = f1S ∨ e = f1T ∨ ∃ c m, e = .recv c m) := by
+  intro phase seg evs
+  induction evs generalizing phase seg with
+  | nil =>
+    intro _ _
+    exact ⟨True.intro, fun e he => by cases he⟩
+  | cons e l ih =>
+    intro hforms hpat
+    have htail : ∀ e ∈ l, F1EvForm2' decl 0 e :=
+      fun e he => hforms e (List.mem_cons_of_mem _ he)
+    rcases hforms e List.mem_cons_self with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ |
+      ⟨m, rfl, -, -⟩ | rfl | ⟨l', rfl⟩ | ⟨pc, nn, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
+    · simp only [f1EvsPat] at hpat
+      cases seg with
+      | zero =>
+        have hseg : f1SegCourse 0 0 (Ev.send 0 ⟨0, 0, 0⟩ 0 false none :: l) =
+            f1S :: f1SegCourse 0 0 l := by
+          simp only [f1SegCourse, show f1IsCrash (Ev.send 0 ⟨0, 0, 0⟩ 0 false none) = false from rfl,
+            show f1CandEv 0 (Ev.send 0 ⟨0, 0, 0⟩ 0 false none) = true from rfl, ↓reduceIte,
+            Bool.false_eq_true, ite_false, Ev.untimed, f1S, List.cons_append, List.nil_append]
+        obtain ⟨rfl, hpat1⟩ := hpat
+        rw [hseg]
+        simp only [List.filter_cons, show f1NotRecv f1S = true from rfl, ↓reduceIte, ite_true]
+        obtain ⟨ihpat, ihforms⟩ := ih (phase := 1) (seg := 0) htail hpat1
+        refine ⟨⟨rfl, ihpat⟩, ?_⟩
+        intro e' he'
+        simp only [List.mem_cons, List.mem_append] at he'
+        rcases he' with rfl | he'
+        · exact Or.inl rfl
+        · exact ihforms e' he'
+      | succ m =>
+        have hseg : f1SegCourse 0 (m + 1) (Ev.send 0 ⟨0, 0, 0⟩ 0 false none :: l) =
+            f1SegCourse 0 (m + 1) l := by
+          simp only [f1SegCourse, show f1IsCrash (Ev.send 0 ⟨0, 0, 0⟩ 0 false none) = false from rfl,
+            ↓reduceIte, Bool.false_eq_true, ite_false, show ¬ (m + 1 = 0) by omega]
+        obtain ⟨-, hpat1⟩ := hpat
+        obtain ⟨ihpat, ihforms⟩ := ih (phase := 1) (seg := m + 1) htail hpat1
+        rw [hseg]
+        exact ⟨ihpat, ihforms⟩
+    · cases seg with
+      | zero =>
+        have hseg : f1SegCourse 0 0 (Ev.tick 0 d false :: l) =
+            f1T :: f1SegCourse 0 0 l := by
+          simp only [f1SegCourse, show f1IsCrash (Ev.tick 0 d false) = false from rfl,
+            show f1CandEv 0 (Ev.tick 0 d false) = true from rfl, ↓reduceIte,
+            Bool.false_eq_true, ite_false, Ev.untimed, f1T, List.cons_append, List.nil_append]
+        rw [hseg]
+        simp only [List.filter_cons, show f1NotRecv f1T = true from rfl, ↓reduceIte, ite_true]
+        simp only [f1EvsPat] at hpat
+        rcases hpat with ⟨rfl, hpat1⟩ | ⟨rfl, hpat1⟩
+        · obtain ⟨ihpat, ihforms⟩ := ih (phase := 2) (seg := 0) htail hpat1
+          refine ⟨⟨rfl, ihpat⟩, ?_⟩
+          intro e' he'
+          simp only [List.mem_cons, List.mem_append] at he'
+          rcases he' with rfl | he'
+          · exact Or.inr (Or.inl rfl)
+          · exact ihforms e' he'
+        · obtain ⟨ihpat, ihforms⟩ := ih (phase := 0) (seg := 0) htail hpat1
+          refine ⟨⟨rfl, ihpat⟩, ?_⟩
+          intro e' he'
+          simp only [List.mem_cons, List.mem_append] at he'
+          rcases he' with rfl | he'
+          · exact Or.inr (Or.inl rfl)
+          · exact ihforms e' he'
+      | succ m =>
+        have hseg : f1SegCourse 0 (m + 1) (Ev.tick 0 d false :: l) =
+            f1SegCourse 0 (m + 1) l := by
+          simp only [f1SegCourse, show f1IsCrash (Ev.tick 0 d false) = false from rfl,
+            ↓reduceIte, Bool.false_eq_true, ite_false, show ¬ (m + 1 = 0) by omega]
+        rw [hseg]
+        simp only [f1EvsPat] at hpat
+        rcases hpat with ⟨-, hpat1⟩ | ⟨-, hpat1⟩
+        · exact ih (phase := 2) (seg := m + 1) htail hpat1
+        · exact ih (phase := 0) (seg := m + 1) htail hpat1
+    · have hcrash : f1IsCrash (Ev.touch 0 cell w) = false := rfl
+      have hcand : f1CandEv 0 (Ev.touch 0 cell w) = false := rfl
+      simp only [f1EvsPat] at hpat
+      rw [f1_segCourse_cons_skip hcrash hcand]
+      exact ih (phase := phase) (seg := seg) htail hpat
+    · cases seg with
+      | zero =>
+        have hseg : f1SegCourse 0 0 (Ev.recv 0 (AB.toMessage m) :: l) =
+            Ev.recv 0 (AB.toMessage m) :: f1SegCourse 0 0 l := by
+          simp only [f1SegCourse, show f1IsCrash (Ev.recv 0 (AB.toMessage m)) = false from rfl,
+            show f1CandEv 0 (Ev.recv 0 (AB.toMessage m)) = true from rfl, ↓reduceIte,
+            Bool.false_eq_true, ite_false, Ev.untimed, List.cons_append, List.nil_append]
+        rw [hseg]
+        simp only [List.filter_cons, show f1NotRecv (Ev.recv 0 (AB.toMessage m)) = false from rfl,
+          ↓reduceIte, Bool.false_eq_true, ite_false]
+        simp only [f1EvsPat] at hpat
+        obtain ⟨ihpat, ihforms⟩ := ih (phase := phase) (seg := 0) htail hpat
+        refine ⟨ihpat, ?_⟩
+        intro e' he'
+        simp only [List.mem_cons, List.mem_append] at he'
+        rcases he' with rfl | he'
+        · exact Or.inr (Or.inr ⟨0, AB.toMessage m, rfl⟩)
+        · exact ihforms e' he'
+      | succ m =>
+        have hseg : f1SegCourse 0 (m + 1) (Ev.recv 0 (AB.toMessage m) :: l) =
+            f1SegCourse 0 (m + 1) l := by
+          simp only [f1SegCourse, show f1IsCrash (Ev.recv 0 (AB.toMessage m)) = false from rfl,
+            ↓reduceIte, Bool.false_eq_true, ite_false, show ¬ (m + 1 = 0) by omega]
+        rw [hseg]
+        simp only [f1EvsPat] at hpat
+        exact ih (phase := phase) (seg := m + 1) htail hpat
+    · cases seg with
+      | zero =>
+        have hseg : f1SegCourse 0 0 (Ev.crash :: l) = [] := by
+          simp only [f1SegCourse, show f1IsCrash Ev.crash = true from rfl, ↓reduceIte]
+        rw [hseg]
+        exact ⟨True.intro, fun e' he' => by cases he'⟩
+      | succ m =>
+        have hseg : f1SegCourse 0 (m + 1) (Ev.crash :: l) = f1SegCourse 0 m l := by
+          simp only [f1SegCourse, show f1IsCrash Ev.crash = true from rfl, ↓reduceIte]
+        rw [hseg]
+        simp only [f1EvsPat] at hpat
+        cases m with
+        | zero => exact ih (phase := 0) (seg := 0) htail hpat
+        | succ m' => exact ih (phase := 0) (seg := m' + 1) htail hpat
+    · have hcrash : f1IsCrash (Ev.writeBack l') = false := rfl
+      have hcand : f1CandEv 0 (Ev.writeBack l') = false := rfl
+      simp only [f1EvsPat] at hpat
+      rw [f1_segCourse_cons_skip hcrash hcand]
+      exact ih (phase := phase) (seg := seg) htail hpat
+    · have hcrash : f1IsCrash (Ev.spec 0 pc nn cell w sc ds) = false := rfl
+      have hcand : f1CandEv 0 (Ev.spec 0 pc nn cell w sc ds) = false := rfl
+      simp only [f1EvsPat] at hpat
+      rw [f1_segCourse_cons_skip hcrash hcand]
+      exact ih (phase := phase) (seg := seg) htail hpat
+    · have hcrash : f1IsCrash (Ev.noise cell w) = false := rfl
+      have hcand : f1CandEv 0 (Ev.noise cell w) = false := rfl
+      simp only [f1EvsPat] at hpat
+      rw [f1_segCourse_cons_skip hcrash hcand]
+      exact ih (phase := phase) (seg := seg) htail hpat
 end Gabbro.Core.Goal.M1.FamA
