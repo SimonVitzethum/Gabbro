@@ -97,7 +97,7 @@ theorem ev34val_tick1 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     have e : (s + 1) - 8 = 1 + (s - 8) := by
       rw [Nat.add_comm s 1]
       exact Nat.add_sub_assoc hs 1
-    rw [e, hm]
+    rw [e, Nat.add_mod, hm]
   simp only [ev34val_ge8 (Nat.le_trans hs (Nat.le_add_right s 1)), h1]
 
 theorem ev34val_touch2 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
@@ -106,7 +106,7 @@ theorem ev34val_touch2 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     have e : (s + 2) - 8 = 2 + (s - 8) := by
       rw [Nat.add_comm s 2]
       exact Nat.add_sub_assoc hs 2
-    rw [e, hm]
+    rw [e, Nat.add_mod, hm]
   simp only [ev34val_ge8 (Nat.le_trans hs (Nat.le_add_right s 2)), h1]
 
 theorem ev34val_tick3 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
@@ -115,7 +115,7 @@ theorem ev34val_tick3 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     have e : (s + 3) - 8 = 3 + (s - 8) := by
       rw [Nat.add_comm s 3]
       exact Nat.add_sub_assoc hs 3
-    rw [e, hm]
+    rw [e, Nat.add_mod, hm]
   simp only [ev34val_ge8 (Nat.le_trans hs (Nat.le_add_right s 3)), h1]
 
 theorem ev34val_touch4 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
@@ -124,7 +124,7 @@ theorem ev34val_touch4 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     have e : (s + 4) - 8 = 4 + (s - 8) := by
       rw [Nat.add_comm s 4]
       exact Nat.add_sub_assoc hs 4
-    rw [e, hm]
+    rw [e, Nat.add_mod, hm]
   simp only [ev34val_ge8 (Nat.le_trans hs (Nat.le_add_right s 4)), h1]
 
 /-- The only receive of a prefix execution is the answer at index `3`. -/
