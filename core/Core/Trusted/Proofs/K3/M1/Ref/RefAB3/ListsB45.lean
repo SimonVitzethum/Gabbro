@@ -1,5 +1,11 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB17
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB18
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB19
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB21
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB29
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB36
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB44
 
 @[expose] public section
