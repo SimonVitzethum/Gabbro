@@ -251,8 +251,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       Or.inr ⟨qd, ({ qd with w := cellFold qd.cell (evList y) } : Pending), h0, rfl, rfl, rfl, rfl,
         rfl, rfl, rfl, fun ht' => by rw [htkf] at ht'; cases ht'⟩, ?_, ?_, rfl,
       Or.inl ?_⟩
-    · exact Thread.tick (t := { t with owed := some
-        ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
+    · exact Thread.tick (t := { t with owed := some ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
         (p := ({ qd with w := cellFold qd.cell (evList y) } : Pending)) rfl htkf huarch0
         (Thread.done _)
     · rw [htickdef]
@@ -285,8 +284,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       Or.inr ⟨qd, ({ qd with w := cellFold qd.cell (evList y) } : Pending), h0, rfl, rfl, rfl, rfl,
         rfl, rfl, rfl, fun ht' => by rw [htkf] at ht'; cases ht'⟩, ?_, ?_, rfl,
       Or.inl ?_⟩
-    · exact Thread.tick (t := { t with owed := some
-        ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
+    · exact Thread.tick (t := { t with owed := some ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
         (p := ({ qd with w := cellFold qd.cell (evList y) } : Pending)) rfl htkf huarch0
         (Thread.done _)
     · rw [htickdef]
@@ -319,8 +317,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       Or.inr ⟨qd, ({ qd with w := cellFold qd.cell (evList y) } : Pending), h0, rfl, rfl, rfl, rfl,
         rfl, rfl, rfl, fun ht' => by rw [htkf] at ht'; cases ht'⟩, ?_, ?_, rfl,
       Or.inl ?_⟩
-    · exact Thread.tick (t := { t with owed := some
-        ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
+    · exact Thread.tick (t := { t with owed := some ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
         (p := ({ qd with w := cellFold qd.cell (evList y) } : Pending)) rfl htkf huarch0
         (Thread.done _)
     · rw [htickdef]
@@ -353,8 +350,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       Or.inr ⟨qd, ({ qd with w := cellFold qd.cell (evList y) } : Pending), h0, rfl, rfl, rfl, rfl,
         rfl, rfl, rfl, fun ht' => by rw [htkf] at ht'; cases ht'⟩, ?_, ?_, rfl,
       Or.inl ?_⟩
-    · exact Thread.tick (t := { t with owed := some
-        ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
+    · exact Thread.tick (t := { t with owed := some ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
         (p := ({ qd with w := cellFold qd.cell (evList y) } : Pending)) rfl htkf huarch0
         (Thread.done _)
     · rw [htickdef]
@@ -387,8 +383,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       Or.inr ⟨qd, ({ qd with w := cellFold qd.cell (evList y) } : Pending), h0, rfl, rfl, rfl, rfl,
         rfl, rfl, rfl, fun ht' => by rw [htkf] at ht'; cases ht'⟩, ?_, ?_, rfl,
       Or.inl ?_⟩
-    · exact Thread.tick (t := { t with owed := some
-        ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
+    · exact Thread.tick (t := { t with owed := some ({ qd with w := cellFold qd.cell (evList y) } : Pending) })
         (p := ({ qd with w := cellFold qd.cell (evList y) } : Pending)) rfl htkf huarch0
         (Thread.done _)
     · rw [htickdef]
