@@ -192,4 +192,351 @@ theorem pairwise_hb_crash_append {es1 es2 : List Ev} {k : Nat} (hk : k = es1.len
       rw [List.getElem?_append_left hbound1, List.getElem?_append_right hbound2]
       simp only [show k - es1.length = 0 from by omega, List.getElem?_cons_zero]
 
+/-- The events of context `0` before the crash in `xCrashB11`. -/
+theorem heventsCrash0 : xCrashB11.EventsOf 0
+    ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+        spawnEvB11, tickEvN, touchEvN]) ++ [(10, Ev.crash)] ++
+      (idxFrom 11 [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+        spawnEvB11, tickEvN, touchEvN])) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i e hi hdisj
+    have hc := evsCrashB11_cases hi
+    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_left _
+        (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩))
+    · exact List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [freeEvB11, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [freeEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvB11, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvB11, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvB11, reduceCtorEq] at hcrash
+  · intro p hp
+    rcases List.mem_append.mp hp with hp | hp
+    · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
+      have hjlen : j < 10 := (List.getElem_of_getElem? hj).1
+      have hevm : e ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+          spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
+      refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
+      · show evsCrashB11[0 + j]? = some e
+        rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
+        exact hj
+      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
+        rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
+        rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    · rcases List.mem_append.mp hp with hp | hp
+      · have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
+        subst hpeq
+        exact ⟨rfl, Or.inr rfl⟩
+      · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
+        have hevm : e ∈ [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN,
+            touchEvN, spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
+        refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
+        · show evsCrashB11[11 + j]? = some e
+          rw [List.getElem?_append_right (by omega)]
+          exact hj
+        · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
+          rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+        · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
+          rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  · exact pairwise_hb_crash_append (k := 10) rfl
+      (fun e he => by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨rfl, rfl⟩)
+      (fun e he => by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨rfl, rfl⟩)
+
+/-- The events of context `1` in `xCrashB11`: the crash and its free
+    segment. -/
+theorem heventsCrash1 : xCrashB11.EventsOf 1
+    ([(10, Ev.crash)] ++ (idxFrom 11 [freeEvB11, tickEvB11, touchEvB11])) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i e hi hdisj
+    have hc := evsCrashB11_cases hi
+    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [allocEv16, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [allocEv16, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [spawnEvB11, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [spawnEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · exact List.mem_append_left _ List.mem_cons_self
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [allocEvB11, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [allocEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [spawnEvB11, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [spawnEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx (by omega)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+    · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨_, _, hi, rfl⟩)
+  · intro p hp
+    rcases List.mem_append.mp hp with hp | hp
+    · have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
+      subst hpeq
+      exact ⟨rfl, Or.inr rfl⟩
+    · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
+      have hevm : e ∈ [freeEvB11, tickEvB11, touchEvB11] := List.mem_of_getElem? hj
+      refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
+      · show evsCrashB11[11 + j]? = some e
+        rw [List.getElem?_append_right (by omega)]
+        exact hj
+      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
+        rcases hevm with rfl | rfl | rfl <;> rfl
+      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
+        rcases hevm with rfl | rfl | rfl <;> rfl
+  · rw [List.pairwise_append]
+    refine ⟨?_, ?_, ?_⟩
+    · apply List.Pairwise.cons
+      · intro p hp
+        exact absurd hp List.not_mem_nil
+      · exact List.Pairwise.nil
+    · apply List.Pairwise.cons
+      · intro p hp
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl
+        · exact Hb.po ⟨by omega, freeEvB11, tickEvB11, rfl, rfl, rfl, rfl, rfl⟩
+        · exact Hb.po ⟨by omega, freeEvB11, touchEvB11, rfl, rfl, rfl, rfl, rfl⟩
+      · apply List.Pairwise.cons
+        · intro p hp
+          simp only [List.mem_singleton] at hp
+          subst hp
+          exact Hb.po ⟨by omega, tickEvB11, touchEvB11, rfl, rfl, rfl, rfl, rfl⟩
+        · exact List.Pairwise.nil
+    · intro p hp q hq
+      have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
+      subst hpeq
+      obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hq
+      have hevq : evsCrashB11[11 + j]? = some e := by
+        rw [List.getElem?_append_right (by omega)]
+        exact hj
+      exact ofList_wellFormed_any.crashOut 10 (11 + j) rfl ⟨e, hevq⟩ (by omega)
+
+/-- The events of any other context in `xCrashB11`: only the crash. -/
+theorem heventsCrashOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
+    xCrashB11.EventsOf c [(10, Ev.crash)] := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i e hi hdisj
+    have hc := evsCrashB11_cases hi
+    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [allocEv16, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [allocEv16, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [spawnEvB11, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [spawnEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · exact List.mem_cons_self
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [allocEvB11, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [allocEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [spawnEvB11, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [spawnEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [freeEvB11, Ev.ctx] at hctx
+        exact absurd hctx.symm hc1
+      · simp only [freeEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvB11, Ev.ctx] at hctx
+        exact absurd hctx.symm hc1
+      · simp only [tickEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvB11, Ev.ctx] at hctx
+        exact absurd hctx.symm hc1
+      · simp only [touchEvB11, reduceCtorEq] at hcrash
+  · intro p hp
+    have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
+    subst hpeq
+    exact ⟨rfl, Or.inr rfl⟩
+  · apply List.Pairwise.cons
+    · intro p hp
+      exact absurd hp List.not_mem_nil
+    · exact List.Pairwise.nil
+
 end Gabbro.Core.Goal.M1.RefAB3
