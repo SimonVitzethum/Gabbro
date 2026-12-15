@@ -73,7 +73,7 @@ theorem pBig_allowed_emit {u : CSys} {e : Option CEv} (he : PBigEvForm u e) :
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hd, husable⟩))))))))))))))))))))))))))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨dd, cap, rfl, hd, husable⟩)))))))))))))))))))))))))))))))))))
 
 /-- An outside step at `p_big` is a receive of context `0` with label `0`, a crash,
     a write-back, or a step of the declared outside party `1` (an access, an
@@ -417,23 +417,15 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
     · exact Or.inr (Or.inl ⟨cap, ev, a, dur, rfl, hctx, hkind, horder, hrf, hlabel0, ha, hdur,
         hvalue, hconf⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨base, size, label, kind, purpose, dur, layout, exec, rfl,
+    · exact Or.inr (Or.inr ⟨base, size, label, kind, purpose, dur, layout, exec, rfl,
         hdur, hkind, hpos, hexec, hlabel, hdurreg, hdisj, hfree, hlayout, hbaseal, hsizeal,
-        hfit⟩))
+        hfit⟩)
     · have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨dd, cap, a, rfl, hdne, ha, husable⟩))))))
-      exact Or.inl ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
-        hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
-        hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
-        hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-        hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
+      exact Or.inl ⟨pBigInv_grant hu, hev, pBig_allowed_emit hev⟩
     · have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨dd, cap, rfl, hdne, husable⟩))))))
-      exact Or.inl ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
-        hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
-        hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
-        hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-        hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
+      exact Or.inl ⟨pBigInv_share hu, hev, pBig_allowed_emit hev⟩
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
