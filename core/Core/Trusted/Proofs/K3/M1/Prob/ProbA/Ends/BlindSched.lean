@@ -341,6 +341,7 @@ theorem expOf_add_of_iterHist {decl : Decl} {u0 : CSys} {A : Adversary}
   | zero =>
     intro n h _ _
     rw [Nat.add_zero]
+    rfl
   | succ m ih =>
     intro n h hP hstep
     have h1 := hstep 0 hP
