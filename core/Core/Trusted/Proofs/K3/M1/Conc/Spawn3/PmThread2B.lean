@@ -79,13 +79,13 @@ theorem pm_thread2_class {C : Code} (hInstr : PmInstrTable C) {x : Execution} {h
         simp only [TCtl.atJoin, hctl, List.filter_nil]
       rcases hInstr t.pc ins hins with ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ |
         ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
       · rw [rins] at hs
         cases hs
       · rw [rins] at hs
@@ -110,13 +110,13 @@ theorem pm_thread2_class {C : Code} (hInstr : PmInstrTable C) {x : Execution} {h
         simp only [TCtl.atJoin, hctl, List.filter_nil]
       rcases hInstr t.pc ins hins with ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ |
         ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
-      · rw [hpc] at hpc89; cases hpc89
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
+      · rw [hpc] at hpc89; rcases hpc89 with h | h <;> cases h
       · rw [rins] at hem
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 0 := hreg 0
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hlab 0
