@@ -221,7 +221,7 @@ theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
       Step.touch 0 (hw.timingCell (u.ref.dom 0))
         (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.ask r)
           (touchOf (u.ctl 0)
-            (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) (.ask r)) (.ask r))].countP
+            (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) (.ask r)) (.ask r)))].countP
       (fun st => match st with
       | .ask c' q' => c' == 0 && q' == q
       | _ => false)) = asksBy 0 q h0 + 1
