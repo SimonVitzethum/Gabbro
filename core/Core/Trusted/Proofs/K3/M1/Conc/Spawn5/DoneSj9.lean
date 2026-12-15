@@ -288,6 +288,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
     · refine ⟨touchEv, rfl, ?_, Or.inr ?_⟩
       · rw [htouch]
+        rfl
       · rw [htouch]
         exact ⟨_, _, rfl⟩
     · intro e he hcr
