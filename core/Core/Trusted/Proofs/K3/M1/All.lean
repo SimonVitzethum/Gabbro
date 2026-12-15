@@ -299,3 +299,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.PhaseB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.ProgressB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AfterB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.ChainProgressB
