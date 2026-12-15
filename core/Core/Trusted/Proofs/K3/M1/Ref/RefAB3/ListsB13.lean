@@ -59,7 +59,7 @@ theorem k3m1_nv230_j14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show (M.code r11).entry 0 = 1
     rw [hcode]
     exact entry_printTextOf_default r11_declPrintable r11_textOk r11_ne 0 (by
-      simp only [r11D, List.length_singleton])
+      simp only [r11D, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   have hinstr0 : (M.code r11).instr (TCtl.init (M.code r11) 0).pc =
       some (.const 0 0) := by
     rw [hpc, hcode]
