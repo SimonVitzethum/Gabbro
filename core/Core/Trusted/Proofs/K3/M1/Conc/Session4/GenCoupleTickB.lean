@@ -140,6 +140,11 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                         (t2.atJoin C.joinAt).touchOf (sessPostTake (t2.atJoin C.joinAt))
                           (.take 1 0), hw.timingCell dm2, w2, false⟩ : Pending) } :=
                     sessGenBInvD_silent_take ht2j hpcj2 (hDom' _ dm2 hdm2)
+                have hph2s : sessGenPhase { sessPostTake (t2.atJoin C.joinAt) with
+                      owed := some (⟨.take 1 0, (t2.atJoin C.joinAt).view (.take 1 0),
+                        (t2.atJoin C.joinAt).touchOf (sessPostTake (t2.atJoin C.joinAt))
+                          (.take 1 0), hw.timingCell dm2, w2, false⟩ : Pending) } = 12 := by
+                  simp only [sessPostTake, sessGenPhase, hpcj2]
                 cases htail2 with
                 | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                     cases hown3
@@ -152,24 +157,20 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                     rcases sessGenPhase_tick_pair ht2s hown3 htk3 with ⟨hph2, hph2post⟩ |
                       ⟨hph2, hph2post⟩ | ⟨hph2, hph2post⟩ | ⟨hph2, hph2post⟩ |
                       ⟨hph2, hph2post⟩
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
                     · obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
                         hs1, hs2⟩ :=
                         ih htail3 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
                           (List.pairwise_cons.mp hpair1).2
                           (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                       exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
                 | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                     cases hown3
                 | @touch t2s p3 i3 evs3 hown3 htk3 _ =>
-                    cases htk3
+                    simp only [↓reduceCtorEq] at htk3
                 | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                     cases hown3
                 | @done _ => cases hev'
@@ -240,6 +241,12 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                         (t2.atJoin C.joinAt).touchOf (sessPostMsgPayload (t2.atJoin C.joinAt))
                           (.msgPayload 2 1), hw.timingCell dm2, w2, false⟩ : Pending) } :=
                     sessGenBInvD_silent_msgPayload ht2j hpcj2 (hDom' _ dm2 hdm2)
+                have hph2s : sessGenPhase { sessPostMsgPayload (t2.atJoin C.joinAt) with
+                      owed := some (⟨.msgPayload 2 1,
+                        (t2.atJoin C.joinAt).view (.msgPayload 2 1),
+                        (t2.atJoin C.joinAt).touchOf (sessPostMsgPayload (t2.atJoin C.joinAt))
+                          (.msgPayload 2 1), hw.timingCell dm2, w2, false⟩ : Pending) } = 14 := by
+                  simp only [sessPostMsgPayload, TCtl.next, TCtl.put, sessGenPhase, hpcj2]
                 cases htail2 with
                 | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                     cases hown3
@@ -252,24 +259,20 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                     rcases sessGenPhase_tick_pair ht2s hown3 htk3 with ⟨hph2, hph2post⟩ |
                       ⟨hph2, hph2post⟩ | ⟨hph2, hph2post⟩ | ⟨hph2, hph2post⟩ |
                       ⟨hph2, hph2post⟩
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
                     · obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
                         hs1, hs2⟩ :=
                         ih htail3 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
                           (List.pairwise_cons.mp hpair1).2
                           (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                       exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
                 | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                     cases hown3
                 | @touch t2s p3 i3 evs3 hown3 htk3 _ =>
-                    cases htk3
+                    simp only [↓reduceCtorEq] at htk3
                 | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                     cases hown3
                 | @done _ => cases hev'
@@ -392,6 +395,11 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                         (t2.atJoin C.joinAt).touchOf { (t2.atJoin C.joinAt) with pc := 2 }
                           (.jump 2), hw.timingCell dm2, w2, false⟩ : Pending) } :=
                     sessGenBInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
+                have hph2s : sessGenPhase { { (t2.atJoin C.joinAt) with pc := 2 } with
+                      owed := some (⟨.jump 2, (t2.atJoin C.joinAt).view (.jump 2),
+                        (t2.atJoin C.joinAt).touchOf { (t2.atJoin C.joinAt) with pc := 2 }
+                          (.jump 2), hw.timingCell dm2, w2, false⟩ : Pending) } = 18 := by
+                  simp only [sessGenPhase]
                 cases htail2 with
                 | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                     cases hown3
@@ -404,14 +412,10 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                     rcases sessGenPhase_tick_pair ht2s hown3 htk3 with ⟨hph2, hph2post⟩ |
                       ⟨hph2, hph2post⟩ | ⟨hph2, hph2post⟩ | ⟨hph2, hph2post⟩ |
                       ⟨hph2, hph2post⟩
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
+                    · exact absurd (hph2.symm.trans hph2s) (by omega)
                     · obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
                         hs1, hs2⟩ :=
                         ih htail3 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
@@ -421,7 +425,7 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                 | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                     cases hown3
                 | @touch t2s p3 i3 evs3 hown3 htk3 _ =>
-                    cases htk3
+                    simp only [↓reduceCtorEq] at htk3
                 | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                     cases hown3
                 | @done _ => cases hev'
