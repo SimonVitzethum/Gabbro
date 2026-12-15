@@ -17,8 +17,7 @@ open Gabbro.Core.Axiomatic
   matches (`SecureB`); the body declares no random question, ending,
   termination, expectation, privacy or guessing bound, no determinism, no
   share and no faults, so the probabilistic guarantees, determinism, shares
-  and masked faults over B are vacuous. `BGuarantees`, `ProbNoninterferentB`
-  and `ProgressesB` are in `GuaranteesB.lean` and `ProgressB.lean`.
+  and masked faults over B are vacuous. `BGuarantees` is in `GuaranteesB.lean`.
 -/
 
 /-- Every execution of the session body is secret-free at every level. -/
