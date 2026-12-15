@@ -33,7 +33,7 @@ theorem thread_head_spec_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
     (hth : Thread z (M.code txt) hw 0 t eh) (ht : SessGenBInvD outFirst hw t)
     (hpair : eh.Pairwise (fun p q => p.1 < q.1)) (hmin : ∀ p ∈ eh, N ≤ p.1)
     (hmem : (N, .spec 0 pc n cell w sc ds) ∈ eh) :
-    cell = hw.timingCell 0 ∧ pc = t.pc ∧ sessGenPhase t = pc ∧
+    cell = hw.timingCell 0 ∧ pc = t.pc ∧ t.owed = none ∧ sessGenPhase t = pc ∧
     TransientB z (M.code txt) hw 0 N [] [] n { t with pc := pc }
       (z.uarchAt N cell) w ds sc := by
   have hInstr6 : ∀ pc i, (M.code txt).instr pc = some i →
@@ -87,7 +87,7 @@ theorem thread_head_spec_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 cases hown1
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ =>
       have hdm0 : dm = 0 := hDom N dm hdom
-      refine ⟨by rw [hdm0], hpcEq, ?_, by rw [hdm0] at htr ⊢; exact htr⟩
+      refine ⟨by rw [hdm0], hpcEq, hown, ?_, by rw [hdm0] at htr ⊢; exact htr⟩
       rcases sessGenPhase_none_pre ht hown with ⟨hph, hpc⟩ | ⟨hph, hpc⟩ | ⟨hph, hpc⟩ |
         ⟨hph, hpc⟩ | ⟨hph, hpc⟩ <;>
         rw [hph, hpcEq, hpc]

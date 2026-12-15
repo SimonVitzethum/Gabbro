@@ -418,3 +418,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenHeadTickTouchB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenHeadSpecB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenHeadTickDetB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenHeadTouchDetB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenHeadDetB
