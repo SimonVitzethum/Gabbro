@@ -56,7 +56,7 @@ theorem transientB_det_sessGen_emit_step {C : Code}
       (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2))
     {x x' : Execution} {hw : Hw} {c i : Nat}
     {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl}
-    {w w' ds : Nat} {sc : List TChoice} {ins : Instr} {e : Ev} {lab : Reg → Nat}
+    {w w' ds : Nat} {sc : List TChoice} {ins : Instr} {e : Ev}
     (hinstr : C.instr t.pc = some ins)
     (htrans : ins.transient hw.specBarrier hw.specFollowsCode = true)
     (hpass : ins.passable = false)
