@@ -24,6 +24,14 @@ open Gabbro.Core.Goal.M1.FamB3
   final timing state. The emit step is extracted in `GenTransientStepB`.
 -/
 
+/-- The control after the silent payload read at address `3`: register `2`
+    holds the payload of the held answer (none here, so `0`), at the next
+    address. -/
+def sessPostMsgPayload (t : TCtl) : TCtl :=
+  (t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
+    (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
+      t.ctlLab)).next
+
 /-- A transient run of the generalised session body is determined by its
     script: two runs from all-zero answer-free controls at one address, with
     the same script and starting timing state, end in the same state after
@@ -68,8 +76,6 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
         | take m q j msg hev hqid _ _ =>
             exact (hxnr j c msg hev).elim
         | takeNone m q _ =>
-            have hregpost1 : ∀ r, t'.reg r = 0 := hreg1
-            have hregpost2 : ∀ r, t2'.reg r = 0 := hreg2
             cases h2 with
             | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 htrans2
                 hpass2 hsil2 htail2 =>
@@ -88,19 +94,26 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                           hw.dur (.take 1 0) w (t2.view (.take 1 0)) := by
                         rw [view_eq_of_reg_zero_sessGen hpc hreg1 hreg2
                           (Or.inr (Or.inl rfl))]
-                      have ht1 : t'.takenPayload (.take 1 0) = 0 := rfl
-                      have ht2 : t2'.takenPayload (.take 1 0) = 0 := rfl
-                      have hregpost2' : ∀ r, t2'.reg r = 0 := hreg2
-                      have htouch : t.touchOf t' (.take 1 0) =
-                          t2.touchOf t2' (.take 1 0) :=
+                      have ht1 : (sessPostTake t).takenPayload (.take 1 0) = 0 := rfl
+                      have ht2 : (sessPostTake t2).takenPayload (.take 1 0) = 0 := rfl
+                      have hregpost1 : ∀ r, (sessPostTake t).reg r = 0 := hreg1
+                      have hregpost2' : ∀ r, (sessPostTake t2).reg r = 0 := hreg2
+                      have htouch : t.touchOf (sessPostTake t) (.take 1 0) =
+                          t2.touchOf (sessPostTake t2) (.take 1 0) :=
                         touchOf_eq_of_reg_zero_sessGen hpc (by show t.pc + 1 = t2.pc + 1; rw [hpc])
                           hreg1 hreg2 hregpost1 hregpost2' (Or.inr (Or.inl rfl))
                           (by rw [ht1, ht2])
-                      rw [← hdureq, ← htouch] at htail2
-                      have hpc' : t'.pc = t2'.pc := by
+                      rw [← hdureq] at htail2
+                      change TransientB x' C hw c i
+                        (done ++ [(c, hw.dur (.take 1 0) w (t.view (.take 1 0))]) fw n2
+                        { sessPostTake t2 with lab := lab2 }
+                        (hw.touch w (.take 1 0) (t2.touchOf (sessPostTake t2) (.take 1 0)))
+                        w2' ds2 sc at htail2
+                      rw [← htouch] at htail2
+                      have hpc' : (sessPostTake t).pc = (sessPostTake t2).pc := by
                         show t.pc + 1 = t2.pc + 1
                         rw [hpc]
-                      have hmsgpost1 : ∀ r, t'.msg r = none := by
+                      have hmsgpost1 : ∀ r, (sessPostTake t).msg r = none := by
                         intro r
                         by_cases hr1 : r = 1
                         · subst hr1
@@ -108,7 +121,7 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                         · show (if r = 1 then none else t.msg r) = none
                           simp only [hr1, ↓reduceIte]
                           exact hmsg1 r
-                      have hmsgpost2 : ∀ r, t2'.msg r = none := by
+                      have hmsgpost2 : ∀ r, (sessPostTake t2).msg r = none := by
                         intro r
                         by_cases hr1 : r = 1
                         · subst hr1
@@ -148,12 +161,13 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
         cases hsil with
         | msgPayload r m =>
             have hmsg11 : t.msg 1 = none := hmsg1 1
-            have hregpost1 : ∀ r, t'.reg r = 0 := by
+            have hregpost1 : ∀ r, (sessPostMsgPayload t).reg r = 0 := by
               intro r
               by_cases hr2' : r = 2
               · subst hr2'
-                simp only [TCtl.next, TCtl.put, hmsg11, Option.elim_none, ↓reduceIte]
-              · simp only [TCtl.next, TCtl.put, hr2', ↓reduceIte]
+                simp only [sessPostMsgPayload, TCtl.next, TCtl.put, hmsg11, Option.elim_none,
+                  ↓reduceIte]
+              · simp only [sessPostMsgPayload, TCtl.next, TCtl.put, hr2', ↓reduceIte]
                 exact hreg1 r
             cases h2 with
             | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 _ _ hsil2 _ =>
@@ -168,27 +182,35 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                   cases hsil2 with
                   | msgPayload r2 m2 =>
                       have hmsg21 : t2.msg 1 = none := hmsg2 1
-                      have hregpost2 : ∀ r, t2'.reg r = 0 := by
+                      have hregpost2 : ∀ r, (sessPostMsgPayload t2).reg r = 0 := by
                         intro r
                         by_cases hr2' : r = 2
                         · subst hr2'
-                          simp only [TCtl.next, TCtl.put, hmsg21, Option.elim_none,
+                          simp only [sessPostMsgPayload, TCtl.next, TCtl.put, hmsg21,
+                            Option.elim_none, ↓reduceIte]
+                        · simp only [sessPostMsgPayload, TCtl.next, TCtl.put, hr2',
                             ↓reduceIte]
-                        · simp only [TCtl.next, TCtl.put, hr2', ↓reduceIte]
                           exact hreg2 r
                       have hdureq : hw.dur (.msgPayload 2 1) w (t.view (.msgPayload 2 1)) =
                           hw.dur (.msgPayload 2 1) w (t2.view (.msgPayload 2 1)) := by
                         rw [view_eq_of_reg_zero_sessGen hpc hreg1 hreg2
                           (Or.inr (Or.inr (Or.inl rfl)))]
-                      have htouch : t.touchOf t' (.msgPayload 2 1) =
-                          t2.touchOf t2' (.msgPayload 2 1) :=
+                      have htouch : t.touchOf (sessPostMsgPayload t) (.msgPayload 2 1) =
+                          t2.touchOf (sessPostMsgPayload t2) (.msgPayload 2 1) :=
                         touchOf_eq_of_reg_zero_sessGen hpc (by show t.pc + 1 = t2.pc + 1; rw [hpc])
                           hreg1 hreg2 hregpost1 hregpost2
                           (Or.inr (Or.inr (Or.inl rfl)))
                           (by rw [takenPayload_sessGen (Or.inr (Or.inl rfl)),
                             takenPayload_sessGen (Or.inr (Or.inl rfl))])
-                      rw [← hdureq, ← htouch] at htail2
-                      have hpc' : t'.pc = t2'.pc := by
+                      rw [← hdureq] at htail2
+                      change TransientB x' C hw c i
+                        (done ++ [(c, hw.dur (.msgPayload 2 1) w (t.view (.msgPayload 2 1))])
+                        fw n2 { sessPostMsgPayload t2 with lab := lab2 }
+                        (hw.touch w (.msgPayload 2 1)
+                          (t2.touchOf (sessPostMsgPayload t2) (.msgPayload 2 1)))
+                        w2' ds2 sc at htail2
+                      rw [← htouch] at htail2
+                      have hpc' : (sessPostMsgPayload t).pc = (sessPostMsgPayload t2).pc := by
                         show t.pc + 1 = t2.pc + 1
                         rw [hpc]
                       obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hregpost1 hregpost2
