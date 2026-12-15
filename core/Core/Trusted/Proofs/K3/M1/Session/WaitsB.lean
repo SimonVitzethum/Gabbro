@@ -338,37 +338,13 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
       · change (sessAskExec M p_sessB dB cB wB).event idx = some (.recv c m) at hev
         rcases sessAskExec_event_cases hev with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
     · exact ⟨fun k i => i, fun k i j _ hij _ => hij, fun k i j x hd => by cases hd⟩
-  · intro k i hk
+  · intro k i hk hh
     have hk2 : k < 2 := hk
-    refine And.intro ?_ ?_
-    · intro hh
-      rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-      · change (sessAskExec M p_sessA dA cA wA).event i = some Ev.crash at hh
-        rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
-      · change (sessAskExec M p_sessB dB cB wB).event i = some Ev.crash at hh
-        rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
-    · intro hs
-      rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-      · have hsw : sendWire sessWiring
-            (fun k => if k = 0 then sessAskExec M p_sessA dA cA wA
-              else sessAskExec M p_sessB dB cB wB) 0 i = none := by
-          cases hi : (sessAskExec M p_sessA dA cA wA).event i with
-          | none => rfl
-          | some e =>
-            rcases sessAskExec_event_cases hi with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;>
-              rw [h1] at hi <;> rfl
-        rw [hsw] at hs
-        cases hs
-      · have hsw : sendWire sessWiring
-            (fun k => if k = 0 then sessAskExec M p_sessA dA cA wA
-              else sessAskExec M p_sessB dB cB wB) 1 i = none := by
-          cases hi : (sessAskExec M p_sessB dB cB wB).event i with
-          | none => rfl
-          | some e =>
-            rcases sessAskExec_event_cases hi with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;>
-              rw [h1] at hi <;> rfl
-        rw [hsw] at hs
-        cases hs
+    rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+    · change (sessAskExec M p_sessA dA cA wA).event i = some Ev.crash at hh
+      rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
+    · change (sessAskExec M p_sessB dB cB wB).event i = some Ev.crash at hh
+      rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
