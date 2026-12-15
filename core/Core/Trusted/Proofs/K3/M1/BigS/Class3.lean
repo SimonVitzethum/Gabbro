@@ -429,3 +429,5 @@ theorem big_run_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   big_run_class_aux hS hT hos hhw (big_inv_start os) hrun
 
 end Gabbro.Core.Goal.M1
+
+#print Gabbro.Core.Goal.M1.big_step_class._proof_1_2
