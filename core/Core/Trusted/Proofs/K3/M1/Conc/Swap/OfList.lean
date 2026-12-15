@@ -49,51 +49,52 @@ theorem not_ofHw_of_ctx_ne_zero {e : Ev} (h : e.ctx ≠ 0) : e.ofHw = false := b
   cases e <;> simp only [Ev.ofHw] <;> first | rfl | exact (h rfl).elim
 
 /-- In an execution with no domain switch and whose spawns all name domain `0`
-    from start domain `0`, every domain at a context's own event is `0`. -/
-theorem domainAt_zero_of_forms {x : Execution} {k : Ctx} (hk : k ≠ 0)
+    from start domain `0`, every context is in domain `0` at every index. -/
+theorem domainAt_zero_of_forms {x : Execution} {k : Ctx}
     (hwf : x.WellFormed)
     (hsw : ∀ i c d, x.event i ≠ some (.switchDomain c d))
     (hspawn : ∀ i c₀ c' d, x.event i = some (.spawn c₀ c' d) → c' = k ∧ d = 0)
     (hdom : ∀ c, x.domain0 c = 0)
-    {c : Ctx} {i : Nat} {e : Ev} (hi : x.event i = some e) (hc : e.ctx = c) :
+    (c : Ctx) (i : Nat) :
     x.DomainAt c i 0 := by
   refine Or.inr ⟨?_, ?_⟩
   · intro s d' _ hsw'
     exact absurd hsw' (hsw s c d')
   · by_cases hc' : c = k
-    · have hof : e.ofHw = false :=
-        not_ofHw_of_ctx_ne_zero (by rw [hc, hc']; exact hk)
-      by_cases hex : ∃ s, s < i ∧ ∃ c₀ d, x.event s = some (.spawn c₀ c d)
-      · classical
-        obtain ⟨s0, hs0lt, hex0⟩ := hex
-        have hmem : s0 ∈ (List.range i).filter
-            (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ c d))) :=
-          List.mem_filter.mpr ⟨List.mem_range.mpr hs0lt, decide_eq_true hex0⟩
-        have hne : (List.range i).filter
-            (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ c d))) ≠ [] :=
+    · classical
+      by_cases hex : ∃ s c₀, x.event s = some (.spawn c₀ c 0) ∧ Hb x s i
+      · obtain ⟨s0, c00, hs0ev, hs0hb⟩ := hex
+        have hmem : s0 ∈ (List.range (i + 1)).filter
+            (fun s => decide (∃ c₀, x.event s = some (.spawn c₀ c 0) ∧ Hb x s i)) :=
+          List.mem_filter.mpr ⟨List.mem_range.mpr (by
+            have h1 := hwf.hbForward s0 i hs0hb
+            omega), decide_eq_true ⟨c00, hs0ev, hs0hb⟩⟩
+        have hne : (List.range (i + 1)).filter
+            (fun s => decide (∃ c₀, x.event s = some (.spawn c₀ c 0) ∧ Hb x s i)) ≠ [] :=
           fun he => by rw [he] at hmem; exact List.not_mem_nil hmem
         obtain ⟨s, hsmem, hsmax⟩ := list_exists_max hne
         obtain ⟨hsmemr, hsp⟩ := List.mem_filter.mp hsmem
-        have hslt : s < i := List.mem_range.mp hsmemr
-        obtain ⟨c0s, d0s, hsev⟩ := decide_eq_true_eq.mp hsp
-        have hsevk : x.event s = some (.spawn c0s k d0s) := by
-          rw [← hc']; exact hsev
-        have hd0 : d0s = 0 := (hspawn s c0s k d0s hsevk).2
-        subst hd0
-        refine Or.inl ⟨s, c0s, hsev, ?_, ?_⟩
-        · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0s, c, 0, e, hslt, hsev, hi, hc, hof⟩)))
-        · intro t c1 d' ht hst hti
-          have hstlt : s < t := hwf.hbForward s t hst
-          have htlt : t < i := hwf.hbForward t i hti
-          have htmem : t ∈ (List.range i).filter
-              (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ c d))) :=
-            List.mem_filter.mpr ⟨List.mem_range.mpr htlt, decide_eq_true ⟨c1, d', ht⟩⟩
-          have hle := hsmax t htmem
-          omega
+        obtain ⟨c0s, hsev, hsform⟩ := decide_eq_true_eq.mp hsp
+        refine Or.inl ⟨s, c0s, hsev, hsform, ?_⟩
+        intro t c1 d' ht hst hti
+        have hstlt : s < t := hwf.hbForward s t hst
+        have htlt : t < i := hwf.hbForward t i hti
+        have hd'0 : d' = 0 := by
+          have h1 : x.event t = some (.spawn c1 k d') := by rw [← hc']; exact ht
+          exact (hspawn t c1 k d' h1).2
+        subst hd'0
+        have htmem : t ∈ (List.range (i + 1)).filter
+            (fun s => decide (∃ c₀, x.event s = some (.spawn c₀ c 0) ∧ Hb x s i)) :=
+          List.mem_filter.mpr ⟨List.mem_range.mpr (by omega), decide_eq_true ⟨c1, ht, hti⟩⟩
+        have hle := hsmax t htmem
+        omega
       · refine Or.inr ⟨?_, hdom c⟩
         intro s c0 d' hs hHb
-        have hlt : s < i := hwf.hbForward s i hHb
-        exact hex ⟨s, hlt, c0, d', hs⟩
+        have hck : c = k := hc'
+        have h1 : x.event s = some (.spawn c0 k d') := by rw [← hck]; exact hs
+        have hd'0 : d' = 0 := (hspawn s c0 k d' h1).2
+        subst hd'0
+        exact hex ⟨s, c0, hs, hHb⟩
     · refine Or.inr ⟨?_, hdom c⟩
       intro s c0 d' hs _
       exact absurd (hspawn s c0 c d' hs).1 hc'
