@@ -88,6 +88,22 @@ def inOutTemplate : List (S.SInstr × Option S.SOp) :=
     (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
     (S.SInstr.syscall, none)]
 
+/-- The io classification of an image is that of its contract. -/
+theorem simage_io_of_scontract {M : CodeModel} {p : String}
+    (h : M.scontract p = S.genericContract) :
+    (M.simage p).io = S.genericContract.io := by
+  simp only [CodeModel.simage, S.Rules.image, h]
+
+/-- The question label of the tagged labelled text is the declared one. -/
+theorem label_simage_qlabel {M : CodeModel} {n : Nat}
+    (hprint : ∀ d ∈ ([.label 0 1] : List DeclLine), DeclPrintable d) :
+    (M.simage (rText ([.label 0 1] ++ [.switch n n]))).decl.qlabel 0 = 1 := by
+  simp only [CodeModel.simage, S.Rules.image, CodeModel.sdeclOf, Decl.ofText,
+    labelOfText_append_switch hprint n]
+  show labelOfText (printTextOf [.label 0 1] [p0Send]) 0 = 1
+  rw [labelOfText_printTextOf hprint rText_textOk (rText_ne _) 0]
+  simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
+
 /-- The hardware and image facts of the labelled gadget text. -/
 theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     {n : Nat} (hn : n < 2 ^ 64)
@@ -178,15 +194,10 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
     | some q =>
         have hq : q ∈ inOutTemplate := List.mem_of_getElem? h
         simp only [h, Option.bind_some, hmem2 q hq]
-  have hio : (M.simage (rText [.label 0 1, .switch n n])).io = S.genericContract.io := by
-    show (M.scontract (rText [.label 0 1, .switch n n])).io = S.genericContract.io
-    rw [rText_scontract hprint hos hdur]
-  have hql : (M.simage (rText [.label 0 1, .switch n n])).decl.qlabel 0 = 1 := by
-    show labelOfText (rText ([.label 0 1] ++ [.switch n n])) 0 = 1
-    rw [labelOfText_append_switch hprintLabel n]
-    show labelOfText (printTextOf [.label 0 1] [p0Send]) 0 = 1
-    rw [labelOfText_printTextOf hprintLabel rText_textOk (rText_ne _) 0]
-    simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
+  have hio : (M.simage (rText [.label 0 1, .switch n n])).io = S.genericContract.io :=
+    simage_io_of_scontract (rText_scontract hprint hos hdur)
+  have hql : (M.simage (rText [.label 0 1, .switch n n])).decl.qlabel 0 = 1 :=
+    label_simage_qlabel hprintLabel
   exact ⟨hw, hhw, hcrashes, hfaults, hcpu, hsamp, hspec, hbufLim, hdoit, hfixed,
     hvalpref, hio, hql, hann, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5⟩
 
@@ -275,7 +286,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
       have hmem : S.SObs.out 0 0 (S.word 1) b t ∈
           S.observe (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr :=
         List.mem_filter.mpr ⟨houtObs, by
-          rw [hdoit, hsamp, hfixed, hvalpref]⟩
+          rw [hdoit, hsamp, hfixed, hvalpref]; rfl⟩
       rw [← hobs] at hmem
       exact hfinish (List.mem_filter.mp hmem).1
 
