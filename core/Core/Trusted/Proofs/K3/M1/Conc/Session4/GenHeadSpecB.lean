@@ -91,5 +91,7 @@ theorem thread_head_spec_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
       rcases sessGenPhase_none_pre ht hown with ⟨hph, hpc⟩ | ⟨hph, hpc⟩ | ⟨hph, hpc⟩ |
         ⟨hph, hpc⟩ | ⟨hph, hpc⟩ <;>
         rw [hph, hpcEq, hpc]
+  | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
+      cases hem
 
 end Gabbro.Core.Goal.M1.Session4
