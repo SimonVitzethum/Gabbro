@@ -408,6 +408,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               w, false⟩ } :=
             sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj)
               (Silent.take 1 0 j msg hevJ hqidJ hHbJ hncJ hmaxJ) (dm := 0) (w := w)
+              (j := j) (msg := msg)
           obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
           have hj : j < y.size := hlt_of_event hevJ
           have hevZ : (evList y ++ tail')[j]? = some (.recv 0 msg) := by
@@ -516,7 +517,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   (dom := M.initDom txt) (dur := none)).hbForward _ _ hHb'') hnp0
               have hevL : y.event j'' = some (.recv 0 msg'') := by
                 have h2 : (evList y ++ tail')[j'']? = some (.recv 0 msg'') := hev''
-                rw [List.getElem?_append_left hj''lt] at h2
+                rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj''lt)] at h2
                 obtain ⟨e, he, hi'⟩ := getElem_evList hWF hj''lt
                 rw [he, Option.some.inj (hi'.symm.trans h2)]
               have hHbY : Hb y j'' (nextIndex y (p0 :: evs1)) :=
@@ -524,7 +525,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               obtain ⟨k, hkEv, hk1, hk2⟩ := hcond j'' msg'' hevL hqid'' hHbY
               have hklt : k < y.size := Nat.lt_trans (hWF.hbForward _ _ hk2) hnp0
               have hevK : (evList y ++ tail')[k]? = some .crash := by
-                rw [List.getElem?_append_left hklt]
+                rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hklt)]
                 obtain ⟨e, he, hi'⟩ := getElem_evList hWF hklt
                 rw [Option.some.inj (he.symm.trans hkEv)] at hi'
                 exact hi'
