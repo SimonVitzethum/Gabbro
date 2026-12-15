@@ -372,7 +372,9 @@ theorem act_fence98 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
     · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun _ => Or.inl ⟨rfl, Or.inl ⟨hu.ticketLocks.1 (by omega),
+          hu.ticketLocks.2.1 (by omega), hu.ticketLocks.2.2.2.2.2 (by omega)⟩⟩,
+        fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   · intro st hst
     simp only [Option.some.injEq] at hst
