@@ -186,7 +186,9 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl <;>
-          cases haev
+          simp only [xEraseB12, Execution.ofList, evsEraseB12, List.getElem?_cons_succ,
+            List.getElem?_cons_zero, tickEvN, touchEvN, allocEv16, spawnEvB11, storeEvB12,
+            Option.some.injEq, reduceCtorEq] at haev
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl <;>
@@ -297,13 +299,18 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
           show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
           spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
     · rcases hpreempt with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-      · have hb13 : 13 ≤ b := by
-          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
-          omega
-        have hb15 : b ≤ 15 := by
-          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
-          omega
-        interval_cases b <;> cases hbv
+      · have hb13 : b = 13 ∨ b = 14 ∨ b = 15 := by
+          simpa only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] using hb
+        rcases hb13 with hb13 | hb13 | hb13
+        · rw [hb13] at hbv
+          simp only [show xEraseB12.event 13 = some eraseEvB12 from rfl, eraseEvB12,
+            Option.some.injEq, reduceCtorEq] at hbv
+        · rw [hb13] at hbv
+          simp only [show xEraseB12.event 14 = some tickEvB11 from rfl, tickEvB11,
+            Option.some.injEq, reduceCtorEq] at hbv
+        · rw [hb13] at hbv
+          simp only [show xEraseB12.event 15 = some touchEvB11 from rfl, touchEvB11,
+            Option.some.injEq, reduceCtorEq] at hbv
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl <;>
