@@ -62,68 +62,68 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
   rcases hP with ⟨hactor, -⟩ | ⟨-, h2⟩
   · have hax : (S.implS img os hw).actor s (some (e, S.touchedWords img os s e)) =
         e.thread := actor_thread10
-    simp only [hax] at hactor
+    have h2 : e.thread = some c := hax.symm.trans hactor
     cases hss with
     | exec hk _ _ _ _ _ _ _ _ =>
-        simp only [S.SEv.thread, Option.some.injEq] at hactor
+        simp only [S.SEv.thread, Option.some.injEq] at h2
         rw [hactor, hnone] at hk
         cases hk
     | call hk _ _ _ _ _ _ _ _ _ =>
-        simp only [S.SEv.thread, Option.some.injEq] at hactor
+        simp only [S.SEv.thread, Option.some.injEq] at h2
         rw [hactor, hnone] at hk
         cases hk
     | flush hk _ _ _ _ =>
-        simp only [S.SEv.thread, Option.some.injEq] at hactor
+        simp only [S.SEv.thread, Option.some.injEq] at h2
         rw [hactor, hnone] at hk
         cases hk
     | trap hk _ _ _ _ =>
-        simp only [S.SEv.thread, Option.some.injEq] at hactor
+        simp only [S.SEv.thread, Option.some.injEq] at h2
         rw [hactor, hnone] at hk
         cases hk
     | wait hk _ _ _ _ =>
-        simp only [S.SEv.thread, Option.some.injEq] at hactor
+        simp only [S.SEv.thread, Option.some.injEq] at h2
         rw [hactor, hnone] at hk
         cases hk
     | splitTrap hk _ _ _ _ _ _ =>
-        simp only [S.SEv.thread, Option.some.injEq] at hactor
+        simp only [S.SEv.thread, Option.some.injEq] at h2
         rw [hactor, hnone] at hk
         cases hk
     | udTrap hk _ _ _ =>
-        simp only [S.SEv.thread, Option.some.injEq] at hactor
+        simp only [S.SEv.thread, Option.some.injEq] at h2
         rw [hactor, hnone] at hk
         cases hk
     | drain _ _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | evict =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | crash _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | fault _ _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | glitch _ _ _ _ _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | spec _ _ _ _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | outside _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | outsideRead =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | sampled _ _ _ _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | flushDone _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
     | outsideOffer _ _ _ _ =>
-        simp only [S.SEv.thread] at hactor
+        simp only [S.SEv.thread] at h2
         cases hactor
   · rcases h2 with herr | hprobe | hpeek | hmid
     · cases hss with
@@ -167,7 +167,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           simp only [S.implS, reduceCtorEq] at herr
     · cases hss with
       | spec hk _ _ _ =>
-          simp only [probe_spec10] at hprobe
+          simp only [S.implS] at hprobe
           simp only [Option.some.injEq] at hprobe
           rw [hprobe, hnone] at hk
           cases hk
