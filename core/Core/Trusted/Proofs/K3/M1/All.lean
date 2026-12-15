@@ -290,3 +290,11 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.RunsB
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.GuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThreadB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThread1B
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjRunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjSecureB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThread2B
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThreadB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmRunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmSecureB
