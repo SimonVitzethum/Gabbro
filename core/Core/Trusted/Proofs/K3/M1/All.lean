@@ -167,3 +167,4 @@ public import Core.Trusted.Proofs.K3.M1.Session2.TracesS
 public import Core.Trusted.Proofs.K3.M1.Session2.EventsS
 public import Core.Trusted.Proofs.K3.M1.Session2.IoS
 public import Core.Trusted.Proofs.K3.M1.Session2.PairS
+public import Core.Trusted.Proofs.K3.M1.Session2.GenRunsA
