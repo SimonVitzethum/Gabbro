@@ -490,18 +490,19 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
       show (t.atJoin code.joinAt).pc + 1 = b + 4
       rw [show (t.atJoin code.joinAt).pc = t.pc from rfl, htpc]
     have ht1owed : ((t.atJoin code.joinAt).next).owed = none := htowed
+    rw [Nat.add_assoc] at hsN
     have hle1 : s + 1 ≤ N :=
-      Nat.le_trans (Nat.le.intro
-        (show s + 1 + (5 * k + 4 + r) = s + 5 * (k + 1) + r by
-          rw [Nat.mul_succ]; ac_rfl)) hsN
+      Nat.le_trans (Nat.add_le_add_left
+        (Nat.le_trans (Nat.le_add_left 1 (5 * k + 4))
+          (Nat.le_add_right (5 * (k + 1)) r)) s) hsN
     have hle3 : s + 3 ≤ N :=
-      Nat.le_trans (Nat.le.intro
-        (show s + 3 + (5 * k + 2 + r) = s + 5 * (k + 1) + r by
-          rw [Nat.mul_succ]; ac_rfl)) hsN
+      Nat.le_trans (Nat.add_le_add_left
+        (Nat.le_trans (Nat.le_trans (Nat.le_add_right 3 2) (Nat.le_add_left 5 (5 * k)))
+          (Nat.le_add_right (5 * (k + 1)) r)) s) hsN
     have hle4 : s + 4 ≤ N :=
-      Nat.le_trans (Nat.le.intro
-        (show s + 4 + (5 * k + 1 + r) = s + 5 * (k + 1) + r by
-          rw [Nat.mul_succ]; ac_rfl)) hsN
+      Nat.le_trans (Nat.add_le_add_left
+        (Nat.le_trans (Nat.le_trans (Nat.le_add_right 4 1) (Nat.le_add_left 5 (5 * k)))
+          (Nat.le_add_right (5 * (k + 1)) r)) s) hsN
     refine threadEmitTriple hdur htouch htc ?_ rfl hemits (domainAt34 v N s) ?_ htowed
       ht1owed ?_
     · rw [htpc]; exact hsend
