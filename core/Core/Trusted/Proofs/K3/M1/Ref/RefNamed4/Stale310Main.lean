@@ -108,4 +108,79 @@ noncomputable def shB6 {M : CodeModel} : Shadow Nat :=
       (x310.size + 1) (2 ^ 64)) (.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1)
       (.store 0 5 4 .rlx 0 8 none) (tB5 (M := M)) (tB6 (M := M))
 
+theorem tB2_reg3' {M : CodeModel} : (tB2 (M := M)).reg 3 = 7 := by rfl
+
+/-- The shadow components after the constant. -/
+theorem shB1_facts {M : CodeModel} :
+    (shB1 (M := M)).ans 4 = [] ∧ (shB1 (M := M)).ans 5 = [] ∧
+    (shB1 (M := M)).capAns 0 = [] ∧ (shB1 (M := M)).ctl = [] ∧
+    (shB1 (M := M)).taken 7 = none := by
+  obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 0 Shadow.empty
+  simp only [shB1, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
+    Shadow.ctlAns, Shadow.empty, Instr.memWords, Instr.memAddr, Option.toList_none,
+    tookB, hfans, hftaken, hfctl, hfcap, List.flatMap_nil, List.map_nil, List.append_nil,
+    List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons, List.mem_singleton,
+    List.not_mem_nil, or_false, ↓reduceIte, show ¬ ((4 : Nat) = 3) by omega,
+    show ¬ ((5 : Nat) = 3) by omega]
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
+
+/-- The shadow components after the ask. -/
+theorem shB2_facts {M : CodeModel} :
+    (shB2 (M := M)).ans 4 = [] ∧ (shB2 (M := M)).ans 5 = [] ∧
+    (shB2 (M := M)).capAns 0 = [] ∧ (shB2 (M := M)).ctl = [] ∧
+    (shB2 (M := M)).taken 7 = none := by
+  obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 2 (shB1 (M := M))
+  obtain ⟨h4, h5, hcap, hctl, htaken⟩ := shB1_facts (M := M)
+  simp only [shB2, ShadowVisits.clearForEv, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
+    Shadow.ctlAns, Instr.memWords, Instr.memAddr, Option.toList_none, tookB, hfans,
+    hftaken, hfctl, hfcap, h4, h5, hcap, hctl, htaken, List.flatMap_nil, List.map_nil,
+    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
+    List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte]
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
+
+/-- The shadow components after the first take. -/
+theorem shB3_facts {M : CodeModel} :
+    (shB3 (M := M)).ans 4 = [] ∧ (shB3 (M := M)).ans 5 = [] ∧
+    (shB3 (M := M)).capAns 0 = [] ∧ (shB3 (M := M)).ctl = [] ∧
+    (shB3 (M := M)).taken 7 = some 5 := by
+  obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 6 (shB2 (M := M))
+  obtain ⟨h4, h5, hcap, hctl, htaken⟩ := shB2_facts (M := M)
+  simp only [shB3, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
+    Shadow.ctlAns, Instr.memWords, Instr.memAddr, Option.toList_none, tookB, hfans,
+    hftaken, hfctl, hfcap, h4, h5, hcap, hctl, htaken, List.flatMap_nil, List.map_nil,
+    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, tB2_reg3',
+    tB3_msg9, Option.map_some, ↓reduceIte]
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
+
+/-- The shadow components after the payload read. -/
+theorem shB4_facts {M : CodeModel} :
+    (shB4 (M := M)).ans 4 = [5] ∧ (shB4 (M := M)).ans 5 = [] ∧
+    (shB4 (M := M)).capAns 0 = [] ∧ (shB4 (M := M)).ctl = [] ∧
+    (shB4 (M := M)).taken 7 = some 5 := by
+  obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 8 (shB3 (M := M))
+  obtain ⟨h4, h5, hcap, hctl, htaken⟩ := shB3_facts (M := M)
+  simp only [shB4, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
+    Shadow.ctlAns, Instr.memWords, Instr.memAddr, Option.toList_none, tookB, hfans,
+    hftaken, hfctl, hfcap, h4, h5, hcap, hctl, htaken, List.flatMap_nil, List.map_nil,
+    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
+    List.mem_singleton, List.not_mem_nil, or_false, tB3_msg9, Option.map_some, ↓reduceIte,
+    show ¬ ((5 : Nat) = 4) by omega]
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
+
+/-- The shadow components after the second take. -/
+theorem shB5_facts {M : CodeModel} :
+    (shB5 (M := M)).ans 4 = [5] ∧ (shB5 (M := M)).ans 5 = [] ∧
+    (shB5 (M := M)).capAns 0 = [] ∧ (shB5 (M := M)).ctl = [] ∧
+    (shB5 (M := M)).taken 7 = some 10 := by
+  obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 11 (shB4 (M := M))
+  obtain ⟨h4, h5, hcap, hctl, htaken⟩ := shB4_facts (M := M)
+  have hmsg : ((tB5 (M := M)).msg 9) = some (10, ⟨7, 0, 2⟩) := by rfl
+  have hreg : (tB4 (M := M)).reg 3 = 7 := by rfl
+  simp only [shB5, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
+    Shadow.ctlAns, Instr.memWords, Instr.memAddr, Option.toList_none, tookB, hfans,
+    hftaken, hfctl, hfcap, h4, h5, hcap, hctl, htaken, List.flatMap_nil, List.map_nil,
+    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, hmsg, hreg,
+    Option.map_some, ↓reduceIte]
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
+
 end Gabbro.Core.Goal.M1.RefNamed
