@@ -59,7 +59,7 @@ theorem r34g_declPrintable : ∀ d ∈ r34gD, DeclPrintable d := by
 
 theorem r34g_decls : DeclsWellFormed r34g := by
   refine declsWellFormed_printTextOf r34g_declPrintable r34g_textOk r34g_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r34g_h54 <;>
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r34g_h54 <;>
     ((repeat intro) <;> simp_all only [r34gD, r34gS, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.guess.injEq,
@@ -257,6 +257,5 @@ theorem r34g_qlabel {M : CodeModel} : ∀ q, (M.decl r34g).qlabel q = 0 := by
   show (Decl.ofText r34g).qlabel q = 0
   simp only [r34g, decl_qlabel_printTextOf r34g_declPrintable r34g_textOk r34g_ne]
   simp only [r34gD, List.foldl_cons, List.foldl_nil]
-  rfl
 
 end Gabbro.Core.Goal.M1.RefNamed
