@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.Heads
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -17,27 +18,27 @@ open Gabbro.Core.S
 
 /-- NV:232 index `22` (`OncePerStart`): the spawn call starts context `0` itself. -/
 theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText []) = false)
-    (hforms : M.srules.forms (rText []) = [rText []])
-    (hT : M.srules.template (rText []) =
+    (hacc : M.accepts (rText [.switch 10022 10022]) = false)
+    (hforms : M.srules.forms (rText [.switch 10022 10022]) = [rText [.switch 10022 10022]])
+    (hT : M.srules.template (rText [.switch 10022 10022]) =
       [(S.SInstr.movRI .rdi 0, none), (S.SInstr.movRI .rsi 0, none),
         (S.SInstr.movRI .rax 3, none), (S.SInstr.syscall, none)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText []) ∧ WellFormedText (rText []) ∧ M.hwOkS (rText []) hw ∧
-      S.OsOk (M.scontract (rText [])) os ∧ S.Runs (M.simage (rText [])) os hw tr ∧
-      S.SRun (M.simage (rText [])) os hw (S.SState.start os) tr s ∧
-      ¬ (sRunList tr (M.simage (rText [])) hw s).getD 22 True := by
-  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_nil hE hforms hT
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10022 10022]) ∧ WellFormedText (rText [.switch 10022 10022]) ∧ M.hwOkS (rText [.switch 10022 10022]) hw ∧
+      S.OsOk (M.scontract (rText [.switch 10022 10022])) os ∧ S.Runs (M.simage (rText [.switch 10022 10022])) os hw tr ∧
+      S.SRun (M.simage (rText [.switch 10022 10022])) os hw (S.SState.start os) tr s ∧
+      ¬ (sRunList tr (M.simage (rText [.switch 10022 10022])) hw s).getD 22 True := by
+  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcode0 : (M.simage (rText [])).code 0 = some (.movRI .rdi 0) := by
+  have hcode0 : (M.simage (rText [.switch 10022 10022])).code 0 = some (.movRI .rdi 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hcode1 : (M.simage (rText [])).code 1 = some (.movRI .rsi 0) := by
+  have hcode1 : (M.simage (rText [.switch 10022 10022])).code 1 = some (.movRI .rsi 0) := by
     rw [(image_code_of hforms hT 1).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode2 : (M.simage (rText [])).code 2 = some (.movRI .rax 3) := by
+  have hcode2 : (M.simage (rText [.switch 10022 10022])).code 2 = some (.movRI .rax 3) := by
     rw [(image_code_of hforms hT 2).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode3 : (M.simage (rText [])).code 3 = some .syscall := by
+  have hcode3 : (M.simage (rText [.switch 10022 10022])).code 3 = some .syscall := by
     rw [(image_code_of hforms hT 3).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -147,9 +148,9 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.genericOs.spawnFlags 3 t3.args t3.reg t3.flags, [], false, 0, false⟩, ?_, rfl⟩
     simp only [S.callState, hstopS, hrngS, hspawnSome, hthreads1none, Option.isNone_none,
       ↓reduceIte, hargs3, hrax3]
-  have hstep4 : S.SStep (M.simage (rText [])).code S.genericOs hw s4 (.evict 0) _ :=
+  have hstep4 : S.SStep (M.simage (rText [.switch 10022 10022])).code S.genericOs hw s4 (.evict 0) _ :=
     S.SStep.evict
-  have hrun : S.SRun (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
+  have hrun : S.SRun (M.simage (rText [.switch 10022 10022])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)] _ :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
@@ -157,7 +158,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hkeep : S.OutsideKeeps
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
-      (M.simage (rText [])) hw hw.confined :=
+      (M.simage (rText [.switch 10022 10022])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl <;>
@@ -167,11 +168,11 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)], _,
     by rw [hacc]; exact Bool.false_ne_true,
-    wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨_, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10022) (by omega)), hhw, osOk_switch, ⟨⟨_, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.OncePerStart [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
-    (M.simage (rText [])) at hget
+    (M.simage (rText [.switch 10022 10022])) at hget
   obtain ⟨-, -, honce⟩ := hget
   have htr3 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)][3]? =
@@ -184,37 +185,37 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨s3, 0, 3, t3.args, 1, [], htr3, by rw [hthreads1none],
       by simp only [htr4, hspawnthread.1, Option.bind_some, Option.isSome_some]⟩
   obtain ⟨tspawn, htspawn, hentry0⟩ := hspawnthread
-  have hctxOf0 : (M.simage (rText [])).decl.ctxOf 0 = some 0 := by
+  have hctxOf0 : (M.simage (rText [.switch 10022 10022])).decl.ctxOf 0 = some 0 := by
     rw [image_ctxOf_of (rText_entries print_nil no_entry_nil)]
     simp only [↓reduceIte]
   have hctx4 : S.STrace.ctx [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
-      (M.simage (rText [])) 4 1 = some 0 := by
+      (M.simage (rText [.switch 10022 10022])) 4 1 = some 0 := by
     simp only [S.STrace.ctx, S.STrace.threadAt, htr4, htspawn, Option.bind_some, hentry0, hctxOf0]
   exact (honce 3 1 hstarts) (by rw [hctx4, hctxOf0])
 
 theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText []) = false)
-    (hforms : M.srules.forms (rText []) = [rText []])
-    (hT : M.srules.template (rText []) =
+    (hacc : M.accepts (rText [.switch 10023 10023]) = false)
+    (hforms : M.srules.forms (rText [.switch 10023 10023]) = [rText [.switch 10023 10023]])
+    (hT : M.srules.template (rText [.switch 10023 10023]) =
       [(S.SInstr.movRI .rdi 999, none), (S.SInstr.movRI .rsi 0, none),
         (S.SInstr.movRI .rax 3, none), (S.SInstr.syscall, none)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText []) ∧ WellFormedText (rText []) ∧ M.hwOkS (rText []) hw ∧
-      S.OsOk (M.scontract (rText [])) os ∧ S.Runs (M.simage (rText [])) os hw tr ∧
-      S.SRun (M.simage (rText [])) os hw (S.SState.start os) tr s ∧
-      ¬ (sRunList tr (M.simage (rText [])) hw s).getD 23 True := by
-  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_nil hE hforms hT
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10023 10023]) ∧ WellFormedText (rText [.switch 10023 10023]) ∧ M.hwOkS (rText [.switch 10023 10023]) hw ∧
+      S.OsOk (M.scontract (rText [.switch 10023 10023])) os ∧ S.Runs (M.simage (rText [.switch 10023 10023])) os hw tr ∧
+      S.SRun (M.simage (rText [.switch 10023 10023])) os hw (S.SState.start os) tr s ∧
+      ¬ (sRunList tr (M.simage (rText [.switch 10023 10023])) hw s).getD 23 True := by
+  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcode0 : (M.simage (rText [])).code 0 = some (.movRI .rdi 999) := by
+  have hcode0 : (M.simage (rText [.switch 10023 10023])).code 0 = some (.movRI .rdi 999) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hcode1 : (M.simage (rText [])).code 1 = some (.movRI .rsi 0) := by
+  have hcode1 : (M.simage (rText [.switch 10023 10023])).code 1 = some (.movRI .rsi 0) := by
     rw [(image_code_of hforms hT 1).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode2 : (M.simage (rText [])).code 2 = some (.movRI .rax 3) := by
+  have hcode2 : (M.simage (rText [.switch 10023 10023])).code 2 = some (.movRI .rax 3) := by
     rw [(image_code_of hforms hT 2).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode3 : (M.simage (rText [])).code 3 = some .syscall := by
+  have hcode3 : (M.simage (rText [.switch 10023 10023])).code 3 = some .syscall := by
     rw [(image_code_of hforms hT 3).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -324,9 +325,9 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.genericOs.spawnFlags 3 t3.args t3.reg t3.flags, [], false, 999, false⟩, ?_, rfl⟩
     simp only [S.callState, hstopS, hrngS, hspawnSome, hthreads1none, Option.isNone_none,
       ↓reduceIte, hargs3, hrax3]
-  have hstep4 : S.SStep (M.simage (rText [])).code S.genericOs hw s4 (.evict 0) _ :=
+  have hstep4 : S.SStep (M.simage (rText [.switch 10023 10023])).code S.genericOs hw s4 (.evict 0) _ :=
     S.SStep.evict
-  have hrun : S.SRun (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
+  have hrun : S.SRun (M.simage (rText [.switch 10023 10023])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)] _ :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
@@ -334,7 +335,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hkeep : S.OutsideKeeps
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
-      (M.simage (rText [])) hw hw.confined :=
+      (M.simage (rText [.switch 10023 10023])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl <;>
@@ -344,11 +345,11 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)], _,
     by rw [hacc]; exact Bool.false_ne_true,
-    wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨_, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10023) (by omega)), hhw, osOk_switch, ⟨⟨_, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.CtxKnown [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
-    (M.simage (rText [])) at hget
+    (M.simage (rText [.switch 10023 10023])) at hget
   have htr4 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)][4]? =
       some (s4, .evict 0) := rfl
@@ -360,7 +361,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact htspawn
   obtain ⟨c, hctxc⟩ := hget 4 1 tspawn hthreadAt4
   rw [hentry999] at hctxc
-  have hctxOf999 : (M.simage (rText [])).decl.ctxOf 999 = none := by
+  have hctxOf999 : (M.simage (rText [.switch 10023 10023])).decl.ctxOf 999 = none := by
     rw [image_ctxOf_of (rText_entries print_nil no_entry_nil)]
     simp only [show ¬ ((999 : Nat) = 0) by omega, ↓reduceIte]
   rw [hctxOf999] at hctxc

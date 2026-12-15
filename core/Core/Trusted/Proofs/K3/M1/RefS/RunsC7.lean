@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -17,33 +18,33 @@ open Gabbro.Core.S
 
 /-- NV:232 index `6` (`NoLeak`): an allocated region never ended before the exit call. -/
 theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText []) = false)
-    (hforms : M.srules.forms (rText []) = [rText []])
-    (hT : M.srules.template (rText []) =
+    (hacc : M.accepts (rText [.switch 10006 10006]) = false)
+    (hforms : M.srules.forms (rText [.switch 10006 10006]) = [rText [.switch 10006 10006]])
+    (hT : M.srules.template (rText [.switch 10006 10006]) =
       [(S.SInstr.movRI .rax 0, some (.alloc .rbx .rcx 0 0 0)),
         (S.SInstr.movRI .rax 4, none), (S.SInstr.syscall, none)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText []) ∧ WellFormedText (rText []) ∧ M.hwOkS (rText []) hw ∧
-      S.OsOk (M.scontract (rText [])) os ∧ S.Runs (M.simage (rText [])) os hw tr ∧
-      S.SRun (M.simage (rText [])) os hw (S.SState.start os) tr s ∧
-      ¬ (sRunList tr (M.simage (rText [])) hw s).getD 6 True := by
-  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_nil hE hforms hT
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10006 10006]) ∧ WellFormedText (rText [.switch 10006 10006]) ∧ M.hwOkS (rText [.switch 10006 10006]) hw ∧
+      S.OsOk (M.scontract (rText [.switch 10006 10006])) os ∧ S.Runs (M.simage (rText [.switch 10006 10006])) os hw tr ∧
+      S.SRun (M.simage (rText [.switch 10006 10006])) os hw (S.SState.start os) tr s ∧
+      ¬ (sRunList tr (M.simage (rText [.switch 10006 10006])) hw s).getD 6 True := by
+  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcode0 : (M.simage (rText [])).code 0 = some (.movRI .rax 0) := by
+  have hcode0 : (M.simage (rText [.switch 10006 10006])).code 0 = some (.movRI .rax 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hcode1 : (M.simage (rText [])).code 1 = some (.movRI .rax 4) := by
+  have hcode1 : (M.simage (rText [.switch 10006 10006])).code 1 = some (.movRI .rax 4) := by
     rw [(image_code_of hforms hT 1).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode2 : (M.simage (rText [])).code 2 = some .syscall := by
+  have hcode2 : (M.simage (rText [.switch 10006 10006])).code 2 = some .syscall := by
     rw [(image_code_of hforms hT 2).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hann0 : (M.simage (rText [])).ann 0 = some (.alloc .rbx .rcx 0 0 0) := by
+  have hann0 : (M.simage (rText [.switch 10006 10006])).ann 0 = some (.alloc .rbx .rcx 0 0 0) := by
     rw [(image_code_of hforms hT 0).2]
     simp only [List.getElem?_cons_zero, Option.bind_some]
-  have hann1 : (M.simage (rText [])).ann 1 = none := by
+  have hann1 : (M.simage (rText [.switch 10006 10006])).ann 1 = none := by
     rw [(image_code_of hforms hT 1).2]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.bind_some]
-  have hann2 : (M.simage (rText [])).ann 2 = none := by
+  have hann2 : (M.simage (rText [.switch 10006 10006])).ann 2 = none := by
     rw [(image_code_of hforms hT 2).2]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.bind_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -119,14 +120,14 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [hrax2]
       exact generic_answer_other (by omega) (by omega) (by omega) (by omega) (by omega))
   set s3 := S.callState S.genericOs hw s2 0 t2 0 [] with hs3def
-  have hrun : S.SRun (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
+  have hrun : S.SRun (M.simage (rText [.switch 10006 10006])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
         (s2, .call 0 (t2.reg .rax) t2.args 0 [])] s3 :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2 (S.SRun.nil _)))
   have hkeep : S.OutsideKeeps
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
         (s2, .call 0 (t2.reg .rax) t2.args 0 [])]
-      (M.simage (rText [])) hw hw.confined :=
+      (M.simage (rText [.switch 10006 10006])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;>
@@ -136,10 +137,10 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])], s3,
     by rw [hacc]; exact Bool.false_ne_true,
-    wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10006) (by omega)), hhw, osOk_switch, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.NoLeak [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) s3 at hget
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) s3 at hget
   have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])][0]? =
       some (S.SState.start S.genericOs, .exec 0 0) := rfl
@@ -156,20 +157,20 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] 2 = some 0 := by
     simp only [S.STrace.thread, htr2, Option.bind_some]
   have hop0 : S.STrace.op [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 =
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) 0 =
       some (.alloc 0 0 0 0 0 (S.layoutBytes 0)) := by
     rw [op_exec htr0 ht0 hann0]
     simp only [S.SOp.read, hreg0]
   have hop1none : S.STrace.op [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 1 = none :=
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) 1 = none :=
     op_eq_none_of_ann_none htr1 hann1
   have hop2none : S.STrace.op [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 2 = none := by
-    simp only [S.STrace.op, htr2, ht2, show (M.simage (rText [])).ann t2.rip = none from by
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) 2 = none := by
+    simp only [S.STrace.op, htr2, ht2, show (M.simage (rText [.switch 10006 10006])).ann t2.rip = none from by
       rw [ht2facts.1]
       exact hann2, Option.bind_some, Option.map_none]
   have haloc : S.Allocates [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 0 0 0 :=
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) 0 0 0 0 :=
     ⟨0, 0, S.layoutBytes 0, hop0⟩
   have hNoCrash02 : ¬ S.CrashBetween [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] 0 2 := by
@@ -179,11 +180,11 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rw [htr1] at hk
     cases hk
   have hNoLoses : ∀ l, S.SHb [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 l →
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) 0 l →
       S.SHb [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-        (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) l 2 →
+        (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) l 2 →
       ¬ S.LosesAt [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
-        (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 0 l := by
+        (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) 0 0 l := by
     intro l h1 h2 hloses
     have hl : l = 1 := by
       have hlt1 := shb_lt h1
@@ -207,7 +208,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · rw [hop1none] at hop6
       cases hop6
   have hHolds : S.HoldsAt [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 0 2 :=
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) 0 0 2 :=
     S.HoldsWith.given (S.SHb.po (by omega) hthread0 hthread2 hNoCrash02) hNoCrash02
       (Or.inl ⟨0, 0, haloc, hthread0, rfl⟩) (fun h => by cases h) hNoLoses
   have hendsEnd : S.STrace.endsEnd [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
@@ -219,7 +220,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   obtain ⟨c, s, l, f, -, -, -, hendsf, -⟩ :=
     hget 2 0 0 (Or.inr hendsEnd) (Or.inl hthread2) hHolds
   have hopall : ∀ f x, S.STrace.op [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) f = some x →
+      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) f = some x →
       x = .alloc 0 0 0 0 0 (S.layoutBytes 0) := by
     intro f x hx
     by_cases hf0 : f = 0
@@ -241,7 +242,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
               simp only [List.length_cons, List.length_nil]
               omega)
           have hopn : S.STrace.op [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
-              (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) f = none := by
+              (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) f = none := by
             simp only [S.STrace.op, hnone]
           rw [hopn] at hx
           cases hx
