@@ -401,9 +401,14 @@ theorem sess_waitsOnB_char {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hk2.2.2 with ⟨hh, -⟩ | ⟨hh, -⟩
     · rw [hh]; exact FA
     · rw [hh]; exact FB
-  rcases sessWiring_out k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
-  have hc0 : c = 0 := hdst.symm
-  have hregq : u.reg q = 0 := hqid.symm
+  have hc0 : c = 0 := by
+    rcases sessWiring_out k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
+    · exact hdst.symm
+    · exact hdst.symm
+  have hregq : u.reg q = 0 := by
+    rcases sessWiring_out k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
+    · exact hqid.symm
+    · exact hqid.symm
   obtain (⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩) :=
     hFk.instrCases _ _ hinstr
   · simp only [reduceCtorEq] at hins
