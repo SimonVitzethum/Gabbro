@@ -128,8 +128,7 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
           have hcap := hpastAt a b g o d ha hlt (fun k hk => by
             rcases hnc k hk with h1 | h1
             · exact Or.inl h1
-            · exfalso
-              omega)
+            · exact Or.inr (le_trans hheadLe h1))
           have hno : t.cap 1 = noHandle := ht2 (by omega)
           rw [hcap] at hno
           have h3 : (true : Bool) = false := congrArg Handle.write hno
