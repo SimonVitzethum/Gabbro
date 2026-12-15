@@ -130,3 +130,4 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.EndsSteps
 public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.EndsHist
 public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.EndsIter
 public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.EndsProb353
+public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivInv
