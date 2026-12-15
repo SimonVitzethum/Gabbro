@@ -52,9 +52,9 @@ theorem k3m1_pEnds_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
     rw [hexp] at hb
     cases hb
   · intro q p r A' hpriv
-    have hpriv : (M.decl p_ends).privacy q = none :=
+    have hnone : (M.decl p_ends).privacy q = none :=
       pEnds_declB.2.2.2.2.2.2.2.2.2.2.1 q
-    rw [hpriv] at hpriv
+    rw [hnone] at hpriv
     cases hpriv
   · intro q p r b hguess
     have hguess' : (M.decl p_ends).guess q = none :=
