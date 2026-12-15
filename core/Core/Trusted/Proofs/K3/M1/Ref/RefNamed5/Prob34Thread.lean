@@ -402,15 +402,15 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
     · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
     · refine threadSilentPair (t := ((t.atJoin code.joinAt).next)) (ins := .jump (b + 3))
         hdur htouch htc ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ?_ ht1owed ht1owed ?_
-    · rw [ht1pc]; exact hjump
-    · exact Silent.jump (b + 3)
-    · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
-    · rw [hcell]; exact x34_uarch0 v N (s + 4) (by omega)
-    · refine ih (s + 5) _ (by omega) hm5 hsN' rfl rfl ?_ ?_ ?_ ?_
-      · exact hreg0
-      · exact hreg2
-      · exact hlab0
-      · exact hlab2
-      · exact ctlLab_atJoin_zero (ctlLab_atJoin_zero hctl _) _
+      · rw [ht1pc]; exact hjump
+      · exact Silent.jump (b + 3)
+      · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
+      · rw [hcell]; exact x34_uarch0 v N (s + 4) (by omega)
+      · refine ih (s + 5) _ (by omega) hm5 hsN' rfl rfl ?_ ?_ ?_ ?_
+        · exact hreg0
+        · exact hreg2
+        · exact hlab0
+        · exact hlab2
+        · exact ctlLab_atJoin_zero (ctlLab_atJoin_zero hctl _) _
 
 end Gabbro.Core.Goal.M1.RefNamed
