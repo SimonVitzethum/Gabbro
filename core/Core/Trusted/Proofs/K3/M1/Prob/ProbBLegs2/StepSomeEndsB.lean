@@ -35,6 +35,7 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
               (beforeHwB (hh ++ [fillB (M.initDom p_ends) hh (A hh) d])))).sum ≤
           endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) := by
   classical
+  have hrand0 : (M.decl p_ends).random 0 = [1, 1] := pEnds_random.1
   have hyE : ∀ {hh : List Execution}, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
       M.execsB p_ends h (lastExec (M.initDom p_ends) (beforeHwB hh)) ∧
       (∀ i, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i ≠ some .crash) := by
@@ -454,6 +455,5 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     rw [hws]
     exact le_of_eq (sum_weighted_eq (ws := [1, 1]) (by norm_num) _)
 
-end Gabbro.Core.Goal.M1.ProbB
 
 end Gabbro.Core.Goal.M1.ProbB
