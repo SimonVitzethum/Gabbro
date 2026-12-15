@@ -41,7 +41,7 @@ theorem pBig_allowed_emit {u : CSys} {e : Option CEv} (he : PBigEvForm u e) :
       simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append, List.append_assoc,
         List.mem_cons, List.not_mem_nil, or_false] at hst
       rcases hst with rfl | rfl | rfl
-      · exact hform st0 rfl
+      · exact hform _ rfl
       · exact Or.inl ⟨0, d, rd, rfl, rfl⟩
       · exact Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩)
   · simp only [CEv.emit, List.mem_singleton] at hst
@@ -95,6 +95,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
+    rename_i iS rS lS
     obtain ⟨hpc3, hpc112, -⟩ := hu.pcRange
     by_cases h1 : (u.ctl 0).pc ≤ 6
     · obtain ⟨hinv, hform⟩ := act_branch hM hu rfl ⟨hpc3, h1⟩ hinstr hexec
@@ -246,7 +247,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     · have h1 : 90 ≤ (u.ctl 0).pc := by omega
       have h2 : (u.ctl 0).pc ≤ 92 := h17
       interval_cases hpcE : (u.ctl 0).pc
-      · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := by
+      · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some iS := by
           rw [hpcE]; exact hinstr
         obtain ⟨hinv, hform⟩ := act_hash90 hM hu rfl hpcE hinstr' hexec
         exact ⟨⟨hinv.started, hinv.ended, hinv.pcRange, hinv.dom, hinv.startDom, hinv.cells,
@@ -256,7 +257,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           hinv.keysOnceWeak, hinv.keysOnceStrict, hinv.ticketLocks, hinv.received, hinv.msgFacts⟩,
           Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
           pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-      · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := by
+      · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some iS := by
           rw [hpcE]; exact hinstr
         obtain ⟨hinv, hform⟩ := act_hash91 hM hu rfl hpcE hinstr' hexec
         exact ⟨⟨hinv.started, hinv.ended, hinv.pcRange, hinv.dom, hinv.startDom, hinv.cells,
@@ -266,7 +267,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           hinv.keysOnceWeak, hinv.keysOnceStrict, hinv.ticketLocks, hinv.received, hinv.msgFacts⟩,
           Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
           pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-      · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := by
+      · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some iS := by
           rw [hpcE]; exact hinstr
         obtain ⟨hinv, hform⟩ := act_hash92 hM hu rfl hpcE hinstr' hexec
         exact ⟨⟨hinv.started, hinv.ended, hinv.pcRange, hinv.dom, hinv.startDom, hinv.cells,
