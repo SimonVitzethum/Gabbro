@@ -1,0 +1,276 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsB
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  The ending bound of `p_ends` on S (assignment K3-W9): the expectation of not ending
+  within `100` steps is at most the bound `endsB` along the history, by induction on the
+  remaining steps (before the first answer the bound is `1/2`, the fair draw splits it into
+  `0` and `1`; afterwards the bound is constant), and the probabilistic guarantees of
+  `p_ends`: the declared ending bound, the other components being vacuous for its header.
+-/
+
+/-- `p_ends` declares no terminating context. -/
+theorem ends_decl_terminates_false {c : Nat} : (Decl.ofText p_ends).terminates c = false := by
+  simp only [p_ends, decl_terminates_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
+  simp only [pEndsD]
+  rfl
+
+/-- `p_ends` declares no expected-step bound. -/
+theorem ends_decl_expected_none {c : Nat} : (Decl.ofText p_ends).expected c = none := by
+  simp only [p_ends, decl_expected_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
+  simp only [pEndsD]
+  rfl
+
+/-- `p_ends` declares no private question. -/
+theorem ends_decl_privacy_none {q : Nat} : (Decl.ofText p_ends).privacy q = none := by
+  simp only [p_ends, decl_privacy_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
+  simp only [pEndsD]
+  rfl
+
+/-- `p_ends` declares no guessable question. -/
+theorem ends_decl_guess_none {q : Nat} : (Decl.ofText p_ends).guess q = none := by
+  simp only [p_ends, decl_guess_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
+  simp only [pEndsD]
+  rfl
+
+/-- The first answer after filling a drawn call of thread `k` is the draw, when no crash or
+    fault precedes and none was answered before. -/
+theorem firstAnswer_beforeHwS_append_fill {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    {A : S.SAdversary} {h : List S.SChoice} {k n args r ps : Nat} {t : S.Thread} {d : Nat}
+    (hh : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
+    (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = none)
+    (hA1 : (A h).1 = some (.call k n args r ps))
+    (hin : (M.simage p_ends).io.input n args = some 0)
+    (htk : (S.lastS os h).threads k = some t) :
+    S.firstAnswerS (M.simage p_ends) 0
+      (S.beforeHwS (h ++ [S.fillS os hw h (A h) d])) = some d := by
+  have hfill1 : (S.fillS os hw h (A h) d).1 = some (.call k n args d ps) := by
+    simp only [S.fillS, hA1, htk]
+  have hc : (S.fillS os hw h (A h) d).1 ≠ some .crash ∧
+      ∀ a v, (S.fillS os hw h (A h) d).1 ≠ some (.fault a v) := by
+    rw [hfill1]
+    exact ⟨fun hh2 => by cases hh2, fun a v hh2 => by cases hh2⟩
+  rw [firstAnswer_beforeHwS_append_of_not_bad hh hc, hfa]
+  simp only [Option.none_or, hfill1, hin, ↓reduceIte]
+
+/-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
+    valid adversary. -/
+theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    (hE : M.elaborate = elaborateText)
+    (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
+    (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
+    (hhw : M.hwOkS p_ends hw) {A : S.SAdversary}
+    (hvalid : S.ValidS (M.simage p_ends) os hw A) :
+    ∀ (n : Nat) (h : List S.SChoice), S.ReachedS (M.simage p_ends) os hw A h →
+      Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
+        (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
+          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h := by
+  intro n
+  induction n with
+  | zero =>
+      intro h hreach
+      show (if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h) then (1 : ℚ)
+        else 0) ≤ endsB (M := M) h
+      by_cases hwe : S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h)
+      · have hfa1 : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = some 1 := by
+          by_contra hne
+          exact ends_not_withoutEnd_of_not_one hE hf ht hos hos0 hhw hvalid hreach hne hwe
+        rw [if_pos hwe, endsB_of_some_one hfa1]
+      · rw [if_neg hwe]
+        exact endsB_nonneg h
+  | succ n ih =>
+      intro h hreach
+      have hB_of_fa_eq : ∀ {h' : List S.SChoice},
+          S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h') =
+            S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) →
+          endsB (M := M) h' = endsB (M := M) h := by
+        intro h' hh'
+        simp only [endsB, hh']
+      simp only [expOfG]
+      cases hdraw : S.drawS (M.simage p_ends) (A h) with
+      | none =>
+          have hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [A h]) := by
+            have hs := ReachedG.step 0
+              (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) 0 from
+                by
+                  intro ws' hws
+                  change S.drawS (M.simage p_ends) (A h) = some ws' at hws
+                  rw [hdraw] at hws
+                  cases hws) hreach
+            simpa only [hdraw] using hs
+          refine le_trans (ih _ hreach') (le_of_eq ?_)
+          apply hB_of_fa_eq
+          cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
+          | none => exact firstAnswer_beforeHwS_append_of_draw_none hf hfa hdraw
+          | some v => exact firstAnswer_beforeHwS_append_some hfa
+      | some ws =>
+          obtain ⟨hws, k, n, args, r, ps, hA1, hin⟩ := drawS_some_ends hf hdraw
+          subst hws
+          have hW : (([1, 1].sum : Nat) : ℚ) ≠ 0 := by
+            show ((2 : Nat) : ℚ) ≠ 0
+            exact_mod_cast Nat.succ_ne_zero 1
+          have hreach_fill : ∀ d, d < 2 →
+              S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) := by
+            intro d hd
+            have hwpos : 0 < ([1, 1] : List Nat).getD d 0 := by
+              rcases Nat.le_iff_lt_or_eq.mp (Nat.lt_succ_iff.mp hd) with hd01 | hd01
+              · rw [Nat.lt_one_iff.mp hd01]
+                exact Nat.succ_pos 0
+              · rw [hd01]
+                exact Nat.succ_pos 0
+            have hs := ReachedG.step d
+              (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) d from
+                by
+                  show Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d
+                  rw [hdraw]
+                  exact drawable_of_pos (show d < [1, 1].length from hd) hwpos) hreach
+            simpa only [hdraw] using hs
+          refine le_trans (sum_le_sum_range fun d hd => ?_) ?_
+          · exact mul_le_mul_of_nonneg_left
+              (ih _ (hreach_fill d (show d < 2 from List.mem_range.mp hd)))
+              (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+          · cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
+            | some v =>
+                by_cases hv : v = 1
+                · subst hv
+                  have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 :=
+                    fun d => endsB_of_some_one (firstAnswer_beforeHwS_append_some hfa)
+                  simp only [hnext]
+                  exact le_of_eq ((weighted_sum_const hW 1).trans
+                    (endsB_of_some_one hfa).symm)
+                · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 0 :=
+                    fun d => endsB_of_some_ne_one hv (firstAnswer_beforeHwS_append_some hfa)
+                  simp only [hnext]
+                  exact le_of_eq ((weighted_sum_const hW 0).trans
+                    (endsB_of_some_ne_one hv hfa).symm)
+            | none =>
+                by_cases hbad : ∃ ch ∈ h, ch.1 = some .crash ∨
+                    ∃ a v, ch.1 = some (.fault a v)
+                · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 / 2 :=
+                    fun d => endsB_of_none (by
+                      rw [firstAnswer_beforeHwS_append_of_bad hbad, hfa])
+                  simp only [hnext]
+                  exact le_of_eq ((weighted_sum_const hW (1 / 2)).trans
+                    (endsB_of_none hfa).symm)
+                · have hh := not_bad_all_of_not_exists hbad
+                  have htk : ∃ t, (S.lastS os h).threads k = some t := by
+                    have hd0 : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) 0 := by
+                      rw [hdraw]
+                      exact drawable_of_pos (show 0 < [1, 1].length from Nat.succ_pos 0)
+                        (Nat.succ_pos 0)
+                    rcases hvalid.2 h 0 hreach hd0 with ⟨h1, -⟩ | ⟨e, he1, hstep⟩
+                    · exfalso
+                      have h1' : (S.fillS os hw h (A h) 0).1 = none := by
+                        have hh2 := h1
+                        simp only [S.pickS, hdraw] at hh2
+                        exact hh2
+                      cases ht : (S.lastS os h).threads k with
+                      | none =>
+                          have hfill : S.fillS os hw h (A h) 0 = A h := by
+                            simp only [S.fillS, hA1, ht]
+                          rw [hfill, hA1] at h1'
+                          cases h1'
+                      | some t =>
+                          have hfill1 : (S.fillS os hw h (A h) 0).1 =
+                              some (.call k n args 0 ps) := by
+                            simp only [S.fillS, hA1, ht]
+                          rw [hfill1] at h1'
+                          cases h1'
+                    · cases ht : (S.lastS os h).threads k with
+                      | some t => exact ⟨t, ht⟩
+                      | none =>
+                          exfalso
+                          have hfill : S.fillS os hw h (A h) 0 = A h := by
+                            simp only [S.fillS, hA1, ht]
+                          have h2 : S.pickS (M.simage p_ends) os hw A h 0 = A h := by
+                            simp only [S.pickS, hdraw, hfill]
+                          have he1' : (A h).1 = some e := by
+                            have hh2 := he1
+                            rw [h2] at hh2
+                            exact hh2
+                          rw [hA1] at he1'
+                          cases he1'
+                          have hstep' : S.SStep (M.simage p_ends).code os hw (S.lastS os h)
+                              (.call k n args r ps) (A h).2 := by
+                            rw [← h2]
+                            exact hstep
+                          obtain ⟨s', hs'⟩ : ∃ s', (A h).2 = s' := ⟨_, rfl⟩
+                          rw [hs'] at hstep'
+                          cases hstep' with
+                          | @call _ _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
+                              rw [ht] at hth
+                              cases hth
+                  obtain ⟨t, htk⟩ := htk
+                  have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
+                    endsB_of_some_ne_one (fun hh2 => by cases hh2)
+                      (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
+                  have hnext1 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
+                    endsB_of_some_one
+                      (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
+                  have hsum : ((List.range [1, 1].length).map fun d =>
+                        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
+                    show ((List.range 2).map fun d =>
+                        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
+                    simp only [List.range_succ, List.map_append, List.map_singleton,
+                      List.sum_append, List.map_nil, List.sum_nil, List.range_zero,
+                      hnext0, hnext1, show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
+                      show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
+                      show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
+                      mul_zero, mul_one, zero_add]
+                  exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
+
+
+/-- The probabilistic guarantees of `p_ends` on S, under (E) and (S): the declared ending
+    bound `1/2`, the remaining components vacuous for its header. -/
+theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
+    {os : S.Os} {hw : S.SHw}
+    (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
+    (hhw : M.hwOkS p_ends hw) :
+    S.ProbGuaranteesS (M.simage p_ends) os hw := by
+  intro A hvalid
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro c n p r hmem m
+    have hends : (M.simage p_ends).decl.ends = [(0, 100, 1, 2)] := pEnds_decl.1
+    rw [hends] at hmem
+    simp only [List.mem_singleton, Prod.mk.injEq] at hmem
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := hmem
+    have hprob : S.probS (M.simage p_ends) os hw A
+        (fun h => S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h)) m ≤ 1 / 2 := by
+      have hle := ends_expOfG_le hE hf ht hos hos0 hhw hvalid m [] ReachedG.nil
+      have hB : endsB (M := M) ([] : List S.SChoice) = 1 / 2 := endsB_of_none rfl
+      rw [hB] at hle
+      exact hle
+    have h12 : (1 : ℚ) - ((1 : Nat) : ℚ) / ((2 : Nat) : ℚ) = 1 / 2 := by
+      simp only [Nat.cast_one, Nat.cast_ofNat]
+      rw [← add_halves (1 : ℚ)]
+      simp only [add_sub_cancel_right]
+    exact le_trans hprob (le_of_eq h12.symm)
+  · intro c hc
+    have hterm : (M.simage p_ends).decl.terminates c = false := ends_decl_terminates_false
+    rw [hterm] at hc
+    cases hc
+  · intro c b hb
+    have hexp : (M.simage p_ends).decl.expected c = none := ends_decl_expected_none
+    rw [hexp] at hb
+    cases hb
+  · intro q p r A' ℓ hpriv
+    have hpriv' : (M.simage p_ends).decl.privacy q = none := ends_decl_privacy_none
+    rw [hpriv'] at hpriv
+    cases hpriv
+  · intro q p r b hguess
+    have hguess' : (M.simage p_ends).decl.guess q = none := ends_decl_guess_none
+    rw [hguess'] at hguess
+    cases hguess
+
+end Gabbro.Core.Goal.M1
