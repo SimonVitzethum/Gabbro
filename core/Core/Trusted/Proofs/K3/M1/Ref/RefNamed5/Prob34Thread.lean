@@ -27,13 +27,14 @@ theorem foldl_or_filter_zero (l : List (Nat × Nat)) (p : Nat × Nat → Bool) :
       l.foldl (fun a e => a ||| e.1) acc = acc ||| (l.foldl (fun a e => a ||| e.1) 0) := by
     intro l
     induction l with
-    | nil => intro acc; rfl
+    | nil =>
+      intro acc
+      simp only [List.foldl_nil, Nat.or_zero]
     | cons a l ih =>
       intro acc
       simp only [List.foldl_cons]
-      rw [ih (acc ||| a.1), ih 0]
-      simp only [Nat.zero_or]
-      rw [Nat.or_assoc, Nat.or_comm a.1 acc, ← Nat.or_assoc]
+      rw [ih (acc ||| a.1), ih (0 ||| a.1)]
+      simp only [Nat.zero_or, Nat.or_assoc]
   intro h
   have hall : ∀ e ∈ l, e.1 = 0 := by
     induction l with
@@ -42,26 +43,27 @@ theorem foldl_or_filter_zero (l : List (Nat × Nat)) (p : Nat × Nat → Bool) :
       cases he
     | cons a l ih =>
       intro e he
-      simp only [List.foldl_cons, key] at h
-      have ha : a.1 = 0 := by
-        have h2 : (0 : Nat) ||| a.1 ||| (l.foldl (fun a e => a ||| e.1) 0) = 0 := h
-        simp only [Nat.zero_or, Nat.or_eq_zero_iff] at h2
-        exact h2.1
-      have hl : (l.foldl (fun a e => a ||| e.1) 0) = 0 := by
-        have h2 : (0 : Nat) ||| a.1 ||| (l.foldl (fun a e => a ||| e.1) 0) = 0 := h
-        simp only [Nat.zero_or, Nat.or_eq_zero_iff, ha, Nat.zero_or] at h2
-        exact h2.2
+      have h2 : List.foldl (fun a e => a ||| e.1) (0 ||| a.1) l = 0 := by
+        have h3 : List.foldl (fun a e => a ||| e.1) 0 (a :: l) = 0 := h
+        simpa only [List.foldl_cons] using h3
+      rw [key] at h2
+      simp only [Nat.zero_or, Nat.or_eq_zero_iff] at h2
       rcases List.mem_cons.mp he with rfl | he
-      · exact ha
-      · exact ih hl e he
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    simp only [List.filter_cons]
-    split
-    · simp only [List.foldl_cons, key, hall a List.mem_cons_self, Nat.zero_or]
-      exact ih (fun e he => hall e (List.mem_cons_of_mem a he))
-    · exact ih (fun e he => hall e (List.mem_cons_of_mem a he))
+      · exact h2.1
+      · exact ih h2.2 e he
+  have key2 : ∀ (l : List (Nat × Nat)), (∀ e ∈ l, e.1 = 0) →
+      ((l.filter p).foldl (fun a e => a ||| e.1) 0) = 0 := by
+    intro l
+    induction l with
+    | nil => intro _; rfl
+    | cons a l ih =>
+      intro hall
+      simp only [List.filter_cons]
+      split
+      · simp only [List.foldl_cons, key, hall a List.mem_cons_self, Nat.zero_or]
+        exact ih (fun e he => hall e (List.mem_cons_of_mem a he))
+      · exact ih (fun e he => hall e (List.mem_cons_of_mem a he))
+  exact key2 l hall
 
 /-- The control label of a joined control is zero when the control's is. -/
 theorem ctlLab_atJoin_zero {t : TCtl} (h : t.ctlLab = 0) (j : Nat → Option Nat) :
@@ -78,33 +80,34 @@ theorem ev34val_ge8 {v s : Nat} (hs : 8 ≤ s) :
       | 3 => tickEv34
       | _ => touchEv34) := by
   unfold ev34val
-  simp only [show ¬ s = 0 by omega, show ¬ s = 1 by omega, show ¬ s = 2 by omega,
-    show ¬ s = 3 by omega, show ¬ s = 4 by omega, show ¬ s = 5 by omega,
-    show ¬ s = 6 by omega, show ¬ s = 7 by omega, ↓reduceIte]
+  rw [if_neg (show ¬ s = 0 by omega), if_neg (show ¬ s = 1 by omega),
+    if_neg (show ¬ s = 2 by omega), if_neg (show ¬ s = 3 by omega),
+    if_neg (show ¬ s = 4 by omega), if_neg (show ¬ s = 5 by omega),
+    if_neg (show ¬ s = 6 by omega), if_neg (show ¬ s = 7 by omega)]
 
 theorem ev34val_send {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     ev34val v s = sendEv34 v := by
-  rw [ev34val_ge8 hs, hm]
+  simp only [ev34val_ge8 hs, hm]
 
 theorem ev34val_tick1 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     ev34val v (s + 1) = tickEv34 := by
   have h1 : ((s + 1) - 8) % 5 = 1 := by omega
-  rw [ev34val_ge8 (show 8 ≤ s + 1 by omega), h1]
+  simp only [ev34val_ge8 (show 8 ≤ s + 1 by omega), h1]
 
 theorem ev34val_touch2 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     ev34val v (s + 2) = touchEv34 := by
   have h1 : ((s + 2) - 8) % 5 = 2 := by omega
-  rw [ev34val_ge8 (show 8 ≤ s + 2 by omega), h1]
+  simp only [ev34val_ge8 (show 8 ≤ s + 2 by omega), h1]
 
 theorem ev34val_tick3 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     ev34val v (s + 3) = tickEv34 := by
   have h1 : ((s + 3) - 8) % 5 = 3 := by omega
-  rw [ev34val_ge8 (show 8 ≤ s + 3 by omega), h1]
+  simp only [ev34val_ge8 (show 8 ≤ s + 3 by omega), h1]
 
 theorem ev34val_touch4 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
     ev34val v (s + 4) = touchEv34 := by
   have h1 : ((s + 4) - 8) % 5 = 4 := by omega
-  rw [ev34val_ge8 (show 8 ≤ s + 4 by omega), h1]
+  simp only [ev34val_ge8 (show 8 ≤ s + 4 by omega), h1]
 
 /-- The only receive of a prefix execution is the answer at index `3`. -/
 theorem recv34_cases {v n j : Nat} {m : Message}
