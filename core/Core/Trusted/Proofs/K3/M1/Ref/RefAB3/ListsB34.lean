@@ -127,57 +127,66 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
             ⟨c, q, m, haev, hbv, -⟩ | ⟨haev, hbv⟩ | ⟨c, c', l, haev, hbv⟩
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
             rcases hb with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 13 = some eraseEvB12 from rfl,
-                show xEraseB12.event 14 = some tickEvB11 from rfl,
-                show xEraseB12.event 15 = some touchEvB11 from rfl, eraseEvB12, tickEvB11,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 13 = some eraseEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 14 = some tickEvB11 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 15 =
+                    some touchEvB11 from rfl, eraseEvB12, tickEvB11,
                 touchEvB11, Option.some.injEq, reduceCtorEq] at hbv
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
           · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
             rcases ha with rfl | rfl | rfl <;>
-              simp only [show xEraseB12.event 10 = some storeEvB12 from rfl,
-                show xEraseB12.event 11 = some tickEvN from rfl,
-                show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
+              simp only [show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 10 = some storeEvB12 from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 11 = some tickEvN from rfl,
+                show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 12 =
+                    some touchEvN from rfl, storeEvB12, tickEvN,
                 touchEvN, Option.some.injEq, reduceCtorEq] at haev
         · obtain ⟨c, c', d, e, -, haev, -, -, -⟩ := hspawn
           simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
@@ -193,7 +202,8 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
               show xEraseB12.event 11 = some tickEvN from rfl,
               show xEraseB12.event 12 = some touchEvN from rfl, storeEvB12, tickEvN,
               touchEvN, Option.some.injEq, reduceCtorEq] at haev
-    · rcases hpreempt with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
+    · rcases hpreempt with ⟨-, hpreempt'⟩
+      rcases hpreempt' with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl <;>
           simp only [show xEraseB12.event 11 = some tickEvN from rfl,
