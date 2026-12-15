@@ -598,12 +598,12 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         ⟨r', hrb, hrip, hraxe, -, -, -, -, hseen⟩ | ⟨r', hrb, hrip, hseen⟩
       · rw [hrip, hcode0] at hcode
         cases hcode
-      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩)⟩, ?_, ?_⟩
+      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩)⟩, ?_, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
           cases heq
-      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩))⟩, ?_, ?_⟩
+      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩))⟩, ?_, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
@@ -672,10 +672,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           simp only [S.SInstr.encodable] at henc
           cases henc
       · have h5 := hcode5 5 (Nat.le_refl 5)
-        refine ⟨some r', ⟨({ thr with done := true,
-            reg := (fun q => if q = .rsp then thr.reg q else 0),
-            flags := S.cmpFlags 0 0,
-            buf := [] } : S.Thread), ?_, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', hrb, ?_, rfl⟩)))))⟩, ?_, ?_⟩
+        refine ⟨some r', ⟨(⟨thr.rip, (fun q => if q = .rsp then thr.reg q else 0),
+            S.cmpFlags 0 0, [], true, thr.entry, thr.blocked⟩ : S.Thread), ?_,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', hrb, ?_, rfl⟩)))))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
@@ -685,10 +684,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             simp only [if_neg hj] at hj0
             rw [hj0]
             rfl
-        · show ({ thr with done := true,
-            reg := fun q => if q = .rsp then thr.reg q else 0,
-            flags := S.cmpFlags 0 0,
-            buf := [] } : S.Thread).rip = 5
+        · show (⟨thr.rip, (fun q => if q = .rsp then thr.reg q else 0),
+            S.cmpFlags 0 0, [], true, thr.entry, thr.blocked⟩ : S.Thread).rip = 5
           show thr.rip = 5
           exact hrip
         · intro r args ps heq
