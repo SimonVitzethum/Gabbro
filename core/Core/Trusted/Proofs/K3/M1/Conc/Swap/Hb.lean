@@ -192,28 +192,21 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         have hlt : i < pre.length ∨ pre.length + 1 < i := by omega
         rcases hlt with hlt | hgt
         · have e1 : (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? = pre[i]? := by
-            rw [List.append_assoc, List.getElem?_append_left (by
-              simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
+            rw [List.append_assoc, List.getElem?_append_left (l₁ := pre) (by omega)]
           have e2 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[i]? = pre[i]? := by
-            rw [List.append_assoc, List.getElem?_append_left (by
-              simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
+            rw [List.append_assoc, List.getElem?_append_left (l₁ := pre) (by omega)]
           rw [e2, ← e1]
           exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
         · have e1 : (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? =
               suf[i - (pre.length + 2)]? := by
-            rw [List.getElem?_append_right (l₁ := pre) (i := i) (by omega),
-              List.getElem?_append_right (l₁ := [f, Ev.tick c d rd]) (i := i - pre.length) (by
-                simp only [List.length_cons, List.length_nil]; omega)]
-            simp only [List.length_cons, List.length_nil]
-            rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
+            rw [List.getElem?_append_right (l₁ := pre ++ [f, Ev.tick c d rd]) (i := i) (by
+                simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
+            simp only [List.length_append, List.length_cons, List.length_nil]
           have e2 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[i]? =
               suf[i - (pre.length + 2)]? := by
-            rw [List.getElem?_append_right (l₁ := pre) (i := i) (by omega),
-              List.getElem?_append_right (l₁ := [Ev.tick c d' rd, f]) (i := i - pre.length) (by
-                simp only [List.length_cons, List.length_nil]; omega)]
-            simp only [List.length_cons, List.length_nil]
-            rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
-          rw [e2, ← e1]
+            rw [List.getElem?_append_right (l₁ := pre ++ [Ev.tick c d' rd, f]) (i := i) (by
+                simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
+            simp only [List.length_append, List.length_cons, List.length_nil]
           exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
   have hσev_some : ∀ {i : Nat} {e : Ev}, x.event i = some e →
       ∃ e', (Execution.ofList (pre ++ [Ev.tick c d' rd, f] ++ suf) dom dur).event
@@ -231,7 +224,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         rw [h2] at hmap
         simp only [Option.map_none, Option.map_some, Option.some.injEq] at hmap
         cases hmap
-      | some e' => exact ⟨e', h2⟩
+      | some e' => exact ⟨e', rfl⟩
     obtain ⟨e', hev'⟩ := hex
     have hu : e'.untimed = e.untimed := by
       rw [hev'] at hmap
@@ -274,7 +267,6 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       simp only [Option.map_some, Option.some.injEq] at hmap
       have heq : e' = .crash := untimed_crash_swap hmap
       subst heq
-      exact rfl
   induction h with
   | @po i j hpo =>
     have hlt : i < j := hwf.hbForward i j (Hb.po hpo)
