@@ -469,7 +469,8 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310),
         (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
         (14, tickEv310), (15, touchEv310)] (tB6 (M := M)) (shB6 (M := M)) []
-  exact ShadowVisits.silent 0 0 tB0_owed hinstr0 (Silent.const 3 7) (hdom 0) v0
+  refine ShadowVisits.silent 0 0 tB0_owed hinstr0 (Silent.const 3 7) (hdom 0) ?_
+  exact v0
 
 /-- NV:310: a refused well-formed text breaking current answers over B. -/
 theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -527,15 +528,19 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · simp only [tickEv310, reduceCtorEq] at h
       · simp only [touchEv310, reduceCtorEq] at h
       · simp only [recvAEv310, Ev.recv.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl, rfl, rfl⟩ := h
-        exact ⟨hlab, by omega⟩
+        obtain ⟨-, hqid, hlab2, hpay⟩ := h
+        constructor
+        · rw [← hlab2, ← hqid]; exact hlab.symm
+        · rw [← hpay]; omega
       · simp only [tickTEv310, reduceCtorEq] at h
       · simp only [touchEv310, reduceCtorEq] at h
       · simp only [tickEv310, reduceCtorEq] at h
       · simp only [touchEv310, reduceCtorEq] at h
       · simp only [recvBEv310, Ev.recv.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl, rfl, rfl⟩ := h
-        exact ⟨hlab, by omega⟩
+        obtain ⟨-, hqid, hlab2, hpay⟩ := h
+        constructor
+        · rw [← hlab2, ← hqid]; exact hlab.symm
+        · rw [← hpay]; omega
       · simp only [tickTEv310, reduceCtorEq] at h
       · simp only [touchEv310, reduceCtorEq] at h
       · simp only [accessEv310, reduceCtorEq] at h
