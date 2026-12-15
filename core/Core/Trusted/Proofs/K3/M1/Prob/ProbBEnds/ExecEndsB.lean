@@ -256,7 +256,6 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
         have hmem : (i, e) ∈ evs0 := hevOf0.1 i e he (Or.inl ⟨hctx, hofF⟩)
         apply List.mem_map.mpr
         refine ⟨(i, e), List.mem_filter.mpr ⟨hmem, ?_⟩, rfl⟩
-        show (match e with | .ask c q => c == 0 && q == 0 | _ => false) = true
         exact heask
       have hnodup1 : ((List.range x.size).filter
           (fun i => (x.event i).any (fun e => match e with
