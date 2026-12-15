@@ -75,7 +75,7 @@ theorem privAdv_det {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc29' : ((lastState (M.init p_priv) h').ctl 0).pc ≤ 29 := priv_pc_le_29 hb1'
   have hpcEq : ((lastState (M.init p_priv) h).ctl 0).pc =
       ((lastState (M.init p_priv) h').ctl 0).pc := by
-    rcases hb2 with ⟨hpc, -⟩ | ⟨hpc, -, -⟩ <;> rcases hb2' with ⟨hpc', -⟩ | ⟨hpc', -, -⟩
+    rcases hb2 with ⟨hpc, -⟩ | ⟨hpc, -, hact⟩ <;> rcases hb2' with ⟨hpc', -⟩ | ⟨hpc', -, hact'⟩
     · omega
     · omega
     · omega
