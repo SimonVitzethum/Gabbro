@@ -25,10 +25,10 @@ def evListOf (x : Execution) : List Ev :=
 
 theorem evListOf_x34 (v n : Nat) : evListOf (x34 v n) = evs34 v n := by
   apply List.ext_getElem
-  · simp only [evListOf_length, evs34, List.length_map, List.length_range, x34_size]
+  · simp only [evListOf, evs34, List.length_map, List.length_range, x34_size]
   · intro i hi _
     have hin : i < n := by
-      simpa only [evListOf_length, x34_size] using hi
+      simpa only [evListOf, List.length_map, List.length_range, x34_size] using hi
     simp only [evListOf, evs34, List.getElem_map, List.getElem_range, x34_event_lt hin,
       Option.getD_some]
 
@@ -98,7 +98,8 @@ theorem firstAnswer_x34 {v n : Nat} (hn : 4 ≤ n) :
   · show List.range n = [0, 1, 2] ++ 3 :: (List.range (n - 4)).map (· + 4)
     have e : n = 4 + (n - 4) := (Nat.add_sub_cancel' hn).symm
     rw [e, List.range_add]
-    simp only [List.range_succ, List.cons_append, List.nil_append, Nat.add_sub_cancel_left]
+    simp only [List.range_succ, List.range_zero, List.cons_append, List.nil_append,
+      Nat.add_sub_cancel_left]
     rw [show (fun x => 4 + x) = (fun x => x + 4) from funext fun x => Nat.add_comm 4 x]
   · rw [x34_event_lt h3]
     simp only [show ev34val v 3 = recvEv34 v from rfl, recvEv34, ↓reduceIte]
@@ -139,11 +140,11 @@ theorem ev34val_indep {k : Nat} (hk3 : k ≠ 3)
                   · exfalso
                     exact hks ⟨h8, hm0⟩
                   · by_cases hm1 : (k - 8) % 5 = 1
-                    · rw [hm1]
+                    · simp only [hm1]
                     · by_cases hm2 : (k - 8) % 5 = 2
-                      · rw [hm2]
+                      · simp only [hm2]
                       · by_cases hm3 : (k - 8) % 5 = 3
-                        · rw [hm3]
+                        · simp only [hm3]
                         · have hm4 : (k - 8) % 5 = 4 := by
                             have hlt : (k - 8) % 5 < 5 :=
                               Nat.mod_lt _ (Nat.zero_lt_succ 4)
@@ -165,7 +166,7 @@ theorem ev34val_indep {k : Nat} (hk3 : k ≠ 3)
                                       rw [h] at hlt
                                       exact absurd hlt
                                         (Nat.not_lt_of_le (Nat.le_add_left 5 n))
-                          rw [hm4]
+                          simp only [hm4]
 
 /-- The next event the adversary adds after the execution `x` at size `n`:
     the private answer with the forced payload when nothing was answered yet,
