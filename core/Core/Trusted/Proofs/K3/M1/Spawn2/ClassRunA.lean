@@ -193,14 +193,15 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               (.spawn 0 0)), by
             rw [hregA]
             simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩)))
-        · exact pm_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.spawn 0 0)
+        · refine pm_allowed_emit (u := u) ?_
+          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.spawn 0 0)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.spawn 0 0)), h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.spawn 0 0)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (elaborateText p_preempt)).next)
               (.spawn 0 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩)))
+            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩))))
       · -- preempt at 4
         cases hexec
         have hvpc : ((upd u.ctl 0
