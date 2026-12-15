@@ -43,22 +43,22 @@ theorem k3m1_pEnds_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
     exact le_trans (k3m1_pEnds_endsBoundB hE hrows hvalid honce k) (by norm_num)
   · intro c ht
     have hterm : (M.decl p_ends).terminates c = false :=
-      pEnds_declB.2.2.2.2.2.2.2.2 c
+      pEnds_declB.2.2.2.2.2.2.2.2.1 c
     rw [hterm] at ht
     cases ht
   · intro c b hb
     have hexp : (M.decl p_ends).expected c = none :=
-      pEnds_declB.2.2.2.2.2.2.2.2.2 c
+      pEnds_declB.2.2.2.2.2.2.2.2.2.1 c
     rw [hexp] at hb
     cases hb
   · intro q p r A' hpriv
     have hpriv : (M.decl p_ends).privacy q = none :=
-      pEnds_declB.2.2.2.2.2.2.2.2.2.2 q
+      pEnds_declB.2.2.2.2.2.2.2.2.2.2.1 q
     rw [hpriv] at hpriv
     cases hpriv
   · intro q p r b hguess
     have hguess' : (M.decl p_ends).guess q = none :=
-      pEnds_declB.2.2.2.2.2.2.2.2.2.2.2 q
+      pEnds_declB.2.2.2.2.2.2.2.2.2.2.2.1 q
     rw [hguess'] at hguess
     cases hguess
 
