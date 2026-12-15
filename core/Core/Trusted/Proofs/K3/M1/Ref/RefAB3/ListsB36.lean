@@ -345,11 +345,10 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht3def, ht2def, ht1def]
     simp only [storeEvB13, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.put, TCtl.init,
       TCtl.addr, wrapLoc, ↓reduceIte, TCtl.ctlLab, List.filter_nil, List.foldl_nil,
-      Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_mod, Nat.or_self,
+      Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.or_self,
+      show (512 : Nat) % 2 ^ 64 = 512 from rfl, show (2 : Nat) % 2 ^ 64 = 2 from rfl,
       show ¬ (0 : Nat) = 2 by omega, show ¬ (2 : Nat) = 1 by omega,
       show ¬ (1 : Nat) = 2 by omega, show ¬ (0 : Nat) = 1 by omega]
-    trace_state
-    rfl
   have hemits4 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t4.view ins')) 0 11
       (t4.atJoin (M.code rB13).joinAt) (.switchDomain 1) switchEvB13
       (((t4.atJoin (M.code rB13).joinAt)).cleared) :=
@@ -417,7 +416,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [Nat.shiftLeft_eq]
     exact Nat.mul_pos (by omega) (Nat.two_pow_pos 64)
   have hcon := h13.1 11 0 1 rfl 0 (hdom 11 (by omega)) 8 ⟨0, 0, true⟩
-    ⟨0, .write, 2, .sc, 0, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl hpos
+    ⟨0, .write, 512, .sc, 2, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl hpos
     (hdom 8 (by omega)) (by omega)
   rcases hcon with hleft | hright
   · obtain ⟨z, hz⟩ := hleft
@@ -428,26 +427,26 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       interval_cases z <;>
         first
           | (rw [show xEraseB13.event 9 = some tickEvN from rfl] at hez
-             simp only [tickEvN, reduceCtorEq] at hez)
+             simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hez)
           | (rw [show xEraseB13.event 10 = some touchEvN from rfl] at hez
-             simp only [touchEvN, reduceCtorEq] at hez)
+             simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
     · obtain ⟨hz1, hzw, hzi⟩ := hz
       rcases hz1 with hz1 | hz1
       · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, hez, -, -, -⟩ := hz1
         interval_cases z <;>
           first
             | (rw [show xEraseB13.event 9 = some tickEvN from rfl] at hez
-               simp only [tickEvN, reduceCtorEq] at hez)
+               simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hez)
             | (rw [show xEraseB13.event 10 = some touchEvN from rfl] at hez
-               simp only [touchEvN, reduceCtorEq] at hez)
+               simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
       · obtain ⟨v, hfault, -⟩ := hz1
         have hfev : xEraseB13.event z = some (.fault 0 v) := hfault
         interval_cases z <;>
           first
             | (rw [show xEraseB13.event 9 = some tickEvN from rfl] at hfev
-               simp only [tickEvN, reduceCtorEq] at hfev)
+               simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hfev)
             | (rw [show xEraseB13.event 10 = some touchEvN from rfl] at hfev
-               simp only [touchEvN, reduceCtorEq] at hfev)
+               simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hfev)
   · obtain ⟨hcrash, -⟩ := hright
     obtain ⟨k, hkcrash, -, -⟩ := hcrash
     exact hnoCrash hkcrash
