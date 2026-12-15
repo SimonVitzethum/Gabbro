@@ -355,8 +355,6 @@ theorem k3m1_p_fault_faultsMasked {M : CodeModel}
       subst heq
       exact ⟨List.prefix_refl _, fun _ => rfl⟩
 
-end Gabbro.Core.Goal.M1.FamA
-
 /-- Determinism over A for `p_det`: two runs whose inputs agree up to renaming have
     prefix-related courses in every start (their courses are read off their input
     views by the forced send/tick pattern), and equal courses when both runs are
@@ -544,3 +542,6 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     have hes'0 : es' = [] := hempty_of_ctx hc0 hmemy hformy hxevy hmapy2
     rw [hes0, hes'0]
     exact ⟨List.prefix_refl _, fun _ _ _ _ => rfl⟩
+
+end Gabbro.Core.Goal.M1.FamA
+
