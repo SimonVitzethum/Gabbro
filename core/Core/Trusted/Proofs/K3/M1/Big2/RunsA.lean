@@ -1,5 +1,7 @@
 module
 public import Core.Trusted.Proofs.K3.M1.Big2.SegC31
+public import Core.Trusted.Proofs.K3.M1.Big.SegA5
+public import Core.Trusted.Proofs.K3.M1.Big.SegB7
 import Mathlib.Tactic.IntervalCases
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
@@ -16,34 +18,47 @@ open Gabbro.Core.Goal
 /-- A started context of an invariant state is context `0`. -/
 theorem pBig_ctx_eq_zero {u : CSys} (hu : PBigInv u) {c : Ctx}
     (hst : u.ref.started c = true) : c = 0 := by
-  have h := hu.started c
-  rw [hst] at h
-  simp only [decide_eq_true_eq] at h
-  exact h
+  have hdec : decide (c = 0) = true := by
+    rw [← hu.started c]
+    exact hst
+  simp only [decide_eq_true_eq] at hdec
+  exact hdec
 
 /-- The steps an event emits are in form when the event is in classified form. -/
 theorem pBig_allowed_emit {u : CSys} {e : Option CEv} (he : PBigEvForm u e) :
     ∀ st ∈ CEv.emit e, PBigForm u.ref st := by
   intro st hst
   rcases he with (⟨r, vis, d, cell, w, rd, rfl, hform⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩) <;>
-    simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
-      List.nil_append, List.append_assoc, List.mem_cons, List.not_mem_nil, or_false] at hst
-  · rcases hst with hst | rfl | rfl
-    · cases r with
-      | none =>
-        simp only [Option.toList_none, List.not_mem_nil] at hst
-      | some st0 =>
-        simp only [Option.toList_some, List.mem_singleton] at hst
-        subst hst
-        exact hform st0 rfl
-    · exact Or.inl ⟨0, d, rd, rfl, rfl⟩
-    · refine Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩)
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
-  · exact Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, rfl⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩)
+  · cases r with
+    | none =>
+      simp only [CEv.emit, Option.toList_none, List.nil_append, List.mem_cons, List.not_mem_nil,
+        or_false] at hst
+      rcases hst with rfl | rfl
+      · exact Or.inl ⟨0, d, rd, rfl, rfl⟩
+      · exact Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩)
+    | some st0 =>
+      simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append, List.append_assoc,
+        List.mem_cons, List.not_mem_nil, or_false] at hst
+      rcases hst with rfl | rfl | rfl
+      · exact hform st0 rfl
+      · exact Or.inl ⟨0, d, rd, rfl, rfl⟩
+      · exact Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩)
+  · simp only [CEv.emit, List.mem_singleton] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))
+  · simp only [CEv.emit, List.mem_singleton] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+  · simp only [CEv.emit, List.mem_singleton] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
+  · simp only [CEv.emit, List.mem_singleton] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inl ⟨0, pc, n, cell, w, sc, ds, rfl, rfl⟩))
+  · simp only [CEv.emit, List.mem_singleton] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
 
 /-- An outside step at `p_big` is a receive of context `0` with label `0`, a crash
     or a write-back: the header declares no outside party, and fault-free hardware
@@ -66,7 +81,7 @@ theorem outsideStep_pBig_class {h : Hw} (hf : h.faults = false)
   · exact Or.inr (Or.inl rfl)
   · rw [hf] at hOut
     cases hOut.1
-  · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr ⟨_, rfl⟩)
 
 /-- Step classification at `p_big`: from an invariant state, a step under
     fault-free hardware keeps the invariant, its event is in classified form, and
@@ -209,15 +224,19 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     · subst hc0
       have hrecv : ∀ p ∈ (Step.apply u.ref (.recv 0 m)).received,
           p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64 := by
-        intro p hp
-        have hp' : p ∈ u.ref.received ++ [(0, m)] := hp
+        intro p hpmem
+        have hp' : p ∈ u.ref.received ++ [(0, m)] := hpmem
         rcases List.mem_append.mp hp' with hp' | hp'
         · exact hu.received p hp'
         · simp only [List.mem_singleton] at hp'
           subst hp'
           exact ⟨rfl, hl, hp⟩
       have hev : PBigEvForm u _ := Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)
-      exact ⟨{ hu with received := hrecv }, hev, pBig_allowed_emit hev⟩
+      exact ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
+        hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
+        hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
+        hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hrecv, hu.msgFacts⟩,
+        hev, pBig_allowed_emit hev⟩
     · have hentry : ∀ c, (Ctl.init (elaborateText p_big) c).pc = 3 := by
         intro c
         show (elaborateText p_big).entry c = 3
@@ -228,19 +247,31 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inl rfl))
       exact ⟨hinv, hev, pBig_allowed_emit hev⟩
     · have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))
-      exact ⟨hu, hev, pBig_allowed_emit hev⟩
+      exact ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
+        hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
+        hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
+        hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
+        hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
     have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨pcS, nS, _, wS, scS, dsS, rfl, rfl⟩)))
-    exact ⟨hu, hev, pBig_allowed_emit hev⟩
+      ⟨pcS, nS, _, wS, scS, dsS, rfl⟩))))
+    exact ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
+      hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
+      hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
+      hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
+      hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
   | noise hfin htouches =>
     rename_i cellS wS
-    have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+    have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨cellS, wS, rfl⟩))))
-    exact ⟨hu, hev, pBig_allowed_emit hev⟩
+    exact ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
+      hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
+      hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
+      hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
+      hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu

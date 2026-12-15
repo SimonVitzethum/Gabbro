@@ -391,9 +391,9 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
 
 /-- Preservation by a crash: every context restarts at its entry (program counter `3`
     for `p_big`), every cell is freed, and the invariant at `3` is re-established. -/
-theorem inv_crash {u : CSys} {w : Nat}
+theorem inv_crash {u : CSys}
     (hu : PBigInv u) (hentry : ∀ c, (Ctl.init (elaborateText p_big) c).pc = 3) :
-    PBigInv ⟨Step.apply u.ref .crash, Ctl.init (elaborateText p_big), upd u.uarch 0 w,
+    PBigInv ⟨Step.apply u.ref .crash, Ctl.init (elaborateText p_big), u.uarch,
       u.timeline⟩ := by
   have hcells : ∀ b, (Step.apply u.ref .crash).cells b =
       (u.ref.cells b).map fun cell => { cell with state := .freed } := fun b => rfl
