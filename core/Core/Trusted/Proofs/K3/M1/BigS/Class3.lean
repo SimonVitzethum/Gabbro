@@ -133,7 +133,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   cases hstep with
   | exec hk hdone hblocked hcode henc hexec _ _ _ =>
       exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl rfl
-  | drain k t p rest hk hbuf =>
+  | drain hk hbuf =>
+      rename_i k t p rest
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
@@ -157,7 +158,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hbuf0
   | call hk hdone hcode _ _ _ _ _ _ _ =>
       exact big_step_call hS hT hos hhw hinv_all hk hdone hcode rfl
-  | flush k t o hk hdone hblocked hcode henc =>
+  | flush hk hdone hblocked hcode henc =>
+      rename_i k t o
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
@@ -252,7 +254,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       exact ⟨hinv_all, True.intro⟩
   | sampled _ _ _ _ =>
       exact ⟨hinv_all, True.intro⟩
-  | trap k t r hk hdone hblocked _ _ =>
+  | trap hk hdone hblocked _ _ =>
+      rename_i k t r _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
@@ -286,7 +289,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       intro x hx
       change x ∈ s.flushing.erase (k, a) at hx
       exact hinv_flushing x (List.mem_of_mem_erase hx)
-  | wait k t hk hdone hcode hblocks _ =>
+  | wait hk hdone hcode hblocks _ =>
+      rename_i k t _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
@@ -315,7 +319,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         change t.done = true at hd
         rw [hdone] at hd
         cases hd
-  | splitTrap k t o r hk hdone hblocked _ _ _ _ =>
+  | splitTrap hk hdone hblocked _ _ _ _ =>
+      rename_i k t o r _ _ _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
@@ -344,11 +349,13 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
             rw [if_neg hr]
           · rfl
       · exact hinv_flushing
-  | outsideOffer k t hk _ _ _ =>
+  | outsideOffer hk _ _ _ =>
+      rename_i k t _ _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       exact ⟨hinv_all, rfl⟩
-  | udTrap k t hk hdone hblocked _ =>
+  | udTrap hk hdone hblocked _ =>
+      rename_i k t _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
