@@ -319,6 +319,7 @@ public import Core.Trusted.Proofs.K3.M1.BigS.Facts
 public import Core.Trusted.Proofs.K3.M1.BigS.FactsB
 public import Core.Trusted.Proofs.K3.M1.BigS.Facts2
 public import Core.Trusted.Proofs.K3.M1.BigS.Facts3
+public import Core.Trusted.Proofs.K3.M1.BigS.Facts4
 public import Core.Trusted.Proofs.K3.M1.BigS.Class
 public import Core.Trusted.Proofs.K3.M1.BigS.Class2
 public import Core.Trusted.Proofs.K3.M1.BigS.Class3
