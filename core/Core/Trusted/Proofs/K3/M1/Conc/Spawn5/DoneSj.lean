@@ -453,4 +453,145 @@ theorem sjBInv1_pres_touch {t : TCtl} {p : Pending} (hown : t.owed = some p)
   rw [hnone] at hown
   cases hown
 
+
+/-- The full instruction table of the `p_spawnjoin` shape, as a function. -/
+def SjInstrTableF (C : Code) : Prop :=
+  ∀ pc, C.instr pc =
+    if pc = 1 then some (.const 0 1)
+    else if pc = 2 then some (.send 0 0 0 0 false none)
+    else if pc = 3 then some (.spawn 0 0)
+    else if pc = 4 then some (.send 0 0 0 0 false none)
+    else if pc = 5 then some (.join 0)
+    else if pc = 6 then some (.send 0 0 0 0 false none)
+    else if pc = 7 then some (.jump 9)
+    else if pc = 8 then some .stop
+    else if pc = 9 then some (.send 0 0 0 0 false none)
+    else if pc = 10 then some (.jump 9) else none
+
+/-- The send of an invariant control emits the plain sending event. -/
+theorem sj_emits_send {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
+    (ht : SjBInv0 t) (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (i w : Nat) :
+    Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
+      (.send 0 0 0 0 false none) (.send 0 ⟨1, 0, 1⟩ 0 false none)
+      ((t.atJoin C.joinAt).next) := by
+  obtain ⟨hreg, hlab, hrel, -, -, -, -, -, -⟩ := ht
+  have hreg1 := sjBInv0_reg_one ht hpc
+  have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
+  have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
+  have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
+  have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := sjBInv0_atJoin_ctlLab ht
+  have hem := Emits.send (x := z) (hw := hw)
+    (dur := fun ins' => hw.dur ins' w (t.view ins')) (c := 0) (i := i)
+    (t := t.atJoin C.joinAt) 0 0 0 0 false none none rfl
+  simpa only [hreg0, hlab0, hrel0, hctlLab, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte, ite_false, joinLabel, Nat.or_zero, Nat.zero_or] using hem
+
+/-- Context `0` is in domain `0` in an execution built from classified events
+    of `p_spawnjoin` followed by built tail events. -/
+theorem sj_domainAt_append {L tail : List Ev} {dom0 : Ctx → Nat}
+    {dur : Option (Nat × Nat)} {qlab : Nat → Nat} (hdom0 : dom0 0 = 0)
+    (hL : ∀ e ∈ L, SjBEventForm qlab e) (htail : ∀ e ∈ tail, SjTailForm e) (i : Nat) :
+    (Execution.ofList (L ++ tail) dom0 dur).DomainAt 0 i 0 := by
+  refine domainAt_ofList_spawn0 hdom0 (fun e he => ?_) i
+  rcases List.mem_append.mp he with h | h
+  · exact sjForm_props0 (hL e h)
+  · exact sjTailForm_props0 (htail e h)
+
+/-- From a control standing at a send owing nothing, the send event alone extends
+    the thread by one event. -/
+theorem sj0_thread_append_send1 {C : Code} (hInstrF : SjInstrTableF C)
+    {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
+    {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
+    {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
+    (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
+    Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none] dom0 dur)
+      C hw 0 t (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none]) := by
+  have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
+    rcases hpc with h | h | h | h <;> rw [h]
+    · have hh := hInstrF 2
+      simpa only [↓reduceIte] using hh
+    · have hh := hInstrF 4
+      simpa only [↓reduceIte] using hh
+    · have hh := hInstrF 6
+      simpa only [↓reduceIte] using hh
+    · have hh := hInstrF 9
+      simpa only [↓reduceIte] using hh
+  have htail : ∀ e ∈ [.send 0 ⟨1, 0, 1⟩ 0 false none], SjTailForm e := by
+    intro e he
+    simp only [List.mem_singleton] at he
+    subst he
+    exact Or.inl rfl
+  exact Thread.emit 0 0 h0 hins (sj_emits_send ht hpc L.length 0)
+    (sj_domainAt_append hdom0 hL htail _) (Thread.done _)
+
+/-- From a control standing at a send owing nothing, the send with its tick and
+    touch extends the thread. -/
+theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
+    {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
+    {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
+    {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
+    (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
+    ∃ tickEv touchEv,
+      Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv]
+        dom0 dur) C hw 0 t
+        (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv]) ∧
+      tickEv = .tick 0 (hw.dur (.send 0 0 0 0 false none)
+        (cellFold (hw.timingCell 0) L) (t.view (.send 0 0 0 0 false none)))
+        (.send 0 0 0 0 false none).readsArrival ∧
+      touchEv = .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+        (.send 0 0 0 0 false none)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))) := by
+  refine ⟨.tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+      (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+    .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+      (.send 0 0 0 0 false none)
+      (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))), ?_, rfl, rfl⟩
+  have htail : ∀ e ∈ [.send 0 ⟨1, 0, 1⟩ 0 false none,
+      .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+        (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+        (.send 0 0 0 0 false none)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))], SjTailForm e := by
+    intro e he
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+    rcases he with rfl | rfl | rfl
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
+  have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
+    rcases hpc with h | h | h | h <;> rw [h]
+    · have hh := hInstrF 2
+      simpa only [↓reduceIte] using hh
+    · have hh := hInstrF 4
+      simpa only [↓reduceIte] using hh
+    · have hh := hInstrF 6
+      simpa only [↓reduceIte] using hh
+    · have hh := hInstrF 9
+      simpa only [↓reduceIte] using hh
+  have huarch1 : (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
+      .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+        (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+        (.send 0 0 0 0 false none)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))] dom0 dur).uarchAt
+      (L.length + 1) (hw.timingCell 0) = cellFold (hw.timingCell 0) L := by
+    have h1 := uarchAt_append_add_term (dom0 := dom0) (dur := dur) (L := L)
+      (tail := [.send 0 ⟨1, 0, 1⟩ 0 false none,
+        .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+          (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+          (.send 0 0 0 0 false none)
+          (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) 1
+      (hw.timingCell 0)
+    rw [h1]
+    exact cellFold_append_single_none rfl
+  refine Thread.emit 0 (cellFold (hw.timingCell 0) L) h0 hins
+    (sj_emits_send ht hpc L.length _) (sj_domainAt_append hdom0 hL htail _) ?_
+  refine Thread.tick (p := ⟨.send 0 0 0 0 false none,
+    t.view (.send 0 0 0 0 false none),
+    t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none), hw.timingCell 0,
+    cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch1 ?_
+  rw [← huarch1]
+  exact Thread.touch rfl rfl (Thread.done _)
+
 end Gabbro.Core.Goal.M1.Spawn5
