@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbInvB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbTickB
 
 @[expose] public section
 

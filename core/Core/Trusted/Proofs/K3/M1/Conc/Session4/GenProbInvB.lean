@@ -127,57 +127,154 @@ theorem sessGenBInvD_phase {outFirst : Bool} {hw : Hw} {t : TCtl}
     ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩
   · rcases hpc with hpc | hpc | hpc | hpc | hpc
     · exact Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩
-    · exact Or.inr (Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩))))
+    · apply Or.inr
+      exact Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩
+    · apply Or.inr
+      apply Or.inr
+      exact Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩
+    · apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      exact Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩
+    · apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      exact Or.inl ⟨by simp only [sessGenPhase, h0, hpc], hpc, h0⟩
   · by_cases ho : outFirst = true
     · subst ho
       simp only [↓reduceIte] at hins
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, by
-        simp only [↓reduceIte]; exact hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩)))))
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      exact Or.inl ⟨p, h0, by simp only [↓reduceIte]; exact hins, htk, hpc,
+        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
     · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
       subst hf
       simp only [↓reduceIte] at hins
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, by
-        simp only [↓reduceIte]; exact hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩)))))
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      exact Or.inl ⟨p, h0, by simp only [↓reduceIte]; exact hins, htk, hpc,
+        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
   · by_cases ho : outFirst = true
     · subst ho
       simp only [↓reduceIte] at hins
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, by
-        simp only [↓reduceIte]; exact hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩))))))
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      exact Or.inl ⟨p, h0, by simp only [↓reduceIte]; exact hins, htk, hpc,
+        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
     · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
       subst hf
       simp only [↓reduceIte] at hins
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, by
-        simp only [↓reduceIte]; exact hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins,
-      htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩)))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨p, h0, hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩)))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩))))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩))))))))) )
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩)))))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩))))))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, h0, hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩))))))))))))
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      exact Or.inl ⟨p, h0, by simp only [↓reduceIte]; exact hins, htk, hpc,
+        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+exact ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
 
 /-- The phase of a control owing an unticked instruction is one of the five
     unticked owed phases, at the post-instruction address. -/
@@ -350,116 +447,5 @@ theorem sessGenBInvD_atJoin {outFirst : Bool} {hw : Hw} {t : TCtl}
   refine ⟨⟨h1, h2, h3, h4, hctl', h6, h7, howed⟩, hr2, hmsg, ?_⟩
   intro p hp
   exact hpin p hp
-
-/-- Ticking an owed instruction keeps the strengthened invariant. -/
-theorem sessGenBInvD_tick {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pending}
-    (ht : SessGenBInvD outFirst hw t) (h0 : t.owed = some p) (htk : p.ticked = false) :
-    SessGenBInvD outFirst hw { t with owed := some { p with ticked := true } } := by
-  obtain ⟨hB, hr2, hmsg, hpin⟩ := ht
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, howed⟩ := hB
-  have hpinp := hpin p h0
-  rcases howed with ⟨hn, -⟩ | ⟨p0, h0b, hins, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩ |
-    ⟨p0, h0b, hins, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, hins, -, hpc⟩ |
-    ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, hins, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩ |
-    ⟨p0, h0b, hins, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩
-  · rw [h0] at hn
-    cases hn
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
-    refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
-    · exact Or.inr (Or.inr (Or.inl ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩))
-    · intro p' hp'
-      have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
-      subst hpe
-      exact hpinp
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
-    refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨{ p with ticked := true }, rfl,
-        hins, rfl, hpc⟩))))
-    · intro p' hp'
-      have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
-      subst hpe
-      exact hpinp
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
-    refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩))))))
-    · intro p' hp'
-      have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
-      subst hpe
-      exact hpinp
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
-    refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩))))))))
-    · intro p' hp'
-      have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
-      subst hpe
-      exact hpinp
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
-    refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inl ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩))))))))))
-    · intro p' hp'
-      have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
-      subst hpe
-      exact hpinp
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-
-/-- Touching a ticked instruction keeps the strengthened invariant. -/
-theorem sessGenBInvD_touch {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pending}
-    (ht : SessGenBInvD outFirst hw t) (h0 : t.owed = some p) (htk : p.ticked = true) :
-    SessGenBInvD outFirst hw { t with owed := none } := by
-  obtain ⟨hB, hr2, hmsg, -⟩ := ht
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, howed⟩ := hB
-  rcases howed with ⟨hn, -⟩ | ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, -, -, hpc⟩ |
-    ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, -, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩ |
-    ⟨p0, h0b, -, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, -, -, hpc⟩ |
-    ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, -, -, hpc⟩
-  · rw [h0] at hn
-    cases hn
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩, hr2, hmsg,
-      fun p' hp' => by cases hp'⟩
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, Or.inl ⟨rfl, Or.inr (Or.inr (Or.inl hpc))⟩⟩, hr2,
-      hmsg, fun p' hp' => by cases hp'⟩
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, Or.inl ⟨rfl, Or.inr (Or.inr (Or.inr (Or.inl
-      hpc)))⟩⟩, hr2, hmsg, fun p' hp' => by cases hp'⟩
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, Or.inl ⟨rfl, Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl hpc))))⟩⟩, hr2, hmsg, fun p' hp' => by cases hp'⟩
-  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    rw [hpp, htk] at htkb
-    cases htkb
-  · refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩, hr2, hmsg,
-      fun p' hp' => by cases hp'⟩
 
 end Gabbro.Core.Goal.M1.Session4
