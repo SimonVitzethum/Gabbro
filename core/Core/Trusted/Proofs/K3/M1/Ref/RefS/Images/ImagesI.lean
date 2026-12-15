@@ -101,8 +101,11 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
     ∃ hw, M.hwOkS (rText [.label 0 1, .switch n n]) hw ∧
       ¬ S.Secure (M.simage (rText [.label 0 1, .switch n n])) S.genericOs hw 0 timed := by
   obtain ⟨hprint, hdev, hos, hdur, hentry⟩ := label_tag_facts (n := n)
-  have hprintLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), DeclPrintable d :=
-    fun d hd => hprint d (List.mem_cons_self)
+  have hprintLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact hprint _ List.mem_cons_self
   have hrowsText : rowsOfText (rText [.label 0 1, .switch n n]) = [] := by
     show rowsOfText (printTextOf [.label 0 1, .switch n n] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
@@ -408,7 +411,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
           exact hfinish ho'obs rfl
       | load k a v t => simp only [S.SObs.untimed] at ho'; cases ho'
       | ask q t => simp only [S.SObs.untimed] at ho'; cases ho'
-      | give to b n t => simp only [S.SObs.untimed] at ho'; cases ho'
+      | give party b n t => simp only [S.SObs.untimed] at ho'; cases ho'
       | store a v t => simp only [S.SObs.untimed] at ho'; cases ho'
       | touch l t => simp only [S.SObs.untimed] at ho'; cases ho'
       | aluOp a b t => simp only [S.SObs.untimed] at ho'; cases ho'
@@ -444,11 +447,6 @@ theorem ref235_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.label 0 1, .switch 20000 20000])) os ∧
       ¬ (sImageList (M.simage (rText [.label 0 1, .switch 20000 20000])) os hw).getD 0 True := by
   obtain ⟨hprint, -, hos, hdur, hentry⟩ := label_tag_facts (n := 20000)
-  have hprintLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), DeclPrintable d :=
-    fun d hd => hprint d (List.mem_cons_self)
-  have hentryLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), ∀ c l,
-      d ≠ DeclLine.entry c l :=
-    fun d hd c l => hentry d (List.mem_cons_self) c l
   obtain ⟨hw, hhw, hnot⟩ := ref235_secure_aux hE (by omega) hacc hforms hT (timed := false)
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, rText_wellFormed hprint
     (declsWF_switch_append (ds := [.label 0 1]) (n := 20000) hprint hentry (by omega) declsWF_label)
