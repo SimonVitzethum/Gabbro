@@ -38,6 +38,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   obtain ⟨cellk2, hcellk2, hstatek, hgenk⟩ := husablek.2
   have heqcellk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
   subst heqcellk
+  have hgenk' : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen = cellk2.gen := hgenk
   have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1
   have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 := (hu.labs 0 1).2.1
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
@@ -53,7 +54,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
         some cellk2 := hcellk
     have hns := hu.keysOnceStrict _ hmem cellk2 hcellk'
     rcases hns with hlt | hne | ⟨-, hpc97⟩
-    · rw [hgenk] at hlt
+    · have hlt' : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen < cellk2.gen := hlt
+      rw [hgenk'] at hlt'
       omega
     · exact hne hstatek
     · omega
@@ -64,7 +66,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
         some cellk2 := hcellk
     have hns := hu.keysUsedStrict _ hmem cellk2 hcellk'
     rcases hns with hlt | hne | ⟨-, hpc97⟩
-    · rw [hgenk] at hlt
+    · have hlt' : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen < cellk2.gen := hlt
+      rw [hgenk'] at hlt'
       omega
     · exact hne hstatek
     · omega
@@ -115,15 +118,25 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       · exact fun h => absurd h (by omega)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · intro x hx cell hcell
-        rcases hu.keysUsedStrict x hx cell hcell with h | h | ⟨-, hwin⟩
-        · exact Or.inl h
-        · exact Or.inr (Or.inl h)
-        · exact absurd hwin (by omega)
+        have hx' : x ∈ ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
+            (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) :: u.ref.keysUsed := hx
+        simp only [List.mem_cons] at hx'
+        rcases hx' with rfl | hxold
+        · exact Or.inr (Or.inr ⟨rfl, Or.inr (Or.inr rfl)⟩)
+        · rcases hu.keysUsedStrict x hxold cell hcell with h | h | ⟨-, hwin⟩
+          · exact Or.inl h
+          · exact Or.inr (Or.inl h)
+          · exact absurd hwin (by omega)
       · intro x hx cell hcell
-        rcases hu.keysOnceStrict x hx cell hcell with h | h | ⟨-, hwin⟩
-        · exact Or.inl h
-        · exact Or.inr (Or.inl h)
-        · exact absurd hwin (by omega)
+        have hx' : x ∈ ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
+            (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) :: u.ref.keysOnce := hx
+        simp only [List.mem_cons] at hx'
+        rcases hx' with rfl | hxold
+        · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
+        · rcases hu.keysOnceStrict x hxold cell hcell with h | h | ⟨-, hwin⟩
+          · exact Or.inl h
+          · exact Or.inr (Or.inl h)
+          · exact absurd hwin (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
