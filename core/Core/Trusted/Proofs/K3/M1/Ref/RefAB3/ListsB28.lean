@@ -24,65 +24,65 @@ theorem heventsCrash1 : xCrashB11.EventsOf 1
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [allocEv16, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [spawnEvB11, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · exact List.mem_append_left _ List.mem_cons_self
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [allocEvB11, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [spawnEvB11, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact (by omega : ¬ ((0 : Nat) = 1)) hctx
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨0, freeEvB11, hi, rfl⟩)
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨1, tickEvB11, hi, rfl⟩)
