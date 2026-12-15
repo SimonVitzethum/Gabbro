@@ -304,19 +304,9 @@ theorem pm_act_send2_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
       rw [haj.1, hpc']
     · cases hexec
-    · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-        rw [haj.2.1 0, pm_reg_zero hu, if_pos (Or.inr (Or.inl hpc'))]
-      rw [hregA] at hexec
-      cases hexec
-    · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-        rw [haj.2.1 0, pm_reg_zero hu, if_pos (Or.inr (Or.inr hpc'))]
-      rw [hregA] at hexec
-      cases hexec
-    · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
-        rw [haj.2.1 0, pm_reg_zero hu,
-          if_neg (by intro hh; rcases hh with hh | hh | hh <;> omega)]
-      rw [hregA] at hexec
-      cases hexec
+    · injection hexec
+    · injection hexec
+    · injection hexec
     · cases hexec
     · cases hexec
     · cases hexec
@@ -335,19 +325,9 @@ theorem pm_act_send6_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
       pPreempt_instr_cases _ _ hinstr
     · cases hexec
-    · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-        rw [haj.2.1 0, pm_reg_zero hu, if_pos (Or.inr (Or.inl hpc'))]
-      rw [hregA] at hexec
-      cases hexec
-    · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-        rw [haj.2.1 0, pm_reg_zero hu, if_pos (Or.inr (Or.inr hpc'))]
-      rw [hregA] at hexec
-      cases hexec
-    · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
-        rw [haj.2.1 0, pm_reg_zero hu,
-          if_neg (by intro hh; rcases hh with hh | hh | hh <;> omega)]
-      rw [hregA] at hexec
-      cases hexec
+    · injection hexec
+    · injection hexec
+    · injection hexec
     · rw [pm_send6_step_eq hu hpc'] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
@@ -401,18 +381,8 @@ theorem pm_act_send8_pc2 {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       pPreempt_instr_cases _ _ hinstr
     · cases hexec
     · cases hexec
-    · have hregA2 : ((u.ctl 2).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
-        rw [haj2.2.1 0]
-        have hreg0 := (hctlInv 2 0).1
-        rwa [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))] at hreg0
-      rw [hregA2] at hexec
-      cases hexec
-    · have hregA2 : ((u.ctl 2).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
-        rw [haj2.2.1 0]
-        have hreg0 := (hctlInv 2 0).1
-        rwa [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))] at hreg0
-      rw [hregA2] at hexec
-      cases hexec
+    · injection hexec
+    · injection hexec
     · cases hexec
     · cases hexec
     · cases hexec
