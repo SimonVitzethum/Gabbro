@@ -208,7 +208,12 @@ theorem endsHistInv_preserved_outside
     (hrax8 : t.rip = 8 → t.reg .rax = 4) (hrax15 : t.rip = 15 → t.reg .rax = 1)
     (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
-    {party a v : Nat} (hvlt : v < 256) (he : e = .outside party a v)
+    {party a v : Nat} (hvlt : v < 256)
+    (hst' : st' = ⟨(S.lastS os h).threads, S.setByte (S.lastS os h).mem a v,
+      (S.lastS os h).durable,
+      (none, a / 8 * 8, S.read64 (S.lastS os h).mem (a / 8 * 8), []) :: (S.lastS os h).stale,
+      (S.lastS os h).starts, (S.lastS os h).quot, (S.lastS os h).flushing,
+      (S.lastS os h).mapped, (S.lastS os h).offer⟩) (he : e = .outside party a v)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
   subst he
