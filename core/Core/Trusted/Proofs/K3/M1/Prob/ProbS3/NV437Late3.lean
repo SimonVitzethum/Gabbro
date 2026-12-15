@@ -133,7 +133,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have h16 : t.rip = 16 := by rw [hripk, hstagek, hm]
         rw [hripL] at h16
         exact absurd h16 (by decide)
-      exact hthread_exec rfl hdonef hth hmodne
+      exact hthread_exec (t'' := (t.set .rdi 0).next) rfl hdonef hth hmodne
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .rsi 0) := by
       rw [ends_code_table hf ht, hripL]; rfl
@@ -173,7 +173,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have h16 : t.rip = 16 := by rw [hripk, hstagek, hm]
         rw [hripL] at h16
         exact absurd h16 (by decide)
-      exact hthread_exec rfl hdonef hth hmodne
+      exact hthread_exec (t'' := (t.set .rsi 0).next) rfl hdonef hth hmodne
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .rdx 0) := by
       rw [ends_code_table hf ht, hripL]; rfl
@@ -213,7 +213,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have h16 : t.rip = 16 := by rw [hripk, hstagek, hm]
         rw [hripL] at h16
         exact absurd h16 (by decide)
-      exact hthread_exec rfl hdonef hth hmodne
+      exact hthread_exec (t'' := (t.set .rdx 0).next) rfl hdonef hth hmodne
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .r10 0) := by
       rw [ends_code_table hf ht, hripL]; rfl
@@ -253,7 +253,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have h16 : t.rip = 16 := by rw [hripk, hstagek, hm]
         rw [hripL] at h16
         exact absurd h16 (by decide)
-      exact hthread_exec rfl hdonef hth hmodne
+      exact hthread_exec (t'' := (t.set .r10 0).next) rfl hdonef hth hmodne
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .r8 0) := by
       rw [ends_code_table hf ht, hripL]; rfl
@@ -293,7 +293,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have h16 : t.rip = 16 := by rw [hripk, hstagek, hm]
         rw [hripL] at h16
         exact absurd h16 (by decide)
-      exact hthread_exec rfl hdonef hth hmodne
+      exact hthread_exec (t'' := (t.set .r8 0).next) rfl hdonef hth hmodne
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .rax 1) := by
       rw [ends_code_table hf ht, hripL]; rfl
@@ -333,7 +333,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have h16 : t.rip = 16 := by rw [hripk, hstagek, hm]
         rw [hripL] at h16
         exact absurd h16 (by decide)
-      exact hthread_exec rfl hdonef hth hmodne
+      exact hthread_exec (t'' := (t.set .rax 1).next) rfl hdonef hth hmodne
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
   · have hcode : (M.simage p_ends).code t.rip = some .syscall := by
       rw [ends_code_table hf ht, hripL]; rfl
@@ -437,9 +437,11 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           Nat.add_left_cancel ((hripk.trans hstagek).symm.trans
             (hripL.trans (by decide : (15 : Nat) = 9 + 6)))
         rw [hripcall, hstagek1, hripL, Nat.add_mod, show (1 : Nat) % 8 = 1 from rfl, hmod6]
-        decide
       · intro hh; exact absurd hh hk1ne2
-      · intro hh; rcases hh with hh | hh <;> exact absurd hh hk1ne2
+      · intro hh
+        rcases hh with hh | hh
+        · exact absurd hh hk1ne3
+        · exact absurd hh hk1ne4
     · have hofferk17 : (S.lastS os (endsSchedPath M os hw hos k)).offer = [] := by
         rw [hofferk, if_neg hkne4]
       have hcalloff : (S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t
@@ -491,9 +493,11 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           Nat.add_left_cancel ((hripk.trans hstagek).symm.trans
             (hripL.trans (by decide : (16 : Nat) = 9 + 7)))
         rw [hstagek1, Nat.add_mod, show (1 : Nat) % 8 = 1 from rfl, hmod7]
-        decide
       · intro hh; exact absurd hh hk1ne2
-      · intro hh; rcases hh with hh | hh <;> exact absurd hh hk1ne2
+      · intro hh
+        rcases hh with hh | hh
+        · exact absurd hh hk1ne3
+        · exact absurd hh hk1ne4
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
 
 end Gabbro.Core.Goal.M1
