@@ -186,6 +186,36 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r,
           pc := t.pc + 1 }).put st 0 (joinLabel (1 <<< 64) t.ctlLab))
+  /-- An allocation of `pages` whole pages at a page-aligned base, reporting success in register `st`: a data cell of
+  `pages` times the page size words with a raw layout, not executable. -/
+  | allocP (k st pages : Reg) (label purpose : Nat) (base gen owner : Nat) :
+      x.DomainAt c i owner → 0 < t.reg pages → base % hw.pageWords = 0 →
+      base + t.reg pages * hw.pageWords ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
+        (base = b ∧ t.reg pages * hw.pageWords = n)) →
+      gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
+      Emits x hw dur c i t (.allocP k st pages label purpose)
+        (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)))
+        (({ t with
+          cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
+          capLab := fun r => if r = k then joinLabel (t.lab pages) t.ctlLab else t.capLab r,
+          pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab))
+  /-- An allocation of pages no page-aligned base admits, or one of zero pages, reporting failure in register `st`. -/
+  | allocPFail (k st pages : Reg) (label purpose : Nat) :
+      (t.reg pages = 0 ∨ (¬ ∃ base, base % hw.pageWords = 0 ∧ base + t.reg pages * hw.pageWords ≤ 2 ^ 64 ∧
+        (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
+          b + sz ≤ base ∨ base + t.reg pages * hw.pageWords ≤ b) ∧
+        (∀ gen, ¬ x.BlockedAt base gen i) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + t.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
+          (base = b ∧ t.reg pages * hw.pageWords = n)))) →
+      Emits x hw dur c i t (.allocP k st pages label purpose)
+        (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false)
+        (({ t with
+          cap := fun r => if r = k then noHandle else t.cap r,
+          capLab := fun r => if r = k then joinLabel (t.lab pages) t.ctlLab else t.capLab r,
+          pc := t.pc + 1 }).put st 0 (joinLabel (1 <<< 64) t.ctlLab))
 
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
     List (Ctx × Nat) → List (Nat × Nat) → Nat → TCtl → Nat → Nat → Nat → List TChoice → Prop where
@@ -319,6 +349,19 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off
         order ty width)) + ds) (.current a :: sc)
+  /-- A page allocation runs transiently as a reporting allocation. -/
+  | allocP {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {k st pages : Reg}
+    {label purpose : Nat} {sc : List TChoice} (base : Nat) :
+      code.instr t.pc = some (.allocP k st pages label purpose) →
+      TransientB x code hw c i (done ++ [(c, hw.dur (.allocP k st pages label purpose) w (t.view
+        (.allocP k st pages label purpose)))]) fw n (({ t with
+        cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r,
+        pc := t.pc + 1 }).put st 1 0)
+        (hw.touch w (.allocP k st pages label purpose)
+          (t.touchOf (({ t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1
+            0) (.allocP k st pages label purpose))) w' ds sc →
+      TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.allocP k st pages label purpose) w
+        (t.view (.allocP k st pages label purpose)) + ds) (.alloc base :: sc)
 
 inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/

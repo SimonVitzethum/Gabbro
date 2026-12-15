@@ -205,7 +205,7 @@ def stmtOperands : Stmt → List Operand
   | .assert r => [r] | .msgPayload r m => [r, m] | .preempt r => [r]
   | .msgPresent r m => [r, m] | .share k dst => [k, dst]
   | .hash r a b => [r, a, b] | .mac r key data _ => [r, key, data]
-  | .flushTiming => []
+  | .flushTiming => [] | .allocP k st pages _ _ => [k, st, pages]
 
 /-- The number, or name, a register operand names, if any. -/
 def operandNum : Operand → Option Nat

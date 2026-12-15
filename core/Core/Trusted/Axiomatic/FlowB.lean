@@ -62,6 +62,22 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
       if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec then sh
       else sh.clearMem base sz
     | _, _ => sh.clearMem base sz
+  | .allocP k _ _ label _ =>
+    let base := (t'.cap k).base
+    let sz := match x.event idx with
+      | some (.alloc _ _ s _ _ _ _ _ _ _) => s
+      | _ => 0
+    let owner := match x.event idx with
+      | some (.alloc _ _ _ _ o _ _ _ _ _) => o
+      | _ => dm
+    let prev := ((List.range idx).filterMap (fun a => match x.event a with
+      | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
+      | _ => none)).getLast?
+    match x.durRegion, prev with
+    | some (b, n), some (o', l', k') =>
+      if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf 0).withExec false then sh
+      else sh.clearMem base sz
+    | _, _ => sh.clearMem base sz
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
   | _ => sh
 
@@ -159,6 +175,7 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
     | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
+    | .allocP _ _ _ label _ => Flows ((sh.at u.pc).inLab ins) label
     | .store h .. | .swap _ h .. =>
       (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
       ((sh.at u.pc).ctlLab = 0 ∨

@@ -137,6 +137,12 @@ inductive Instr where
     failure (no base admits the allocation) `st`
       holds `0` and `k` the empty handle. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+    /-- Allocate a data cell of `pages` whole pages: its size is `pages` times the page size of the hardware, which the
+    program does not know, and its base is page aligned. A cell an outside party may reach (a device, a DMA buffer) is
+    allocated this way. On success register `st` holds `1` and the handle register `k` the handle, on failure (`pages`
+    is zero or no base admits the allocation) `st` holds `0` and `k` the empty handle. The cell is plain data: kind
+    `data`, raw layout, not executable. -/
+  | allocP (k st pages : Reg) (label purpose : Nat)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where
@@ -182,6 +188,7 @@ def Instr.Bounded : Instr → Prop := fun ins => match ins with
   | .msgPayload r m | .msgPresent r m => r < 2 ^ 64 ∧ m < 2 ^ 64
   | .share k to => k < 2 ^ 64 ∧ to < 2 ^ 64
   | .mac r key data purpose => r < 2 ^ 64 ∧ key < 2 ^ 64 ∧ data < 2 ^ 64 ∧ purpose < 2 ^ 64
+  | .allocP k st pages label purpose => k < 2 ^ 64 ∧ st < 2 ^ 64 ∧ pages < 2 ^ 64 ∧ label < 2 ^ 64 ∧ purpose < 2 ^ 64
   | _ => True
 
 /-- Every instruction of the code is bounded. -/
@@ -189,7 +196,7 @@ def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.
 
 /-- An instruction the hardware may execute transiently as a generic step: not an allocation (a transient allocation has
 its own rule,
-    `Transient.alloc`/`Transient.allocS`, which hands the handle register a cell at any base the script chooses, since
+    `Transient.alloc`/`Transient.allocS`/`Transient.allocP`, which hands the handle register a cell at any base the script chooses, since
     the runtime's choice of a fresh address is not
     yet known), not a keyed hash where the target table puts a speculation barrier before it and speculation follows the
     code (`barrier`, `followsCode`: elsewhere a
@@ -201,6 +208,7 @@ def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false
   | .allocS .. => false
+  | .allocP .. => false
   | .mac .. => !(barrier && followsCode)
   | .flushTiming => false
   | .preempt _ => false

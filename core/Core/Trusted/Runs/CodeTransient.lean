@@ -29,7 +29,8 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
   | .alloc _ => (∃ k size label kind purpose layout exec,
       code.instr l.pc = some (.alloc k size label kind purpose layout exec)) ∨
       ∃ k st size label kind purpose layout exec,
-      code.instr l.pc = some (.allocS k st size label kind purpose layout exec)
+      code.instr l.pc = some (.allocS k st size label kind purpose layout exec) ∨
+      ∃ k st pages label purpose, code.instr l.pc = some (.allocP k st pages label purpose)
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 
@@ -168,6 +169,16 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
           (touchOf l (l.set r (s.word a) lb).next (.load r k off order ty width))) w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
         order ty width)) + ds) (.current a :: sc)
+  /-- A page allocation runs transiently as a reporting allocation. -/
+  | allocP {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {k st pages : Reg}
+    {label purpose : Nat} {sc : List TChoice} (base : Nat) :
+      code.instr l.pc = some (.allocP k st pages label purpose) →
+      Transient code hw s c tl (done ++ [(c, hw.dur (.allocP k st pages label purpose) w (ctlView l
+        (.allocP k st pages label purpose)))]) fw n ((l.withCap k ⟨base, 0, true⟩).set st 1 0)
+        (hw.touch w (.allocP k st pages label purpose)
+          (touchOf l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocP k st pages label purpose))) w' ds sc →
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.allocP k st pages label purpose) w
+        (ctlView l (.allocP k st pages label purpose)) + ds) (.alloc base :: sc)
 
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible, or a step of the
 outside. -/

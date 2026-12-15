@@ -124,6 +124,7 @@ inductive Stmt where
   | mac (r key data : Operand) (purpose : Nat)
   | flushTiming
   | preempt (r : Operand)
+  | allocP (k st pages : Operand) (label purpose : Nat)
   deriving DecidableEq
 
 /-- The elaboration of a form under a register-name allocation: the instruction it means. -/
@@ -184,6 +185,8 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
     .mac (elaborateOperand names r) (elaborateOperand names key) (elaborateOperand names data) purpose
   | .flushTiming => .flushTiming
   | .preempt r => .preempt (elaborateOperand names r)
+  | .allocP k st pages label purpose =>
+    .allocP (elaborateOperand names k) (elaborateOperand names st) (elaborateOperand names pages) label purpose
 
 /-- The executable mark of an allocation line: a trailing `x` word, the operands before it. -/
 def execFlag (words : List (List Char)) : Bool × List (List Char) :=
@@ -393,6 +396,11 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
     else if w == "preempt".toList then
       match rest with
       | [r] => some (.preempt (parseOperand r))
+      | _ => none
+    else if w == "allocP".toList then
+      match rest with
+      | [k, st, pages, label, purpose] => do
+        return .allocP (parseOperand k) (parseOperand st) (parseOperand pages) (← natWord label) (← natWord purpose)
       | _ => none
     else none
 

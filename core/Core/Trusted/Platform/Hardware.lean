@@ -183,10 +183,12 @@ structure Row where
 def OnPages (h : Hw) (base size l : Nat) : Prop :=
   base / h.pageWords * h.pageWords ≤ l ∧ l < (base + size + h.pageWords - 1) / h.pageWords * h.pageWords
 
-/-- The words an allocation clears, read from the view (zero for every other instruction). -/
-def allocWords (ins : Instr) (v : View) : Nat := match ins with
+/-- The words an allocation clears, read from the view, on hardware with `pw` words per page (zero for every other
+    instruction). -/
+def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
   | .alloc _ sz .. => v.reg sz
   | .allocS _ _ sz .. => v.reg sz
+  | .allocP _ _ pages .. => v.reg pages * pw
   | _ => 0
 
 /-- The one catalogue of rows. Row `i` is read as `i = 16 * arg + kind`: kind 0 confines the outside
@@ -252,17 +254,17 @@ def catalogue (i : Nat) : Row :=
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 16 → h.timingCell d ≠ h.timingCell (i / 16)) ∧
       h.outsideTouches (h.timingCell (i / 16)) = false⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
-  | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16 * (1 + allocWords ins v)⟩
+  | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16 * (1 + allocWords h.pageWords ins v)⟩
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
-          kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
+          kd pu ly ex) → (∀ k st pg lb pu, ins ≠ .allocP k st pg lb pu) → (∀ r a b, ins ≠ .hash r a b) →
         (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true ∧ ∀ r, r ≠ pl → v.reg r = v'.reg r) →
         (∀ m q, ins = .take m q → h.blindHost = true ∧ v.reg q = v'.reg q) → v.pc = v'.pc → v.addr = v'.addr →
         v.bases = v'.bases → h.dur ins w v = h.dur ins w v')) ∧
       (h.bufferSampling = false → ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
-          kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
+          kd pu ly ex) → (∀ k st pg lb pu, ins ≠ .allocP k st pg lb pu) → (∀ r a b, ins ≠ .hash r a b) →
         (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au →
           h.blindHost = true ∧ ∀ r, r ≠ pl → t.before r = t'.before r) →
         (∀ m q, ins = .take m q → h.blindHost = true ∧ t.before q = t'.before q) →

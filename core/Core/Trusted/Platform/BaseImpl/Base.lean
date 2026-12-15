@@ -12,7 +12,7 @@ public import Core.Trusted.Code
   questions and answers, and stopping. Not yet in this tranche (later tranches, each with
   its `Impl` rule): swap, fence, switchDomain, clock, crypto, wrap, ctEq, mark, require,
   assert, grant, pick, quarantine, revoke, erase, persist, protect, share, hash, mac,
-  flushTiming, preempt, allocS; `jump` is not a later tranche but structured away into
+  flushTiming, preempt, allocS, allocP; `jump` is not a later tranche but structured away into
   `branch`/`loop`, never a base constructor. It is syntax and evaluation only — no machine: the `Impl`
   rules over this syntax are stated per machine (A here, B as the axiomatic reading, and S
   as the image machine, whose refinement is the security-critical one), and `Den` over the
