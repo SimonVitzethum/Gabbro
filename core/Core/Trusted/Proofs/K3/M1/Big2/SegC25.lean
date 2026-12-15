@@ -84,7 +84,7 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6t'] <;> rfl, hreg0, ?_, hreg6lt⟩
     have hif : (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 :=
-      if_pos (by rw [hrel6t'])
+      if_pos (by rw [hrel6t']; rfl)
     simp only [hl0, hctlLab0, joinLabel_zero_zero, hif]
 /-- Act classification at program counter `90` of `p_big`: the first hash constant. -/
 theorem act_hash90 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
