@@ -44,12 +44,12 @@ theorem k3m1_nv488_spawnjoin_spawn {M : CodeModel} (hE : M.elaborate = elaborate
       (es1 ++ [some (.act 0 (some (.spawn 0 1 0)) true d cell w false)]) t :=
     reachesBy_append hr1 (ReachesBy.cons _ hstep (ReachesBy.refl t))
   have hemit : CEv.emit (some (.act 0 (some (.spawn 0 1 0)) true d cell w false)) =
-      [Step.spawn 0 1 0] := by
+      [Step.spawn 0 1 0, Step.tick 0 d false, Step.touch 0 cell w] := by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append]
   have hkstep : (emitted CEv.emit
       (es1 ++ [some (.act 0 (some (.spawn 0 1 0)) true d cell w false)]))[(emitted
         CEv.emit es1).length]? = some (Step.spawn 0 1 0) := by
-    simp only [emitted, List.flatMap_append, hemit]
+    simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.nil_append, hemit]
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_cons_zero]
   have hk := readRun_get_spawn (s := M.start p_spawnjoin) (evs := ([] : List Ev))
@@ -69,12 +69,12 @@ theorem k3m1_nv488_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
       (es1 ++ [some (.act 0 (some (.join 0 1)) true d cell w false)]) t :=
     reachesBy_append hr1 (ReachesBy.cons _ hstep (ReachesBy.refl t))
   have hemit : CEv.emit (some (.act 0 (some (.join 0 1)) true d cell w false)) =
-      [Step.join 0 1] := by
+      [Step.join 0 1, Step.tick 0 d false, Step.touch 0 cell w] := by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append]
   have hkstep : (emitted CEv.emit
       (es1 ++ [some (.act 0 (some (.join 0 1)) true d cell w false)]))[(emitted
         CEv.emit es1).length]? = some (Step.join 0 1) := by
-    simp only [emitted, List.flatMap_append, hemit]
+    simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.nil_append, hemit]
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_cons_zero]
   have hk := readRun_get_join (s := M.start p_spawnjoin) (evs := ([] : List Ev))
@@ -94,12 +94,12 @@ theorem k3m1_nv488_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborate
       (es1 ++ [some (.act 0 (some (.preempt 0 2)) true d cell w false)]) t :=
     reachesBy_append hr1 (ReachesBy.cons _ hstep (ReachesBy.refl t))
   have hemit : CEv.emit (some (.act 0 (some (.preempt 0 2)) true d cell w false)) =
-      [Step.preempt 0 2] := by
+      [Step.preempt 0 2, Step.tick 0 d false, Step.touch 0 cell w] := by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append]
   have hkstep : (emitted CEv.emit
       (es1 ++ [some (.act 0 (some (.preempt 0 2)) true d cell w false)]))[(emitted
         CEv.emit es1).length]? = some (Step.preempt 0 2) := by
-    simp only [emitted, List.flatMap_append, hemit]
+    simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.nil_append, hemit]
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_cons_zero]
   obtain ⟨hs, hk⟩ := readRun_get_preempt (s := M.start p_preempt) (evs := ([] : List Ev))
