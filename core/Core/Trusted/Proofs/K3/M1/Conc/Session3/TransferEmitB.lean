@@ -21,8 +21,10 @@ theorem sess_thread_transfer_emit {M : CodeModel} {txt : String} (F : SessFacts 
       (t.atJoin (M.code txt).joinAt) ins e t')
     (hdm : y.DomainAt 0 i dm) (ht : SessBInv t)
     (hev : ∀ p ∈ (i, e) :: evs, y.event p.1 = some p.2)
-    (ih : ∀ {t' : TCtl}, SessBInv t' → (∀ p ∈ evs, y.event p.1 = some p.2) →
-      ∃ tu tail, CtrlRel t' tu ∧
+    (ih : SessBInv { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        h.timingCell dm, w, false⟩ } → (∀ p ∈ evs, y.event p.1 = some p.2) →
+      ∃ tu tail, CtrlRel { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        h.timingCell dm, w, false⟩ } tu ∧
         Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
           (evs ++ idxList (evList y).length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧ P tail) :
