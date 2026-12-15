@@ -109,11 +109,11 @@ theorem act_ctEq80 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       rw [h512]
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen8 : hSuppL.length ≤ 80 := hSuppLen.trans_eq hpc
+      have hlen8 : hSuppL.length ≤ pBigBase + 77 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 162 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * 80 + 2 :=
+        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 77) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 162 := by omega
+          _ ≤ 162 := by have hB := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 162 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (162 : Nat) * 512 ≤ 256 * 512 :=
@@ -192,21 +192,21 @@ theorem act_ctEq80 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (81 = 12 ∨ 81 = 13))
+            (pBigBase + 78 = pBigBase + 9 ∨ pBigBase + 78 = pBigBase + 10))
           (fun b => hcells80 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (81 = 12 ∨ 81 = 13 ∨ 81 = 97))
+            (pBigBase + 78 = pBigBase + 9 ∨ pBigBase + 78 = pBigBase + 10 ∨ pBigBase + 78 = pBigBase + 94))
           (fun b => hcells80 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            81 = 97)
+            pBigBase + 78 = pBigBase + 94)
           (fun b => hcells80 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
@@ -257,11 +257,11 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       rw [h512]
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen8 : hSuppL.length ≤ 81 := hSuppLen.trans_eq hpc
+      have hlen8 : hSuppL.length ≤ pBigBase + 78 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 164 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * 81 + 2 :=
+        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 78) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 164 := by omega
+          _ ≤ 164 := by have hB := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 164 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (164 : Nat) * 512 ≤ 256 * 512 :=
@@ -369,21 +369,21 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-            (82 = 12 ∨ 82 = 13))
+            (pBigBase + 79 = pBigBase + 9 ∨ pBigBase + 79 = pBigBase + 10))
           (fun b => hcells81 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-            (82 = 12 ∨ 82 = 13 ∨ 82 = 97))
+            (pBigBase + 79 = pBigBase + 9 ∨ pBigBase + 79 = pBigBase + 10 ∨ pBigBase + 79 = pBigBase + 94))
           (fun b => hcells81 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-            82 = 97)
+            pBigBase + 79 = pBigBase + 94)
           (fun b => hcells81 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell

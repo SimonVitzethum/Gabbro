@@ -167,18 +167,18 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     · exact fun h => absurd h (by omega)
     · intro x hx cell hcell
       exact strict_map_transfer (ns := .quarantined)
-        (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (44 = 12 ∨ 44 = 13))
+        (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (pBigBase + 41 = pBigBase + 9 ∨ pBigBase + 41 = pBigBase + 10))
         (fun b => rfl) (fun h => by cases h) hu.noncesStrict
         (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · intro x hx cell hcell
       exact strict_map_transfer (ns := .quarantined)
         (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-          (44 = 12 ∨ 44 = 13 ∨ 44 = 97))
+          (pBigBase + 41 = pBigBase + 9 ∨ pBigBase + 41 = pBigBase + 10 ∨ pBigBase + 41 = pBigBase + 94))
         (fun b => rfl) (fun h => by cases h) hu.keysUsedStrict
         (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · intro x hx cell hcell
       exact strict_map_transfer (ns := .quarantined)
-        (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ 44 = 97)
+        (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ pBigBase + 41 = pBigBase + 94)
         (fun b => rfl) (fun h => by cases h) hu.keysOnceStrict
         (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),

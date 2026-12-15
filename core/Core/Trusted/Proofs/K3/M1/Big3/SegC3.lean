@@ -109,11 +109,11 @@ theorem act_access22 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       rw [h512]
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen8 : hSuppL.length ≤ 22 := hSuppLen.trans_eq hpc
+      have hlen8 : hSuppL.length ≤ pBigBase + 19 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 46 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * 22 + 2 :=
+        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 19) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 46 := by omega
+          _ ≤ 46 := by have hB := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 46 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (46 : Nat) * 512 ≤ 64 * 512 :=
@@ -192,21 +192,21 @@ theorem act_access22 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (23 = 12 ∨ 23 = 13))
+            (pBigBase + 20 = pBigBase + 9 ∨ pBigBase + 20 = pBigBase + 10))
           (fun b => hcells22 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (23 = 12 ∨ 23 = 13 ∨ 23 = 97))
+            (pBigBase + 20 = pBigBase + 9 ∨ pBigBase + 20 = pBigBase + 10 ∨ pBigBase + 20 = pBigBase + 94))
           (fun b => hcells22 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            23 = 97)
+            pBigBase + 20 = pBigBase + 94)
           (fun b => hcells22 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
