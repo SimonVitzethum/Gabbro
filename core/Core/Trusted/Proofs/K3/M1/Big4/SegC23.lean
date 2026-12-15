@@ -196,7 +196,7 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (fun x hx => hu.noncesWeak x hx) (fun x hx => hu.keysUsedWeak x hx)
       (fun x hx => hu.keysOnceWeak x hx) hpcge ?_
     refine pBigPhase_intro (q := pBigBase + 84) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · show (u.ctl 0).pc + 1 = 87
+    · show (u.ctl 0).pc + 1 = pBigBase + 84
       omega
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
