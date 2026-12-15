@@ -102,7 +102,8 @@ theorem heventsCrash1 : xCrashB11.EventsOf 1
           = some e
         have hbound : 21 ≤ 21 + j := by omega
         rw [List.getElem?_append_right hbound]
-        simpa only [Nat.add_sub_cancel_left] using hj
+        simpa only [List.length_append, List.length_cons, List.length_nil,
+          Nat.add_sub_cancel_left] using hj
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
         rcases hevm with rfl | rfl | rfl <;> rfl
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
@@ -126,7 +127,10 @@ theorem heventsCrash1 : xCrashB11.EventsOf 1
           have hjlen : j < 1 := (List.getElem_of_getElem? hj).1
           interval_cases j
           exact Hb.po ⟨by omega, tickEvB11, touchEvB11, rfl, rfl, rfl, rfl, rfl⟩
-        · exact List.Pairwise.nil
+        · apply List.Pairwise.cons
+          · intro p hp
+            exact absurd hp List.not_mem_nil
+          · exact List.Pairwise.nil
     · intro p hp q hq
       have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
       subst hpeq
@@ -139,7 +143,8 @@ theorem heventsCrash1 : xCrashB11.EventsOf 1
             spawnEvB11, tickEvN, touchEvN] ++ [freeEvB11, tickEvB11, touchEvB11])[21 + j]?
           = some e
         rw [List.getElem?_append_right hbound]
-        simpa only [Nat.add_sub_cancel_left] using hj
+        simpa only [List.length_append, List.length_cons, List.length_nil,
+          Nat.add_sub_cancel_left] using hj
       exact ofList_wellFormed_any.crashOut 10 (21 + j) rfl ⟨e, hevq⟩ (by omega)
 
 /-- The events of any other context in `xCrashB11`: only the crash. -/
