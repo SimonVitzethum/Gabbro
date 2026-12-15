@@ -52,9 +52,8 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     intro hh
     rw [hh] at hk17le1
     exact absurd hk17le1 (by decide)
-  have hmodlt : (k - 17) % 8 < 8 := Nat.mod_lt _ (by decide)
-  have hk161 : k + 1 - 17 = (k - 17) + 1 := by
-    rw [Nat.add_comm k 1]; exact (Nat.add_sub_assoc hk17 1).trans (Nat.add_comm 1 (k - 17))
+  have hk1nle4 : ¬ k + 1 ≤ 4 := fun hh => absurd (Nat.le_trans (Nat.le_succ_of_le hk17) hh) (by decide)
+  have hk161 : k + 1 - 17 = (k - 17) + 1 := by rw [Nat.add_comm k 1, Nat.add_sub_assoc hk17 1, Nat.add_comm 1 (k - 17)]
   have hstage : ∀ j, 17 ≤ j → stageRip j = 9 + (j - 17) % 8 := by
       intro j hj
       have htmp : stageRip ((j - 17) + 17) = 9 + (j - 17) % 8 := rfl
@@ -71,7 +70,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     subst htt'
     have hmLeq : t.rip = 9 + (k - 17) % 8 := hripk.trans hstagek
     have hmlt : (k - 17) % 8 + 1 < 8 :=
-      Nat.succ_lt_succ_iff.mpr (Nat.lt_of_le_of_ne (Nat.le_of_lt_add_one hmodlt) hmodne)
+      Nat.succ_lt_succ_iff.mpr (Nat.lt_of_le_of_ne (Nat.le_of_lt_add_one (Nat.mod_lt _ (by decide))) hmodne)
     refine ⟨hdonenext, ?_, fun hh => absurd hh hk1ne2, fun hh => ?_⟩
     · rw [hripnext, hmLeq, hstagek1, Nat.add_mod, show (1 : Nat) % 8 = 1 from rfl,
         Nat.mod_eq_of_lt hmlt]
@@ -82,7 +81,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hripdisj : t.rip = 9 ∨ t.rip = 10 ∨ t.rip = 11 ∨ t.rip = 12 ∨ t.rip = 13 ∨
       t.rip = 14 ∨ t.rip = 15 ∨ t.rip = 16 := by
     have hmLeq : t.rip = 9 + (k - 17) % 8 := hripk.trans hstagek
-    have hm7 : (k - 17) % 8 ≤ 7 := Nat.le_of_lt_add_one hmodlt
+    have hm7 : (k - 17) % 8 ≤ 7 := Nat.le_of_lt_add_one (Nat.mod_lt _ (by decide))
     interval_cases h : (k - 17) % 8
     · exact Or.inl (by rw [hmLeq])
     · exact Or.inr (Or.inl (by rw [hmLeq]))
