@@ -261,72 +261,100 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
     · simp only [hlen, hi, ↓reduceIte]
       exact hne i hi
   case e_po =>
+    have auxPo : ∀ {m₁ m₂ : Message},
+        (∀ k, k ≠ l.length → (l ++ [Ev.recv c m₁])[k]? = (l ++ [Ev.recv c m₂])[k]?) →
+        (l ++ [Ev.recv c m₁])[l.length]? = some (Ev.recv c m₁) →
+        (l ++ [Ev.recv c m₂])[l.length]? = some (Ev.recv c m₂) →
+        ∀ {i j : Nat},
+          (i < j ∧ ∃ a b, (l ++ [Ev.recv c m₁])[i]? = some a ∧
+            (l ++ [Ev.recv c m₁])[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧
+            b.ofHw = false) →
+          (i < j ∧ ∃ a b, (l ++ [Ev.recv c m₂])[i]? = some a ∧
+            (l ++ [Ev.recv c m₂])[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧
+            b.ofHw = false) := by
+      intro m₁ m₂ hne h1 h2 i j hpo
+      obtain ⟨hlt, a, b, ha, hb, hctx, hfa, hfb⟩ := hpo
+      have key : ∀ k, ((l ++ [Ev.recv c m₁])[k]?).bind (fun e => some (e.ctx, e.ofHw)) =
+          ((l ++ [Ev.recv c m₂])[k]?).bind (fun e => some (e.ctx, e.ofHw)) := by
+        intro k
+        by_cases hk : k = l.length
+        · subst hk
+          simp only [h1, h2, Option.bind_some]
+        · rw [hne k hk]
+      refine ⟨hlt, ((l ++ [Ev.recv c m₂])[i]?).getD a,
+        ((l ++ [Ev.recv c m₂])[j]?).getD b, ?_, ?_, ?_, ?_, ?_⟩
+      · cases hg : (l ++ [Ev.recv c m₂])[i]? with
+        | none =>
+          have hk := key i
+          rw [hg, ha] at hk
+          simp only [Option.bind_none, Option.bind_some] at hk
+          cases hk
+        | some a' =>
+          rw [hg]
+          simp only [Option.getD_some]
+      · cases hg : (l ++ [Ev.recv c m₂])[j]? with
+        | none =>
+          have hk := key j
+          rw [hg, hb] at hk
+          simp only [Option.bind_none, Option.bind_some] at hk
+          cases hk
+        | some b' =>
+          rw [hg]
+          simp only [Option.getD_some]
+      · cases hg1 : (l ++ [Ev.recv c m₂])[i]? with
+        | none =>
+          have hk := key i
+          rw [hg1, ha] at hk
+          simp only [Option.bind_none, Option.bind_some] at hk
+          cases hk
+        | some a' =>
+          cases hg2 : (l ++ [Ev.recv c m₂])[j]? with
+          | none =>
+            have hk := key j
+            rw [hg2, hb] at hk
+            simp only [Option.bind_none, Option.bind_some] at hk
+            cases hk
+          | some b' =>
+            have hk1 := key i
+            have hk2 := key j
+            rw [hg1, ha] at hk1
+            rw [hg2, hb] at hk2
+            simp only [Option.bind_some, Prod.mk.injEq] at hk1 hk2
+            simp only [hg1, hg2, Option.getD_some]
+            rw [← hk1.1, ← hk2.1]
+            exact hctx
+      · cases hg : (l ++ [Ev.recv c m₂])[i]? with
+        | none =>
+          have hk := key i
+          rw [hg, ha] at hk
+          simp only [Option.bind_none, Option.bind_some] at hk
+          cases hk
+        | some a' =>
+          have hk1 := key i
+          rw [hg, ha] at hk1
+          simp only [Option.bind_some, Prod.mk.injEq] at hk1
+          simp only [hg, Option.getD_some]
+          rw [← hk1.2]
+          exact hfa
+      · cases hg : (l ++ [Ev.recv c m₂])[j]? with
+        | none =>
+          have hk := key j
+          rw [hg, hb] at hk
+          simp only [Option.bind_none, Option.bind_some] at hk
+          cases hk
+        | some b' =>
+          have hk2 := key j
+          rw [hg, hb] at hk2
+          simp only [Option.bind_some, Prod.mk.injEq] at hk2
+          simp only [hg, Option.getD_some]
+          rw [← hk2.2]
+          exact hfb
     funext i j
     show (Execution.ofList (l ++ [Ev.recv c m']) dom dur).po i j =
       (Execution.ofList (l ++ [Ev.recv c m]) dom dur).po i j
     simp only [ofList_po]
     apply propext
-    constructor <;> rintro ⟨hlt, a, b, ha, hb, hctx, hfa, hfb⟩
-    · by_cases hi : i = l.length
-      · subst hi
-        rw [hlenm] at ha
-        have ha2 : a = .recv c m' := (Option.some_inj.mp ha).symm
-        subst ha2
-        refine ⟨hlt, .recv c m, b, hlenm0, ?_, ?_, ?_, hfb⟩
-        · by_cases hj : j = l.length
-          · subst hj
-            rw [hlenm] at hb
-            have hb2 : b = .recv c m' := (Option.some_inj.mp hb).symm
-            subst hb2
-            rfl
-          · rw [hne j hj] at hb
-            exact hb
-        · rfl
-        · rfl
-      · by_cases hj : j = l.length
-        · subst hj
-          rw [hlenm] at hb
-          have hb2 : b = .recv c m' := (Option.some_inj.mp hb).symm
-          subst hb2
-          refine ⟨hlt, a, .recv c m, ?_, hlenm0, ?_, hfa, rfl⟩
-          · rw [hne i hi] at ha
-            exact ha
-          · rfl
-        · refine ⟨hlt, a, b, ?_, ?_, hctx, hfa, hfb⟩
-          · rw [hne i hi] at ha
-            exact ha
-          · rw [hne j hj] at hb
-            exact hb
-    · by_cases hi : i = l.length
-      · subst hi
-        rw [hlenm0] at ha
-        have ha2 : a = .recv c m := (Option.some_inj.mp ha).symm
-        subst ha2
-        refine ⟨hlt, .recv c m', b, hlenm, ?_, ?_, ?_, hfb⟩
-        · by_cases hj : j = l.length
-          · subst hj
-            rw [hlenm0] at hb
-            have hb2 : b = .recv c m := (Option.some_inj.mp hb).symm
-            subst hb2
-            rfl
-          · rw [← hne j hj] at hb
-            exact hb
-        · rfl
-        · rfl
-      · by_cases hj : j = l.length
-        · subst hj
-          rw [hlenm0] at hb
-          have hb2 : b = .recv c m := (Option.some_inj.mp hb).symm
-          subst hb2
-          refine ⟨hlt, a, .recv c m', ?_, hlenm, ?_, hfa, rfl⟩
-          · rw [← hne i hi] at ha
-            exact ha
-          · rfl
-        · refine ⟨hlt, a, b, ?_, ?_, hctx, hfa, hfb⟩
-          · rw [← hne i hi] at ha
-            exact ha
-          · rw [← hne j hj] at hb
-            exact hb
+    exact ⟨auxPo hne hlenm hlenm0, auxPo (fun k hk => (hne k hk).symm) hlenm0 hlenm⟩
   case e_handoff =>
     funext i j
     show canonicalHandoff (fun k => (l ++ [Ev.recv c m'])[k]?) i j =
@@ -547,8 +575,8 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
           · by_cases hj : j = l.length
             · subst hj; rw [hb] at e2; simp only [reduceCtorEq] at e2
             · rw [hkey2 j hj]; exact e2
+    have hne' : ∀ k, k ≠ l.length → (l ++ [Ev.recv c m])[k]? = (l ++ [Ev.recv c m'])[k]? :=
+      fun k hk => (hne k hk).symm
     exact propext (aux hne hlenm hlenm0 hne' hlenm0 hlenm)
-  where hne' : ∀ k, k ≠ l.length → (l ++ [.recv c m])[k]? = (l ++ [.recv c m'])[k]? :=
-    fun k hk => (hne k hk).symm
 
 end Gabbro.Core.Goal.M1.RefNamed
