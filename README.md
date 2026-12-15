@@ -158,14 +158,6 @@ rebuild the model and check what is proved.
 </details>
 
 <details>
-<summary><b>Where did the earlier bootstrap compiler go?</b></summary>
-
-The earlier packages — an interim language model, a bootstrap compiler written in Lean ("Stage 0") with its x86-64
-runner, and a program logic ("GabbroV") — were removed on 2026-12-14. The model is now built fresh in `core/`, and the
-compiler path will be a seed chain proved down to the bytes. The old packages remain in git history.
-</details>
-
-<details>
 <summary><b>How does it differ from Rust, Dafny, F* or Verus?</b></summary>
 
 Rust's type system gives memory safety but stops at `unsafe` and says nothing about contracts or cost. Dafny, F\* and
