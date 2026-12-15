@@ -374,11 +374,11 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
         · refine ⟨t, tail', Or.inl rfl, ?_, hforms', hprog', haskImpl', hnoc'⟩
           rw [heAsk]
           exact Thread.emit 0 w hown hinstr (hemZ w) (hdomZ tail' hforms' i) hth'
-        · have hp1 : p1 = ⟨(.ask 0), t.view (.ask 0), t.touchOf t' (.ask 0),
+        · have hp1 : p1 = ⟨(.ask 0), t.view (.ask 0), t.touchOf (t.atJoin (M.code p_term).joinAt).next (.ask 0),
               h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
           subst hp1
-          have hp2 : p2 = ⟨(.ask 0), t.view (.ask 0), t.touchOf t' (.ask 0),
+          have hp2 : p2 = ⟨(.ask 0), t.view (.ask 0), t.touchOf (t.atJoin (M.code p_term).joinAt).next (.ask 0),
               h.timingCell 0, p2.w, false⟩ := by
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
