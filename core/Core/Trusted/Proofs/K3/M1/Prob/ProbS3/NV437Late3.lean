@@ -35,7 +35,6 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     | some e =>
         have h1 := (hos.spawns n args e.1 e.2 (by rw [hsp])).1
         exact absurd h1 hn
-
   have hk1 : 1 ≤ k := Nat.le_trans (by decide) hk17
   have hk4le : 4 ≤ k := Nat.le_trans (by decide) hk17
   have hk4le1 : 4 ≤ k + 1 := Nat.le_succ_of_le hk4le
@@ -93,8 +92,18 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · exact absurd hh hk1ne3
       · exact absurd hh hk1ne4
   have hripdisj : t.rip = 9 ∨ t.rip = 10 ∨ t.rip = 11 ∨ t.rip = 12 ∨ t.rip = 13 ∨
-      t.rip = 14 ∨ t.rip = 15 ∨ t.rip = 16 := by omega
-  rcases hripdisj with hripL | hripL | hripL | hripL | hripL | hripL | hripL | hripL
+      t.rip = 14 ∨ t.rip = 15 ∨ t.rip = 16 := by
+    have hmLeq : t.rip = 9 + (k - 17) % 8 := hripk.trans hstagek
+    have hm7 : (k - 17) % 8 ≤ 7 := Nat.le_of_lt_add_one hmodlt
+    interval_cases h : (k - 17) % 8
+    · exact Or.inl (by rw [hmLeq, h])
+    · exact Or.inr (Or.inl (by rw [hmLeq, h]))
+    · exact Or.inr (Or.inr (Or.inl (by rw [hmLeq, h])))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h]))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h])))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h]))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h])))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by rw [hmLeq, h])))))))
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .rdi 0) := by
       rw [ends_code_table hf ht, hripL]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
@@ -499,5 +508,4 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · exact absurd hh hk1ne3
         · exact absurd hh hk1ne4
     · rw [hoff, hofferk, if_neg hkne4, if_neg hk1ne4]
-
 end Gabbro.Core.Goal.M1
