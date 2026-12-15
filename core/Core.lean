@@ -349,6 +349,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemThreadEmitB
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemThreadB
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemRunsBClass
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemOrderB
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
