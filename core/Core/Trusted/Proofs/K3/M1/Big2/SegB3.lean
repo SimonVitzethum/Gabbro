@@ -31,7 +31,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   | allocFail k sizeR label kind purpose layout exec hfail =>
     exfalso
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-      refine hu.reg0.2.1 (Or.inl ⟨hpc.ge, hpc.le.trans (Nat.le_add_right (pBigBase + 7) 9)⟩)
+      refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge, hpc.le.trans (Nat.le_add_right (pBigBase + 7) 9)⟩)
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
     have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := by
       intro p hp
@@ -43,7 +43,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have hlen22 : 2 * hSuppL.length + 2 ≤ 24 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 7) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen10) 2
-          _ ≤ 24 := by rw [pBigBase_eq]; decide
+          _ ≤ 24 := by decide
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 24 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (24 : Nat) * 512 ≤ 32 * 512 :=
@@ -61,7 +61,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-      refine hu.reg0.2.1 (Or.inl ⟨hpc.ge, hpc.le.trans (Nat.le_add_right (pBigBase + 7) 9)⟩)
+      refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge, hpc.le.trans (Nat.le_add_right (pBigBase + 7) 9)⟩)
     have hcells10 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b =
         upd u.ref.cells base (some {

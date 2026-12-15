@@ -115,7 +115,7 @@ theorem act_allocFree36 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       have hlen22 : 2 * hSuppL.length + 2 ≤ 76 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 33) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 76 := by rw [pBigBase_eq]; decide
+          _ ≤ 76 := by decide
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 76 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (76 : Nat) * 512 ≤ 128 * 512 :=

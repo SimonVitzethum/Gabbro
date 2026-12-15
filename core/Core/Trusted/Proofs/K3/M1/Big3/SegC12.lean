@@ -114,7 +114,7 @@ theorem act_persist52 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       have hlen22 : 2 * hSuppL.length + 2 ≤ 108 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 49) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 108 := by rw [pBigBase_eq]; decide
+          _ ≤ 108 := by decide
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 108 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (108 : Nat) * 512 ≤ 128 * 512 :=
