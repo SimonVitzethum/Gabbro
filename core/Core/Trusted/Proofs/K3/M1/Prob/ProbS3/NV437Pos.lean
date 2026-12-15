@@ -77,7 +77,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                       by_cases hq0 : q = 0
                       · subst hq0
                         have hrq : (M.simage p_ends).decl.random 0 = [1, 1] := pEnds_decl.2
-                    simp only [hrq, ↓reduceIte] at hdraw
+                        simp only [hrq, ↓reduceIte] at hdraw
                         injection hdraw with hws'
                         exact hws'.symm
                       · have hrq : (M.simage p_ends).decl.random q =
