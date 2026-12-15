@@ -386,24 +386,17 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
     refine threadEmitTriple hdur htouch htc ?_ rfl hemits (domainAt34 v N s) ?_ ht1owed ?_
     · rw [htpc]; exact hsend
     · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
-    ·       have hcont : Thread (x34 v N) code hw 0
-          ({ { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
-            owed := none }) (suffix34 v (s + 5) (5 * k)) := by
-        refine ih (s + 5)
-          ({ { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
-            owed := none }) ?_ ?_ hsN' rfl rfl ?_ ?_ ?_ ?_ ?_
-        · omega
-        · exact hm5
+    · refine threadSilentPair hdur htouch htc ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ?_
+        ht1owed ?_
+      · rw [ht1pc]; exact hjump
+      · exact Silent.jump (b + 3)
+      · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
+      · rw [hcell]; exact x34_uarch0 v N (s + 4) (by omega)
+      · refine ih (s + 5) _ (by omega) hm5 hsN' rfl rfl ?_ ?_ ?_ ?_
         · exact hreg0
         · exact hreg2
         · exact hlab0
         · exact hlab2
         · exact ctlLab_atJoin_zero (ctlLab_atJoin_zero hctl _) _
-      refine threadSilentPair hdur htouch htc ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ?_
-        ht1owed hcont
-      · rw [ht1pc]; exact hjump
-      · exact Silent.jump (b + 3)
-      · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
-      · rw [hcell]; exact x34_uarch0 v N (s + 4) (by omega)
 
 end Gabbro.Core.Goal.M1.RefNamed
