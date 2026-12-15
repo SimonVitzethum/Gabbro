@@ -331,7 +331,9 @@ theorem endsHistInv_preserved_flushDone
     (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {k a : Nat} (hmem : (k, a) ∈ (S.lastS os h).flushing)
-    (hst' : st' = ⟨(S.lastS os h).threads, (S.lastS os h).mem, (S.lastS os h).durable,
+    (hst' : st' = ⟨(S.lastS os h).threads, (S.lastS os h).mem,
+      fun x => if a ≤ x ∧ x < a + 8 ∧ os.persistent x = true then (S.lastS os h).mem x
+        else (S.lastS os h).durable x,
       (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
       (S.lastS os h).flushing.erase (k, a), (S.lastS os h).mapped, (S.lastS os h).offer⟩)
     (he : e = .flushDone k a)
