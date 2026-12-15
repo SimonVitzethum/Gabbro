@@ -128,8 +128,10 @@ theorem firstAnswerS_append {img : S.SImage} {os : S.Os} {q : Nat}
 theorem stepsOfS_append {img : S.SImage} {os : S.Os} {c : Nat}
     {h : List S.SChoice} {ch : S.SChoice} :
     S.stepsOfS img os c (h ++ [ch]) = S.stepsOfS img os c h +
-      (if ((ch.1.bind S.SEv.thread).any fun k =>
-        ((S.lastS os h).threads k).bind (fun t => img.decl.ctxOf t.entry) == some c)
+      (if (match ch.1.bind S.SEv.thread with
+        | some k => ((S.lastS os h).threads k).bind (fun t => img.decl.ctxOf t.entry) ==
+            some c
+        | none => false) = true
       then 1 else 0) := by
   simp only [S.stepsOfS]
   rw [List.length_append, List.length_singleton, List.range_succ, List.filter_append,
@@ -139,17 +141,39 @@ theorem stepsOfS_append {img : S.SImage} {os : S.Os} {c : Nat}
     simp only [Nat.sub_self, List.getElem?_cons_zero]
   have htake : (h ++ [ch]).take h.length = h := List.take_left' rfl
   simp only [List.filter_cons, List.filter_nil, hget, htake]
-  show (List.filter _ (List.range h.length)).length +
-      (if ((ch.1.bind S.SEv.thread).any fun k =>
-        ((S.lastS os h).threads k).bind (fun t => img.decl.ctxOf t.entry) == some c) = true
-      then [h.length] else []).length =
-    (List.filter _ (List.range h.length)).length +
-      (if ((ch.1.bind S.SEv.thread).any fun k =>
-        ((S.lastS os h).threads k).bind (fun t => img.decl.ctxOf t.entry) == some c) = true
-      then 1 else 0)
-  by_cases hinc : ((ch.1.bind S.SEv.thread).any fun k =>
-      ((S.lastS os h).threads k).bind (fun t => img.decl.ctxOf t.entry) == some c) = true <;>
-    simp only [hinc, ↓reduceIte, List.length_singleton, List.length_nil]
+  have hfilter : (List.range h.length).filter (fun j =>
+        match (h ++ [ch])[j]?.bind fun ch => ch.1.bind S.SEv.thread with
+        | some k =>
+          (((S.lastS os (List.take j (h ++ [ch]))).threads k).bind
+            fun t => img.decl.ctxOf t.entry) == some c
+        | none => false) =
+      (List.range h.length).filter (fun j =>
+        match h[j]?.bind fun ch => ch.1.bind S.SEv.thread with
+        | some k =>
+          (((S.lastS os (List.take j h)).threads k).bind
+            fun t => img.decl.ctxOf t.entry) == some c
+        | none => false) := by
+    apply List.filter_congr
+    intro j hj
+    have hjlt : j < h.length := List.mem_range.mp hj
+    rw [List.getElem?_append_left hjlt, List.take_append_of_le_length (by omega)]
+  by_cases hinc : (match ch.1.bind S.SEv.thread with
+      | some k => ((S.lastS os h).threads k).bind (fun t => img.decl.ctxOf t.entry) ==
+          some c
+      | none => false) = true
+  · rw [if_pos hinc]
+    simp only [hinc, Option.bind_some, ↓reduceIte, List.length_singleton]
+    split
+    · simp only [List.length_singleton]
+      exact congrArg (fun x => x + 1) (congrArg List.length hfilter)
+    · rename_i hneg
+      exact absurd hinc hneg
+  · rw [if_neg hinc]
+    simp only [hinc, Option.bind_some, ↓reduceIte, List.length_nil, Nat.add_zero]
+    split
+    · rename_i hpos
+      exact absurd hpos hinc
+    · exact congrArg List.length hfilter
 
 /-- The history invariant for the probabilistic leg of `p_ends`. -/
 def endsHistInv {M : CodeModel} {os : S.Os} {hw : S.SHw} (A : S.SAdversary)

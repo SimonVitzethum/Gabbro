@@ -52,7 +52,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
   refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_⟩
   rw [ht'0] at htt
   cases htt
-  rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨_, _, _⟩⟩ |
+  rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨rfl, _, _⟩⟩ |
     ⟨r, he, hcodei, hrip', hdone', hblocked', hrax', hregq, hflags', hrlt⟩ |
     ⟨he, hcodei, hrax0step, hblocked', hrip', hreg', hflags', hdone'⟩ |
     ⟨he, rfl⟩ | ⟨rfl, hthreads⟩

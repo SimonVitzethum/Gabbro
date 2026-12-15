@@ -209,7 +209,8 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
     ∃ t', s'.threads 0 = some t' ∧ (∀ j, j ≠ 0 → s'.threads j = none) ∧ t'.buf = [] ∧
       (t'.entry = t.entry ∨ e = .crash) ∧
       ((∃ i t'', e = .exec 0 t.rip ∧ img.code t.rip = some i ∧
-          S.Exec hw s.starts s.mem t i t'' s.mem ∧ t' = t'') ∨
+          S.Exec hw s.starts s.mem t i t'' s.mem ∧ t' = t'' ∧ t.done = false ∧
+          t.blocked = false) ∨
         (∃ r, e = .call 0 (t.reg .rax) t.args r [] ∧ img.code t.rip = some .syscall ∧
           t'.rip = t.rip + 1 ∧
           t'.done = decide (t.reg .rax = 4) ∧ t'.blocked = false ∧ t'.reg .rax = S.word r ∧
@@ -249,14 +250,15 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
     exact beq_iff_eq.mp hba.symm
   obtain ⟨icode, hicode⟩ := hcoderip
   cases hstep with
-  | exec hk _ _ hcodei _ hexec _ _ _ =>
+  | exec hk hdonex hblockedx hcodei _ hexec _ _ _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
       have hregi := hreg hcodei
       obtain ⟨hentry', hbuf', -, -, hm'⟩ := exec_props hregi hexec
       subst hm'
-      refine ⟨_, rfl, fun j hj => ?_, ?_, Or.inl hentry', Or.inl ⟨_, _, rfl, hcodei, hexec, rfl⟩⟩
+      refine ⟨_, rfl, fun j hj => ?_, ?_, Or.inl hentry', Or.inl ⟨_, _, rfl, hcodei, hexec, rfl,
+        hdonex, hblockedx⟩⟩
       · simp only [hj, honly j hj, ↓reduceIte]
       · rw [hbuf', hbuf]
   | drain hk hbufk =>
