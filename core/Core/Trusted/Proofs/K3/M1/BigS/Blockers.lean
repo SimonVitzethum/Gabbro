@@ -30,14 +30,14 @@ theorem shb_lt {tr : S.STrace} {img : S.SImage} {a b : Nat} (h : S.SHb tr img a 
 /-- MemSafe against end-then-free: if the unique allocation at base `b` before step `j` (at
     `c`) is ended at `i < j` and finished (reusable) at `j`, the region is not live at `j`,
     against the end conjunct of `MemSafe`. -/
-theorem memSafe_false_of_end_then_finish {tr : S.STrace} {img : S.SImage} {hw : S.SHw}
+theorem memSafe_false_of_end_then_finish {tr : S.STrace} {img : S.SImage}
     {c i j b k s0 l0 : Nat}
     (halloc : S.Allocates tr img c b s0 l0) (hci : c < i)
     (huniq : ∀ c' s' l', S.Allocates tr img c' b s' l' → c' < j → c' = c)
     (hends : S.EndsRegion tr img i b)
     (hfinish : tr.op img j = some (S.SOpV.finishRegion b true))
     (hthread : tr.thread j = some k) (hij : i < j) :
-    ¬ S.MemSafe tr img hw := by
+    ¬ S.MemSafe tr img := by
   intro hmem
   obtain ⟨-, -, c', s', l', halloc', hlive⟩ :=
     hmem.2.2.2.2.2.2.2.2.1 j k b hthread (Or.inl ⟨true, hfinish⟩)
@@ -63,17 +63,17 @@ theorem memSafe_false_of_end_then_finish {tr : S.STrace} {img : S.SImage} {hw : 
 /-- Confined against a give to a context no thread of the trace runs (and which is neither
     outside nor a device). -/
 theorem not_confined_of_give {tr : S.STrace} {img : S.SImage} {hw : S.SHw}
-    {i k to base : Nat} {keep w : Bool}
+    {i k dst base : Nat} {keep w : Bool}
     (hthread : tr.thread i = some k)
-    (hop : tr.op img i = some (S.SOpV.give to base keep w))
-    (hout : img.decl.outside to = false) (hdev : img.decl.device to = false)
+    (hop : tr.op img i = some (S.SOpV.give dst base keep w))
+    (hout : img.decl.outside dst = false) (hdev : img.decl.device dst = false)
     (hno : ∀ (s : S.SState) (e : S.SEv) (j : Nat) (t : S.Thread),
       tr[i]? = some (s, e) → s.threads j = some t →
-      img.decl.ctxOf t.entry ≠ some to ∨ t.done = true) :
+      img.decl.ctxOf t.entry ≠ some dst ∨ t.done = true) :
     ¬ S.Confined tr img hw := by
   intro hconf
   obtain ⟨s, e, j, t, hi, ht, hdone, hctx⟩ :=
-    hconf.2.2.2.1 i k to base keep w hthread hop hout hdev
+    hconf.2.2.2.1 i k dst base keep w hthread hop hout hdev
   rcases hno s e j t hi ht with h | h
   · exact h hctx
   · rw [h] at hdone
