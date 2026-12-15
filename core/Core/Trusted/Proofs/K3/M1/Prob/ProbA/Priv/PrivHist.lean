@@ -225,6 +225,7 @@ theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
       (fun st => match st with
       | .ask c' q' => c' == 0 && q' == q
       | _ => false)) = asksBy 0 q h0 + 1
-  simp only [List.countP_cons, List.countP_nil, beq_self_eq_true, Bool.true_and, ↓reduceIte]
+  simp only [List.countP_cons, List.countP_nil, beq_self_eq_true, Bool.true_and, ↓reduceIte,
+    Bool.false_eq_true, if_false]
 
 end Gabbro.Core.Goal.M1
