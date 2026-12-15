@@ -143,7 +143,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, h3, h6, h7, h8, hm, hend,
-            True.intro⟩))))))))))))))⟩, rfl, hend, Or.inl rfl, Or.inl rfl⟩
+            True.intro⟩)))))))))))))⟩, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 2 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2)]
@@ -170,7 +170,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, ?_, h6, h7, h8, hm, hend,
-            True.intro⟩)))))))))))))))⟩, rfl, hend, Or.inl rfl, Or.inl rfl⟩
+            True.intro⟩))))))))))))))⟩, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 3 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 3)]
@@ -198,7 +198,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h6, ?_, h8, hm, hend,
-            True.intro⟩))))))))))))))))⟩, rfl, hend, Or.inl rfl, Or.inl rfl⟩
+            True.intro⟩)))))))))))))))⟩, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 7)]
@@ -226,7 +226,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h6, h7, ?_,
-            hm, hend, True.intro⟩))))))))))))))))))⟩, rfl, hend, Or.inl rfl,
+            hm, hend, True.intro⟩))))))))))))))))⟩, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 (0 % 2 ^ 64) 0 = 0
@@ -256,7 +256,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         fun c hc2 => hendedOther c hc2, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h6, h7,
-            h8, hm, hend, True.intro⟩))))))))))))))))))⟩, rfl, hend, Or.inl rfl,
+            h8, hm, hend, True.intro⟩)))))))))))))))))⟩, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ false
       · exact congrArg (· + 1) hpc
@@ -278,7 +278,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         ?_, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, h2, h3, h6,
-            h7, h8, hm, ?_, True.intro⟩))))))))))))))))))⟩, rfl, hend, Or.inl rfl,
+            h7, h8, hm, ?_, True.intro⟩)))))))))))))))))⟩, rfl, hend, Or.inl rfl,
         Or.inr ⟨hpc, hpc⟩⟩
       · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ false
       · intro c hc2
