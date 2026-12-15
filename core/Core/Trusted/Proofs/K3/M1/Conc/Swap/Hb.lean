@@ -146,8 +146,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
   have hsize : x.size = pre.length + 2 + suf.length := by
     rw [← evList_length hwf, hL]
     simp only [List.length_append, List.length_cons, List.length_nil]
-    omega
-  have hevL : ∀ i, i < x.size → (pre ++ [Ev.tick c d rd, f] ++ suf)[i]? = x.event i := by
+  have hevL : ∀ i, i < x.size → (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? = x.event i := by
     intro i hi
     rw [← hL]
     exact evList_getElem? hwf hi
@@ -168,7 +167,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         else if i = pre.length + 1 then pre.length else i := rfl
     rw [ofList_event]
     by_cases hi1 : i = pre.length
-    · rw [hi1] at *
+    · subst hi1
       have hσ : swapIdx pre.length pre.length = pre.length + 1 := by
         simp only [swapIdx, ↓reduceIte]
       rw [hσ, getElem?_swap_right]
@@ -176,16 +175,15 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       rw [getElem?_swap_left] at h2
       rw [← h2]
     · by_cases hi2 : i = pre.length + 1
-      · have hσ : swapIdx pre.length i = pre.length := by
-          rw [hi2]
-          simp only [swapIdx]
+      · subst hi2
+        have hσ : swapIdx pre.length (pre.length + 1) = pre.length := by
           have hne : ¬ (pre.length + 1 = pre.length) := by omega
-          rw [if_neg hne, if_pos rfl]
-        rw [hσ, getElem?_swap_left, hi2]
+          simp only [swapIdx, hne, ↓reduceIte]
+        rw [hσ, getElem?_swap_left]
         have h2 := hevL (pre.length + 1) hi
         rw [getElem?_swap_right] at h2
         rw [← h2]
-        simp only [Ev.untimed]
+        simp only [Option.map_some, Ev.untimed]
       · have hσ : swapIdx pre.length i = i := by
           simp only [swapIdx]
           rw [if_neg hi1, if_neg hi2]
@@ -199,7 +197,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             rw [List.append_assoc, List.getElem?_append_left (by
               simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
           rw [e2, ← e1]
-          exact congrArg (fun o => o.map Ev.untimed) (hevL i hi).symm
+          exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
         · have e1 : (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? =
               suf[i - (pre.length + 2)]? := by
             rw [List.append_assoc,
@@ -208,12 +206,11 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             simp only [List.length_append, List.length_cons, List.length_nil]
           have e2 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[i]? =
               suf[i - (pre.length + 2)]? := by
-            rw [List.append_assoc,
-              List.getElem?_append_right (l₁ := pre ++ [Ev.tick c d' rd, f]) (i := i) (by
+            rw [List.getElem?_append_right (l₁ := pre ++ [Ev.tick c d' rd, f]) (i := i) (by
                 simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
             simp only [List.length_append, List.length_cons, List.length_nil]
           rw [e2, ← e1]
-          exact congrArg (fun o => o.map Ev.untimed) (hevL i hi).symm
+          exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
   have hσev_some : ∀ {i : Nat} {e : Ev}, x.event i = some e →
       ∃ e', (Execution.ofList (pre ++ [Ev.tick c d' rd, f] ++ suf) dom dur).event
           (swapIdx pre.length i) = some e' ∧
@@ -399,22 +396,16 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           rw [ht_ev] at hevpre
           cases hevpre
         rcases hdisj with ⟨hctxe, hofe⟩ | ⟨c1, hh, aa, rfl⟩ | ⟨c1, hh, rfl⟩
-        · obtain ⟨ea', hyeva, hu1, -, -⟩ := hσev_some heve
+        · obtain ⟨ea', hyeva, hu1, hctxa, hofa⟩ := hσev_some heve
           obtain ⟨eb', hyevb, hu2, hctxb, hofb⟩ := hσev_some hevpre
           have heb' : eb' = .preempt c0 c' hs := untimed_preempt_swap hu2
           refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hσlt hlt hpair,
             Or.inl ⟨c0, c', hs, ea', ?_, hyeva, Or.inl ⟨?_, ?_⟩⟩⟩))))
           · rw [heb'] at hyevb
             exact hyevb
-          · have hctxa : ea'.ctx = e.ctx := by
-              have h1 := (hσev_some heve).choose_spec
-              exact h1.2.2.1
-            rw [hctxa]
+          · rw [hctxa]
             exact hctxe
-          · have hofa : ea'.ofHw = e.ofHw := by
-              have h1 := (hσev_some heve).choose_spec
-              exact h1.2.2.2
-            rw [hofa]
+          · rw [hofa]
             exact hofe
         · exact ((hform i _ heve).2.2.2.2.2.2.1 c1 c' hh aa rfl).elim
         · exact ((hform i _ heve).2.2.2.2.2.2.2.1 c1 c' hh rfl).elim
