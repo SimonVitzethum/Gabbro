@@ -32,7 +32,7 @@ theorem f1_readStep_form {Ls Ch : Nat} {decl : Decl} {r : Step} (hr : F1Allowed 
   rcases hr with hNF | ⟨l, v, rfl, -⟩
   · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
-    · exact Or.inl ⟨0, _, 0, false, _, rfl⟩
+    · exact Or.inl ⟨0, _, Ch, false, _, rfl⟩
     · exact Or.inr (Or.inl ⟨0, d, rd, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨0, cell, w, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨0, _, rfl⟩)))
