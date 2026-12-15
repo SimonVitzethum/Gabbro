@@ -116,7 +116,7 @@ theorem lastExec_mem {dom0 : Ctx → Nat} {l : List Execution} (h : l ≠ []) :
     | cons b l =>
       have heq : lastExec dom0 (a :: b :: l) = lastExec dom0 (b :: l) := rfl
       rw [heq]
-      exact List.mem_cons_of_mem a (ih (by simp))
+      exact List.mem_cons_of_mem a (ih (List.cons_ne_nil _ _))
 
 /-- The last execution of a chain prefix before the first crash or fault is an
     execution of `p_term` with at most sixty-five ticks. -/
