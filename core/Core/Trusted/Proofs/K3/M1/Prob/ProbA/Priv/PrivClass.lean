@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivInv
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivActEarly
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivActLate
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivActMid
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsInv
 
 @[expose] public section
@@ -217,6 +218,86 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inl hpc) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inr (Or.inl hpc)) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inr (Or.inr (Or.inl hpc))) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inl hpc)))) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
+    · have hL := priv_act_class_mid hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc))))))) hC
+      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact hL.2
+      · intro m heq; cases heq
+      · intro l heq; cases heq
+      · intro c pc n cell w sc ds heq; cases heq
+      · intro cell w heq; cases heq
     · have hL := priv_act_class_late hf hc hu' (Or.inl hpc) hC
       refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
@@ -257,8 +338,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))) hC
+    · have hL := priv_act_class_late hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))) hC
       refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -268,8 +348,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))) hC
+    · have hL := priv_act_class_late hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))) hC
       refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -279,8 +358,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))) hC
+    · have hL := priv_act_class_late hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))) hC
       refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -290,102 +368,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl hpc))))))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl hpc)))))))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl hpc))))))))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))))))))))) hC
-      refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
-      · intro r vv d cell w rd heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact hL.2
-      · intro m heq; cases heq
-      · intro l heq; cases heq
-      · intro c pc n cell w sc ds heq; cases heq
-      · intro cell w heq; cases heq
-    · have hL := priv_act_class_late hf hc hu'
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc))))))))))))))) hC
+    · have hL := priv_act_class_late hf hc hu' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc))))))) hC
       refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
