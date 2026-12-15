@@ -149,7 +149,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, ?_, h6, h7, h8, h9, hm, hend,
+          (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, ?_, ?_, h6, h7, h8, h9, hm, hend,
             True.intro⟩)))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5
@@ -163,6 +163,16 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 5)]
         exact hreg1
       · exact congrArg (· + 1) hpc
+      · rcases hm with hnone | ⟨m', hm', hmem, hqid⟩
+        · refine Or.inl ?_
+          show (u.ctl 0).reg 4 = 0
+          rw [h4, hnone]
+          rfl
+        · refine Or.inr ⟨m', hmem, hqid, ?_⟩
+          show (u.ctl 0).reg 4 = m'.payload % 2 ^ 64
+          rw [h4, hm']
+          simp only [Option.elim_some]
+          rw [Nat.mod_eq_of_lt (priv_refCore_payload_lt hcore hmem)]
       · rfl
     · -- lor at `17` to `18`
       rw [hpc, priv_instr_elab] at hinstr
@@ -198,7 +208,11 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
               (((u.ctl 0).atJoin (elaborateText p_priv)).reg 4)) % 2 ^ 64) 5 =
           (Nat.lor ((Nat.land ((u.ctl 0).reg 2) ((u.ctl 0).reg 8)) % 2 ^ 64)
             ((u.ctl 0).reg 4)) % 2 ^ 64
-        rw [updAtSelf, h5]
+        rw [updAtSelf]
+        show (Nat.lor ((u.ctl 0).reg 5) ((u.ctl 0).reg 4)) % 2 ^ 64 =
+          (Nat.lor ((Nat.land ((u.ctl 0).reg 2) ((u.ctl 0).reg 8)) % 2 ^ 64)
+            ((u.ctl 0).reg 4)) % 2 ^ 64
+        rw [h5]
     · -- land at `18` to `19`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((18 : Nat) = 4) by omega, show ¬((18 : Nat) = 5) by omega,
@@ -426,7 +440,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2 (0 % 2 ^ 64) 0 = 0
-        rw [updAtSelf]
+        rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2)]
+        exact hreg0
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2 (0 % 2 ^ 64) 1 = 0
         rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 2)]
         exact hreg1
@@ -451,7 +466,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨?_, h2, ?_, h4, h5, h6, h7, h8, h9, hm, hend, True.intro⟩))))))))))))))))))))⟩,
         rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
