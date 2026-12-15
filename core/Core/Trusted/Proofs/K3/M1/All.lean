@@ -296,3 +296,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransientB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferCornerB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferEmitB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.PhaseB
