@@ -134,9 +134,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         simp only [remInout, hown, hpc1, show ¬ (base + 1 = base) by omega, ↓reduceIte]
       have hrs : remInout base { t' with owed := some ⟨.take 1 0, t.view (.take 1 0),
           t.touchOf t' (.take 1 0), hw.timingCell dm, w, false⟩ } = 5 := by
-        have hpc' : ({ t' with owed := some ⟨.take 1 0, t.view (.take 1 0),
-            t.touchOf t' (.take 1 0), hw.timingCell dm, w, false⟩ } : TCtl).pc =
-            base + 2 := by
+        have hpc' : t'.pc = base + 2 := by
           cases hs with
           | @take _ _ _ _ _ _ _ _ _ =>
             show t.pc + 1 = base + 2
@@ -154,9 +152,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
       have hrs : remInout base { t' with owed := some ⟨.msgPayload 2 1,
           t.view (.msgPayload 2 1), t.touchOf t' (.msgPayload 2 1), hw.timingCell dm,
           w, false⟩ } = 3 := by
-        have hpc' : ({ t' with owed := some ⟨.msgPayload 2 1,
-            t.view (.msgPayload 2 1), t.touchOf t' (.msgPayload 2 1), hw.timingCell dm,
-            w, false⟩ } : TCtl).pc = base + 3 := by
+        have hpc' : t'.pc = base + 3 := by
           cases hs with
           | @msgPayload _ _ =>
             show t.pc + 1 = base + 3
@@ -175,9 +171,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
       have hrs : remInout base { t' with owed := some ⟨.jump (base + 1),
           t.view (.jump (base + 1)), t.touchOf t' (.jump (base + 1)),
           hw.timingCell dm, w, false⟩ } = 7 := by
-        have hpc' : ({ t' with owed := some ⟨.jump (base + 1),
-            t.view (.jump (base + 1)), t.touchOf t' (.jump (base + 1)),
-            hw.timingCell dm, w, false⟩ } : TCtl).pc = base + 1 := by
+        have hpc' : t'.pc = base + 1 := by
           cases hs with
           | @jump _ =>
             show base + 1 = base + 1
@@ -213,15 +207,12 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
             owed := some ⟨.ask 0, t.view (.ask 0),
               t.touchOf ((t.atJoin (M.code txt).joinAt).next) (.ask 0),
               hw.timingCell dm, w, false⟩ } = 7 := by
-          have hpc' : ({ (t.atJoin (M.code txt).joinAt).next with
-              owed := some ⟨.ask 0, t.view (.ask 0),
-                t.touchOf ((t.atJoin (M.code txt).joinAt).next) (.ask 0),
-                hw.timingCell dm, w, false⟩ } : TCtl).pc =
-              base + 1 := by
+          have hpc' : ((t.atJoin (M.code txt).joinAt).next).pc = base + 1 := by
             show t.pc + 1 = base + 1
             rw [hpc1]
           simp only [remInout, hpc', Bool.false_eq_true, ↓reduceIte, ite_false]
-        rw [hfilter, hrt, hrs] at hbound ⊢
+        rw [hrs] at hbound
+        rw [hfilter, hrt]
         omega
     · cases hem
     · cases hem
