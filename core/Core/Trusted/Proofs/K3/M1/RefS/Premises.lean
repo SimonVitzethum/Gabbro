@@ -244,7 +244,8 @@ def refPairs : List (String × List (S.SInstr × Option S.SOp)) :=
 
 /-- The template function of the joint model: the gadget of the refuter whose tag
     ends the declarations of the form, and an exit-shaped fragment otherwise. -/
-def refTemplate (f : String) : List (S.SInstr × Option S.SOp) :=
+open Classical in
+noncomputable def refTemplate (f : String) : List (S.SInstr × Option S.SOp) :=
   if declLines f = ([] : List DeclLine) ++ [.switch 10000 10000] then
     [(S.SInstr.load .rax ⟨.rbx, 0⟩, none)]
   else if declLines f = ([] : List DeclLine) ++ [.switch 10001 10001] then
@@ -345,7 +346,7 @@ def refTemplate (f : String) : List (S.SInstr × Option S.SOp) :=
 
 /-- The joint model of the refuter premises: trusted elaboration, refusal of every
     text, the trusted site map, and the rules above. -/
-def refSModel : CodeModel where
+noncomputable def refSModel : CodeModel where
   elaborate := elaborateText
   accepts := fun _ => false
   siteOf := siteOfAddr
