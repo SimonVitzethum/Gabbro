@@ -69,15 +69,14 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩
   · -- At the ask.
     obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
-      sess_thread_append_ask_gen F hL ht' h0 hpc hmode sess_take_provider
+      sess_thread_append_ask_gen F hL ht' h0 hpc hmode (sess_take_provider F)
     exact ⟨t, tail', Or.inl rfl, hcont, hY,
       ⟨3 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩⟩
   · -- At the take.
     obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
-      sess_take_provider F hL hmode ht' h0 hpc
+      (sess_take_provider F) F hL hmode ht' h0 hpc
     exact ⟨t, tail, Or.inl rfl, hcont, hY, ⟨k, v, hk, hv⟩⟩
   · -- At the payload read.
     obtain ⟨t', tickEv, touchEv, vv2, -, -, -, hvv2, hcont⟩ :=
@@ -100,21 +99,20 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     exact Or.inr (Or.inl ⟨_, rfl, ht'.2.1⟩)
   · -- At the jump.
     obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
-      sess_thread_append_jump_gen F hL ht' h0 hpc hmode sess_take_provider
+      sess_thread_append_jump_gen F hL ht' h0 hpc hmode (sess_take_provider F)
     exact ⟨t, tail', Or.inl rfl, hcont, hY,
       ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩⟩
   · -- Owing the ask's tick, standing at the take.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
-      have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht1 rfl rfl
+      have hu1' := sessBInv_touch ht1 rfl rfl
+      have hu1 : SessBInv { t with owed := none } := hu1'
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
@@ -132,8 +130,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
         sess_takeMode_append hmode (fun e he => by
           simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
           rcases he with rfl | rfl
-          · exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩
-          · exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩)
+          · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩
+          · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
         sess_take_provider F hL' hmode' hu1 rfl hpc
       exact ⟨tail, hcont, hY, ⟨k, v, hk, hv⟩⟩
@@ -141,8 +139,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -159,7 +156,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
         sess_takeMode_append hmode (fun e he => by
           simp only [List.mem_singleton] at he
           subst he
-          exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩)
+          exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
         sess_take_provider F hL' hmode' hu1 rfl hpc
       exact ⟨tail, hcont, hY, ⟨k, v, hk, hv⟩⟩
@@ -167,11 +164,11 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
-      have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht1 rfl rfl
+      have hu1' := sessBInv_touch ht1 rfl rfl
+      have hu1 : SessBInv { t with owed := none } := hu1'
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
@@ -199,8 +196,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -228,11 +224,11 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
-      have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht1 rfl rfl
+      have hu1' := sessBInv_touch ht1 rfl rfl
+      have hu1 : SessBInv { t with owed := none } := hu1'
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
@@ -255,8 +251,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -279,11 +274,11 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
-      have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht1 rfl rfl
+      have hu1' := sessBInv_touch ht1 rfl rfl
+      have hu1 : SessBInv { t with owed := none } := hu1'
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
@@ -301,20 +296,18 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
         sess_takeMode_append hmode (fun e he => by
           simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
           rcases he with rfl | rfl
-          · exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩
-          · exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩)
+          · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩
+          · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tickJ, touchJ, tail', -, -, hY, ⟨tail0, rfl, k, v, hk, hv⟩, hcont⟩ :=
-        sess_thread_append_jump_gen F hL' hu1 rfl hpc hmode' sess_take_provider
+        sess_thread_append_jump_gen F hL' hu1 rfl hpc hmode' (sess_take_provider F)
       exact ⟨tail', hcont, hY, ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩⟩
   · -- Owing the send's touch, standing at the jump.
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -331,22 +324,21 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
         sess_takeMode_append hmode (fun e he => by
           simp only [List.mem_singleton] at he
           subst he
-          exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩)
+          exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tickJ, touchJ, tail', -, -, hY, ⟨tail0, rfl, k, v, hk, hv⟩, hcont⟩ :=
-        sess_thread_append_jump_gen F hL' hu1 rfl hpc hmode' sess_take_provider
+        sess_thread_append_jump_gen F hL' hu1 rfl hpc hmode' (sess_take_provider F)
       exact ⟨tail', hcont, hY, ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩⟩
   · -- Owing the jump's tick, standing at the take.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
-      have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht1 rfl rfl
+      have hu1' := sessBInv_touch ht1 rfl rfl
+      have hu1 : SessBInv { t with owed := none } := hu1'
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
@@ -364,8 +356,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
         sess_takeMode_append hmode (fun e he => by
           simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
           rcases he with rfl | rfl
-          · exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩
-          · exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩)
+          · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩
+          · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
         sess_take_provider F hL' hmode' hu1 rfl hpc
       exact ⟨tail, hcont, hY, ⟨k, v, hk, hv⟩⟩
@@ -373,8 +365,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
       exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-          Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -391,7 +382,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
         sess_takeMode_append hmode (fun e he => by
           simp only [List.mem_singleton] at he
           subst he
-          exact ⟨fun msg heq => by cases heq, by intro hh; cases hh⟩)
+          exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
         sess_take_provider F hL' hmode' hu1 rfl hpc
       exact ⟨tail, hcont, hY, ⟨k, v, hk, hv⟩⟩
