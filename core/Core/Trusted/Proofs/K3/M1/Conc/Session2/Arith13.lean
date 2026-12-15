@@ -35,23 +35,23 @@ theorem sub6_add1 {r j : Nat} : 6 + 13 * r + j + 1 - 6 = 13 * r + (j + 1) := by
   simp only [Nat.add_assoc, Nat.add_sub_cancel_left]
 
 /-- The quotient of a successor `p_sessC` segment index by `13`. -/
-theorem div13_sub6_add1 {r j : Nat} (hj : j < 12) :
+theorem div13_sub6_add1 (r j : Nat) (hj : j < 12) :
     (6 + 13 * r + j + 1 - 6) / 13 = r := by
   rw [sub6_add1]
   exact div13_add (Nat.add_lt_add_right hj 1)
 
 /-- The remainder of a successor `p_sessC` segment index by `13`. -/
-theorem mod13_sub6_add1 {r j : Nat} (hj : j < 12) :
+theorem mod13_sub6_add1 (r j : Nat) (hj : j < 12) :
     (6 + 13 * r + j + 1 - 6) % 13 = j + 1 := by
   rw [sub6_add1]
   exact mod13_add (Nat.add_lt_add_right hj 1)
 
 /-- The quotient of a successor `p_sessB` segment index by `13`. -/
-theorem div13_add1 {r j : Nat} (hj : j < 12) : (13 * r + j + 1) / 13 = r :=
+theorem div13_add1 (r j : Nat) (hj : j < 12) : (13 * r + j + 1) / 13 = r :=
   div13_add (Nat.add_lt_add_right hj 1)
 
 /-- The remainder of a successor `p_sessB` segment index by `13`. -/
-theorem mod13_add1 {r j : Nat} (hj : j < 12) : (13 * r + j + 1) % 13 = j + 1 :=
+theorem mod13_add1 (r j : Nat) (hj : j < 12) : (13 * r + j + 1) % 13 = j + 1 :=
   mod13_add (Nat.add_lt_add_right hj 1)
 
 /-- Cancelling the initial six steps from the index after a full round. -/
