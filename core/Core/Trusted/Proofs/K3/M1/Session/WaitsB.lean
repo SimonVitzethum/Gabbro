@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Session.BridgeB
 public import Core.Trusted.Proofs.K3.M1.Session.Pair
+public import Core.Trusted.Proofs.K3.M1.Session.StepsExistA
 
 @[expose] public section
 
@@ -30,8 +31,36 @@ def sessAskEvs (d cell w : Nat) : List (Nat × Ev) :=
   [(0, .ask 0 0), (1, .tick 0 d false), (2, .touch 0 cell w)]
 
 /-- The control of context `0` after its ask in B: the entry control advanced. -/
-def sessAfterAsk (code : Code) : TCtl :=
+noncomputable def sessAfterAsk (code : Code) : TCtl :=
   ((TCtl.init code 0).atJoin code.joinAt).next
+
+/-- Every event of the ask execution of B is its ask, tick or touch. -/
+theorem sessAskExec_event_cases {M : CodeModel} {txt : String} {d cell w : Nat} {i : Nat}
+    {e : Ev} (hi : (sessAskExec M txt d cell w).event i = some e) :
+    (i = 0 ∧ e = .ask 0 0) ∨ (i = 1 ∧ e = .tick 0 d false) ∨
+      (i = 2 ∧ e = .touch 0 cell w) := by
+  have hsw : ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[i]? = some e := hi
+  by_cases hi0 : i = 0
+  · subst hi0
+    simp only [List.getElem?_cons_zero] at hsw
+    cases hsw
+    exact Or.inl ⟨rfl, rfl⟩
+  · by_cases hi1 : i = 1
+    · subst hi1
+      simp only [List.getElem?_cons_succ, List.getElem?_cons_zero] at hsw
+      cases hsw
+      exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+    · by_cases hi2 : i = 2
+      · subst hi2
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero]
+          at hsw
+        cases hsw
+        exact Or.inr (Or.inr ⟨rfl, rfl⟩)
+      · have hnone : ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[i]? = none :=
+          List.getElem?_eq_none_iff.mpr (by
+            simp only [List.length_cons, List.length_nil]; omega)
+        rw [hnone] at hsw
+        cases hsw
 
 /-- The domain of context `0` in the ask execution is its starting domain `0`. -/
 theorem sessAskExec_domainAt {M : CodeModel} {txt : String} (F : SessFacts M txt)
@@ -39,49 +68,10 @@ theorem sessAskExec_domainAt {M : CodeModel} {txt : String} (F : SessFacts M txt
     (sessAskExec M txt d cell w).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, ?_⟩
   · intro s d' _ hev
-    have hsw : ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[s]? =
-        some (.switchDomain 0 d') := hev
-    by_cases hs0 : s = 0
-    · subst hs0
-      simp only [List.getElem?_cons_zero] at hsw
-      cases hsw
-    · by_cases hs1 : s = 1
-      · subst hs1
-        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero] at hsw
-        cases hsw
-      · by_cases hs2 : s = 2
-        · subst hs2
-          simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero]
-            at hsw
-          cases hsw
-        · have hnone : ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[s]? = none :=
-            List.getElem?_eq_none_iff.mpr (by
-              simp only [List.length_cons, List.length_nil]; omega)
-          rw [hnone] at hsw
-          cases hsw
+    rcases sessAskExec_event_cases hev with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
   · refine Or.inr ⟨?_, ?_⟩
     · intro s c0 d' hev
-      have hsw : ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[s]? =
-          some (.spawn c0 0 d') := hev
-      by_cases hs0 : s = 0
-      · subst hs0
-        simp only [List.getElem?_cons_zero] at hsw
-        cases hsw
-      · by_cases hs1 : s = 1
-        · subst hs1
-          simp only [List.getElem?_cons_succ, List.getElem?_cons_zero] at hsw
-          cases hsw
-        · by_cases hs2 : s = 2
-          · subst hs2
-            simp only [List.getElem?_cons_succ, List.getElem?_cons_succ,
-              List.getElem?_cons_zero] at hsw
-            cases hsw
-          · have hnone : ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[s]? =
-                none :=
-              List.getElem?_eq_none_iff.mpr (by
-                simp only [List.length_cons, List.length_nil]; omega)
-            rw [hnone] at hsw
-            cases hsw
+      rcases sessAskExec_event_cases hev with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
     · show M.initDom txt 0 = 0
       exact F.domainsF 0
 
@@ -102,27 +92,10 @@ theorem sessAskExec_eventsOf {M : CodeModel} {txt : String} {d cell w : Nat} :
     · exact ⟨_, _, hev1, hev2, rfl, rfl, rfl⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi _
-    by_cases hi0 : i = 0
-    · subst hi0
-      rw [hev0] at hi
-      cases hi
-      exact List.mem_cons_self _ _
-    · by_cases hi1 : i = 1
-      · subst hi1
-        rw [hev1] at hi
-        cases hi
-        exact List.mem_cons_of_mem _ (List.mem_cons_self _ _)
-      · by_cases hi2 : i = 2
-        · subst hi2
-          rw [hev2] at hi
-          cases hi
-          exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _))
-        · have hnone : (sessAskExec M txt d cell w).event i = none := by
-            show ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[i]? = none
-            exact List.getElem?_eq_none_iff.mpr (by
-              simp only [List.length_cons, List.length_nil]; omega)
-          rw [hnone] at hi
-          cases hi
+    rcases sessAskExec_event_cases hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
   · intro p hp
     simp only [sessAskEvs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl
@@ -153,19 +126,19 @@ theorem sessAskExec_thread {M : CodeModel} {txt : String} (F : SessFacts M txt)
   have ht0 : (TCtl.init (M.code txt) 0).pc = 1 := F.entryEq 0
   have hreg0 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).reg 0 = 0 := rfl
   have huarch1 : (sessAskExec M txt d cell w).uarchAt 1 (h.timingCell 0) = 0 := by
-    simp only [sessAskExec, Execution.uarchAt, Execution.ofList]
+    simp only [Execution.uarchAt, sessAskExec, Execution.ofList]
     rfl
   have huarch2 : (sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0) = 0 := by
-    simp only [sessAskExec, Execution.uarchAt, Execution.ofList]
+    simp only [Execution.uarchAt, sessAskExec, Execution.ofList]
     rfl
   have hdone : Thread (sessAskExec M txt d cell w) (M.code txt) h 0
       { sessAfterAsk (M.code txt) with owed := none } [] :=
     Thread.done _
   have htouch : Thread (sessAskExec M txt d cell w) (M.code txt) h 0
-      { sessAfterAsk (M.code txt) with owed := some
-          ⟨.ask 0, (TCtl.init (M.code txt) 0).view (.ask 0),
-            (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
-            h.timingCell 0, 0, true⟩ }
+      { sessAfterAsk (M.code txt) with owed := some ⟨.ask 0,
+        (TCtl.init (M.code txt) 0).view (.ask 0),
+        (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
+        h.timingCell 0, 0, true⟩ }
       [(2, .touch 0 cell w)] := by
     rw [show (2, Ev.touch 0 cell w) = (2, Ev.touch 0 (h.timingCell 0)
         (h.touch ((sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0)) (.ask 0)
@@ -173,10 +146,10 @@ theorem sessAskExec_thread {M : CodeModel} {txt : String} (F : SessFacts M txt)
       rw [huarch2, hcell, hw']]
     exact Thread.touch rfl rfl hdone
   have htick : Thread (sessAskExec M txt d cell w) (M.code txt) h 0
-      { sessAfterAsk (M.code txt) with owed := some
-          ⟨.ask 0, (TCtl.init (M.code txt) 0).view (.ask 0),
-            (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
-            h.timingCell 0, 0, false⟩ }
+      { sessAfterAsk (M.code txt) with owed := some ⟨.ask 0,
+        (TCtl.init (M.code txt) 0).view (.ask 0),
+        (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
+        h.timingCell 0, 0, false⟩ }
       [(1, .tick 0 d false), (2, .touch 0 cell w)] := by
     rw [show (1, Ev.tick 0 d false) = (1, Ev.tick 0
         (h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0))) false) from by
@@ -208,36 +181,18 @@ theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)))
     {k k' : Nat} (hk : (k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0)) :
     WaitsOnB sessWiring (M.code txt) h k k' (sessAskExec M txt d cell w) 0 := by
+  have ht0 : (TCtl.init (M.code txt) 0).pc = 1 := F.entryEq 0
   have hpc : (sessAfterAsk (M.code txt)).pc = 2 := by
     show ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc + 1 = 2
     have h1 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc =
         (TCtl.init (M.code txt) 0).pc := rfl
-    rw [h1, F.entryEq 0]
+    rw [h1, ht0]
   have hreg : (sessAfterAsk (M.code txt)).reg 0 = 0 := rfl
-  have hmsg : ∀ r, (sessAfterAsk (M.code txt)).msg r = none := fun r => rfl
   refine ⟨sessAskEvs d cell w, { sessAfterAsk (M.code txt) with owed := none }, 1, 0,
     Or.inl rfl, ?_, sessAskExec_eventsOf, ?_, rfl, ?_, ?_, ?_⟩
   · intro i hi
-    have hnone : (sessAskExec M txt d cell w).event i ≠ some (.endCtx 0) ∧
-        ∀ c₀ hs, (sessAskExec M txt d cell w).event i ≠ some (.preempt c₀ 0 hs) := by
-      by_cases hi0 : i = 0
-      · subst hi0
-        exact ⟨fun hh => by cases hh, fun c₀ hs hh => by cases hh⟩
-      · by_cases hi1 : i = 1
-        · subst hi1
-          exact ⟨fun hh => by cases hh, fun c₀ hs hh => by cases hh⟩
-        · by_cases hi2 : i = 2
-          · subst hi2
-            exact ⟨fun hh => by cases hh, fun c₀ hs hh => by cases hh⟩
-          · have hnev : (sessAskExec M txt d cell w).event i = none := by
-              show ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[i]? = none
-              exact List.getElem?_eq_none_iff.mpr (by
-                simp only [List.length_cons, List.length_nil]; omega)
-            exact ⟨fun hh => by rw [hnev] at hh; cases hh,
-              fun c₀ hs hh => by rw [hnev] at hh; cases hh⟩
-    rcases hi with hh | ⟨c₀, hs, hh⟩
-    · exact (hnone.1 hh).elim
-    · exact (hnone.2 c₀ hs hh).elim
+    rcases hi with hh | ⟨c₀, _, hh⟩ <;>
+      rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
   · exact Visits.here (sessAskExec_thread F hd hcell hw')
   · rw [hpc]
     exact F.instrTake
@@ -254,21 +209,7 @@ theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
         rw [ho]
         exact List.mem_singleton_self _, rfl, rfl, rfl⟩
   · intro j msg hj _
-    by_cases hj0 : j = 0
-    · subst hj0
-      cases hj
-    · by_cases hj1 : j = 1
-      · subst hj1
-        cases hj
-      · by_cases hj2 : j = 2
-        · subst hj2
-          cases hj
-        · have hnev : (sessAskExec M txt d cell w).event j = none := by
-            show ([.ask 0 0, .tick 0 d false, .touch 0 cell w] : List Ev)[j]? = none
-            exact List.getElem?_eq_none_iff.mpr (by
-              simp only [List.length_cons, List.length_nil]; omega)
-          rw [hnev] at hj
-          cases hj
+    rcases sessAskExec_event_cases hj with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
 
 /-- The ask execution of B for a session text: the bridge execution of its ask run,
     with the ask step's timing data. -/
@@ -281,12 +222,7 @@ theorem sessAskExec_execsB {M : CodeModel} {txt : String} (F : SessFacts M txt)
   have hexecA : M.execsA txt h (sessAskExec M txt d cell w) := by
     refine ⟨[some (.act 0 (some (.ask 0 0)) true d cell w false)], v,
       ReachesBy.cons _ hstep (ReachesBy.refl v), ?_⟩
-    show sessAskExec M txt d cell w = Execution.ofList
-      (AB.readRun (M.start txt) [] (emitted CEv.emit
-        [some (.act 0 (some (.ask 0 0)) true d cell w false])) (M.initDom txt)
-        (durableOfText txt))
     simp only [sessAskExec, emitted, CEv.emit, AB.readRun, AB.readStep]
-    rfl
   exact k3m1_sessFam_execsAB F hff h hrows _ hexecA
 
 /-- The ask step of a session text from its start, with its timing data named over
@@ -349,18 +285,20 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
   refine ⟨sessPair, fun _ => h, sessWiring,
     fun k => if k = 0 then sessAskExec M p_sessA dA cA wA else sessAskExec M p_sessB dB cB wB,
     fun _ _ => none, [(0, 0), (1, 0)], sessWiring_ne, sessWiring_ranked, ?_, ?_,
-    sessPair_dual, ?_, ?_, ?_, List.cons_ne_nil _ _, ?_⟩
+    sessPair_dual, ?_, ?_, List.cons_ne_nil _ _, ?_⟩
   · intro p hp
     simp only [sessPair, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
     · exact ha
     · exact hb
   · intro k hk
+    have hk2 : k < 2 := hk
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · exact hrA
     · exact hrB
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k hk
+      have hk2 : k < 2 := hk
       rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
       · exact hexecA
       · show M.execsB p_sessB h (sessAskExec M p_sessB dB cB wB)
@@ -371,72 +309,53 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
       cases hd
     · intro k k' i i' j hd
       cases hd
-    · intro j idx c m _ hev _
-      by_cases hj0 : j = 0
-      · subst hj0
-        show (sessAskExec M p_sessA dA cA wA).event idx = some (.recv c m) at hev
-        by_cases hi0 : idx = 0
-        · subst hi0; cases hev
-        · by_cases hi1 : idx = 1
-          · subst hi1; cases hev
-          · by_cases hi2 : idx = 2
-            · subst hi2; cases hev
-            · have hnev : (sessAskExec M p_sessA dA cA wA).event idx = none := by
-                show ([.ask 0 0, .tick 0 dA false, .touch 0 cA wA] : List Ev)[idx]? = none
-                exact List.getElem?_eq_none_iff.mpr (by
-                  simp only [List.length_cons, List.length_nil]; omega)
-              rw [hnev] at hev; cases hev
-      · have hj1 : j = 1 := by omega
-        subst hj1
-        show (sessAskExec M p_sessB dB cB wB).event idx = some (.recv c m) at hev
-        by_cases hi0 : idx = 0
-        · subst hi0; cases hev
-        · by_cases hi1 : idx = 1
-          · subst hi1; cases hev
-          · by_cases hi2 : idx = 2
-            · subst hi2; cases hev
-            · have hnev : (sessAskExec M p_sessB dB cB wB).event idx = none := by
-                show ([.ask 0 0, .tick 0 dB false, .touch 0 cB wB] : List Ev)[idx]? = none
-                exact List.getElem?_eq_none_iff.mpr (by
-                  simp only [List.length_cons, List.length_nil]; omega)
-              rw [hnev] at hev; cases hev
+    · intro j idx c m hj0 hev _
+      have hj2 : j < 2 := hj0
+      rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl
+      · show (sessAskExec M p_sessA dA cA wA).event idx = some (.recv c m) at hev
+        rcases sessAskExec_event_cases hev with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
+      · show (sessAskExec M p_sessB dB cB wB).event idx = some (.recv c m) at hev
+        rcases sessAskExec_event_cases hev with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
     · exact ⟨fun k i => i, fun k i j _ hij _ => hij, fun k i j x hd => by cases hd⟩
   · intro k i hk
-    rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-    · by_cases hi0 : i = 0
-      · subst hi0; exact fun hh => by cases hh
-      · by_cases hi1 : i = 1
-        · subst hi1; exact fun hh => by cases hh
-        · by_cases hi2 : i = 2
-          · subst hi2; exact fun hh => by cases hh
-          · have hnev : (sessAskExec M p_sessA dA cA wA).event i = none := by
-              show ([.ask 0 0, .tick 0 dA false, .touch 0 cA wA] : List Ev)[i]? = none
-              exact List.getElem?_eq_none_iff.mpr (by
-                simp only [List.length_cons, List.length_nil]; omega)
-            rw [hnev]
-            exact fun hh => by cases hh
-    · show (sessAskExec M p_sessB dB cB wB).event i ≠ some .crash
-      by_cases hi0 : i = 0
-      · subst hi0; exact fun hh => by cases hh
-      · by_cases hi1 : i = 1
-        · subst hi1; exact fun hh => by cases hh
-        · by_cases hi2 : i = 2
-          · subst hi2; exact fun hh => by cases hh
-          · have hnev : (sessAskExec M p_sessB dB cB wB).event i = none := by
-              show ([.ask 0 0, .tick 0 dB false, .touch 0 cB wB] : List Ev)[i]? = none
-              exact List.getElem?_eq_none_iff.mpr (by
-                simp only [List.length_cons, List.length_nil]; omega)
-            rw [hnev]
-            exact fun hh => by cases hh
+    have hk2 : k < 2 := hk
+    refine ⟨fun hh => ?_, fun hs => ?_⟩
+    · rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+      · show (sessAskExec M p_sessA dA cA wA).event i = some Ev.crash at hh
+        rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
+      · show (sessAskExec M p_sessB dB cB wB).event i = some Ev.crash at hh
+        rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
+    · rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+      · have hsw : sendWire sessWiring
+            (fun k => if k = 0 then sessAskExec M p_sessA dA cA wA
+              else sessAskExec M p_sessB dB cB wB) 0 i = none := by
+          cases hi : (sessAskExec M p_sessA dA cA wA).event i with
+          | none => rfl
+          | some e =>
+            rcases sessAskExec_event_cases hi with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;>
+              rw [h1] at hi <;> rfl
+        rw [hsw] at hs
+        cases hs
+      · have hsw : sendWire sessWiring
+            (fun k => if k = 0 then sessAskExec M p_sessA dA cA wA
+              else sessAskExec M p_sessB dB cB wB) 1 i = none := by
+          cases hi : (sessAskExec M p_sessB dB cB wB).event i with
+          | none => rfl
+          | some e =>
+            rcases sessAskExec_event_cases hi with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;>
+              rw [h1] at hi <;> rfl
+        rw [hsw] at hs
+        cases hs
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
-    · refine ⟨by omega, (1, 0), List.mem_cons_of_mem _ (List.mem_singleton_self _), ?_⟩
+    · refine ⟨by show (0 : Nat) < 2; omega, (1, 0),
+        List.mem_cons_of_mem _ (List.mem_singleton_self _), ?_⟩
       show WaitsOnB sessWiring ((fun k => M.code (sessPair.getD k "")) 0) h 0 1
         ((fun k => if k = 0 then sessAskExec M p_sessA dA cA wA
           else sessAskExec M p_sessB dB cB wB) 0) 0
       exact hwaitA
-    · refine ⟨by omega, (0, 0), List.mem_cons_self, ?_⟩
+    · refine ⟨by show (1 : Nat) < 2; omega, (0, 0), List.mem_cons_self, ?_⟩
       show WaitsOnB sessWiring ((fun k => M.code (sessPair.getD k "")) 1) h 1 0
         ((fun k => if k = 0 then sessAskExec M p_sessA dA cA wA
           else sessAskExec M p_sessB dB cB wB) 1) 0
