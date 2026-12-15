@@ -59,20 +59,29 @@ theorem r34p_declPrintable : ∀ d ∈ r34pD, DeclPrintable d := by
   · exact True.intro
   · exact True.intro
 
+theorem r34p_labelOfText0 : labelOfText r34p 0 = 1 := by
+  show labelOfText (printTextOf r34pD r34S) 0 = 1
+  simp only [labelOfText, declLines_printTextOf r34p_declPrintable r34_textOk r34p_ne,
+    r34pD, List.foldl_cons, List.foldl_nil]
+
 theorem r34p_decls : DeclsWellFormed r34p := by
   refine declsWellFormed_printTextOf r34p_declPrintable r34_textOk r34p_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r34_h54 <;>
-    ((repeat intro) <;> simp_all only [declLines_printTextOf r34p_declPrintable r34_textOk
-      r34p_ne, labelOfText, Flows, r34pD, r34S, List.mem_cons, List.not_mem_nil, or_false,
+    ((repeat intro) <;> simp_all only [r34pD, r34S, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.privacy.injEq,
       DeclLine.label.injEq, List.length_cons, List.length_nil, exists_false, false_and,
       and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
-      Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil, and_true,
-      List.foldl_cons, List.foldl_nil, Nat.land_zero] <;>
+      Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
+  · rename_i q p r hq hfl
+    obtain ⟨rfl, -, -⟩ := hq
+    have hlab : labelOfText (printTextOf [DeclLine.privacy 0 4 2, DeclLine.label 0 1]
+        [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
+          .send (.num 0) (.num 2) 0 0 false none, .jump 5]) 0 = 1 := r34p_labelOfText0
+    simp_all only [hlab, Flows, Nat.land_zero]
 
 theorem r34p_wellFormed : WellFormedText r34p := by
   refine wellFormedText_printTextOf r34p_declPrintable r34_textOk r34p_ne r34p_decls ?_ ?_
@@ -96,7 +105,7 @@ theorem r34p_wellFormed : WellFormedText r34p := by
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
     simp only [r34pD, List.mem_cons, List.not_mem_nil, or_false] at hl
-    simp only [DeclLine.entry.injEq, reduceCtorEq, false_and] at hl
+    simp only [DeclLine.entry.injEq, reduceCtorEq, false_and, false_or] at hl
 
 theorem r34p_devices : devicesOfText r34p = [] := by
   show devicesOfText (printTextOf r34pD r34S) = []
@@ -264,6 +273,6 @@ theorem r34p_qlabel {M : CodeModel} : ∀ q, (M.decl r34p).qlabel q = if q = 0 t
   by_cases hq : q = 0
   · subst hq
     rfl
-  · simp only [hq, ↓reduceIte]
+  · simp only [show ¬ ((0 : Nat) = q) from fun hh => hq hh.symm, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.RefNamed
