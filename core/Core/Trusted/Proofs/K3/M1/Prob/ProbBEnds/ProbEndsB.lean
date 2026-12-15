@@ -367,9 +367,9 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           ∀ i, (fillB (M.initDom p_ends) hh (A hh) d2).event i ≠ some .crash ∧
             ∀ l v, (fillB (M.initDom p_ends) hh (A hh) d2).event i ≠ some (.fault l v) := by
         intro d1 d2 hg2 i
-        have heqEv : ∀ d, d ≤ 1 → ∀ i, i ≠ (lastExec (M.initDom p_ends) hh).size →
+        have heqEv : ∀ d, ∀ i, i ≠ (lastExec (M.initDom p_ends) hh).size →
             (fillB (M.initDom p_ends) hh (A hh) d).event i = (A hh).event i := by
-          intro d _ i hi
+          intro d i hi
           unfold fillB
           rw [hne]
           have hlastidx2 : (A hh).size - 1 = (lastExec (M.initDom p_ends) hh).size := by omega
@@ -379,8 +379,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           rw [hfillEv d2]
           exact ⟨fun hc => by simp only [Option.some.injEq, reduceCtorEq] at hc, fun l v hc => by simp only [Option.some.injEq, reduceCtorEq] at hc⟩
         · have h1 := hg2 i
-          rw [heqEv d1 (by omega) i hi2] at h1
-          rw [heqEv d2 (by omega) i hi2]
+          rw [heqEv d1 i hi2] at h1
+          rw [heqEv d2 i hi2]
           exact h1
       by_cases hright : ∃ d, beforeHwB (hh ++ [fillB (M.initDom p_ends) hh (A hh) d]) =
           hh ++ [fillB (M.initDom p_ends) hh (A hh) d]
@@ -421,10 +421,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           · have hx2 : x ∈ beforeHwB hh := by
               rw [hbh]
               exact hx
-            have hdec : decide (∀ i, x.event i ≠ some .crash ∧
-                ∀ l v, x.event i ≠ some (.fault l v)) = true :=
-              pos_of_mem_takeWhile_ends hx2
-            exact hdec
+            exact pos_of_mem_takeWhile_ends hx2
           · simp only [List.mem_singleton] at hx
             subst hx
             exact decide_eq_true_eq.mpr (hgoodAll d hd)
@@ -545,7 +542,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   = ((List.range ws.length).map fun d =>
                       ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * 1) :=
                     List.map_congr_left (fun d hdmem => by rw [h1 d hdmem])
-                _ = 1 := sum_weighted_eq (by rw [hws]; norm_num) (1 : ℚ)
+                _ = 1 := by rw [hws]; exact sum_weighted_eq (by norm_num) (1 : ℚ)
             rw [hsumEq]
           · by_cases hrecv : ∃ j m, (lastExec (M.initDom p_ends) hh).event j =
                 some (.recv 0 m) ∧ m.qid = 0
@@ -560,7 +557,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                       (fun e => match e with | .recv c' m' => c' == 0 && m'.qid == 0 | _ => false)) := by
                   refine List.mem_filter.mpr ⟨List.mem_range.mpr hjlt, ?_⟩
                   rw [hj]
-                  simp only [Option.any_some, hqid, Bool.true_and, beq_iff_eq, ↓reduceIte]
+                  simp only [Option.any_some, hqid]
+                  decide
                 exact List.length_pos_of_mem hmemF
               have haskCount : (lastExec (M.initDom p_ends) hh).countEv
                   (fun e => match e with | .ask c' q => c' == 0 && q == 0 | _ => false) ≤ 1 :=
@@ -568,7 +566,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
               have hltOnce := honce hh 0 m hr (by rw [hc0] at hne; exact hne) (by
                 rw [hqid0, hrand0]
                 exact List.cons_ne_nil _ _)
-              rw [hc0, hqid0] at hltOnce
+              rw [hqid0] at hltOnce
               omega
             · have hΦ00 : endsVal (fillB (M.initDom p_ends) hh (A hh) 0) = 0 := by
                 obtain ⟨hExtF0, -, hEF0⟩ := hfill 0 (by omega)
@@ -645,7 +643,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           · rw [h1]
           · exact absurd ⟨d, h2⟩ hright
         simp only [hΦconst]
-        exact le_of_eq (sum_weighted_eq (by rw [hws]; norm_num) _)
+        rw [hws]
+        exact le_of_eq (sum_weighted_eq (by norm_num) _)
   have hexp := expOfG_le_of_potential (rnd := rndB (M.decl p_ends) (M.initDom p_ends))
     (fill := fillB (M.initDom p_ends)) (A := A)
     (f := fun hh => if StepsWithoutEndB (M.execsB p_ends h) (M.decl p_ends).outside
