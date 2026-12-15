@@ -128,10 +128,10 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (h))))))))
-  · exact endsInv_step_call hf ht he hcodei hrip' hdone' hblocked' hrax' hregq hflags'
+  · exact endsInv_step_call (os := os) (hw := hw) hf ht he hcodei hrip' hdone' hblocked' hrax' hregq hflags'
       hrlt hbuf' hentry' hrip16 hentry hblocked hdone hrdi hrax2 hrax8 hrax15 hrbx hloop
       hdonef_of
-  · exact endsInv_step_wait hf ht he hcodei hrax0step hblocked' hrip' hreg' hflags'
+  · exact endsInv_step_wait (os := os) (hw := hw) hf ht he hcodei hrax0step hblocked' hrip' hreg' hflags'
       hdone' hbuf' hentry' hrip16 hentry hdone hrdi hrax8 hrax15
   · have hrip0 : (S.Thread.start (os.restartRegs (s.starts + 1))
         (os.restartFlags (s.starts + 1))).rip = 0 := rfl
