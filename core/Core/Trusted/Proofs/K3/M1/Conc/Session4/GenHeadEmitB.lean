@@ -58,8 +58,6 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
       · subst rins
         cases hs with
         | msgPayload r m =>
@@ -67,8 +65,6 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
                 cases hown1
       · rw [rins] at hs
         cases hs
@@ -80,15 +76,11 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
-        cases hem with
-        | ask qq =>
-            refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
+        refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
             by_cases ho : outFirst = true
             · subst ho
               have h1 : (M.code txt).instr 1 = some (.ask 0) := by
@@ -147,8 +139,6 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
       · subst rins
         cases hs with
         | msgPayload r m =>
@@ -156,8 +146,6 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
             | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
                 cases hown1
       · rw [rins] at hs
         cases hs
@@ -169,15 +157,11 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
-        cases hem with
-        | send q p label channel released auth ai hAuth =>
-            refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
+        refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
             by_cases ho : outFirst = true
             · exact ho
             · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
@@ -235,8 +219,6 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
       · subst rins
         cases hs with
         | msgPayload r m =>
@@ -244,8 +226,6 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
             | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
                 cases hown1
       · rw [rins] at hs
         cases hs
@@ -257,15 +237,11 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
-        cases hem with
-        | send q p label channel released auth ai hAuth =>
-            refine Or.inr ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
+        refine Or.inr ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
             by_cases ho : outFirst = true
             · exact ho
             · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
@@ -282,9 +258,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
       · rw [rins] at hem
         cases hem
       · subst rins
-        cases hem with
-        | send q p label channel released auth ai hAuth =>
-            exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
+        exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
       · rw [rins] at hem
         cases hem
 
