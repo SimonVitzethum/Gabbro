@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The events already read stay at the front of the reading of a run. -/
-theorem readRun_prefix {s : State} {evs rs : List Ev} {rs' : List Step} :
+theorem readRun_prefix {s : State} {evs : List Ev} {rs' : List Step} :
     ∀ k, k < evs.length → (AB.readRun s evs rs')[k]? = evs[k]? := by
   induction rs' generalizing s evs with
   | nil =>
@@ -51,13 +51,13 @@ theorem readRun_first {s : State} {evs : List Ev} {r0 : Step} {rs : List Step} :
 theorem readRun_get_spawn {s : State} {evs : List Ev} {rs : List Step} {k c c' d : Nat}
     (hk : rs[k]? = some (.spawn c c' d)) :
     (AB.readRun s evs rs)[evs.length + k]? = some (.spawn c c' d) := by
-  induction rs generalizing s evs with
+  induction rs generalizing s evs k with
   | nil =>
     simp only [List.getElem?_nil, reduceCtorEq] at hk
   | cons r0 rs ih =>
     cases k with
     | zero =>
-      simp only [List.getElem?_cons_zero] at hk
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
       subst hk
       have hfirst := readRun_first (s := s) (evs := evs) (r0 := Step.spawn c c' d) (rs := rs)
       simp only [Nat.add_zero, AB.readStep] at hfirst ⊢
@@ -75,13 +75,13 @@ theorem readRun_get_spawn {s : State} {evs : List Ev} {rs : List Step} {k c c' d
 theorem readRun_get_join {s : State} {evs : List Ev} {rs : List Step} {k c c' : Nat}
     (hk : rs[k]? = some (.join c c')) :
     (AB.readRun s evs rs)[evs.length + k]? = some (.join c c') := by
-  induction rs generalizing s evs with
+  induction rs generalizing s evs k with
   | nil =>
     simp only [List.getElem?_nil, reduceCtorEq] at hk
   | cons r0 rs ih =>
     cases k with
     | zero =>
-      simp only [List.getElem?_cons_zero] at hk
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
       subst hk
       have hfirst := readRun_first (s := s) (evs := evs) (r0 := Step.join c c') (rs := rs)
       simp only [Nat.add_zero, AB.readStep] at hfirst ⊢
@@ -100,13 +100,13 @@ theorem readRun_get_join {s : State} {evs : List Ev} {rs : List Step} {k c c' : 
 theorem readRun_get_preempt {s : State} {evs : List Ev} {rs : List Step} {k c c' : Nat}
     (hk : rs[k]? = some (.preempt c c')) :
     ∃ hs, (AB.readRun s evs rs)[evs.length + k]? = some (.preempt c c' hs) := by
-  induction rs generalizing s evs with
+  induction rs generalizing s evs k with
   | nil =>
     simp only [List.getElem?_nil, reduceCtorEq] at hk
   | cons r0 rs ih =>
     cases k with
     | zero =>
-      simp only [List.getElem?_cons_zero] at hk
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
       subst hk
       have hfirst := readRun_first (s := s) (evs := evs) (r0 := Step.preempt c c') (rs := rs)
       refine ⟨(s.held c').map AB.toHandle, ?_⟩
