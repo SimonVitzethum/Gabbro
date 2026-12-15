@@ -94,11 +94,12 @@ theorem ends_not_withoutEnd_of_not_one {M : CodeModel} {os : S.Os} {hw : S.SHw}
     refine le_trans hsteps ?_
     split
     · exact Nat.le_refl _
-    · exact Nat.le_add_right _ _
+    · exact Nat.le_add_right (2 * t.rip + 4 + 1) 1
   have h38 : 2 * t.rip + 4 + 2 ≤ 38 :=
     Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hrip16) 4) 2
   have hlt : S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) < 100 :=
-    Nat.lt_of_succ_le (le_trans (Nat.succ_le_succ (le_trans hle h38)) (Nat.le.intro rfl))
+    Nat.lt_of_succ_le (le_trans (Nat.succ_le_succ (le_trans hle h38))
+      (Nat.le.intro (n := 39) (m := 100) (k := 61) rfl))
   intro hwe
   rcases hwe with ⟨h100, -⟩
   rcases h100 with h100 | h100
