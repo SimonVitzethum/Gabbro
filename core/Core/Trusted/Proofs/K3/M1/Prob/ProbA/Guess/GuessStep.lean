@@ -29,7 +29,7 @@ theorem guess_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
     ⟨hpc, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -⟩ |
-    ⟨hpc, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, hendTrue, -⟩
+    ⟨hpc, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, hendTrue, -⟩
   · have hi : (elaborateText p_guess).instr (u.ctl 0).pc = some (.const 7 0) := by
       rw [hpc, guess_instr_elab]
       simp only [↓reduceIte]
