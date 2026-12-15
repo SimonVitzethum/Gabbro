@@ -70,7 +70,7 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨hpc, ⟨b, g, d', readsFrom u.ref b, hr⟩, hvv⟩))))))⟩
+      ⟨hpc, ⟨b, g, d', readsFrom u.ref b, hr⟩, hvv⟩)))))⟩
   · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
