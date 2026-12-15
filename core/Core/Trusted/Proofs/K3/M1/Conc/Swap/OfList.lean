@@ -159,15 +159,15 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
     exact ((hno w1 _ hev).2.2.2 c1 l rfl).elim
   · refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun _ _ _ h1 h2 => Nat.lt_trans h1 h2,
       ?_, ?_, ?_, ?_⟩
-    · intro i h1 j _ hev
-      obtain ⟨h, e, a, d, hev2, -⟩ := h1
+    · intro i j hi _ _
+      obtain ⟨h, e, a, d, hev2, -⟩ := hi
       exact ((hno i _ hev2).2.1 h e a d rfl).elim
-    · intro i h1 j _ hev
-      obtain ⟨h, e, a, d, hev2, -⟩ := h1
+    · intro i j hi _ _
+      obtain ⟨h, e, a, d, hev2, -⟩ := hi
       exact ((hno i _ hev2).2.1 h e a d rfl).elim
     · intro j h e a d w v hev
       exact ((hno j _ hev).2.1 h e a d rfl).elim
-    · intro j h e a d w v hev
+    · intro j h e a d v hev
       exact ((hno j _ hev).2.1 h e a d rfl).elim
   · intro j c c' hj
     have hjL : L[j]? = some (.join c c') := by
@@ -202,9 +202,9 @@ theorem multiCopyAtomic_ofList_clean {L : List Ev} {dom : Ctx → Nat}
     · rw [hout e.ctx] at hout2
       cases hout2
   refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h,
-    fun _ _ _ h1 h2 => Nat.lt_trans h1 h2, fun i h1 _ _ => (hnot i h1).elim,
-    fun i h1 _ _ => (hnot i h1).elim, ?_, ?_⟩
-  · intro j h e a d i hev
+    fun _ _ _ h1 h2 => Nat.lt_trans h1 h2, fun i j hi _ _ => (hnot i hi).elim,
+    fun i j hi _ _ => (hnot i hi).elim, ?_, ?_⟩
+  · intro j h e a d w v hev
     exact (hno j _ hev h e a d rfl).elim
   · intro j h e a d v hev
     exact (hno j _ hev h e a d rfl).elim
