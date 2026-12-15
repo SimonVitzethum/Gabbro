@@ -128,21 +128,27 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
           simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, hpc,
             show t2.reg = t.reg from funext hreg, show t2.cap = t.cap from funext hcap]
         rw [htouch]
-        refine ih (by rw [hpc]) (fun r => hreg r) (fun r => hlab r) (fun r => hrel r)
-          (fun r => hcap r) hctl howed
-          (fun r => by
-            by_cases hr1 : r = 1
-            · subst hr1
-              rfl
-            · simp only [hr1, ↓reduceIte]
-              exact hmsg r)
-          (fun r => by
-            by_cases hr1 : r = 1
-            · subst hr1
-              show joinLabel (t2.lab 0) t2.ctlLab = joinLabel (t.lab 0) t.ctlLab
-              rw [hlab 0, hctlLab]
-            · simp only [hr1, ↓reduceIte]
-              exact hmsgLab r)
+        refine ih ?_ ?_ ?_ ?_ ?_ ?_ howed ?_ ?_
+        · show t2.pc + 1 = t.pc + 1
+          rw [hpc]
+        · exact fun r => hreg r
+        · exact fun r => hlab r
+        · exact fun r => hrel r
+        · exact fun r => hcap r
+        · exact hctl
+        · intro r
+          by_cases hr1 : r = 1
+          · subst hr1
+            rfl
+          · simp only [hr1, ↓reduceIte]
+            exact hmsg r
+        · intro r
+          by_cases hr1 : r = 1
+          · subst hr1
+            show joinLabel (t2.lab 0) t2.ctlLab = joinLabel (t.lab 0) t.ctlLab
+            rw [hlab 0, hctlLab]
+          · simp only [hr1, ↓reduceIte]
+            exact hmsgLab r
       | takeNone m q hcond =>
         rw [← hview]
         have hsilZ : Silent (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
