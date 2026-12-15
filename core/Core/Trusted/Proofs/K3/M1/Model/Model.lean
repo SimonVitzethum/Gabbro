@@ -4,8 +4,8 @@ public import Core.Trusted.Proofs.K3.M1.Programs
 public import Core.Trusted.Proofs.K3.M1.ProgramsB
 public import Core.Trusted.Proofs.K3.M1.Programs2
 public import Core.Trusted.Proofs.K3.M1.Big
-public import Core.Trusted.Proofs.K3.M1.Session.SessionS
-public import Core.Trusted.Proofs.K3.M1.Session2.SessionS2
+public import Core.Trusted.Proofs.K3.M1.Conc.Session.SessionS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2.SessionS2
 public import Core.Trusted.Proofs.K3.Model
 
 @[expose] public section
