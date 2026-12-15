@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsBClass
 public import Core.Trusted.Proofs.K3.PG.PrefixB
+public import Core.Trusted.Proofs.K3.PG.FormsB
 public import Core.Trusted.Proofs.K3.B.PortableB
 public import Core.Trusted.Proofs.K3.B.PortableBSim
 
@@ -285,8 +286,8 @@ theorem sessB_crashPairs_pairwise {dom : Ctx → Nat} {dur : Option (Nat × Nat)
         · rfl
         · rfl
         · rfl
-        · exact absurd rfl hcrash
         · rfl
+        · exact absurd rfl hcrash
         · rfl
         · rfl
         · rfl
@@ -363,8 +364,8 @@ theorem sessB_thread_crashPairs {C : Code} {dom : Ctx → Nat}
         · rfl
         · rfl
         · rfl
-        · exact absurd rfl hcrash
         · rfl
+        · exact absurd rfl hcrash
         · rfl
         · rfl
         · rfl
