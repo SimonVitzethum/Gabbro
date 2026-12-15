@@ -432,9 +432,7 @@ theorem port6_concrete {img : S.SImage}
     rfl
   have hval3 : S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩) = 7 := by
     have hview : t3.view s3.mem = s3.mem := by
-      show t3.buf.foldl (fun m p => p.apply m) s3.mem = s3.mem
-      rw [show t3.buf = [] from rfl]
-      rfl
+      simp only [S.Thread.view, ht3buf]
     rw [hview, ht3addr]
     exact hmem7
   have hstep3 : S.SStep img.code S.genericOs hw s3 (.exec 0 3)
@@ -468,7 +466,8 @@ theorem port6_concrete {img : S.SImage}
   have htr3 : tr[3]? = some (s3, S.SEv.exec 0 3) := rfl
   have hop3 : tr.op img 3 = none := by
     have hann3 : img.ann 3 = none := hann 3
-    simp only [S.STrace.op, htr3, ht3, ht3rip, hann3, Option.bind_some, Option.map_none]
+    simp only [S.STrace.op, htr3, ht3, ht3rip, hann3, Option.bind_some, Option.bind_none,
+      Option.map_none]
   have hthread3 : tr.thread 3 = some 0 := by
     simp only [S.STrace.thread, htr3, Option.bind_some]
   have hctx3 : tr.ctx img 3 0 = some 0 := by
@@ -484,10 +483,13 @@ theorem port6_concrete {img : S.SImage}
       rw [htrdef]
       simp only [List.length_cons, List.length_nil]
       omega
+    have hval3' : S.read64 (t3.view s3.mem) 60 = 7 := by
+      rw [← ht3addr]
+      exact hval3
     simp only [S.behaviour, List.mem_filterMap, List.mem_range]
-    refine ⟨3, List.mem_range.mpr hlen3, ?_⟩
+    refine ⟨3, hlen3, ?_⟩
     simp only [hthread3, hctx3, ↓reduceIte]
-    simp only [S.stepRecord, htr3, ht3, hcode3, hop3, ht3addr, hval3]
+    simp only [S.stepRecord, htr3, ht3, hcode3, hop3, ht3addr, hval3']
   exact ⟨tr, hruns, henv, hrec⟩
 
 end Gabbro.Core.Goal.M1.RefS
