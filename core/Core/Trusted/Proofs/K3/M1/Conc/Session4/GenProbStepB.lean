@@ -335,7 +335,7 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
   · intro r
     by_cases hr2' : r = 2
     · subst hr2'
-      simp only [TCtl.next, TCtl.put, hmsg1, Option.elim_none, h4 1, hctlLab,
+      simp only [TCtl.next, TCtl.put, hmsg1, Option.elim_none, ↓reduceIte, h4 1, hctlLab,
         joinLabel_zero_zero]
     · simp only [TCtl.next, TCtl.put, hr2', ↓reduceIte]
       exact h3 r
@@ -417,8 +417,8 @@ theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
         touchAddr_sessGen (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
       have hcell : t.cellBases (.jump 2) = [] :=
         cellBases_sessGen_other (Or.inr (Or.inr rfl))
-      have htaken : ({ t with pc := 2 } : TCtl).takenPayload (.jump 2) = 0 :=
-        takenPayload_sessGen (Or.inr (Or.inr (Or.inr rfl)))
+      have htaken : ∀ u : TCtl, u.takenPayload (.jump 2) = 0 :=
+        fun u => takenPayload_sessGen (Or.inr (Or.inr (Or.inr rfl)))
       have hpcpost : ({ t with pc := 2 } : TCtl).pc = 2 := rfl
       simp only [TCtl.touchOf, hpc, hpcpost, hfreg, hfregpost, htaddr, hcell, htaken]
 
