@@ -298,9 +298,9 @@ theorem inOutChoice_valid_step {img : S.SImage} {hw : S.SHw}
   · exact ⟨S.SEv.call 0 ((inOutAdvT5 hw v).reg .rax) (inOutAdvT5 hw v).args 0 [], rfl, h6⟩
   · omega
 
-/-- The running thread of the inputments asks question `0` to the generic host. -/
+/-- The blocked thread of the gadget asks question `0` to the generic host. -/
 theorem inOutAdv_input0 {img : S.SImage} (hio : img.io = S.genericContract.io) :
-    img.io.input inOutAdvT2.reg .rax inOutAdvT2.args = some 0 := by
+    img.io.input (inOutAdvT2.reg .rax) inOutAdvT2.args = some 0 := by
   have ht2rax : inOutAdvT2.reg .rax = 0 := rfl
   rw [hio, ht2rax]
   rfl
@@ -324,7 +324,7 @@ theorem inOutChoice_draw_none {img : S.SImage} {hw : S.SHw} {v : Nat}
   · rfl
   · rfl
   · rfl
-  · have hinput : img.io.input inOutAdvT2.reg .rax inOutAdvT2.args = some 0 :=
+  · have hinput : img.io.input (inOutAdvT2.reg .rax) inOutAdvT2.args = some 0 :=
       inOutAdv_input0 hio
     simp only [S.drawS, hinput, hrandom 0, ↓reduceIte]
   · rfl
@@ -346,10 +346,10 @@ theorem inOutChoice_view {img : S.SImage} {hw : S.SHw}
   · rfl
   · rfl
   · have hmask : ∀ w : Nat,
-        S.viewS img 0 (some (S.SEv.call 0 inOutAdvT2.reg .rax inOutAdvT2.args w [])) =
+        S.viewS img 0 (some (S.SEv.call 0 (inOutAdvT2.reg .rax) inOutAdvT2.args w [])) =
           some (S.SEv.call 0 0 [0] 0 []) := by
       intro w
-      have hinput : img.io.input inOutAdvT2.reg .rax inOutAdvT2.args = some 0 :=
+      have hinput : img.io.input (inOutAdvT2.reg .rax) inOutAdvT2.args = some 0 :=
         inOutAdv_input0 hio
       have hcond : ¬ (decide (img.decl.qlabel 0 &&& (0 : Nat) = img.decl.qlabel 0) = true) := by
         rw [hql]
