@@ -101,6 +101,46 @@ theorem OmRun4.trans4 {M : Impl} {E : Nat → Prop} :
       rw [List.append_assoc]
       exact IRun.cons hstep hk h1
 
+/-- Appending one ideal step at the end of a foreign run. -/
+theorem OmRun4.append_step {M : Impl} :
+    ∀ {susp : List Nat} {s t : M.State} {obs : List (Option M.Label)},
+      OmRun4 M susp s obs t →
+      ∀ {k : Option Nat} {u : M.State} {o : List (Option M.Label)},
+        IStep M k t o u →
+        (∀ c, k = some c → c ∉ susp.filter (fun d => !Releases M d obs)) →
+        OmRun4 M susp s (obs ++ o) u := by
+  intro susp s t obs h
+  induction h with
+  | nil susp s =>
+      intro k u o hstep hk
+      simp only [List.nil_append]
+      have e : susp.filter (fun d => !Releases M d []) = susp :=
+        filter_releases_self (fun d _ => rfl)
+      have hk' : ∀ c, k = some c → c ∉ susp := by
+        intro c hc hmem
+        exact hk c hc (by rw [e]; exact hmem)
+      have hcons := OmRun4.cons hstep hk' (OmRun4.nil _ _)
+      simpa only [List.append_nil] using hcons
+  | cons hstep₁ hk₁ hrest ih =>
+      rename_i susp₁ k₁ s₁ u₁ t₁ o₁ obs₁
+      intro k u o hstep hk
+      rw [List.append_assoc]
+      have hk' : ∀ c, k = some c →
+          c ∉ (susp₁.filter fun d => !Releases M d o₁).filter
+            (fun d => !Releases M d obs₁) := by
+        intro c hc hmem
+        apply hk c hc
+        rw [← releases_filter_append susp₁ o₁ obs₁]
+        exact hmem
+      exact OmRun4.cons hstep₁ hk₁ (ih hstep hk')
+
+/-- Releasing over an append of two non-releasing lists. -/
+theorem releases_append_false {M : Impl} {d : Nat} {o₁ o₂ : List (Option M.Label)}
+    (h₁ : Releases M d o₁ = false) (h₂ : Releases M d o₂ = false) :
+    Releases M d (o₁ ++ o₂) = false := by
+  simp only [Releases] at h₁ h₂ ⊢
+  simp only [List.any_append, h₁, h₂, Bool.false_or]
+
 /-- Releasing is monotone over appends on the left. -/
 theorem releases_append_left {M : Impl} {d : Nat} {o₁ o₂ : List (Option M.Label)}
     (h : Releases M d o₁ = true) : Releases M d (o₁ ++ o₂) = true := by
