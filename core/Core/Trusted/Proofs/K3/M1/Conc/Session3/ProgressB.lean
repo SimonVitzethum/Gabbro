@@ -193,4 +193,51 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
       ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
       ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;> cases hcase
 
+/-- A fair event of context `0` at a session text is the send, the ask, its
+    tick or its touch. -/
+theorem sess_fair_event_form {M : CodeModel} {txt : String} (F : SessFacts M txt)
+    {hw : Hw} (hc : hw.cpuFaults = false) {y : Execution} (hyE : M.execsB txt hw y)
+    {i : Nat} {e : Ev} (hi : y.event i = some e)
+    (hfair : e.acts = true ∨ ∃ cell w, e = .touch 0 cell w) :
+    (∃ v, e = .send 0 ⟨0, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨ e = .ask 0 0 ∨
+      (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) := by
+  have hform := sess_b_class F hc hyE i e hi
+  rcases hform with rfl | ⟨v, rfl, hv⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
+    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+  · exact Or.inr (Or.inl rfl)
+  · exact Or.inl ⟨v, rfl, hv⟩
+  · exact Or.inr (Or.inr (Or.inl ⟨dd, _rd, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.recv 0 m).acts = false := rfl
+      rw [hfalse] at hact
+      cases hact
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.crash).acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.spec 0 pc n cell w sc ds).acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.fault l v).acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.noise cell w).acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.writeBack l).acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
+
 end Gabbro.Core.Goal.M1.Session
