@@ -162,13 +162,12 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
       have hrip_lt : t.rip < 386 :=
-        (Nat.lt_or_ge t.rip 386).elim id (fun hge => absurd hcode (by
+        (Nat.lt_or_ge t.rip 386).elim id (fun hge => absurd hcode (fun hc => by
           have hnone : bigTemplate[t.rip]? = none :=
             List.getElem?_eq_none_iff.mpr (bigTemplate_length.le.trans hge)
-          have hcode' := hcode
-          rw [k3m1_big_image_code hS hT, hnone] at hcode'
-          simp only [Option.map_none] at hcode'
-          cases hcode'))
+          rw [k3m1_big_image_code hS hT, hnone] at hc
+          simp only [Option.map_none] at hc
+          cases hc))
       refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some t.next else s.threads j) = none
