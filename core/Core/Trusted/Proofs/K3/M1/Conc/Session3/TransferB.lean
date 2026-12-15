@@ -83,6 +83,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
       (fun k hk => sess_ofList_append_event hWF tail hk) j hj cell
   have hlt_of_event : ∀ {i : Nat} {e : Ev}, y.event i = some e → i < y.size :=
     fun {i} {e} hi => (hWF.domain i).mp (by rw [hi]; exact Option.isSome_some)
+  have hlen : (evList y).length = y.size := length_evList hWF
   have hnowY : ∀ (c : Ctx) (j : Nat) (m : Message), y.event j = some (.recv c m) →
       m.label = 0 ∧ m.payload < 2 ^ 64 := by
     intro c j m hj
@@ -270,7 +271,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               cases p2 with
               | mk pi pv pt pcell pw ptk =>
                 simp only [Pending.mk.injEq]
-                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
                 exact htkEq.symm
             rw [htuEq, hp2] at hth'
             exact ⟨t, e0 :: tail0, Or.inl rfl,
@@ -363,7 +364,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                 (hdomZ _ hY' _) hth', hY', List.cons_ne_nil _ _, hP'⟩
           · have hp1 : p1 = ⟨Instr.take 1 0, t.view (Instr.take 1 0),
                 t.touchOf t'none (Instr.take 1 0), h.timingCell 0,
-                cellFold (h.timingCell 0) (evList y), false⟩ :=
+                w, false⟩ :=
               (Option.some.inj hs1).symm
             subst hp1
             have hp2 : p2 = ⟨Instr.take 1 0, t.view (Instr.take 1 0),
@@ -371,7 +372,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               cases p2 with
               | mk pi pv pt pcell pw ptk =>
                 simp only [Pending.mk.injEq]
-                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
                 exact htkEq.symm
             rw [htuEq, hp2] at hth'
             exact ⟨t, e0 :: tail0, Or.inl rfl,
@@ -474,7 +475,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               cases p2 with
               | mk pi pv pt pcell pw ptk =>
                 simp only [Pending.mk.injEq]
-                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
                 exact htkEq.symm
             rw [htuEq, hp2] at hth'
             exact ⟨t, tail', Or.inl rfl,
@@ -529,7 +530,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               cases p2 with
               | mk pi pv pt pcell pw ptk =>
                 simp only [Pending.mk.injEq]
-                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+                refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
                 exact htkEq.symm
             rw [htuEq, hp2] at hth'
             exact ⟨t, tail', Or.inl rfl,
