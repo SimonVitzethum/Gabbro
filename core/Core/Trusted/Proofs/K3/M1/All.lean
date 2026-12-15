@@ -442,6 +442,7 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.DoneMainEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.DoneCaseEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.TransientEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.TakeNilEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.TransferTakeEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.TransferEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.AssemblyEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.ProgressEndsB

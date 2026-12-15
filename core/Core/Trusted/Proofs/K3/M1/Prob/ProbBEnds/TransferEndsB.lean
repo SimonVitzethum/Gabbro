@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.TakeNilEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.TransferTakeEndsB
 
 @[expose] public section
 
@@ -132,95 +133,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     · subst rins
       cases evs with
       | cons e evs =>
-        have hnlt : nextIndex y (e :: evs) < y.size :=
-          hlt_of_event (hev _ List.mem_cons_self)
-        have hsucc : endsInvX y {t' with owed := some ⟨(.take 1 0), t.view (.take 1 0),
-            t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} :=
-          endsInvX_silent hInstrCases ht hown hinstr hs
-        obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
-          ih hsucc hev (Or.inl hAskOfPc)
-        have hsilZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom p_ends) none)
-            h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom p_ends)
-              none) ((e :: evs) ++ idxList (evList y).length tail'))
-            (t.atJoin (M.code p_ends).joinAt) (.take 1 0) t' := by
-          cases hs with
-          | @take m q j msg hEv hqid hHb1 hCrash hMax =>
-            have hjlt : j < y.size := lt_trans (hWF.hbForward _ _ hHb1) hnlt
-            refine Silent.take 1 0 j msg ?_ hqid ?_ ?_ ?_
-            · rw [ofList_append_event_ends hWF tail' hjlt]
-              exact hEv
-            · have h1 : Hb y j (nextIndex y (e :: evs)) := hHb1
-              rw [nextIndex_append_ends hWF tail' (e :: evs)]
-              exact (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt hnlt).mp h1
-            · rintro ⟨k, hkcr, -, hki⟩
-              have hklt : k < y.size := by
-                have h2 := (ofList_wellFormed_any (evs := evList y ++ tail')
-                  (dom := M.initDom p_ends) (dur := none)).hbForward _ _ hki
-                rw [nextIndex_append_ends hWF tail' (e :: evs)] at h2
-                omega
-              exact hcrashfree k (by
-                rw [← ofList_append_event_ends hWF tail' hklt]; exact hkcr)
-            · intro j' msg' hj'Ev hj'qid hj'Hb _
-              rw [nextIndex_append_ends hWF tail' (e :: evs)] at hj'Hb
-              have hjlt' : j' < y.size := by
-                have h2 := (ofList_wellFormed_any (evs := evList y ++ tail')
-                  (dom := M.initDom p_ends) (dur := none)).hbForward _ _ hj'Hb
-                omega
-              have hxEv : y.event j' = some (.recv 0 msg') := by
-                rw [← ofList_append_event_ends hWF tail' hjlt']
-                exact hj'Ev
-              have hxHb : Hb y j' (nextIndex y (e :: evs)) :=
-                (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hnlt).mpr hj'Hb
-              have hxCrash : ¬ y.CrashBetween j' (nextIndex y (e :: evs)) := by
-                rintro ⟨k, hkcr, -, hki⟩
-                have hklt : k < y.size := by
-                  have h2 := hWF.hbForward _ _ hki
-                  omega
-                exact hcrashfree k hkcr
-              rcases hMax j' msg' hxEv hj'qid hxHb hxCrash with rfl | hHb2
-              · exact Or.inl rfl
-              · exact Or.inr ((hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hjlt).mp hHb2)
-          | @takeNone m q hMaxNone =>
-            refine Silent.takeNone 1 0 ?_
-            intro j' msg' hEvZ hqid hHbZ
-            rw [nextIndex_append_ends hWF tail' (e :: evs)] at hHbZ
-            have hjlt' : j' < y.size := by
-              have h2 := (ofList_wellFormed_any (evs := evList y ++ tail')
-                (dom := M.initDom p_ends) (dur := none)).hbForward _ _ hHbZ
-              omega
-            have hxEv : y.event j' = some (.recv 0 msg') := by
-              rw [← ofList_append_event_ends hWF tail' hjlt']
-              exact hEvZ
-            have hxHb : Hb y j' (nextIndex y (e :: evs)) :=
-              (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hnlt).mpr hHbZ
-            obtain ⟨k, hkcr, hjk, hki⟩ := hMaxNone j' msg' hxEv hqid hxHb
-            have hklt : k < y.size := by
-              have h2 := hWF.hbForward _ _ hki
-              omega
-            refine ⟨k, ?_, (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hklt).mp hjk, ?_⟩
-            · rw [ofList_append_event_ends hWF tail' hklt]
-              exact hkcr
-            · rw [nextIndex_append_ends hWF tail' (e :: evs)]
-              exact (hb_append_iff_ends hWF hclsY hHoffY tail' hklt hnlt).mp hki
-        rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
-          hcellEq, htuEq, -⟩
-        · exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
-            hforms', hprog', haskImpl', hnoc'⟩
-        · have hp1 : p1 = ⟨(.take 1 0), t.view (.take 1 0), t.touchOf t' (.take 1 0),
-              h.timingCell 0, w, false⟩ := (Option.some.inj hs1).symm
-          subst hp1
-          have hp2 : p2 = ⟨(.take 1 0), t.view (.take 1 0), t.touchOf t' (.take 1 0),
-              h.timingCell 0, p2.w, false⟩ := by
-            cases p2 with
-            | mk pi pv pt pcell pw ptk =>
-              simp only [Pending.mk.injEq]
-              exact ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro,
-                htkEq.symm⟩
-          rw [htuEq, hp2] at hth'
-          exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 p2.w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
-            hforms', hprog', haskImpl', hnoc'⟩
+        exact thread_transfer_take_cons_ends hE hrows hyE hcrashfree ht hown hinstr hs hev ih hAskOfPc
       | nil =>
         obtain ⟨tail, hth, hforms, hprog, haskImpl, hnoc⟩ :=
           thread_append_take_end_ends hE hrows hyE hcrashfree hown hinstr hAskOfPc
@@ -239,95 +152,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     · subst rins
       cases evs with
       | cons e evs =>
-        have hnlt : nextIndex y (e :: evs) < y.size :=
-          hlt_of_event (hev _ List.mem_cons_self)
-        have hsucc : endsInvX y {t' with owed := some ⟨(.take 1 0), t.view (.take 1 0),
-            t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} :=
-          endsInvX_silent hInstrCases ht hown hinstr hs
-        obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
-          ih hsucc hev (Or.inl hAskOfPc)
-        have hsilZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom p_ends) none)
-            h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom p_ends)
-              none) ((e :: evs) ++ idxList (evList y).length tail'))
-            (t.atJoin (M.code p_ends).joinAt) (.take 1 0) t' := by
-          cases hs with
-          | @take m q j msg hEv hqid hHb1 hCrash hMax =>
-            have hjlt : j < y.size := lt_trans (hWF.hbForward _ _ hHb1) hnlt
-            refine Silent.take 1 0 j msg ?_ hqid ?_ ?_ ?_
-            · rw [ofList_append_event_ends hWF tail' hjlt]
-              exact hEv
-            · have h1 : Hb y j (nextIndex y (e :: evs)) := hHb1
-              rw [nextIndex_append_ends hWF tail' (e :: evs)]
-              exact (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt hnlt).mp h1
-            · rintro ⟨k, hkcr, -, hki⟩
-              have hklt : k < y.size := by
-                have h2 := (ofList_wellFormed_any (evs := evList y ++ tail')
-                  (dom := M.initDom p_ends) (dur := none)).hbForward _ _ hki
-                rw [nextIndex_append_ends hWF tail' (e :: evs)] at h2
-                omega
-              exact hcrashfree k (by
-                rw [← ofList_append_event_ends hWF tail' hklt]; exact hkcr)
-            · intro j' msg' hj'Ev hj'qid hj'Hb _
-              rw [nextIndex_append_ends hWF tail' (e :: evs)] at hj'Hb
-              have hjlt' : j' < y.size := by
-                have h2 := (ofList_wellFormed_any (evs := evList y ++ tail')
-                  (dom := M.initDom p_ends) (dur := none)).hbForward _ _ hj'Hb
-                omega
-              have hxEv : y.event j' = some (.recv 0 msg') := by
-                rw [← ofList_append_event_ends hWF tail' hjlt']
-                exact hj'Ev
-              have hxHb : Hb y j' (nextIndex y (e :: evs)) :=
-                (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hnlt).mpr hj'Hb
-              have hxCrash : ¬ y.CrashBetween j' (nextIndex y (e :: evs)) := by
-                rintro ⟨k, hkcr, -, hki⟩
-                have hklt : k < y.size := by
-                  have h2 := hWF.hbForward _ _ hki
-                  omega
-                exact hcrashfree k hkcr
-              rcases hMax j' msg' hxEv hj'qid hxHb hxCrash with rfl | hHb2
-              · exact Or.inl rfl
-              · exact Or.inr ((hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hjlt).mp hHb2)
-          | @takeNone m q hMaxNone =>
-            refine Silent.takeNone 1 0 ?_
-            intro j' msg' hEvZ hqid hHbZ
-            rw [nextIndex_append_ends hWF tail' (e :: evs)] at hHbZ
-            have hjlt' : j' < y.size := by
-              have h2 := (ofList_wellFormed_any (evs := evList y ++ tail')
-                (dom := M.initDom p_ends) (dur := none)).hbForward _ _ hHbZ
-              omega
-            have hxEv : y.event j' = some (.recv 0 msg') := by
-              rw [← ofList_append_event_ends hWF tail' hjlt']
-              exact hEvZ
-            have hxHb : Hb y j' (nextIndex y (e :: evs)) :=
-              (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hnlt).mpr hHbZ
-            obtain ⟨k, hkcr, hjk, hki⟩ := hMaxNone j' msg' hxEv hqid hxHb
-            have hklt : k < y.size := by
-              have h2 := hWF.hbForward _ _ hki
-              omega
-            refine ⟨k, ?_, (hb_append_iff_ends hWF hclsY hHoffY tail' hjlt' hklt).mp hjk, ?_⟩
-            · rw [ofList_append_event_ends hWF tail' hklt]
-              exact hkcr
-            · rw [nextIndex_append_ends hWF tail' (e :: evs)]
-              exact (hb_append_iff_ends hWF hclsY hHoffY tail' hklt hnlt).mp hki
-        rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
-          hcellEq, htuEq, -⟩
-        · exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
-            hforms', hprog', haskImpl', hnoc'⟩
-        · have hp1 : p1 = ⟨(.take 1 0), t.view (.take 1 0), t.touchOf t' (.take 1 0),
-              h.timingCell 0, w, false⟩ := (Option.some.inj hs1).symm
-          subst hp1
-          have hp2 : p2 = ⟨(.take 1 0), t.view (.take 1 0), t.touchOf t' (.take 1 0),
-              h.timingCell 0, p2.w, false⟩ := by
-            cases p2 with
-            | mk pi pv pt pcell pw ptk =>
-              simp only [Pending.mk.injEq]
-              exact ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro,
-                htkEq.symm⟩
-          rw [htuEq, hp2] at hth'
-          exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 p2.w hown hinstr hsilZ (hdomZ hL hforms' _) hth',
-            hforms', hprog', haskImpl', hnoc'⟩
+        exact thread_transfer_take_cons_ends hE hrows hyE hcrashfree ht hown hinstr hs hev ih hAskOfPc
       | nil =>
         obtain ⟨tail, hth, hforms, hprog, haskImpl, hnoc⟩ :=
           thread_append_take_end_ends hE hrows hyE hcrashfree hown hinstr hAskOfPc
