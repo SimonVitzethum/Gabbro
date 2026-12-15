@@ -16,8 +16,8 @@ theorem test_exec {M : CodeModel} {hw : S.SHw}
     s' = cS1 := by
   obtain ⟨hc0, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ :=
     sessC_simage_code_all17 hfC htC
-  obtain ⟨s'', e, hstep, he⟩ : ∃ s'' e, S.SStep (M.simage p_sessC).code
-      S.genericOs hw cS0 e s'' ∧ e = S.SEv.exec 0 0 := ⟨s', _, hstep, rfl⟩
+  obtain ⟨s'', e, hstep, he, rfl⟩ : ∃ s'' e, S.SStep (M.simage p_sessC).code
+      S.genericOs hw cS0 e s'' ∧ e = S.SEv.exec 0 0 ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
   | exec hth _ _ hcode _ hexec _ _ _ =>
     injection he with hk hrip
@@ -37,16 +37,16 @@ theorem test_call {M : CodeModel} {hw : S.SHw}
     (hstep : S.SStep (M.simage p_sessC).code S.genericOs hw cS5
       (.call 0 (cT5.reg .rax) cT5.args 0 []) s') :
     s' = cS6 hw := by
-  obtain ⟨s'', e, hstep, he⟩ : ∃ s'' e, S.SStep (M.simage p_sessC).code
+  obtain ⟨s'', e, hstep, he, rfl⟩ : ∃ s'' e, S.SStep (M.simage p_sessC).code
       S.genericOs hw cS5 e s'' ∧
-      e = S.SEv.call 0 (cT5.reg .rax) cT5.args 0 [] := ⟨s', _, hstep, rfl⟩
+      e = S.SEv.call 0 (cT5.reg .rax) cT5.args 0 [] ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
   | call hth _ _ _ _ _ _ _ _ _ =>
     injection he with hk hrax hargs hr hps
     subst hk
     subst hr
     subst hps
-    have ht : _ = cT5 := Option.some.inj (((cS_threads0 hw).2.2.2.2.1).symm.trans hth)
+    have ht : _ = cT5 := Option.some.inj (((cS_threads0 hw).2.2.2.2.1).symm.trans hth).symm
     subst ht
     rfl
   | _ => cases he
