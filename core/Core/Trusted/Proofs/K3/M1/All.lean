@@ -284,3 +284,4 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsExec
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsPres
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsReached
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsBound
