@@ -30,9 +30,11 @@ open Gabbro.Core.S
     holds for every model `M`, with no assumption on its rules. -/
 theorem k3m1_big_persistent {M : CodeModel} (x : Nat) :
     (M.scontract p_big).persistent x = S.Taint.inDurable (M.simage p_big) x := by
+  have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
   have hpers : (M.scontract p_big).persistent x = false := by
-    simp only [CodeModel.scontract, hdur]
+    simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
+      S.genericContract]
   have hdecl : (M.simage p_big).decl.durable = none := by
     simp only [CodeModel.simage, CodeModel.sdeclOf, S.Rules.image, hdur]
   rw [hpers]
