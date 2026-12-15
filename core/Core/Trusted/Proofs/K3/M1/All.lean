@@ -138,3 +138,4 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivActEarly
 public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivActLate
 public import Core.Trusted.Proofs.K3.M1.ProbA.Guess.GuessClass
 public import Core.Trusted.Proofs.K3.M1.ProbA.Guess.GuessStep
+public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivGuaranteesRest
