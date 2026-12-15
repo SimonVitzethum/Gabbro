@@ -61,16 +61,16 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
   have hno_revoke := mem_no_revoke hform
   have hno_protect := mem_no_protect hform
   refine Consistent.mk hexec0.1 ⟨?_, fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
-    ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim
+    ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
       fun i c key nl v purpose algo dur nf hi =>
         (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
     hexec0.2.2.1.disjoint ?_
     ⟨?_, ?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
-    ⟨fun i c hh hi => (hno_endCtx i c hi).elim
+    ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
       fun i c l r hi => (hno_endCtx i c hi).elim,
       fun i c0 c hs l r hi => (hno_preempt i c0 c hs hi).elim⟩
     fun i c d hh a hi => (hno_grant i c d hh a hi).elim
-    ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim
+    ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
       fun i c l hi => (hno_lockRelease i c l hi).elim⟩
     ?_
     fun i c a b dur fa fb n hi => (hno_ctEq i c a b dur fa fb hi).elim
