@@ -227,7 +227,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         have hctlLabA : (t.atJoin (M.code txt).joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctlA, List.foldl_nil]
         have hcon := hnosend _ List.mem_cons_self
-        refine hcon ⟨(t.atJoin (M.code txt).joinAt).reg 2, ?_⟩
+        refine (hcon ⟨(t.atJoin (M.code txt).joinAt).reg 2, ?_⟩).elim
         simp only [hregA0, hlabA 0, hlabA 2, hrelA 2, hctlLabA, Bool.false_and,
           Bool.false_eq_true, ↓reduceIte, joinLabel, Nat.or_zero, Nat.zero_or]
     · cases hem
@@ -275,7 +275,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         have hrs : remInout base { t with owed := some { pd with ticked := true } } =
             2 := by
           simp only [remInout, hpc, show ¬ (base + 3 = base + 1) by omega,
-            show ¬ (base + 3 = base + 2) by omega, ↓reduceIte, Bool.true_eq_true,
+            show ¬ (base + 3 = base + 2) by omega, ↓reduceIte, 
             ite_true]
         rw [hrs] at hbound
         rw [hfilter, hrt]
@@ -289,7 +289,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
             8 := by
           simp only [remInout, hpc, show ¬ (base + 4 = base + 1) by omega,
             show ¬ (base + 4 = base + 2) by omega,
-            show ¬ (base + 4 = base + 3) by omega, ↓reduceIte, Bool.true_eq_true,
+            show ¬ (base + 4 = base + 3) by omega, ↓reduceIte, 
             ite_true]
         rw [hrs] at hbound
         rw [hfilter, hrt]
@@ -341,7 +341,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         omega
       · have hrt : remInout base t = 2 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 3 = base + 1) by omega,
-            show ¬ (base + 3 = base + 2) by omega, ↓reduceIte, Bool.true_eq_true,
+            show ¬ (base + 3 = base + 2) by omega, ↓reduceIte, 
             ite_true]
         have hrs : remInout base { t with owed := none } = 1 := by
           simp only [remInout, hpc, show ¬ (base + 3 = base) by omega,
@@ -353,7 +353,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
       · have hrt : remInout base t = 8 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 4 = base + 1) by omega,
             show ¬ (base + 4 = base + 2) by omega,
-            show ¬ (base + 4 = base + 3) by omega, ↓reduceIte, Bool.true_eq_true,
+            show ¬ (base + 4 = base + 3) by omega, ↓reduceIte, 
             ite_true]
         have hrs : remInout base { t with owed := none } = 7 := by
           simp only [remInout, hpc, show ¬ (base + 4 = base) by omega,
