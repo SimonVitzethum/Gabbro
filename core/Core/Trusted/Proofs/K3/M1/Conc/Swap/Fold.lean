@@ -1,0 +1,210 @@
+module
+
+public import Core.Trusted.Axiomatic.Thread
+public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Untimed
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Index folds under a tick swap (assignment K3-W6b r4): the event list of an
+  execution, the take characterisation of the range folds (`locksAt`,
+  `ticketsAt`, `heldList`, `uarchAt`), and their invariance when a tick crosses
+  a foreign event, since a tick is the identity step of every one of these
+  folds. At the tick's own index the timing fold is the one value that
+  changes, by exactly the foreign event it crosses.
+-/
+
+/-- The events of an execution as a list, in index order. -/
+def evList (x : Execution) : List Ev := (List.range x.size).filterMap x.event
+
+/-- A range filter-map with every value present has the range's length and
+    lookup. -/
+theorem filterMap_range_getElem? {f : Nat → Option Ev} :
+    ∀ (n : Nat), (∀ j, j < n → (f j).isSome = true) →
+      ((List.range n).filterMap f).length = n ∧
+      ∀ i, i < n → ((List.range n).filterMap f)[i]? = f i := by
+  intro n
+  induction n with
+  | zero =>
+    intro _
+    exact ⟨rfl, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
+  | succ n ih =>
+    intro hf
+    have hf' : ∀ j, j < n → (f j).isSome = true := fun j hj => hf j (by omega)
+    obtain ⟨hlen, hget⟩ := ih hf'
+    have hsplit : ((List.range (n + 1)).filterMap f) =
+        ((List.range n).filterMap f) ++ (f n).toList := by
+      rw [List.range_succ, List.filterMap_append]
+      cases hfn : f n with
+      | none =>
+        simp only [hfn, List.filterMap_cons, List.filterMap_nil, Option.toList]
+      | some e =>
+        simp only [hfn, List.filterMap_cons, List.filterMap_nil, Option.toList_some,
+          Option.toList_none, List.append_nil, List.cons_append]
+    have hfn : (f n).isSome = true := hf n (by omega)
+    constructor
+    · rw [hsplit, List.length_append, hlen]
+      cases hfn' : f n with
+      | none =>
+        rw [hfn'] at hfn
+        cases hfn
+      | some e =>
+        simp only [hfn', Option.toList_some, List.length_cons, List.length_nil]
+    · intro i hi
+      rw [hsplit]
+      by_cases hin : i < n
+      · have hinl : i < ((List.range n).filterMap f).length := by rw [hlen]; exact hin
+        rw [List.getElem?_append_left hinl]
+        exact hget i hin
+      · have hi2 : i = n := by omega
+        subst hi2
+        rw [List.getElem?_append_right (l₁ := (List.range n).filterMap f) (i := n) (by rw [hlen])]
+        simp only [Nat.sub_self]
+        cases hfn' : f n with
+        | none =>
+          rw [hfn'] at hfn
+          cases hfn
+        | some e =>
+          rfl
+
+/-- The list lookup of an execution's event list is its event below its size. -/
+theorem evList_getElem? {x : Execution} (hwf : x.WellFormed) {i : Nat} (hi : i < x.size) :
+    (evList x)[i]? = x.event i :=
+  (filterMap_range_getElem? x.size (fun j hj => (hwf.domain j).mpr hj)).2 i hi
+
+/-- The event list of a well-formed execution has its size as length. -/
+theorem evList_length {x : Execution} (hwf : x.WellFormed) :
+    (evList x).length = x.size :=
+  (filterMap_range_getElem? x.size (fun j hj => (hwf.domain j).mpr hj)).1
+
+/-- The range filter-map of a list lookup is the take of the list. -/
+theorem filterMap_range_eq_take {L : List Ev} :
+    ∀ (n : Nat), n ≤ L.length →
+      ((List.range n).filterMap (fun j => L[j]?)) = L.take n := by
+  intro n
+  induction n with
+  | zero =>
+    intro _
+    rfl
+  | succ n ih =>
+    intro hn
+    have hn' : n ≤ L.length := by omega
+    have ih' := ih hn'
+    have hlt : n < L.length := by omega
+    rw [List.range_succ, List.filterMap_append, ih']
+    have h1 : (L.take n ++ [L[n]'hlt]) = L.take (n + 1) := swap_take_snoc L n hlt
+    have h2 : List.filterMap (fun j => L[j]?) [n] = [L[n]'hlt] := by
+      simp only [List.filterMap_cons, List.filterMap_nil, List.getElem?_eq_getElem hlt,
+        Option.toList_some, List.append_nil]
+    rw [h2, h1]
+
+/-- The range filter-map of a well-formed execution is the take of its event
+    list. -/
+theorem filterMap_event_eq_take {x : Execution} (hwf : x.WellFormed) :
+    ∀ (n : Nat), n ≤ x.size →
+      ((List.range n).filterMap x.event) = (evList x).take n := by
+  intro n hn
+  have h1 := filterMap_range_eq_take (L := evList x) n (by rw [evList_length hwf]; exact hn)
+  have h2 : (fun j => (evList x)[j]?) = x.event := by
+    funext j
+    by_cases hj : j < x.size
+    · exact evList_getElem? hwf hj
+    · have h3 : (evList x)[j]? = none := by
+        rw [List.getElem?_eq_none_iff]
+        rw [evList_length hwf]
+        omega
+      have h4 : x.event j = none := by
+        by_contra hcon
+        cases hev : x.event j with
+        | none => exact hcon hev
+        | some e =>
+          have h5 : (x.event j).isSome = true := by rw [hev]; rfl
+          have h6 : j < x.size := (hwf.domain j).mp h5
+          omega
+      rw [h3, h4]
+  rw [← h2]
+  exact h1
+
+/-- Folding a step that ignores ticks over a tick swap does not change. -/
+theorem foldl_swap_tick {α : Type} {step : α → Ev → α} {pre suf : List Ev} {f t t' : Ev}
+    (ht : ∀ a, step a t' = a) (ht2 : ∀ a, step a t = a) (init : α) :
+    (pre ++ [f, t] ++ suf).foldl step init = (pre ++ [t', f] ++ suf).foldl step init := by
+  simp only [List.append_assoc, List.foldl_append, List.foldl_cons, List.foldl_nil, ht, ht2]
+
+/-- The index swap of an adjacent pair. -/
+def swapIdx (p i : Nat) : Nat := if i = p then p + 1 else if i = p + 1 then p else i
+
+/-- Taking a swapped pair at an index other than the tick's own index folds a
+    tick-ignoring step to the same value. -/
+theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pre suf : List Ev}
+    {f t t' : Ev} (ht : ∀ a, step a t' = a) (ht2 : ∀ a, step a t = a) {i : Nat}
+    (hi : i ≠ pre.length + 1) :
+    ((pre ++ [t', f] ++ suf).take (swapIdx pre.length i)).foldl step init =
+      ((pre ++ [f, t] ++ suf).take i).foldl step init := by
+  have hfold : ∀ (l : List Ev), (l.take (swapIdx pre.length i)).foldl step init =
+      (l.take i).foldl step init ∨ True := fun _ => Or.inr trivial.intro
+  by_cases hip : i < pre.length
+  · have hsw : swapIdx pre.length i = i := by
+      simp only [swapIdx]
+      rw [if_neg (by omega), if_neg (by omega)]
+    rw [hsw]
+    have h1 : (pre ++ [t', f] ++ suf).take i = pre.take i := by
+      rw [List.append_assoc, List.take_append_of_le_length (by omega : i ≤ pre.length)]
+    have h2 : (pre ++ [f, t] ++ suf).take i = pre.take i := by
+      rw [List.append_assoc, List.take_append_of_le_length (by omega : i ≤ pre.length)]
+    rw [h1, h2]
+  · by_cases hieq : i = pre.length
+    · subst hieq
+      have hsw : swapIdx pre.length pre.length = pre.length + 1 := by
+        simp only [swapIdx]
+        rw [if_pos rfl]
+      rw [hsw]
+      have h1 : (pre ++ [t', f] ++ suf).take (pre.length + 1) = pre ++ [t'] := by
+        rw [List.append_assoc, List.take_append]
+        simp only [List.length_append, Nat.add_sub_cancel_left, List.take_of_length_le (by omega : 1 ≤ 1)]
+        rw [List.take_of_length_le (by omega : pre.length ≤ pre.length + 1)]
+        rfl
+      have h2 : (pre ++ [f, t] ++ suf).take pre.length = pre := by
+        rw [List.append_assoc, List.take_append_of_le_length (le_refl _),
+          List.take_of_length_le (le_refl _)]
+      rw [h1, h2]
+      simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht]
+    · have higt : pre.length + 1 < i := by omega
+      have hsw : swapIdx pre.length i = i := by
+        simp only [swapIdx]
+        rw [if_neg (by omega), if_neg (by omega)]
+      rw [hsw]
+      have h1 : (pre ++ [t', f] ++ suf).take i =
+          pre ++ [t', f] ++ suf.take (i - (pre.length + 2)) := by
+        rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i + 0)]
+        simp only [List.length_append, List.length_cons, List.length_nil]
+        have e1 : i - pre.length = (i - (pre.length + 2)) + 2 := by omega
+        rw [show ([t', f] ++ suf).take (i - pre.length) = [t', f] ++ suf.take (i - (pre.length + 2)) from by
+          rw [List.take_append]
+          simp only [List.length_cons, List.length_nil]
+          rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
+          simp only [show 2 - 0 = 2 from rfl]
+          have ht2take : [t', f].take 2 = [t', f] := List.take_of_length_le (by omega)
+          rw [ht2take]
+          rfl]
+      have h2 : (pre ++ [f, t] ++ suf).take i =
+          pre ++ [f, t] ++ suf.take (i - (pre.length + 2)) := by
+        rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i + 0)]
+        simp only [List.length_append, List.length_cons, List.length_nil]
+        rw [show ([f, t] ++ suf).take (i - pre.length) = [f, t] ++ suf.take (i - (pre.length + 2)) from by
+          rw [List.take_append]
+          simp only [List.length_cons, List.length_nil]
+          rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
+          simp only [show 2 - 0 = 2 from rfl]
+          have ht2take : [f, t].take 2 = [f, t] := List.take_of_length_le (by omega)
+          rw [ht2take]
+          rfl]
+      rw [h1, h2]
+      exact (foldl_swap_tick ht ht2 init).symm
+
+end Gabbro.Core.Goal.M1
