@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Inout.BridgeB
+public import Core.Trusted.Proofs.K3.M1.Inout4.SuccB
+public import Core.Trusted.Proofs.K3.PG.FormsB
 public import Core.Trusted.Proofs.K3.M1.F1.FamB4.PortableSimB
 public import Core.Trusted.Proofs.K3.PG.PrefixB
 
@@ -96,11 +97,11 @@ theorem domainAt_zero_inout {M : CodeModel} {txt : String} {base : Nat}
     b_class_inout F hrows hyE
   intro i d hd
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
-  · exact (bformInout_ne (hform s _ hs)).1 0 d (Option.some.inj hs)
+  · exact (bformInout_ne (hform s _ hs)).1 0 d rfl
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
-    · exact (bformInout_ne (hform s _ hs)).2 c0 0 d (Option.some.inj hs)
+    · exact (bformInout_ne (hform s _ hs)).2 c0 0 d rfl
     · rw [hyE.1.2.1, F.domainsF 0] at hdom
-      exact hdom
+      exact hdom.symm
 
 /-- Context `0` is in domain `0` at every index of an appended execution. -/
 theorem domainAt_append_inout {M : CodeModel} {txt : String} {base : Nat}
@@ -210,8 +211,9 @@ theorem crashBetween_append_iff_inout {base : Nat} {y : Execution}
   · rintro ⟨k, hkcr, hk1, hk2⟩
     have hklt : k < b := hWF.hbForward _ _ hk2
     have hkcrz : (Execution.ofList (evList y ++ tail) dom none).event k = some .crash := by
-      rw [ofList_append_event hWF tail (by omega)]
-      exact hkcr
+      have h := ofList_append_event hWF tail (show k < y.size by omega)
+      rw [hkcr] at h
+      exact h
     exact ⟨k, hkcrz,
       (hb_append_iff_inout hWF hcls hHoffY dom tail ha (by omega)).mpr hk1,
       (hb_append_iff_inout hWF hcls hHoffY dom tail (by omega) hb).mpr hk2⟩
