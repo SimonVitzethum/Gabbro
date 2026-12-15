@@ -49,7 +49,7 @@ theorem expOfG_none_chain {X : Type} {rnd : List X → X → Option (List Nat)}
     refine ⟨h', hr', ?_, by rw [hstep, hval]⟩
     rw [hlen]
     simp only [List.length_append, List.length_singleton]
-    rw [← Nat.add_assoc, Nat.add_comm 1 k]
+    exact Nat.add_right_comm _ _ _
 
 /-- The loop adversary over B: extend the last execution by the next loop event. -/
 def loopAdvB : AdversaryB :=
@@ -87,6 +87,7 @@ theorem loopAdvB_reached {decl : Decl} {h : List Execution}
     (∀ x ∈ h, ∃ m, x = prefixExec m) ∧
       lastExec (fun _ => 0) h = prefixExec h.length := by
   have hrG : ReachedG (rndB decl (fun _ => 0)) (fillB (fun _ => 0)) loopAdvB h := hr
+  clear hr
   induction hrG with
   | nil =>
     refine ⟨fun x hx => absurd hx List.not_mem_nil, rfl⟩
@@ -138,13 +139,13 @@ theorem prefixExec_handoff_false {N i j : Nat} : ¬ (prefixExec N).handoff i j :
   · obtain ⟨c, c', p, hi, hj⟩ := h
     exact noLoop_require hj
   · obtain ⟨c, d, hh, a, e, hi, hj, hctx⟩ := h
-    rcases prefixExec_event_cases hi with h1 | h1 <;> rw [h1] at hi <;>
-      simp only [Option.some.injEq, reduceCtorEq] at hi
+    rcases prefixExec_event_cases hi with h1 | h1 <;>
+      simp only [reduceCtorEq] at h1
   · obtain ⟨e, hi, hj⟩ := h
     exact noLoop_crash hj
   · obtain ⟨c, d, hh, e, hi, hj, hctx⟩ := h
-    rcases prefixExec_event_cases hi with h1 | h1 <;> rw [h1] at hi <;>
-      simp only [Option.some.injEq, reduceCtorEq] at hi
+    rcases prefixExec_event_cases hi with h1 | h1 <;>
+      simp only [reduceCtorEq] at h1
   · obtain ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hfree, -, -,
       halloc, -, -⟩ := h
     exact noLoop_alloc halloc
