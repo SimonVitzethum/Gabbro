@@ -204,7 +204,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
     simp only [htr6, ht5rax, hio, hout1, hin1, if_pos hch, if_neg hopneg, List.mem_append,
       List.mem_singleton]
     rw [hargs0, hargs1, hargs2]
-    exact Or.inl rfl
+    exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl rfl)))))
   exact ⟨tr, hruns, ⟨_, _, houtObs⟩⟩
 
 end Gabbro.Core.Goal.M1.RefS
