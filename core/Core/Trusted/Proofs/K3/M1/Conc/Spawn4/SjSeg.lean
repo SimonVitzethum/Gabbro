@@ -47,7 +47,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
       ∃ t' obs, IRun (impl M p_spawnjoin h) (fun c => ¬ Done (impl M p_spawnjoin h) c t')
           [] s0 obs t' ∧ (impl M p_spawnjoin h).equiv t' t ∧
         Hoist (impl M p_spawnjoin h) obs
-          ((([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++ ls).filter (impl M p_spawnjoin h).shown) ∧
+          ((([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++ ls).filter
+            (impl M p_spawnjoin h).shown) ∧
         SjInv t' := by
   intro ls
   induction ls with
@@ -112,7 +113,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
               !((impl M p_spawnjoin h).midCan s (some FamB.f1JumpLabel) 0) then 1 else 0) =
               0 := rfl
           have hupJump : UnitPath (impl M p_spawnjoin h) 0
-              (FamB.f1UnitPred M p_spawnjoin h 0) s [(some FamB.f1JumpLabel : Option (impl M p_spawnjoin h).Label)] u 0 :=
+              (FamB.f1UnitPred M p_spawnjoin h 0) s
+                [(some FamB.f1JumpLabel : Option (impl M p_spawnjoin h).Label)] u 0 :=
             hcontrib ▸ hup2
           have homIRun : IRun (impl M p_spawnjoin h) (fun _ => True)
               (0 :: List.filter (fun d => !Releases (impl M p_spawnjoin h) d
@@ -123,7 +125,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
             sj_done0 hE hf hc hu' (by
               apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
               exact hvpc9)
-          have hfoot : ∀ l' ∈ [(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ [(some FamB.f1JumpLabel : Option (impl M p_spawnjoin h).Label)],
+          have hfoot : ∀ l' ∈ [(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++
+              [(some FamB.f1JumpLabel : Option (impl M p_spawnjoin h).Label)],
               (impl M p_spawnjoin h).visible l' = false →
               ∀ x ∈ omObs, ∀ a, (impl M p_spawnjoin h).touches l' a = true →
               (impl M p_spawnjoin h).touches x a = false := by
@@ -140,7 +143,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           have eS : ([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)].filter (impl M p_spawnjoin h).shown) =
               [(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] :=
             List.filter_cons_of_pos sj_shown_send
-          have eJ : ([(some FamB.f1JumpLabel : Option (impl M p_spawnjoin h).Label)].filter (impl M p_spawnjoin h).shown) = [] :=
+          have eJ : ([(some FamB.f1JumpLabel : Option (impl M p_spawnjoin h).Label)].filter
+              (impl M p_spawnjoin h).shown) = [] :=
             List.filter_cons_of_neg (fun hh => by
               have hcontra := FamB.impl_shown_jump.symm.trans hh
               cases hcontra)
@@ -174,7 +178,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
             · exact Or.inl (hk.trans h4)
             · exact Or.inr (hk.trans h4)
           have e1 : ([(some (.env (.recv c m), false) : Option (impl M p_spawnjoin h).Label)].filter
-              (impl M p_spawnjoin h).shown) = [(some (.env (.recv c m), false) : Option (impl M p_spawnjoin h).Label)] :=
+              (impl M p_spawnjoin h).shown) = [(some (.env (.recv c m), false) :
+                Option (impl M p_spawnjoin h).Label)] :=
             List.filter_cons_of_pos sj_shown_recv
           have hrel' : Releases (impl M p_spawnjoin h) 0
               (omObs ++ ([(some (.env (.recv c m), false) : Option (impl M p_spawnjoin h).Label)].filter
@@ -199,7 +204,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
               hom' hrel' hu' hpcu hlen' hpathrest
           have heq : (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ (omLabels ++
               [(some (.env (.recv c m), false) : Option (impl M p_spawnjoin h).Label)])) ++ ls) =
-              (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++ ((some (.env (.recv c m), false) : Option (impl M p_spawnjoin h).Label) :: ls)) := by
+              (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++
+                ((some (.env (.recv c m), false) : Option (impl M p_spawnjoin h).Label) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
@@ -208,12 +214,15 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           have hlenlt : ls.length < N := by omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
-          have eC : ([(some (.env .crash, false) : Option (impl M p_spawnjoin h).Label)].filter (impl M p_spawnjoin h).shown) =
+          have eC : ([(some (.env .crash, false) :
+              Option (impl M p_spawnjoin h).Label)].filter (impl M p_spawnjoin h).shown) =
               [(some (.env .crash, false) : Option (impl M p_spawnjoin h).Label)] :=
             List.filter_cons_of_pos sj_shown_crash
           have filtereq : ((([0] : List Nat).filter (fun d => !Releases (impl M p_spawnjoin h) d
               omObs)).filter (fun d => !Releases (impl M p_spawnjoin h) d
-              (([(some (.env .crash, false) : Option (impl M p_spawnjoin h).Label)]).filter (impl M p_spawnjoin h).shown))) = [] :=
+              (([(some (.env .crash, false) :
+                Option (impl M p_spawnjoin h).Label)]).filter
+                (impl M p_spawnjoin h).shown))) = [] :=
             filter_releases_nil (fun d hd => by
               have hd0 : d = 0 := List.mem_singleton.mp (List.mem_filter.mp hd).1
               subst hd0
@@ -222,7 +231,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           have hcont2 : IRun (impl M p_spawnjoin h)
               (fun c => ¬ Done (impl M p_spawnjoin h) c t')
               (([0] : List Nat).filter (fun d => !Releases (impl M p_spawnjoin h) d omObs)) s
-              (([(some (.env .crash, false) : Option (impl M p_spawnjoin h).Label)].filter (impl M p_spawnjoin h).shown) ++ obs')
+              (([(some (.env .crash, false) : Option (impl M p_spawnjoin h).Label)]).filter
+                (impl M p_spawnjoin h).shown) ++ obs')
               t' :=
             IRun.cons (IStep.env hstep sj_actor_crash) (fun c hc => by cases hc) (by
               rw [filtereq]
@@ -249,7 +259,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
             · exact Or.inl (hk.trans h4)
             · exact Or.inr (hk.trans h4)
           have e1 : ([(some (.env (.writeBack x), false) : Option (impl M p_spawnjoin h).Label)].filter
-              (impl M p_spawnjoin h).shown) = [(some (.env (.writeBack x), false) : Option (impl M p_spawnjoin h).Label)] :=
+              (impl M p_spawnjoin h).shown) = [(some (.env (.writeBack x), false) :
+                Option (impl M p_spawnjoin h).Label)] :=
             List.filter_cons_of_pos sj_shown_writeBack
           have hrel' : Releases (impl M p_spawnjoin h) 0
               (omObs ++ ([(some (.env (.writeBack x), false) : Option (impl M p_spawnjoin h).Label)].filter
@@ -261,7 +272,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
               (omLabels ++ [(some (.env (.writeBack x), false) : Option (impl M p_spawnjoin h).Label)]).filter
                 (impl M p_spawnjoin h).shown := by
             rw [List.filter_append, ← homobs]
-          have hlen' : (omLabels ++ [(some (.env (.writeBack x), false) : Option (impl M p_spawnjoin h).Label)]).length +
+          have hlen' : (omLabels ++ [(some (.env (.writeBack x), false) :
+              Option (impl M p_spawnjoin h).Label)]).length +
               ls.length + 1 = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
@@ -274,7 +286,9 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
               hom' hrel' hu' hpcu hlen' hpathrest
           have heq : (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ (omLabels ++
               [(some (.env (.writeBack x), false) : Option (impl M p_spawnjoin h).Label)])) ++ ls) =
-              (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++ ((some (.env (.writeBack x), false) : Option (impl M p_spawnjoin h).Label) :: ls)) := by
+              (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++
+                ((some (.env (.writeBack x), false) :
+                  Option (impl M p_spawnjoin h).Label) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
@@ -286,7 +300,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
             · exact Or.inl (hk.trans h4)
             · exact Or.inr (hk.trans h4)
           have e1 : ([(some (.spec c pc n 0 0 sc ds, false) : Option (impl M p_spawnjoin h).Label)].filter
-              (impl M p_spawnjoin h).shown) = [(some (.spec c pc n 0 0 sc ds, false) : Option (impl M p_spawnjoin h).Label)] :=
+              (impl M p_spawnjoin h).shown) = [(some (.spec c pc n 0 0 sc ds, false) :
+                Option (impl M p_spawnjoin h).Label)] :=
             List.filter_cons_of_pos sj_shown_spec
           have hrel' : Releases (impl M p_spawnjoin h) 0
               (omObs ++ ([(some (.spec c pc n 0 0 sc ds, false) : Option (impl M p_spawnjoin h).Label)].filter
@@ -298,7 +313,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
               (omLabels ++ [(some (.spec c pc n 0 0 sc ds, false) : Option (impl M p_spawnjoin h).Label)]).filter
                 (impl M p_spawnjoin h).shown := by
             rw [List.filter_append, ← homobs]
-          have hlen' : (omLabels ++ [(some (.spec c pc n 0 0 sc ds, false) : Option (impl M p_spawnjoin h).Label)]).length +
+          have hlen' : (omLabels ++ [(some (.spec c pc n 0 0 sc ds, false) :
+              Option (impl M p_spawnjoin h).Label)]).length +
               ls.length + 1 = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
@@ -324,7 +340,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
             · exact Or.inl (hk.trans h4)
             · exact Or.inr (hk.trans h4)
           have e1 : ([(some (FamB.f1NoiseLabel cell wt) : Option (impl M p_spawnjoin h).Label)].filter
-              (impl M p_spawnjoin h).shown) = [(some (FamB.f1NoiseLabel cell wt) : Option (impl M p_spawnjoin h).Label)] :=
+              (impl M p_spawnjoin h).shown) = [(some (FamB.f1NoiseLabel cell wt) :
+                Option (impl M p_spawnjoin h).Label)] :=
             List.filter_cons_of_pos sj_shown_noise
           have hrel' : Releases (impl M p_spawnjoin h) 0
               (omObs ++ ([(some (FamB.f1NoiseLabel cell wt) : Option (impl M p_spawnjoin h).Label)].filter
@@ -349,7 +366,9 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
               hom' hrel' hu' hpcu hlen' hpathrest
           have heq : (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ (omLabels ++
               [(some (FamB.f1NoiseLabel cell wt) : Option (impl M p_spawnjoin h).Label)])) ++ ls) =
-              (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++ ((some (FamB.f1NoiseLabel cell wt) : Option (impl M p_spawnjoin h).Label) :: ls)) := by
+              (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)] ++ omLabels) ++
+                ((some (FamB.f1NoiseLabel cell wt) :
+                  Option (impl M p_spawnjoin h).Label) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
