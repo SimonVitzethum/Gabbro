@@ -76,6 +76,9 @@ theorem r34p_decls : DeclsWellFormed r34p := by
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
+  · intro h
+    simp only [Prod.mk.injEq] at h
+    omega
   · obtain ⟨hq0, -, -⟩ := (by assumption : _ ∧ _ ∧ _)
     subst hq0
     have hlab : labelOfText (printTextOf [DeclLine.privacy 0 4 2, DeclLine.label 0 1]
