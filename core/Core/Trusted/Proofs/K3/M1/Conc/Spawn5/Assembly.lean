@@ -41,7 +41,7 @@ theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
   obtain ⟨hnoAlloc, hnoAcc, hnoAcq, hnoWait⟩ := hprops
   have hna : ∀ {k : Nat} {c b s g o l kk p du ly},
       (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly) → False :=
-    fun hk => hnoAlloc _ (hforms _ (List.mem_of_getElem? hk)) c b s g o l kk p du ly rfl
+    fun hk => hnoAlloc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ _ _ _ _ _ rfl
   have hnc : ∀ {k : Nat} {hh : Handle} {ea : Event} {a : Option Nat} {d : Nat},
       (Execution.ofList evs dom dur).event k = some (.access hh ea a d) → False :=
     fun hk => hnoAcc _ (hforms _ (List.mem_of_getElem? hk)) hh ea a d rfl
