@@ -146,7 +146,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 0 := by
     rw [hs4def]
     simp only [S.callState, hstopS, hspawnSome, Option.map_none, ↓reduceIte]
-    rw [if_pos (⟨by rw [hthreads1none], hlt1⟩ :
+    rw [if_pos (⟨by simp only [hthreads1none, Option.isNone_none], hlt1⟩ :
       (s3.threads 1).isNone ∧ ∀ j', j' < 1 → (s3.threads j').isSome = true)]
     exact ⟨_, rfl, rfl⟩
   have hstep4 : S.SStep (M.simage (rText [.switch 10022 10022])).code S.genericOs hw s4 (.evict 0) _ :=
@@ -335,7 +335,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 999 := by
     rw [hs4def]
     simp only [S.callState, hstopS, hspawnSome, Option.map_none, ↓reduceIte]
-    rw [if_pos (⟨by rw [hthreads1none], hlt1⟩ :
+    rw [if_pos (⟨by simp only [hthreads1none, Option.isNone_none], hlt1⟩ :
       (s3.threads 1).isNone ∧ ∀ j', j' < 1 → (s3.threads j').isSome = true)]
     exact ⟨_, rfl, rfl⟩
   have hstep4 : S.SStep (M.simage (rText [.switch 10023 10023])).code S.genericOs hw s4 (.evict 0) _ :=
