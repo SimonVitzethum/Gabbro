@@ -119,15 +119,15 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       ((withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d).2.ctl 0).pc =
         (u.ctl 0).pc := by
   obtain (⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩) := recvAtPriv_eq_some hm
-  · have hr0 : (Decl.ofText p_priv).random privMsg 0 a.qid = [] := pPriv_decl.2.2.2
+  · have hr0 : (Decl.ofText p_priv).random (privMsg 0 a).qid = [] := pPriv_decl.2.2.2
     have hrnd : randomDraw (Decl.ofText p_priv) (recvChoice u 0 (privMsg 0 a)).1 =
         none := by
       rw [randomDraw_recvChoice, hr0]
       simp only [↓reduceIte]
     have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 (privMsg 0 a)) d =
         recvChoice u 0 (privMsg 0 a) := withDraw_of_none hrnd
-    have hlab : privMsg 0 a.label =
-        (Decl.ofText p_priv).qlabel privMsg 0 a.qid := by
+    have hlab : (privMsg 0 a).label =
+        (Decl.ofText p_priv).qlabel (privMsg 0 a).qid := by
       rw [priv_decl_qlabel]
       rfl
     have hstepOr := recvChoice_cstep (code := elaborateText p_priv)
@@ -147,8 +147,8 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
         show (some (CEv.env (Step.recv 0 (privMsg 0 a))) : Option CEv) ≠ none
         exact Option.some_ne_none _
       exact absurd hwait.1 hne
-  · have hr1 : (Decl.ofText p_priv).random privMsg 1 0.qid = [1, 1] := pPriv_decl.2.1
-    have hrne : (Decl.ofText p_priv).random privMsg 1 0.qid ≠ [] := by
+  · have hr1 : (Decl.ofText p_priv).random (privMsg 1 0).qid = [1, 1] := pPriv_decl.2.1
+    have hrne : (Decl.ofText p_priv).random (privMsg 1 0).qid ≠ [] := by
       rw [hr1]
       exact List.cons_ne_nil _ _
     have hd2 : d < 2 := by
@@ -161,11 +161,11 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 (privMsg 1 0)) d =
         recvChoice u 0 (privMsg 1 d) :=
       withDraw_recvChoice (Decl.ofText p_priv) u 0 (privMsg 1 0) d hrne
-    have hlab : privMsg 1 d.label =
-        (Decl.ofText p_priv).qlabel privMsg 1 d.qid := by
+    have hlab : (privMsg 1 d).label =
+        (Decl.ofText p_priv).qlabel (privMsg 1 d).qid := by
       rw [priv_decl_qlabel]
       rfl
-    have hpay : privMsg 1 d.payload < 2 ^ 64 := by
+    have hpay : (privMsg 1 d).payload < 2 ^ 64 := by
       have hle : 2 ≤ 2 ^ 64 := Nat.le_self_pow (by omega) 2
       show d < 2 ^ 64
       omega
@@ -186,8 +186,8 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
         show (some (CEv.env (Step.recv 0 (privMsg 1 d))) : Option CEv) ≠ none
         exact Option.some_ne_none _
       exact absurd hwait.1 hne
-  · have hr2 : (Decl.ofText p_priv).random privMsg 2 0.qid = [1, 1] := pPriv_decl.2.2.1
-    have hrne : (Decl.ofText p_priv).random privMsg 2 0.qid ≠ [] := by
+  · have hr2 : (Decl.ofText p_priv).random (privMsg 2 0).qid = [1, 1] := pPriv_decl.2.2.1
+    have hrne : (Decl.ofText p_priv).random (privMsg 2 0).qid ≠ [] := by
       rw [hr2]
       exact List.cons_ne_nil _ _
     have hd2 : d < 2 := by
@@ -200,11 +200,11 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 (privMsg 2 0)) d =
         recvChoice u 0 (privMsg 2 d) :=
       withDraw_recvChoice (Decl.ofText p_priv) u 0 (privMsg 2 0) d hrne
-    have hlab : privMsg 2 d.label =
-        (Decl.ofText p_priv).qlabel privMsg 2 d.qid := by
+    have hlab : (privMsg 2 d).label =
+        (Decl.ofText p_priv).qlabel (privMsg 2 d).qid := by
       rw [priv_decl_qlabel]
       rfl
-    have hpay : privMsg 2 d.payload < 2 ^ 64 := by
+    have hpay : (privMsg 2 d).payload < 2 ^ 64 := by
       have hle : 2 ≤ 2 ^ 64 := Nat.le_self_pow (by omega) 2
       show d < 2 ^ 64
       omega
