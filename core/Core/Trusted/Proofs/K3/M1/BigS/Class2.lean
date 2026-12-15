@@ -248,7 +248,9 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         exact hcomp.2.1 _ (by simp only [hthreads, ↓reduceIte])
     | jccTaken cc k hholds =>
         obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩
-          hk hdone hblocked hcode (S.Exec.jccTaken cc k hholds) (Or.inr ⟨cc, k, rfl⟩)
+          hk hdone hblocked hcode
+          (S.Exec.jccTaken cc k hholds :
+            S.Exec hw s.starts s.mem t (.jcc cc k) { t with rip := k } s.mem) (Or.inr ⟨cc, k, rfl⟩)
           hthreads hflushing
         exact hcomp.2.1 _ (by simp only [hthreads, ↓reduceIte])
     | jccNext cc k _ =>
