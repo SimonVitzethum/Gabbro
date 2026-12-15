@@ -411,3 +411,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleDefB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleTickB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleTouchB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleSpecB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleMiscB
