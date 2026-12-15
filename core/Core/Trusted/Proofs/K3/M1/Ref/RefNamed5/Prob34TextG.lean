@@ -77,11 +77,13 @@ theorem r34g_decls : DeclsWellFormed r34g := by
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
-  · have hlab : labelOfText (printTextOf
+  · obtain ⟨hq0, -, -⟩ := (by assumption : _ ∧ _ ∧ _)
+    subst hq0
+    have hlab : labelOfText (printTextOf
         [DeclLine.random 0 [1, 1], DeclLine.guess 0 1 2 2, DeclLine.label 0 1]
         [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
           .send (.num 0) (.num 2) 0 0 false none, .jump 6]) 0 = 1 := r34g_labelOfText0
-    simp_all only [hlab, Flows, show ((1 : Nat) &&& 0) = 0 from rfl]
+    simp_all only [hlab, Flows, show ((1 : Nat) &&& 0) = 0 from rfl, reduceCtorEq]
 
 theorem r34g_wellFormed : WellFormedText r34g := by
   refine wellFormedText_printTextOf r34g_declPrintable r34g_textOk r34g_ne r34g_decls ?_ ?_
