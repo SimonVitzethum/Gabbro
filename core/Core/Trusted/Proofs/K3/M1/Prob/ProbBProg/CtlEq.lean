@@ -46,9 +46,9 @@ theorem view_eq_of_ctlEqCore {a b : TCtl} (h : CtlEqCore a b) (ins : Instr) :
 theorem touchOf_eq_of_ctlEqCore {a b a' b' : TCtl} (h : CtlEqCore a a')
     (h' : CtlEqCore b b') (ins : Instr) : a.touchOf b ins = a'.touchOf b' ins := by
   obtain ⟨hpc, hreg, hcap, hmsg, -, -, -⟩ := h
-  obtain ⟨hpc', hreg', -, -, -, -, -⟩ := h'
+  obtain ⟨hpc', hreg', -, hmsg', -, -, -⟩ := h'
   cases ins <;> simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, TCtl.addr,
-    TCtl.takenPayload, hpc, hreg, hcap, hpc', hreg', hmsg]
+    TCtl.takenPayload, hpc, hreg, hcap, hpc', hreg', hmsg, hmsg']
 
 theorem fitsB_ctlEqCore {x : Execution} {code : Code} {hw : Hw} {c i : Nat}
     {fw : List (Nat × Nat)} {ch : TChoice} {a b : TCtl} (h : CtlEqCore a b) :
@@ -110,7 +110,7 @@ theorem silent_ctlEqCore {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {
       simp only [hpc, hreg, hcap, hmsg, hcapLab, hrel, howned]
   | hash r a b =>
     refine ⟨(t0.put r (f (t0.reg a) (t0.reg b))
-      (joinLabel (t0.lab a) t0.ctlLab)).next, Silent.hash r a b, ?_⟩
+      (joinLabel (joinLabel (t0.lab a) (t0.lab b)) t0.ctlLab)).next, Silent.hash r a b, ?_⟩
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       simp only [TCtl.put, TCtl.next, hpc, hreg, hcap, hmsg, hcapLab, hrel, howned]
   | msgPresent r m =>
@@ -120,7 +120,8 @@ theorem silent_ctlEqCore {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {
       simp only [TCtl.put, TCtl.next, hpc, hreg, hcap, hmsg, hcapLab, hrel, howned]
   | msgPayload r m =>
     refine ⟨(t0.put r ((t0.msg m).elim 0 fun p => p.2.payload)
-      (joinLabel ((t0.msg m).elim 0 fun p => p.2.label) t0.ctlLab)).next,
+      (joinLabel (joinLabel ((t0.msg m).elim 0 fun p => p.2.label) (t0.msgLab m))
+        t0.ctlLab)).next,
       Silent.msgPayload r m, ?_⟩
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       simp only [TCtl.put, TCtl.next, hpc, hreg, hcap, hmsg, hcapLab, hrel, howned]
