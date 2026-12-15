@@ -18,16 +18,16 @@ open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   The header discharge for `M1` (assignment K3-W16a): the sixteen distinct headers of
-  the eighteen texts, and the refuter texts whose header is none of them. A refuter
+  the nineteen texts, and the refuter texts whose header is none of them. A refuter
   with a foreign header is outside `L` by its header alone; the refuters with an empty
   header are discharged in `EmptyRefuters` by their length and first instruction.
 -/
 
-/-- The sixteen distinct headers of the eighteen texts of `L`. -/
+/-- The sixteen distinct headers of the nineteen texts of `L`. -/
 def lHeaders : List (List DeclLine) :=
   [[], [.deterministic], [.faults 1 none], [.share 0 3], [.label 0 1],
    [.os 1, .level 0 1], [.switch 0 1, .switch 1 0, .release 0 0], [.entry 1 8],
-   [.entry 2 7],
+   [.entry 2 8],
    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]],
    [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)]],
    [.random 0 [1, 1], .ends 0 100 1 2],
@@ -66,7 +66,7 @@ theorem declLines_p_spawnjoin : declLines p_spawnjoin = [.entry 1 8] :=
   pSpawnJoin_text.1
 
 /-- The header of `p_preempt` is its entry line. -/
-theorem declLines_p_preempt : declLines p_preempt = [.entry 2 7] := pPreempt_text.1
+theorem declLines_p_preempt : declLines p_preempt = [.entry 2 8] := pPreempt_text.1
 
 /-- The header of `p_sessA` is its session line. -/
 theorem declLines_p_sessA : declLines p_sessA =
@@ -75,6 +75,10 @@ theorem declLines_p_sessA : declLines p_sessA =
 /-- The header of `p_sessB` is its session line. -/
 theorem declLines_p_sessB : declLines p_sessB =
     [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)]] := pSessB_text.1
+
+/-- The header of `p_sessC` is its session line, as for `p_sessA`. -/
+theorem declLines_p_sessC : declLines Session2.p_sessC =
+    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]] := Session2.pSessC_text.1
 
 /-- The header of `p_ends` is its random and ends lines. -/
 theorem declLines_p_ends : declLines p_ends = [.random 0 [1, 1], .ends 0 100 1 2] :=
@@ -99,7 +103,7 @@ theorem declLines_p_out : declLines p_out = [.outside 1 0, .row 16] := pOut_text
 theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders := by
   simp only [L, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [p0_declLines]
     exact List.mem_cons_self
   · rw [declLines_p_det]
@@ -137,10 +141,11 @@ theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders :
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_self)))))))))
   · rw [declLines_p_sessB]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))
+    simp only [lHeaders, List.mem_cons, List.not_mem_nil, or_false, eq_self_iff_true,
+      or_true, true_or]
+  · rw [declLines_p_sessC]
+    simp only [lHeaders, List.mem_cons, List.not_mem_nil, or_false, eq_self_iff_true,
+      or_true, true_or]
   · rw [declLines_p_ends]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
@@ -177,7 +182,7 @@ theorem l_eq_of_declLines_nil {x : String} (hx : x ∈ L) (h : declLines x = [])
     x = p0 ∨ x = p_inout ∨ x = p_mem := by
   simp only [L, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact Or.inl rfl
   · rw [declLines_p_det] at h
     simp only [List.cons_ne_nil] at h
@@ -200,6 +205,8 @@ theorem l_eq_of_declLines_nil {x : String} (hx : x ∈ L) (h : declLines x = [])
   · rw [declLines_p_sessA] at h
     simp only [List.cons_ne_nil] at h
   · rw [declLines_p_sessB] at h
+    simp only [List.cons_ne_nil] at h
+  · rw [declLines_p_sessC] at h
     simp only [List.cons_ne_nil] at h
   · rw [declLines_p_ends] at h
     simp only [List.cons_ne_nil] at h
