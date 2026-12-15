@@ -214,6 +214,11 @@ theorem transientB_transfer_ends {x z : Execution} {code : Code}
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
       ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.allocS k st size label kind purpose layout exec) hinstr <;>
       simp only [reduceCtorEq] at rins
+  | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr
+      htail =>
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.allocP k st pages label purpose) hinstr <;>
+      simp only [reduceCtorEq] at rins
   | @squash done fw t w ch sc hfit =>
     refine TransientB.squash ?_
     intro hFz
@@ -242,12 +247,15 @@ theorem transientB_transfer_ends {x z : Execution} {code : Code}
       exact ⟨ins, hins, hps⟩
     | alloc base =>
       rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
-        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
+        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩ | ⟨k, st, pages, label, purpose, hins⟩
       · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
           ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
           simp only [reduceCtorEq] at rins
       · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
           ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.allocS k st size label kind purpose layout exec) hins <;>
+          simp only [reduceCtorEq] at rins
+      · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+          ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.allocP k st pages label purpose) hins <;>
           simp only [reduceCtorEq] at rins
     | current a =>
       obtain ⟨r, k, off, order, ty, width, hins⟩ := hFz.1

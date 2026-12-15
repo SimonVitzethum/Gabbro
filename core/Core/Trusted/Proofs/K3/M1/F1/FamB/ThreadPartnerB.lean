@@ -161,6 +161,10 @@ theorem transientB_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lb
     intro _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) :=
       hInstr t.pc (.allocS k st size label kind purpose layout exec) hinstr <;> cases heq
+  | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr htail ih =>
+    intro _
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩) :=
+      hInstr t.pc (.allocP k st pages label purpose) hinstr <;> cases heq
   | @squash done fw t w ch sc hnsq =>
     intro _
     exact TransientB.squash (fun hf => hnsq ((fitsB_recvMap hφ hform).mp hf))
