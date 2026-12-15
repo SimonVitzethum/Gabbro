@@ -253,18 +253,16 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hacts' : actsCount 0 (h0 ++
             [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 := by
           rw [actsCount_append]
-          simp only [hf1']
+          simp only [hf1', Nat.add_zero]
         have hasks' : ∀ q, asksBy 0 q (h0 ++
             [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = asksBy 0 q h0 := by
           intro q
           rw [asksBy_append]
-          simp only [hf1', CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Nat.add_zero]
+          simp only [hf1', CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Nat.add_zero,
+            Bool.false_eq_true, if_false]
         cases hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 with
         | none =>
-          simp only [show ((randomDraw (Decl.ofText p_priv)
-              (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
-            rw [hrnd]
-            simp only [Option.map_none]]
+          simp only [hrnd, Option.map_none]
           rw [hAdv]
           have hrnd' : randomDraw (Decl.ofText p_priv) (recvChoice u 0 m).1 = none := by
             rw [← hAdv]
@@ -352,10 +350,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             rw [← hwd, hasks' 2]
             exact hge
         | some ws =>
-          simp only [show ((randomDraw (Decl.ofText p_priv)
-              (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = some ws from by
-            rw [hrnd]
-            simp only [Option.map_some]]
+          simp only [hrnd, Option.map_some]
           rw [hAdv]
           have hlast : lastState (M.init p_priv)
               (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
@@ -457,6 +452,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hlast]
       have hacts0 : actsCount 0 (h0 ++ [(none, u)]) = actsCount 0 h0 := by
         rw [actsCount_append]
+        rfl
       have hasks0 : ∀ q, asksBy 0 q (h0 ++ [(none, u)]) = asksBy 0 q h0 := by
         intro q
         rw [asksBy_append]
@@ -470,7 +466,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             recvEvCount (Decl.ofText p_priv) 0 q h0 := by
           rw [recvEvCount_append]
           simp only [viewOf, recvPred, List.filter_cons, List.filter_nil, ↓reduceIte,
-            List.length_nil, Nat.add_zero]
+            List.length_nil, Nat.add_zero, Bool.false_eq_true, if_false]
         rw [hcnt]
         exact hnewest q
       · intro ch hch
