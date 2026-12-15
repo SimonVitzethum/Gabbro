@@ -14,7 +14,7 @@ open Gabbro.Core.Goal
 theorem act_mark102 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 102)
+    (hpc : (u.ctl 0).pc = pBigBase + 99)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -26,7 +26,7 @@ theorem act_mark102 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   have hs : pBigS[99]? = some (.mark 0) := by
     rw [pBigS_mark (show (0 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr 102 = some (.mark 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 99) = some (.mark 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -38,7 +38,7 @@ theorem act_mark102 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
   · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := 103) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 100) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -102,7 +102,7 @@ theorem act_mark102 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_require103 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 103)
+    (hpc : (u.ctl 0).pc = pBigBase + 100)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -114,7 +114,7 @@ theorem act_require103 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   have hs : pBigS[100]? = some (.require 0) := by
     rw [pBigS_mark (show (1 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr 103 = some (.require 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 100) = some (.require 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -126,7 +126,7 @@ theorem act_require103 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
   · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := 104) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 101) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -188,7 +188,7 @@ theorem act_require103 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
 theorem act_mark {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : 102 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 103)
+    (hpc : pBigBase + 99 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 100)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -209,7 +209,7 @@ theorem act_mark {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u 
 theorem act_const104 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 104)
+    (hpc : (u.ctl 0).pc = pBigBase + 101)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -221,7 +221,7 @@ theorem act_const104 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hs : pBigS[101]? = some (.const (.num 5) 1) := by
     rw [pBigS_assert (show (0 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr 104 = some (.const 5 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 101) = some (.const 5 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -238,7 +238,7 @@ theorem act_const104 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := 105) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 102) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -273,7 +273,7 @@ theorem act_const104 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
 theorem act_assert105 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 105)
+    (hpc : (u.ctl 0).pc = pBigBase + 102)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -285,7 +285,7 @@ theorem act_assert105 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   have hs : pBigS[102]? = some (.assert (.num 5)) := by
     rw [pBigS_assert (show (1 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr 105 = some (.assert 5) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 102) = some (.assert 5) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -302,7 +302,7 @@ theorem act_assert105 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     exact hu.regVals.2.2.2 (Or.inr hpc)
   refine ⟨?_, ?_⟩
   · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := 106) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 103) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -365,7 +365,7 @@ theorem act_assert105 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
 theorem act_assert {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : 104 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 105)
+    (hpc : pBigBase + 101 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 102)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
