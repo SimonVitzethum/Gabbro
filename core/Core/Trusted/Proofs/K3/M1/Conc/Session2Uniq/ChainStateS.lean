@@ -61,8 +61,11 @@ theorem cSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
     simp only [cSegStateAt, cSegS5, cSegS6, cSegS7, cSegS8, cSegS9,
       cSegS10, cSegS11, cSegS12, stepState_threads_ne hk]
   all_goals
+    try simp only [stepState_threads_ne hk]
     try rw [callState_threads_ne (hw := hw) (Or.inl (cSegT2w_rax (hw := hw) h0)) hk]
     try rw [callState_threads_ne (hw := hw) (Or.inr (cSegT9_rax (hw := hw) h0)) hk]
+    try simp only [stepState_threads_ne hk]
+    try rw [callState_threads_ne (hw := hw) (Or.inl (cSegT2w_rax (hw := hw) h0)) hk]
     exact hoff
 
 /-- A `p_sessC` loop segment state keeps its start state's flushing list. -/
@@ -100,8 +103,11 @@ theorem bSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
     simp only [bSegStateAt, bSegS5, bSegS6, bSegS7, bSegS8, bSegS9,
       bSegS10, bSegS11, bSegS12, stepState_threads_ne hk]
   all_goals
+    try simp only [stepState_threads_ne hk]
     try rw [callState_threads_ne (hw := hw) (Or.inl (bSegT2w_rax (hw := hw) h0)) hk]
     try rw [callState_threads_ne (hw := hw) (Or.inr (bSegT9_rax (hw := hw) h0)) hk]
+    try simp only [stepState_threads_ne hk]
+    try rw [callState_threads_ne (hw := hw) (Or.inl (bSegT2w_rax (hw := hw) h0)) hk]
     exact hoff
 
 /-- A `p_sessB` loop segment state keeps its start state's flushing list. -/
@@ -192,7 +198,7 @@ theorem cStateAt_flushing (hw : S.SHw) : ∀ i, (cStateAt hw i).flushing = [] :=
   intro i
   by_cases hi : i < 6
   · interval_cases i <;>
-      simp only [cStateAt, hi, cInitStateAt, cS5, cS4, cS3, cS2, cS1,
+      simp only [cStateAt, hi, ↓reduceIte, cInitStateAt, cS5, cS4, cS3, cS2, cS1,
         stepState_flushing, cS0, S.SState.start]
   · simp only [cStateAt, hi, ↓reduceIte]
     exact cSegStateAt_flushing (cRoundState_flushing hw _) _
