@@ -57,7 +57,7 @@ theorem endsInvX_emit_ask_pc {C : Code}
       (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
       (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7))
     {x : Execution} {hw : Hw} {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev}
-    {cell w : Nat}
+    {w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
     (hem : Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i
       (t.atJoin C.joinAt) ins e t') (he : e = .ask 0 0) : t.pc = 2 := by
@@ -346,7 +346,7 @@ theorem thread_ends_class {C : Code}
         intro d rd hh
         cases hh
       rw [hnt, hpot]
-      exact hticks1
+      exact Or.inl hticks1
     · intro _
       rw [askCountOf_cons_notask (fun c q => Or.inl fun hh => by cases hh),
         askCountOf_eq_zero (fun q hq c qq => ?_)]
