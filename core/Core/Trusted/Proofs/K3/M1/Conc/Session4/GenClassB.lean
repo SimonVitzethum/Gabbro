@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenThreadB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Rows
 
 @[expose] public section
 
@@ -107,6 +108,24 @@ theorem sessGenB_class_pSessA {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hr : M.rowsHold p_sessA h) {x : Execution} (hx : M.execsB p_sessA h x) :
     ∀ i e, x.event i = some e → SessBEventForm e :=
   sessGen_b_class (sessGenFacts_p_sessA hE) (pSessA_rowsHold_faultfree hE hr).2 hx
+
+/-- The generalised facts at `p_sessB` (ask first) from its `SessFacts`. -/
+theorem sessGenFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    SessGenFacts false M p_sessB := by
+  have F := Session.sessFacts_p_sessB hE
+  refine ⟨F.codeEq, F.entryEq, F.instrAsk, F.instrTake, F.instrMsg, F.instrSend,
+    F.instrJump, ?_, F.instrNoneAbove, F.instrNoneBelow, F.outsideF, F.qlabelF,
+    F.protocolF, F.reachF, F.budgetF, F.memLimitF, F.holdLimitF, F.recoverF,
+    F.constDurationF, F.deterministicF, F.faultsF, F.randomF, F.endsF, F.terminatesF,
+    F.expectedF, F.privacyF, F.guessF, F.shareF, F.clearanceF, F.levelF, F.releaseF,
+    F.switchesF, F.deviceF, F.domainsF, F.durableF⟩
+  intro pc i hi
+  rcases F.instrCases pc i hi with h | h | h | h | h
+  · exact Or.inl ⟨h.1, by rw [h.2]; rfl⟩
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Or.inl h))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
 
 /-- Execution classification at `p_sessB` (ask first). -/
 theorem sessGenB_class_pSessB {M : CodeModel} (hE : M.elaborate = elaborateText)
