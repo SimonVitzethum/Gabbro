@@ -278,7 +278,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
             · cases hh
             · cases hh.1
     · have hmid2 : S.midSCan img os hw s (some (e, S.touchedWords img os s e)) c = true := hmid
-      rcases midCan10_cases hmid2 with ⟨k, p, rfl, rfl, -⟩ | ⟨src, v, rfl⟩ | ⟨w, hopen, rfl⟩
+      rcases midCan10_cases hmid2 with ⟨k, p, rfl, rfl, -⟩ | ⟨src, v, rfl⟩ | ⟨w, rfl, hopen⟩
       · cases hss with
         | drain hk _ =>
             rw [hnone] at hk
