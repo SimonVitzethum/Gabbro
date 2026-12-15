@@ -40,8 +40,8 @@ theorem sj_done_append_tick_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
   have htfin : SjBInv0 { t with owed := some { p with w := cellFold p.cell L } } :=
     ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
       Or.inr (Or.inl ⟨_, rfl, rfl, hcombos⟩)⟩
-  have ht1t : SjBInv0 { t with owed := some
-      { { p with w := cellFold p.cell L } with ticked := true } } :=
+  have ht1t : SjBInv0 { t with owed := some ({ p with w := cellFold p.cell L }
+      with ticked := true) } :=
     sjBInv0_pres_tick (t := { t with owed := some { p with w := cellFold p.cell L } })
       (p := { p with w := cellFold p.cell L }) rfl htk htfin
   have ht1 : SjBInv0 { t with owed := none } :=
@@ -172,8 +172,8 @@ theorem sj_done_append_touch_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
     rcases hcombos with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
   obtain ⟨tailPc, hformsP, ⟨k, e, hk, he⟩, hnocP, hthP⟩ :=
     sj_done_append_none_true hF hdom0 hL' ht1 rfl hpcCases
-  have hList : (L ++ [touchEv]) ++ tailPc = L ++ [touchEv] ++ tailPc :=
-    List.append_assoc _ _ _
+  have hList : (L ++ [touchEv]) ++ tailPc = L ++ [touchEv] ++ tailPc := by
+    rw [List.append_assoc]
   have hLen : List.length (L ++ [touchEv]) = L.length + 1 := by
     simp only [List.length_append, List.length_singleton]
   rw [hList, hLen] at hthP
