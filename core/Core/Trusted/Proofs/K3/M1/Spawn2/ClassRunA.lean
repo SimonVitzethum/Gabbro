@@ -374,7 +374,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             rw [hregA, hlabA, hrelA0, hctlLabA0]
             simp only [authMsg, visibleTo, Instr.readsArrival, Bool.false_and, ↓reduceIte,
               joinLabel_zero_zero, Bool.false_eq_true, ite_false], hpc⟩)))
-        · exact pm_allowed_emit (Or.inr (Or.inr (Or.inl ⟨h.dur (.send 0 0 0 0 false none)
+        · refine pm_allowed_emit (u := u) ?_
+          exact Or.inr (Or.inr (Or.inl ⟨h.dur (.send 0 0 0 0 false none)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 0 0 false none)
@@ -382,7 +383,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               (.send 0 0 0 0 false none)), by
             rw [hregA, hlabA, hrelA0, hctlLabA0]
             simp only [authMsg, visibleTo, Instr.readsArrival, Bool.false_and, ↓reduceIte,
-              joinLabel_zero_zero, Bool.false_eq_true, ite_false], hpc⟩))))
+              joinLabel_zero_zero, Bool.false_eq_true, ite_false], hpc⟩)))
       · -- stop at 7 for context 0
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt))) 0).pc = 7 := by
@@ -414,12 +415,13 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) .stop
             (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), by
             simp only [visibleTo, Instr.readsArrival], hpc⟩))))))
-        · exact pm_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur .stop
+        · refine pm_allowed_emit (u := u) ?_
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur .stop
             (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) .stop),
             h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) .stop
             (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), by
-            simp only [visibleTo, Instr.readsArrival], hpc⟩)))))))
+            simp only [visibleTo, Instr.readsArrival], hpc⟩))))))
       · -- send at 8 for context 0: impossible by the pc invariant
         exfalso
         rcases hpcDisj with h' | h' | h' | h' | h' | h' | h' <;> omega
