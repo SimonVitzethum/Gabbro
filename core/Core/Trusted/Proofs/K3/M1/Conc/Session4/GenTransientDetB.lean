@@ -105,7 +105,7 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                           (by rw [ht1, ht2])
                       rw [← hdureq] at htail2
                       change TransientB x' C hw c i
-                        (done ++ [(c, hw.dur (.take 1 0) w (t.view (.take 1 0))]) fw n2
+                        (done ++ [(c, hw.dur (.take 1 0) w (t.view (.take 1 0)))]) fw n2
                         { sessPostTake t2 with lab := lab2 }
                         (hw.touch w (.take 1 0) (t2.touchOf (sessPostTake t2) (.take 1 0)))
                         w2' ds2 sc at htail2
@@ -204,7 +204,7 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                             takenPayload_sessGen (Or.inr (Or.inl rfl))])
                       rw [← hdureq] at htail2
                       change TransientB x' C hw c i
-                        (done ++ [(c, hw.dur (.msgPayload 2 1) w (t.view (.msgPayload 2 1))])
+                        (done ++ [(c, hw.dur (.msgPayload 2 1) w (t.view (.msgPayload 2 1)))])
                         fw n2 { sessPostMsgPayload t2 with lab := lab2 }
                         (hw.touch w (.msgPayload 2 1)
                           (t2.touchOf (sessPostMsgPayload t2) (.msgPayload 2 1)))
