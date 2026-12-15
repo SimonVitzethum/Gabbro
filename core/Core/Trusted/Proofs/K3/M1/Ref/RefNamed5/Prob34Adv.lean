@@ -229,10 +229,10 @@ theorem advStep34_x34 {v k forced : Nat} (hv : forced = v) :
 theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} {c : Ctx} {m m' : Message}
     (hq : m'.qid = m.qid) (hl : m'.label = m.label) :
-    Execution.ofList (l ++ [.recv c m']) dom dur =
-      {Execution.ofList (l ++ [.recv c m]) dom dur with
-        event := fun i => if i = (l ++ [.recv c m]).length - 1 then some (Ev.recv c m')
-          else (Execution.ofList (l ++ [.recv c m]) dom dur).event i} := by
+    Execution.ofList (l ++ [Ev.recv c m']) dom dur =
+      {Execution.ofList (l ++ [Ev.recv c m]) dom dur with
+        event := fun i => if i = (l ++ [Ev.recv c m]).length - 1 then some (Ev.recv c m')
+          else (Execution.ofList (l ++ [Ev.recv c m]) dom dur).event i} := by
   have hlen : (l ++ [Ev.recv c m]).length - 1 = l.length := by
     simp only [List.length_append, List.length_singleton, Nat.add_sub_cancel]
   have hne : ∀ k, k ≠ l.length →
@@ -250,16 +250,16 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, ↓reduceIte]
   simp only [Execution.ofList]
-  refine Execution.mk.injEq.mpr ⟨?_, ?_, ?_, ?_, rfl, rfl⟩
-  · simp only [List.length_append, List.length_singleton]
-  · funext i
+  congr 1
+  case size => simp only [List.length_append, List.length_singleton]
+  case event => funext i
     by_cases hi : i = l.length
     · subst hi
       simp only [hlen, ↓reduceIte]
       exact hlenm
     · simp only [hi, ↓reduceIte]
       exact hne i hi
-  · funext i j
+  case po => funext i j
     simp only [ofList_po]
     constructor <;> rintro ⟨hlt, a, b, ha, hb, hctx, hfa, hfb⟩
     · by_cases hi : i = l.length
@@ -322,7 +322,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
             exact ha
           · rw [← hne j hj] at hb
             exact hb
-  · funext i j
+  case handoff => funext i j
     have aux : ∀ {a b : Nat → Option Ev},
         (∀ k, k ≠ l.length → a k = b k) →
         a l.length = some (.recv c m') → b l.length = some (.recv c m) →
