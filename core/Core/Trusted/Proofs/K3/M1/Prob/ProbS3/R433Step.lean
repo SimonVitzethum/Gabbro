@@ -54,6 +54,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos0 : S.OsOk (M.scontract r433) os) (hhw : M.hwOkS r433 hw)
     {s s' : S.SState} {e : S.SEv} (hinv : r433Inv s)
     (hstep : S.SStep (M.simage r433).code os hw s e s') : r433Inv s' := by
+  have hinv0 : r433Inv s := hinv
   obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
   obtain ⟨hentry, hbuf, hrip5, hblockedc, hdonec, hrip5donec, hrdi, hrax2c, hrax4c⟩ := hinvt t ht0
   have hos : S.OsOk S.genericContract os := by
@@ -106,7 +107,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | evict w => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | evict => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
     | crash _ =>
         refine ⟨fun j hj => ?_, ⟨S.Thread.start (os.restartRegs (s.starts + 1))
           (os.restartFlags (s.starts + 1)), rfl⟩, fun tt htt => ?_⟩
@@ -147,9 +148,9 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | outside party a v hvlt => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
-    | outsideRead party a => exact hinv
-    | sampled h1 h2 h3 h4 => exact hinv
+    | outside hvlt => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | outsideRead => exact hinv0
+    | sampled h1 h2 h3 h4 => exact hinv0
     | trap hk hd hb hcodei hnd =>
         rename_i k tt rdiv
         by_cases hk0 : k = 0
@@ -306,7 +307,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
         · intro _
           rw [hreg .rdi, if_neg (fun hh => by cases hh)]
-          exact hrdi (by rw [h]; exact Nat.le_refl 1)
+          exact hrdi (by omega)
         · intro _
           rw [hreg .rax, if_pos rfl]
         · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
@@ -342,6 +343,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
         · intro _
           rw [hreg .rax, if_pos rfl]
+          rfl
       · have hi : i = .syscall := by
           have hc : (M.simage r433).code t.rip = some .syscall := by
             rw [r433_code_table hf ht, h]; rfl
@@ -351,7 +353,6 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         subst hi
         cases hexec
       · rw [r433_code_table hf ht, h] at hcodei
-        simp only [↓reduceIte, Option.some.injEq] at hcodei
         cases hcodei
     · rcases hentry' with hentry'' | hcrash
       · have hrip2 : t.rip = 2 := by
