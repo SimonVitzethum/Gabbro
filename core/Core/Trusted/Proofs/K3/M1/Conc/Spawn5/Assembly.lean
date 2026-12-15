@@ -227,7 +227,7 @@ theorem foldl_lockStep_none {l : List Ev}
       funext l'
       by_cases hl' : l' = l <;>
         simp only [lockStep, hl', eq_self_iff_true, Option.map_none, reduceCtorEq,
-          and_false, if_false, if_true]
+          and_false, if_false, if_true, true_and]
     | crash => exact ih hl
     | _ => exact ih hl
 
@@ -267,15 +267,23 @@ theorem foldl_ticketStep_fst_none {l : List Ev}
     have hl : ∀ e ∈ l, (∀ c l r, e ≠ .lockAcquire c l r) ∧ (∀ c l, e ≠ .lockWait c l) :=
       fun e' he' => h e' (List.mem_cons_of_mem _ he')
     simp only [List.foldl_cons]
-    cases e with
-    | lockAcquire c l r => exact (he.1 c l r rfl).elim
-    | lockWait c l => exact (he.2 c l rfl).elim
-    | crash =>
+    by_cases hacq : ∃ c l r, e = .lockAcquire c l r
+    · obtain ⟨c, l, r, rfl⟩ := hacq
+      exact (he.1 c l r rfl).elim
+    by_cases hwait : ∃ c l, e = .lockWait c l
+    · obtain ⟨c, l, rfl⟩ := hwait
+      exact (he.2 c l rfl).elim
+    by_cases hcrash : e = .crash
+    · subst hcrash
       have h1 : (ticketStep tk .crash).1 = fun _ _ => none := rfl
       rw [← h1]
       exact ih hl _ rfl
-    | _ =>
-      have h1 : (ticketStep tk e).1 = tk.1 := rfl
+    · have h1 : (ticketStep tk e).1 = tk.1 := by
+        cases e <;> first
+          | rfl
+          | exact (hacq ⟨_, _, _, rfl⟩).elim
+          | exact (hwait ⟨_, _, rfl⟩).elim
+          | exact (hcrash rfl).elim
       rw [← h1]
       exact ih hl tk htk
 
