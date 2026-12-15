@@ -325,8 +325,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
               | some _ => [] | none => thr.buf ++ []),
             done := S.genericOs.exits (thr.reg .rax), blocked := false } : S.Thread).reg .rax =
             S.word r
-          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rax) = .r11) by intro h; cases h,
-            show ¬ ((S.GReg.rax) = .rcx) by intro h; cases h, ↓reduceIte]
+          simp only [S.Thread.next]
+          rw [set_reg_ne (show (S.GReg.rax) ≠ .r11 by intro h; cases h),
+            set_reg_ne (show (S.GReg.rax) ≠ .rcx by intro h; cases h)]
+          simp only [set_reg, ↓reduceIte]
         · show ({ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
               flags := S.genericOs.callFlags (thr.reg .rax) thr.args thr.reg thr.flags }.set .rax r).set .rcx
@@ -334,9 +336,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             buf := (match S.genericOs.maps (thr.reg .rax) thr.args r with
               | some _ => [] | none => thr.buf ++ []),
             done := S.genericOs.exits (thr.reg .rax), blocked := false } : S.Thread).reg .rdx = 0
-          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdx) = .r11) by intro h; cases h,
-            show ¬ ((S.GReg.rdx) = .rcx) by intro h; cases h,
-            show ¬ ((S.GReg.rdx) = .rax) by intro h; cases h, ↓reduceIte]
+          simp only [S.Thread.next]
+          rw [set_reg_ne (show (S.GReg.rdx) ≠ .r11 by intro h; cases h),
+            set_reg_ne (show (S.GReg.rdx) ≠ .rcx by intro h; cases h),
+            set_reg_ne (show (S.GReg.rdx) ≠ .rax by intro h; cases h)]
           show S.word (thr.reg .rdx) = 0
           rw [hrdx, hword0]
         · show ({ ((({ thr with
@@ -346,9 +349,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             buf := (match S.genericOs.maps (thr.reg .rax) thr.args r with
               | some _ => [] | none => thr.buf ++ []),
             done := S.genericOs.exits (thr.reg .rax), blocked := false } : S.Thread).reg .rdi = 0
-          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdi) = .r11) by intro h; cases h,
-            show ¬ ((S.GReg.rdi) = .rcx) by intro h; cases h,
-            show ¬ ((S.GReg.rdi) = .rax) by intro h; cases h, ↓reduceIte]
+          simp only [S.Thread.next]
+          rw [set_reg_ne (show (S.GReg.rdi) ≠ .r11 by intro h; cases h),
+            set_reg_ne (show (S.GReg.rdi) ≠ .rcx by intro h; cases h),
+            set_reg_ne (show (S.GReg.rdi) ≠ .rax by intro h; cases h)]
           show S.word (thr.reg .rdi) = 0
           rw [hrdi, hword0]
         · rfl
