@@ -33,10 +33,10 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
       ∃ seen', InOutState s seen' ∧
         (∀ (i : Nat) st args r ps, tr[i]? = some (st, S.SEv.call 0 1 args r ps) →
           ∃ r', args.getD 2 0 = S.word r' ∧
-            (seen = some r' ∨ ∃ (i' : Nat) st' args', i' < i ∧
+            (seen = some r' ∨ ∃ (i' : Nat) (st' : S.SState) (args' : List Nat), i' < i ∧
               tr[i']? = some (st', S.SEv.call 0 0 args' r' []) ∧ args'.getD 0 0 = 0)) ∧
         (∀ r', seen' = some r' →
-          seen = some r' ∨ ∃ (i' : Nat) st' args',
+          seen = some r' ∨ ∃ (i' : Nat) (st' : S.SState) (args' : List Nat),
             tr[i']? = some (st', S.SEv.call 0 0 args' r' []) ∧ args'.getD 0 0 = 0) := by
   intro s0 tr s seen hrun
   induction hrun generalizing seen with
