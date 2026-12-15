@@ -226,6 +226,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨0, hdom 0, fun _ => ?_, fun _ => ?_⟩
     · show (0 : Nat) = h.wall []
       rw [hwallE]
+      rfl
     · exact ⟨fun _ => 0, fun k _ _ _ hk => absurd hk (Nat.not_lt_zero k), rfl⟩
   have hemits0 : Emits xClkB7 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB7) 0).view ins')) 0 0
@@ -296,6 +297,9 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
       exact hnoAlloc ha, rfl⟩
   have hflow := h20 3 noHandle ⟨0, .write, 0, .sc, 0, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl 0 hcell
   simp only [Nat.and_zero] at hflow
-  omega
+  have hpos : 0 < 1 <<< 64 := by
+    rw [Nat.shiftLeft_eq]
+    exact Nat.mul_pos (by omega) (Nat.two_pow_pos 64)
+  exact (Nat.ne_of_gt hpos) hflow.symm
 
 end Gabbro.Core.Goal.M1.RefAB3
