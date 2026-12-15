@@ -413,7 +413,7 @@ theorem thread_append_gen {C : Code}
     intro hlt
     have hlt' : ∀ p ∈ evs, p.1 < y.size := fun p hp => hlt p (List.mem_cons_of_mem _ hp)
     have hi : i < y.size := hlt _ List.mem_cons_self
-    have htrZ := transientB_append_gen hTable hWF hHoffY hdomEq tail hi htr
+    have htrZ := transientB_append_gen (dur := dur) hTable hWF hHoffY hdomEq tail hi htr
     rw [← uarchAt_append_eq hWF tail hi.le (hw.timingCell dm)] at htrZ
     exact Thread.spec dm hown
       ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdom) hpcEq hn htrZ (ih hlt')
