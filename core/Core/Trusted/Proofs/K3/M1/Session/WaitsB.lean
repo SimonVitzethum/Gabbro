@@ -113,16 +113,16 @@ theorem sessAskExec_eventsOf {M : CodeModel} {txt : String} {d cell w : Nat} :
       rcases hq with rfl
       · exact Hb.po (hpo 1 2 (by omega) (by omega))
 
-/-- The thread of context `0` in the ask execution of B: the ask, its tick and its
-    touch, from the entry control. -/
-theorem sessAskExec_thread {M : CodeModel} {txt : String} (F : SessFacts M txt)
+/-- The visit of context `0` in the ask execution of B: the ask, its tick and its
+    touch, from the entry control to the control after the ask. -/
+theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {h : Hw} {d cell w : Nat}
     (hd : d = h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0)))
     (hcell : cell = h.timingCell 0)
     (hw' : w = h.touch 0 (.ask 0)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))) :
-    Thread (sessAskExec M txt d cell w) (M.code txt) h 0 (TCtl.init (M.code txt) 0)
-      (sessAskEvs d cell w) := by
+    Visits (sessAskExec M txt d cell w) (M.code txt) h 0 (TCtl.init (M.code txt) 0)
+      (sessAskEvs d cell w) { sessAfterAsk (M.code txt) with owed := none } [] := by
   have ht0 : (TCtl.init (M.code txt) 0).pc = 1 := F.entryEq 0
   have hreg0 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).reg 0 = 0 := rfl
   have huarch1 : (sessAskExec M txt d cell w).uarchAt 1 (h.timingCell 0) = 0 := by
@@ -131,30 +131,42 @@ theorem sessAskExec_thread {M : CodeModel} {txt : String} (F : SessFacts M txt)
   have huarch2 : (sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0) = 0 := by
     simp only [Execution.uarchAt, sessAskExec, Execution.ofList]
     rfl
-  have hdone : Thread (sessAskExec M txt d cell w) (M.code txt) h 0
+  have hev1 : (1, Ev.tick 0 d false) = (1, Ev.tick 0
+      (h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0))) false) := by
+    rw [hd]
+  have hev2 : (2, Ev.touch 0 cell w) = (2, Ev.touch 0 (h.timingCell 0)
+      (h.touch ((sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0)) (.ask 0)
+        ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)))) := by
+    rw [huarch2, hcell, hw']
+  show Visits (sessAskExec M txt d cell w) (M.code txt) h 0 (TCtl.init (M.code txt) 0)
+    [(0, .ask 0 0), (1, .tick 0 d false), (2, .touch 0 cell w)]
+    { sessAfterAsk (M.code txt) with owed := none } []
+  rw [hev1, hev2]
+  have hdone : Visits (sessAskExec M txt d cell w) (M.code txt) h 0
+      { sessAfterAsk (M.code txt) with owed := none } []
       { sessAfterAsk (M.code txt) with owed := none } [] :=
-    Thread.done _
-  have htouch : Thread (sessAskExec M txt d cell w) (M.code txt) h 0
+    Visits.here (Thread.done _)
+  have htouch : Visits (sessAskExec M txt d cell w) (M.code txt) h 0
       { sessAfterAsk (M.code txt) with owed := some ⟨.ask 0,
         (TCtl.init (M.code txt) 0).view (.ask 0),
         (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
         h.timingCell 0, 0, true⟩ }
-      [(2, .touch 0 cell w)] := by
-    rw [show (2, Ev.touch 0 cell w) = (2, Ev.touch 0 (h.timingCell 0)
+      [(2, .touch 0 (h.timingCell 0)
         (h.touch ((sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0)) (.ask 0)
-          ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))) from by
-      rw [huarch2, hcell, hw']]
-    exact Thread.touch rfl rfl hdone
-  have htick : Thread (sessAskExec M txt d cell w) (M.code txt) h 0
+          ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))))]
+      { sessAfterAsk (M.code txt) with owed := none } [] :=
+    Visits.touch rfl rfl hdone
+  have htick : Visits (sessAskExec M txt d cell w) (M.code txt) h 0
       { sessAfterAsk (M.code txt) with owed := some ⟨.ask 0,
         (TCtl.init (M.code txt) 0).view (.ask 0),
         (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
         h.timingCell 0, 0, false⟩ }
-      [(1, .tick 0 d false), (2, .touch 0 cell w)] := by
-    rw [show (1, Ev.tick 0 d false) = (1, Ev.tick 0
-        (h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0))) false) from by
-      rw [hd]]
-    exact Thread.tick rfl rfl huarch1 htouch
+      [(1, .tick 0 (h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0))) false),
+        (2, .touch 0 (h.timingCell 0)
+          (h.touch ((sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0)) (.ask 0)
+            ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))))]
+      { sessAfterAsk (M.code txt) with owed := none } [] :=
+    Visits.tick rfl rfl huarch1 htouch
   have hemit : Emits (sessAskExec M txt d cell w) h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code txt) 0).view ins')) 0 0
       ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt) (.ask 0) (.ask 0 0)
@@ -170,7 +182,7 @@ theorem sessAskExec_thread {M : CodeModel} {txt : String} (F : SessFacts M txt)
   have hinstr : (M.code txt).instr (TCtl.init (M.code txt) 0).pc = some (.ask 0) := by
     rw [ht0]
     exact F.instrAsk
-  exact Thread.emit 0 0 rfl hinstr hemit (sessAskExec_domainAt F 0) htick
+  exact Visits.emit 0 0 rfl hinstr hemit (sessAskExec_domainAt F 0) htick
 
 /-- Context `0` waits at the end of the ask execution of B on the other program. -/
 theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
@@ -193,7 +205,7 @@ theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
   · intro i hi
     rcases hi with hh | ⟨c₀, _, hh⟩ <;>
       rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
-  · exact Visits.here (sessAskExec_thread F hd hcell hw')
+  · exact sessAskExec_visits F hd hcell hw'
   · rw [hpc]
     exact F.instrTake
   · rw [hreg]
@@ -222,7 +234,8 @@ theorem sessAskExec_execsB {M : CodeModel} {txt : String} (F : SessFacts M txt)
   have hexecA : M.execsA txt h (sessAskExec M txt d cell w) := by
     refine ⟨[some (.act 0 (some (.ask 0 0)) true d cell w false)], v,
       ReachesBy.cons _ hstep (ReachesBy.refl v), ?_⟩
-    simp only [sessAskExec, emitted, CEv.emit, AB.readRun, AB.readStep]
+    simp only [sessAskExec, emitted, CEv.emit, Option.toList_some, List.flatMap_cons,
+      List.flatMap_nil, List.append_nil, List.cons_append, AB.readRun, AB.readStep]
   exact k3m1_sessFam_execsAB F hff h hrows _ hexecA
 
 /-- The ask step of a session text from its start, with its timing data named over
