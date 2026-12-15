@@ -295,8 +295,8 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
     rw [haj.1, hpc]
-  · show upd u.ref.ended (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) true 2 = true
-    rw [hregA, updAtSelf]
+  · show upd u.ref.ended 2 true 2 = true
+    rw [updAtSelf]
 
 /-- The stop step of context `0` from an invariant state at address `7` where it has not
     ended. -/
