@@ -188,8 +188,14 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
     show t.pc + 1 = 5
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨_, rfl, rfl, rfl, hpcnext⟩))))))))
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    exact Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩
   · intro p' hp'
     have hpe : p' = ⟨.send 0 2 0 0 false none, t.view (.send 0 2 0 0 false none),
         t.touchOf t.next (.send 0 2 0 0 false none), hw.timingCell dm, w, false⟩ :=
@@ -219,10 +225,10 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
 theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 2) {dm w : Nat} (hdm : dm = 0) :
     SessGenBInvD outFirst hw
-      { ({ t with msg := fun r => if r = 1 then none else t.msg r,
+      { t with msg := fun r => if r = 1 then none else t.msg r,
           msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
-          pc := t.pc + 1 } : TCtl) with
-        owed := some (⟨.take 1 0, t.view (.take 1 0),
+          pc := t.pc + 1,
+          owed := some (⟨.take 1 0, t.view (.take 1 0),
           t.touchOf { t with msg := fun r => if r = 1 then none else t.msg r,
             msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
             pc := t.pc + 1 } (.take 1 0), hw.timingCell dm, w, false⟩ : Pending) } := by
@@ -306,6 +312,8 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
   have hmsg1 : t.msg 1 = none := hmsg 1
+  have hctlLab : t.ctlLab = 0 := by
+    simp only [TCtl.ctlLab, h5, List.foldl_nil]
   have hpc4 : t.pc + 1 = 4 := by rw [hpc]
   have hregpost : ∀ r, ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
       (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
@@ -316,13 +324,20 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
       simp only [TCtl.next, TCtl.put, hmsg1, Option.elim_none, ↓reduceIte]
     · simp only [TCtl.next, TCtl.put, hr2', ↓reduceIte]
       exact htreg r
-  refine ⟨⟨?_, ?_, h3, h4, h5, h6, h7, ?_⟩, hregpost 2, hmsg, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, h4, h5, h6, h7, ?_⟩, hregpost 2, hmsg, ?_⟩
   · intro r hr
     have hr2'' : r ≠ 2 := hr
     have hpost := hregpost r
     rw [hpost]
   · rw [hregpost 2]
     exact pow_pos (show (0 : Nat) < 2 by omega) 64
+  · intro r
+    by_cases hr2' : r = 2
+    · subst hr2'
+      simp only [TCtl.next, TCtl.put, hmsg1, Option.elim_none, h4 1, hctlLab,
+        joinLabel_zero_zero]
+    · simp only [TCtl.next, TCtl.put, hr2', ↓reduceIte]
+      exact h3 r
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨_, rfl, rfl, rfl, hpc4⟩)))))
   · intro p' hp'
@@ -365,7 +380,7 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
 theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 5) {dm w : Nat} (hdm : dm = 0) :
     SessGenBInvD outFirst hw
-      { ({ t with pc := 2 } : TCtl) with
+      { t with pc := 2,
         owed := some (⟨.jump 2, t.view (.jump 2), t.touchOf { t with pc := 2 } (.jump 2),
           hw.timingCell dm, w, false⟩ : Pending) } := by
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
@@ -373,8 +388,16 @@ theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩))))))))))
+  · apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    exact Or.inl ⟨_, rfl, rfl, rfl, rfl⟩
   · intro p' hp'
     have hpe : p' = ⟨.jump 2, t.view (.jump 2), t.touchOf { t with pc := 2 } (.jump 2),
         hw.timingCell dm, w, false⟩ := (Option.some.inj hp').symm
