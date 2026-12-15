@@ -466,7 +466,7 @@ theorem f1_view_of_incourse {decl : Decl} : ∀ {n : Nat} {x : Execution} {evsy 
     x.InputViewIn decl.outside 0 n
       (isy.map (fun i => if x.InputAt decl.outside i then
         (x.event i).map Ev.untimed else none)) := by
-  intro n x evsy isy hpwy hmemy hxev hnoendy
+  intro decl n x evsy isy hpwy hmemy hxev hnoendy
   refine ⟨isy, hpwy, ?_, rfl⟩
   intro i
   constructor

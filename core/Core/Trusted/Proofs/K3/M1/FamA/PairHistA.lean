@@ -440,7 +440,7 @@ theorem f1_empty_of_complete : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy
     (∀ e ∈ evsy, ∀ c, e ≠ .endCtx c) →
     (∀ i e, x.event i = some e → e ∈ evsy) →
     esy = isy.map (fun i => ((x.event i).map Ev.untimed).getD .crash) → esy = [] := by
-  intro n x evsy isy esy hcompl hmem hforms hnoend hxev hesy
+  intro decl n x evsy isy esy hout hcompl hmem hforms hnoend hxev hesy
   by_contra hne
   obtain ⟨i, hi⟩ : ∃ i, i ∈ isy := by
     cases isy with
@@ -468,7 +468,7 @@ theorem f1_empty_of_ctx : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy : Li
     (∀ e ∈ evsy, F1EvForm2' decl 0 e) →
     (∀ i e, x.event i = some e → e ∈ evsy) →
     is.map (fun i => (x.event i).map Ev.untimed) = esy.map some → esy = [] := by
-  intro n x evsy c esy is hc0 hmem hforms hxev hmap
+  intro decl n x evsy c esy is hout hc0 hmem hforms hxev hmap
   cases is with
   | nil =>
     rw [List.map_nil] at hmap
