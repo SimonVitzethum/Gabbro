@@ -289,7 +289,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (hw.touch (x310.uarchAt 15 (hw.timingCell 0)) (.store 0 5 4 .rlx 0 8 none)
           ((tB5 (M := M)).touchOf (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact ShadowVisits.touch rfl rfl (ShadowVisits.here (Thread.done _))
+    exact @ShadowVisits.touch x310 (M.code r309stale) hw 0 { tB6 (M := M) with owed := some ⟨.store 0 5 4 .rlx 0 8 none, (tB5 (M := M)).view (.store 0 5 4 .rlx 0 8 none), (tB5 (M := M)).touchOf (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none), hw.timingCell 0, 0, true⟩ } ⟨.store 0 5 4 .rlx 0 8 none, (tB5 (M := M)).view (.store 0 5 4 .rlx 0 8 none), (tB5 (M := M)).touchOf (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none), hw.timingCell 0, 0, true⟩ 15 [] rfl rfl (ShadowVisits.here (Thread.done _))
   have v14 : ShadowVisits x310 (M.code r309stale) hw 0
       { tB6 (M := M) with owed := some ⟨.store 0 5 4 .rlx 0 8 none,
           (tB5 (M := M)).view (.store 0 5 4 .rlx 0 8 none),
@@ -300,9 +300,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         ((tB5 (M := M)).view (.store 0 5 4 .rlx 0 8 none))) false := by
       simp only [tickEv310, hdur]
     nth_rewrite 1 [htickEq]
-    refine ShadowVisits.tick rfl rfl ?_ v15
-    rw [tcell 0]
-    exact x310_uarch0 14 (by omega)
+    exact @ShadowVisits.tick x310 (M.code r309stale) hw 0 { tB6 (M := M) with owed := some ⟨.store 0 5 4 .rlx 0 8 none, (tB5 (M := M)).view (.store 0 5 4 .rlx 0 8 none), (tB5 (M := M)).touchOf (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none), hw.timingCell 0, 0, false⟩ } ⟨.store 0 5 4 .rlx 0 8 none, (tB5 (M := M)).view (.store 0 5 4 .rlx 0 8 none), (tB5 (M := M)).touchOf (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none), hw.timingCell 0, 0, false⟩ 14 [(15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 14 (by omega)) v15
   have v13 : ShadowVisits x310 (M.code r309stale) hw 0 (tB5 (M := M)) (shB5 (M := M))
       [(13, accessEv310), (14, tickEv310), (15, touchEv310)]
       (tB6 (M := M)) (shB6 (M := M)) [] :=
@@ -318,7 +316,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (hw.touch (x310.uarchAt 12 (hw.timingCell 0)) (.take 9 3)
           ((tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact ShadowVisits.touch rfl rfl v13
+    exact @ShadowVisits.touch x310 (M.code r309stale) hw 0 { tB5 (M := M) with owed := some ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ } ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ 12 [(13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl v13
   have v11 : ShadowVisits x310 (M.code r309stale) hw 0
       { tB5 (M := M) with owed := some ⟨.take 9 3,
           (tB4 (M := M)).view (.take 9 3),
@@ -329,9 +327,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     nth_rewrite 1 [show tickTEv310 = .tick 0
         (hw.dur (.take 9 3) 0 ((tB4 (M := M)).view (.take 9 3))) true from by
       simp only [tickTEv310, hdur]]
-    refine ShadowVisits.tick rfl rfl ?_ v12
-    rw [tcell 0]
-    exact x310_uarch0 11 (by omega)
+    exact @ShadowVisits.tick x310 (M.code r309stale) hw 0 { tB5 (M := M) with owed := some ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ } ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ 11 [(12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 11 (by omega)) v12
   have v10s : ShadowVisits x310 (M.code r309stale) hw 0 (tB4 (M := M)) (shB4 (M := M))
       [(11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310),
         (15, touchEv310)] (tB6 (M := M)) (shB6 (M := M)) [] :=
@@ -352,7 +348,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (hw.touch (x310.uarchAt 9 (hw.timingCell 0)) (.msgPayload 4 9)
           ((tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact ShadowVisits.touch rfl rfl v10
+    exact @ShadowVisits.touch x310 (M.code r309stale) hw 0 { tB4 (M := M) with owed := some ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, true⟩ } ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, true⟩ 9 [(10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl v10
   have v8 : ShadowVisits x310 (M.code r309stale) hw 0
       { tB4 (M := M) with owed := some ⟨.msgPayload 4 9,
           (tB3 (M := M)).view (.msgPayload 4 9),
@@ -364,9 +360,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     nth_rewrite 1 [show tickEv310 = .tick 0
         (hw.dur (.msgPayload 4 9) 0 ((tB3 (M := M)).view (.msgPayload 4 9))) false from by
       simp only [tickEv310, hdur]]
-    refine ShadowVisits.tick rfl rfl ?_ v9
-    rw [tcell 0]
-    exact x310_uarch0 8 (by omega)
+    exact @ShadowVisits.tick x310 (M.code r309stale) hw 0 { tB4 (M := M) with owed := some ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, false⟩ } ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, false⟩ 8 [(9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 8 (by omega)) v9
   have v7s : ShadowVisits x310 (M.code r309stale) hw 0 (tB3 (M := M)) (shB3 (M := M))
       [(8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310),
         (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)]
@@ -384,7 +378,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (hw.touch (x310.uarchAt 7 (hw.timingCell 0)) (.take 9 3)
           ((tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact ShadowVisits.touch rfl rfl v7s
+    exact @ShadowVisits.touch x310 (M.code r309stale) hw 0 { tB3 (M := M) with owed := some ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ } ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ 7 [(8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl v7s
   have v6 : ShadowVisits x310 (M.code r309stale) hw 0
       { tB3 (M := M) with owed := some ⟨.take 9 3,
           (tB2 (M := M)).view (.take 9 3),
@@ -396,9 +390,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     nth_rewrite 1 [show tickTEv310 = .tick 0
         (hw.dur (.take 9 3) 0 ((tB2 (M := M)).view (.take 9 3))) true from by
       simp only [tickTEv310, hdur]]
-    refine ShadowVisits.tick rfl rfl ?_ v7
-    rw [tcell 0]
-    exact x310_uarch0 6 (by omega)
+    exact @ShadowVisits.tick x310 (M.code r309stale) hw 0 { tB3 (M := M) with owed := some ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ } ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ 6 [(7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 6 (by omega)) v7
   have v5s : ShadowVisits x310 (M.code r309stale) hw 0 (tB2 (M := M)) (shB2 (M := M))
       [(6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310),
         (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
@@ -423,7 +415,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (hw.touch (x310.uarchAt 4 (hw.timingCell 0)) (.ask 3)
           ((tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact ShadowVisits.touch rfl rfl v5
+    exact @ShadowVisits.touch x310 (M.code r309stale) hw 0 { tB2 (M := M) with owed := some ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, true⟩ } ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, true⟩ 4 [(5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl v5
   have v3 : ShadowVisits x310 (M.code r309stale) hw 0
       { tB2 (M := M) with owed := some ⟨.ask 3,
           (tB1 (M := M)).view (.ask 3),
@@ -436,9 +428,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     nth_rewrite 1 [show tickEv310 = .tick 0
         (hw.dur (.ask 3) 0 ((tB1 (M := M)).view (.ask 3))) false from by
       simp only [tickEv310, hdur]]
-    refine ShadowVisits.tick rfl rfl ?_ v4
-    rw [tcell 0]
-    exact x310_uarch0 3 (by omega)
+    exact @ShadowVisits.tick x310 (M.code r309stale) hw 0 { tB2 (M := M) with owed := some ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, false⟩ } ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, false⟩ 3 [(4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 3 (by omega)) v4
   have v2 : ShadowVisits x310 (M.code r309stale) hw 0 (tB1 (M := M)) (shB1 (M := M))
       [(2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310),
         (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310),
@@ -459,7 +449,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (hw.touch (x310.uarchAt 1 (hw.timingCell 0)) (.const 3 7)
           ((tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact ShadowVisits.touch rfl rfl v2
+    exact @ShadowVisits.touch x310 (M.code r309stale) hw 0 { tB1 (M := M) with owed := some ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, true⟩ } ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, true⟩ 1 [(2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl v2
   have v0 : ShadowVisits x310 (M.code r309stale) hw 0
       { tB1 (M := M) with owed := some ⟨.const 3 7,
           (tB0 (M := M)).view (.const 3 7),
@@ -473,9 +463,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     nth_rewrite 1 [show tickEv310 = .tick 0
         (hw.dur (.const 3 7) 0 ((tB0 (M := M)).view (.const 3 7))) false from by
       simp only [tickEv310, hdur]]
-    refine ShadowVisits.tick rfl rfl ?_ v1
-    rw [tcell 0]
-    exact x310_uarch0 0 (by omega)
+    exact @ShadowVisits.tick x310 (M.code r309stale) hw 0 { tB1 (M := M) with owed := some ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, false⟩ } ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, false⟩ 0 [(1, touchEv310), (2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 0 (by omega)) v1
   exact ShadowVisits.silent 0 0 tB0_owed hinstr0 (Silent.const 3 7) (hdom 0) v0
 
 /-- NV:310: a refused well-formed text breaking current answers over B. -/
