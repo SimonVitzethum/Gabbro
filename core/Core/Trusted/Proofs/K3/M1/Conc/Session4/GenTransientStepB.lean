@@ -62,7 +62,7 @@ theorem transientB_det_sessGen_emit_step {C : Code}
     (hpass : ins.passable = false)
     (hem : Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t.next)
     (ih : ∀ {n2 : Nat} {t2 : TCtl} {w2 ds2 : Nat},
-      TransientB x C hw c i (done ++ [(c, hw.dur ins w (t.view ins))]) (e.stores ++ fw) n
+      TransientB x' C hw c i (done ++ [(c, hw.dur ins w (t.view ins))]) (e.stores ++ fw) n2
         { t.next with lab := lab } (hw.touch w ins (t.touchOf t.next ins)) w2 ds2 sc →
       t.next.pc = t2.pc → (∀ r, t.next.reg r = 0) → (∀ r, t2.reg r = 0) →
       (∀ r, t.next.msg r = none) → (∀ r, t2.msg r = none) →
@@ -116,7 +116,11 @@ theorem transientB_det_sessGen_emit_step {C : Code}
               simp only [Ev.stores] at htail2
               obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hreg1 hreg2 hmsg1 hmsg2 hctl1 hctl2
               exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
-        · exact absurd hpc (by omega)
+        · have hinstr2' : C.instr t.pc = some (.ask 0) := by
+            rw [← hpc, rins2]
+            exact hinstr2
+          have hcontra := hinstr.symm.trans hinstr2'
+          cases hcontra
         · exact absurd hpc (by omega)
         · exact absurd hpc (by omega)
         · exact absurd hpc (by omega)
@@ -149,7 +153,11 @@ theorem transientB_det_sessGen_emit_step {C : Code}
         hpass2 _ hem2 _ _ htail2 =>
         obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
           ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) := hInstr t2.pc ins2 hinstr2
-        · exact absurd hpc (by omega)
+        · have hinstr2' : C.instr t.pc = some (.send 0 2 0 0 false none) := by
+            rw [← hpc, rins2]
+            exact hinstr2
+          have hcontra := hinstr.symm.trans hinstr2'
+          cases hcontra
         · subst rins2
           cases hem2 with
           | ask qq2 =>
