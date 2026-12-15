@@ -243,47 +243,11 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           rw [hdone] at hd
           cases hd
     | jmp k =>
-        refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show k ≤ 386
-          have hk := htgt rfl
-          omega
-        · show k ≠ 8
-          exact (htgt rfl).2.1
-        · intro _ p hp hrip'
-          have hpp : (p.1, p.2) ∈ bigCallTable := by
-            rw [Prod.eta]
-            exact hp
-          have hkT : k ∈ bigJumpTargets := (bigTemplate_facts ho).2.1 k rfl
-          exact absurd hrip'.symm (bigCallTable_avoid hpp k hkT)
-        · intro hb
-          change t.blocked = true at hb
-          rw [hblocked] at hb
-          cases hb
-        · intro hd
-          change t.done = true at hd
-          rw [hdone] at hd
-          cases hd
+        exact big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩ hk hdone
+          hblocked hcode hexec (Or.inl ⟨k, rfl⟩) hthreads hflushing
     | jccTaken cc k _ =>
-        refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show k ≤ 386
-          have hk := htgcc rfl
-          omega
-        · show k ≠ 8
-          exact (htgcc rfl).2.1
-        · intro _ p hp hrip'
-          have hpp : (p.1, p.2) ∈ bigCallTable := by
-            rw [Prod.eta]
-            exact hp
-          have hkT : k ∈ bigJumpTargets := (bigTemplate_facts ho).2.2 cc k rfl
-          exact absurd hrip'.symm (bigCallTable_avoid hpp k hkT)
-        · intro hb
-          change t.blocked = true at hb
-          rw [hblocked] at hb
-          cases hb
-        · intro hd
-          change t.done = true at hd
-          rw [hdone] at hd
-          cases hd
+        exact big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩ hk hdone
+          hblocked hcode hexec (Or.inr ⟨cc, k, rfl⟩) hthreads hflushing
     | jccNext cc k _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
         · show t.rip + 1 ≤ 386
