@@ -58,7 +58,10 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
       (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
       (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7) :=
     fun pc i hi => pEnds_instr_cases hE hi
-  have hdomZ := ends_append_domainAt_zero (M := M)
+  have hdomZ : ∀ {L tail : List Ev}, (∀ e ∈ L, endsBEventForm e) →
+      (∀ e ∈ tail, endsTailForm e) → ∀ i,
+      (Execution.ofList (L ++ tail) (M.initDom p_ends) none).DomainAt 0 i 0 :=
+    fun hL htail i => ends_append_domainAt_zero hL htail i
   have huarchEq := ends_append_uarchAt_eq (M := M) hWF
   have hlt_of_event : ∀ {i : Nat} {e : Ev}, y.event i = some e → i < y.size :=
     fun hi => ends_event_lt_size hWF hi
