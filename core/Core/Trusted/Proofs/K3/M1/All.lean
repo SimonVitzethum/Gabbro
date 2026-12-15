@@ -293,4 +293,6 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneFirstB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.HbAppendB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AssemblyB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransientB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferCornerB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferEmitB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferB
