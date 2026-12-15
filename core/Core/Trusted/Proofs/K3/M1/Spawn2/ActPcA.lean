@@ -106,7 +106,7 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w rd)) v) :
     (v.ctl 0).pc = 3 := by
   cases hs with
-  | act _ _ _ _ hinstr hexec =>
+  | act hfin hout hstarted hended hinstr hexec =>
     have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
     have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
@@ -259,7 +259,7 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w rd)) v) :
     (v.ctl 0).pc = 7 := by
   cases hs with
-  | act _ _ _ _ hinstr hexec =>
+  | act hfin hout hstarted hended hinstr hexec =>
     have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
     have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
@@ -422,7 +422,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w rd)) v) :
     (v.ctl 2).pc = 9 := by
   cases hs with
-  | act _ _ _ _ hinstr hexec =>
+  | act hfin hout hstarted hended hinstr hexec =>
     have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
     have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
