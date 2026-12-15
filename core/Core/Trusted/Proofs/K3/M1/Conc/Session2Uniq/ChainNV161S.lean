@@ -100,7 +100,7 @@ theorem k3m1_nv161 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hb : 5 ≤ chainB ((t + 26) + 26 * (0 + 2)) := by
           rw [chainB_add26_mul _ _ ht0]
           exact le_trans (show (5 : Nat) ≤ 13 * (0 + 2) by omega)
-            (Nat.le_add_right _ _)
+            (Nat.le_add_left _ _)
         show (chainDlvC (chainB ((t + 26) + 26 * (0 + 2))) 5).isSome = true
         simp only [chainDlvC, hb, ↓reduceIte, Option.isSome_some]
       · have h17le : 17 ≤ 6 + 13 * rr + 11 := by
