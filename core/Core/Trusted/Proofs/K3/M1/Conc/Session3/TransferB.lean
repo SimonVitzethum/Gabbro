@@ -97,9 +97,9 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
     | nil =>
       cases tail with
       | nil =>
-        simp only [nextIndex, ofList_size, List.append_nil, length_evList hWF]
+        simp only [nextIndex, idxList, ofList_size, List.append_nil, length_evList hWF]
       | cons e0 tail0 =>
-        simp only [nextIndex, idxList, length_evList hWF]
+        simp only [nextIndex, idxList, List.nil_append, length_evList hWF]
     | cons p rest => rfl
   intro t evs hth
   induction hth with
@@ -124,15 +124,16 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
       by_cases hEvEmpty : evs = []
       · -- Corner: the take is the last step of the thread.
         subst hEvEmpty
-        by_cases hEx : ∃ j msg, (evList y)[j]? = some (.recv 0 msg) ∧ msg.qid = 0 ∧
-            ∀ k, j < k → (evList y)[k]? ≠ some .crash
+        by_cases hEx : ∃ (j : Nat) (msg : Message), (evList y)[j]? = some (.recv 0 msg) ∧
+            msg.qid = 0 ∧ ∀ k, j < k → (evList y)[k]? ≠ some .crash
         · -- Redo the continuation from a latest crash-free answer.
           obtain ⟨j0, msg0, hj0, hqid0, hnc0⟩ := hEx
           obtain ⟨j', ⟨msg', hj', hqid', hnc'⟩, hmax'⟩ :
-              ∃ j' msg', (evList y)[j']? = some (.recv 0 msg') ∧ msg'.qid = 0 ∧
+              ∃ (j' : Nat) (msg' : Message), (evList y)[j']? = some (.recv 0 msg') ∧
+                msg'.qid = 0 ∧
                 (∀ k, j' < k → (evList y)[k]? ≠ some .crash) ∧
-                ∀ j'' msg'', (evList y)[j'']? = some (.recv 0 msg'') → msg''.qid = 0 →
-                  (∀ k, j'' < k → (evList y)[k]? ≠ some .crash) → j'' ≤ j' := by
+                ∀ (j'' : Nat) (msg'' : Message), (evList y)[j'']? = some (.recv 0 msg'') →
+                  msg''.qid = 0 → (∀ k, j'' < k → (evList y)[k]? ≠ some .crash) → j'' ≤ j' := by
             have hP0 : ∃ j, (∃ msg, (evList y)[j]? = some (.recv 0 msg) ∧ msg.qid = 0 ∧
                   ∀ k, j < k → (evList y)[k]? ≠ some .crash) ∧ j ≤ (evList y).length :=
               ⟨j0, ⟨msg0, hj0, hqid0, hnc0⟩,
@@ -382,16 +383,19 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
         have hnp0 : nextIndex y (p0 :: evs1) < y.size := by
           have hmem : p0 ∈ p0 :: evs1 := List.mem_cons_self
           exact hlt_of_event (hev p0 hmem)
+        have hsucc := sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj) hs
+          (dm := 0) (w := w)
         cases hs with
         | take m q j msg hevJ hqidJ hHbJ hncJ hmaxJ =>
-          have hsucc : SessBInv { t' with owed := some ⟨Instr.take 1 0,
-              t.view (Instr.take 1 0), t.touchOf t' (Instr.take 1 0), h.timingCell 0,
-              cellFold (h.timingCell 0) (evList y), false⟩ } :=
-            sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj) hs
-          -- The successor invariant above is for the y-successor with the
-          -- appended pending state; the ih invariant uses the y pending.
-          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ :=
-            ih (sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj) hs) hev
+          set t'take : TCtl := { t.atJoin (M.code txt).joinAt with
+            msg := (fun r => if r = 1 then some (j, msg) else
+              (t.atJoin (M.code txt).joinAt).msg r),
+            msgLab := (fun r => if r = 1 then
+              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+                ((t.atJoin (M.code txt).joinAt).ctlLab)
+              else (t.atJoin (M.code txt).joinAt).msgLab r),
+            pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'takedef
+          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
           have hj : j < y.size := hlt_of_event hevJ
           have hevZ : (evList y ++ tail')[j]? = some (.recv 0 msg) := by
             rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj)]
@@ -409,7 +413,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               simp only [List.getElem?_cons_zero, List.getD_cons_zero]
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex y (p0 :: evs1)) (t.atJoin (M.code txt).joinAt)
-              (Instr.take 1 0) t' :=
+              (Instr.take 1 0) t'take :=
             Silent.take 1 0 j msg hevZ hqidJ
               (by
                 rw [← hn tail' (p0 :: evs1)]
@@ -462,11 +466,11 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
           · exact ⟨t, tail', Or.inl rfl,
               Thread.silent 0 w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
           · have hp1 : p1 = ⟨Instr.take 1 0, t.view (Instr.take 1 0),
-                t.touchOf t' (Instr.take 1 0), h.timingCell 0, w, false⟩ :=
+                t.touchOf t'take (Instr.take 1 0), h.timingCell 0, w, false⟩ :=
               (Option.some.inj hs1).symm
             subst hp1
             have hp2 : p2 = ⟨Instr.take 1 0, t.view (Instr.take 1 0),
-                t.touchOf t' (Instr.take 1 0), h.timingCell 0, p2.w, false⟩ := by
+                t.touchOf t'take (Instr.take 1 0), h.timingCell 0, p2.w, false⟩ := by
               cases p2 with
               | mk pi pv pt pcell pw ptk =>
                 simp only [Pending.mk.injEq]
@@ -476,15 +480,18 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             exact ⟨t, tail', Or.inl rfl,
               Thread.silent 0 p2.w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
         | takeNone m q hcond =>
-          have hsucc : SessBInv { t' with owed := some ⟨Instr.take 1 0,
-              t.view (Instr.take 1 0), t.touchOf t' (Instr.take 1 0), h.timingCell 0,
-              cellFold (h.timingCell 0) (evList y), false⟩ } :=
-            sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj) hs
-          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ :=
-            ih (sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj) hs) hev
+          set t'none2 : TCtl := { t.atJoin (M.code txt).joinAt with
+            msg := (fun r => if r = 1 then none else
+              (t.atJoin (M.code txt).joinAt).msg r),
+            msgLab := (fun r => if r = 1 then
+              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+                ((t.atJoin (M.code txt).joinAt).ctlLab)
+              else (t.atJoin (M.code txt).joinAt).msgLab r),
+            pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'none2def
+          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex y (p0 :: evs1)) (t.atJoin (M.code txt).joinAt)
-              (Instr.take 1 0) t' :=
+              (Instr.take 1 0) t'none2 :=
             Silent.takeNone 1 0 (fun j'' msg'' hev'' hqid'' hHb'' => by
               have hj''lt : j'' < y.size := Nat.lt_trans
                 ((ofList_wellFormed_any (evs := evList y ++ tail')
@@ -514,11 +521,11 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
           · exact ⟨t, tail', Or.inl rfl,
               Thread.silent 0 w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
           · have hp1 : p1 = ⟨Instr.take 1 0, t.view (Instr.take 1 0),
-                t.touchOf t' (Instr.take 1 0), h.timingCell 0, w, false⟩ :=
+                t.touchOf t'none2 (Instr.take 1 0), h.timingCell 0, w, false⟩ :=
               (Option.some.inj hs1).symm
             subst hp1
             have hp2 : p2 = ⟨Instr.take 1 0, t.view (Instr.take 1 0),
-                t.touchOf t' (Instr.take 1 0), h.timingCell 0, p2.w, false⟩ := by
+                t.touchOf t'none2 (Instr.take 1 0), h.timingCell 0, p2.w, false⟩ := by
               cases p2 with
               | mk pi pv pt pcell pw ptk =>
                 simp only [Pending.mk.injEq]
@@ -529,16 +536,18 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               Thread.silent 0 p2.w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
     · -- Payload read.
       subst rins
+      have hsucc := sessBInv_silent_msgPayload ht' hpc1 hs (dm := 0) (w := w)
       cases hs with
       | msgPayload r m =>
-        have hsucc : SessBInv { t' with owed := some ⟨Instr.msgPayload 2 1,
-            t.view (Instr.msgPayload 2 1), t.touchOf t' (Instr.msgPayload 2 1),
-            h.timingCell 0, w, false⟩ } :=
-          sessBInv_silent_msgPayload ht' hpc1 hs
+        set t'msg : TCtl := ((t.atJoin (M.code txt).joinAt).put 2
+          (((t.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.payload)
+          (joinLabel (joinLabel (((t.atJoin (M.code txt).joinAt).msg 1).elim 0
+            fun p => p.2.label) ((t.atJoin (M.code txt).joinAt).msgLab 1))
+            ((t.atJoin (M.code txt).joinAt).ctlLab))).next with ht'msgdef
         obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
         have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
             h.hash 0 (nextIndex y evs) (t.atJoin (M.code txt).joinAt)
-            (Instr.msgPayload 2 1) t' :=
+            (Instr.msgPayload 2 1) t'msg :=
           Silent.msgPayload 2 1
         have hinstr : (M.code txt).instr t.pc = some (Instr.msgPayload 2 1) := by
           rw [hpc1]
@@ -548,11 +557,11 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
         · exact ⟨t, tail', Or.inl rfl,
             Thread.silent 0 w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
         · have hp1 : p1 = ⟨Instr.msgPayload 2 1, t.view (Instr.msgPayload 2 1),
-              t.touchOf t' (Instr.msgPayload 2 1), h.timingCell 0, w, false⟩ :=
+              t.touchOf t'msg (Instr.msgPayload 2 1), h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
           subst hp1
           have hp2 : p2 = ⟨Instr.msgPayload 2 1, t.view (Instr.msgPayload 2 1),
-              t.touchOf t' (Instr.msgPayload 2 1), h.timingCell 0, p2.w, false⟩ := by
+              t.touchOf t'msg (Instr.msgPayload 2 1), h.timingCell 0, p2.w, false⟩ := by
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
@@ -565,15 +574,13 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
       cases hs
     · -- Jump.
       subst rins
+      have hsucc := sessBInv_silent_jump ht' hs (dm := 0) (w := w)
       cases hs with
       | jump k =>
-        have hsucc : SessBInv { t' with owed := some ⟨Instr.jump 2,
-            t.view (Instr.jump 2), t.touchOf t' (Instr.jump 2), h.timingCell 0,
-            w, false⟩ } :=
-          sessBInv_silent_jump ht' hs
+        set t'jump : TCtl := { t.atJoin (M.code txt).joinAt with pc := 2 } with ht'jumpdef
         obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
         have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
-            h.hash 0 (nextIndex y evs) (t.atJoin (M.code txt).joinAt) (Instr.jump 2) t' :=
+            h.hash 0 (nextIndex y evs) (t.atJoin (M.code txt).joinAt) (Instr.jump 2) t'jump :=
           Silent.jump 2
         have hinstr : (M.code txt).instr t.pc = some (Instr.jump 2) := by
           rw [hpc1]
@@ -583,11 +590,11 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
         · exact ⟨t, tail', Or.inl rfl,
             Thread.silent 0 w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
         · have hp1 : p1 = ⟨Instr.jump 2, t.view (Instr.jump 2),
-              t.touchOf t' (Instr.jump 2), h.timingCell 0, w, false⟩ :=
+              t.touchOf t'jump (Instr.jump 2), h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
           subst hp1
           have hp2 : p2 = ⟨Instr.jump 2, t.view (Instr.jump 2),
-              t.touchOf t' (Instr.jump 2), h.timingCell 0, p2.w, false⟩ := by
+              t.touchOf t'jump (Instr.jump 2), h.timingCell 0, p2.w, false⟩ := by
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
@@ -613,12 +620,10 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
       F.instrCases t.pc ins hins
     · -- Ask.
       subst rins
+      have hsucc := sessBInv_emit_ask ht' hpc1 hem (dm := 0) (w := w)
       cases hem with
       | ask q =>
-        have hsucc : SessBInv { t' with owed := some ⟨Instr.ask 0,
-            t.view (Instr.ask 0), t.touchOf t' (Instr.ask 0), h.timingCell 0,
-            w, false⟩ } :=
-          sessBInv_emit_ask ht' hpc1 hem
+        set t'ask : TCtl := (t.atJoin (M.code txt).joinAt).next with ht'askdef
         obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc (fun pp hp =>
           hev pp (List.mem_cons_of_mem _ hp))
         refine ⟨t, tail', Or.inl rfl, ?_, hY', htailne, hP'⟩
@@ -639,11 +644,11 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
           hcellEq, htuEq, -⟩
         · exact Thread.emit 0 w hown hinstr (hemZ w) (hdomZ _ hY' _) hth'
         · have hp1 : p1 = ⟨Instr.ask 0, t.view (Instr.ask 0),
-              t.touchOf t' (Instr.ask 0), h.timingCell 0, w, false⟩ :=
+              t.touchOf t'ask (Instr.ask 0), h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
           subst hp1
           have hp2 : p2 = ⟨Instr.ask 0, t.view (Instr.ask 0),
-              t.touchOf t' (Instr.ask 0), h.timingCell 0, p2.w, false⟩ := by
+              t.touchOf t'ask (Instr.ask 0), h.timingCell 0, p2.w, false⟩ := by
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
@@ -657,15 +662,12 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
       cases hem
     · -- Send.
       subst rins
+      have hsucc := sessBInv_emit_send ht' hpc1 hem (dm := 0) (w := w)
       cases hem with
       | send q0 p0 lb ch0 rel auth ai hA =>
         have hai : ai = none := hA
         subst hai
-        have hsucc : SessBInv { t' with owed := some ⟨.send 0 2 0 0 false none,
-            t.view (.send 0 2 0 0 false none),
-            t.touchOf t' (.send 0 2 0 0 false none), h.timingCell 0,
-            w, false⟩ } :=
-          sessBInv_emit_send ht' hpc1 hem
+        set t'send : TCtl := (t.atJoin (M.code txt).joinAt).next with ht'senddef
         obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc (fun pp hp =>
           hev pp (List.mem_cons_of_mem _ hp))
         simp only [hreg0, hlab0', hlab2', hctlLab, Bool.false_and, Bool.false_eq_true,
@@ -685,12 +687,12 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
           exact Thread.emit 0 w hown hinstr (hemZ w) (hdomZ _ hY' _) hth'
         · have hp1 : p1 = ⟨.send 0 2 0 0 false none,
               t.view (.send 0 2 0 0 false none),
-              t.touchOf t' (.send 0 2 0 0 false none), h.timingCell 0, w, false⟩ :=
+              t.touchOf t'send (.send 0 2 0 0 false none), h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
           subst hp1
           have hp2 : p2 = ⟨.send 0 2 0 0 false none,
               t.view (.send 0 2 0 0 false none),
-              t.touchOf t' (.send 0 2 0 0 false none), h.timingCell 0, p2.w, false⟩ := by
+              t.touchOf t'send (.send 0 2 0 0 false none), h.timingCell 0, p2.w, false⟩ := by
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
