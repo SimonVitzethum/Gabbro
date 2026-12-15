@@ -145,8 +145,6 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                           show ¬((0 : Nat) = 9) by omega, show ¬((0 : Nat) = 10) by omega,
                           ↓reduceIte]
 
-/-- The elaborated instructions of `p_preempt` at its body addresses: the header address `0`
-    and every address from `10` on hold nothing. -/
 theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
     if pc = 1 then some (.const 0 2)
     else if pc = 2 then some (.send 0 0 0 0 false none)
@@ -334,7 +332,6 @@ theorem pSpawnJoin_instr_cases : ∀ pc i, (elaborateText p_spawnjoin).instr pc 
                     · simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte] at hi
                       cases hi
 
-/-- Every instruction of `p_preempt` is one of its nine body forms. -/
 /-- The entries of the elaborated `p_spawnjoin`: context `1` at `8`, every other context at the
     first body address `1`. -/
 theorem pSpawnJoin_entry_all : ∀ c, (elaborateText p_spawnjoin).entry c =
@@ -355,14 +352,11 @@ theorem pSpawnJoin_entry_all : ∀ c, (elaborateText p_spawnjoin).entry c =
     show (elaborateText (printTextOf pSpawnJoinD pSpawnJoinS)).entry c = 1
     exact h
 
-/-- The entries of the elaborated `p_preempt`: context `2` at `8`, every other context at the
-    first body address `1`. -/
 /-- Under an elaboration pinning, the code of `p_spawnjoin` is its elaboration (no devices). -/
 theorem pSpawnJoin_code_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_spawnjoin = elaborateText p_spawnjoin := by
   simp only [CodeModel.code, hE, pSpawnJoin_devices, Gabbro.Core.LibAB.withDevices]
 
-/-- Under an elaboration pinning, the code of `p_preempt` is its elaboration (no devices). -/
 /-- The rows `p_spawnjoin` selects under an elaboration pinning: the forced rows `7` and `3`. -/
 theorem pSpawnJoin_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.rowsOf p_spawnjoin = [7, 3] := by
@@ -392,7 +386,6 @@ theorem pSpawnJoin_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simp only [CodeModel.rowsOf, pSpawnJoin_text.2.1, if_neg hmac, if_neg hct, if_neg hblind,
     if_pos hf, List.append_nil, List.cons_append, List.nil_append]
 
-/-- The rows `p_preempt` selects under an elaboration pinning: the forced rows `7` and `3`. -/
 /-- Row `7` and row `3` holding of hardware for `p_spawnjoin` makes it fault-free. -/
 theorem pSpawnJoin_rowsHold_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hr : M.rowsHold p_spawnjoin h) : h.faults = false ∧ h.cpuFaults = false := by
@@ -402,4 +395,3 @@ theorem pSpawnJoin_rowsHold_faultfree {M : CodeModel} (hE : M.elaborate = elabor
     hr.1 3 (by rw [pSpawnJoin_rowsOf hE]; exact List.mem_cons_of_mem _ List.mem_cons_self)
   exact ⟨h3, h7⟩
 
-/-- Row `7` and row `3` holding of hardware for `p_preempt` makes it fault-free. -/
