@@ -39,7 +39,7 @@ theorem sessGenBInvD_tick {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pending}
     have hins' : p.ins = p0.ins := by rw [hpp]
     refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨{ p with ticked := true }, rfl,
-        hins, rfl, hpc⟩))))
+        hins'.trans hins, rfl, hpc⟩))))
     · intro p' hp'
       have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
       subst hpe
