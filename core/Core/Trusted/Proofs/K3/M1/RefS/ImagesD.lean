@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.ImagesC
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -18,54 +19,49 @@ open Gabbro.Core.S
 /-- NV:235 index `8` (`SharesKept`): the start thread of domain `0` with share
 `1` neither waits for the outside nor advances within one step. -/
 theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText [.share 0 1]) = false)
-    (hforms : M.srules.forms (rText [.share 0 1]) = [rText [.share 0 1]])
-    (hT : M.srules.template (rText [.share 0 1]) =
+    (hacc : M.accepts (rText [.share 0 1, .switch 20008 20008]) = false)
+    (hforms : M.srules.forms (rText [.share 0 1, .switch 20008 20008]) = [rText [.share 0 1, .switch 20008 20008]])
+    (hT : M.srules.template (rText [.share 0 1, .switch 20008 20008]) =
       [(S.SInstr.jmp 0, none)]) :
-    ∃ os hw, ¬ M.accepts (rText [.share 0 1]) ∧
-      WellFormedText (rText [.share 0 1]) ∧
-      M.hwOkS (rText [.share 0 1]) hw ∧
-      S.OsOk (M.scontract (rText [.share 0 1])) os ∧
-      ¬ (sImageList (M.simage (rText [.share 0 1])) os hw).getD 8 True := by
-  have hprint : ∀ d ∈ ([.share 0 1] : List DeclLine), DeclPrintable d := by
+    ∃ os hw, ¬ M.accepts (rText [.share 0 1, .switch 20008 20008]) ∧
+      WellFormedText (rText [.share 0 1, .switch 20008 20008]) ∧
+      M.hwOkS (rText [.share 0 1, .switch 20008 20008]) hw ∧
+      S.OsOk (M.scontract (rText [.share 0 1, .switch 20008 20008])) os ∧
+      ¬ (sImageList (M.simage (rText [.share 0 1, .switch 20008 20008])) os hw).getD 8 True := by
+  have hprint : ∀ d ∈ ([.share 0 1, .switch 20008 20008] : List DeclLine), DeclPrintable d := by
     intro d hd
-    simp only [List.mem_singleton] at hd
-    subst hd
-    exact True.intro
-  have hdev : ∀ d ∈ ([.share 0 1] : List DeclLine), ∀ dv c ps,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> exact True.intro
+  have hdev : ∀ d ∈ ([.share 0 1, .switch 20008 20008] : List DeclLine), ∀ dv c ps,
       d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hos : ∀ d ∈ ([.share 0 1] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hos : ∀ d ∈ ([.share 0 1, .switch 20008 20008] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
     intro d hd n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hdur : ∀ d ∈ ([.share 0 1] : List DeclLine), ∀ b n,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hdur : ∀ d ∈ ([.share 0 1, .switch 20008 20008] : List DeclLine), ∀ b n,
       d ≠ DeclLine.durable b n := by
     intro d hd b n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hentry : ∀ d ∈ ([.share 0 1] : List DeclLine), ∀ c l,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hentry : ∀ d ∈ ([.share 0 1, .switch 20008 20008] : List DeclLine), ∀ c l,
       d ≠ DeclLine.entry c l := by
     intro d hd c l h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hentries : entriesOfText (rText [.share 0 1]) = [] :=
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hentries : entriesOfText (rText [.share 0 1, .switch 20008 20008]) = [] :=
     rText_entries hprint hentry
-  have hrowsText : rowsOfText (rText [.share 0 1]) = [] := by
-    show rowsOfText (printTextOf [.share 0 1] [p0Send]) = []
+  have hrowsText : rowsOfText (rText [.share 0 1, .switch 20008 20008]) = [] := by
+    show rowsOfText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
-  have hfaultsNone : (Decl.ofText (rText [.share 0 1])).faults = none := by
-    show (Decl.ofText (printTextOf [.share 0 1] [p0Send])).faults = none
+  have hfaultsNone : (Decl.ofText (rText [.share 0 1, .switch 20008 20008])).faults = none := by
+    show (Decl.ofText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.share 0 1]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.share 0 1, .switch 20008 20008]) = [7, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, hcrashes, hfaults, -, hcpu, hsamp, -, hspec, -, -, -, -, -⟩ :=
@@ -79,10 +75,10 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rcases hi with rfl | rfl | rfl <;> omega)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
-  have hcode0 : (M.simage (rText [.share 0 1])).code 0 = some (.jmp 0) := by
+  have hcode0 : (M.simage (rText [.share 0 1, .switch 20008 20008])).code 0 = some (.jmp 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hann0 : (M.simage (rText [.share 0 1])).ann 0 = none := by
+  have hann0 : (M.simage (rText [.share 0 1, .switch 20008 20008])).ann 0 = none := by
     rw [(image_code_of hforms hT 0).2]
     simp only [List.getElem?_cons_zero, Option.bind_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -97,30 +93,30 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · subst hj
       rfl
     · simp only [if_neg hj]
-  have hrunsNil : S.Runs (M.simage (rText [.share 0 1])) S.genericOs hw [] :=
+  have hrunsNil : S.Runs (M.simage (rText [.share 0 1, .switch 20008 20008])) S.genericOs hw [] :=
     ⟨⟨S.SState.start S.genericOs, S.SRun.nil _⟩,
       outsideKeeps_none (fun p hp => absurd hp List.not_mem_nil)⟩
-  have hshareImg : (M.simage (rText [.share 0 1])).decl.share 0 = some 1 := by
-    show (Decl.ofText (printTextOf [.share 0 1] [p0Send])).share 0 = some 1
+  have hshareImg : (M.simage (rText [.share 0 1, .switch 20008 20008])).decl.share 0 = some 1 := by
+    show (Decl.ofText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send])).share 0 = some 1
     rw [decl_share_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
-  have hctx0 : (M.simage (rText [.share 0 1])).decl.ctxOf t0.entry = some 0 := by
+  have hctx0 : (M.simage (rText [.share 0 1, .switch 20008 20008])).decl.ctxOf t0.entry = some 0 := by
     have ht0entry : t0.entry = 0 := rfl
     rw [ht0entry, image_ctxOf_of hentries]
     simp only [↓reduceIte]
-  have hdomain0 : (M.simage (rText [.share 0 1])).decl.domain0 0 = 0 := by
-    show domainsOfText (rText [.share 0 1]) 0 = 0
+  have hdomain0 : (M.simage (rText [.share 0 1, .switch 20008 20008])).decl.domain0 0 = 0 := by
+    show domainsOfText (rText [.share 0 1, .switch 20008 20008]) 0 = 0
     simp only [domainsOfText, rText_declLines hprint, List.foldl_cons, List.foldl_nil]
-  have hdom : S.DomainAtEnd [] (M.simage (rText [.share 0 1])) 0 t0 0 := by
+  have hdom : S.DomainAtEnd [] (M.simage (rText [.share 0 1, .switch 20008 20008])) 0 t0 0 := by
     right
     exact ⟨fun w d' hw _ _ => by
       simp only [List.length_nil] at hw
       omega, 0, hctx0, hdomain0⟩
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint declsWF_share (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint (declsWF_switch_append (ds := [.share 0 1]) (n := 20008) hprint hentry (by omega) declsWF_share) (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
-  change S.SharesKept (M.simage (rText [.share 0 1])) S.genericOs hw at hget
+  change S.SharesKept (M.simage (rText [.share 0 1, .switch 20008 20008])) S.genericOs hw at hget
   rcases hget.1 [] (S.SState.start S.genericOs) 0 t0 0 1 (S.SRun.nil _) hrunsNil ht0
       hdone0 hshareImg hdom with
     hwait | ⟨tr', s', m, hrun', -, -, -, -, -, hm2, hadv⟩

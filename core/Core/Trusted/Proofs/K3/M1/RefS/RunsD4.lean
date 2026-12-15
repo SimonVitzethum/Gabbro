@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF2
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -19,53 +20,48 @@ open Gabbro.Core.S
 /-- NV:232 index `26` (`AnswersCurrent`): a load depending on a fault answer
 that no input answers for. -/
 theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText [.faults 1 none]) = false)
-    (hforms : M.srules.forms (rText [.faults 1 none]) = [rText [.faults 1 none]])
-    (hT : M.srules.template (rText [.faults 1 none]) =
+    (hacc : M.accepts (rText [.faults 1 none, .switch 10026 10026]) = false)
+    (hforms : M.srules.forms (rText [.faults 1 none, .switch 10026 10026]) = [rText [.faults 1 none, .switch 10026 10026]])
+    (hT : M.srules.template (rText [.faults 1 none, .switch 10026 10026]) =
       [(S.SInstr.load .rax ⟨.rbx, 0⟩, none)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.faults 1 none]) ∧
-      WellFormedText (rText [.faults 1 none]) ∧ M.hwOkS (rText [.faults 1 none]) hw ∧
-      S.OsOk (M.scontract (rText [.faults 1 none])) os ∧
-      S.Runs (M.simage (rText [.faults 1 none])) os hw tr ∧
-      S.SRun (M.simage (rText [.faults 1 none])) os hw (S.SState.start os) tr s ∧
-      ¬ (sRunList tr (M.simage (rText [.faults 1 none])) hw s).getD 26 True := by
-  have hprint : ∀ d ∈ ([.faults 1 none] : List DeclLine), DeclPrintable d := by
+    ∃ os hw tr s, ¬ M.accepts (rText [.faults 1 none, .switch 10026 10026]) ∧
+      WellFormedText (rText [.faults 1 none, .switch 10026 10026]) ∧ M.hwOkS (rText [.faults 1 none, .switch 10026 10026]) hw ∧
+      S.OsOk (M.scontract (rText [.faults 1 none, .switch 10026 10026])) os ∧
+      S.Runs (M.simage (rText [.faults 1 none, .switch 10026 10026])) os hw tr ∧
+      S.SRun (M.simage (rText [.faults 1 none, .switch 10026 10026])) os hw (S.SState.start os) tr s ∧
+      ¬ (sRunList tr (M.simage (rText [.faults 1 none, .switch 10026 10026])) hw s).getD 26 True := by
+  have hprint : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine), DeclPrintable d := by
     intro d hd
-    simp only [List.mem_singleton] at hd
-    subst hd
-    exact True.intro
-  have hdev : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> exact True.intro
+  have hdev : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine), ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hos : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hos : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
     intro d hd n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hdur : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hdur : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
     intro d hd b n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hentry : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hentry : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
     intro d hd c l h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hrowsText : rowsOfText (rText [.faults 1 none]) = [] := by
-    show rowsOfText (printTextOf [.faults 1 none] [p0Send]) = []
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hrowsText : rowsOfText (rText [.faults 1 none, .switch 10026 10026]) = [] := by
+    show rowsOfText (printTextOf [.faults 1 none, .switch 10026 10026] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
-  have hfaults : (Decl.ofText (rText [.faults 1 none])).faults = some (1, none) := by
-    show (Decl.ofText (printTextOf [.faults 1 none] [p0Send])).faults = some (1, none)
+  have hfaults : (Decl.ofText (rText [.faults 1 none, .switch 10026 10026])).faults = some (1, none) := by
+    show (Decl.ofText (printTextOf [.faults 1 none, .switch 10026 10026] [p0Send])).faults = some (1, none)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
     intro hh
     cases hh
-  have hrows : M.rowsOfS (rText [.faults 1 none]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10026 10026]) = [7, 7] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, hne, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
@@ -81,10 +77,10 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (fun hmem => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
         omega)
-  have hcode0 : (M.simage (rText [.faults 1 none])).code 0 = some (.load .rax ⟨.rbx, 0⟩) := by
+  have hcode0 : (M.simage (rText [.faults 1 none, .switch 10026 10026])).code 0 = some (.load .rax ⟨.rbx, 0⟩) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hann0 : (M.simage (rText [.faults 1 none])).ann 0 = none := by
+  have hann0 : (M.simage (rText [.faults 1 none, .switch 10026 10026])).ann 0 = none := by
     rw [(image_code_of hforms hT 0).2]
     simp only [List.getElem?_cons_zero, Option.bind_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -97,7 +93,7 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (S.SState.start S.genericOs).starts, (S.SState.start S.genericOs).quot,
     (S.SState.start S.genericOs).flushing, (S.SState.start S.genericOs).mapped,
     (S.SState.start S.genericOs).offer⟩ with hs1def
-  have hstep0 : S.SStep (M.simage (rText [.faults 1 none])).code S.genericOs hw
+  have hstep0 : S.SStep (M.simage (rText [.faults 1 none, .switch 10026 10026])).code S.genericOs hw
       (S.SState.start S.genericOs) (.fault 0 1) s1 :=
     S.SStep.fault hfaultT (by omega)
   have ht1 : s1.threads 0 = some t0 := rfl
@@ -114,13 +110,13 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t2 : S.Thread := (t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
-  have hrun : S.SRun (M.simage (rText [.faults 1 none])) S.genericOs hw
+  have hrun : S.SRun (M.simage (rText [.faults 1 none, .switch 10026 10026])) S.genericOs hw
       (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0)] s2 :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.nil _))
   have hkeep : S.OutsideKeeps
       [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0)]
-      (M.simage (rText [.faults 1 none])) hw hw.confined :=
+      (M.simage (rText [.faults 1 none, .switch 10026 10026])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;>
@@ -129,11 +125,11 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint declsWF_faults (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint (declsWF_switch_append (ds := [.faults 1 none]) (n := 10026) hprint hentry (by omega) declsWF_faults) (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.AnswersCurrent [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0)]
-    (M.simage (rText [.faults 1 none])) at hget
+    (M.simage (rText [.faults 1 none, .switch 10026 10026])) at hget
   have htr1 : [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0)][1]? =
       some (s1, .exec 0 0) := rfl
   have hthread1 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.fault 0 1),
@@ -142,19 +138,19 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have haddr0 : t0.addr ⟨.rbx, 0⟩ = 0 := by
     simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
   have hmemAns : (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).memAns 0 = [(0, 0)] := by
+      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none, .switch 10026 10026])) 1).memAns 0 = [(0, 0)] := by
     simp only [S.STrace.taint, List.take_succ_cons, List.take_zero, List.foldl_cons,
       List.foldl_nil, S.Taint.step, S.Taint.step0, S.Taint.zero, ↓reduceIte]
   have htaken : (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).taken 0 0 = none := by
+      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none, .switch 10026 10026])) 1).taken 0 0 = none := by
     simp only [S.STrace.taint, List.take_succ_cons, List.take_zero, List.foldl_cons,
       List.foldl_nil, S.Taint.step, S.Taint.step0, S.Taint.zero]
   have hbyte : (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).byteAns t0 0 0 = [(0, 0)] := by
+      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none, .switch 10026 10026])) 1).byteAns t0 0 0 = [(0, 0)] := by
     simp only [S.Taint.byteAns, ht1facts.2.2.2.1, List.zip_nil_left, List.filter_nil,
       List.foldl_nil, hmemAns]
   have hword : (0, 0) ∈ (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).wordAns t0 0
+      (s1, .exec 0 0)] (M.simage (rText [.faults 1 none, .switch 10026 10026])) 1).wordAns t0 0
       (t0.addr ⟨.rbx, 0⟩) := by
     rw [haddr0]
     simp only [S.Taint.wordAns, show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl,
