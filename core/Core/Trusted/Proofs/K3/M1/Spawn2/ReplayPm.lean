@@ -87,6 +87,51 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         rw [hseg]
         simp only [emitted, List.flatMap_cons]
         exact PmCorrSteps.append pm_corr_emit_act_none hcorr
+      · have hpcval : (v0.ctl 0).pc = 6 := by
+          have h2 := pm_act_const_pc hf hc hu hstep (Or.inr hpc1)
+          rw [hpc1] at h2
+          exact h2
+        have hpc'0 : (u'.ctl 0).pc = 5 := by rw [← hpcEq]; exact hpc1
+        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ :=
+          const5_step_pm hf' hc' hu' hpc'0
+        obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
+          hspwEq', hcorr⟩ :=
+          ih hinvv hinv1' (hpcval.trans hpc1'.symm)
+            (by rw [hpres0.2.2.2, hpc21', hpc2Eq])
+            (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
+            (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
+            ((pm_ended0_of_pc_ne hinvv (by omega)).trans (pm_ended0_of_pc_ne hinv1' (by omega)).symm)
+            (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 4 ∨ (v0.ctl 0).pc = 5 ∨ (v0.ctl 0).pc = 6 ∨ (v0.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpcval))),
+              pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 4 ∨ (v1'.ctl 0).pc = 5 ∨ (v1'.ctl 0).pc = 6 ∨ (v1'.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpc1')))])
+        refine ⟨some (.act 0 none false d' cell' w' false) :: es'', v',
+          ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
+          hended0Eq', hspwEq', ?_⟩
+        rw [hseg]
+        simp only [emitted, List.flatMap_cons]
+        exact PmCorrSteps.append pm_corr_emit_act_none hcorr
+    · rcases hrest with h2 | hrest
+      · -- send of context 0 at address 2
+        obtain ⟨d, cell, w, he, hpc⟩ := h2
+        subst he
+        obtain ⟨hpcval, hpc2v, hspwv, hend0v⟩ := pm_act_send2_pc hf hc hu hstep
+        have hpc'0 : (u'.ctl 0).pc = 2 := by rw [← hpcEq]; exact hpc
+        have htmp2 := send2_step_pm (h := h') hf' hc' hu' hpc'0
+        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ := htmp2
+        obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
+          hspwEq', hcorr⟩ :=
+          ih hinvv hinv1' (hpcval.trans hpc1'.symm)
+            (hpc2v.trans (hpc2Eq.trans hpc21'.symm))
+            (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
+            (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
+            ((pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega)).trans (pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)).symm)
+            (by simp only [hspwv, hspwEq, hspw1'])
+        refine ⟨some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d' cell' w' false) :: es'',
+          v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
+          hended0Eq', hspwEq', ?_⟩
+        rw [hseg]
+        simp only [emitted, List.flatMap_cons]
+        exact PmCorrSteps.append pm_corr_emit_act_some hcorr
+      · rcases hrest with h3 | hrest
         · -- send of context 0 at address 6
           obtain ⟨d, cell, w, he, hpc⟩ := h3
           subst he
@@ -109,6 +154,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           rw [hseg]
           simp only [emitted, List.flatMap_cons]
           exact PmCorrSteps.append pm_corr_emit_act_some hcorr
+        · rcases hrest with h4 | hrest
           · -- spawn of context 0
             obtain ⟨d, cell, w, he, hpc3, -⟩ := h4
             subst he
@@ -131,6 +177,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             rw [hseg]
             simp only [emitted, List.flatMap_cons]
             exact PmCorrSteps.append pm_corr_emit_act_some hcorr
+          · rcases hrest with h5 | hrest
             · -- preempt of context 0
               obtain ⟨d, cell, w, he, hpc4, -, -⟩ := h5
               subst he
@@ -158,6 +205,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               rw [hseg]
               simp only [emitted, List.flatMap_cons]
               exact PmCorrSteps.append pm_corr_emit_act_some hcorr
+            · rcases hrest with h6 | hrest
               · -- stop of context 0
                 obtain ⟨d, cell, w, he, hpc7⟩ := h6
                 subst he
@@ -183,6 +231,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 rw [hseg]
                 simp only [emitted, List.flatMap_cons]
                 exact PmCorrSteps.append pm_corr_emit_act_some hcorr
+              · rcases hrest with h7 | hrest
                 · -- send of context 2
                   obtain ⟨d, cell, w, he, hpc8⟩ := h7
                   subst he
@@ -209,6 +258,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   rw [hseg]
                   simp only [emitted, List.flatMap_cons]
                   exact PmCorrSteps.append pm_corr_emit_act_some hcorr
+                · rcases hrest with h8 | hrest
                   · -- jump of context 2
                     obtain ⟨d, cell, w, he, hpc9⟩ := h8
                     subst he
@@ -235,6 +285,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                     rw [hseg]
                     simp only [emitted, List.flatMap_cons]
                     exact PmCorrSteps.append pm_corr_emit_act_none hcorr
+                  · rcases hrest with h9 | hrest
                     · -- answer of the outside
                       obtain ⟨c, m, he, hc02, hlab, hpay⟩ := h9
                       subst he
