@@ -63,7 +63,7 @@ theorem transientB_det_sessGen_emit_step {C : Code}
     (hem : Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t.next)
     (ih : ∀ {n2 : Nat} {t2 : TCtl} {w2 ds2 : Nat},
       TransientB x' C hw c i (done ++ [(c, hw.dur ins w (t.view ins))]) (e.stores ++ fw) n2
-        { t.next with lab := lab } (hw.touch w ins (t.touchOf t.next ins)) w2 ds2 sc →
+        t2 (hw.touch w ins (t.touchOf t.next ins)) w2 ds2 sc →
       t.next.pc = t2.pc → (∀ r, t.next.reg r = 0) → (∀ r, t2.reg r = 0) →
       (∀ r, t.next.msg r = none) → (∀ r, t2.msg r = none) →
       t.next.ctl = [] → t2.ctl = [] → n = n2 ∧ w' = w2 ∧ ds = ds2)
