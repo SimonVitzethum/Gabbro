@@ -18,15 +18,6 @@ open Gabbro.Core.Goal
   execution built by appending classified events to its event list.
 -/
 
-/-- The instruction cases of `p_ends`, as a single hypothesis to pass around. -/
-theorem ends_instr_cases_form {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ pc i, (M.code p_ends).instr pc = some i →
-      (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7) :=
-  fun pc i hi => pEnds_instr_cases hE hi
-
 /-- An index carrying an event of a well-formed execution is below its size. -/
 theorem ends_event_lt_size {y : Execution} (hWF : y.WellFormed) {i : Nat} {e : Ev}
     (hi : y.event i = some e) : i < y.size :=
