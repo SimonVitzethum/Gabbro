@@ -154,3 +154,5 @@ public import Core.Trusted.Proofs.K3.M1.RefS.Images.ImagesF
 public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 public import Core.Trusted.Proofs.K3.M1.RefS.Premises
 public import Core.Trusted.Proofs.K3.M1.RefS.PremisesA
+public import Core.Trusted.Proofs.K3.M1.RefS.PremisesB
+public import Core.Trusted.Proofs.K3.M1.RefS.Premises2
