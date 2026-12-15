@@ -109,8 +109,10 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rcases hstepvalid with ⟨h1none, h2last⟩ | ⟨e, he1, hstep⟩
     · exact endsHistInv_preserved_none (st' := S.lastS os h) (e := .crash) hE hf ht hos hos0 hhw hinv0' ht0' hentry
         hbuf hrip16 hdonei hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12
-            haloop hsteps (by
-        rw [Prod.ext h1none h2last]) hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode,
+          haloop hsteps (by
+            have hp : S.pickS (M.simage p_ends) os hw A h d = (none, S.lastS os h) :=
+              Prod.ext h1none h2last
+            rw [hp]) hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode,
             hicode⟩
         hreg h1none h2last
     · generalize hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st' at hstep
@@ -162,12 +164,14 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
                   htrans rfl rfl
       | @outside party a v hvlt =>
           · exact endsHistInv_preserved_outside (party := party) (a := a) hE hf ht hos hos0 hhw hinv0' ht0' hentry
-              hbuf hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps
+              hbuf hrip16 hdonei hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12
+                  haloop hsteps
               hgen2 he1 hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode, hicode⟩ hreg
                   hvlt rfl rfl
       | @outsideRead party a =>
           · exact endsHistInv_preserved_outsideRead (party := party) (a := a) hE hf ht hos hos0 hhw hinv0' ht0' hentry
-              hbuf hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps
+              hbuf hrip16 hdonei hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12
+                  haloop hsteps
               hgen2 he1 hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode, hicode⟩ hreg
                   rfl rfl
       | sampled h1 h2 h3 h4 =>
@@ -185,7 +189,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · exact endsHistInv_preserved_flushDone hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
               hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu
-              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hmem rfl rfl
+              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode, hicode⟩ hreg hmem rfl rfl
       | outsideOffer hk hdonex hcodei hblocks =>
           · exact endsHistInv_preserved_outsideOffer hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
               hctx_of_t
