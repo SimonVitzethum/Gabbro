@@ -34,21 +34,15 @@ theorem endsB_of_some_one {M : CodeModel} {h : List S.SChoice}
 theorem endsB_of_some_ne_one {M : CodeModel} {h : List S.SChoice} {v : Nat} (hv : v ≠ 1)
     (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = some v) :
     endsB (M := M) h = 0 := by
-  have hne : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) ≠ some 1 := by
-    rw [hfa]
-    intro hh
-    exact hv (Option.some.inj hh).symm
-  simp only [endsB, if_neg hne, hfa, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
+  have hne : (some v : Option Nat) ≠ some 1 := fun hh => hv (Option.some.inj hh)
+  simp only [endsB, hfa, if_neg hne, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
 
 /-- The bound is `1/2` before the first answer. -/
 theorem endsB_of_none {M : CodeModel} {h : List S.SChoice}
     (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = none) :
     endsB (M := M) h = 1 / 2 := by
-  have hne : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) ≠ some 1 := by
-    rw [hfa]
-    intro hh
-    cases hh
-  simp only [endsB, if_neg hne, hfa, Option.isNone_none, ↓reduceIte]
+  have hne : (none : Option Nat) ≠ some 1 := fun hh => by cases hh
+  simp only [endsB, hfa, if_neg hne, Option.isNone_none, ↓reduceIte]
 
 /-- The bound is nonnegative. -/
 theorem endsB_nonneg {M : CodeModel} (h : List S.SChoice) : 0 ≤ endsB (M := M) h := by
@@ -89,7 +83,8 @@ theorem firstAnswer_beforeHwS_append_of_not_bad {img : S.SImage} {h : List S.SCh
       (S.firstAnswerS img 0 (S.beforeHwS h)).or (match ch.1 with
         | some (.call _ n args r _) => if img.io.input n args = some 0 then some r else none
         | _ => none) := by
-  rw [beforeHwS_append hh hc, firstAnswerS_append]
+  rw [beforeHwS_append hh hc]
+  exact firstAnswerS_append
 
 /-- An appended choice never changes an existing first answer before the hardware choice. -/
 theorem firstAnswer_beforeHwS_append_some {img : S.SImage} {h : List S.SChoice}
@@ -170,7 +165,7 @@ theorem drawS_some_ends {M : CodeModel} (hf : M.srules.forms p_ends = [p_ends])
                   exact hh
                 by_cases hq0 : q = 0
                 · subst hq0
-                  refine ⟨?_, k, n, args, r, ps, h1, hin⟩
+                  refine ⟨?_, k, n, args, r, ps, rfl, hin⟩
                   rw [ends_random_decl hf] at hws
                   simp only [↓reduceIte] at hws
                   exact hws.symm
