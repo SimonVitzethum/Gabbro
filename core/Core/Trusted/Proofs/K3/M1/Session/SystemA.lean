@@ -89,7 +89,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · by_cases hkj : k = jj
         · right
-          have h1 : jj ≠ kk := fun hh => hne hh.symm
+          have h1 : jj ≠ kk := hne
           simp only [hkj, h1, ↓reduceIte]
           exact (sessStep_inv hE hrows hj (hu jj hj) hC2).2
         · left
@@ -170,18 +170,16 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hdel
       · rw [hev] at hdel
         rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-        · have ho : sessWiring.out 0 = [⟨0, 1, 0, 0⟩] := rfl
-          rw [ho] at hdel
-          simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
-            Option.some.injEq, Prod.mk.injEq] at hdel
-          have hj : (1 : Nat) = j := hdel.1
-          exact ⟨by rw [← hdel.2.2], by omega⟩
-        · have ho : sessWiring.out 1 = [⟨0, 0, 0, 0⟩] := rfl
-          rw [ho] at hdel
-          simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
-            Option.some.injEq, Prod.mk.injEq] at hdel
-          have hj : (0 : Nat) = j := hdel.1
-          exact ⟨by rw [← hdel.2.2], by omega⟩
+        · have hdel2 : (some (1, 0, ({⟨0, 0, v⟩ with qid := 0} : Msg)) :
+              Option (Nat × Ctx × Msg)) = some (j, c, m) := hdel
+          simp only [Option.some.injEq, Prod.mk.injEq] at hdel2
+          obtain ⟨hj, hc0, hm⟩ := hdel2
+          exact ⟨rfl, by omega⟩
+        · have hdel2 : (some (0, 0, ({⟨0, 0, v⟩ with qid := 0} : Msg)) :
+              Option (Nat × Ctx × Msg)) = some (j, c, m) := hdel
+          simp only [Option.some.injEq, Prod.mk.injEq] at hdel2
+          obtain ⟨hj, hc0, hm⟩ := hdel2
+          exact ⟨rfl, by omega⟩
       · rw [hev] at hdel
         simp only [deliver] at hdel
         cases hdel
