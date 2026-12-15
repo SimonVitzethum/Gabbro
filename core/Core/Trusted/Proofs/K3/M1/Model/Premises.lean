@@ -11,12 +11,13 @@ open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   The bundled discharge for `M1` (assignment K3-W16a): every assumption the already
-  merged K3 theorems make of a model — acceptance of the eighteen texts, refusal of
+  merged K3 theorems make of a model — acceptance of the nineteen texts, refusal of
   every refuter text, the form and template hypotheses of the session S theorems and
   of `p0`, the entry splits, and the elaboration and site pinnings — holds at the one
   model `M1`. No two merged theorems assume incompatible facts of a model: the only
-  template assumed for a text is `p0Template` at `p0` and `Session.sessTemplate` at
-  each session text, and no refuter text is one of the eighteen.
+  template assumed for a text is `p0Template` at `p0`, `Session.sessTemplate` at
+  `p_sessA`/`p_sessB` and `Session2.sessCTemplate` at `p_sessC`, and no refuter text
+  is one of the nineteen.
 -/
 
 /-- `M1` refuses every text outside `L`. -/
@@ -24,7 +25,7 @@ theorem m1_accepts_false_of_not_mem {r : String} (h : r ∉ L) : M1.accepts r = 
   simp only [show M1.accepts r = decide (r ∈ L) from rfl, h, decide_false]
 
 /-- All assumptions discharged at `M1` in one bundle: the acceptance criterion, the
-    acceptance of the eighteen texts, the refusal of the twenty refuter texts the
+    acceptance of the nineteen texts, the refusal of the twenty refuter texts the
     merged theorems assume refused, the form and template facts of `p0` and the
     session pair, the forms of the entry programs, and the pinnings and splits. -/
 theorem m1_premises_erfuellbar :
@@ -45,6 +46,8 @@ theorem m1_premises_erfuellbar :
       M1.srules.template p_sessA = Session.sessTemplate) ∧
     (M1.srules.forms p_sessB = [p_sessB] ∧
       M1.srules.template p_sessB = Session.sessTemplate) ∧
+    (M1.srules.forms Session2.p_sessC = [Session2.p_sessC] ∧
+      M1.srules.template Session2.p_sessC = Session2.sessCTemplate) ∧
     M1.srules.forms p_spawnjoin = [spawnJoinSegHead, spawnJoinSegTail] ∧
     M1.srules.forms p_preempt = [preemptSegHead, preemptSegTail] ∧
     (∀ p, M1.elaborate p = elaborateText p) ∧
@@ -71,7 +74,7 @@ theorem m1_premises_erfuellbar :
     m1_accepts_false_of_not_mem r345_not_mem_L,
     m1_accepts_false_of_not_mem r264_not_mem_L,
     m1_accepts_false_of_not_mem r265_not_mem_L,
-    ⟨m1_forms_p0, m1_template_p0⟩, m1_sessA_srules, m1_sessB_srules,
+    ⟨m1_forms_p0, m1_template_p0⟩, m1_sessA_srules, m1_sessB_srules, m1_sessC_srules,
     srules1_forms_spawnjoin, m1_forms_preempt,
     m1_elaborate_pin, m1_splits, m1_site_pin⟩
 
