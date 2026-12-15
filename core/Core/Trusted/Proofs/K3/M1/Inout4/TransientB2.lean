@@ -271,17 +271,17 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         · intro r
           by_cases hr2 : r = 2
           · subst hr2
-            show (if 2 = 2 then joinLabel (joinLabel
+            show (if 2 = 2 then (joinLabel (joinLabel
                 ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)) t2.ctlLab)
               else t2.lab 2) =
-              (if 2 = 2 then joinLabel (joinLabel
+              (if 2 = 2 then (joinLabel (joinLabel
                 ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)) t.ctlLab)
               else t.lab 2)
             rw [hmsg 1, hmsgLab 1, hctlLab]
-          · show (if r = 2 then joinLabel (joinLabel
+          · show (if r = 2 then (joinLabel (joinLabel
                 ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)) t2.ctlLab)
               else t2.lab r) =
-              (if r = 2 then joinLabel (joinLabel
+              (if r = 2 then (joinLabel (joinLabel
                 ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)) t.ctlLab)
               else t.lab r)
             rw [if_neg hr2, if_neg hr2]
