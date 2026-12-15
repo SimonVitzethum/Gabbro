@@ -38,8 +38,20 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      exact hholds _ (by simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
-        or_false, eq_self_iff_true, true_or, or_true])
+      first
+        | exact hholds 3 List.mem_cons_self
+        | exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
+        | exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+        | exact hholds 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+            (List.mem_cons_of_mem _ List.mem_cons_self)))
+        | exact hholds 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+        | exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+              (List.mem_cons_of_mem _ List.mem_cons_self)))))
+        | exact hholds 16 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
   have hdur : ∀ ins w v, h'.dur ins w v = 1 := fun ins w v => by
     show h.dur ins w v = 1; rw [hdurE]
   have htouch : ∀ w ins t, h'.touch w ins t = 0 := fun w ins t => by
@@ -75,8 +87,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact entry_printTextOf rB11_declPrintable rB11_textOk rB11_ne 1
   have hinstr0 : (M.code rB11).instr (TCtl.init (M.code rB11) 0).pc =
       some (.const 0 512) := by
-    rw [hpc0, hcode]
-    have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 0)
+    rw [hpc0, hcode]; have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 0)
       (s := .const (.num 0) 512) (by simp only [rB11S, List.getElem?_cons_zero])
     simpa only [rB11, elaborateStmt, elaborateOperand,
       show rB11D.length + 0 = 1 from rfl] using h0
@@ -241,10 +252,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (crashB11_uarch22 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
       (Thread.done _))
   have houtall : ∀ c, (M.decl rB11).outside c = false := by
-    intro c
-    show (Decl.ofText (printTextOf rB11D rB11S)).outside c = false
-    rw [decl_outside_printTextOf rB11_declPrintable rB11_textOk rB11_ne]
-    rfl
+    intro c; show (Decl.ofText (printTextOf rB11D rB11S)).outside c = false
+    rw [decl_outside_printTextOf rB11_declPrintable rB11_textOk rB11_ne]; rfl
   have hdoms : ∀ c, M.initDom rB11 c = 0 := by
     intro c; show domainsOfText rB11 c = 0
     rw [show rB11 = printTextOf rB11D rB11S from rfl,
@@ -339,9 +348,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro i _
       rfl
     · intro hm
-      have hmca' : h'.mca = false := hmcaE
-      rw [hmca'] at hm
-      cases hm
+      rw [show h'.mca = false from hmcaE] at hm; cases hm
     · intro i cell w hi
       exact (crashB11_no_noise hi).elim
     · intro i l hi
@@ -490,7 +497,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h33 : CrashScoped xCrashB11 (M.decl rB11).outside (durableOfText rB11) := hg
   have hcon := h33.1 21 freeEvB11 1 ⟨0, 0, false⟩ rfl (Or.inl ⟨rfl, rfl⟩) (houtall 1)
-    2 512 0 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), rfl⟩
+    2 512 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), rfl⟩
   exact hcon ⟨10, rfl,
     ofList_wellFormed_any.crashIn 10 2 rfl (by omega),
     ofList_wellFormed_any.crashOut 10 21 rfl ⟨freeEvB11, rfl⟩ (by omega)⟩
