@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.ExpPos
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.SchedValid
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsReached
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.Common
 
 @[expose] public section
 
@@ -251,8 +252,9 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hdraw : S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)) = none)
     (hevthread : (some ev).bind S.SEv.thread = some 0)
-    (hfa_match : (match ev with
-      | .call _ n args r _ => if (M.simage p_ends).io.input n args = some 0 then some r else none
+    (hfa_match : (match some ev with
+      | some (.call _ n args r _) =>
+        if (M.simage p_ends).io.input n args = some 0 then some r else none
       | _ => none) = none)
     (hevnotbad : ev ≠ .crash ∧ ∀ a v, ev ≠ .fault a v)
     (hofferst' : st'.offer = (S.lastS os (endsSchedPath M os hw hos k)).offer)
@@ -273,7 +275,7 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
     simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
-    have h22 := Gabbro.Core.Goal.M1.RefNamed.pow64_ge_22
+    have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
   have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
@@ -288,7 +290,8 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     exact hpick
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
       [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
-        (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := rfl
+        (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := by
+    simp only [endsSchedPath, fillPath_succ, S.pickS]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) = st' := by
     rw [hpath_pick, hpick_eq]
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
@@ -296,7 +299,8 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
     have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
-    simp only [hdraw, hpick] at hs
+    simp only [hdraw] at hs
+    rw [hpick] at hs
     exact hs
   · rw [hlaststate]
     rcases sched_pick_step hE hf ht hos hhw 0 hpriv0 hinv
@@ -366,7 +370,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
     simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
-    have h22 := Gabbro.Core.Goal.M1.RefNamed.pow64_ge_22
+    have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
   have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
@@ -381,10 +385,12 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
         ((fun j => if j = 4 then 1 else 0) k) =
       (some (.call 0 0 t.args 1 []),
         S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 []) := by
-    simp only [S.pickS, hdraw, hds, S.fillS, hpick, ht0]
+    simp only [S.pickS, hdraw, hds]
+    simp only [S.fillS, hpick, ht0]
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
       [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
-        (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := rfl
+        (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := by
+    simp only [endsSchedPath, fillPath_succ, S.pickS]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) =
       S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 [] := by
     rw [hpath_pick, hpick_eq]
@@ -393,7 +399,8 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
     have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
-    simp only [hdraw, hds, hpick, S.fillS, ht0] at hs
+    simp only [hdraw, hds] at hs
+    simp only [hpick, S.fillS, ht0] at hs
     exact hs
   · rw [hlaststate]
     rcases sched_pick_step hE hf ht hos hhw 0 hpriv0 hinv
@@ -406,7 +413,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
       ↓reduceIte]
   · rw [hpath_pick, hpick_eq, firstAnswerS_append]
-    simp only [hinput0, hfa_none, ↓reduceIte]
+    simp only [hinput0, hfa_none, ↓reduceIte, Option.none_or]
   · intro ch hch
     rw [hpath_pick, hpick_eq] at hch
     rw [List.mem_append] at hch
@@ -414,7 +421,11 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     · exact hnotbadk ch hch
     · simp only [List.mem_singleton] at hch
       subst hch
-      exact ⟨fun hh => by cases Option.some.inj hh, fun a v hh => by cases Option.some.inj hh⟩
+      refine ⟨fun hh => ?_, fun a v hh => ?_⟩
+      · have hh' : (S.SEv.call 0 0 t.args 1 []) = .crash := Option.some.inj hh
+        cases hh'
+      · have hh' : (S.SEv.call 0 0 t.args 1 []) = .fault a v := Option.some.inj hh
+        cases hh'
   · rw [hlaststate]
     have hoff : (S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 []).offer =
         (S.lastS os (endsSchedPath M os hw hos k)).offer.erase (0, t.reg .rax) := rfl
