@@ -16,7 +16,6 @@ open Gabbro.Core.Axiomatic
   alike up to secret receipt payloads, their successor states are paired, and nothing
   draws, so the expectations over the low observations agree at every depth.
 -/
-
 /-- No choice draws at F1: no question is random. -/
 theorem f1_randomDraw_none {decl : Decl} (hrandom : ∀ q, decl.random q = [])
     (ch : Choice) : randomDraw decl ch.1 = none := by
@@ -33,7 +32,6 @@ theorem f1_randomDraw_none {decl : Decl} (hrandom : ∀ q, decl.random q = [])
       | spec c pc n cell w sc ds => rfl
       | noise cell w => rfl
       | glitch c pc r v cap => rfl
-
 /-- The step taken when a draw is filled is the adversary's pick, since nothing draws. -/
 theorem f1_withDraw {decl : Decl} (hrandom : ∀ q, decl.random q = [])
     (u : CSys) (ch : Choice) (d : Nat) :
@@ -68,7 +66,6 @@ theorem f1_reached_inv {M : CodeModel} {p : String} {K Ls : Nat}
     · exact (cstep_f1_class hF.cases hF.entry hF.outside hc ih hstep).1
     · rw [hstate]
       exact ih
-
 /-- Every step of F1 shows in its pick at every level. -/
 theorem f1_pickOf_ne_none {code : Code} {decl : Decl} {K Ls : Nat}
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
@@ -82,7 +79,6 @@ theorem f1_pickOf_ne_none {code : Code} {decl : Decl} {K Ls : Nat}
     simp only [pickOf] at hcontra <;>
     (try split at hcontra) <;>
     cases hcontra
-
 /-- A transient run of F1 is determined by its script, from either of two states: the only
     instructions it can meet are the send and the jump. -/
 theorem f1_transient_det {code : Code} {decl : Decl} {K Ls : Nat}
@@ -367,7 +363,6 @@ theorem f1_mem_idxFrom (c : Ctx) :
           refine (hstep hge).mpr ⟨e', hev, hcand, ?_⟩
           rw [List.singleton_append, hk']
           omega
-
 /-- The course of a segment of a list execution. -/
 theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     {outside : Ctx → Bool} {c n : Nat} {es : List Ev}
@@ -445,5 +440,56 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
     show (evs[i]?).map Ev.untimed =
       some (((evs[i]?).map Ev.untimed).getD .crash)
     simp only [hev2, Option.map_some, Option.getD_some]
+/-- The events the environment is charged with, of one read event (the match of
+    `Execution.envUpTo` at `none`). -/
+def f1EnvEv (outside : Ctx → Bool) (e : Ev) : Option Ev :=
+  match e with
+  | .crash => some e.untimed
+  | .noise .. => some e.untimed
+  | .writeBack _ => some e.untimed
+  | .glitch c _ r v hh => some (.glitch c 0 r v hh)
+  | .access _ ev _ _ =>
+    if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
+  | .grant c _ _ _ => if outside c = true then some e.untimed else none
+  | .share c _ _ => if outside c = true then some e.untimed else none
+  | .alloc c .. => if outside c = true then some e.untimed else none
+  | _ => none
+/-- A fault event is no environment choice. -/
+theorem f1EnvEv_fault (outside : Ctx → Bool) (l vv : Nat) :
+    f1EnvEv outside (.fault l vv) = none :=
+  rfl
+/-- The environment choices of a list execution are the filter-map of its events. -/
+theorem f1_envUpTo_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {outside : Ctx → Bool} :
+    (Execution.ofList evs dom dur).envUpTo outside none = evs.filterMap (f1EnvEv outside) := by
+  have hfil : (List.range evs.length).filter (fun _ => true) = List.range evs.length :=
+    f1_filter_eq_self (fun _ _ => rfl)
+  show ((List.range evs.length).filter (fun _ => true)).filterMap
+    (fun i => (evs[i]?).bind (f1EnvEv outside)) = _
+  rw [hfil]
+  exact (filterMap_range_bind evs (f1EnvEv outside)).symm
+
+/-- An event that is no fault-free event is a memory fault. -/
+theorem f1NotFaultEv_false {e : Ev} (h : f1NotFaultEv e = false) :
+    ∃ l vv, e = .fault l vv := by
+  cases e with
+  | fault l vv => exact ⟨l, vv, rfl⟩
+  | _ => simp only [f1NotFaultEv, Bool.true_eq_false] at h
+
+/-- A fault event does not survive into any thread. -/
+theorem f1_threadSurvEv_fault (c l vv : Nat) :
+    threadSurvEv c (.fault l vv) = none := by
+  simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Bool.true_eq_false, and_false, false_and,
+    ↓reduceIte, ite_false]
+
+/-- Deleting fault events does not change any thread. -/
+theorem f1_threadSurv_filter_fault (c : Ctx) (evs : List Ev) :
+    threadSurvEvs (evs.filter f1NotFaultEv) c = threadSurvEvs evs c := by
+  simp only [threadSurvEvs]
+  apply f1_filterMap_filter
+  intro e he
+  obtain ⟨l, vv, rfl⟩ := f1NotFaultEv_false he
+  exact f1_threadSurvEv_fault c l vv
+
 
 end Gabbro.Core.Goal.M1.FamA

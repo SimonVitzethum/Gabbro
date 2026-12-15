@@ -282,59 +282,6 @@ theorem f1_readRun_faultfree {code : Code} {decl : Decl} {K Ls : Nat} {h : Hw}
   simp only [List.nil_append]
   rw [hp.emitted_filter, f1_map_filter_fault hallow]
 
-/-- The events the environment is charged with, of one read event (the match of
-    `Execution.envUpTo` at `none`). -/
-def f1EnvEv (outside : Ctx → Bool) (e : Ev) : Option Ev :=
-  match e with
-  | .crash => some e.untimed
-  | .noise .. => some e.untimed
-  | .writeBack _ => some e.untimed
-  | .glitch c _ r v hh => some (.glitch c 0 r v hh)
-  | .access _ ev _ _ =>
-    if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
-  | .grant c _ _ _ => if outside c = true then some e.untimed else none
-  | .share c _ _ => if outside c = true then some e.untimed else none
-  | .alloc c .. => if outside c = true then some e.untimed else none
-  | _ => none
-
-/-- A fault event is no environment choice. -/
-theorem f1EnvEv_fault (outside : Ctx → Bool) (l vv : Nat) :
-    f1EnvEv outside (.fault l vv) = none :=
-  rfl
-
-/-- The environment choices of a list execution are the filter-map of its events. -/
-theorem f1_envUpTo_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
-    {outside : Ctx → Bool} :
-    (Execution.ofList evs dom dur).envUpTo outside none = evs.filterMap (f1EnvEv outside) := by
-  have hfil : (List.range evs.length).filter (fun _ => true) = List.range evs.length :=
-    f1_filter_eq_self (fun _ _ => rfl)
-  show ((List.range evs.length).filter (fun _ => true)).filterMap
-    (fun i => (evs[i]?).bind (f1EnvEv outside)) = _
-  rw [hfil]
-  exact (filterMap_range_bind evs (f1EnvEv outside)).symm
-
-/-- An event that is no fault-free event is a memory fault. -/
-theorem f1NotFaultEv_false {e : Ev} (h : f1NotFaultEv e = false) :
-    ∃ l vv, e = .fault l vv := by
-  cases e with
-  | fault l vv => exact ⟨l, vv, rfl⟩
-  | _ => simp only [f1NotFaultEv, Bool.true_eq_false] at h
-
-/-- A fault event does not survive into any thread. -/
-theorem f1_threadSurvEv_fault (c l vv : Nat) :
-    threadSurvEv c (.fault l vv) = none := by
-  simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Bool.true_eq_false, and_false, false_and,
-    ↓reduceIte, ite_false]
-
-/-- Deleting fault events does not change any thread. -/
-theorem f1_threadSurv_filter_fault (c : Ctx) (evs : List Ev) :
-    threadSurvEvs (evs.filter f1NotFaultEv) c = threadSurvEvs evs c := by
-  simp only [threadSurvEvs]
-  apply f1_filterMap_filter
-  intro e he
-  obtain ⟨l, vv, rfl⟩ := f1NotFaultEv_false he
-  exact f1_threadSurvEv_fault c l vv
-
 /-- A reached-by run is a trace. -/
 theorem f1_reachesBy_trace {Sys EvT : Type} {step : Sys → Option EvT → Sys → Prop}
     {s : Sys} {es : List (Option EvT)} {u : Sys} (hr : ReachesBy step s es u) :
