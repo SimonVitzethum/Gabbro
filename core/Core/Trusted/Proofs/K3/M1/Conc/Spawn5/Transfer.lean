@@ -476,7 +476,7 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     have htu : tu' = TCtl.init C c := ctrlRel_init hrel'
     rw [htu] at hth'
     have hi : i < y.size := hlt _ List.mem_cons_self
-    have htailZ := stopTail_append_gen hWF htail (fun pp hp =>
+    have htailZ := stopTail_append_gen (dom0 := dom0) (dur := dur) hWF htail (fun pp hp =>
       hlt pp (List.mem_cons_of_mem _ (List.mem_append_left _ hp))) tail'
     refine ⟨t, tail', Or.inl rfl, ?_, hforms', hmodeT', hmodeF', hnoc'⟩
     rw [List.cons_append, List.append_assoc]
