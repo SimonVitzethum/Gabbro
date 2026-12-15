@@ -169,9 +169,8 @@ theorem no_large_switch_declLines :
   simp only [L, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · intro N _ hmem
-    rw [p0_declLines] at hmem
-    simp only [List.mem_nil_iff] at hmem
+  · intro N hN
+    exact no_large_switch_of_declLines_eq p0_declLines rfl hN
   · intro N hN
     exact no_large_switch_of_declLines_eq pDet_text.1 rfl hN
   · intro N hN
