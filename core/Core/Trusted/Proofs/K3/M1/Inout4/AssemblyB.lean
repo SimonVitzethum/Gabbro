@@ -359,12 +359,12 @@ theorem inout_execsB_append {M : CodeModel} {txt : String} {base : Nat}
     intro _
     refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h,
       fun i j k h1 h2 => Nat.lt_trans h1 h2, ?_, ?_, ?_, ?_⟩
-    · intro i j hi _
-      obtain ⟨hh, e, a, d, ha, -⟩ := hi
-      exact (hnoAcc ha).elim
-    · intro i j hi _
-      obtain ⟨hh, e, a, d, ha, -⟩ := hi
-      exact (hnoAcc ha).elim
+    · intro i j hi _ _
+      rcases hi with ⟨hh, e, a, d, ha, -⟩ | ⟨hh, e, a, d, ha, -, -⟩ <;>
+        exact (hnoAcc ha).elim
+    · intro i j hi _ _
+      rcases hi with ⟨hh, e, a, d, ha, -⟩ | ⟨hh, e, a, d, ha, -, -⟩ <;>
+        exact (hnoAcc ha).elim
     · intro j hh e a d w v hj
       exact (hnoAcc hj).elim
     · intro j hh e a d v hj
