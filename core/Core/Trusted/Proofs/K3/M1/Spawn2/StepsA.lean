@@ -146,7 +146,7 @@ theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 7 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
-        v.ref.spawner 2 = u.ref.spawner 2 := by
+        v.ref.spawner 2 = u.ref.spawner 2 ∧ v.ref.ended 0 = u.ref.ended 0 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
@@ -203,7 +203,7 @@ theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
           (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
   show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
   rw [haj.1, hpc]
@@ -343,7 +343,7 @@ theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 2).pc = 9 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧
-        v.ref.spawner 2 = u.ref.spawner 2 := by
+        v.ref.spawner 2 = u.ref.spawner 2 ∧ v.ref.ended 0 = u.ref.ended 0 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
@@ -404,7 +404,7 @@ theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
           (authMsg u.ref 2 ((u.ctl 2).atJoin (elaborateText p_preempt)) none))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
   show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 9
   rw [haj2.1, hpc]
