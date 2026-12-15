@@ -9,7 +9,6 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- One filled pick on the schedule path of `p_ends` at stages `5` to `8` preserves the path invariant. -/
 /-- One filled pick before the sending loop preserves the schedule path invariant. -/
 theorem endsSchedPath_succ_early2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
