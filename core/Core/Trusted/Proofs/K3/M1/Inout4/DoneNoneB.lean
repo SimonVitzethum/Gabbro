@@ -96,7 +96,8 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
         (t := t.atJoin (M.code txt).joinAt) 0
       simpa only [hregA0] using h
     have htSucc : InoutBInv base { t'ask with owed := some pask } :=
-      bInv_emit_inout F h0 hins (hemAsk _ 0) ht
+      bInv_emit_inout (x := Execution.ofList (L ++ [Ev.ask 0 0]) (M.initDom txt) none)
+        (dm := 0) (w := 0) F h0 hins (hemAsk _ 0) ht
     have hpcSucc : ({ t'ask with owed := some pask } : TCtl).pc = base + 1 := by
       rcases htSucc.2.1 with ⟨h0n, -⟩ | ⟨p0, h0s, hcorr⟩
       · have hcontra : ({ t'ask with owed := some pask } : TCtl).owed = some pask := rfl
@@ -280,9 +281,11 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
     set pjump : Pending := ⟨.jump (base + 1), t.view (.jump (base + 1)),
       t.touchOf t'jump (.jump (base + 1)), hw.timingCell 0, 0, false⟩ with hpjumpdef
     have htSucc : InoutBInv base { t'jump with owed := some pjump } :=
-      bInv_silent_inout (evs := idxList L.length [tickEvOf hw pjump L]) F
-        (recv_label_list_inout hL (by intro e he; cases he)
-          ⟨_, _, rfl⟩) h0 hins (Silent.jump (base + 1)) ht
+      bInv_silent_inout (x := Execution.ofList (L ++ [tickEvOf hw pjump L])
+        (M.initDom txt) none) (dm := 0) (w := 0)
+        (evs := idxList L.length [tickEvOf hw pjump L]) F
+        (recv_label_list_inout (tail := []) (tickE := tickEvOf hw pjump L) hL
+          (by intro e he; cases he) ⟨_, _, rfl⟩) h0 hins (Silent.jump (base + 1)) ht
     have hpcSucc : ({ t'jump with owed := some pjump } : TCtl).pc = base + 1 := by
       rcases htSucc.2.1 with ⟨h0n, -⟩ | ⟨p0, h0s, hcorr⟩
       · have hcontra : ({ t'jump with owed := some pjump } : TCtl).owed = some pjump :=
