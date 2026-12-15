@@ -365,7 +365,7 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
           exact hnoCrash hk
         · intro k r' hk _ h2
           obtain ⟨hk3, -, -⟩ := hacq hk
-          rcases hk3 with ⟨rfl, -⟩ | ⟨h12, -⟩
+          rcases hk3 with ⟨rfl, -⟩ | ⟨rfl, -⟩
           · exact absurd (ofList_wellFormed_any.hbForward 3 3 h2) (Nat.lt_irrefl 3)
           · exact absurd (ofList_wellFormed_any.hbForward 12 3 h2) (by omega)
       · refine ⟨9, rfl, hHb912, ?_, ?_⟩
@@ -373,7 +373,7 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
           exact hnoCrash hk
         · intro k r' hk _ h2
           obtain ⟨hk3, -, -⟩ := hacq hk
-          rcases hk3 with ⟨h3, -⟩ | ⟨rfl, -⟩
+          rcases hk3 with ⟨rfl, -⟩ | ⟨rfl, -⟩
           · exact absurd (ofList_wellFormed_any.hbForward 3 12 h2)
               (by omega)
           · exact absurd (ofList_wellFormed_any.hbForward 12 12 h2) (Nat.lt_irrefl 12)
