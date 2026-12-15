@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemNoEvB
-public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToThreadB
 
 @[expose] public section
 

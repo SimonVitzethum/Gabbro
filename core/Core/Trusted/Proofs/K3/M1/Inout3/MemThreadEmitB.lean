@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToHelpersB
 
 @[expose] public section
 
@@ -11,12 +11,15 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The emitting step of the B thread classification for `p_mem` (assignment K3-W2b,
-  extracted from `MemThreadB.lean`): the allocation (its failure excluded by
-  hypothesis), the sequential store and load, and the send, each leaving the next
-  instruction owed.
+  extracted from `MemThreadB.lean`, revised in r3): the allocation (its failure
+  excluded by the classification before `i`, the empty handle register and the
+  past-allocation fact), the sequential store and load, and the send, each
+  leaving the next instruction owed; the returned facts are the successor
+  invariant, the allocation-before-access fact at the head event, and the
+  classification of the head event.
 -/
 
-/-- Emitting step of the `p_mem` thread classification. -/
+/-- Emitting step of the `p_mem` thread classification, at the head event. -/
 theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {x : Execution} {hw : Hw} {c : Ctx}
     {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} {dm w : Nat}
@@ -24,16 +27,30 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
     (hem : Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i
       (t.atJoin (M.code txt).joinAt) ins e t')
     (hdm : x.DomainAt c i dm)
-    (hallocFail : ∀ i d, x.event i ≠
-      some (.allocFail c 512 0 .data 0 d (fun _ => some (0, 1)) false))
-    (hxev : ∀ p ∈ (i, e) :: evs, x.event p.1 = some p.2)
-    (ht : MemBInv base t)
-    (ih : MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell dm, w, false⟩ } →
-      (∀ p ∈ evs, x.event p.1 = some p.2) → ∀ p ∈ evs, AllowedBEvMem base c p.2)
+    (hc0 : c = 0) (hdur : x.durRegion = none)
+    (hup : ∀ j ev, j < i → x.event j = some ev → BEventFormMem base ev)
+    (ht : MemBInv base t) (ht2 : t.pc ≤ base + 1 → t.cap 1 = noHandle)
+    (hpast : ∀ a b g owner d,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+      a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
+      t.cap 1 = ⟨b, g, true⟩)
+    (hsince : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+      a < i ∧ b + 512 ≤ 2 ^ 64 ∧
+      ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k)
     : MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } ∧
-      ∀ p ∈ (i, e) :: evs, AllowedBEvMem base c p.2 := by
+      ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ }.pc ≤ base + 1 →
+        ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+          hw.timingCell dm, w, false⟩ }).cap 1 = noHandle) ∧
+      (∀ b g, ((∃ rf v d, e = .access ⟨b, g, true⟩ ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩
+          none d) ∨
+        (∃ d, e = .access ⟨b, g, true⟩ ⟨c, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) →
+        ∃ a owner d, x.event a = some (.alloc c b 512 g owner 0 .data 0 d
+          (fun _ => some (0, 1))) ∧ a < i ∧ b + 512 ≤ 2 ^ 64 ∧
+          ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) ∧
+      AllowedBEvMem base c e := by
   obtain ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ := ht
   obtain ⟨hpcbase, hreg0ge, hreg2le, hreg2ge, hreg3le, hreg4, hcapge, hreg3lt⟩ := hregp
   have hctlA : (t.atJoin (M.code txt).joinAt).ctl = [] := by
@@ -123,20 +140,36 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             · have h1 : t.pc + 1 = base + 8 := hbad
               rw [hpc] at h1
               omega
-        refine ⟨hsucc, ?_⟩
-        intro p hp
-        simp only [List.mem_cons] at hp
-        rcases hp with rfl | hp
+        refine ⟨hsucc, ?_, ?_, ?_⟩
+        · intro hle
+          exfalso
+          have h1 : t.pc + 1 ≤ base + 1 := hle
+          omega
+        · intro b2 g2 hform
+          rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
         · refine Or.inl ⟨ba, gen, owner,
             hw.dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) w
               (t.view (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)),
             by simp only [hreg0A, cellKindOf, CellKind.withExec], hbound512⟩
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
       | @allocFail _ _ _ _ _ _ _ hfail =>
         exfalso
-        have hx := hxev _ List.mem_cons_self
-        rw [show (t.atJoin (M.code txt).joinAt).reg 0 = 512 from hreg0ge (by omega)] at hx
-        exact hallocFail i _ hx
+        have hreg0A : (t.atJoin (M.code txt).joinAt).reg 0 = 512 := hreg0ge (by omega)
+        rw [hreg0A] at hfail
+        rcases hfail with h0 | hfail
+        · omega
+        · exact mem_allocFail_absurd hdur hc0 hfail hup (by
+            intro b g owner d a ha hai hnc
+            have hcap : t.cap 1 = ⟨b, g, true⟩ := hpast a b g owner d ha hai (fun k hk => by
+              by_cases hka : k ≤ a
+              · exact Or.inl hka
+              · by_cases hik : i ≤ k
+                · exact Or.inr hik
+                · exfalso
+                  exact hnc k (by omega) (by omega) hk)
+            have hno : t.cap 1 = noHandle := ht2 (by omega)
+            rw [hcap] at hno
+            have h3 : (true : Bool) = false := congrArg Handle.write hno
+            cases h3)
     · cases hem
     · cases hem
     · cases hem with
@@ -210,12 +243,26 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             · have h1 : t.pc + 1 = base + 8 := hbad
               rw [hpc] at h1
               omega
-        refine ⟨hsucc, ?_⟩
-        intro p hp
-        simp only [List.mem_cons] at hp
-        rcases hp with rfl | hp
+        refine ⟨hsucc, ?_, ?_, ?_⟩
+        · intro hle
+          exfalso
+          have h1 : t.pc + 1 ≤ base + 1 := hle
+          omega
+        · intro b2 g2 hform
+          rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩
+          · have hkind : AccessKind.write = .read :=
+              congrArg (fun ev : Ev => match ev with
+                | .access _ e _ _ => e.kind | _ => .read) heq
+            cases hkind
+          · have hcap1eq : (t.atJoin (M.code txt).joinAt).cap 1 = ⟨b2, g2, true⟩ := by
+              have heq2 : _ = Ev.access ⟨b2, g2, true⟩ ⟨c, .write, b2, .sc, 7, none, 1, 0, 0⟩
+                  none d := heq
+              have h2 := congrArg (fun ev : Ev => match ev with
+                | .access h _ _ _ => h | _ => (⟨0, 0, false⟩ : Handle)) heq2
+              exact h2
+            have hcap1t : t.cap 1 = ⟨b2, g2, true⟩ := hcap1eq
+            exact hsince b2 g2 hcap1t (by omega)
         · exact Or.inr (Or.inl ⟨b, g, _, by rw [hcap1A, haddr, hreg2A, hlabEq, hai]⟩)
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
     · cases hem with
       | @load _ _ _ _ _ _ _ v lb hRead _ _ =>
         have hreg4A : (t.atJoin (M.code txt).joinAt).reg 4 = 0 := hreg4
@@ -303,12 +350,26 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
               else (t.atJoin (M.code txt).joinAt).reg 3) < 2 ^ 64
             rw [if_pos rfl]
             exact Nat.mod_lt _ (pow_pos (show (0 : Nat) < 2 by omega) 64)
-        refine ⟨hsucc, ?_⟩
-        intro p hp
-        simp only [List.mem_cons] at hp
-        rcases hp with rfl | hp
+        refine ⟨hsucc, ?_, ?_, ?_⟩
+        · intro hle
+          exfalso
+          have h1 : t.pc + 1 ≤ base + 1 := hle
+          omega
+        · intro b2 g2 hform
+          rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩
+          · have hcap1eq : (t.atJoin (M.code txt).joinAt).cap 1 = ⟨b2, g2, true⟩ := by
+              have heq2 : _ = Ev.access ⟨b2, g2, true⟩ ⟨c, .read, b2, .sc, v, rf, 1, 0, 0⟩
+                  none d := heq
+              have h2 := congrArg (fun ev : Ev => match ev with
+                | .access h _ _ _ => h | _ => (⟨0, 0, false⟩ : Handle)) heq2
+              exact h2
+            have hcap1t : t.cap 1 = ⟨b2, g2, true⟩ := hcap1eq
+            exact hsince b2 g2 hcap1t (by omega)
+          · have hkind : AccessKind.read = .write :=
+              congrArg (fun ev : Ev => match ev with
+                | .access _ e _ _ => e.kind | _ => .read) heq
+            cases hkind
         · exact Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, by rw [hcap1A, haddr]⟩))
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
     · cases hem
     · cases hem with
       | @send _ _ _ _ _ _ _ hA =>
@@ -356,14 +417,16 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             exact hcapge (by omega)
           · intro _
             exact hreg3lt (Or.inr (Or.inl (by omega)))
-        refine ⟨hsucc, ?_⟩
-        intro p hp
-        simp only [List.mem_cons] at hp
-        rcases hp with rfl | hp
+        refine ⟨hsucc, ?_, ?_, ?_⟩
+        · intro hle
+          exfalso
+          have h1 : t.pc + 1 ≤ base + 1 := hle
+          omega
+        · intro b2 g2 hform
+          rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
         · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))
           simp only [hreg0A, hlabA0, hrelA0, hctlLabA, hai, Bool.false_and,
             Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero]
-        · exact ih hsucc (fun p hp => hxev p (List.mem_cons_of_mem _ hp)) p hp
     · cases hem
   · rw [h0] at hown
     cases hown

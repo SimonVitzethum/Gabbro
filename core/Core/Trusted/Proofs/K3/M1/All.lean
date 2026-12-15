@@ -325,9 +325,10 @@ public import Core.Trusted.Proofs.K3.M1.Inout3.MemBridgeB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadSilentB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitB
-public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToHelpersB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToEmitTailB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToThreadB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsBClass
-public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemSecureProbA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetStep
@@ -344,8 +345,6 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemProgressA
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemOccursAB
 
-public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderEmitB
-public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderTickB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemNoEvB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemConsistentB
 
