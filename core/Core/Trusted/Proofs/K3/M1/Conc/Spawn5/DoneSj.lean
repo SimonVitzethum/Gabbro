@@ -468,18 +468,50 @@ def SjInstrTableF (C : Code) : Prop :=
     else if pc = 9 then some (.send 0 0 0 0 false none)
     else if pc = 10 then some (.jump 9) else none
 
+
+/-- The instruction at address `2` of the spawnjoin table. -/
+theorem sj_instr2 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 2 = some (.send 0 0 0 0 false none) := by
+  have hh := hF 2
+  simpa only [↓reduceIte, ite_false, show ¬((2 : Nat) = 1) by omega] using hh
+
+/-- The instruction at address `4` of the spawnjoin table. -/
+theorem sj_instr4 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 4 = some (.send 0 0 0 0 false none) := by
+  have hh := hF 4
+  simpa only [↓reduceIte, ite_false, show ¬((4 : Nat) = 1) by omega,
+    show ¬((4 : Nat) = 2) by omega] using hh
+
+/-- The instruction at address `6` of the spawnjoin table. -/
+theorem sj_instr6 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 6 = some (.send 0 0 0 0 false none) := by
+  have hh := hF 6
+  simpa only [↓reduceIte, ite_false, show ¬((6 : Nat) = 1) by omega,
+    show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
+    show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega] using hh
+
+/-- The instruction at address `9` of the spawnjoin table. -/
+theorem sj_instr9 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 9 = some (.send 0 0 0 0 false none) := by
+  have hh := hF 9
+  simpa only [↓reduceIte, ite_false, show ¬((9 : Nat) = 1) by omega,
+    show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
+    show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
+    show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
+    show ¬((9 : Nat) = 8) by omega] using hh
+
 /-- The send of an invariant control emits the plain sending event. -/
 theorem sj_emits_send {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
     (ht : SjBInv0 t) (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (i w : Nat) :
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨1, 0, 1⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
-  have hreg1 := sjBInv0_reg_one ht hpc
+  have hreg1 := sjBInv0_reg_one ht (by rcases hpc with h | h | h | h <;> omega)
+  have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := sjBInv0_atJoin_ctlLab ht
   obtain ⟨hreg, hlab, hrel, -, -, -, -, -, -⟩ := ht
   have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
   have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
   have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-  have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := sjBInv0_atJoin_ctlLab ht
   have hem := Emits.send (x := z) (hw := hw)
     (dur := fun ins' => hw.dur ins' w (t.view ins')) (c := 0) (i := i)
     (t := t.atJoin C.joinAt) 0 0 0 0 false none none rfl
@@ -508,14 +540,10 @@ theorem sj0_thread_append_send1 {C : Code} (hInstrF : SjInstrTableF C)
       C hw 0 t (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none]) := by
   have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
     rcases hpc with h | h | h | h <;> rw [h]
-    · have hh := hInstrF 2
-      simpa only [↓reduceIte] using hh
-    · have hh := hInstrF 4
-      simpa only [↓reduceIte] using hh
-    · have hh := hInstrF 6
-      simpa only [↓reduceIte] using hh
-    · have hh := hInstrF 9
-      simpa only [↓reduceIte] using hh
+    · exact sj_instr2 hInstrF
+    · exact sj_instr4 hInstrF
+    · exact sj_instr6 hInstrF
+    · exact sj_instr9 hInstrF
   have htail : ∀ e ∈ [.send 0 ⟨1, 0, 1⟩ 0 false none], SjTailForm e := by
     intro e he
     simp only [List.mem_singleton] at he
@@ -537,18 +565,18 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
         (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv]) ∧
       tickEv = .tick 0 (hw.dur (.send 0 0 0 0 false none)
         (cellFold (hw.timingCell 0) L) (t.view (.send 0 0 0 0 false none)))
-        (.send 0 0 0 0 false none).readsArrival ∧
+        (Instr.send 0 0 0 0 false none).readsArrival ∧
       touchEv = .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
         (.send 0 0 0 0 false none)
         (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))) := by
   refine ⟨.tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
-      (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+      (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
     .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
       (.send 0 0 0 0 false none)
       (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))), ?_, rfl, rfl⟩
   have htail : ∀ e ∈ [.send 0 ⟨1, 0, 1⟩ 0 false none,
       .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
-        (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+        (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
         (.send 0 0 0 0 false none)
         (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))], SjTailForm e := by
@@ -560,17 +588,13 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
     rcases hpc with h | h | h | h <;> rw [h]
-    · have hh := hInstrF 2
-      simpa only [↓reduceIte] using hh
-    · have hh := hInstrF 4
-      simpa only [↓reduceIte] using hh
-    · have hh := hInstrF 6
-      simpa only [↓reduceIte] using hh
-    · have hh := hInstrF 9
-      simpa only [↓reduceIte] using hh
+    · exact sj_instr2 hInstrF
+    · exact sj_instr4 hInstrF
+    · exact sj_instr6 hInstrF
+    · exact sj_instr9 hInstrF
   have huarch1 : (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
       .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
-        (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+        (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
         (.send 0 0 0 0 false none)
         (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))] dom0 dur).uarchAt
@@ -578,7 +602,7 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
     have h1 := uarchAt_append_add_term (dom0 := dom0) (dur := dur) (L := L)
       (tail := [.send 0 ⟨1, 0, 1⟩ 0 false none,
         .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
-          (t.view (.send 0 0 0 0 false none))) (.send 0 0 0 0 false none).readsArrival,
+          (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
         .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
           (.send 0 0 0 0 false none)
           (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) 1
