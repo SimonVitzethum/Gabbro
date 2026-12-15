@@ -301,16 +301,16 @@ theorem crashBetween_append_iff_gen {y : Execution} (hWF : y.WellFormed)
     have hky : y.event k = some .crash := by
       rw [← ofList_append_event hWF tail (by omega)]
       exact hkcr
-    exact ⟨k, hky, (hbiff ha (by omega)).mp hk1,
-      (hbiff (by omega) hb).mp hk2⟩
+    exact ⟨k, hky, (hbiff (i := a) (j := k) ha (by omega)).mp hk1,
+      (hbiff (i := k) (j := b) (by omega) hb).mp hk2⟩
   · rintro ⟨k, hkcr, hk1, hk2⟩
     have hklt : k < b := hWF.hbForward _ _ hk2
     have hkcrz : (Execution.ofList (evList y ++ tail) dom none).event k = some .crash := by
       have h := ofList_append_event hWF tail (show k < y.size by omega)
       rw [hkcr] at h
       exact h
-    exact ⟨k, hkcrz, (hbiff ha (by omega)).mpr hk1,
-      (hbiff (by omega) hb).mpr hk2⟩
+    exact ⟨k, hkcrz, (hbiff (i := a) (j := k) ha (by omega)).mpr hk1,
+      (hbiff (i := k) (j := b) (by omega) hb).mpr hk2⟩
 
 /-- A crash lies between two prefix indices of an appended execution of
     `p_mem` exactly when it does in the original. -/
@@ -322,6 +322,6 @@ theorem crashBetween_append_iff_mem {base : Nat} {y : Execution}
     (Execution.ofList (evList y ++ tail) dom none).CrashBetween a b ↔
       y.CrashBetween a b :=
   crashBetween_append_iff_gen hWF hHoffY dom tail
-    (fun hi hj => hb_append_iff_mem hWF hcls hHoffY dom tail hi hj) ha hb
+    (by intro i j hi hj; exact hb_append_iff_mem hWF hcls hHoffY dom tail hi hj) ha hb
 
 end Gabbro.Core.Goal.M1.Inout
