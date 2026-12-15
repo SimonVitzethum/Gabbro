@@ -29,7 +29,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 2429767310348239291),
   (`Gabbro.Core.Ref.stmtSchema, 5448050101849230835),
   (`Gabbro.Core.Waechter.registryPinRoot, 14414247723723739323),
-  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 14221554860215702370),
+  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 1401765543676104639),
 ]
 
 end Gabbro.Core.Waechter
