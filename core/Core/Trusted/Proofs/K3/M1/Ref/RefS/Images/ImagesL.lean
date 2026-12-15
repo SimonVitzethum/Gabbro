@@ -220,19 +220,10 @@ theorem inOutAdv_blind {img : S.SImage} {hw : S.SHw}
   rw [h1, h2, ← hlen]
   exact inOutChoice_view hio hql hh.length u v
 
-/-- No declaration of the labelled gadget text draws a random answer. -/
-theorem label_decl_random {M : CodeModel} {n : Nat}
-    (hprint : ∀ d ∈ ([.label 0 1, .switch n n] : List DeclLine), DeclPrintable d) :
-    ∀ q, (M.simage (rText [.label 0 1, .switch n n])).decl.random q = [] := by
-  intro q
-  show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send])).random q = []
-  rw [decl_random_printTextOf hprint rText_textOk (rText_ne _)]
-  simp only [List.foldl_cons, List.foldl_nil]
-
 /-- The observation probability at depth `7` of the payload `word 1`: the
     adversary answering `1` shows it surely, the adversary answering `0`
     never. -/
-theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
+theorem inOutAdv_probS_one {img : S.SImage} {hw : S.SHw}
     (hio : img.io = S.genericContract.io) (hql : img.decl.qlabel 0 = 1)
     (hrandom : ∀ q, img.decl.random q = [])
     (hann : ∀ a, img.ann a = none)
@@ -247,18 +238,17 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
     (hspec : hw.specFollowsCode = true)
     (hdoit : hw.doit = true) (hfixed : hw.fixedFreq = true)
     (hvalpref : hw.valPrefetch = false)
-    {v : Nat} (hv01 : v = 1 ∨ v = 0) :
-    S.probS img S.genericOs hw (inOutAdv hw v)
+    :
+    S.probS img S.genericOs hw (inOutAdv hw 1)
       (fun h => (fun p : List S.SObs × List (Nat → Prop) =>
         ∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈ p.1)
         (S.observe img hw 0 (S.traceOf S.genericOs h), S.enabledSeenS img S.genericOs hw h)) 7 =
-      if v = 1 then 1 else 0 := by
-  have hdraw : ∀ h, S.drawS img (inOutAdv hw v h) = none :=
+      1 := by
+  have hdraw : ∀ h, S.drawS img (inOutAdv hw 1 h) = none :=
     fun h => inOutChoice_draw_none hio hrandom h.length
   simp only [S.probS]
   rw [expOfG_inOutHist hdraw]
-  by_cases hv1 : v = 1
-  · conv_rhs => rw [if_pos hv1]
+  ·
     have ht5 : (inOutAdvS6 hw 1).threads 0 = some (inOutAdvT5 hw 1) := by
       show (execSucc (inOutAdvS5 hw 1) 0 (inOutAdvT5 hw 1) (inOutAdvS5 hw 1).mem).threads 0 =
         some (inOutAdvT5 hw 1)
@@ -312,16 +302,36 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
       refine ⟨_, _, List.mem_filter.mpr ⟨houtObs, ?_⟩⟩
       rw [hdoit, hsamp, hfixed, hvalpref]
       rfl
-    have hval : (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
-        S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) := by
-      rw [hv1]
-      exact hval1
-    conv_lhs => rw [if_pos hval]
-  · conv_rhs => rw [if_neg hv1]
-    have hv0 : v = 0 := by
-      rcases hv01 with h | h
-      · exact absurd h hv1
-      · exact h
+    rw [if_pos hval1]
+
+/-- The observation probability at depth `7` of the payload `word 1` for the
+    adversary answering `0` is `0`: its only output observation carries the
+    payload `word 0`. -/
+theorem inOutAdv_probS_zero {img : S.SImage} {hw : S.SHw}
+    (hio : img.io = S.genericContract.io) (hql : img.decl.qlabel 0 = 1)
+    (hrandom : ∀ q, img.decl.random q = [])
+    (hann : ∀ a, img.ann a = none)
+    (hcode0 : img.code 0 = some (.movRI .rax 0))
+    (hcode1 : img.code 1 = some .syscall)
+    (hcode2 : img.code 2 = some (.movRR .rdx .rax))
+    (hcode3 : img.code 3 = some (.movRI .rax 1))
+    (hcode4 : img.code 4 = some .syscall)
+    (hcode5 : ∀ a, 5 ≤ a → img.code a = none)
+    (hcrashes : hw.crashes = false) (hfaults : hw.faults = false)
+    (hcpu : hw.cpuFaults = false) (hsamp : hw.sampling = false)
+    (hspec : hw.specFollowsCode = true)
+    (hdoit : hw.doit = true) (hfixed : hw.fixedFreq = true)
+    (hvalpref : hw.valPrefetch = false) :
+    S.probS img S.genericOs hw (inOutAdv hw 0)
+      (fun h => (fun p : List S.SObs × List (Nat → Prop) =>
+        ∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈ p.1)
+        (S.observe img hw 0 (S.traceOf S.genericOs h), S.enabledSeenS img S.genericOs hw h)) 7 =
+      0 := by
+  have hdraw : ∀ h, S.drawS img (inOutAdv hw 0 h) = none :=
+    fun h => inOutChoice_draw_none hio hrandom h.length
+  simp only [S.probS]
+  rw [expOfG_inOutHist hdraw]
+  ·
     have htr0 : S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7) =
         [(S.SState.start S.genericOs, S.SEv.exec 0 0), (inOutAdvS1, S.SEv.wait 0),
           (inOutAdvS2, S.SEv.offer 0 (inOutAdvT2.reg .rax)),
@@ -449,47 +459,6 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
         have hw1 : S.word 1 = 1 := rfl
         rw [hw0, hw1] at hgetD
         omega
-    have hnval : ¬ (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
-        S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) := by
-      rw [hv0]
-      exact hnval0
-    conv_lhs => rw [if_neg hnval]
-
-/-- NV:235 index `2` (`ProbSecure`): the labelled gadget at level `0` with the
-    two blind adversaries answering the input call `1` and `0`. -/
-theorem ref235_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText [.label 0 1, .switch 20002 20002]) = false)
-    (hforms : M.srules.forms (rText [.label 0 1, .switch 20002 20002]) =
-      [rText [.label 0 1, .switch 20002 20002]])
-    (hT : M.srules.template (rText [.label 0 1, .switch 20002 20002]) = inOutTemplate) :
-    ∃ os hw, ¬ M.accepts (rText [.label 0 1, .switch 20002 20002]) ∧
-      WellFormedText (rText [.label 0 1, .switch 20002 20002]) ∧
-      M.hwOkS (rText [.label 0 1, .switch 20002 20002]) hw ∧
-      S.OsOk (M.scontract (rText [.label 0 1, .switch 20002 20002])) os ∧
-      ¬ (sImageList (M.simage (rText [.label 0 1, .switch 20002 20002])) os hw).getD 2 True := by
-  obtain ⟨hprint, -, hos, hdur, hentry⟩ := label_tag_facts (n := 20002)
-  obtain ⟨hw, hhw, hcrashes, hfaults, hcpu, hsamp, hspec, -, hdoit, hfixed, hvalpref,
-    hio, hql, hann, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5⟩ :=
-    ref235_secure_setup hE (by omega) hforms hT
-  have hrandom : ∀ q, (M.simage (rText [.label 0 1, .switch 20002 20002])).decl.random q = [] :=
-    label_decl_random hprint
-  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, rText_wellFormed hprint
-    (declsWF_switch_append (ds := [.label 0 1]) (n := 20002) hprint hentry (by omega) declsWF_label)
-    (rText_entries hprint hentry), hhw, rText_osOk_generic hprint hos hdur, ?_⟩
-  intro hget
-  have hprob := hget 0 (inOutAdv hw 1) (inOutAdv hw 0)
-    (inOutAdv_valid hio hrandom hcode0 hcode1 hcode2 hcode3 hcode4 pow64_pair.2)
-    (inOutAdv_valid hio hrandom hcode0 hcode1 hcode2 hcode3 hcode4 pow64_pair.1)
-    (inOutAdv_blind hio hrandom hql 1 1) (inOutAdv_blind hio hrandom hql 0 0)
-    (inOutAdv_blind hio hrandom hql 1 0) 7
-    (fun p : List S.SObs × List (Nat → Prop) =>
-      ∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈ p.1)
-  have he1 := inOutAdv_probS hio hql hrandom hann hcode0 hcode1 hcode2 hcode3 hcode4 hcode5
-    hcrashes hfaults hcpu hsamp hspec hdoit hfixed hvalpref (v := 1) (Or.inl rfl)
-  have he0 := inOutAdv_probS hio hql hrandom hann hcode0 hcode1 hcode2 hcode3 hcode4 hcode5
-    hcrashes hfaults hcpu hsamp hspec hdoit hfixed hvalpref (v := 0) (Or.inr rfl)
-  rw [if_pos rfl] at he1
-  rw [if_neg (by omega : ¬ (0 : Nat) = 1)] at he0
-  exact one_ne_zero (he1.symm.trans (hprob.trans he0))
+    rw [if_neg hnval0]
 
 end Gabbro.Core.Goal.M1.RefS
