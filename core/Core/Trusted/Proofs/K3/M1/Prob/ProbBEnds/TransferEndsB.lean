@@ -52,7 +52,12 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     obtain ⟨i, -, hi⟩ := mem_evList hWF he
     exact hclsY i e hi
   have hcpu : h.cpuFaults = false := (pEnds_rowsHold_faultfree hE hrows).2
-  have hInstrCases := fun pc i hi => pEnds_instr_cases hE hi
+  have hInstrCases : ∀ pc i, (M.code p_ends).instr pc = some i →
+      (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
+      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
+      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7) :=
+    fun pc i hi => pEnds_instr_cases hE hi
   have hdomZ := ends_append_domainAt_zero (M := M)
   have huarchEq := ends_append_uarchAt_eq (M := M) hWF
   have hlt_of_event : ∀ {i : Nat} {e : Ev}, y.event i = some e → i < y.size :=
