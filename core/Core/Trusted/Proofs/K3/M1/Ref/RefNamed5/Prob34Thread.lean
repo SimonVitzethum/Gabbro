@@ -386,14 +386,12 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
     refine threadEmitTriple hdur htouch htc ?_ rfl hemits (domainAt34 v N s) ?_ ht1owed ?_
     · rw [htpc]; exact hsend
     · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
-    · have hsil : Silent (x34 v N) hw.hash 0 (s + 3)
-          (((t.atJoin code.joinAt).next).atJoin code.joinAt) (.jump (b + 3))
-          { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } :=
-        Silent.jump (b + 3)
-      have hcont : Thread (x34 v N) code hw 0
+    ·       have hcont : Thread (x34 v N) code hw 0
           { { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
             owed := none } (suffix34 v (s + 5) (5 * k)) := by
-        refine ih (s + 5) ?_ ?_ hsN' rfl rfl ?_ ?_ ?_ ?_ ?_
+        refine ih (s + 5)
+          { { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
+            owed := none } ?_ ?_ hsN' rfl rfl ?_ ?_ ?_ ?_ ?_
         · omega
         · exact hm5
         · exact hreg0
@@ -401,9 +399,10 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
         · exact hlab0
         · exact hlab2
         · exact ctlLab_atJoin_zero (ctlLab_atJoin_zero hctl _) _
-      refine threadSilentPair hdur htouch htc ?_ rfl hsil (domainAt34 v N (s + 3)) ?_ ?_
+      refine threadSilentPair hdur htouch htc ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ?_
         ht1owed hcont
       · rw [ht1pc]; exact hjump
+      · exact Silent.jump (b + 3)
       · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
       · rw [hcell]; exact x34_uarch0 v N (s + 4) (by omega)
 
