@@ -360,7 +360,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨
               t.rip = 5 := by omega
           rcases hcases with h | h | h | h | h | h <;>
-            rw [r433_code_table hf ht, h] at hcodei <;> simp only [↓reduceIte, Option.some.injEq] at hcodei
+            rw [r433_code_table hf ht, h] at hcodei
           · cases hcodei
           · cases hcodei
           · exact h
@@ -392,7 +392,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨
               t.rip = 5 := by omega
           rcases hcases with h | h | h | h | h | h <;>
-            rw [r433_code_table hf ht, h] at hcodei <;> simp only [↓reduceIte, Option.some.injEq] at hcodei
+            rw [r433_code_table hf ht, h] at hcodei
           · cases hcodei
           · cases hcodei
           · exact h
