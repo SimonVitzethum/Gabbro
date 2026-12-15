@@ -130,7 +130,7 @@ theorem r309stale_shadow_succ_const {M : CodeModel} {k : Nat} {r : Option Step}
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
           |>.toList)
         none
-        ((.const 3 7).memWords
+        (Instr.memWords (.const 3 7)
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
@@ -154,7 +154,7 @@ theorem r309stale_shadow_succ_ask {M : CodeModel} {k : Nat} {r : Option Step}
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
           |>.toList)
         none
-        ((.ask 3).memWords
+        (Instr.memWords (.ask 3)
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
@@ -180,7 +180,7 @@ theorem r309stale_shadow_succ_take {M : CodeModel} {k : Nat} {r : Option Step}
         (some (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).reg 3,
           newestReceived (preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ref 0
             (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).reg 3)))
-        ((.take 9 3).memWords
+        (Instr.memWords (.take 9 3)
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
@@ -204,7 +204,7 @@ theorem r309stale_shadow_succ_payload {M : CodeModel} {k : Nat} {r : Option Step
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
           |>.toList)
         none
-        ((.msgPayload 4 9).memWords
+        (Instr.memWords (.msgPayload 4 9)
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
