@@ -176,7 +176,7 @@ theorem act_erase49 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inl ?_))))))))))
+      (Or.inr (Or.inl ?_)))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, husable, hwrite⟩
 /-- Act classification at program counter `50` of `p_big`: freeing the data cell. -/
 theorem act_erase50 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
