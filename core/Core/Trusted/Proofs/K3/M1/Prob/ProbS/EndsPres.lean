@@ -712,7 +712,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 · exfalso
                   have hdone_true : t''.done = true := by
                     rw [hdone'', hrax8 h8]
-                    rfl
+                    simp only [decide_eq_true_eq]
                   rw [hdone_true] at hd1
                   cases hd1
                 · have hdonef : t.done = false := by
