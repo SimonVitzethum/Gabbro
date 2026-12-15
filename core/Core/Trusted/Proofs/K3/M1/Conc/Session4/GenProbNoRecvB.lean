@@ -67,6 +67,7 @@ theorem no_recv_lastExec_sessGen {M : CodeModel} {txt : String}
     ∀ i c m, (lastExec (M.initDom txt) hs).event i ≠ some (.recv c m) := by
   have hrG : ReachedG (rndB (M.decl txt) (M.initDom txt)) (fillB (M.initDom txt)) A hs :=
     hr
+  clear hr
   induction hrG with
   | nil =>
       intro i c m hi
