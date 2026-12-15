@@ -304,9 +304,9 @@ theorem pm_act_send2_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
       rw [haj.1, hpc']
     · cases hexec
-    · injection hexec
-    · injection hexec
-    · injection hexec
+    · cases h : hexec
+    · cases h : hexec
+    · cases h : hexec
     · cases hexec
     · cases hexec
     · cases hexec
@@ -325,9 +325,9 @@ theorem pm_act_send6_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
       pPreempt_instr_cases _ _ hinstr
     · cases hexec
-    · injection hexec
-    · injection hexec
-    · injection hexec
+    · cases h : hexec
+    · cases h : hexec
+    · cases h : hexec
     · rw [pm_send6_step_eq hu hpc'] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
@@ -381,8 +381,8 @@ theorem pm_act_send8_pc2 {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       pPreempt_instr_cases _ _ hinstr
     · cases hexec
     · cases hexec
-    · injection hexec
-    · injection hexec
+    · cases h : hexec
+    · cases h : hexec
     · cases hexec
     · cases hexec
     · cases hexec
