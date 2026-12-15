@@ -280,3 +280,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.PmLabels
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.PmClass
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.PmDone
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.PmSeg0
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.PmSeg2
