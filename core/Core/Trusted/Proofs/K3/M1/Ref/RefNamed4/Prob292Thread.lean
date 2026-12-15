@@ -24,6 +24,21 @@ theorem loopEv_odd {b : Nat} (hb : ¬ b % 2 = 0) : loopEv b = .touch 0 0 0 := by
   unfold loopEv
   rw [if_neg hb]
 
+theorem mod2_succ {b : Nat} (hb : b % 2 = 0) : ¬ (b + 1) % 2 = 0 := by
+  have h1 : (b + 1) % 2 = 1 := by
+    rw [Nat.add_mod, hb]
+  rw [h1]
+  exact Nat.one_ne_zero
+
+theorem mod2_add_two {b : Nat} (hb : b % 2 = 0) : (b + 2) % 2 = 0 := by
+  rw [Nat.add_mod, hb]
+
+theorem mod4_two_of_zero {b : Nat} (hb : b % 4 = 0) : (b + 2) % 4 = 2 := by
+  rw [Nat.add_mod, hb]
+
+theorem mod4_zero_of_two {b : Nat} (hb : b % 4 = 2) : (b + 2) % 4 = 0 := by
+  rw [Nat.add_mod, hb]
+
 theorem loopEv_ctx (i : Nat) : (loopEv i).ctx = 0 := by
   unfold loopEv
   split <;> rfl
@@ -83,7 +98,7 @@ theorem threadInstrPair {x : Execution} {code : Code} {h : Hw} {t t' : TCtl}
 theorem suffixPairs_succ_succ (b n : Nat) :
     suffixPairs b (2 * (n + 1)) =
       (b, loopEv b) :: (b + 1, loopEv (b + 1)) :: suffixPairs (b + 2) (2 * n) := by
-  have h1 : 2 * (n + 1) = (2 * n + 1) + 1 := by omega
+  have h1 : 2 * (n + 1) = (2 * n + 1) + 1 := rfl
   show (List.range' b (2 * (n + 1))).map (fun i => (i, loopEv i)) = _
   rw [h1]
   rfl
@@ -108,9 +123,9 @@ theorem threadLoopEven {code : Code} {h : Hw}
     exact Thread.done t
   | succ n ih =>
     intro b t hb htowed hcond
-    have hlen : b + 2 * (n + 1) = (b + 2) + 2 * n := by omega
-    rw [hlen, suffixPairs_succ_succ, loopEv_even hb,
-      loopEv_odd (show ¬ (b + 1) % 2 = 0 by omega)]
+    have hlen : b + 2 * (n + 1) = (b + 2) + 2 * n := by
+      rw [show 2 * (n + 1) = 2 * n + 2 from rfl, ← Nat.add_assoc, Nat.add_right_comm]
+    rw [hlen, suffixPairs_succ_succ, loopEv_even hb, loopEv_odd (mod2_succ hb)]
     have hc : h.timingCell 0 = 0 := by rw [htc]
     rcases hcond with ⟨hb4, htpc⟩ | ⟨hb4, htpc⟩
     · have hinstr : code.instr t.pc = some (.const 0 7) := by
@@ -119,24 +134,25 @@ theorem threadLoopEven {code : Code} {h : Hw}
       refine threadInstrPair hdur htouch htc hinstr rfl (Silent.const 0 7)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
-        exact prefixExec_uarch0 _ _ (by omega)
+        exact prefixExec_uarch0 _ _ (Nat.le.intro ⟨2 + 2 * n, Nat.add_assoc b 2 (2 * n)⟩)
       · intro t2 hpc2 htowed2
         have hpc : (((t.atJoin code.joinAt).put 0 7 (t.atJoin code.joinAt).ctlLab).next).pc =
             t.pc + 1 := rfl
         have ht2pc : t2.pc = 2 := by
           rw [hpc2, hpc, htpc]
-        exact ih (b + 2) t2 (by omega) htowed2 (Or.inr ⟨by omega, ht2pc⟩)
+        exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inr ⟨mod4_two_of_zero hb4, ht2pc⟩)
     · have hinstr : code.instr t.pc = some (.jump 1) := by
         rw [htpc]
         exact hjump
       refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 1)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
-        exact prefixExec_uarch0 _ _ (by omega)
+        exact prefixExec_uarch0 _ _ (Nat.le_trans
+          (Nat.succ_le_succ (Nat.le_add_right b 1)) (Nat.le_add_right (b + 2) (2 * n)))
       · intro t2 hpc2 htowed2
         have ht2pc : t2.pc = 1 := by
           rw [hpc2]
-        exact ih (b + 2) t2 (by omega) htowed2 (Or.inl ⟨by omega, ht2pc⟩)
+        exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inl ⟨mod4_zero_of_two hb4, ht2pc⟩)
 
 /-- The loop thread over an odd number of events from an even index: the last
     instruction of the prefix is reached, ticks, and the thread stops there. -/
@@ -161,24 +177,26 @@ theorem threadLoopOdd {code : Code} {h : Hw}
       refine threadInstrTick hdur hinstr rfl (Silent.const 0 7)
         (domainAtPrefix _ _) ?_ htowed (Thread.done _)
       rw [hc]
-      exact prefixExec_uarch0 _ _ (by omega)
+      exact prefixExec_uarch0 _ _ (Nat.le_add_right b 1)
     · have hinstr : code.instr t.pc = some (.jump 1) := by
         rw [htpc]
         exact hjump
       refine threadInstrTick hdur hinstr rfl (Silent.jump 1)
         (domainAtPrefix _ _) ?_ htowed (Thread.done _)
       rw [hc]
-      exact prefixExec_uarch0 _ _ (by omega)
+      exact prefixExec_uarch0 _ _ (Nat.le_add_right b 1)
   | succ n ih =>
     intro b t hb htowed hcond
-    have hlen : b + (2 * (n + 1) + 1) = (b + 2) + (2 * n + 1) := by omega
+    have hlen : b + (2 * (n + 1) + 1) = (b + 2) + (2 * n + 1) := by
+      rw [show 2 * (n + 1) + 1 = (2 * n + 1) + 2 from rfl, ← Nat.add_assoc,
+        Nat.add_right_comm]
     have htail : suffixPairs b (2 * (n + 1) + 1) =
         (b, loopEv b) :: (b + 1, loopEv (b + 1)) :: suffixPairs (b + 2) (2 * n + 1) := by
-      have h1 : 2 * (n + 1) + 1 = ((2 * n + 1) + 1) + 1 := by omega
+      have h1 : 2 * (n + 1) + 1 = ((2 * n + 1) + 1) + 1 := rfl
       show (List.range' b (2 * (n + 1) + 1)).map (fun i => (i, loopEv i)) = _
       rw [h1]
       rfl
-    rw [hlen, htail, loopEv_even hb, loopEv_odd (show ¬ (b + 1) % 2 = 0 by omega)]
+    rw [hlen, htail, loopEv_even hb, loopEv_odd (mod2_succ hb)]
     have hc : h.timingCell 0 = 0 := by rw [htc]
     rcases hcond with ⟨hb4, htpc⟩ | ⟨hb4, htpc⟩
     · have hinstr : code.instr t.pc = some (.const 0 7) := by
@@ -187,24 +205,27 @@ theorem threadLoopOdd {code : Code} {h : Hw}
       refine threadInstrPair hdur htouch htc hinstr rfl (Silent.const 0 7)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
-        exact prefixExec_uarch0 _ _ (by omega)
+        exact prefixExec_uarch0 _ _
+          (Nat.le.intro ⟨2 + (2 * n + 1), Nat.add_assoc b 2 (2 * n + 1)⟩)
       · intro t2 hpc2 htowed2
         have hpc : (((t.atJoin code.joinAt).put 0 7 (t.atJoin code.joinAt).ctlLab).next).pc =
             t.pc + 1 := rfl
         have ht2pc : t2.pc = 2 := by
           rw [hpc2, hpc, htpc]
-        exact ih (b + 2) t2 (by omega) htowed2 (Or.inr ⟨by omega, ht2pc⟩)
+        exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inr ⟨mod4_two_of_zero hb4, ht2pc⟩)
     · have hinstr : code.instr t.pc = some (.jump 1) := by
         rw [htpc]
         exact hjump
       refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 1)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
-        exact prefixExec_uarch0 _ _ (by omega)
+        exact prefixExec_uarch0 _ _ (Nat.le_trans
+          (Nat.succ_le_succ (Nat.le_add_right b 1))
+          (Nat.le_add_right (b + 2) (2 * n + 1)))
       · intro t2 hpc2 htowed2
         have ht2pc : t2.pc = 1 := by
           rw [hpc2]
-        exact ih (b + 2) t2 (by omega) htowed2 (Or.inl ⟨by omega, ht2pc⟩)
+        exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inl ⟨mod4_zero_of_two hb4, ht2pc⟩)
 
 /-- The loop thread of a whole prefix execution, of even or odd length. -/
 theorem threadLoop {code : Code} {h : Hw}
@@ -219,13 +240,13 @@ theorem threadLoop {code : Code} {h : Hw}
       exact (two_mul n).symm
     subst h2
     simpa only [Nat.zero_add, loopPairs] using
-      threadLoopEven hconst hjump hdur htouch htc n 0 (TCtl.init code 0) (by omega) rfl
-        (Or.inl ⟨by omega, hentry⟩)
+      threadLoopEven hconst hjump hdur htouch htc n 0 (TCtl.init code 0) rfl rfl
+        (Or.inl ⟨rfl, hentry⟩)
   · obtain ⟨n, hn⟩ := hL
     subst hn
     simpa only [Nat.zero_add, loopPairs] using
-      threadLoopOdd hconst hjump hdur htouch htc n 0 (TCtl.init code 0) (by omega) rfl
-        (Or.inl ⟨by omega, hentry⟩)
+      threadLoopOdd hconst hjump hdur htouch htc n 0 (TCtl.init code 0) rfl rfl
+        (Or.inl ⟨rfl, hentry⟩)
 
 /-- The index of a loop event lies below the length. -/
 theorem prefixExec_event_lt {n i : Nat} {e : Ev} (hi : (prefixExec n).event i = some e) :
