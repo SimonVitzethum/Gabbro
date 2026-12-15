@@ -187,7 +187,8 @@ theorem thread_done_msg_inout {M : CodeModel} {txt : String} {base : Nat}
       | false => rfl
       | true => exact absurd hsm hm
     set tickE := tickEvOf hw pmsg L with htickEdef
-    have hwrap := thread_tick_inout (t := tsmsg) (p := pmsg) rfl rfl
+    have hwrap := thread_tick_inout (code := M.code txt) (hw := hw)
+      (dom := M.initDom txt) (L := L) (t := tsmsg) (p := pmsg) rfl rfl
     have hsFinal : Silent (Execution.ofList (L ++ [tickE]) (M.initDom txt) none)
         hw.hash 0
         (nextIndex (Execution.ofList (L ++ [tickE]) (M.initDom txt) none)
