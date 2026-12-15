@@ -357,7 +357,8 @@ theorem r286raceA11_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem r286raceA12_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((r286raceA12 (M := M)).ctl 0).pc = 5 := by
   simp only [r286raceA12, r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7,
-    r286raceA6, r286raceA5, r286raceSucc, upd, ↓reduceIte, r286raceA4_pc0 hE]
+    r286raceA6, r286raceA5, r286raceSucc, upd, ↓reduceIte, r286raceA4_pc0 hE,
+    show ¬ ((0 : Nat) = 1) by omega]
 
 theorem r286raceA13_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((r286raceA13 (M := M)).ctl 0).pc = 6 := by
