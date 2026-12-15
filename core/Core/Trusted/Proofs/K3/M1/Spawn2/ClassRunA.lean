@@ -105,11 +105,9 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
           rw [haj0.1, hpc]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-          rw [hregA0]
-          simp only [hpc, ↓reduceIte]
+          rw [hregA0, if_pos (Or.inl hpc)]
         have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-          rw [hlabA0]
-          simp only [hpc, show ¬ ((2 : Nat) = 5) by omega, ↓reduceIte]
+          rw [hlabA0, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
         have hstar2 : u.ref.started 2 = false := hstF (Or.inr (Or.inl hpc))
         refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_next0 hu' (Or.inl hpc)⟩, ?_, ?_⟩
@@ -160,8 +158,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 4
           rw [haj0.1, hpc]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-          rw [hregA0]
-          simp only [hpc, ↓reduceIte]
+          rw [hregA0, if_pos (Or.inr (Or.inl hpc))]
         have hstar2 : u.ref.started 2 = false := hstF (Or.inr (Or.inr hpc))
         refine ⟨⟨pmRefInv_tick (pmRefInv_spawn_gen href hregA) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_,
           ?_, ?_, pmRegs_next0 hu' (Or.inr (Or.inl hpc))⟩, ?_, ?_⟩
@@ -175,7 +172,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [hvpc] at h
           rcases h with h | h | h <;> omega
         · intro _
-          exact hendF (Or.inr (Or.inr hpc))
+          exact hendF (Or.inr (Or.inr (Or.inl hpc)))
         · intro _
           show upd u.ref.started (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) true 2 = true
           rw [hregA, updAtSelf]
@@ -195,7 +192,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (elaborateText p_preempt)).next)
               (.spawn 0 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩)))
+            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩))))
         · exact pm_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.spawn 0 0)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.spawn 0 0)), h.timingCell (u.ref.dom 0),
@@ -203,7 +200,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (elaborateText p_preempt)).next)
               (.spawn 0 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩)))
+            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩)))))
       · -- preempt at 4
         cases hexec
         have hvpc : ((upd u.ctl 0
@@ -215,8 +212,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
           rw [haj0.1, hpc]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-          rw [hregA0]
-          simp only [hpc, ↓reduceIte]
+          rw [hregA0, if_pos (Or.inr (Or.inr hpc))]
         have hheld2 : u.ref.held 2 = [] := href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
         have hv0 : (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
             = 0 := by
@@ -343,12 +339,9 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
           rw [haj0.1, hpc]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
-          rw [hregA0]
-          simp only [hpc, show ¬ ((6 : Nat) = 2) by omega, show ¬ ((6 : Nat) = 3) by omega,
-            show ¬ ((6 : Nat) = 4) by omega, ↓reduceIte]
+          rw [hregA0, if_neg (by intro hh; rcases hh with hh | hh | hh <;> omega)]
         have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-          rw [hlabA0]
-          simp only [hpc, show ¬ ((6 : Nat) = 5) by omega, ↓reduceIte]
+          rw [hlabA0, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
         refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_next0 hu' (Or.inr (Or.inr hpc))⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hvpc))))
