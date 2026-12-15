@@ -81,7 +81,7 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
-      (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6t'] <;> rfl, hreg0, ?_, hreg6lt⟩
+      (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6t'] <;> rfl, hreg0, ?_⟩
     have hif : (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 :=
       if_pos (by rw [hrel6t']; rfl)

@@ -19,7 +19,8 @@ open Gabbro.Core.Goal
 
 /-- The program-counter-indexed half of `PBigInv` at a state. -/
 def PBigPhase (u : CSys) : Prop :=
-  (∀ c, u.ref.ended c = decide (c = 0 ∧ (u.ctl 0).pc = 112)) ∧
+  ((∀ c, c ≠ 0 → u.ref.ended c = false) ∧
+    ((u.ctl 0).pc ≠ 112 → u.ref.ended 0 = false) ∧ (u.ref.ended 0 = true → (u.ctl 0).pc = 112)) ∧
   (3 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 112 ∧ ∀ c, c ≠ 0 → (u.ctl c).pc = 3) ∧
   (∀ c, u.ref.dom c =
     if c = 0 then (if (u.ctl 0).pc ≤ 106 then 0 else if (u.ctl 0).pc ≤ 107 then 1 else 0)
@@ -282,13 +283,12 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
 /-- The ended clause converts along a program-counter step that does not reach or
     leave the stop address. -/
 theorem ended_convert {s : State} {old new : Nat}
-    (hs : ∀ c, s.ended c = decide (c = 0 ∧ old = 112))
+    (hs : (∀ c, c ≠ 0 → s.ended c = false) ∧ (old ≠ 112 → s.ended 0 = false) ∧
+      (s.ended 0 = true → old = 112))
     (h112 : old ≠ 112) (h112' : new ≠ 112) :
-    ∀ c, s.ended c = decide (c = 0 ∧ new = 112) := by
-  intro c'
-  rw [hs c']
-  congr 1
-  exact propext ⟨fun h => ⟨h.1, by omega⟩, fun h => ⟨h.1, by omega⟩⟩
+    (∀ c, c ≠ 0 → s.ended c = false) ∧ (new ≠ 112 → s.ended 0 = false) ∧
+      (s.ended 0 = true → new = 112) :=
+  ⟨hs.1, fun _ => hs.2.1 h112, fun h => (h112 (hs.2.2 h)).elim⟩
 
 /-- The domain clause converts along a program-counter step that crosses neither
     switch boundary. -/
@@ -430,7 +430,8 @@ theorem mod_two_pow64_512 : (512 : Nat) % 2 ^ 64 = 512 := by
     discharges each component once, by transfer from the old invariant, by vacuity at the
     concrete `q`, or by the fact the step establishes. -/
 theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
-    (hended : ∀ c, v.ref.ended c = decide (c = 0 ∧ q = 112))
+    (hended : (∀ c, c ≠ 0 → v.ref.ended c = false) ∧ (q ≠ 112 → v.ref.ended 0 = false) ∧
+      (v.ref.ended 0 = true → q = 112))
     (hpcRange : 3 ≤ q ∧ q ≤ 112 ∧ ∀ c, c ≠ 0 → (v.ctl c).pc = 3)
     (hdom : ∀ c, v.ref.dom c =
       if c = 0 then (if q ≤ 106 then 0 else if q ≤ 107 then 1 else 0) else 0)

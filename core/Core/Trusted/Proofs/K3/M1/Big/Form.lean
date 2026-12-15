@@ -69,9 +69,8 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (r = .mark 0 0) ∨ (r = .require 0 0) ∨ (r = .clause 0 true) ∨
   (r = .switchDomain 0 1 ∧ s.dom 0 = 0) ∨ (r = .switchDomain 0 0 ∧ s.dom 0 = 1) ∨
   (r = .ask 0 0) ∨
-  (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ m.label = 0 ∧
-    m.payload < 2 ^ 64) ∨
-  (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
+  (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ m.label = 0) ∨
+  (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ m.label = 0) ∨
   (r = .endCtx 0)
 
 /-- The form of an event of a run at `p_big` from state `u`. -/

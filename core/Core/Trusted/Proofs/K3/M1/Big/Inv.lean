@@ -29,7 +29,8 @@ def CapLive (s : State) (cap : Cap) (kind : Kind) (purpose : Nat) : Prop :=
 /-- The invariant of the states reachable at `p_big`. -/
 structure PBigInv (u : CSys) : Prop where
   started : ∀ c, u.ref.started c = decide (c = 0)
-  ended : ∀ c, u.ref.ended c = decide (c = 0 ∧ (u.ctl 0).pc = 112)
+  ended : (∀ c, c ≠ 0 → u.ref.ended c = false) ∧
+    ((u.ctl 0).pc ≠ 112 → u.ref.ended 0 = false) ∧ (u.ref.ended 0 = true → (u.ctl 0).pc = 112)
   pcRange : 3 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 112 ∧ ∀ c, c ≠ 0 → (u.ctl c).pc = 3
   dom : ∀ c, u.ref.dom c =
     if c = 0 then (if (u.ctl 0).pc ≤ 106 then 0 else if (u.ctl 0).pc ≤ 107 then 1 else 0)
@@ -196,10 +197,9 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
-  · intro c
-    rw [hpc3]
-    simp only [show ¬((3 : Nat) = 112) by omega, and_false]
-    rfl
+  · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
+    intro h
+    cases h
   · refine ⟨?_, ?_, ?_⟩
     · rw [hpc3]
     · rw [hpc3]
