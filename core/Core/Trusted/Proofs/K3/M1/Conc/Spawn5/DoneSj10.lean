@@ -33,7 +33,7 @@ theorem sj1_thread_done_append {C : Code} (hF : SjInstrTableF C) {hw : Hw}
         (idxList L.length tail) := by
   by_cases hm : mode = true
   · obtain ⟨tickEv, touchEv, hth, htick, htouch⟩ :=
-      sj1_thread_append_stop hF hdom1 hL ht
+      sj1_thread_append_stop (hw := hw) (dur := dur) hF hdom1 hL ht
     refine ⟨t, [.endCtx 1, tickEv, touchEv], Or.inl rfl, ?_, ?_, ?_, ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
@@ -59,7 +59,7 @@ theorem sj1_thread_done_append {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       cases hsm : mode with
       | false => rfl
       | true => exact absurd hsm hm
-    have hth := sj1_thread_append_stop1 hF hdom1 hL ht
+    have hth := sj1_thread_append_stop1 (hw := hw) (dur := dur) hF hdom1 hL ht
     refine ⟨t, [.endCtx 1], Or.inl rfl, ?_, ?_, ?_, ?_, hth⟩
     · intro e he
       simp only [List.mem_singleton] at he
