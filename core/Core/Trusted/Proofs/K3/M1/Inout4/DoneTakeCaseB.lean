@@ -128,12 +128,10 @@ theorem thread_done_take_inout {M : CodeModel} {txt : String} {base : Nat}
       rcases List.mem_cons.mp he with rfl | h
       · rcases htickForm with h1 | ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ | ⟨cell, w2, h1⟩ <;>
           rw [hcr] at h1 <;> cases h1
-      · exact hmsgNoCrash e (List.mem_cons.mp h |>.elim
-          (fun h1 => by
-            subst h1
-            rcases htouchForm with h2 | ⟨vv, h2, -⟩ | ⟨dd, _rd, h2⟩ |
-              ⟨cell, w2, h2⟩ <;> rw [hcr] at h2 <;> cases h2)
-          (fun h2 => hmsgNoCrash e h2 hcr)) hcr
+      · rcases List.mem_cons.mp h with rfl | h2
+        · rcases htouchForm with h1 | ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ |
+            ⟨cell, w2, h1⟩ <;> rw [hcr] at h1 <;> cases h1
+        · exact hmsgNoCrash e h2 hcr
   · have hmfalse : sendMode = false := by
       cases hsm : sendMode with
       | false => rfl
