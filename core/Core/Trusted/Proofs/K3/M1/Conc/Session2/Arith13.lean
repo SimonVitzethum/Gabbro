@@ -63,6 +63,7 @@ theorem div13_sub6_12 {r : Nat} : (6 + 13 * r + 12 + 1 - 6) / 13 = r + 1 := by
   rw [sub6_add13]
   refine Nat.div_eq_of_lt_le ?_ ?_
   · rw [Nat.add_mul, Nat.mul_comm r 13, Nat.one_mul]
+    exact Nat.le_refl _
   · have heq : (r + 1 + 1) * 13 = 13 * r + 26 := by
       simp only [Nat.add_mul, Nat.one_mul, Nat.mul_comm r 13, Nat.add_assoc]
     rw [heq]
@@ -78,6 +79,7 @@ theorem div13_12 {r : Nat} : (13 * r + 12 + 1) / 13 = r + 1 := by
   rw [h13]
   refine Nat.div_eq_of_lt_le ?_ ?_
   · rw [Nat.add_mul, Nat.mul_comm r 13, Nat.one_mul]
+    exact Nat.le_refl _
   · have heq : (r + 1 + 1) * 13 = 13 * r + 26 := by
       simp only [Nat.add_mul, Nat.one_mul, Nat.mul_comm r 13, Nat.add_assoc]
     rw [heq]
@@ -90,12 +92,12 @@ theorem mod13_12 {r : Nat} : (13 * r + 12 + 1) % 13 = 0 := by
 
 /-- A segment index of `p_sessC`'s infinite trace is not below the initial six. -/
 theorem not_lt6_add {r j : Nat} : ¬ (6 + 13 * r + j < 6) :=
-  Nat.not_lt_of_ge ((Nat.le_add_right 6 (13 * r)).trans (Nat.le_add_right _ _))
+  Nat.not_lt_of_ge (le_trans (Nat.le_add_right 6 (13 * r)) (Nat.le_add_right _ _))
 
 /-- A successor segment index of `p_sessC`'s infinite trace is not below six. -/
 theorem not_lt6_add1 {r j : Nat} : ¬ (6 + 13 * r + j + 1 < 6) :=
-  Nat.not_lt_of_ge ((Nat.le_add_right 6 (13 * r)).trans
-    ((Nat.le_add_right _ j).trans (Nat.le_add_right _ _)))
+  Nat.not_lt_of_ge (le_trans (Nat.le_add_right 6 (13 * r))
+    (le_trans (Nat.le_add_right _ j) (Nat.le_add_right _ _)))
 
 /-- Writing an index past the initial six by its segment quotient and remainder. -/
 theorem eq6_add_div_mod {i : Nat} (hi : 6 ≤ i) :
