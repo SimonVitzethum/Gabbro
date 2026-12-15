@@ -405,3 +405,5 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbInvB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbTickB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbStepB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbNoRecvB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenTransientStepB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenTransientDetB
