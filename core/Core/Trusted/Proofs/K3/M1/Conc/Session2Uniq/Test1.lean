@@ -53,4 +53,11 @@ theorem test_call {M : CodeModel} {hw : S.SHw}
     rfl
   | _ => cases he
 
+theorem test_form {hw : S.SHw} {t0 : S.Thread} :
+    (∃ rip, cSegEvAt hw t0 2 = S.SEv.exec 0 rip) ∨
+    (∃ n args r ps, cSegEvAt hw t0 2 = S.SEv.call 0 n args r ps) ∨
+    cSegEvAt hw t0 2 = S.SEv.wait 0 ∨
+    (∃ nn, cSegEvAt hw t0 2 = S.SEv.offer 0 nn) :=
+  Or.inr (Or.inr (Or.inl rfl))
+
 end Gabbro.Core.Goal.M1.Session2
