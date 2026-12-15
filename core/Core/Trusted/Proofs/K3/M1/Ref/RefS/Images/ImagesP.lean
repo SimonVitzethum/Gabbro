@@ -125,7 +125,7 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [7, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
-  obtain ⟨hw, hhw, -, -, -, -, -, -, -, -, -, hconf, -, -⟩ :=
+  obtain ⟨hw, hhw, -, -, -, -, -, -, -, -, -, -, hconf, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows
       (fun i hi => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
