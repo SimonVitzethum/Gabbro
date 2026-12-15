@@ -186,7 +186,7 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
       · show j0 < (evList y).length
         rw [hlen]
         exact hj0lt
-      · simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+      · simp only [idxList, nextIndex, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
           List.getElem?_cons_zero]
     · rintro ⟨k, hkcr, -, hki⟩
       have hklt : k < y.size := by
