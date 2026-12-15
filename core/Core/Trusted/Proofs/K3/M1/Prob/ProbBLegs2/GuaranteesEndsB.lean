@@ -215,9 +215,8 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       · cases heq
       · cases heq
       · cases heq
-      · rw [heq] at hi
-        simp only [Option.some.injEq, Ev.send.injEq] at hi
-        obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hi
+      · simp only [Ev.send.injEq] at heq
+        obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := heq
         have hx2 := hx
         obtain ⟨hEx2, -, hrecv2, -, -, -⟩ := hx2
         have hlabx : ∀ j m, x.event j = some (.recv 0 m) → m.label = 0 := by
@@ -283,6 +282,12 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       first
         | (rw [heq]
            show ∀ r, (M.decl p_ends).reach 0 = some r → 0 ∈ r.2
+           intro r hr
+           have hr' : (Decl.ofText p_ends).reach 0 = some r := hr
+           rw [hreach 0] at hr'
+           cases hr')
+        | (rw [heq]
+           show ∀ r, (M.decl p_ends).reach 0 = some r → 0 ∈ r.1
            intro r hr
            have hr' : (Decl.ofText p_ends).reach 0 = some r := hr
            rw [hreach 0] at hr'
