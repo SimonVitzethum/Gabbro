@@ -49,12 +49,20 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
   | cons hstep hrest ih =>
       rename_i s s' s'' e rest
       intro hstate
-      obtain ⟨seen1, ⟨t1, hthreads1, hphase1⟩, hfact1, hfact2, hfact3, hlink⟩ :=
-        inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
-          hsamp hspec hstep hstate
-      obtain ⟨seen', ⟨t1', hthreads1', hphase1'⟩, hfactout, hlink'⟩ :=
-        ih ⟨t1, hthreads1, hphase1⟩
-      refine ⟨seen', ⟨t1', hthreads1', hphase1'⟩, ?_, ?_⟩
+      have hres := inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
+        hsamp hspec hstep hstate
+      obtain ⟨seen1, hstate1⟩ := hres
+      have hfact1 := hstate1.2.1
+      have hfact2 := hstate1.2.2.1
+      have hfact3 := hstate1.2.2.2.1
+      have hlink := hstate1.2.2.2.2
+      have hstate1' : InOutState s' seen1 := hstate1.1
+      have hres' := ih hstate1'
+      obtain ⟨seen', hstate'⟩ := hres'
+      have hfactout := hstate'.2.1
+      have hlink' := hstate'.2.2
+      have hstate'' : InOutState s'' seen' := hstate'.1
+      refine ⟨seen', hstate'', ?_, ?_⟩
       · intro i st k args r ps hi
         cases i with
         | zero =>
@@ -108,27 +116,14 @@ theorem inputs_mem_of_call {img : S.SImage} (hio : img.io = S.genericContract.io
     | _ => none) = some (0, r, ps)
   rw [hi, hio]
   simp only [S.genericContract, hargs0, hqlabel, if_true]
-  try rw [if_pos rfl]
+  rw [if_pos (show decide (1 &&& 0 = 1) = false from rfl)]
 
 /-- A microarchitectural observation is never an output observation. -/
-theorem ofMicro_ne_out {t a b c ch q v bs tt : Nat} {bs' : List Nat} :
+theorem ofMicro_ne_out {t a b c ch q v tt : Nat} {bs' : List Nat} :
     S.SObs.ofMicro t (a, b, c) ≠ S.SObs.out ch q v bs' tt := by
   intro h
-  cases a with
-  | zero => simp only [S.SObs.ofMicro] at h; cases h
-  | succ a =>
-      cases a with
-      | zero => simp only [S.SObs.ofMicro] at h; cases h
-      | succ a =>
-          cases a with
-          | zero => simp only [S.SObs.ofMicro] at h; cases h
-          | succ a =>
-              cases a with
-              | zero => simp only [S.SObs.ofMicro] at h; cases h
-              | succ a =>
-                  cases a with
-                  | zero => simp only [S.SObs.ofMicro] at h; cases h
-                  | succ a => simp only [S.SObs.ofMicro] at h; cases h
+  simp only [S.SObs.ofMicro] at h
+  split at h <;> cases h
 
 /-- An output observation in a run comes from an output call step whose payload
     argument is the observed value (the released branch, which writes `0`, is
@@ -239,7 +234,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         obtain ⟨st, e⟩ := x
         cases e with
         | call k n args r ps =>
-            rcases hgrants : img.io.grants n args with _ | ⟨to, base, size, -⟩
+            rcases hgrants : img.io.grants n args with _ | ⟨to, base, size, w⟩
             · simp only [htr, hgrants] at h
               cases h
             · simp only [htr, hgrants] at h
