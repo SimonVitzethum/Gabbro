@@ -34,40 +34,55 @@ theorem runtime_of_classified_access {x : Execution} (hx : x.WellFormed)
     (hacc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       x.event k = some (.access hh e a d) → e.rf = none ∧ e.kind = .write) :
     Runtime x := by
-  refine ⟨⟨fun a b s g o l k p hc => by
+  refine { disjoint := ?_, freshGen := ?_, readsFrom := ?_, coherent := ?_,
+    lockExclusive := ?_, fresh := ?_, crashTotal := ?_, waitsOrdered := ?_,
+    lockFifo := ?_, scOrder := ?_, joinEnded := ?_, waitBeforeAcquire := ?_,
+    waitOnce := ?_ }
+  · constructor
+    · intro a b s g o l k p hc
       obtain ⟨c, du, ly, ha⟩ := hc
-      exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-    by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
-      (hnoAlloc ha).elim,
-    fun j hh e a d w hj hw => by
+      exact (hnoAlloc ha).elim
+    · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1
+      obtain ⟨c, du, ly, ha⟩ := hc1
+      exact (hnoAlloc ha).elim
+  · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _
+    exact (hnoAlloc ha).elim
+  · intro j hh e a d w hj hw
+    have hrf := (hacc hj).1
+    rw [hrf] at hw
+    cases hw
+  · intro j hh e a d w hj hw
+    have hrf := (hacc hj).1
+    rw [hrf] at hw
+    cases hw
+  · intro i j c c' l r r' hi
+    exact (hnoAcq hi).elim
+  · intro j hh e a d hj hk _ _ _
+    exact (hk (hacc hj).2).elim
+  · intro k i hk
+    exact (hnoCrash hk).elim
+  · intro i j c c' l hi
+    exact (hnoWait hi).elim
+  · intro w₁ w₂ a₂ c₁ c₂ l r₂ hw1
+    exact (hnoWait hw1).elim
+  · refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h,
+      fun i j k h1 h2 => Nat.lt_trans h1 h2, ?_,
+      fun i j _ _ hb => hx.hbForward i j hb, ?_⟩
+    · intro i j _ _ hij
+      rcases Nat.lt_trichotomy i j with h | h | h
+      · exact Or.inl h
+      · exact absurd h hij
+      · exact Or.inr h
+    · intro j hh e a d w v hj _ hk hw
       have hrf := (hacc hj).1
       rw [hrf] at hw
-      cases hw,
-    fun j hh e a d w hj hw => by
-      have hrf := (hacc hj).1
-      rw [hrf] at hw
-      cases hw,
-    fun i j c c' l r r' hi => (hnoAcq hi).elim,
-    fun j hh e a d hj hk _ _ _ => (hk (hacc hj).2).elim,
-    fun k i hk => (hnoCrash hk).elim,
-    fun i j c c' l hi => (hnoWait hi).elim,
-    fun w₁ w₂ a₂ c₁ c₂ l r₂ hw1 => (hnoWait hw1).elim,
-    ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h,
-      fun i j k h1 h2 => Nat.lt_trans h1 h2,
-      fun i j _ _ hij => by
-        rcases Nat.lt_trichotomy i j with h | h | h
-        · exact Or.inl h
-        · exact absurd h hij
-        · exact Or.inr h,
-      fun i j _ _ hb => hx.hbForward i j hb,
-      fun j hh e a d w v hj _ hk hw => by
-        have hrf := (hacc hj).1
-        rw [hrf] at hw
-        cases hw⟩,
-    fun j c c' hj => (hnoJoin hj).elim,
-    fun a c l r ha => (hnoAcq ha).elim,
-    fun w₁ w₂ c l hw1 => (hnoWait hw1).elim⟩
+      cases hw
+  · intro j c c' hj
+    exact (hnoJoin hj).elim
+  · intro a c l r ha
+    exact (hnoAcq ha).elim
+  · intro w₁ w₂ c l hw1
+    exact (hnoWait hw1).elim
 
 /-- The store event of the current refuter: a sequentially consistent
     write of `0` through the empty handle, citing answer `1`, at
@@ -122,7 +137,8 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (t := ((TCtl.init (M.code r1) 0).atJoin (M.code r1).joinAt))
       0 0 0 .sc 0 1 (some 0) (some 1) hauth using 2
     simp only [storeEvR1, hdur, TCtl.atJoin, TCtl.init, TCtl.addr, wrapLoc, joinLabel]
-    rfl
+    simp only [noHandle, Nat.add_zero, Nat.zero_mod, TCtl.ctlLab, Nat.zero_or, Nat.or_zero,
+      List.filter_nil, List.foldl_nil]
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {k : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsStoreR1[i]? = some (.alloc c b s g o l k p du ly) → False := by
