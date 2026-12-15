@@ -210,6 +210,13 @@ def MsgFrozenQ (q : Nat) (u : CSys) : Prop :=
   (u.ctl 0).msg 1 = none ∨
     ∃ m, (u.ctl 0).msg 1 = some m ∧ (0, m) ∈ u.ref.received ∧ m.qid = q
 
+/-- The message register holds nothing or the newest answer to the question
+    in register `2` (the question the third take at `p_priv` names). -/
+def MsgFrozenReg (u : CSys) : Prop :=
+  (u.ctl 0).msg 1 = none ∨
+    ∃ m, (u.ctl 0).msg 1 = some m ∧ (0, m) ∈ u.ref.received ∧
+      m.qid = (u.ctl 0).reg 2
+
 /-- Register `r` of `p_priv` holds `0` or the payload of an answer to
     question `q` that arrived. -/
 def RegFrozenQ (q r : Nat) (u : CSys) : Prop :=
@@ -237,44 +244,44 @@ def InvPriv (u : CSys) : Prop :=
       (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
       (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 0 u ∧ u.ref.ended 0 = false ∧ True) ∨
     ((u.ctl 0).pc = 8 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
-      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 1 u ∧
+      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 0 u ∧
       u.ref.ended 0 = false ∧ True) ∨
     ((u.ctl 0).pc = 9 ∧ RegFrozenQ 0 2 u ∧
       (u.ctl 0).reg 3 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧ (u.ctl 0).reg 4 = 0 ∧
-      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 1 u ∧
+      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 0 u ∧
       u.ref.ended 0 = false ∧ True) ∨
     ((u.ctl 0).pc = 10 ∧ RegFrozenQ 0 2 u ∧
       (u.ctl 0).reg 3 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧ (u.ctl 0).reg 4 = 0 ∧
-      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 1 u ∧
+      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 0 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 11 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ (u.ctl 0).reg 4 = 0 ∧
-      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 2 u ∧
+    ((u.ctl 0).pc = 11 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 0 3 u ∧ (u.ctl 0).reg 4 = 0 ∧
+      (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ MsgFrozenReg u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 12 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
+    ((u.ctl 0).pc = 12 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 0 3 u ∧
       (u.ctl 0).reg 4 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧ (u.ctl 0).reg 5 = 0 ∧
-      (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 13 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
+      (u.ctl 0).reg 6 = 0 ∧ MsgFrozenReg u ∧ u.ref.ended 0 = false ∧ True) ∨
+    ((u.ctl 0).pc = 13 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 0 3 u ∧
       (u.ctl 0).reg 4 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
       (u.ctl 0).reg 5 = (Nat.lor ((u.ctl 0).reg 2) ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
-      (u.ctl 0).reg 6 = 0 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 14 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
-      (u.ctl 0).reg 4 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
-      (u.ctl 0).reg 5 = (Nat.lor ((u.ctl 0).reg 2) ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
-      (u.ctl 0).reg 6 =
-        (Nat.land ((u.ctl 0).reg 3) ((u.ctl 0).reg 5)) % 2 ^ 64 ∧
-      MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 15 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
+      (u.ctl 0).reg 6 = 0 ∧ MsgFrozenReg u ∧ u.ref.ended 0 = false ∧ True) ∨
+    ((u.ctl 0).pc = 14 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 0 3 u ∧
       (u.ctl 0).reg 4 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
       (u.ctl 0).reg 5 = (Nat.lor ((u.ctl 0).reg 2) ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
       (u.ctl 0).reg 6 =
         (Nat.land ((u.ctl 0).reg 3) ((u.ctl 0).reg 5)) % 2 ^ 64 ∧
-      MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 15 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
+      MsgFrozenReg u ∧ u.ref.ended 0 = false ∧ True) ∨
+    ((u.ctl 0).pc = 15 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 0 3 u ∧
       (u.ctl 0).reg 4 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
       (u.ctl 0).reg 5 = (Nat.lor ((u.ctl 0).reg 2) ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
       (u.ctl 0).reg 6 =
         (Nat.land ((u.ctl 0).reg 3) ((u.ctl 0).reg 5)) % 2 ^ 64 ∧
-      MsgFrozenQ 2 u ∧ u.ref.ended 0 = true ∧ True))
+      MsgFrozenReg u ∧ u.ref.ended 0 = false ∧ True) ∨
+    ((u.ctl 0).pc = 15 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 0 3 u ∧
+      (u.ctl 0).reg 4 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
+      (u.ctl 0).reg 5 = (Nat.lor ((u.ctl 0).reg 2) ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
+      (u.ctl 0).reg 6 =
+        (Nat.land ((u.ctl 0).reg 3) ((u.ctl 0).reg 5)) % 2 ^ 64 ∧
+      MsgFrozenReg u ∧ u.ref.ended 0 = true ∧ True))
 
 /-- The start state of `p_priv` keeps the invariant, at the first ask. -/
 theorem invPriv_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -311,6 +318,12 @@ theorem invPriv_of_ctl_received {u v : CSys} (hu : InvPriv u) (hctl : v.ctl = u.
     rcases hr with h1 | ⟨m, hmem, hqid, hreg⟩
     · exact Or.inl (by rw [congrFun hctl 0]; exact h1)
     · exact Or.inr ⟨m, hrcv _ hmem, hqid, by rw [congrFun hctl 0]; exact hreg⟩
+  have hmsgRegT : MsgFrozenReg u → MsgFrozenReg v := by
+    intro hq
+    rcases hq with h1 | ⟨m, hm, hmem, hqid⟩
+    · exact Or.inl (by rw [congrFun hctl 0]; exact h1)
+    · exact Or.inr ⟨m, by rw [congrFun hctl 0]; exact hm, hrcv _ hmem,
+        by rw [congrFun hctl 0]; exact hqid⟩
   obtain ⟨_, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   have hctl0 : v.ctl 0 = u.ctl 0 := congrFun hctl 0
   refine ⟨hcore, ?_, ?_, ?_, ?_, ?_⟩
@@ -354,40 +367,40 @@ theorem invPriv_of_ctl_received {u v : CSys} (hu : InvPriv u) (hctl : v.ctl = u.
         by rw [hended]; exact hend, True.intro⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
         hregT 0 2 h2, by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
-        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, hmsgT 1 hm,
+        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, hmsgT 0 hm,
         by rw [hended]; exact hend, True.intro⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
         hregT 0 2 h2, by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
-        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, hmsgT 1 hm,
+        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, hmsgT 0 hm,
         by rw [hended]; exact hend, True.intro⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
         hregT 0 2 h2, by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
-        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, hmsgT 1 hm,
+        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, hmsgT 0 hm,
         by rw [hended]; exact hend, True.intro⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 1 3 h3,
+        ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 0 3 h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, by rw [hctl0]; exact h6,
-        hmsgT 2 hm, by rw [hended]; exact hend, True.intro⟩))))))))
+        hmsgRegT hm, by rw [hended]; exact hend, True.intro⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 1 3 h3,
+        ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 0 3 h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, by rw [hctl0]; exact h6,
-        hmsgT 2 hm, by rw [hended]; exact hend, True.intro⟩)))))))))
+        hmsgRegT hm, by rw [hended]; exact hend, True.intro⟩)))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 1 3 h3,
+        ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 0 3 h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, by rw [hctl0]; exact h6,
-        hmsgT 2 hm, by rw [hended]; exact hend, True.intro⟩))))))))))
+        hmsgRegT hm, by rw [hended]; exact hend, True.intro⟩))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 1 3 h3,
+        (Or.inl ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 0 3 h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, by rw [hctl0]; exact h6,
-        hmsgT 2 hm, by rw [hended]; exact hend, True.intro⟩)))))))))))
+        hmsgRegT hm, by rw [hended]; exact hend, True.intro⟩)))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 1 3 h3,
+        (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 0 3 h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, by rw [hctl0]; exact h6,
-        hmsgT 2 hm, by rw [hended]; exact hend, True.intro⟩))))))))))))
+        hmsgRegT hm, by rw [hended]; exact hend, True.intro⟩))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 1 3 h3,
+        (Or.inr (Or.inr ⟨by rw [hctl0]; exact hpc, hregT 0 2 h2, hregT 0 3 h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, by rw [hctl0]; exact h6,
-        hmsgT 2 hm, by rw [hended]; exact hend, True.intro⟩))))))))))))
+        hmsgRegT hm, by rw [hended]; exact hend, True.intro⟩))))))))))))
 
 /-- The invariant after a crash: the start phase. -/
 theorem invPriv_crash {u : CSys} (hu : InvPriv u) :
