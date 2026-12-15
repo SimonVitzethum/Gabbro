@@ -359,7 +359,6 @@ theorem no_large_switch_declLines :
   · intro N _ hmem
     rw [p0_declLines] at hmem
     simp only [List.mem_nil_iff] at hmem
-    exact False.elim hmem
   · intro N _ hmem
     rw [pDet_text.1] at hmem
     simp only [pDetD, List.mem_singleton] at hmem
@@ -403,7 +402,6 @@ theorem no_large_switch_declLines :
   · intro N _ hmem
     rw [pInout_text.1] at hmem
     simp only [pInoutD, List.mem_nil_iff] at hmem
-    exact False.elim hmem
   · intro N _ hmem
     rw [pSessA_text.1] at hmem
     simp only [pSessAD, List.mem_singleton] at hmem
@@ -415,7 +413,6 @@ theorem no_large_switch_declLines :
   · intro N _ hmem
     rw [pMem_text.1] at hmem
     simp only [pMemD, List.mem_nil_iff] at hmem
-    exact False.elim hmem
   · intro N _ hmem
     rw [pSpawnJoin_text.1] at hmem
     simp only [pSpawnJoinD, List.mem_singleton] at hmem
@@ -452,7 +449,7 @@ theorem refS_refTexts_ne_L :
   intro p hp q hq
   simp only [refPairs, List.mem_map, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at hp
-  obtain ⟨⟨t, g⟩, hmem, rfl⟩ := hp
+  obtain ⟨pr, hmem, rfl⟩ := hp
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
