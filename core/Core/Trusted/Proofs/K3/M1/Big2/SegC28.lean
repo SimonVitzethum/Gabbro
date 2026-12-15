@@ -332,13 +332,13 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.1 (by omega),
-        fun h => absurd h (by omega), ?_⟩
-      · intro _
-        show (Step.apply (Step.apply u.ref (.lockRelease 0 0)) (.tick 0 d rd)).locks 0 = none
-        show (Step.apply u.ref (.lockRelease 0 0)).locks 0 = none
-        show (if (0 : Nat) = 0 ∧ (u.ref.locks 0).map Prod.fst = some 0 then none
-          else u.ref.locks 0) = none
-        rw [if_pos ⟨rfl, by rw [hlocks101]⟩]
+        fun h => absurd h (by omega), by
+          intro _
+          show (Step.apply (Step.apply u.ref (.lockRelease 0 0)) (.tick 0 d rd)).locks 0 = none
+          show (Step.apply u.ref (.lockRelease 0 0)).locks 0 = none
+          show (if (0 : Nat) = 0 ∧ (u.ref.locks 0).map Prod.fst = some 0 then none
+            else u.ref.locks 0) = none
+          rw [if_pos ⟨rfl, by rw [hlocks101]⟩]⟩
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
