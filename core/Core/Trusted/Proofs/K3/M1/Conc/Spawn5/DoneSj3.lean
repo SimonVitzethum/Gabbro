@@ -251,29 +251,25 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ } :=
     sjBInv0_pres_silent (x := Execution.ofList L dom0 dur) (hashf := hw.hash) (n := 0)
       (sjInstrTable_of_F hF) h0 hins (Silent.jump 9) ht
-  have ht1t : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some ({ ⟨.jump 9, t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩
-      with ticked := true }) } :=
-    sjBInv0_pres_tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9, t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
-      (p := ⟨.jump 9, t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩) rfl rfl ht1
-  have ht2 : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some ({ ⟨.jump 9, t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩
-      with ticked := true }) with owed := none } :=
-    sjBInv0_pres_touch (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some
-        ({ ⟨.jump 9, t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩
-          with ticked := true }) })
-      (p := { ⟨.jump 9, t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩
-        with ticked := true }) rfl rfl ht1t
+  have ht1t : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
+        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) } :=
+    sjBInv0_pres_tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
+        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) })
+      (p := Pending.mk (.jump 9) (t.view (.jump 9))
+        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) rfl rfl ht1
+  have ht2 : SjBInv0 { ({ t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
+        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true))
+      with owed := none } :=
+    sjBInv0_pres_touch (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
+        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) })
+      (p := Pending.mk (.jump 9) (t.view (.jump 9))
+        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) rfl rfl ht1t
   have hL' : ∀ e ∈ L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
         (t.view (.jump 9))) (Instr.jump 9).readsArrival,
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
