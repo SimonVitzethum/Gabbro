@@ -327,4 +327,30 @@ theorem reached_iterHist_of_noDraw {decl : Decl} {u0 : CSys} {A : Adversary}
       exact hst
     exact ih hstep
 
+/-- A draw-free deterministic segment of length `m` along the iterated
+    history, predicated only along that orbit: the expectation after `n + m`
+    steps is the expectation after `n` steps from the end of the segment. -/
+theorem expOf_add_of_iterHist {decl : Decl} {u0 : CSys} {A : Adversary}
+    {P : List Choice → Prop} {f : List Choice → ℚ} :
+    ∀ m n {h}, P h →
+      (∀ j, P (iterHist A h j) → randomDraw decl (A (iterHist A h j)).1 = none ∧
+        P (iterHist A h (j + 1))) →
+      expOf decl u0 A f (n + m) h = expOf decl u0 A f n (iterHist A h m) := by
+  intro m
+  induction m with
+  | zero =>
+    intro n h _ _
+    rw [Nat.add_zero]
+  | succ m ih =>
+    intro n h hP hstep
+    have h1 := hstep 0 hP
+    have hnd : randomDraw decl (A h).1 = none := h1.1
+    have heq : n + (m + 1) = (n + m) + 1 := by omega
+    rw [heq]
+    simp only [expOf, expOfG, hnd, Option.map_none]
+    refine ih n (h := h ++ [A h]) h1.2 ?_
+    intro j hj
+    have hj1 : P (iterHist A h (j + 1)) := hj
+    exact hstep (j + 1) hj1
+
 end Gabbro.Core.Goal.M1
