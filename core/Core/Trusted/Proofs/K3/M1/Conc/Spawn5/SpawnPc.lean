@@ -105,6 +105,11 @@ theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : 
   | allocSFail k st size label kind purpose layout exec h1 =>
     simp only [PcNext]
     refine Or.inl ⟨?_, ?_, ?_⟩
+    · exact rfl
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | lockWait l rank =>
     refine Or.inr (Or.inr (Or.inr ?_))
     exact ⟨l, rank, rfl, rfl⟩
