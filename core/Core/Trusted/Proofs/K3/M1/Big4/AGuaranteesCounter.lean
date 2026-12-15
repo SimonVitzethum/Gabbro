@@ -101,7 +101,8 @@ theorem pBig_aGuarantees_false {M : CodeModel} (hM : M.elaborate = elaborateText
   · exact ReachesBy.cons _ (CStep.env (Or.inl hnc) hout) (ReachesBy.refl _)
   · intro hag
     have hmem := hag.1.memorySafe 0 (.access 1 noCap ⟨1, .write, 0, .rlx, 0, none, 1, 0, 0⟩ none 0)
-      (by simp [emitted, CEv.emit])
+      (by simp only [emitted, CEv.emit, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        List.getElem?_cons_zero])
     obtain ⟨husable, -⟩ := hmem
     obtain ⟨hmem1, -⟩ := husable
     change noCap ∈ (M.init p_big).ref.held 1 at hmem1
