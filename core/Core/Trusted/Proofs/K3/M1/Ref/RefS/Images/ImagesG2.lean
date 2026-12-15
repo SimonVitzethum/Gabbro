@@ -183,7 +183,7 @@ theorem inOut_step_exec {img : S.SImage} {hw : S.SHw}
     cases hcode
     cases hexec
     refine ⟨some r', ⟨(thr.set .rdx (thr.reg .rax)).next, inOut_threads_succ hs' hthreads,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))))⟩, ?_, ?_, ?_, ?_⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))))⟩, ?_, ?_, ?_, ?_⟩
     · exact hrb
     · show thr.rip + 1 = 3
       rw [hrip]
@@ -216,7 +216,7 @@ theorem inOut_step_exec {img : S.SImage} {hw : S.SHw}
     cases hcode
     cases hexec
     refine ⟨some r', ⟨(thr.set .rax 1).next, inOut_threads_succ hs' hthreads,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))⟩,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))⟩,
       ?_, ?_, ?_, ?_⟩
     · exact hrb
     · show thr.rip + 1 = 4
@@ -341,7 +341,7 @@ theorem inOut_step_call {img : S.SImage} {hw : S.SHw}
         buf := (match S.genericOs.maps (thr.reg .rax) thr.args r with
           | some _ => [] | none => thr.buf ++ []),
         done := S.genericOs.exits (thr.reg .rax), blocked := false }, ?_,
-      Or.inr (Or.inr (Or.inr (Or.inl ⟨r, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))⟩, ?_, ?_, ?_, ?_⟩
+      Or.inr (Or.inr (Or.inr (Or.inl ⟨r, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))⟩, ?_, ?_, ?_, ?_⟩
     · intro j
       by_cases hj : j = 0
       · subst hj
