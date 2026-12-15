@@ -157,6 +157,18 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
           L ++ (Ev.ask 0 0 :: tickAsk :: touchAsk :: takeTail) :=
         List.append_assoc _ _ _
       rw [hlist2] at hwrap
+      have hlenAsk : (L ++ [Ev.ask 0 0]).length = L.length + 1 := by
+        simp only [List.length_append, List.length_cons, List.length_nil]
+      rw [hlenAsk] at hwrap
+      have htickAskForm : YEvFormInout tickAsk := yForm_tickEvOf
+      have htouchAskForm : YEvFormInout touchAsk := yForm_touchEvOf
+      have hwrap' : Thread (Execution.ofList
+          (L ++ (Ev.ask 0 0 :: tickAsk :: touchAsk :: takeTail)) (M.initDom txt) none)
+          (M.code txt) hw 0
+          { t'ask with owed := some ⟨.ask 0, t.view (.ask 0),
+            t.touchOf t'ask (.ask 0), hw.timingCell 0,
+            cellFold (hw.timingCell 0) (L ++ [Ev.ask 0 0]), false⟩ }
+          (idxList (L.length + 1) (tickAsk :: touchAsk :: takeTail)) := hwrap
       have hemFinal := hemAsk (Execution.ofList
         (L ++ (Ev.ask 0 0 :: tickAsk :: touchAsk :: takeTail)) (M.initDom txt) none)
         (cellFold (hw.timingCell 0) (L ++ [Ev.ask 0 0]))
@@ -181,7 +193,7 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
         cases hf
       refine ⟨Ev.ask 0 0 :: tickAsk :: touchAsk :: takeTail, hforms, ?_, ?_, ?_,
         Thread.emit 0 (cellFold (hw.timingCell 0) (L ++ [Ev.ask 0 0])) h0 hins
-          hemFinal hdm hwrap⟩
+          hemFinal hdm hwrap'⟩
       · intro _
         obtain ⟨k, v, hk, hv⟩ := htakeSend rfl
         refine ⟨k + 3, v, ?_, hv⟩
@@ -196,12 +208,10 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
         rcases List.mem_cons.mp he with rfl | h
         · cases hcr
         · rcases List.mem_cons.mp h with rfl | h
-          · rcases yForm_tickEvOf (hw := hw) (p := pask)
-              (L := L ++ [Ev.ask 0 0]) with h1 | ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ |
+          · rcases htickAskForm with h1 | ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ |
               ⟨cell, w2, h1⟩ <;> rw [hcr] at h1 <;> cases h1
           · rcases List.mem_cons.mp h with rfl | h
-            · rcases yForm_touchEvOf (hw := hw) (p := pask)
-                (L := L ++ [Ev.ask 0 0]) with h1 | ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ |
+            · rcases htouchAskForm with h1 | ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ |
                 ⟨cell, w2, h1⟩ <;> rw [hcr] at h1 <;> cases h1
             · exact htakeNoCrash e h hcr
     · have hmfalse : sendMode = false := by
@@ -315,6 +325,8 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
     by_cases hm : sendMode = true
     · set tickJump := tickEvOf hw pjump L with htickJumpdef
       set touchJump := touchEvOf hw pjump L with htouchJumpdef
+      have htickJumpForm : YEvFormInout tickJump := yForm_tickEvOf
+      have htouchJumpForm : YEvFormInout touchJump := yForm_touchEvOf
       have hL1 : ∀ e ∈ L ++ [tickJump, touchJump], BEventFormInout base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
@@ -362,11 +374,11 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
         exact (hmfalse hf).elim
       · intro e he hcr
         rcases List.mem_cons.mp he with rfl | h
-        · rcases yForm_tickEvOf (hw := hw) (p := pjump) (L := L) with h1 |
+        · rcases htickJumpForm with h1 |
             ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ | ⟨cell, w2, h1⟩ <;>
             rw [hcr] at h1 <;> cases h1
         · rcases List.mem_cons.mp h with rfl | h
-          · rcases yForm_touchEvOf (hw := hw) (p := pjump) (L := L) with h1 |
+          · rcases htouchJumpForm with h1 |
               ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ | ⟨cell, w2, h1⟩ <;>
               rw [hcr] at h1 <;> cases h1
           · exact htakeNoCrash e h hcr
@@ -375,6 +387,7 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
         | false => rfl
         | true => exact absurd hsm hm
       set tickJump := tickEvOf hw pjump L with htickJumpdef
+      have htickJumpForm : YEvFormInout tickJump := yForm_tickEvOf
       have hwrap := thread_tick_inout (code := M.code txt) (hw := hw)
         (dom := M.initDom txt) (L := L) (t := { t'jump with owed := some pjump })
         (p := pjump) rfl rfl
@@ -401,7 +414,7 @@ theorem thread_done_none_inout {M : CodeModel} {txt : String} {base : Nat}
       · intro e he hcr
         simp only [List.mem_singleton] at he
         subst he
-        rcases yForm_tickEvOf (hw := hw) (p := pjump) (L := L) with h1 |
+        rcases htickJumpForm with h1 |
           ⟨vv, h1, -⟩ | ⟨dd, _rd, h1⟩ | ⟨cell, w2, h1⟩ <;>
           rw [hcr] at h1 <;> cases h1
 
