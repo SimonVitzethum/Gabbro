@@ -414,11 +414,9 @@ theorem inv_crash {u : CSys} {w : Nat}
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c'
     rfl
-  · intro c'
-    show (Step.apply u.ref .crash).ended c' = decide (c' = 0 ∧ (Ctl.init (elaborateText p_big) 0).pc = 112)
-    rw [hentry 0]
-    simp only [show ¬((3 : Nat) = 112) by omega, and_false]
-    rfl
+  · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
+    intro h
+    cases h
   · refine ⟨?_, ?_, ?_⟩
     · rw [hentry 0]
     · rw [hentry 0]
