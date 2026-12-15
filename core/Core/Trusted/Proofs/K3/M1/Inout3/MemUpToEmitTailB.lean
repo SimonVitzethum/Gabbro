@@ -116,13 +116,8 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
       have hbound512 : ba + 512 ≤ 2 ^ 64 := by
         have hb2 : ba + (t.atJoin (M.code txt).joinAt).reg 0 ≤ 2 ^ 64 := hbound
         rwa [hreg0A] at hb2
-      have hpast' : ∀ a b g o d,
-          x.event a = some (.alloc c b 512 g o 0 .data 0 d (fun _ => some (0, 1))) →
-          a < memHeadIdx x evs →
-          (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
-          ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ }).cap 1 = ⟨b, g, true⟩ := by
-        intro a b g o d ha halt hnc
+      refine fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' ?_ ?_ q hq hK
+      · intro a b g o d ha halt hnc
         rcases lt_trichotomy a i with hlt | heq | hgt
         · exfalso
           have hcap := hpastAt a b g o d ha hlt (fun k hk => by
@@ -139,6 +134,7 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
           cases (Option.some.inj (hx1.symm.trans ha))
           rfl
         · exfalso
+          have hmi : memHeadIdx x ((i, e) :: evs) = i := rfl
           rcases hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩) with hmem | hle2
           · simp only [List.mem_cons] at hmem
             rcases hmem with hmem | hmem
@@ -155,15 +151,7 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
                   have h5 : q2.1 < a := hbf (hpair2.1 _ h1)
                   omega
           · omega
-      have hsince' : ∀ b g,
-          ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ }).cap 1 = ⟨b, g, true⟩ →
-          base + 2 ≤ ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ }).pc → ∃ a owner d,
-          x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
-          a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
-          ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k := by
-        intro b g hcap _
+      · intro b g hcap _
         have hcap1 : (⟨ba, gen, true⟩ : Handle) = ⟨b, g, true⟩ := hcap
         have hba : ba = b := congrArg Handle.base hcap1
         have hgen : gen = g := congrArg Handle.gen hcap1
@@ -181,7 +169,6 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
             exact hbf (hheadPair q2 List.mem_cons_self)
         · intro k hk
           exact hcrashConv k i hk (Or.inr (Nat.le_refl i))
-      exact fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
     | @allocFail _ _ _ _ _ _ _ hfail =>
       exfalso
       have hreg0A0 : (t.atJoin (M.code txt).joinAt).reg 0 = 512 :=
@@ -206,23 +193,23 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
   · cases hem
   · cases hem with
     | @store _ _ _ _ _ _ _ _ hA =>
-      have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
-        (fun b g owner d heq => by cases heq) rfl
-      have hsince' := mem_hsince_tail hsinceAt rfl (fun _ => by omega) hheadLe hcrashConv
-      exact fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
+      refine fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' ?_ ?_ q hq hK
+      · exact mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
+          (fun b g owner d heq => by cases heq) rfl
+      · exact mem_hsince_tail hsinceAt rfl (fun _ => by omega) hheadLe hcrashConv
   · cases hem with
     | @load _ _ _ _ _ _ _ v lb hRead _ _ =>
-      have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
-        (fun b g owner d heq => by cases heq) rfl
-      have hsince' := mem_hsince_tail hsinceAt rfl (fun _ => by omega) hheadLe hcrashConv
-      exact fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
+      refine fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' ?_ ?_ q hq hK
+      · exact mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
+          (fun b g owner d heq => by cases heq) rfl
+      · exact mem_hsince_tail hsinceAt rfl (fun _ => by omega) hheadLe hcrashConv
   · cases hem
   · cases hem with
     | @send _ _ _ _ _ _ _ hA =>
-      have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
-        (fun b g owner d heq => by cases heq) rfl
-      have hsince' := mem_hsince_tail hsinceAt rfl (fun _ => by omega) hheadLe hcrashConv
-      exact fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
+      refine fun q hq hK => ih hsucc hsucc2 hxevTail hpairTail hcomplete' ?_ ?_ q hq hK
+      · exact mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
+          (fun b g owner d heq => by cases heq) rfl
+      · exact mem_hsince_tail hsinceAt rfl (fun _ => by omega) hheadLe hcrashConv
   · cases hem
 
 end Gabbro.Core.Goal.M1.Inout
