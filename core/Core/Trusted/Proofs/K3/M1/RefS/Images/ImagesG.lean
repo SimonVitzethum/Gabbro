@@ -77,8 +77,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         (∀ r' args r ps, e = S.SEv.call 0 1 args r ps →
           seen = some r' ∧ args.getD 2 0 = S.word r') := by
   intro s e s' seen hstep hstate
-  obtain ⟨t, hthreads, hphase⟩ := hstate
-  have hk0t : ∀ {k t'}, s.threads k = some t' → k = 0 ∧ t' = t := by
+  obtain ⟨t0, hthreads, hphase⟩ := hstate
+  have hk0t : ∀ {k t'}, s.threads k = some t' → k = 0 ∧ t' = t0 := by
     intro k t' hk
     rw [hthreads k] at hk
     by_cases hk0 : k = 0
@@ -102,8 +102,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · rw [hrip, hcode0] at hcode
         cases hcode
         cases hexec
-        refine ⟨none, ⟨(t.set .rax 0).next, ?_, Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)⟩,
-          fun r args ps heq => by cases heq, fun r' args r ps heq => by cases heq⟩
+        refine ⟨none, ⟨(t0.set .rax 0).next, ?_, Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
@@ -112,24 +111,28 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
-        · show (t.set .rax 0).next.rip = 1
-          show t.rip + 1 = 1
+        · show (t0.set .rax 0).next.rip = 1
+          show t0.rip + 1 = 1
           rw [hrip]
-        · show (t.set .rax 0).reg .rax = 0
+        · show (t0.set .rax 0).reg .rax = 0
           simp only [set_reg, ↓reduceIte, hword0]
-        · show (t.set .rax 0).reg .rdx = 0
+        · show (t0.set .rax 0).reg .rdx = 0
           rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by decide)]
           exact hrdx
-        · show (t.set .rax 0).reg .rdi = 0
+        · show (t0.set .rax 0).reg .rdi = 0
           rw [set_reg_ne (show (S.GReg.rdi) ≠ .rax by decide)]
           exact hrdi
-        · show (t.set .rax 0).next.blocked = false
-          show t.blocked = false
+        · show (t0.set .rax 0).next.blocked = false
+          show t0.blocked = false
           exact hblocked_t
-        · show (t.set .rax 0).next.buf = []
-          show t.buf = []
+        · show (t0.set .rax 0).next.buf = []
+          show t0.buf = []
           exact hbuf_t
         · exact hseen
+        · intro r args ps heq
+          cases heq
+        · intro r' args r ps heq
+          cases heq
       · rw [hrip, hcode1] at hcode
         cases hcode
         cases hexec
@@ -139,9 +142,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · rw [hrip, hcode2] at hcode
         cases hcode
         cases hexec
-        refine ⟨some r', ⟨(t.set .rdx (t.reg .rax)).next, ?_,
-          Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))⟩,
-          fun r args ps heq => by cases heq, fun r' args r ps heq => by cases heq⟩
+        refine ⟨some r', ⟨(t0.set .rdx (t0.reg .rax)).next, ?_,
+          Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
@@ -150,32 +152,35 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
-        · show (t.set .rdx (t.reg .rax)).next.rip = 3
-          show t.rip + 1 = 3
+        · show (t0.set .rdx (t0.reg .rax)).next.rip = 3
+          show t0.rip + 1 = 3
           rw [hrip]
-        · show (t.set .rdx (t.reg .rax)).reg .rax = S.word r'
+        · show (t0.set .rdx (t0.reg .rax)).reg .rax = S.word r'
           rw [set_reg_ne (show (S.GReg.rax) ≠ .rdx by decide)]
           exact hraxe
-        · show (t.set .rdx (t.reg .rax)).reg .rdx = S.word r'
+        · show (t0.set .rdx (t0.reg .rax)).reg .rdx = S.word r'
           simp only [set_reg, ↓reduceIte]
           rw [hraxe]
           simp only [S.word, Nat.mod_mod]
-        · show (t.set .rdx (t.reg .rax)).reg .rdi = 0
+        · show (t0.set .rdx (t0.reg .rax)).reg .rdi = 0
           rw [set_reg_ne (show (S.GReg.rdi) ≠ .rdx by decide)]
           exact hrdi
-        · show (t.set .rdx (t.reg .rax)).next.blocked = false
-          show t.blocked = false
+        · show (t0.set .rdx (t0.reg .rax)).next.blocked = false
+          show t0.blocked = false
           exact hblocked_t
-        · show (t.set .rdx (t.reg .rax)).next.buf = []
-          show t.buf = []
+        · show (t0.set .rdx (t0.reg .rax)).next.buf = []
+          show t0.buf = []
           exact hbuf_t
         · exact hseen
+        · intro r args ps heq
+          cases heq
+        · intro r' args r ps heq
+          cases heq
       · rw [hrip, hcode3] at hcode
         cases hcode
         cases hexec
-        refine ⟨some r', ⟨(t.set .rax 1).next, ?_,
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_⟩))))⟩,
-          fun r args ps heq => by cases heq, fun r' args r ps heq => by cases heq⟩
+        refine ⟨some r', ⟨(t0.set .rax 1).next, ?_,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r', ?_, ?_, ?_, ?_, ?_, ?_⟩))))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
@@ -184,24 +189,28 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
-        · show (t.set .rax 1).next.rip = 4
-          show t.rip + 1 = 4
+        · show (t0.set .rax 1).next.rip = 4
+          show t0.rip + 1 = 4
           rw [hrip]
-        · show (t.set .rax 1).reg .rax = 1
+        · show (t0.set .rax 1).reg .rax = 1
           simp only [set_reg, ↓reduceIte, hword1]
-        · show (t.set .rax 1).reg .rdx = S.word r'
+        · show (t0.set .rax 1).reg .rdx = S.word r'
           rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by decide)]
           exact hrdx
-        · show (t.set .rax 1).reg .rdi = 0
+        · show (t0.set .rax 1).reg .rdi = 0
           rw [set_reg_ne (show (S.GReg.rdi) ≠ .rax by decide)]
           exact hrdi
-        · show (t.set .rax 1).next.blocked = false
-          show t.blocked = false
+        · show (t0.set .rax 1).next.blocked = false
+          show t0.blocked = false
           exact hblocked_t
-        · show (t.set .rax 1).next.buf = []
-          show t.buf = []
+        · show (t0.set .rax 1).next.buf = []
+          show t0.buf = []
           exact hbuf_t
         · exact hseen
+        · intro r args ps heq
+          cases heq
+        · intro r' args r ps heq
+          cases heq
       · rw [hrip, hcode4] at hcode
         cases hcode
         cases hexec
@@ -227,9 +236,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases hbuf
       · rw [hbuf_t] at hbuf
         cases hbuf
-      · refine ⟨some r', ⟨{ t with buf := t.buf.tail }, ?_,
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', ?_, hseen⟩)))))⟩,
-          fun r args ps heq => by cases heq, fun r' args r ps heq => by cases heq⟩
+      · refine ⟨some r', ⟨{ t0 with buf := t0.buf.tail }, ?_,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', ?_, hseen⟩)))))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
@@ -239,9 +247,13 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
-        · show ({ t with buf := t.buf.tail } : S.Thread).rip = 5
-          show t.rip = 5
+        · show ({ t0 with buf := t0.buf.tail } : S.Thread).rip = 5
+          show t0.rip = 5
           exact hrip
+        · intro r args ps heq
+          cases heq
+        · intro r' args r ps heq
+          cases heq
   | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
       obtain ⟨rfl, rfl⟩ := hk0t hk
       rename_i r ps
@@ -254,7 +266,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         ⟨r', hrip, hseen⟩
       · rw [hrip, hcode0] at hcode
         cases hcode
-      · have hbl : S.genericOs.blocks (t.reg .rax) t.args = true := by
+      · have hbl : S.genericOs.blocks (t0.reg .rax) t0.args = true := by
           rw [hraxe]
           rfl
         obtain ⟨hb1, -⟩ := hblocks hbl
@@ -262,24 +274,28 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases hb1
       · obtain ⟨hps, -⟩ := hans
         subst hps
-        have hmaps : S.genericOs.maps (t.reg .rax) t.args r = none := by
+        have hmaps : S.genericOs.maps (t0.reg .rax) t0.args r = none := by
           rw [hraxe]
-          show (if ((0 : Nat) = 2 ∨ (0 : Nat) = 5 ∧ r = t.args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧
-              r % 4096 = 0 ∧ r + t.args.getD (if (0 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47 then
-              some (r, t.args.getD (if (0 : Nat) = 2 then 0 else 1) 0) else none) = none
-          rw [if_neg (by intro hcond
-            rcases hcond.1 with h1 | ⟨h1, -⟩ <;> omega)]
-        have hspawn : S.genericOs.spawn (t.reg .rax) t.args = none := by
+          show (if ((0 : Nat) = 2 ∨ (0 : Nat) = 5 ∧ r = t0.args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧
+              r % 4096 = 0 ∧ r + t0.args.getD (if (0 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47 then
+              some (r, t0.args.getD (if (0 : Nat) = 2 then 0 else 1) 0) else none) = none
+          have hcondfalse : ¬ (((0 : Nat) = 2 ∨ (0 : Nat) = 5 ∧ r = t0.args.getD 0 0) ∧
+              2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
+              r + t0.args.getD (if (0 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47) := by
+            intro hcond
+            rcases hcond.1 with h1 | ⟨h1, -⟩ <;> omega
+          rw [if_neg hcondfalse]
+        have hspawn : S.genericOs.spawn (t0.reg .rax) t0.args = none := by
           rw [hraxe]
-          show (if (0 : Nat) = 3 then some (t.args.getD 0 0, t.args.getD 1 0) else none) = none
+          show (if (0 : Nat) = 3 then some (t0.args.getD 0 0, t0.args.getD 1 0) else none) = none
           rw [if_neg (by decide : ¬ ((0 : Nat) = 3))]
-        refine ⟨some r, ⟨{ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false }, ?_,
+        refine ⟨some r, ⟨{ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false }, ?_,
           Or.inr (Or.inr (Or.inr (Or.inl ⟨r, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
@@ -289,59 +305,59 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             simp only [if_neg hj] at hj0
             simp only [S.callState, hj, ↓reduceIte, hj0, hspawn, Option.map_none]
             split <;> rfl
-        · show ({ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false } : S.Thread).rip = 2
-          show t.rip + 1 = 2
+        · show ({ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false } : S.Thread).rip = 2
+          show t0.rip + 1 = 2
           rw [hrip]
-        · show ({ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false } : S.Thread).reg .rax =
+        · show ({ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false } : S.Thread).reg .rax =
             S.word r
           simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rax) = .r11) by decide,
             show ¬ ((S.GReg.rax) = .rcx) by decide, ↓reduceIte]
-        · show ({ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false } : S.Thread).reg .rdx = 0
+        · show ({ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false } : S.Thread).reg .rdx = 0
           simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdx) = .r11) by decide,
             show ¬ ((S.GReg.rdx) = .rcx) by decide,
             show ¬ ((S.GReg.rdx) = .rax) by decide, ↓reduceIte]
-          show S.word (t.reg .rdx) = 0
+          show S.word (t0.reg .rdx) = 0
           rw [hrdx, hword0]
-        · show ({ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false } : S.Thread).reg .rdi = 0
+        · show ({ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false } : S.Thread).reg .rdi = 0
           simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdi) = .r11) by decide,
             show ¬ ((S.GReg.rdi) = .rcx) by decide,
             show ¬ ((S.GReg.rdi) = .rax) by decide, ↓reduceIte]
-          show S.word (t.reg .rdi) = 0
+          show S.word (t0.reg .rdi) = 0
           rw [hrdi, hword0]
         · rfl
-        · show ({ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false } : S.Thread).buf = []
-          show (match S.genericOs.maps (t.reg .rax) t.args r with
-            | some _ => [] | none => t.buf ++ []) = []
+        · show ({ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false } : S.Thread).buf = []
+          show (match S.genericOs.maps (t0.reg .rax) t0.args r with
+            | some _ => [] | none => t0.buf ++ []) = []
           rw [hmaps, hbuf_t]
           simp only [List.append_nil]
         · rfl
@@ -349,8 +365,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           rw [hraxe] at heq
           cases heq
           refine ⟨rfl, hseen, rfl, ?_⟩
-          show t.args.getD 0 0 = 0
-          show t.reg .rdi = 0
+          show t0.args.getD 0 0 = 0
+          show t0.reg .rdi = 0
           exact hrdi
         · intro r2 args r3 ps2 heq
           rw [hraxe] at heq
@@ -361,24 +377,28 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases hcode
       · obtain ⟨hps, -⟩ := hans
         subst hps
-        have hmaps : S.genericOs.maps (t.reg .rax) t.args r = none := by
+        have hmaps : S.genericOs.maps (t0.reg .rax) t0.args r = none := by
           rw [hraxe]
-          show (if ((1 : Nat) = 2 ∨ (1 : Nat) = 5 ∧ r = t.args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧
-              r % 4096 = 0 ∧ r + t.args.getD (if (1 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47 then
-              some (r, t.args.getD (if (1 : Nat) = 2 then 0 else 1) 0) else none) = none
-          rw [if_neg (by intro hcond
-            rcases hcond.1 with h1 | ⟨h1, -⟩ <;> omega)]
-        have hspawn : S.genericOs.spawn (t.reg .rax) t.args = none := by
+          show (if ((1 : Nat) = 2 ∨ (1 : Nat) = 5 ∧ r = t0.args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧
+              r % 4096 = 0 ∧ r + t0.args.getD (if (1 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47 then
+              some (r, t0.args.getD (if (1 : Nat) = 2 then 0 else 1) 0) else none) = none
+          have hcondfalse : ¬ (((1 : Nat) = 2 ∨ (1 : Nat) = 5 ∧ r = t0.args.getD 0 0) ∧
+              2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
+              r + t0.args.getD (if (1 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47) := by
+            intro hcond
+            rcases hcond.1 with h1 | ⟨h1, -⟩ <;> omega
+          rw [if_neg hcondfalse]
+        have hspawn : S.genericOs.spawn (t0.reg .rax) t0.args = none := by
           rw [hraxe]
-          show (if (1 : Nat) = 3 then some (t.args.getD 0 0, t.args.getD 1 0) else none) = none
+          show (if (1 : Nat) = 3 then some (t0.args.getD 0 0, t0.args.getD 1 0) else none) = none
           rw [if_neg (by decide : ¬ ((1 : Nat) = 3))]
-        refine ⟨some r', ⟨{ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false }, ?_,
+        refine ⟨some r', ⟨{ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false }, ?_,
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', ?_, rfl⟩)))))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
@@ -388,14 +408,14 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             simp only [if_neg hj] at hj0
             simp only [S.callState, hj, ↓reduceIte, hj0, hspawn, Option.map_none]
             split <;> rfl
-        · show ({ ((({ t with
-              reg := fun q => S.word (S.genericOs.callRegs (t.reg .rax) t.args t.reg t.flags q),
-              flags := S.genericOs.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax r).set .rcx
-            (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-            buf := (match S.genericOs.maps (t.reg .rax) t.args r with
-              | some _ => [] | none => t.buf ++ []),
-            done := S.genericOs.exits (t.reg .rax), blocked := false } : S.Thread).rip = 5
-          show t.rip + 1 = 5
+        · show ({ ((({ t0 with
+              reg := fun q => S.word (S.genericOs.callRegs (t0.reg .rax) t0.args t0.reg t0.flags q),
+              flags := S.genericOs.callFlags (t0.reg .rax) t0.args t0.reg t0.flags }.set .rax r).set .rcx
+            (hw.retAddr (t0.rip + 1))).set .r11 (hw.rflags t0.flags)).next with
+            buf := (match S.genericOs.maps (t0.reg .rax) t0.args r with
+              | some _ => [] | none => t0.buf ++ []),
+            done := S.genericOs.exits (t0.reg .rax), blocked := false } : S.Thread).rip = 5
+          show t0.rip + 1 = 5
           rw [hrip]
         · intro r2 args ps2 heq
           cases heq
@@ -403,8 +423,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           rw [hraxe] at heq
           cases heq
           refine ⟨hseen, ?_⟩
-          show t.args.getD 2 0 = S.word r'
-          show t.reg .rdx = S.word r'
+          show t0.args.getD 2 0 = S.word r'
+          show t0.reg .rdx = S.word r'
           exact hrdx
       · have h5 := hcode5 5 (Nat.le_refl 5)
         rw [hrip, h5] at hcode
@@ -490,9 +510,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases hcode
       · rw [hrip, hcode1] at hcode
         cases hcode
-        refine ⟨none, ⟨{ t with blocked := true }, ?_,
-          Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))⟩,
-          fun r args ps heq => by cases heq, fun r' args r ps heq => by cases heq⟩
+        refine ⟨none, ⟨{ t0 with blocked := true }, ?_,
+          Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
@@ -501,25 +520,29 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
-        · show ({ t with blocked := true } : S.Thread).rip = 1
+        · show ({ t0 with blocked := true } : S.Thread).rip = 1
           exact hrip
-        · show ({ t with blocked := true } : S.Thread).reg .rax = 0
+        · show ({ t0 with blocked := true } : S.Thread).reg .rax = 0
           exact hraxe
-        · show ({ t with blocked := true } : S.Thread).reg .rdx = 0
+        · show ({ t0 with blocked := true } : S.Thread).reg .rdx = 0
           exact hrdx
-        · show ({ t with blocked := true } : S.Thread).reg .rdi = 0
+        · show ({ t0 with blocked := true } : S.Thread).reg .rdi = 0
           exact hrdi
         · rfl
-        · show ({ t with blocked := true } : S.Thread).buf = []
+        · show ({ t0 with blocked := true } : S.Thread).buf = []
           exact hbuf_t
         · exact hseen
+        · intro r args ps heq
+          cases heq
+        · intro r' args r ps heq
+          cases heq
       · rw [hblocked_t] at hblocked
         cases hblocked
       · rw [hrip, hcode2] at hcode
         cases hcode
       · rw [hrip, hcode3] at hcode
         cases hcode
-      · have hbl : S.genericOs.blocks (t.reg .rax) t.args = false := by
+      · have hbl : S.genericOs.blocks (t0.reg .rax) t0.args = false := by
           rw [hraxe]
           rfl
         rw [hbl] at hblocks
@@ -564,7 +587,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases hcode
       · rw [hrip, hcode3] at hcode
         cases hcode
-      · have hbl : S.genericOs.blocks (t.reg .rax) t.args = false := by
+      · have hbl : S.genericOs.blocks (t0.reg .rax) t0.args = false := by
           rw [hraxe]
           rfl
         rw [hbl] at hblocks
@@ -622,11 +645,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           simp only [S.SInstr.encodable] at henc
           cases henc
       · have h5 := hcode5 5 (Nat.le_refl 5)
-        refine ⟨some r', ⟨{ t with done := true,
-            reg := fun q => if q = .rsp then t.reg q else 0,
+        refine ⟨some r', ⟨{ t0 with done := true,
+            reg := fun q => if q = .rsp then t0.reg q else 0,
             flags := S.cmpFlags 0 0,
-            buf := [] }, ?_, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', ?_, hseen⟩)))))⟩,
-          fun r args ps heq => by cases heq, fun r' args r ps heq => by cases heq⟩
+            buf := [] }, ?_, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', ?_, hseen⟩)))))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
@@ -636,11 +658,15 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             simp only [if_neg hj] at hj0
             rw [hj0]
             rfl
-        · show ({ t with done := true,
-            reg := fun q => if q = .rsp then t.reg q else 0,
+        · show ({ t0 with done := true,
+            reg := fun q => if q = .rsp then t0.reg q else 0,
             flags := S.cmpFlags 0 0,
             buf := [] } : S.Thread).rip = 5
-          show t.rip = 5
+          show t0.rip = 5
           exact hrip
+        · intro r args ps heq
+          cases heq
+        · intro r' args r ps heq
+          cases heq
 
 end Gabbro.Core.Goal.M1.RefS
