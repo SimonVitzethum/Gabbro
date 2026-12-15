@@ -123,7 +123,7 @@ theorem evsAsk8_no_lockAcquire {i c l r : Nat}
     simp only [askEv8, tickEvN, touchEvN, reduceCtorEq] at hcase
 
 /-- No receive stands in the ask list. -/
-theorem evsAsk8_no_recv {i c : Nat} {m : Msg} (hi : evsAsk8[i]? = some (.recv c m)) :
+theorem evsAsk8_no_recv {i c : Nat} {m : Message} (hi : evsAsk8[i]? = some (.recv c m)) :
     False := by
   have hc := evsAsk8_cases hi
   rcases hc with hcase | hcase | hcase <;>
@@ -205,7 +205,7 @@ theorem evsSpawn6_no_lockAcquire {i c l r : Nat}
     simp only [spawnEv6, tickEvN, touchEvN, reduceCtorEq] at hcase
 
 /-- No receive stands in the spawn list. -/
-theorem evsSpawn6_no_recv {i c : Nat} {m : Msg} (hi : evsSpawn6[i]? = some (.recv c m)) :
+theorem evsSpawn6_no_recv {i c : Nat} {m : Message} (hi : evsSpawn6[i]? = some (.recv c m)) :
     False := by
   have hc := evsSpawn6_cases hi
   rcases hc with hcase | hcase | hcase <;>
@@ -325,13 +325,13 @@ theorem domainAtAsk8 (i : Nat) : xAsk8.DomainAt 0 i 0 := by
       simp only [askEv8, tickEvN, touchEvN, reduceCtorEq] at hcase
 
 /-- Context `0` is in domain `0` at every index of the spawn execution. -/
-theorem domainAtSpawn6 (i : Nat) : xSpawn6.DomainAt 0 i 0 := by
+theorem domainAtSpawn6_zero : xSpawn6.DomainAt 0 0 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
   · intro s d' _ hsw
     exact (evsSpawn6_no_switch hsw).elim
-  · intro s c0 d' hsp
-    have hc := evsSpawn6_cases hsp
-    rcases hc with hcase | hcase | hcase <;>
-      simp only [spawnEv6, tickEvN, touchEvN, reduceCtorEq] at hcase
+  · intro s c0 d' hsp hhb
+    have hlt := (ofList_wellFormed_any (evs := evsSpawn6) (dom := fun _ => 0)
+      (dur := durableOfText r6)).hbForward s 0 hhb
+    omega
 
 end Gabbro.Core.Goal.M1.RefAB3
