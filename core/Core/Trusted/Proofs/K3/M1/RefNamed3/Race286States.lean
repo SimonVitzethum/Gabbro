@@ -317,7 +317,7 @@ theorem r286raceA4_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((r286raceA4 (M := M)).ctl 1).pc = 1 := by
   simp only [r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc, upd,
     ↓reduceIte, r286raceConstCtl, r286raceLoadCtl, Ctl.next, Ctl.set, Ctl.atJoin,
-    Ctl.branched, r286race_init_pc hE]
+    Ctl.branched, r286race_init_pc hE, show ¬ ((1 : Nat) = 0) by omega]
 
 theorem r286raceA5_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((r286raceA5 (M := M)).ctl 1).pc = 2 := by
@@ -418,7 +418,8 @@ theorem r286raceB8_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((r286raceB8 (M := M)).ctl 1).pc = 1 := by
   simp only [r286raceB8, r286raceB7, r286raceB6, r286raceB5, r286raceB4, r286raceB3,
     r286raceB2, r286raceB1, r286raceB0, r286raceSucc, upd, ↓reduceIte, r286raceConstCtl,
-    r286raceLoadCtl, Ctl.next, Ctl.set, Ctl.atJoin, Ctl.branched, r286race_init_pc hE]
+    r286raceLoadCtl, Ctl.next, Ctl.set, Ctl.atJoin, Ctl.branched, r286race_init_pc hE,
+    show ¬ ((1 : Nat) = 0) by omega]
 
 theorem r286raceB9_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((r286raceB9 (M := M)).ctl 1).pc = 2 := by
