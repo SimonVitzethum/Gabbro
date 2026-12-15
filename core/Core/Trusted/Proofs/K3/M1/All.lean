@@ -407,3 +407,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjInv
 public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Untimed
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadExec
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadThread
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadLeg
