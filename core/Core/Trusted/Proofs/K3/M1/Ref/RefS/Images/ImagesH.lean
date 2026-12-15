@@ -53,14 +53,15 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
       have hres := inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
         hsamp hspec hstep ⟨thr0, hthreads0, hphase0⟩
       obtain ⟨seen1, hstate1⟩ := hres
-      have hprobe : False := hstate1.2.2.2.1
       have hfact1 : ∀ r args ps, e = S.SEv.call 0 0 args r ps →
           seen1 = some r ∧ seen = none ∧ ps = [] ∧ args.getD 0 0 = 0 := hstate1.2.1
       have hfact2 : ∀ args r ps, e = S.SEv.call 0 1 args r ps →
           ∃ r', seen = some r' ∧ args.getD 2 0 = S.word r' := hstate1.2.2.1
+      have hkfact : ∀ k args r ps, e = S.SEv.call k 1 args r ps → k = 0 :=
+        hstate1.2.2.2.1
       have hlink : ∀ r', seen1 = some r' → seen = some r' ∨
           (seen = none ∧ ∃ args ps, e = S.SEv.call 0 0 args r' ps ∧ ps = [] ∧
-            args.getD 0 0 = 0) := hstate1.2.2.2
+            args.getD 0 0 = 0) := hstate1.2.2.2.2
       have hstate1' : InOutState s' seen1 := hstate1.1
       have hres' := ih hstate1'
       obtain ⟨seen', hstate'⟩ := hres'
@@ -73,33 +74,7 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
         | zero =>
             simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq] at hi
             obtain ⟨rfl, heq_e⟩ := hi
-            have hk0 : k = 0 := by
-              cases hstep with
-              | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
-                  simp only [S.SEv.call.injEq] at heq_e
-                  obtain ⟨rfl, -, -, -, -⟩ := heq_e
-                  rw [hthreads0 k] at hk
-                  by_cases hk0 : k = 0
-                  · exact hk0
-                  · simp only [if_neg hk0] at hk
-                    cases hk
-              | exec hk hdone hblocked hcode henc hexec hbuf _ _ => cases heq_e
-              | drain hk hbuf => cases heq_e
-              | flush hk hdone hblocked hcode henc => cases heq_e
-              | evict => cases heq_e
-              | crash hcr => cases heq_e
-              | fault hf hv => cases heq_e
-              | glitch hcpu' hv hk hdone hblocked => cases heq_e
-              | spec hk hdone hblocked htrans => cases heq_e
-              | outside hv => cases heq_e
-              | outsideRead => cases heq_e
-              | sampled hcond hrun' hv hcast => cases heq_e
-              | trap hk hdone hblocked hcode hnot => cases heq_e
-              | flushDone hf => cases heq_e
-              | wait hk hdone hcode hblocks hblocked => cases heq_e
-              | splitTrap hk hdone hblocked henc hsplit hcode haddr => cases heq_e
-              | outsideOffer hk hdone hcode hblocks => cases heq_e
-              | udTrap hk hdone hblocked hcode => cases heq_e
+            have hk0 : k = 0 := hkfact k args r ps heq_e
             subst hk0
             obtain ⟨r', hseenr', hget⟩ := hfact2 args r ps heq_e
             exact ⟨rfl, r', hget, Or.inl hseenr'⟩
@@ -168,7 +143,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
       args.getD 2 0 = v := by
   simp only [S.observations, List.mem_flatMap, List.mem_range, List.mem_append] at h
   obtain ⟨i, -, hobs⟩ := h
-  rcases hobs with h | h | h | h | h | h | h
+  repeat' rcases List.mem_append.mp hobs with h | hobs
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
