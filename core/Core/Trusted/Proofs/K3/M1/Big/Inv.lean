@@ -107,12 +107,22 @@ structure PBigInv (u : CSys) : Prop where
   keysOnceStrict : ∀ x ∈ u.ref.keysOnce, ∀ cell, u.ref.cells x.1 = some cell →
     x.2 < cell.gen ∨ cell.state ≠ .live ∨
       (x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (u.ctl 0).pc = 97)
-  ticketLocks : ((u.ctl 0).pc ≤ 99 → u.ref.ticket 0 0 = none) ∧
-    ((u.ctl 0).pc ≤ 99 → u.ref.nextTicket 0 = u.ref.serving 0) ∧
-    ((u.ctl 0).pc = 100 → u.ref.ticket 0 0 = some (u.ref.serving 0)) ∧
+  ticketLocks : (((u.ctl 0).pc ≤ 98 → u.ref.ticket 0 0 = none) ∧
+    ((u.ctl 0).pc ≤ 98 → u.ref.nextTicket 0 = u.ref.serving 0) ∧
+    (((u.ctl 0).pc = 99 ∨ (u.ctl 0).pc = 100) →
+      (((u.ctl 0).pc = 99 →
+        ((u.ref.ticket 0 0 = none ∧ u.ref.nextTicket 0 = u.ref.serving 0 ∧
+          u.ref.locks 0 = none) ∨
+        (u.ref.ticket 0 0 = some (u.ref.serving 0) ∧
+          u.ref.nextTicket 0 = u.ref.serving 0 + 1 ∧ u.ref.locks 0 = none))) ∧
+      ((u.ctl 0).pc = 100 →
+        ((u.ref.ticket 0 0 = none ∧ u.ref.nextTicket 0 = u.ref.serving 0 ∧
+          u.ref.locks 0 = some (0, 0)) ∨
+        (u.ref.ticket 0 0 = some (u.ref.serving 0) ∧
+          u.ref.nextTicket 0 = u.ref.serving 0 + 1 ∧ u.ref.locks 0 = some (0, 0))))) ∧
     (101 ≤ (u.ctl 0).pc → u.ref.ticket 0 0 = none) ∧
     ((u.ctl 0).pc = 101 → u.ref.locks 0 = some (0, 0)) ∧
-    ((u.ctl 0).pc ≠ 101 → u.ref.locks 0 = none)
+    ((u.ctl 0).pc ≠ 101 ∧ (u.ctl 0).pc ≠ 100 → u.ref.locks 0 = none))
   received : ∀ p ∈ u.ref.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
   msgFacts : ∀ m, (u.ctl 0).msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64
 
