@@ -126,7 +126,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         cases h1
       have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
       have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
-      exact ⟨by omega, by omega⟩)
+      exact ⟨by omega, by omega⟩⟩)
     (fun n hn => by
       have hb : t3.buf = [] := rfl
       rw [hb]
@@ -185,8 +185,20 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨s3, 0, 3, t3.args, 1, [], htr3, by rw [hthreads1none],
       by simp only [htr4, hspawnthread.1, Option.bind_some, Option.isSome_some]⟩
   obtain ⟨tspawn, htspawn, hentry0⟩ := hspawnthread
+  have hprint1 : ∀ d ∈ ([DeclLine.switch 10022 10022] : List DeclLine),
+      DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch 10022
+  have hentry1 : ∀ d ∈ ([DeclLine.switch 10022 10022] : List DeclLine), ∀ c l,
+      d ≠ DeclLine.entry c l := by
+    intro d hd c l h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
   have hctxOf0 : (M.simage (rText [.switch 10022 10022])).decl.ctxOf 0 = some 0 := by
-    rw [image_ctxOf_of (rText_entries print_nil no_entry_nil)]
+    rw [image_ctxOf_of (rText_entries hprint1 hentry1)]
     simp only [↓reduceIte]
   have hctx4 : S.STrace.ctx [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
@@ -303,7 +315,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         cases h1
       have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
       have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
-      exact ⟨by omega, by omega⟩)
+      exact ⟨by omega, by omega⟩⟩)
     (fun n hn => by
       have hb : t3.buf = [] := rfl
       rw [hb]
@@ -361,8 +373,20 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact htspawn
   obtain ⟨c, hctxc⟩ := hget 4 1 tspawn hthreadAt4
   rw [hentry999] at hctxc
+  have hprint1 : ∀ d ∈ ([DeclLine.switch 10023 10023] : List DeclLine),
+      DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch 10023
+  have hentry1 : ∀ d ∈ ([DeclLine.switch 10023 10023] : List DeclLine), ∀ c l,
+      d ≠ DeclLine.entry c l := by
+    intro d hd c l h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
   have hctxOf999 : (M.simage (rText [.switch 10023 10023])).decl.ctxOf 999 = none := by
-    rw [image_ctxOf_of (rText_entries print_nil no_entry_nil)]
+    rw [image_ctxOf_of (rText_entries hprint1 hentry1)]
     simp only [show ¬ ((999 : Nat) = 0) by omega, ↓reduceIte]
   rw [hctxOf999] at hctxc
   cases hctxc
