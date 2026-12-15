@@ -318,21 +318,25 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     cases hx
   · intro x hx cell _
     cases hx
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · apply And.intro
     · intro _
       rfl
-    · intro _
-      rfl
-    · intro h
-      rw [hpc3] at h
-      exact absurd h (by omega)
-    · intro _
-      rfl
-    · intro h
-      rw [hpc3] at h
-      exact absurd h (by omega)
-    · intro _
-      rfl
+    · apply And.intro
+      · intro _
+        rfl
+      · apply And.intro
+        · intro h
+          rw [hpc3] at h
+          exact absurd h (by omega)
+        · apply And.intro
+          · intro _
+            rfl
+          · apply And.intro
+            · intro h
+              rw [hpc3] at h
+              exact absurd h (by omega)
+            · intro _
+              rfl
   · intro p hp
     cases hp
   · intro m hm
