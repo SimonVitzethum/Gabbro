@@ -15,7 +15,7 @@ open Gabbro.Core.Goal
     Also returns the step form of the emitted crypto step. -/
 theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
-    (hpc11 : (u.ctl 0).pc = 11) (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
+    (hpc11 : (u.ctl 0).pc = pBigBase + 8) (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref
         (.crypto c (l0.cap 1) (some ((l0.cap 2).loc)) 3 none d)) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
