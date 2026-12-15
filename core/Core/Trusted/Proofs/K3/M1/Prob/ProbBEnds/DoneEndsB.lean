@@ -159,7 +159,12 @@ theorem thread_append_send_ends {M : CodeModel} {L : List Ev}
           (t.atJoin (M.code p_ends).joinAt).reg 0⟩ 0 false none)
       (t.atJoin (M.code p_ends).joinAt).next :=
     Emits.send 0 0 0 0 false none none rfl
-  refine ⟨_, ?_, ⟨_, rfl, hreg0, hreg0⟩, ?_⟩
+  refine ⟨.send 0 ⟨(t.atJoin (M.code p_ends).joinAt).reg 0,
+      joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code p_ends).joinAt).lab 0))
+        (if false && (t.atJoin (M.code p_ends).joinAt).rel 0 then 0
+         else (t.atJoin (M.code p_ends).joinAt).lab 0))
+      (t.atJoin (M.code p_ends).joinAt).ctlLab,
+      (t.atJoin (M.code p_ends).joinAt).reg 0⟩ 0 false none, ?_, ⟨_, rfl, hreg0, hreg0⟩, ?_⟩
   · have hforms : ∀ e ∈ [.send 0
         ⟨(t.atJoin (M.code p_ends).joinAt).reg 0,
           joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code p_ends).joinAt).lab 0))
