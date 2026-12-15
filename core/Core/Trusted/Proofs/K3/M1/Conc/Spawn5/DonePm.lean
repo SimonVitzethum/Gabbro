@@ -184,9 +184,9 @@ theorem pmTailForm_class {qlab : Nat → Nat} {e : Ev} (h : PmTailForm e) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩)))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
-      rfl⟩))))))))
+      rfl⟩)))))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
-      rfl⟩))))))))
+      rfl⟩))))))))))
 
 /-- No classified or built event of `p_preempt` is a domain switch, and a spawn
     of context `0` names domain `0`, a spawn of context `2` names domain `0`. -/
@@ -245,8 +245,6 @@ theorem pmForm_props2 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
       fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
-      fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
-
 /-- Tail-form version of `pmForm_props0`. -/
 theorem pmTailForm_props0 {e : Ev} (h : PmTailForm e) :
     (∀ d', e ≠ .switchDomain 0 d') ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) :=
