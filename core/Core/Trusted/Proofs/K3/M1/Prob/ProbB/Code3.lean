@@ -171,7 +171,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
     have hpc' : pc = 20 := hpc
-    simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
+    simp only [hpc', hi2, Option.map_none, eq_self_iff_true, and_true, true_or, or_true]
   · have hs17 : pGuessS[17]? = some .stop := rfl
     rw [hs17] at hs
     simp only [Option.some.injEq] at hs
