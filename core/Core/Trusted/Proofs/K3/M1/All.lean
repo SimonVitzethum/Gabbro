@@ -446,6 +446,8 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.TransferEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.AssemblyEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.ProgressEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.PotentialEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.StepEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.StepSomeEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.ProbEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.ProbGuaranteesEndsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThreadB
