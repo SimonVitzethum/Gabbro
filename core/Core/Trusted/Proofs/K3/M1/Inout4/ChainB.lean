@@ -334,8 +334,7 @@ theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
           (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
           (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
           (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
-          (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
-          (List.Pairwise.cons ?_ List.Pairwise.nil)))))))))
+          (List.Pairwise.cons ?_ List.Pairwise.nil))))))))
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | hq
