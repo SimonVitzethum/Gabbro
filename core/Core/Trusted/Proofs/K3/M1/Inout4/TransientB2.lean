@@ -206,11 +206,11 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
                 ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
-                t2.ctlLab)).next).reg r =
+                t2.ctlLab).next).reg r =
             ((t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
                 ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
-                t.ctlLab)).next).reg r := by
+                t.ctlLab).next).reg r := by
           intro r
           by_cases hr2 : r = 2
           · subst hr2
