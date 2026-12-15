@@ -43,13 +43,13 @@ theorem evsSjCex_cases {i : Nat} {e : Ev} (h : evsSjCex[i]? = some e) :
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inl rfl))
   · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-  · exact Or.inr (Or.inl rfl)
+  · exact Or.inl rfl
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
-  · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
 
 theorem evsSjCex_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
@@ -331,7 +331,8 @@ theorem sjCex_eventsOf_zero :
                   simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
                   subst hp
                   exact hpo (by omega) rfl rfl rfl rfl rfl
-                · exact List.Pairwise.nil
+                · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil)
+                    List.Pairwise.nil
 
 theorem sjCex_eventsOf_one :
     xSjCex.EventsOf 1 [(6, .endCtx 1), (8, .tick 1 1 false), (10, .touch 1 0 0)] := by
