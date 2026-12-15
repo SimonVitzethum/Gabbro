@@ -43,13 +43,13 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     ⟨cell', w', h1⟩)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inl ⟨hc0, Or.inl (Or.inl ⟨Or.inl hpc, hr, hvv⟩)⟩
+    exact Or.inl ⟨hc0, Or.inl ⟨Or.inl hpc, hr, hvv⟩⟩
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inl ⟨hc0, Or.inr (Or.inl ⟨Or.inl hpc, hr, hvv⟩)⟩
+    exact Or.inl ⟨hc0, Or.inr (Or.inl ⟨hpc, hr, hvv⟩)⟩
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inl ⟨hc0, Or.inr (Or.inl ⟨Or.inr hpc, hr, hvv⟩)⟩
+    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩))⟩
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩)))⟩
