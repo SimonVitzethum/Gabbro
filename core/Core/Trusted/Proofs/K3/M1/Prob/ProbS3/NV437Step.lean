@@ -114,7 +114,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [ends_code_table hf ht, hrip0]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
       rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_movRI hos ht0 hdonef hcode hcode_ne
+    have hpickA := schedPick_exec_movRI (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 0)) = none := by
       rw [hpickA]; rfl
@@ -153,7 +153,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [ends_code_table hf ht, hrip1]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
       rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_movRI hos ht0 hdonef hcode hcode_ne
+    have hpickA := schedPick_exec_movRI (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 1)) = none := by
       rw [hpickA]; rfl
@@ -196,7 +196,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [ends_code_table hf ht, hrip2]; rfl
     have hrax0 : t.reg .rax = 0 := hrax2c hrip2
     have hblockedf : t.blocked = false := hblocked2 rfl
-    have hpickA := schedPick_wait hos ht0 hdonef hcode hrax0 hblockedf
+    have hpickA := schedPick_wait (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hrax0 hblockedf
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 2)) = none := by
       rw [hpickA]; rfl
@@ -256,10 +256,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hblockedtrue : t.blocked = true := hblocked34 (Or.inl rfl)
     have hblockedf : ¬ t.blocked = false := fun hh => by rw [hblockedtrue] at hh; cases hh
     have hofferk3 : (S.lastS os (endsSchedPath M os hw hos 3)).offer = [] := by
-      rw [hofferk]; simp only [↓reduceIte]
+      simp only [hofferk, ↓reduceIte]
     have hoffer : (0, t.reg .rax) ∉ (S.lastS os (endsSchedPath M os hw hos 3)).offer := by
-      rw [hofferk3, hrax0]; exact List.not_mem_nil _
-    have hpickA := schedPick_offer hos ht0 hdonef hcode hrax0 hblockedf hoffer
+      rw [hofferk3, hrax0]; exact fun hh => by cases hh
+    have hpickA := schedPick_offer (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hrax0 hblockedf hoffer
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 3)) = none := by
       rw [hpickA]; rfl
@@ -310,8 +310,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hofferk4 : (S.lastS os (endsSchedPath M os hw hos 4)).offer = [(0, 0)] := by
       rw [hofferk]; exact if_pos rfl
     have hoffer : (0, t.reg .rax) ∈ (S.lastS os (endsSchedPath M os hw hos 4)).offer := by
-      rw [hofferk4, hrax0]; exact List.mem_cons_self _ _
-    have hpickA := schedPick_call_input hos ht0 hdonef hcode hrax0 hblockedf hoffer
+      rw [hofferk4, hrax0]; exact List.mem_cons_self
+    have hpickA := schedPick_call_input (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hrax0 hblockedf hoffer
     have hinput0 : (M.simage p_ends).io.input 0 t.args = some 0 := by
       rw [hio]
       exact congrArg some (show t.args.getD 0 0 = 0 from
@@ -375,7 +375,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [ends_code_table hf ht, hrip3]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
       rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_movRR hos ht0 hdonef hcode hcode_ne
+    have hpickA := schedPick_exec_movRR (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 5)) = none := by
       rw [hpickA]; rfl
@@ -414,7 +414,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [ends_code_table hf ht, hrip4]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
       rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_movRI hos ht0 hdonef hcode hcode_ne
+    have hpickA := schedPick_exec_movRI (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 6)) = none := by
       rw [hpickA]; rfl
@@ -453,7 +453,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [ends_code_table hf ht, hrip5]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
       rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_cmp hos ht0 hdonef hcode hcode_ne
+    have hpickA := schedPick_exec_cmp (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 7)) = none := by
       rw [hpickA]; rfl
@@ -499,7 +499,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hrbx1 : t.reg .rbx = 1 := hrbxc (by rw [hrip6]; decide)
     have hcc : S.Cond.e.holds t.flags = true := by
       rw [hflags6c hrip6, hrax1, hrbx1]; rfl
-    have hpickA := schedPick_exec_jcc_taken hos ht0 hdonef hcode hcc hcode_ne
+    have hpickA := schedPick_exec_jcc_taken (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcc hcode_ne
     have hdraw : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 8)) = none := by
       rw [hpickA]; rfl
