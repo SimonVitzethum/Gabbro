@@ -304,8 +304,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             exact callState_thread hk
           · have hj0 := hthreads j
             simp only [if_neg hj] at hj0
-            simp only [S.callState, hj, ↓reduceIte, hj0, hspawn, Option.map_none]
-            split <;> rfl
+            by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
+            · simp only [S.callState, hj, ↓reduceIte, hstop, hj0, Option.map_none]
+            · simp only [S.callState, hj, ↓reduceIte, hstop, hspawn, hj0]
         · exact hr
         · show ({ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
@@ -412,8 +413,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             exact callState_thread hk
           · have hj0 := hthreads j
             simp only [if_neg hj] at hj0
-            simp only [S.callState, hj, ↓reduceIte, hj0, hspawn, Option.map_none]
-            split <;> rfl
+            by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
+            · simp only [S.callState, hj, ↓reduceIte, hstop, hj0, Option.map_none]
+            · simp only [S.callState, hj, ↓reduceIte, hstop, hspawn, hj0]
         · show ({ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
               flags := S.genericOs.callFlags (thr.reg .rax) thr.args thr.reg thr.flags }.set .rax r).set .rcx
@@ -681,7 +683,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro j
           by_cases hj : j = 0
           · subst hj
-            simp only [hthreads, ↓reduceIte, Option.map_some]
+            simp only [hthreads, Option.map_some]
+            rw [if_pos rfl, if_pos rfl]
           · simp only [hj, ↓reduceIte]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
