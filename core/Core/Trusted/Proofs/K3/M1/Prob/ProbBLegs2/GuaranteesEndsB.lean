@@ -223,16 +223,16 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
           intro j m hj
           rw [(hrecv2 j 0 m hj).1]
           exact hlab m.qid
-        obtain ⟨evs0, hevOf0, -, hth0⟩ := pEnds_thread0 hE hrows hx2
-        have hmem : (i, .send 0 m2 0 false none) ∈ evs0 :=
+        obtain ⟨evs0, hevOf0, -, hth0⟩ := pEnds_thread0 hE hrows hx
+        have hmem : (i, .send 0 m 0 false none) ∈ evs0 :=
           hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
-        have hlabel : m2.label = 0 :=
+        have hlabel : m.label = 0 :=
           thread_ends_send_label (fun pc i' hi' => pEnds_instr_cases hE hi')
             (pEnds_entry hE 0) (pEnds_rowsHold_faultfree hE hrows).2 hlabx hth0
             (endsInvX_init (pEnds_entry hE 0) x).1
             ⟨fun r => rfl, fun r => rfl, fun e he => by cases he⟩
-            (i, .send 0 m2 0 false none) hmem m2 0 false none rfl
-        show m2.label &&& 0 = m2.label
+            (i, .send 0 m 0 false none) hmem m 0 false none rfl
+        show m.label &&& 0 = m.label
         rw [hlabel]
       · cases heq
       · cases heq
