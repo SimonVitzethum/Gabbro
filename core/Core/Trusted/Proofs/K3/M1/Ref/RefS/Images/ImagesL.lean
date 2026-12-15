@@ -257,8 +257,8 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
     fun h => inOutChoice_draw_none hio hrandom h.length
   simp only [S.probS]
   rw [expOfG_inOutHist hdraw]
-  rcases hv01 with rfl | rfl
-  · rw [if_pos rfl]
+  by_cases hv1 : v = 1
+  · rw [if_pos hv1]
     have ht5 : (inOutAdvS6 hw 1).threads 0 = some (inOutAdvT5 hw 1) := by
       show (execSucc (inOutAdvS5 hw 1) 0 (inOutAdvT5 hw 1) (inOutAdvS5 hw 1).mem).threads 0 =
         some (inOutAdvT5 hw 1)
@@ -281,7 +281,7 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
         none := by
       have hann4 : img.ann 4 = none := hann 4
       simp only [S.STrace.op, htr6, ht5, ht5rip, hann4, Option.bind_some, Option.map_none]
-    have hval : (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
+    have hval1 : (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
         S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 1) [] 7))) := by
       have htrlen :
           (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 1) [] 7)).length = 7 := rfl
@@ -312,8 +312,16 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
       refine ⟨_, _, List.mem_filter.mpr ⟨houtObs, ?_⟩⟩
       rw [hdoit, hsamp, hfixed, hvalpref]
       rfl
+    have hval : (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
+        S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) := by
+      rw [hv1]
+      exact hval1
     rw [if_pos hval]
-  · rw [if_neg (by omega : ¬ (0 : Nat) = 1)]
+  · rw [if_neg hv1]
+    have hv0 : v = 0 := by
+      rcases hv01 with h | h
+      · exact absurd h hv1
+      · exact h
     have htr0 : S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7) =
         [(S.SState.start S.genericOs, S.SEv.exec 0 0), (inOutAdvS1, S.SEv.wait 0),
           (inOutAdvS2, S.SEv.offer 0 (inOutAdvT2.reg .rax)),
@@ -335,7 +343,7 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
     have hrel : ∀ i, (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7)).op img i ≠
         some S.SOpV.released :=
       fun i => op_ne_released_of_ann_none hann
-    have hnval : ¬ (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
+    have hnval0 : ¬ (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
         S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7))) := by
       rintro ⟨b, t, hobs⟩
       have hobs2 : S.SObs.out 0 0 (S.word 1) b t ∈
@@ -441,6 +449,10 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
         have hw1 : S.word 1 = 1 := rfl
         rw [hw0, hw1] at hgetD
         omega
+    have hnval : ¬ (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
+        S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) := by
+      rw [hv0]
+      exact hnval0
     rw [if_neg hnval]
 
 /-- NV:235 index `2` (`ProbSecure`): the labelled gadget at level `0` with the
