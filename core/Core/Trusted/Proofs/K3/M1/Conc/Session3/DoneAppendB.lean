@@ -92,7 +92,8 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
   have htick : SessBInv { t' with owed := some ⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1),
       u.touchOf t' (Instr.msgPayload 2 1), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
     sessBInv_tick ht'' rfl rfl
-  have htouch : SessBInv u1 := sessBInv_touch htick rfl rfl
+  have htouch0 := sessBInv_touch htick rfl rfl
+  have htouch : SessBInv u1 := htouch0
   have hpc1 : u1.pc = 4 := by
     show u.pc + 1 = 4
     rw [hpc]
