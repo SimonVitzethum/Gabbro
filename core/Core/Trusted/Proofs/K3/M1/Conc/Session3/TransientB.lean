@@ -249,8 +249,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             by_cases hr2 : r = 2
             · subst hr2
               simp only [TCtl.put, TCtl.next, ↓reduceIte, hmsg, hmsgLab, hctlLab]
-            · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
-              exact hlab r) (fun r => by
+            · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte, hlab]) (fun r => by
             simp only [TCtl.put, TCtl.next, hrel]) (fun r => hcap r) ?_ howed (fun r => by
             simp only [TCtl.put, TCtl.next]
             exact hmsg r) (fun r => by
@@ -316,14 +315,14 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.emit lab (by rw [hpc]; exact hinstr) htrans hpass
           (fun cr hcontra => by simp only [reduceCtorEq] at hcontra) hem2 ?_ ?_ ?_
         · intro w' hw'
-          simp only [reduceCtorEq] at hw'
+          exact False.elim hw'
         · exact True.intro
         · rw [hview, htouch]
           apply ih
           · show t2.pc + 1 = t.pc + 1
             rw [hpc]
           · exact fun r => hreg r
-          · exact fun r => hlab r
+          · exact fun r => rfl
           · exact fun r => hrel r
           · exact fun r => hcap r
           · exact hctl
@@ -358,14 +357,14 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.emit lab (by rw [hpc]; exact hinstr) htrans hpass
           (fun cr hcontra => by simp only [reduceCtorEq] at hcontra) hem2 ?_ ?_ ?_
         · intro w' hw'
-          simp only [reduceCtorEq] at hw'
+          exact False.elim hw'
         · exact True.intro
         · rw [hview, htouch]
           apply ih
           · show t2.pc + 1 = t.pc + 1
             rw [hpc]
           · exact fun r => hreg r
-          · exact fun r => hlab r
+          · exact fun r => rfl
           · exact fun r => hrel r
           · exact fun r => hcap r
           · exact hctl
