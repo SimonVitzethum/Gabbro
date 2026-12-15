@@ -454,10 +454,10 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
                 · exact Silent.jump (b + 3)
                 · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
             | succ r =>
-              change Nat.succ (Nat.succ (Nat.succ (Nat.succ (Nat.succ r)))) ≤
-                Nat.succ (Nat.succ (Nat.succ (Nat.succ 0))) at hr
-              simp only [Nat.succ_le_succ] at hr
-              exact absurd hr (Nat.not_succ_le_zero r)
+              exact absurd
+                (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
+                  (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ hr))))
+                (Nat.not_succ_le_zero r)
   | succ k ih =>
     intro t hs8 hm hr hsN htpc htowed hreg0 hreg2 hlab0 hlab2 hctl
     have hsN' : (s + 5) + 5 * k + r ≤ N := by
