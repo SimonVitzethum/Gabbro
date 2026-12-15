@@ -83,15 +83,23 @@ theorem ev34val_cases5 (v i : Nat) :
               · exact Or.inr (Or.inl rfl)
               · split
                 · exact Or.inr (Or.inr (Or.inl rfl))
-                · split
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
-                  · split
-                    · exact Or.inr (Or.inl rfl)
-                    · split
-                      · exact Or.inr (Or.inr (Or.inl rfl))
-                      · split
-                        · exact Or.inr (Or.inl rfl)
-                        · exact Or.inr (Or.inr (Or.inl rfl))
+                · by_cases hm0 : (i - 8) % 5 = 0
+                  · rw [hm0]
+                    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+                  · by_cases hm1 : (i - 8) % 5 = 1
+                    · rw [hm1]
+                      exact Or.inr (Or.inl rfl)
+                    · by_cases hm2 : (i - 8) % 5 = 2
+                      · rw [hm2]
+                        exact Or.inr (Or.inr (Or.inl rfl))
+                      · by_cases hm3 : (i - 8) % 5 = 3
+                        · rw [hm3]
+                          exact Or.inr (Or.inl rfl)
+                        · have hm4 : (i - 8) % 5 = 4 := by
+                            have hlt := Nat.mod_lt (i - 8) (show 0 < 5 by omega)
+                            omega
+                          rw [hm4]
+                          exact Or.inr (Or.inr (Or.inl rfl))
 
 theorem ev34val_ctx (v i : Nat) : (ev34val v i).ctx = 0 ∧ (ev34val v i).ofHw = false := by
   rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] <;>
