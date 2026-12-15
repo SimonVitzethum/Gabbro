@@ -116,9 +116,10 @@ theorem shB1_facts {M : CodeModel} :
     (shB1 (M := M)).capAns 0 = [] ∧ (shB1 (M := M)).ctl = [] ∧
     (shB1 (M := M)).taken 7 = none := by
   obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 0 Shadow.empty
+  rw [hfans, hftaken, hfctl, hfcap]
   simp only [shB1, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
     Shadow.ctlAns, Shadow.empty, Instr.memWords, Instr.memAddr, Option.toList_none,
-    tookB, hfans, hftaken, hfctl, hfcap, List.flatMap_nil, List.map_nil, List.append_nil,
+    tookB, List.flatMap_nil, List.map_nil, List.append_nil,
     List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons, List.mem_singleton,
     List.not_mem_nil, or_false, ↓reduceIte, show ¬ ((4 : Nat) = 3) by omega,
     show ¬ ((5 : Nat) = 3) by omega]
@@ -145,11 +146,12 @@ theorem shB3_facts {M : CodeModel} :
     (shB3 (M := M)).taken 7 = some 5 := by
   obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 6 (shB2 (M := M))
   obtain ⟨h4, h5, hcap, hctl, htaken⟩ := shB2_facts (M := M)
+  have hmsg : ((tB3 (M := M)).msg 9) = some (5, ⟨7, 0, 1⟩) := by rfl
   simp only [shB3, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
     Shadow.ctlAns, Instr.memWords, Instr.memAddr, Option.toList_none, tookB, hfans,
     hftaken, hfctl, hfcap, h4, h5, hcap, hctl, htaken, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, tB2_reg3',
-    tB3_msg9, Option.map_some, ↓reduceIte]
+    hmsg, Option.map_some, ↓reduceIte]
   exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow components after the payload read. -/
