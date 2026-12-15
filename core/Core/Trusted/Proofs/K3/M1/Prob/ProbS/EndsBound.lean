@@ -11,7 +11,7 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The ending bound of `p_ends` on S (assignment K3-W9): the expectation of not ending
-  within `100` steps is at most the bound `endsB` along the history, by induction on the
+  within `100` steps is at most the bound `endsBoundS` along the history, by induction on the
   remaining steps (before the first answer the bound is `1/2`, the fair draw splits it into
   `0` and `1`; afterwards the bound is constant), and the probabilistic guarantees of
   `p_ends`: the declared ending bound, the other components being vacuous for its header.
@@ -74,18 +74,18 @@ theorem ends_expOfG_le_none {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
-          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h)
+          then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h)
     {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
     (hdraw : S.drawS (M.simage p_ends) (A h) = none) :
     Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
       (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
-        then (1 : ℚ) else 0) (n + 1) h ≤ endsB (M := M) h := by
+        then (1 : ℚ) else 0) (n + 1) h ≤ endsBoundS (M := M) h := by
   have hB_of_fa_eq : ∀ {h' : List S.SChoice},
       S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h') =
         S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) →
-      endsB (M := M) h' = endsB (M := M) h := by
+      endsBoundS (M := M) h' = endsBoundS (M := M) h := by
     intro h' hh'
-    simp only [endsB, hh']
+    simp only [endsBoundS, hh']
   simp only [expOfG, hdraw]
   have hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [A h]) := by
     have hs := ReachedG.step 0
@@ -182,14 +182,14 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
 /-- The weighted sum of a constant bound along the filled picks of `p_ends`. -/
 theorem endsB_sum_const {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
     {h : List S.SChoice} {B : ℚ} (hW : (([1, 1].sum : Nat) : ℚ) ≠ 0)
-    (hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = B)
-    (hBh : endsB (M := M) h = B) :
+    (hnext : ∀ d, endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d]) = B)
+    (hBh : endsBoundS (M := M) h = B) :
     ((List.range [1, 1].length).map fun d =>
       ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
-        endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsB (M := M) h := by
+        endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsBoundS (M := M) h := by
   have hmap : ((List.range [1, 1].length).map fun d =>
         ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
-          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) =
+          endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d])) =
       ((List.range [1, 1].length).map fun d =>
         ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) * B) := by
     apply List.map_congr_left
@@ -210,18 +210,18 @@ theorem endsB_sum_none_not_bad {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.S
     (htk : (S.lastS os h).threads k = some t) :
     ((List.range [1, 1].length).map fun d =>
       ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
-        endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsB (M := M) h := by
-  have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
+        endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsBoundS (M := M) h := by
+  have hnext0 : endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
     endsB_of_some_ne_one (fun hh2 => by cases hh2)
       (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
-  have hnext1 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
+  have hnext1 : endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
     endsB_of_some_one (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
   have hsum : ((List.range [1, 1].length).map fun d =>
         ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
-          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
+          endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
     show ((List.range 2).map fun d =>
         ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
-          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
+          endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
     simp only [List.range_succ, List.map_append, List.map_singleton,
       List.sum_append, List.map_nil, List.sum_nil, List.sum_cons, List.range_zero,
       hnext0, hnext1, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil,
@@ -239,7 +239,7 @@ theorem ends_sum_le_endsB {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdver
     (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
-          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h)
+          then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h)
     (hreach_fill : ∀ d, d < 2 →
       S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d])) :
     ((List.range [1, 1].length).map fun d =>
@@ -249,7 +249,7 @@ theorem ends_sum_le_endsB {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdver
             then (1 : ℚ) else 0) n (h ++ [S.fillS os hw h (A h) d])).sum ≤
     ((List.range [1, 1].length).map fun d =>
       ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
-        endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum := by
+        endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d])).sum := by
   apply sum_le_sum_range
   intro d hd
   exact mul_le_mul_of_nonneg_left
@@ -264,13 +264,13 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
-          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h)
+          then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h)
     (hvalid : S.ValidS (M.simage p_ends) os hw A)
     {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
     {ws : List Nat} (hdraw : S.drawS (M.simage p_ends) (A h) = some ws) :
     Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
       (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
-        then (1 : ℚ) else 0) (n + 1) h ≤ endsB (M := M) h := by
+        then (1 : ℚ) else 0) (n + 1) h ≤ endsBoundS (M := M) h := by
   simp only [expOfG, hdraw]
   obtain ⟨hws, k, n, args, r, ps, hA1, hin⟩ := drawS_some_ends hf hdraw
   subst hws
@@ -303,7 +303,7 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact endsB_sum_none_not_bad hh hfa hA1 hin htk
 
 open Classical in
-/-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
+/-- The expectation of not ending within `100` steps at `p_ends` is at most `endsBoundS`, for every
     valid adversary. -/
 theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
@@ -314,20 +314,20 @@ theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
     ∀ (n : Nat) (h : List S.SChoice), S.ReachedS (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
-          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h := by
+          then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h := by
   intro n
   induction n with
   | zero =>
       intro h hreach
       show (if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h) then (1 : ℚ)
-        else 0) ≤ endsB (M := M) h
+        else 0) ≤ endsBoundS (M := M) h
       by_cases hwe : S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h)
       · have hfa1 : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = some 1 := by
           by_contra hne
           exact ends_not_withoutEnd_of_not_one hE hf ht hos hos0 hhw hvalid hreach hne hwe
         rw [if_pos hwe, endsB_of_some_one hfa1]
       · rw [if_neg hwe]
-        exact endsB_nonneg h
+        exact endsBoundS_nonneg h
   | succ n ih =>
       intro h hreach
       cases hdraw : S.drawS (M.simage p_ends) (A h) with
@@ -351,7 +351,7 @@ theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateT
     have hprob : S.probS (M.simage p_ends) os hw A
         (fun h => S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h)) m ≤ 1 / 2 := by
       have hle := ends_expOfG_le hE hf ht hos hos0 hhw hvalid m [] ReachedG.nil
-      have hB : endsB (M := M) ([] : List S.SChoice) = 1 / 2 := endsB_of_none rfl
+      have hB : endsBoundS (M := M) ([] : List S.SChoice) = 1 / 2 := endsB_of_none rfl
       rw [hB] at hle
       exact hle
     have h12 : (1 : ℚ) - ((1 : Nat) : ℚ) / ((2 : Nat) : ℚ) = 1 / 2 := by

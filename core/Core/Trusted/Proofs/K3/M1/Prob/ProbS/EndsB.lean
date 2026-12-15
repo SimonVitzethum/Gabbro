@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The bound on the not-ending probability of `p_ends` along a history. -/
-def endsB {M : CodeModel} (h : List S.SChoice) : ℚ :=
+def endsBoundS {M : CodeModel} (h : List S.SChoice) : ℚ :=
   if S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = some 1 then 1
   else if (S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h)).isNone then 1 / 2
   else 0
@@ -27,25 +27,25 @@ def endsB {M : CodeModel} (h : List S.SChoice) : ℚ :=
 /-- The bound is `1` after the first answer `1`. -/
 theorem endsB_of_some_one {M : CodeModel} {h : List S.SChoice}
     (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = some 1) :
-    endsB (M := M) h = 1 := by
-  simp only [endsB, if_pos hfa]
+    endsBoundS (M := M) h = 1 := by
+  simp only [endsBoundS, if_pos hfa]
 
 /-- The bound is `0` after a first answer other than `1`. -/
 theorem endsB_of_some_ne_one {M : CodeModel} {h : List S.SChoice} {v : Nat} (hv : v ≠ 1)
     (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = some v) :
-    endsB (M := M) h = 0 := by
+    endsBoundS (M := M) h = 0 := by
   have hne : (some v : Option Nat) ≠ some 1 := fun hh => hv (Option.some.inj hh)
-  simp only [endsB, hfa, if_neg hne, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
+  simp only [endsBoundS, hfa, if_neg hne, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
 
 /-- The bound is `1/2` before the first answer. -/
 theorem endsB_of_none {M : CodeModel} {h : List S.SChoice}
     (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = none) :
-    endsB (M := M) h = 1 / 2 := by
+    endsBoundS (M := M) h = 1 / 2 := by
   have hne : (none : Option Nat) ≠ some 1 := fun hh => by cases hh
-  simp only [endsB, hfa, if_neg hne, Option.isNone_none, ↓reduceIte]
+  simp only [endsBoundS, hfa, if_neg hne, Option.isNone_none, ↓reduceIte]
 
 /-- The bound is nonnegative. -/
-theorem endsB_nonneg {M : CodeModel} (h : List S.SChoice) : 0 ≤ endsB (M := M) h := by
+theorem endsBoundS_nonneg {M : CodeModel} (h : List S.SChoice) : 0 ≤ endsBoundS (M := M) h := by
   cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
   | none =>
       rw [endsB_of_none hfa]
