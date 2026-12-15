@@ -57,11 +57,12 @@ theorem sj_thread1_class {C : Code} (hInstr : SjInstrTable C) {x : Execution} {h
     cases hown
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
-    obtain ⟨-, -, -, -, -, -, -, -, hpc8, -⟩ := ht
+    have ht' := ht
+    obtain ⟨-, -, -, -, -, -, -, -, hpc8, -⟩ := ht'
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds,
-        rfl, by rw [hpcEq, hpc8]⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, n, hw.timingCell dm, w, sc, ds,
+        rfl, by rw [hpcEq, hpc8]⟩))))
     · exact ih ht q hq
   | @stop t i evs dm hown hins hdom htail =>
     intro _ q hq
