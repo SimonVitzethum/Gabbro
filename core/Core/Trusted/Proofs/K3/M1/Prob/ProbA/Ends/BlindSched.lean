@@ -273,6 +273,7 @@ theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
         | some i =>
           have hi' : code.instr ((lastState u0 h').ctl c).pc = some i := by rw [← hih, hi]
           simp only [actChoice, hi, hi', actOf] at hact
+          cases hact
       · rw [privPayload_actChoice, privPayload_actChoice]
     | some m =>
       have hr2 : recvAt (lastState u0 h') = some m := by rw [← hrecvAt, hr1]
