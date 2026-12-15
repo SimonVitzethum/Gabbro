@@ -311,8 +311,8 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
       hlt_of_event (hev (i, Ev.spec 0 pc n (hw.timingCell 0) w sc ds)
         List.mem_cons_self)
     have htr := inout_transientB_transfer F hWF hcls hHoffY (dom := M.initDom txt)
-      (tail := tail') hi htrans hpcEq (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl
-      rfl hown (fun r => rfl) (fun r => rfl)
+      (tail := tail') hi htrans rfl (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl
+      rfl rfl (fun r => rfl) (fun r => rfl)
     rw [← huarchEq tail' i hi.le (hw.timingCell 0)] at htr
     exact ⟨t, tail', Or.inl rfl,
       Thread.spec 0 hown (hdomZ tail' hforms' i) hpcEq hn htr hth', hforms', hsend',
