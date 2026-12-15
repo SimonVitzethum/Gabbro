@@ -124,4 +124,267 @@ theorem inputs_mem_of_call {img : S.SImage} (hio : img.io = S.genericContract.io
   simp only [S.genericContract, hargs0, hqlabel, if_true]
   rw [if_pos (show decide (1 &&& 0 = 1) = false from rfl)]
 
+/-- A microarchitectural observation is never an output observation. -/
+theorem ofMicro_ne_out {t a b c ch q v tt : Nat} {bs' : List Nat} :
+    S.SObs.ofMicro t (a, b, c) ≠ S.SObs.out ch q v bs' tt := by
+  intro h
+  simp only [S.SObs.ofMicro] at h
+  split at h <;> cases h
+
+/-- An output observation in a run comes from an output call step whose payload
+    argument is the observed value (the released branch, which writes `0`, is
+    excluded by hypothesis). -/
+theorem observations_out {img : S.SImage} {hw : S.SHw}
+    (hio : img.io = S.genericContract.io) {tr : S.STrace} {v : Nat} {b : List Nat}
+    {t : Nat} (hrel : ∀ i, tr.op img i ≠ some S.SOpV.released)
+    (h : S.SObs.out 0 0 v b t ∈ S.observations img hw 0 tr) :
+    ∃ (i : Nat) (st : S.SState) (k : Nat) (args : List Nat) (r : Nat)
+      (ps : List S.Pending), tr[i]? = some (st, S.SEv.call k 1 args r ps) ∧
+      args.getD 2 0 = v := by
+  simp only [S.observations, List.mem_flatMap, List.mem_range] at h
+  obtain ⟨i, -, hobs⟩ := h
+  simp only [List.mem_append] at hobs
+  rcases hobs with h | hobs
+  · cases htr : tr[i]? with
+    | none =>
+        simp only [htr, List.not_mem_nil] at h
+    | some x =>
+        obtain ⟨st, e⟩ := x
+        cases e with
+        | call k n args r ps =>
+            rw [htr, hio] at h
+            by_cases hn : n = 1
+            · subst hn
+              have hout : S.genericContract.io.output 1 args =
+                  some (args.getD 0 0, args.getD 1 0, args.getD 2 0) := rfl
+              have hin : S.genericContract.io.input 1 args = none := rfl
+              simp only [hout, hin] at h
+              by_cases hch : args.getD 0 0 &&& 0 = args.getD 0 0
+              · by_cases hop : tr.op img i = some S.SOpV.released ∧
+                    ∃ c, tr.ctx img i k = some c ∧
+                      img.decl.release c (args.getD 0 0) = true
+                · exact absurd hop.1 (hrel i)
+                · rw [if_pos hch, if_neg hop] at h
+                  simp only [List.mem_singleton, S.SObs.out.injEq] at h
+                  exact ⟨i, st, k, args, r, ps, htr, h.2.2.1.symm⟩
+              · rw [if_neg hch] at h
+                exact absurd h (List.not_mem_nil _)
+            · have hout : img.io.output n args = none := by
+                rw [hio]
+                simp only [S.genericContract]
+                rw [if_neg hn]
+              rw [hout] at h
+              rcases hinput : img.io.input n args with _ | q
+              · simp only [hinput, List.not_mem_nil] at h
+              · simp only [hinput, List.mem_singleton, S.SObs.out.injEq] at h
+                cases h.1
+        | exec k rip =>
+            rcases hthreads : st.threads k with _ | t' <;>
+              rcases hcode : img.code rip with _ | ins <;>
+              cases ins <;>
+              rcases hdom : tr.domainAt img k i with _ | d <;>
+              simp only [htr, hthreads, hcode, hdom] at h
+            all_goals
+              (try split at h) <;> simp only [List.mem_singleton, List.mem_nil_iff] at h <;>
+                cases h
+        | drain k p => simp only [htr] at h; cases h
+        | flush k a => simp only [htr] at h; cases h
+        | evict w => simp only [htr] at h; cases h
+        | crash => simp only [htr] at h; cases h
+        | fault a v => simp only [htr] at h; cases h
+        | glitch k r v => simp only [htr] at h; cases h
+        | spec k sc obs => simp only [htr] at h; cases h
+        | outside party a v => simp only [htr] at h; cases h
+        | outsideRead party a => simp only [htr] at h; cases h
+        | sampled src v => simp only [htr] at h; cases h
+        | trap k => simp only [htr] at h; cases h
+        | flushDone k a => simp only [htr] at h; cases h
+        | wait k => simp only [htr] at h; cases h
+        | offer k n => simp only [htr] at h; cases h
+  rcases hobs with h | hobs
+  · rcases hacc : tr.access img i with _ | a <;> simp only [hacc] at h
+    · cases h
+    · split at h <;> simp only [List.mem_singleton, List.mem_nil_iff] at h <;> cases h
+  rcases hobs with h | hobs
+  · cases htr : tr[i]? with
+    | none =>
+        simp only [htr] at h
+        cases h
+    | some x =>
+        obtain ⟨st, e⟩ := x
+        cases e with
+        | call k n args r ps =>
+            simp only [htr, List.mem_filterMap] at h
+            obtain ⟨p, -, hp⟩ := h
+            by_cases hc : (S.sharedView img 0 tr i).any
+                (fun q => decide (q.1 < p.addr + p.bytes.length ∧ p.addr < q.1 + q.2)) = true
+            · rw [if_pos hc] at hp
+              cases hp
+            · rw [if_neg hc] at hp
+              cases hp
+        | exec k rip => simp only [htr] at h; cases h
+        | drain k p => simp only [htr] at h; cases h
+        | flush k a => simp only [htr] at h; cases h
+        | evict w => simp only [htr] at h; cases h
+        | crash => simp only [htr] at h; cases h
+        | fault a v => simp only [htr] at h; cases h
+        | glitch k r v => simp only [htr] at h; cases h
+        | spec k sc obs => simp only [htr] at h; cases h
+        | outside party a v => simp only [htr] at h; cases h
+        | outsideRead party a => simp only [htr] at h; cases h
+        | sampled src v => simp only [htr] at h; cases h
+        | trap k => simp only [htr] at h; cases h
+        | flushDone k a => simp only [htr] at h; cases h
+        | wait k => simp only [htr] at h; cases h
+        | offer k n => simp only [htr] at h; cases h
+  rcases hobs with h | hobs
+  · cases htr : tr[i]? with
+    | none =>
+        simp only [htr] at h
+        cases h
+    | some x =>
+        obtain ⟨st, e⟩ := x
+        cases e with
+        | call k n args r ps =>
+            rcases hgrants : img.io.grants n args with _ | ⟨party, base, size, w⟩
+            · simp only [htr, hgrants] at h
+              cases h
+            · simp only [htr, hgrants] at h
+              by_cases hc : S.partyWithin img 0 party = true
+              · rw [if_pos hc] at h
+                simp only [List.mem_cons, List.mem_map] at h
+                rcases h with h | ⟨o, -, h⟩
+                · cases h
+                · cases h
+              · rw [if_neg hc] at h
+                cases h
+        | exec k rip => simp only [htr] at h; cases h
+        | drain k p => simp only [htr] at h; cases h
+        | flush k a => simp only [htr] at h; cases h
+        | evict w => simp only [htr] at h; cases h
+        | crash => simp only [htr] at h; cases h
+        | fault a v => simp only [htr] at h; cases h
+        | glitch k r v => simp only [htr] at h; cases h
+        | spec k sc obs => simp only [htr] at h; cases h
+        | outside party a v => simp only [htr] at h; cases h
+        | outsideRead party a => simp only [htr] at h; cases h
+        | sampled src v => simp only [htr] at h; cases h
+        | trap k => simp only [htr] at h; cases h
+        | flushDone k a => simp only [htr] at h; cases h
+        | wait k => simp only [htr] at h; cases h
+        | offer k n => simp only [htr] at h; cases h
+  rcases hobs with h | hobs
+  · cases htr : tr[i]? with
+    | none =>
+        simp only [htr] at h
+        cases h
+    | some x =>
+        obtain ⟨st, e⟩ := x
+        cases e with
+        | drain k p =>
+            simp only [htr] at h
+            by_cases hc : (S.sharedView img 0 tr i).any
+                (fun q => decide (q.1 < p.addr + p.bytes.length ∧ p.addr < q.1 + q.2)) = true
+            · rw [if_pos hc] at h
+              simp only [List.mem_singleton] at h
+              cases h
+            · rw [if_neg hc] at h
+              cases h
+        | exec k rip => simp only [htr] at h; cases h
+        | call k n args r ps => simp only [htr] at h; cases h
+        | flush k a => simp only [htr] at h; cases h
+        | evict w => simp only [htr] at h; cases h
+        | crash => simp only [htr] at h; cases h
+        | fault a v => simp only [htr] at h; cases h
+        | glitch k r v => simp only [htr] at h; cases h
+        | spec k sc obs => simp only [htr] at h; cases h
+        | outside party a v => simp only [htr] at h; cases h
+        | outsideRead party a => simp only [htr] at h; cases h
+        | sampled src v => simp only [htr] at h; cases h
+        | trap k => simp only [htr] at h; cases h
+        | flushDone k a => simp only [htr] at h; cases h
+        | wait k => simp only [htr] at h; cases h
+        | offer k n => simp only [htr] at h; cases h
+  rcases hobs with h | hobs
+  · cases htr : tr[i]? with
+    | none =>
+        simp only [htr] at h
+        cases h
+    | some x =>
+        obtain ⟨st, e⟩ := x
+        cases e with
+        | exec k rip =>
+            simp only [htr, List.mem_map] at h
+            obtain ⟨rec, -, hrec⟩ := h
+            obtain ⟨a, b, c⟩ := rec
+            exact absurd hrec (ofMicro_ne_out)
+        | call k n args r ps =>
+            simp only [htr, List.mem_append, List.mem_cons, List.mem_flatMap,
+              List.mem_map, List.mem_range, List.mem_singleton] at h
+            rcases h with h | h | h | h | h
+            · cases h
+            · obtain ⟨a, -, o, -, ho⟩ := h
+              cases ho
+            · obtain ⟨a, -, o, -, ho⟩ := h
+              cases ho
+            · obtain ⟨a, -, o, -, ho⟩ := h
+              cases ho
+            · obtain ⟨p, -, ho⟩ := h
+              cases ho
+        | spec k sc obs =>
+            simp only [htr, List.mem_map] at h
+            obtain ⟨rec, -, hrec⟩ := h
+            obtain ⟨a, b, c⟩ := rec
+            exact absurd hrec (ofMicro_ne_out)
+        | sampled src v =>
+            simp only [htr, List.mem_singleton] at h
+            cases h
+        | flush k a =>
+            simp only [htr, List.mem_singleton] at h
+            cases h
+        | drain k p => simp only [htr] at h; cases h
+        | evict w => simp only [htr] at h; cases h
+        | crash => simp only [htr] at h; cases h
+        | fault a v => simp only [htr] at h; cases h
+        | glitch k r v => simp only [htr] at h; cases h
+        | outside party a v => simp only [htr] at h; cases h
+        | outsideRead party a => simp only [htr] at h; cases h
+        | trap k => simp only [htr] at h; cases h
+        | flushDone k a => simp only [htr] at h; cases h
+        | wait k => simp only [htr] at h; cases h
+        | offer k n => simp only [htr] at h; cases h
+  have h := hobs
+  · cases htr : tr[i]? with
+    | none =>
+        simp only [htr] at h
+        cases h
+    | some x =>
+        obtain ⟨st, e⟩ := x
+        cases e with
+        | outsideRead party a =>
+            rw [htr] at h
+            simp only [List.mem_cons, List.mem_singleton] at h
+            rcases h with h | h
+            · cases h
+            · split at h <;> simp only [List.mem_singleton, List.mem_nil_iff] at h <;> cases h
+        | outside party a v =>
+            simp only [htr, List.mem_singleton] at h
+            cases h
+        | trap k =>
+            simp only [htr, List.mem_singleton] at h
+            cases h
+        | exec k rip => simp only [htr] at h; cases h
+        | drain k p => simp only [htr] at h; cases h
+        | call k n args r ps => simp only [htr] at h; cases h
+        | flush k a => simp only [htr] at h; cases h
+        | evict w => simp only [htr] at h; cases h
+        | crash => simp only [htr] at h; cases h
+        | fault a v => simp only [htr] at h; cases h
+        | glitch k r v => simp only [htr] at h; cases h
+        | spec k sc obs => simp only [htr] at h; cases h
+        | sampled src v => simp only [htr] at h; cases h
+        | flushDone k a => simp only [htr] at h; cases h
+        | wait k => simp only [htr] at h; cases h
+        | offer k n => simp only [htr] at h; cases h
+
 end Gabbro.Core.Goal.M1.RefS
