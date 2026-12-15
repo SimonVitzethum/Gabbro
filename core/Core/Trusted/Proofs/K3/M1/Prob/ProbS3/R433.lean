@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.Templates
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.DeclFacts
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClass
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.Common
 
