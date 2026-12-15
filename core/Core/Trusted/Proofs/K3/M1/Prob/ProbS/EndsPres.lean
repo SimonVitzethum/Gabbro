@@ -545,7 +545,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 rw [hfrozen] at hsnew
                 rw [hsnew]
                 exact Nat.le_trans (Nat.add_le_add_right hb_old 1)
-                  (le_of_eq (by rw [hrip'']; ring))
+                  (le_of_eq (by rw [hrip'']; rfl))
             · rw [hbefore]
               have hstop' : ¬ S.StoppedS (M.simage p_ends) os 0 h := by
                 rw [← hfrozen]
@@ -736,11 +736,11 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 · simp only [hb, ↓reduceIte] at hb_old
                   rw [hsnew]
                   exact Nat.le_trans (Nat.add_le_add_right hb_old 1)
-                    (le_of_eq (by rw [hrip'']; ring))
+                    (le_of_eq (by rw [hrip'']; rfl))
                 · simp only [hb, Bool.false_eq_true, ↓reduceIte] at hb_old
                   rw [hsnew]
                   exact Nat.le_trans (Nat.add_le_add_right hb_old 1)
-                    (by rw [hrip'']; omega)
+                    (by rw [hrip'']; exact Nat.le_succ _)
             · rw [hbefore]
               have hstop' : ¬ S.StoppedS (M.simage p_ends) os 0 h := by
                 rw [← hfrozen]
