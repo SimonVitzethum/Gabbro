@@ -60,8 +60,8 @@ theorem cSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
   interval_cases j <;>
     simp only [cSegStateAt, cSegS5, cSegS6, cSegS7, cSegS8, cSegS9,
       cSegS10, cSegS11, cSegS12, stepState_threads_ne hk] <;>
-    try rw [callState_threads_ne (Or.inl (cSegT2w_rax h0)) hk] <;>
-    try rw [callState_threads_ne (Or.inr (cSegT9_rax h0)) hk] <;>
+    try rw [callState_threads_ne (hw := hw) (Or.inl (cSegT2w_rax h0)) hk] <;>
+    try rw [callState_threads_ne (hw := hw) (Or.inr (cSegT9_rax h0)) hk] <;>
     first
       | exact hoff
       | simp only [stepState_threads_ne hk]
@@ -100,8 +100,8 @@ theorem bSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
   interval_cases j <;>
     simp only [bSegStateAt, bSegS5, bSegS6, bSegS7, bSegS8, bSegS9,
       bSegS10, bSegS11, bSegS12, stepState_threads_ne hk] <;>
-    try rw [callState_threads_ne (Or.inl (bSegT2w_rax h0)) hk] <;>
-    try rw [callState_threads_ne (Or.inr (bSegT9_rax h0)) hk] <;>
+    try rw [callState_threads_ne (hw := hw) (Or.inl (bSegT2w_rax h0)) hk] <;>
+    try rw [callState_threads_ne (hw := hw) (Or.inr (bSegT9_rax h0)) hk] <;>
     first
       | exact hoff
       | simp only [stepState_threads_ne hk]
