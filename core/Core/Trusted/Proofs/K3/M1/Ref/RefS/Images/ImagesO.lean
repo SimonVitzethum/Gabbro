@@ -149,7 +149,7 @@ theorem port6_srun_step {img : S.SImage} {os : S.Os} {hw : S.SHw}
 /-- The environment steps of a prefix of a trace with none are none. -/
 theorem port6_envSeq_take {tr : S.STrace} (h : S.envSeq tr = []) (i : Nat) :
     S.envSeq (tr.take i) = [] := by
-  have hsub : S.envSeq (tr.take i) <+ S.envSeq tr :=
+  have hsub : List.Sublist (S.envSeq (tr.take i)) (S.envSeq tr) :=
     List.Sublist.filterMap _ (List.take_sublist i tr)
   rw [h] at hsub
   exact List.sublist_nil.mp hsub
@@ -167,10 +167,13 @@ theorem port6_record_step {img : S.SImage}
     {os : S.Os} {hw : S.SHw} {s0 : S.SState} {tr : S.STrace} {t : S.SState}
     (hrun : S.SRun img os hw s0 tr t)
     (h : (none, 60, [], 7, []) ∈ S.behaviour img tr 0) :
-    (∃ i s k t, tr[i]? = some (s, S.SEv.exec k 3) ∧ s.threads k = some t ∧ t.rip = 3) ∨
-    (∃ i s k t, tr[i]? = some (s, S.SEv.exec k 2) ∧ s.threads k = some t ∧ t.rip = 2 ∧
+    (∃ (i : Nat) (s : S.SState) (k : Nat) (t : S.Thread),
+      tr[i]? = some (s, S.SEv.exec k 3) ∧ s.threads k = some t ∧ t.rip = 3) ∨
+    (∃ (i : Nat) (s : S.SState) (k : Nat) (t : S.Thread),
+      tr[i]? = some (s, S.SEv.exec k 2) ∧ s.threads k = some t ∧ t.rip = 2 ∧
       S.read64 s.mem 60 = 7) ∨
-    (∃ i s k t n args r ps, tr[i]? = some (s, S.SEv.call k n args r ps) ∧
+    (∃ (i : Nat) (s : S.SState) (k : Nat) (t : S.Thread) (n : Nat) (args : List Nat)
+      (r : Nat) (ps : List S.Pending), tr[i]? = some (s, S.SEv.call k n args r ps) ∧
       s.threads k = some t) := by
   simp only [S.behaviour, List.mem_filterMap, List.mem_range] at h
   obtain ⟨i, -, hi⟩ := h
@@ -193,12 +196,11 @@ theorem port6_record_step {img : S.SImage}
               have hh := hthr
               simp only [S.STrace.thread, htr] at hh
               exact Option.some.inj hh
-            subst hk'
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
-            | exec hk hdone hblocked hcodestep henc hexec hbuf _ _ =>
-                rename_i t tk'
-                cases tk' with
+            | exec (t := t) (i := ins) hk hdone hblocked hcodestep henc hexec hbuf _ _ =>
+                rw [← hk'] at hk
+                cases ins with
                 | load d o =>
                     have hrip3 : t.rip = 3 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧ d = S.GReg.rdx := by
                       rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨
@@ -211,7 +213,7 @@ theorem port6_record_step {img : S.SImage}
                         exact ⟨rfl, hcodestep.2.symm, hcodestep.1.symm⟩
                       · rw [hcode4] at hcodestep; cases hcodestep
                       · rw [hcode5 t.rip h5ge] at hcodestep; cases hcodestep
-                    exact Or.inl ⟨i, s, k, t, htr, hk, hrip3.1⟩
+                    exact Or.inl ⟨i, s, k', t, htr, hk, hrip3.1⟩
                 | xchg o r =>
                     have hrip2 : t.rip = 2 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧ r = S.GReg.rax := by
                       rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨
@@ -227,7 +229,7 @@ theorem port6_record_step {img : S.SImage}
                     simp only [S.stepRecord, htr, hk, hcodestep, Option.some.injEq,
                       Prod.mk.injEq] at hi
                     obtain ⟨-, haddr, -, hval, -⟩ := hi
-                    refine Or.inr (Or.inl ⟨i, s, k, t, htr, hk, hrip2.1, ?_⟩)
+                    refine Or.inr (Or.inl ⟨i, s, k', t, htr, hk, hrip2.1, ?_⟩)
                     rw [hrip2.2.1] at hval
                     rw [haddr] at hval
                     exact hval
@@ -292,12 +294,11 @@ theorem port6_record_step {img : S.SImage}
               have hh := hthr
               simp only [S.STrace.thread, htr] at hh
               exact Option.some.inj hh
-            subst hk'
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
-            | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
-                rename_i t
-                exact Or.inr (Or.inr ⟨i, s, k, t, n, args, r, ps, htr, hk⟩)
+            | call (t := t) hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+                rw [← hk'] at hk
+                exact Or.inr (Or.inr ⟨i, s, k', t, n, args, r, ps, htr, hk⟩)
         | drain k' p =>
             simp only [S.stepRecord, htr] at hi; cases hi
         | flush k' a =>
@@ -343,7 +344,7 @@ theorem ref235_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   obtain ⟨hw, hhw, hspdF, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5, hann, hctx0⟩ :=
     port6_setup hE (by omega) hforms hT
   obtain ⟨tr_u, hruns_u, henv_u, hrec_u⟩ :=
-    port6_concrete hcode0 hcode1 hcode2 hcode3 hcode4 hann hctx0 hspdF
+    port6_concrete hcode0 hcode1 hcode2 hcode3 hann hctx0 hspdF
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
     wellFormed_rText_switch (n := 20006) (by omega), hhw, osOk_switch, ?_⟩
   intro hget
