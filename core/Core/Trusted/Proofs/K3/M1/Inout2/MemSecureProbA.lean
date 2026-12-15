@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemBridgeB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemBridgeB
 public import Core.Trusted.Proofs.K3.M1.Inout.SecureProbA
 
 @[expose] public section

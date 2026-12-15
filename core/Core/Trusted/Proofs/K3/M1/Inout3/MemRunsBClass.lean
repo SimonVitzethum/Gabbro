@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemThreadB
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemBridgeB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemBridgeB
 
 @[expose] public section
 

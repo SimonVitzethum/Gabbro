@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemRunsB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsB
 
 @[expose] public section
 
