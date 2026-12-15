@@ -105,52 +105,110 @@ theorem r309stale_instr6 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     show ¬ ((5 : Nat) = 2) by omega, show ¬ ((5 : Nat) = 3) by omega,
     show ¬ ((5 : Nat) = 4) by omega]
 
-/-- At the store, register `4` of the shadow depends on the first answer. -/
-theorem r309stale_shadow7_ans4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).ans 4) =
-      [r309staleAnsA] := by
-  simp only [shadowOf, r309staleTr, r309stale_pre0, r309stale_pre1, r309stale_pre3,
-    r309stale_pre4, r309stale_pre6, r309stale_instr0 hE, r309stale_instr1 hE,
-    r309stale_instr3 hE, r309stale_instr4 hE, r309stale_instr6 hE, Shadow.step,
-    Shadow.inAns, Shadow.at, Shadow.ctlAns, Instr.flow, Instr.memWords, Instr.memAddr,
-    Shadow.empty, r309staleU3_newest, r309staleU6_newest, r309staleU3_reg3,
-    r309staleU6_reg3, r309staleU4_msg9', List.getElem?_cons_succ, List.getElem?_cons_zero,
-    Option.map_some, ↓reduceIte, reduceCtorEq]
+/-- Successor shadow at an environment receive: the shadow does not move. -/
+theorem r309stale_shadow_succ_env {M : CodeModel} {k : Nat} {m : Msg}
+    (hlab : ((r309staleTr (M := M))[k]?).map Prod.fst =
+      some (some (.env (.recv 0 m)))) :
+    shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1) 0 =
+      shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) k 0 := by
+  simp only [shadowOf, hlab]
 
-/-- At the store, register `5` of the shadow depends on nothing. -/
-theorem r309stale_shadow7_ans5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).ans 5) =
-      [] := by
-  simp only [shadowOf, r309staleTr, r309stale_pre0, r309stale_pre1, r309stale_pre3,
-    r309stale_pre4, r309stale_pre6, r309stale_instr0 hE, r309stale_instr1 hE,
-    r309stale_instr3 hE, r309stale_instr4 hE, r309stale_instr6 hE, Shadow.step,
-    Shadow.inAns, Shadow.at, Shadow.ctlAns, Instr.flow, Instr.memWords, Instr.memAddr,
-    Shadow.empty, r309staleU3_newest, r309staleU6_newest, r309staleU3_reg3,
-    r309staleU6_reg3, r309staleU4_msg9', List.getElem?_cons_succ, List.getElem?_cons_zero,
-    Option.map_some, ↓reduceIte, reduceCtorEq]
+/-- Successor shadow at the constant of the stale run. -/
+theorem r309stale_shadow_succ_const {M : CodeModel} {k : Nat} {r : Option Step}
+    {v : Bool} {d : Nat} {cell : Nat} {w : Nat} {rd : Bool}
+    (hlab : ((r309staleTr (M := M))[k]?).map Prod.fst =
+      some (some (.act 0 r v d cell w rd)))
+    (hins : (M.code r309stale).instr
+      ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc =
+      some (.const 3 7)) :
+    shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1) 0 =
+      (shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) k 0).step
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc (.const 3 7)
+        ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
+          (r309staleTr (M := M)) k).ctl 0).pc)
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
+          |>.toList)
+        none
+        ((.const 3 7).memWords
+          (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
+            |>.loc)
+          ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
+        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+  simp only [shadowOf, hlab, hins]
 
-/-- At the store, no branch is open in the shadow. -/
-theorem r309stale_shadow7_ctl {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).ctl) =
-      [] := by
-  simp only [shadowOf, r309staleTr, r309stale_pre0, r309stale_pre1, r309stale_pre3,
-    r309stale_pre4, r309stale_pre6, r309stale_instr0 hE, r309stale_instr1 hE,
-    r309stale_instr3 hE, r309stale_instr4 hE, r309stale_instr6 hE, Shadow.step,
-    Shadow.inAns, Shadow.at, Shadow.ctlAns, Instr.flow, Instr.memWords, Instr.memAddr,
-    Shadow.empty, r309staleU3_newest, r309staleU6_newest, r309staleU3_reg3,
-    r309staleU6_reg3, r309staleU4_msg9', List.getElem?_cons_succ, List.getElem?_cons_zero,
-    Option.map_some, ↓reduceIte, reduceCtorEq]
+/-- Successor shadow at the ask of the stale run. -/
+theorem r309stale_shadow_succ_ask {M : CodeModel} {k : Nat} {r : Option Step}
+    {v : Bool} {d : Nat} {cell : Nat} {w : Nat} {rd : Bool}
+    (hlab : ((r309staleTr (M := M))[k]?).map Prod.fst =
+      some (some (.act 0 r v d cell w rd)))
+    (hins : (M.code r309stale).instr
+      ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc =
+      some (.ask 3)) :
+    shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1) 0 =
+      (shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) k 0).step
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc (.ask 3)
+        ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
+          (r309staleTr (M := M)) k).ctl 0).pc)
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
+          |>.toList)
+        none
+        ((.ask 3).memWords
+          (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
+            |>.loc)
+          ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
+        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+  simp only [shadowOf, hlab, hins]
 
-/-- At the store, the last answer taken for question `7` is the second answer. -/
-theorem r309stale_shadow7_taken {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).taken 7) =
-      some r309staleAnsB := by
-  simp only [shadowOf, r309staleTr, r309stale_pre0, r309stale_pre1, r309stale_pre3,
-    r309stale_pre4, r309stale_pre6, r309stale_instr0 hE, r309stale_instr1 hE,
-    r309stale_instr3 hE, r309stale_instr4 hE, r309stale_instr6 hE, Shadow.step,
-    Shadow.inAns, Shadow.at, Shadow.ctlAns, Instr.flow, Instr.memWords, Instr.memAddr,
-    Shadow.empty, r309staleU3_newest, r309staleU6_newest, r309staleU3_reg3,
-    r309staleU6_reg3, r309staleU4_msg9', List.getElem?_cons_succ, List.getElem?_cons_zero,
-    Option.map_some, ↓reduceIte, reduceCtorEq]
+/-- Successor shadow at a take of the stale run. -/
+theorem r309stale_shadow_succ_take {M : CodeModel} {k : Nat} {r : Option Step}
+    {v : Bool} {d : Nat} {cell : Nat} {w : Nat} {rd : Bool}
+    (hlab : ((r309staleTr (M := M))[k]?).map Prod.fst =
+      some (some (.act 0 r v d cell w rd)))
+    (hins : (M.code r309stale).instr
+      ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc =
+      some (.take 9 3)) :
+    shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1) 0 =
+      (shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) k 0).step
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc (.take 9 3)
+        ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
+          (r309staleTr (M := M)) k).ctl 0).pc)
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
+          |>.toList)
+        (some (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).reg 3,
+          newestReceived (preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ref 0
+            (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).reg 3)))
+        ((.take 9 3).memWords
+          (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
+            |>.loc)
+          ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
+        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+  simp only [shadowOf, hlab, hins]
+
+/-- Successor shadow at the payload read of the stale run. -/
+theorem r309stale_shadow_succ_payload {M : CodeModel} {k : Nat} {r : Option Step}
+    {v : Bool} {d : Nat} {cell : Nat} {w : Nat} {rd : Bool}
+    (hlab : ((r309staleTr (M := M))[k]?).map Prod.fst =
+      some (some (.act 0 r v d cell w rd)))
+    (hins : (M.code r309stale).instr
+      ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc =
+      some (.msgPayload 4 9)) :
+    shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1) 0 =
+      (shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) k 0).step
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).pc (.msgPayload 4 9)
+        ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
+          (r309staleTr (M := M)) k).ctl 0).pc)
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
+          |>.toList)
+        none
+        ((.msgPayload 4 9).memWords
+          (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
+            |>.loc)
+          ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
+        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+  simp only [shadowOf, hlab, hins]
 
 end Gabbro.Core.Goal.M1.RefNamed
