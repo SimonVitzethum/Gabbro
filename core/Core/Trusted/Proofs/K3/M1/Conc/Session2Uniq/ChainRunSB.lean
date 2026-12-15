@@ -231,7 +231,7 @@ theorem chainSysRun {M : CodeModel} {hwC hwB : S.SHw}
         have hd' : chainDlvC (chainB t) i' = some j' := hd
         have hs1 : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i 0 v := hs
         have hs2 : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i' 0 v' := hs'
-        exact chainDlvC_inorder hii' hs1 hs2 hd'
+        exact chainDlvC_inorder (hwB := hwB) hii' hs1 hs2 hd'
       · intro j v hrec
         have hrec' : S.RecvsOn (M.simage p_sessB) (bPref hwB (chainB t)) j 0 v :=
           hrec
@@ -246,7 +246,7 @@ theorem chainSysRun {M : CodeModel} {hwC hwB : S.SHw}
         have hd' : chainDlvB (chainC t) i' = some j' := hd
         have hs1 : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i 0 v := hs
         have hs2 : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i' 0 v' := hs'
-        exact chainDlvB_inorder hii' hs1 hs2 hd'
+        exact chainDlvB_inorder (hwC := hwC) hii' hs1 hs2 hd'
       · intro j v hrec
         have hrec' : S.RecvsOn (M.simage p_sessC) (cPref hwC (chainC t)) j 0 v :=
           hrec
