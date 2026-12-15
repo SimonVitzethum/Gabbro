@@ -309,7 +309,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
           show xEraseB12.event 10 = some storeEvB12 from rfl,
           show xEraseB12.event 11 = some tickEvN from rfl,
           show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
-          spawnEvB11, storeEvB12, reduceCtorEq] at haev
+          spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
     · rcases hpreempt with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
         rcases hb with rfl | rfl | rfl <;>
