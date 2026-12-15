@@ -52,13 +52,17 @@ theorem cSegT9_rax {hw : S.SHw} {t0 : S.Thread} (h0 : CLoopThreadInv t0) :
 theorem cSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
     (h0 : CLoopThreadInv t0) {k : Nat} (hk : k ≠ 0) :
     ∀ j, j ≤ 13 → (cSegStateAt hw s0 t0 j).threads k = s0.threads k := by
+  have hoff : (cSegS4offer s0 t0).threads k = s0.threads k := by
+    show (stepState (stepState (stepState s0 (cSegT1 t0)) (cSegT2 t0))
+      (cSegT2w t0)).threads k = s0.threads k
+    simp only [stepState_threads_ne hk]
   intro j hj
   interval_cases j <;>
     simp only [cSegStateAt, cSegS5, cSegS6, cSegS7, cSegS8, cSegS9,
       cSegS10, cSegS11, cSegS12, stepState_threads_ne hk] <;>
     try rw [callState_threads_ne (Or.inl (cSegT2w_rax h0)) hk] <;>
     try rw [callState_threads_ne (Or.inr (cSegT9_rax h0)) hk] <;>
-    simp only [cSegS4offer, offerState_threads, stepState_threads_ne hk]
+    simp only [hoff, stepState_threads_ne hk]
 
 /-- A `p_sessC` loop segment state keeps its start state's flushing list. -/
 theorem cSegStateAt_flushing {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
@@ -86,13 +90,17 @@ theorem bSegT9_rax {hw : S.SHw} {t0 : S.Thread} (h0 : BLoopThreadInv t0) :
 theorem bSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
     (h0 : BLoopThreadInv t0) {k : Nat} (hk : k ≠ 0) :
     ∀ j, j ≤ 13 → (bSegStateAt hw s0 t0 j).threads k = s0.threads k := by
+  have hoff : (bSegS4offer s0 t0).threads k = s0.threads k := by
+    show (stepState (stepState (stepState s0 (bSegT1 t0)) (bSegT2 t0))
+      (bSegT2w t0)).threads k = s0.threads k
+    simp only [stepState_threads_ne hk]
   intro j hj
   interval_cases j <;>
     simp only [bSegStateAt, bSegS5, bSegS6, bSegS7, bSegS8, bSegS9,
       bSegS10, bSegS11, bSegS12, stepState_threads_ne hk] <;>
     try rw [callState_threads_ne (Or.inl (bSegT2w_rax h0)) hk] <;>
     try rw [callState_threads_ne (Or.inr (bSegT9_rax h0)) hk] <;>
-    simp only [bSegS4offer, offerState_threads, stepState_threads_ne hk]
+    simp only [hoff, stepState_threads_ne hk]
 
 /-- A `p_sessB` loop segment state keeps its start state's flushing list. -/
 theorem bSegStateAt_flushing {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
