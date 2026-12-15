@@ -82,8 +82,10 @@ theorem endsHistInv_preserved_call_draw
     (hans : os.answer (tt.reg .rax) tt.args (tt.view (S.lastS os h).mem)
       (S.lastS os h).mapped r ps)
     (hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1])
+    (he : e = .call k (tt.reg .rax) tt.args r ps)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0

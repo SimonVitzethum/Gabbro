@@ -73,8 +73,10 @@ theorem endsHistInv_preserved_spec
     (hblockedx : tt.blocked = false)
     (htrans : S.Transient (M.simage p_ends).code hw ((S.lastS os h).sampleOf hw k)
       (S.lastS os h).starts tt (S.lastS os h).mem sc obs)
+    (he : e = .spec k sc obs)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -203,9 +205,10 @@ theorem endsHistInv_preserved_outside
     (hrax8 : t.rip = 8 → t.reg .rax = 4) (hrax15 : t.rip = 15 → t.reg .rax = 1)
     (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
-    {party a v : Nat} (hvlt : v < 256)
+    {party a v : Nat} (hvlt : v < 256) (he : e = .outside party a v)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
       ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>
@@ -326,8 +329,10 @@ theorem endsHistInv_preserved_outsideRead
     (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {party a : Nat}
+    (he : e = .outsideRead party a)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
       ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>

@@ -118,59 +118,60 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · exact endsHistInv_preserved_exec hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hblockedx hcodei henc
-              hexec hbl hmf hsp
+              hexec hbl hmf hsp rfl
       | call hk hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans =>
           by_cases hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1]
           · exact endsHistInv_preserved_call_draw hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu
               hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hcodei hstops
-              hspawn hbuflim hblocks hrbound hbytes hans hdraw
+              hspawn hbuflim hblocks hrbound hbytes hans hdraw rfl
           · exact endsHistInv_preserved_call_nodraw hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu
               hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hcodei hstops
-              hspawn hbuflim hblocks hrbound hbytes hans hdraw
+              hspawn hbuflim hblocks hrbound hbytes hans hdraw rfl
       | wait hk hdonex hcodei hblocks hblockedf =>
           · exact endsHistInv_preserved_wait hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hcodei hblocks hblockedf
+              rfl
       | crash _ =>
           · exact endsHistInv_preserved_crash hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
-              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg
+              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg rfl
       | fault h1 h2 =>
           rename_i a v
           · exact endsHistInv_preserved_fault hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
-              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg h1 h2
+              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg h1 h2 rfl
       | spec hk hdonex hblockedx htrans =>
           · exact endsHistInv_preserved_spec hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
-              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hblockedx htrans
+              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hblockedx htrans rfl
       | @outside party a v hvlt =>
           · exact endsHistInv_preserved_outside (party := party) (a := a) hE hf ht hos hos0 hhw hinv0' ht0' hentry
               hbuf hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps
-              hgen2 he1 hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hvlt
+              hgen2 he1 hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hvlt rfl
       | @outsideRead party a =>
           · exact endsHistInv_preserved_outsideRead (party := party) (a := a) hE hf ht hos hos0 hhw hinv0' ht0' hentry
               hbuf hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps
-              hgen2 he1 hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg
+              hgen2 he1 hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg rfl
       | sampled h1 h2 h3 h4 =>
           · exact endsHistInv_preserved_sampled hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
-              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg h1 h2 h3 h4
+              hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg h1 h2 h3 h4 rfl
       | evict =>
           rename_i w
           · exact endsHistInv_preserved_evict (w := w) hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu
-              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg
+              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg rfl
       | flushDone hmem =>
           · exact endsHistInv_preserved_flushDone hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu
-              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hmem
+              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hmem rfl
       | outsideOffer hk hdonex hcodei hblocks =>
           · exact endsHistInv_preserved_outsideOffer hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu
-              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hcodei hblocks
+              hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hcodei hblocks rfl
       | drain hk hbufk =>
           · exact endsHistInv_preserved_drain hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hctx0 hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
