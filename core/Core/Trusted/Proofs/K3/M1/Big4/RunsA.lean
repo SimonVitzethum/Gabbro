@@ -441,7 +441,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   | noise hfin htouches =>
     rename_i cellS wS
     have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cellS, wS, rfl⟩))))
+      (Or.inl ⟨cellS, wS, rfl⟩)))))
     exact Or.inl ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
@@ -473,9 +473,9 @@ theorem pBig_a_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     cases he
   | cons e hstep _ ih =>
     rcases cstep_pBig_class hM hc hf hs hstep with
-      (⟨hinv, hev, hemit⟩ | ⟨cap, ev, a, dur, heq, -, -, -, -, -, -, -, -, -⟩ |
-        ⟨base, size, label, kind, purpose, dur, layout, exec, heq, -, -, -, -, -, -, -, -, -,
-          -, -, -, -, -⟩)
+      (⟨hinv, hev, hemit⟩ | ⟨cap, ev, a, dur, heq, _h1, _h2, _h3, _h4, _h5, _h6, _h7, _h8, _h9⟩ |
+        ⟨base, size, label, kind, purpose, dur, layout, exec, heq, _h1, _h2, _h3, _h4, _h5, _h6,
+          _h7, _h8, _h9, _h10, _h11, _h12⟩)
     · rcases ih hinv with (⟨ihinv, ihevs⟩ | ⟨e', he'mem, hform⟩)
       · refine Or.inl ⟨ihinv, ?_⟩
         intro e' he'
