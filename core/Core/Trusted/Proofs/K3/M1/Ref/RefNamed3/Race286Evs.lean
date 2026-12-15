@@ -33,6 +33,27 @@ theorem startOf_eq_zero_of_crashFree {evs : List Ev} {dom : Ctx → Nat}
     List.length_eq_zero_iff, not_and]
   exact fun k _ h1 _hb => hev k h1
 
+/-- Every input view of a trace without inputs is blank. -/
+theorem inputView_replicate {x : Execution} {outside : Ctx → Bool}
+    (hni : ∀ i, ¬ x.InputAt outside i) (c n : Nat) (vs : List (Option Ev))
+    (h : x.InputViewIn outside c n vs) :
+    ∃ k, vs = List.replicate k none := by
+  obtain ⟨is, -, -, hmap⟩ := h
+  refine ⟨is.length, ?_⟩
+  rw [← hmap]
+  exact map_none_replicate is _ (fun i _ => if_neg (hni i))
+
+/-- The renamed blank view is blank. -/
+theorem map_replicate_none (θ : Nat → Nat) (k : Nat) :
+    (List.replicate k (none : Option Ev)).map (Option.map (Ev.renamed θ)) =
+      List.replicate k none := by
+  simp only [List.map_replicate, Option.map_none]
+
+theorem replicate_prefix {k k' : Nat} (h : k ≤ k') :
+    (List.replicate k (none : Option Ev)) <+: List.replicate k' none := by
+  refine ⟨List.replicate (k' - k) none, ?_⟩
+  rw [List.replicate_append_replicate, Nat.add_sub_cancel' h]
+
 /-- The events of trace A, read concretely. -/
 def r286raceRunEvsA : List Ev :=
   [.tick 0 1 false, .touch 0 0 0,
