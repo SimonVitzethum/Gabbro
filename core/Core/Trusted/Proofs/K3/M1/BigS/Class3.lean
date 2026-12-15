@@ -255,10 +255,10 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   | sampled _ _ _ _ =>
       exact ⟨hinv_all, True.intro⟩
   | trap hk hdone hblocked _ _ =>
-      rename_i k t r
-      have hk0 : k = 0 := hk_of_thread hk
+      have hk0 := hk_of_thread hk
       subst hk0
-      obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
+      obtain ⟨t, ht⟩ : ∃ t, s.threads 0 = some t := ⟨_, hk⟩
+      obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t ht
       refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
@@ -266,7 +266,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rfl
       · intro t'' ht''
         change (s.threads 0).map _ = some t'' at ht''
-        rw [hk] at ht''
+        rw [ht] at ht''
         simp only [Option.map_some, Option.some.injEq] at ht''
         subst ht''
         refine ⟨hentry, hrip_le, hrip8, ?_, ?_, ?_⟩
@@ -324,10 +324,10 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rw [hdone] at hd
         cases hd
   | splitTrap hk hdone hblocked _ _ _ _ =>
-      rename_i k t o r
-      have hk0 : k = 0 := hk_of_thread hk
+      have hk0 := hk_of_thread hk
       subst hk0
-      obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
+      obtain ⟨t, ht⟩ : ∃ t, s.threads 0 = some t := ⟨_, hk⟩
+      obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t ht
       refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
@@ -335,7 +335,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rfl
       · intro t'' ht''
         change (s.threads 0).map _ = some t'' at ht''
-        rw [hk] at ht''
+        rw [ht] at ht''
         simp only [Option.map_some, Option.some.injEq] at ht''
         subst ht''
         refine ⟨hentry, hrip_le, hrip8, ?_, ?_, ?_⟩
@@ -356,15 +356,14 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         change x ∈ ([] : List (Nat × Nat)) at hx
         cases hx
   | outsideOffer hk _ _ _ =>
-      rename_i k t
-      have hk0 : k = 0 := hk_of_thread hk
+      have hk0 := hk_of_thread hk
       subst hk0
       exact ⟨hinv_all, rfl⟩
   | udTrap hk hdone hblocked _ =>
-      rename_i k t
-      have hk0 : k = 0 := hk_of_thread hk
+      have hk0 := hk_of_thread hk
       subst hk0
-      obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
+      obtain ⟨t, ht⟩ : ∃ t, s.threads 0 = some t := ⟨_, hk⟩
+      obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t ht
       refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
@@ -372,7 +371,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rfl
       · intro t'' ht''
         change (s.threads 0).map _ = some t'' at ht''
-        rw [hk] at ht''
+        rw [ht] at ht''
         simp only [Option.map_some, Option.some.injEq] at ht''
         subst ht''
         refine ⟨hentry, hrip_le, hrip8, ?_, ?_, ?_⟩
