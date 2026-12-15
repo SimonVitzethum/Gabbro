@@ -100,7 +100,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               cases hcode
               cases hexec
               refine ⟨(thr.set .rbx 60).next, inOut_threads_succ (fun j => rfl) hthreads,
-                Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, hmem⟩
+                Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩), hmem⟩
               · show thr.rip + 1 = 1
                 rw [hrip]
               · show (thr.set .rbx 60).reg .rbx = 60
@@ -121,7 +121,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               cases hcode
               cases hexec
               refine ⟨(thr.set .rax 7).next, inOut_threads_succ (fun j => rfl) hthreads,
-                Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩), hmem⟩
+                Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩)), hmem⟩
               · show thr.rip + 1 = 2
                 rw [hrip]
               · show (thr.set .rax 7).reg .rbx = 60
@@ -205,13 +205,9 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             rw [henv] at hmem
             cases hmem
         | glitch hcpu' hv hk hdone hblocked =>
-            rename_i v r t k
             exfalso
-            have hmem : S.SEv.glitch k r v ∈ S.envSeq ((s, S.SEv.glitch k r v) :: rest) := by
-              simp only [S.envSeq, List.mem_filterMap, List.mem_cons]
-              exact ⟨(s, S.SEv.glitch k r v), Or.inl rfl, rfl⟩
-            rw [henv] at hmem
-            cases hmem
+            simp only [S.envSeq, List.filterMap_cons] at henv
+            cases henv
         | spec hk hdone hblocked htrans =>
             exact ⟨thr, hthreads, hphase, hmem⟩
         | outside hv =>
