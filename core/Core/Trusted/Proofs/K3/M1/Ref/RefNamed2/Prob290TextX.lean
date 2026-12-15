@@ -163,4 +163,24 @@ theorem r290x_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     r290x_declPrintable r290_textOk r290x_ne 0 (by rfl)
   simpa only [r290xD, List.length_cons, List.length_nil] using h
 
+/-- Every context of `r290x` starts in domain `0`. -/
+theorem r290x_domains {M : CodeModel} : ∀ c, M.initDom r290x c = 0 := by
+  intro c
+  show domainsOfText (printTextOf r290xD r290S) c = 0
+  rw [domainsOfText_printTextOf r290x_declPrintable r290_textOk r290x_ne]
+  simp only [r290xD, List.foldl_cons, List.foldl_nil]
+
+/-- `r290x` declares no durable region. -/
+theorem r290x_durable_none : durableOfText r290x = none := by
+  show durableOfText (printTextOf r290xD r290S) = none
+  rw [durableOfText_printTextOf r290x_declPrintable r290_textOk r290x_ne]
+  simp only [r290xD, List.foldl_cons, List.foldl_nil]
+
+/-- No context is a device in `r290x`. -/
+theorem r290x_device {M : CodeModel} : ∀ c, (M.decl r290x).device c = false := by
+  intro c
+  show (Decl.ofText (printTextOf r290xD r290S)).device c = false
+  rw [decl_device_printTextOf r290x_declPrintable r290_textOk r290x_ne]
+  rfl
+
 end Gabbro.Core.Goal.M1.RefNamed
