@@ -204,7 +204,7 @@ theorem pm_act_jump2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 2 none false d cell w rd)) v)
     (hpc : (u.ctl 2).pc = 9) : (v.ctl 2).pc = 8 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧
-      v.ref.spawner 2 = u.ref.spawner 2 := by
+      v.ref.spawner 2 = u.ref.spawner 2 ∧ v.ref.ended 0 = u.ref.ended 0 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
@@ -219,7 +219,7 @@ theorem pm_act_jump2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     · omega
     · omega
     · cases hexec
-      refine ⟨?_, ?_, rfl⟩
+      refine ⟨?_, ?_, rfl, rfl⟩
       · simp only [upd, ↓reduceIte]
       · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
 
