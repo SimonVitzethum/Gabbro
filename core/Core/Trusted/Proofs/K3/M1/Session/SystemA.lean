@@ -59,7 +59,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     (∀ k, k < 2 → SessInv (v k)) ∧
     (∀ k, k < 2 → e k = none ∨ SessEvForm (u k) (e k)) := by
   cases hstep with
-  | @solo u kk e0 v0 hk hC _ _ =>
+  | @solo kk e0 v0 hk hC _ _ =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · subst hkk
@@ -78,7 +78,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
       · left
         show only kk e0 k = none
         simp only [only, hkk, ↓reduceIte]
-  | @send u kk jj e0 v0 v1 c m hk hj hne hC _ _ hC2 =>
+  | @send kk jj e0 v0 v1 c m hk hj hne hC _ _ hC2 =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · subst hkk
@@ -118,7 +118,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
               some (.env (.recv c { m with label := (M.decl (sessPair.getD jj "")).qlabel m.qid }))
               else none) k = none
           simp only [hkk, hkj, ↓reduceIte]
-  | @drop u kk jj e0 v0 c m hk hC _ _ =>
+  | @drop kk jj e0 v0 c m hk hC _ _ =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · subst hkk
@@ -137,7 +137,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
       · left
         show only kk e0 k = none
         simp only [only, hkk, ↓reduceIte]
-  | @wait u =>
+  | wait =>
     exact ⟨hu, fun k _ => Or.inl rfl⟩
 
 /-- Every component of every state of a system run of the pair keeps the session
