@@ -277,3 +277,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Bridge
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.RunsB
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.GuaranteesB
