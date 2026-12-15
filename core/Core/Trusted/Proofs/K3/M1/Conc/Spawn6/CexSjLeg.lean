@@ -53,7 +53,8 @@ theorem sjCex_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
     fun j c₀ hs hj => (evsSjCex_no_preempt hj).elim
   have hpre21 : ∀ j c₀ hs, xSjCex.event j = some (.preempt c₀ 1 hs) →
       ∀ p ∈ ([(6, .endCtx 1), (8, .tick 1 1 false), (10, .touch 1 0 0)] : List (Nat × Ev)), p.1 < j →
-      (∀ q ∈ ([(6, .endCtx 1), (8, .tick 1 1 false), (10, .touch 1 0 0)] : List (Nat × Ev)), p.1 < q.1 → q.1 < j →
+      (∀ q ∈ ([(6, .endCtx 1), (8, .tick 1 1 false), (10, .touch 1 0 0)] : List (Nat × Ev)),
+        p.1 < q.1 → q.1 < j →
         ∃ m, q.2 = .recv 1 m) →
       (∃ m, p.2 = .recv 1 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 1 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 1 pc n cell w sc ds) ∨
