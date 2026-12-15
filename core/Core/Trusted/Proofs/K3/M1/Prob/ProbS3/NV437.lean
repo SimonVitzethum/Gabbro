@@ -323,16 +323,23 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           ((fun j => if j = 4 then 1 else 0) k)).1 = some ev := by
       rw [hpick_eq]
     rw [hpath_pick, firstAnswerS_append, hchoice1]
-    show (S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)).or
-        (match some ev with
-        | some (.call _ n args r _) =>
-          if (M.simage p_ends).io.input n args = some 0 then some r else none
-        | _ => none) =
-      S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)
-    rw [hfa_match]
-    cases hfa0 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) with
-    | none => rfl
-    | some a => rfl
+    cases ev with
+    | call k n args r ps =>
+        have hmatch_call : (if (M.simage p_ends).io.input n args = some 0 then some r
+            else none) = none := hfa_match
+        show (S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)).or
+            (if (M.simage p_ends).io.input n args = some 0 then some r else none) =
+          S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)
+        rw [hmatch_call]
+        cases hfa0 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) with
+        | none => rfl
+        | some a => rfl
+    | _ =>
+        show (S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)).or none =
+          S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)
+        cases hfa0 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) with
+        | none => rfl
+        | some a => rfl
   · intro ch hch
     rw [hpath_pick, hpick_eq] at hch
     rw [List.mem_append] at hch
