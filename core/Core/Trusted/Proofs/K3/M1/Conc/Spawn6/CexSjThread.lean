@@ -29,7 +29,7 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE
   set C : Code := M.code p_spawnjoin with hCdef
   set t0 : TCtl := TCtl.init C 0 with ht0def
-  have ht0pc : t0.pc = 1 := (sjEntry_spawnjoin hE).1 0 (by omega)
+  have ht0pc : t0.pc = 1 := (sjEntry_spawnjoin hE).1 0 (fun h => Nat.succ_ne_zero 0 h.symm)
   set a0 : TCtl := t0.atJoin C.joinAt with ha0def
   have ha0pc : a0.pc = 1 := ht0pc
   have ha0reg : ∀ r, a0.reg r = 0 := fun _ => rfl
