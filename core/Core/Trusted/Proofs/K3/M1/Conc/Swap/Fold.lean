@@ -146,8 +146,6 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
     (hi : i ≠ pre.length + 1) :
     ((pre ++ [t', f] ++ suf).take (swapIdx pre.length i)).foldl step init =
       ((pre ++ [f, t] ++ suf).take i).foldl step init := by
-  have hfold : ∀ (l : List Ev), (l.take (swapIdx pre.length i)).foldl step init =
-      (l.take i).foldl step init ∨ True := fun _ => Or.inr trivial.intro
   by_cases hip : i < pre.length
   · have hsw : swapIdx pre.length i = i := by
       simp only [swapIdx]
@@ -172,6 +170,33 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
       have h2 : (pre ++ [f, t] ++ suf).take pre.length = pre := by
         rw [List.append_assoc, List.take_append_of_le_length (le_refl _),
           List.take_of_length_le (le_refl _)]
+      rw [h1, h2]
+      simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht]
+    · have higt : pre.length + 1 < i := by omega
+      have hsw : swapIdx pre.length i = i := by
+        simp only [swapIdx]
+        rw [if_neg (by omega), if_neg (by omega)]
+      rw [hsw]
+      have h1 : (pre ++ [t', f] ++ suf).take i =
+          pre ++ [t', f] ++ suf.take (i - (pre.length + 2)) := by
+        rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i),
+          List.take_append]
+        have e1 : ([t', f]).take (i - pre.length) = [t', f] :=
+          List.take_of_length_le (by omega)
+        rw [e1]
+        simp only [List.length_cons, List.length_nil]
+        rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
+        simp only [List.append_assoc]
+      have h2 : (pre ++ [f, t] ++ suf).take i =
+          pre ++ [f, t] ++ suf.take (i - (pre.length + 2)) := by
+        rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i),
+          List.take_append]
+        have e1 : ([f, t]).take (i - pre.length) = [f, t] :=
+          List.take_of_length_le (by omega)
+        rw [e1]
+        simp only [List.length_cons, List.length_nil]
+        rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
+        simp only [List.append_assoc]
       rw [h1, h2]
       simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht]
     · have higt : pre.length + 1 < i := by omega
