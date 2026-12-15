@@ -211,16 +211,6 @@ theorem f1_fault_trace {code : Code} {decl : Decl} {K Ls : Nat}
     · obtain ⟨tr', ht⟩ := ih hpw
       exact ⟨(e', w') :: tr', F1FaultPairTrace.step hpair hs hs' he hpw hNF ht⟩
 
-/-- Filtering a list by a predicate that holds everywhere leaves it unchanged. -/
-theorem f1_filter_eq_self {α : Type} {p : α → Bool} {l : List α}
-    (h : ∀ x ∈ l, p x = true) : l.filter p = l := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    have ha : p a = true := h a List.mem_cons_self
-    simp only [List.filter_cons, ha, ↓reduceIte]
-    rw [ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
-
 /-- A fault-free allowed step is not a memory fault. -/
 theorem f1NotFaultStep_of_allowedNF {decl : Decl} {Ls : Nat} {r : Step}
     (hr : F1AllowedNF decl Ls r) : f1NotFaultStep r = true := by
