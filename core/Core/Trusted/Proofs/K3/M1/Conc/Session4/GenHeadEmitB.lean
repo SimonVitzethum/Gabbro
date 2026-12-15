@@ -193,7 +193,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (t.atJoin (M.code txt).joinAt).ctlLab,
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero]] at hem
+            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
@@ -203,7 +203,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (t.atJoin (M.code txt).joinAt).ctlLab,
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero]] at hem
+            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
@@ -213,7 +213,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (t.atJoin (M.code txt).joinAt).ctlLab,
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero]] at hem
+            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
@@ -223,7 +223,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (t.atJoin (M.code txt).joinAt).ctlLab,
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero]] at hem
+            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
 
 /-- A loop send (payload `0`) is the next event of a coupled thread only at
@@ -310,7 +310,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (t.atJoin (M.code txt).joinAt).ctlLab,
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero]] at hem
+            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
@@ -320,7 +320,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (t.atJoin (M.code txt).joinAt).ctlLab,
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero]] at hem
+            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
       · subst rins
         exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
@@ -332,7 +332,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (t.atJoin (M.code txt).joinAt).ctlLab,
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero]] at hem
+            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
 
 end Gabbro.Core.Goal.M1.Session4
