@@ -110,7 +110,7 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
       rw [h1]
       have htake : ([tickEv, touchEv] : List Ev).take 1 = [tickEv] := rfl
       rw [htake]
-      exact cellFold_append_single_none (by rw [htick])
+      exact cellFold_append_single_none (by simp only [htick, Ev.setsCell])
     have hderTouch := Thread.touch
       (x := Execution.ofList (evList y ++ [tickEv, touchEv]) (M.initDom p_term) none)
       (code := M.code p_term) (hw := h) (c := 0) (i := (evList y).length + 1)
@@ -138,7 +138,7 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
             (t.touchOf t'0 (.take 1 0))) := htouch
       refine Thread.silent 0 (cellFold (h.timingCell 0) (evList y)) hown hinstr hsilZ
         (domainAt_append_term (M := M) hL hforms _) ?_
-      rw [htick', htouch'] at hderTick
+      rw [htick, htouch] at hderTick ⊢
       exact hderTick
     obtain ⟨cell, w, hTouchForm⟩ : ∃ cell w, touchEv = .touch 0 cell w := by
       rw [htouch]
@@ -147,18 +147,17 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
       fun _ => hAskY, ?_⟩
     · simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]
     · intro e he hcr
+      have hf1 := hforms tickEv List.mem_cons_self
+      have hf2 := hforms touchEv (List.mem_cons_of_mem _ List.mem_cons_self)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
-      · rw [hcr] at hforms
-        have hf1 := hforms tickEv List.mem_cons_self
-        rw [hcr] at hf1
+      · rw [hcr] at hf1
         rcases hf1 with hcase | ⟨dd, _rd, hcase⟩ | ⟨c', w', hcase⟩ | ⟨m, hcase, -, -⟩ |
           hcase <;> simp only [reduceCtorEq] at hcase
-      · have hf2 := hforms touchEv (List.mem_cons_of_mem _ List.mem_cons_self)
-        rw [hcr] at hf2
+      · rw [hcr] at hf2
         rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨c', w', hcase⟩ | ⟨m, hcase, -, -⟩ |
           hcase <;> simp only [reduceCtorEq] at hcase
-  by_cases hex : ∃ j' (msg' : Message), y.event j' = some (.recv 0 msg') ∧
+  by_cases hex : ∃ j', ∃ msg' : Message, y.event j' = some (.recv 0 msg') ∧
       msg'.qid = (t.atJoin (M.code p_term).joinAt).reg 0 ∧ j' < y.size
   · obtain ⟨jw, msgw, hEvw, hqidw, hjw⟩ := hex
     obtain ⟨j0, hj0lt, hS0, hmax0⟩ := exists_max_lt_term (n := y.size)
