@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainFairS
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
