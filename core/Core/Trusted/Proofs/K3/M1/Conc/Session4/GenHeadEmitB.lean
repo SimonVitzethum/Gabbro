@@ -38,61 +38,61 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   | @silent t t' ins evs dm w hown hins hs hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
-      · by_cases ho : outFirst = true
-        · subst ho
-          simp only [↓reduceIte] at rins
-          rw [rins] at hs
-          cases hs
-        · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
-          subst hf
-          have rins' : ins = .ask 0 := rins
-          rw [rins'] at hs
-          cases hs
-      · subst rins
-        cases hs with
-        | take m q j msg hev _ _ _ =>
-            exact (hNoRecv j 0 msg hev).elim
-        | takeNone m q _ =>
-            cases htail with
-            | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-            | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-      · subst rins
-        cases hs with
-        | msgPayload r m =>
-            cases htail with
-            | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-            | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-      · rw [rins] at hs
-        cases hs
-      · subst rins
-        cases hs with
-        | jump k =>
-            cases htail with
-            | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-            | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
+  · by_cases ho : outFirst = true
+    · subst ho
+      simp only [↓reduceIte] at rins
+      rw [rins] at hs
+      cases hs
+    · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
+      subst hf
+      have rins' : ins = .ask 0 := rins
+      rw [rins'] at hs
+      cases hs
+  · subst rins
+    cases hs with
+    | take m q j msg hev _ _ _ =>
+        exact (hNoRecv j 0 msg hev).elim
+    | takeNone m q _ =>
+        cases htail with
+        | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
+            cases hown1
+        | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
+            cases hown1
+  · subst rins
+    cases hs with
+    | msgPayload r m =>
+        cases htail with
+        | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
+            cases hown1
+        | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
+            cases hown1
+  · rw [rins] at hs
+    cases hs
+  · subst rins
+    cases hs with
+    | jump k =>
+        cases htail with
+        | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
+            cases hown1
+        | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
+            cases hown1
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
-      obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
-        F.instrCases t.pc ins hins
-      · subst rins
-        refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
-            by_cases ho : outFirst = true
-            · subst ho
-              have h1 : (M.code txt).instr 1 = some (.ask 0) := by
-                rw [← hpc1]
-                exact hins
-              have h2 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) :=
-                F.instrFirst
-              have hcontra := h1.symm.trans h2
-              simp only [Option.some.injEq] at hcontra
-              cases hcontra
-            · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
-              exact hf
+  obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
+    F.instrCases t.pc ins hins
+  · subst rins
+    refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
+        by_cases ho : outFirst = true
+        · subst ho
+          have h1 : (M.code txt).instr 1 = some (.ask 0) := by
+            rw [← hpc1]
+            exact hins
+          have h2 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) :=
+            F.instrFirst
+          have hcontra := h1.symm.trans h2
+          simp only [Option.some.injEq] at hcontra
+          cases hcontra
+        · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
+          exact hf
       · rw [rins] at hem
         cases hem
       · rw [rins] at hem
@@ -162,17 +162,17 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
         F.instrCases t.pc ins hins
       · subst rins
         refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
-            by_cases ho : outFirst = true
-            · exact ho
-            · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
-              subst hf
-              have h1 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) := by
-                rw [← hpc1]
-                exact hins
-              have h2 : (M.code txt).instr 1 = some (.ask 0) := F.instrFirst
-              have hcontra := h1.symm.trans h2
-              simp only [Option.some.injEq] at hcontra
-              cases hcontra
+        by_cases ho : outFirst = true
+        · exact ho
+        · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
+          subst hf
+          have h1 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) := by
+            rw [← hpc1]
+            exact hins
+          have h2 : (M.code txt).instr 1 = some (.ask 0) := F.instrFirst
+          have hcontra := h1.symm.trans h2
+          simp only [Option.some.injEq] at hcontra
+          cases hcontra
       · rw [rins] at hem
         cases hem
       · rw [rins] at hem
@@ -242,23 +242,23 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
         F.instrCases t.pc ins hins
       · subst rins
         refine Or.inr ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
-            by_cases ho : outFirst = true
-            · exact ho
-            · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
-              subst hf
-              have h1 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) := by
-                rw [← hpc1]
-                exact hins
-              have h2 : (M.code txt).instr 1 = some (.ask 0) := F.instrFirst
-              have hcontra := h1.symm.trans h2
-              simp only [Option.some.injEq] at hcontra
-              cases hcontra
+        by_cases ho : outFirst = true
+        · exact ho
+        · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
+          subst hf
+          have h1 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) := by
+            rw [← hpc1]
+            exact hins
+          have h2 : (M.code txt).instr 1 = some (.ask 0) := F.instrFirst
+          have hcontra := h1.symm.trans h2
+          simp only [Option.some.injEq] at hcontra
+          cases hcontra
       · rw [rins] at hem
         cases hem
       · rw [rins] at hem
         cases hem
       · subst rins
-        exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
+    exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
       · rw [rins] at hem
         cases hem
 
