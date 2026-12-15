@@ -1,0 +1,267 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.ProbB.Decl
+public import Core.Trusted.Proofs.K3.M1.FamB.Code
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.ProbB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Goal.M1.FamB
+
+/-!
+  The code facts of the four probabilistic programs over an arbitrary model elaborating
+  by `elaborateText` (assumption (E)): no devices, every context entered at the first
+  body line, and the instruction at every address read off from the ground facts of
+  `Programs2.lean` by interval cases over the body.
+-/
+
+/-- No instruction stands past the body of a printed text. -/
+theorem instr_none_tail_gen {ds : List DeclLine} {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0) {pc : Nat}
+    (hpc : ds.length + ss.length ≤ pc) :
+    (elaborateText (printTextOf ds ss)).instr pc = none := by
+  have hlen : (placed (printTextOf ds ss)).length = ds.length + ss.length := by
+    rw [placed_printTextOf hss hne]
+    simp only [List.length_map, List.length_range]
+  have hnone : (placed (printTextOf ds ss))[pc]? = none :=
+    List.getElem?_eq_none_iff.mpr (by rw [hlen]; omega)
+  simp only [elaborateText, hnone, Option.bind_none]
+
+/-- `p_ends` declares no device. -/
+theorem pEnds_devices : devicesOfText p_ends = [] := by
+  rw [p_ends, devicesOfText_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
+  simp only [pEndsD, List.filterMap_cons, List.filterMap_nil, List.foldl_nil]
+
+/-- `p_term` declares no device. -/
+theorem pTerm_devices : devicesOfText p_term = [] := by
+  rw [p_term, devicesOfText_printTextOf pTerm_declPrintable pTerm_textOk pTerm_ne]
+  simp only [pTermD, List.filterMap_cons, List.filterMap_nil, List.foldl_nil]
+
+/-- `p_priv` declares no device. -/
+theorem pPriv_devices : devicesOfText p_priv = [] := by
+  rw [p_priv, devicesOfText_printTextOf pPriv_declPrintable pPriv_textOk pPriv_ne]
+  simp only [pPrivD, List.filterMap_cons, List.filterMap_nil, List.foldl_nil]
+
+/-- `p_guess` declares no device. -/
+theorem pGuess_devices : devicesOfText p_guess = [] := by
+  rw [p_guess, devicesOfText_printTextOf pGuess_declPrintable pGuess_textOk pGuess_ne]
+  simp only [pGuessD, List.filterMap_cons, List.filterMap_nil, List.foldl_nil]
+
+/-- The code of `p_ends` under an `elaborateText` model is its elaboration. -/
+theorem pEnds_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    M.code p_ends = elaborateText p_ends :=
+  f1_code_eq_elaborate hE pEnds_devices
+
+/-- The code of `p_term` under an `elaborateText` model is its elaboration. -/
+theorem pTerm_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    M.code p_term = elaborateText p_term :=
+  f1_code_eq_elaborate hE pTerm_devices
+
+/-- The code of `p_priv` under an `elaborateText` model is its elaboration. -/
+theorem pPriv_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    M.code p_priv = elaborateText p_priv :=
+  f1_code_eq_elaborate hE pPriv_devices
+
+/-- The code of `p_guess` under an `elaborateText` model is its elaboration. -/
+theorem pGuess_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    M.code p_guess = elaborateText p_guess :=
+  f1_code_eq_elaborate hE pGuess_devices
+
+/-- Every context enters `p_ends` at its first body line `2`. -/
+theorem pEnds_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ∀ c, (M.code p_ends).entry c = 2 := by
+  intro c
+  rw [pEnds_code_eq hE, p_ends]
+  have h := entry_printTextOf_default pEnds_declPrintable pEnds_textOk pEnds_ne c
+    (by simp only [pEndsD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+  simp only [pEndsD, List.length_cons, List.length_nil] at h
+  exact h
+
+/-- Every context enters `p_term` at its first body line `3`. -/
+theorem pTerm_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ∀ c, (M.code p_term).entry c = 3 := by
+  intro c
+  rw [pTerm_code_eq hE, p_term]
+  have h := entry_printTextOf_default pTerm_declPrintable pTerm_textOk pTerm_ne c
+    (by simp only [pTermD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+  simp only [pTermD, List.length_cons, List.length_nil] at h
+  exact h
+
+/-- Every context enters `p_priv` at its first body line `3`. -/
+theorem pPriv_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ∀ c, (M.code p_priv).entry c = 3 := by
+  intro c
+  rw [pPriv_code_eq hE, p_priv]
+  have h := entry_printTextOf_default pPriv_declPrintable pPriv_textOk pPriv_ne c
+    (by simp only [pPrivD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+  simp only [pPrivD, List.length_cons, List.length_nil] at h
+  exact h
+
+/-- Every context enters `p_guess` at its first body line `3`. -/
+theorem pGuess_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ∀ c, (M.code p_guess).entry c = 3 := by
+  intro c
+  rw [pGuess_code_eq hE, p_guess]
+  have h := entry_printTextOf_default pGuess_declPrintable pGuess_textOk pGuess_ne c
+    (by simp only [pGuessD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+  simp only [pGuessD, List.length_cons, List.length_nil] at h
+  exact h
+
+/-- Every instruction of `p_ends`: the ask, take and payload at `2, 3, 4`, the branch
+    at `5` to the long loop at `7`, the stop at `6`, and take, send, jump at `7, 8, 9`. -/
+theorem pEnds_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
+    (M.code p_ends).instr pc =
+      if pc = 2 then some (.ask 0)
+      else if pc = 3 then some (.take 1 0)
+      else if pc = 4 then some (.msgPayload 2 1)
+      else if pc = 5 then some (.branch 2 7)
+      else if pc = 6 then some .stop
+      else if pc = 7 then some (.take 1 0)
+      else if pc = 8 then some (.send 0 0 0 0 false none)
+      else if pc = 9 then some (.jump 7)
+      else none := by
+  rw [pEnds_code_eq hE, p_ends]
+  by_cases h2 : pc = 2
+  · subst h2
+    have h := pEnds_code 0 (.ask (.num 0)) rfl
+    simp only [pEndsD, List.length_cons, List.length_nil, Nat.add_zero, elaborateStmt,
+      elaborateOperand] at h
+    simp only [↓reduceIte]
+    exact h
+  · by_cases h3 : pc = 3
+    · subst h3
+      have h := pEnds_code 1 (.take (.num 1) (.num 0)) rfl
+      simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+        elaborateOperand] at h
+      simp only [h2, ↓reduceIte]
+      exact h
+    · by_cases h4 : pc = 4
+      · subst h4
+        have h := pEnds_code 2 (.msgPayload (.num 2) (.num 1)) rfl
+        simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+          elaborateOperand] at h
+        simp only [h2, h3, ↓reduceIte]
+        exact h
+      · by_cases h5 : pc = 5
+        · subst h5
+          have h := pEnds_code 3 (.branch (.num 2) 7) rfl
+          simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+            elaborateOperand] at h
+          simp only [h2, h3, h4, ↓reduceIte]
+          exact h
+        · by_cases h6 : pc = 6
+          · subst h6
+            have h := pEnds_code 4 .stop rfl
+            simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+              elaborateOperand] at h
+            simp only [h2, h3, h4, h5, ↓reduceIte]
+            exact h
+          · by_cases h7 : pc = 7
+            · subst h7
+              have h := pEnds_code 5 (.take (.num 1) (.num 0)) rfl
+              simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+                elaborateOperand] at h
+              simp only [h2, h3, h4, h5, h6, ↓reduceIte]
+              exact h
+            · by_cases h8 : pc = 8
+              · subst h8
+                have h := pEnds_code 6 (.send (.num 0) (.num 0) 0 0 false none) rfl
+                simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+                  elaborateOperand] at h
+                simp only [h2, h3, h4, h5, h6, h7, ↓reduceIte]
+                exact h
+              · by_cases h9 : pc = 9
+                · subst h9
+                  have h := pEnds_code 7 (.jump 7) rfl
+                  simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+                    elaborateOperand] at h
+                  simp only [h2, h3, h4, h5, h6, h7, h8, ↓reduceIte]
+                  exact h
+                · simp only [h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
+                  by_cases hlt : pc < 2
+                  · exact elaborateText_printTextOf_instr_header pEnds_textOk pEnds_ne hlt
+                  · have hge : pEndsD.length + pEndsS.length ≤ pc := by
+                      show 2 + 8 ≤ pc
+                      omega
+                    exact instr_none_tail_gen pEnds_textOk pEnds_ne hge
+
+/-- Every instruction of `p_ends` is one of its eight body lines. -/
+theorem pEnds_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
+    {i : Instr} (hi : (M.code p_ends).instr pc = some i) :
+    (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
+      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
+      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7) := by
+  rw [pEnds_instr hE pc] at hi
+  by_cases h2 : pc = 2
+  · subst h2
+    simp only [↓reduceIte] at hi
+    exact Or.inl ⟨rfl, (Option.some.inj hi).symm⟩
+  · by_cases h3 : pc = 3
+    · subst h3
+      simp only [h2, ↓reduceIte] at hi
+      exact Or.inr (Or.inl ⟨rfl, (Option.some.inj hi).symm⟩)
+    · by_cases h4 : pc = 4
+      · subst h4
+        simp only [h2, h3, ↓reduceIte] at hi
+        exact Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj hi).symm⟩))
+      · by_cases h5 : pc = 5
+        · subst h5
+          simp only [h2, h3, h4, ↓reduceIte] at hi
+          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj hi).symm⟩)))
+        · by_cases h6 : pc = 6
+          · subst h6
+            simp only [h2, h3, h4, h5, ↓reduceIte] at hi
+            exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
+              (Option.some.inj hi).symm⟩))))
+          · by_cases h7 : pc = 7
+            · subst h7
+              simp only [h2, h3, h4, h5, h6, ↓reduceIte] at hi
+              exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
+                (Option.some.inj hi).symm⟩)))))
+            · by_cases h8 : pc = 8
+              · subst h8
+                simp only [h2, h3, h4, h5, h6, h7, ↓reduceIte] at hi
+                exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
+                  (Option.some.inj hi).symm⟩))))))
+              · by_cases h9 : pc = 9
+                · subst h9
+                  simp only [h2, h3, h4, h5, h6, h7, h8, ↓reduceIte] at hi
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,
+                    (Option.some.inj hi).symm⟩))))))
+                · simp only [h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte] at hi
+                  cases hi
+
+/-- Every instruction of a printed text stands at a body line, with the elaboration of
+    that line: the generic form of the instruction cases below. -/
+theorem instr_cases_gen {ds : List DeclLine} {ss : List Stmt}
+    (hcode : ∀ i s, ss[i]? = some s →
+      (elaborateText (printTextOf ds ss)).instr (ds.length + i) =
+        some (elaborateStmt (namedRegs (printTextOf ds ss)) s))
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0) {pc : Nat}
+    {i : Instr} (hi : (elaborateText (printTextOf ds ss)).instr pc = some i) :
+    ∃ k s, pc = ds.length + k ∧ ss[k]? = some s ∧
+      i = elaborateStmt (namedRegs (printTextOf ds ss)) s := by
+  by_cases hlt : pc < ds.length
+  · rw [elaborateText_printTextOf_instr_header hss hne hlt] at hi
+    cases hi
+  · by_cases hge : ds.length + ss.length ≤ pc
+    · rw [instr_none_tail_gen hss hne hge] at hi
+      cases hi
+    · have hk : pc - ds.length < ss.length := by omega
+      obtain ⟨s, hs⟩ : ∃ s, ss[pc - ds.length]? = some s := by
+        cases h : ss[pc - ds.length]? with
+        | none =>
+          rw [List.getElem?_eq_none_iff] at h
+          omega
+        | some s => exact ⟨s, rfl⟩
+      refine ⟨pc - ds.length, s, by omega, hs, ?_⟩
+      have h2 := hcode (pc - ds.length) s hs
+      have h3 : ds.length + (pc - ds.length) = pc := by omega
+      rw [h3] at h2
+      rw [h2] at hi
+      exact (Option.some.inj hi).symm
+
+end Gabbro.Core.Goal.M1.ProbB
