@@ -135,7 +135,7 @@ theorem r309stale_shadow_succ_const {M : CodeModel} {k : Nat} {r : Option Step}
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
-  simp only [shadowOf, hlab, hins]
+  simp only [shadowOf, hlab, hins, if_true]
 
 /-- Successor shadow at the ask of the stale run. -/
 theorem r309stale_shadow_succ_ask {M : CodeModel} {k : Nat} {r : Option Step}
@@ -159,7 +159,7 @@ theorem r309stale_shadow_succ_ask {M : CodeModel} {k : Nat} {r : Option Step}
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
-  simp only [shadowOf, hlab, hins]
+  simp only [shadowOf, hlab, hins, if_true]
 
 /-- Successor shadow at a take of the stale run. -/
 theorem r309stale_shadow_succ_take {M : CodeModel} {k : Nat} {r : Option Step}
@@ -185,7 +185,7 @@ theorem r309stale_shadow_succ_take {M : CodeModel} {k : Nat} {r : Option Step}
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
-  simp only [shadowOf, hlab, hins]
+  simp only [shadowOf, hlab, hins, if_true]
 
 /-- Successor shadow at the payload read of the stale run. -/
 theorem r309stale_shadow_succ_payload {M : CodeModel} {k : Nat} {r : Option Step}
@@ -209,6 +209,6 @@ theorem r309stale_shadow_succ_payload {M : CodeModel} {k : Nat} {r : Option Step
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
-  simp only [shadowOf, hlab, hins]
+  simp only [shadowOf, hlab, hins, if_true]
 
 end Gabbro.Core.Goal.M1.RefNamed
