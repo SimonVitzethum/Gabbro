@@ -71,7 +71,7 @@ theorem endsInvX_silent {C : Code}
       hregout 0 (fun h => Nat.succ_ne_zero 1 h.symm)
     cases hs with
     | @take m q j msg hev hqid _ _ _ =>
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
@@ -94,7 +94,7 @@ theorem endsInvX_silent {C : Code}
         · simp only [TCtl.atJoin, hpc]
         · exact Or.inr ⟨j, msg, rfl, by rw [hqid]; exact hreg0⟩
     | @takeNone m q _ =>
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
@@ -120,7 +120,7 @@ theorem endsInvX_silent {C : Code}
     rw [hie] at hs
     cases hs with
     | msgPayload r m =>
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r
@@ -164,7 +164,7 @@ theorem endsInvX_silent {C : Code}
             simp only [endsPayload, hjm, Option.elim_some, hp, Nat.zero_mod]
           obtain ⟨_, hlinkj⟩ := hlink j m hjm
           exact ⟨j, m, hlinkj, hqid, hpay⟩
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
@@ -176,7 +176,7 @@ theorem endsInvX_silent {C : Code}
           ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hr0, hreg, hmsg1, hbad⟩))))))))
         simp only [TCtl.branched, TCtl.atJoin, hpc]
     | branchNext r k hr0 =>
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
@@ -198,7 +198,7 @@ theorem endsInvX_silent {C : Code}
       hregout 0 (fun h => Nat.succ_ne_zero 1 h.symm)
     cases hs with
     | @take m q j msg hev hqid _ _ _ =>
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
@@ -222,7 +222,7 @@ theorem endsInvX_silent {C : Code}
         · simp only [TCtl.atJoin, hpc]
         · exact Or.inr ⟨j, msg, rfl, by rw [hqid]; exact hreg0⟩
     | @takeNone m q _ =>
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
@@ -265,7 +265,7 @@ theorem endsInvX_silent {C : Code}
     rw [hie] at hs
     cases hs with
     | jump k =>
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
