@@ -94,4 +94,51 @@ theorem Exec.preempt_erfuellbar :
   change (none : Option (Ctx × Nat)) = some (1, rk) at hl
   cases hl
 
+/-- The page allocation is inhabited: in an empty address space, on hardware with 512 words per page, one page at
+    base zero admits it, and the cell it creates is not empty. -/
+theorem Exec.allocP_erfuellbar :
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l l' : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
+      (label purpose base : Nat),
+      Exec hw s c l d tl (.allocP k st pages label purpose)
+        (some (.alloc c base (l.reg pages * hw.pageWords) label .data purpose d
+          (rawLayout (l.reg pages * hw.pageWords)) false)) l' ∧ 0 < l.reg pages * hw.pageWords := by
+  have hx : ({ Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : Ctl).reg 0 *
+      hwZero.pageWords = 512 := rfl
+  refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
+    { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _, 0, [],
+    0, 0, 0, 0, 0, 0, Exec.allocP 0 0 0 0 0 0 ?_ ?_ ?_ ?_ ?_ ?_, ?_⟩
+  · show (0 : Nat) < 1
+    omega
+  · exact Nat.zero_mod _
+  · intro b cell hcell _
+    cases hcell
+  · intro cell hcell
+    cases hcell
+  · rw [hx]
+    omega
+  · intro b n h
+    cases h
+  · rw [hx]
+    omega
+
+/-- The failure form of the page allocation is inhabited: one cell covering the whole address word admits no page. -/
+theorem Exec.allocPFail_erfuellbar :
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l l' : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
+      (label purpose : Nat),
+      Exec hw s c l d tl (.allocP k st pages label purpose)
+        (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
+          (rawLayout (l.reg pages * hw.pageWords)) false)) l' := by
+  have hx : ({ Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : Ctl).reg 0 *
+      hwZero.pageWords = 512 := rfl
+  refine ⟨hwZero,
+    { State.empty (fun _ => 0) none with
+        cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _, 0, [],
+    0, 0, 0, 0, 0, Exec.allocPFail 0 0 0 0 0 (Or.inr ?_)⟩
+  rintro ⟨base, -, hdisj, -, hle, -⟩
+  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
+  rw [hx] at h1 hle
+  have h1' : 2 ^ 64 ≤ base ∨ base + 512 ≤ 0 := h1
+  omega
+
 end Gabbro.Core.Ref
