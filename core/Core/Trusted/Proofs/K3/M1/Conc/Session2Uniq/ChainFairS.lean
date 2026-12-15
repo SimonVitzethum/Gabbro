@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainRunSB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.UniqC
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.UniqB
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -70,12 +72,13 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
       exact chain_enabled_thread_zero hk hfC htC hfB htB hex
     interval_cases k
     · have hlt : t < 19 + 26 * (t / 26 + 1) := by
+        have hmod26 : t % 26 < 26 := Nat.mod_lt _ (by omega)
         calc t = 26 * (t / 26) + t % 26 := (Nat.div_add_mod t 26).symm
           _ < 26 * (t / 26) + 26 :=
-              Nat.add_lt_add_right (Nat.mod_lt _ (by omega)) _
+              Nat.add_lt_add_right hmod26 _
           _ = 26 * (t / 26 + 1) := by
                 rw [Nat.mul_add, Nat.mul_one]
-          _ ≤ 19 + 26 * (t / 26 + 1) := Nat.le_add_right _ _
+          _ ≤ 19 + 26 * (t / 26 + 1) := Nat.le_add_left _ _
       have hC : chainStepC (19 + 26 * (t / 26 + 1)) = true := by
         have e : (19 + 26 * (t / 26 + 1)) - 6 = 26 * (t / 26 + 1) + 13 := by
           rw [show (19 : Nat) = 6 + 13 from rfl, Nat.add_assoc,
@@ -88,7 +91,6 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
             Nat.add_sub_cancel_left, Nat.add_comm 13 (26 * (t / 26 + 1))]
         rw [chainC_eq (le_trans (by omega) (Nat.le_add_right 19 _)), e,
           div26_add (by omega), mod26_add (by omega)]
-        simp only [Nat.sub_self]
       have hev : cEvAt hwC (chainC (19 + 26 * (t / 26 + 1))) =
           .exec 0 ((cSegThreadAt hwC (cRoundThread hwC (t / 26 + 1)) 0).rip) := by
         rw [hcu]
@@ -100,12 +102,13 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
       rw [hth0]
       simp only [cStepAt, hev, S.SEv.thread]
     · have hlt : t < 6 + 26 * (t / 26 + 1) := by
+        have hmod26 : t % 26 < 26 := Nat.mod_lt _ (by omega)
         calc t = 26 * (t / 26) + t % 26 := (Nat.div_add_mod t 26).symm
           _ < 26 * (t / 26) + 26 :=
-              Nat.add_lt_add_right (Nat.mod_lt _ (by omega)) _
+              Nat.add_lt_add_right hmod26 _
           _ = 26 * (t / 26 + 1) := by
                 rw [Nat.mul_add, Nat.mul_one]
-          _ ≤ 6 + 26 * (t / 26 + 1) := Nat.le_add_right _ _
+          _ ≤ 6 + 26 * (t / 26 + 1) := Nat.le_add_left _ _
       have hCf : chainStepC (6 + 26 * (t / 26 + 1)) = false := by
         have e : (6 + 26 * (t / 26 + 1)) - 6 = 26 * (t / 26 + 1) := by
           rw [Nat.add_sub_cancel_left]
@@ -119,10 +122,10 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
           rw [e, Nat.mul_mod_right] at h13
           exact (by omega : ¬ (13 : Nat) ≤ 0) h13
       have hcu : chainB (6 + 26 * (t / 26 + 1)) = 13 * (t / 26 + 1) + 0 := by
-        have e : (6 + 26 * (t / 26 + 1)) - 6 = 26 * (t / 26 + 1) + 0 := by
-          rw [Nat.add_sub_cancel_left, Nat.add_zero]
-        rw [chainB_eq (Nat.le_add_right 6 _), e, div26_add (by omega),
-          Nat.add_zero, Nat.mul_mod_right,
+        have e : (6 + 26 * (t / 26 + 1)) - 6 = 26 * (t / 26 + 1) + 0 :=
+          (Nat.add_sub_cancel_left 6 _).trans (Nat.add_zero _).symm
+        have hm0 : (26 * (t / 26 + 1) + 0) % 26 = 0 := Nat.mul_mod_right 26 _
+        rw [chainB_eq (Nat.le_add_right 6 _), e, div26_add (by omega), hm0,
           Nat.min_eq_right (by omega : (0 : Nat) ≤ 13)]
       have hev : bEvAt hwB (chainB (6 + 26 * (t / 26 + 1))) =
           .exec 0 ((bSegThreadAt hwB (bRoundThread hwB (t / 26 + 1)) 0).rip) := by
@@ -144,7 +147,7 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
       rw [hs] at hth
       by_cases h0 : th = 0
       · subst h0
-        have hu : u = cThreadAt hwC (chainC t) :=
+        have hu : cThreadAt hwC (chainC t) = u :=
           Option.some.inj ((cStateAt_threads hwC _).symm.trans hth)
         subst hu
         exact hbufne (cThreadAt_buf hwC _)
@@ -155,7 +158,7 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
       rw [hs] at hth
       by_cases h0 : th = 0
       · subst h0
-        have hu : u = bThreadAt hwB (chainB t) :=
+        have hu : bThreadAt hwB (chainB t) = u :=
           Option.some.inj ((bStateAt_threads hwB _).symm.trans hth)
         subst hu
         exact hbufne (bThreadAt_buf hwB _)
@@ -170,10 +173,12 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
     · have hs : send = cStateAt hwC (chainC t) :=
         cPref_end_unique hfC htC _ send hrun
       rw [hs, cStateAt_flushing] at hmem
-      exact List.not_mem_nil _ hmem
+      simp only [List.mem_nil_iff] at hmem
+      exact hmem
     · have hs : send = bStateAt hwB (chainB t) :=
         bPref_end_unique hfB htB _ send hrun
       rw [hs, bStateAt_flushing] at hmem
-      exact List.not_mem_nil _ hmem
+      simp only [List.mem_nil_iff] at hmem
+      exact hmem
 
 end Gabbro.Core.Goal.M1.Session2
