@@ -220,7 +220,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rcases hp with rfl | rfl
       · rcases hq with rfl | rfl
         · rfl
-        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
+        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hq'
       · rcases hq with rfl | rfl
         · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
         · rfl
@@ -231,7 +231,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
         · rfl
         · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
       · rcases hq with rfl | rfl
-        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
+        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hq'
         · rfl
   have hthread : Thread xLeak2 (M.code r2) h 0 (TCtl.init (M.code r2) 0)
       (idxFrom 0 evsLeak2) :=
@@ -298,7 +298,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
           show xLeak2.event 4 = some touchEvN from rfl, tickEvN, touchEvN,
           Option.some.injEq, reduceCtorEq] at he
   have hcond : ∀ n c' size o lb kd pu du ly,
-      xLeak2.event n = some (.alloc c' ⟨0, 0, true⟩.base size ⟨0, 0, true⟩.gen o lb kd pu du ly) →
+      xLeak2.event n = some (.alloc c' 0 size 0 o lb kd pu du ly) →
         c' = 0 ∨ ∃ s c₀ d, xLeak2.event s = some (.spawn c₀ c' d) ∧ s < 5 ∧
           ∀ k, s < k → k < 5 → xLeak2.event k ≠ some .crash := by
     intro n c' size o lb kd pu du ly he
