@@ -51,7 +51,7 @@ theorem k3m1_nv488_spawnjoin_spawn {M : CodeModel} (hE : M.elaborate = elaborate
         CEv.emit es1).length]? = some (Step.spawn 0 1 0) := by
     simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.nil_append, hemit]
     rw [List.getElem?_append_right (Nat.le_refl _)]
-    simp only [Nat.sub_self, List.getElem?_cons_zero]
+    simp only [Nat.sub_self, List.append_nil, List.getElem?_cons_zero]
   have hk := readRun_get_spawn (s := M.start p_spawnjoin) (evs := ([] : List Ev))
     (rs := emitted CEv.emit (es1 ++ [some (.act 0 (some (.spawn 0 1 0)) true d cell w false)]))
     (k := (emitted CEv.emit es1).length) hkstep
@@ -76,7 +76,7 @@ theorem k3m1_nv488_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
         CEv.emit es1).length]? = some (Step.join 0 1) := by
     simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.nil_append, hemit]
     rw [List.getElem?_append_right (Nat.le_refl _)]
-    simp only [Nat.sub_self, List.getElem?_cons_zero]
+    simp only [Nat.sub_self, List.append_nil, List.getElem?_cons_zero]
   have hk := readRun_get_join (s := M.start p_spawnjoin) (evs := ([] : List Ev))
     (rs := emitted CEv.emit (es1 ++ [some (.act 0 (some (.join 0 1)) true d cell w false)]))
     (k := (emitted CEv.emit es1).length) hkstep
@@ -101,7 +101,7 @@ theorem k3m1_nv488_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborate
         CEv.emit es1).length]? = some (Step.preempt 0 2) := by
     simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.nil_append, hemit]
     rw [List.getElem?_append_right (Nat.le_refl _)]
-    simp only [Nat.sub_self, List.getElem?_cons_zero]
+    simp only [Nat.sub_self, List.append_nil, List.getElem?_cons_zero]
   obtain ⟨hs, hk⟩ := readRun_get_preempt (s := M.start p_preempt) (evs := ([] : List Ev))
     (rs := emitted CEv.emit (es1 ++ [some (.act 0 (some (.preempt 0 2)) true d cell w false)]))
     (k := (emitted CEv.emit es1).length) hkstep
