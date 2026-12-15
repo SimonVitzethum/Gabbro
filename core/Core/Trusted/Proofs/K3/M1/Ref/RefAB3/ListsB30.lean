@@ -194,7 +194,7 @@ theorem crashB11_dom1_21 : xCrashB11.DomainAt 1 21 0 := by
   refine Or.inr ⟨fun s d' _ hs => (crashB11_no_switch hs).elim, Or.inl ⟨18, 0, rfl, ?_, ?_⟩⟩
   · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0, freeEvB11, by omega, rfl, rfl, rfl, rfl⟩)))
   · intro t c₁ d' ht h1 h2
-    obtain ⟨ht18, -, rfl, -⟩ := crashB11_spawn ht
+    obtain ⟨ht18, -, -, -⟩ := crashB11_spawn ht
     rcases ht18 with rfl | rfl
     · exact absurd (ofList_wellFormed_any.hbForward 18 7 h1) (by omega)
     · exact absurd (ofList_wellFormed_any.hbForward 18 18 h1) (Nat.lt_irrefl 18)
@@ -207,5 +207,57 @@ theorem crashB11_uarch {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) {i : Nat}
     xCrashB11.uarchAt i (hw.timingCell 0) = 0 := by
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rw [htc 0] <;> rfl
+
+/-- Timing-cell state at tick index `3`. -/
+theorem crashB11_uarch3 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 3 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ List.mem_cons_self)
+
+/-- Timing-cell state at tick index `6`. -/
+theorem crashB11_uarch6 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 6 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+
+/-- Timing-cell state at tick index `8`. -/
+theorem crashB11_uarch8 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 8 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ List.mem_cons_self)))
+
+/-- Timing-cell state at tick index `12`. -/
+theorem crashB11_uarch12 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 12 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+
+/-- Timing-cell state at tick index `14`. -/
+theorem crashB11_uarch14 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 14 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))))
+
+/-- Timing-cell state at tick index `17`. -/
+theorem crashB11_uarch17 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 17 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
+
+/-- Timing-cell state at tick index `19`. -/
+theorem crashB11_uarch19 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 19 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))))))
+
+/-- Timing-cell state at tick index `22`. -/
+theorem crashB11_uarch22 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 22 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))))
 
 end Gabbro.Core.Goal.M1.RefAB3
