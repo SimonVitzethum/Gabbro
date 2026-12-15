@@ -24,12 +24,13 @@ def evListOf (x : Execution) : List Ev :=
   (List.range x.size).map (fun i => (x.event i).getD (ev34val 0 i))
 
 theorem evListOf_x34 (v n : Nat) : evListOf (x34 v n) = evs34 v n := by
-  simp only [evListOf, evs34, x34_size]
-  apply List.map_congr
-  intro i hi
-  rw [List.mem_range] at hi
-  rw [x34_event_lt hi]
-  rfl
+  apply List.ext_getElem
+  · simp only [evListOf_length, evs34, List.length_map, List.length_range, x34_size]
+  · intro i hi _
+    have hin : i < n := by
+      simpa only [evListOf_length, x34_size] using hi
+    simp only [evListOf, evs34, List.getElem_map, List.getElem_range, x34_event_lt hin,
+      Option.getD_some]
 
 theorem evListOf_length (x : Execution) : (evListOf x).length = x.size := by
   simp only [evListOf, List.length_map, List.length_range]
@@ -76,6 +77,12 @@ theorem execsB34_of {M : CodeModel} {h : Hw} {t : String} {b v : Nat}
   · rw [hdurable]
     rfl
   · intro i c m hi
+    obtain ⟨-, he⟩ := x34_event_cases hi
+    have hc : c = 0 := by
+      show (Ev.recv c m).ctx = 0
+      rw [he]
+      exact (ev34val_ctx v i).1
+    subst hc
     obtain ⟨-, rfl⟩ := recv34_cases hi
     refine ⟨?_, hv⟩
     show (1 : Nat) = (M.decl t).qlabel 0
@@ -88,9 +95,11 @@ theorem firstAnswer_x34 {v n : Nat} (hn : 4 ≤ n) :
   simp only [Execution.firstAnswer, x34_size]
   rw [List.findSome?_eq_some_iff]
   refine ⟨[0, 1, 2], 3, (List.range (n - 4)).map (· + 4), ?_, ?_, ?_⟩
-  · have e : n = 4 + (n - 4) := (Nat.add_sub_cancel' hn).symm
+  · show List.range n = [0, 1, 2] ++ 3 :: (List.range (n - 4)).map (· + 4)
+    have e : n = 4 + (n - 4) := (Nat.add_sub_cancel' hn).symm
     rw [e, List.range_add]
-    rfl
+    simp only [List.range_succ, List.cons_append, List.nil_append, Nat.add_sub_cancel_left]
+    rw [show (fun x => 4 + x) = (fun x => x + 4) from funext fun x => Nat.add_comm 4 x]
   · rw [x34_event_lt h3]
     simp only [show ev34val v 3 = recvEv34 v from rfl, recvEv34, ↓reduceIte]
   · intro x hx
@@ -108,26 +117,27 @@ theorem firstAnswer_x34 {v n : Nat} (hn : 4 ≤ n) :
 theorem ev34val_indep {k : Nat} (hk3 : k ≠ 3)
     (hks : ¬ (8 ≤ k ∧ (k - 8) % 5 = 0)) (v : Nat) :
     ev34val 0 k = ev34val v k := by
-  unfold ev34val
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · split
-        · exact absurd (by assumption : k = 3) hk3
-        · split
-          · rfl
-          · split
-            · rfl
-            · split
-              · rfl
-              · split
-                · rfl
-                · by_cases hm0 : (k - 8) % 5 = 0
+  by_cases hk0 : k = 0
+  · subst hk0; rfl
+  · by_cases hk1 : k = 1
+    · subst hk1; rfl
+    · by_cases hk2 : k = 2
+      · subst hk2; rfl
+      · by_cases hk3' : k = 3
+        · subst hk3'; exact absurd rfl hk3
+        · by_cases hk4 : k = 4
+          · subst hk4; rfl
+          · by_cases hk5 : k = 5
+            · subst hk5; rfl
+            · by_cases hk6 : k = 6
+              · subst hk6; rfl
+              · by_cases hk7 : k = 7
+                · subst hk7; rfl
+                · have h8 : 8 ≤ k := by omega
+                  rw [ev34val_ge8 (v := 0) h8, ev34val_ge8 (v := v) h8]
+                  by_cases hm0 : (k - 8) % 5 = 0
                   · exfalso
-                    exact hks ⟨by omega, hm0⟩
+                    exact hks ⟨h8, hm0⟩
                   · by_cases hm1 : (k - 8) % 5 = 1
                     · rw [hm1]
                     · by_cases hm2 : (k - 8) % 5 = 2
