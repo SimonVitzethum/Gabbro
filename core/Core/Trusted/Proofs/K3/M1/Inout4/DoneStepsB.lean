@@ -188,7 +188,9 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
       InoutBInv base { t' with owed := some ⟨.take 1 0, t.view (.take 1 0),
         t.touchOf t' (.take 1 0), hw.timingCell 0, w, false⟩ } := by
   have htA := bInv_atJoin_inout ht (M.code txt).joinAt
-  have hregA0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 := htA.1.1 0 (by omega)
+  obtain ⟨⟨hregA, -, -, -, -, -, -, -, -, -⟩, -, -⟩ := htA
+  have hregA0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 :=
+    hregA 0 (fun h => Nat.succ_ne_zero 1 h.symm)
   have hins : (M.code txt).instr t.pc = some (.take 1 0) := by
     rw [hpc]
     exact F.instrTake
@@ -272,7 +274,7 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
       · show Hb (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none) j0
           L.length
         refine Hb.po ⟨hj0lt, .recv 0 msg0, tickE, hevZof hj0lt hEv0, hevTick,
-          by rw [htick], rfl, ?_⟩
+            by rw [htick]; rfl, rfl, ?_⟩
         rw [htick]
         rfl
       · rintro ⟨k, hkcr, hk1, hk2⟩
@@ -306,7 +308,7 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
         · show Hb (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none) j0
             L.length
           refine Hb.po ⟨hj0lt, .recv 0 msg0, tickE, hevZof hj0lt hEv0, hevTick,
-            by rw [htick], rfl, ?_⟩
+          by rw [htick]; rfl, rfl, ?_⟩
           rw [htick]
           rfl
         · rintro ⟨k, hkcr, hk1, hk2⟩
