@@ -159,28 +159,28 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
-                injection hcode with hh <;> cases hh
+                (have hh := Option.some.inj hcode; cases hh)
         | flush hk _ _ hcode _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
-                injection hcode with hh <;> cases hh
+                (have hh := Option.some.inj hcode; cases hh)
         | trap hk _ _ hcode _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
-                injection hcode with hh <;> cases hh
+                (have hh := Option.some.inj hcode; cases hh)
         | wait hk _ hcode _ _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
-                injection hcode with hh <;> cases hh
+                (have hh := Option.some.inj hcode; cases hh)
         | splitTrap _ _ _ _ hsd _ _ =>
             rw [hsd] at hspd
             cases hspd
@@ -191,7 +191,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             rcases hcode with hnocode | ⟨i, hcodei, hencbad⟩
             · rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
                 first | rw [hrr, hcode3] at hnocode | rw [hrr, hcode4] at hnocode <;>
-                injection hnocode with hh <;> cases hh
+                (have hh := Option.some.inj hnocode; cases hh)
             · rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr
               · rw [hrr, hcode3] at hcodei
                 cases hcodei
@@ -318,7 +318,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             obtain ⟨rfl, rfl⟩ := hphasek hk
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
-                injection hcode with hh <;> cases hh
+                (have hh := Option.some.inj hcode; cases hh)
 
 end Gabbro.Core.Goal.M1.RefS
 
