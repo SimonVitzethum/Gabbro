@@ -176,8 +176,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   set t3post : TCtl := (((t2post.atJoin (M.code rB11).joinAt).put 2 1
     (t2post.atJoin (M.code rB11).joinAt).ctlLab).next) with ht3postdef
   have hinstr2post : (M.code rB11).instr t2post.pc = some (.const 2 1) := by
-    have hpc2post : t2post.pc = 3 := by
-      show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]
+    have hpc2post : t2post.pc = 3 := by show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]
     rw [hpc2post, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 2)
       (s := .const (.num 2) 1)
@@ -316,8 +315,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       subst hk10
       by_cases hlt : i < 10
       · exact Or.inl (ofList_wellFormed_any.crashIn 10 i rfl hlt)
-      · have hgt : 10 < i := by omega
-        have hi24 : i < evsCrashB11.length := hi1
+      · have hgt : 10 < i := by omega; have hi24 : i < evsCrashB11.length := hi1
         refine Or.inr (ofList_wellFormed_any.crashOut 10 i rfl
           ⟨evsCrashB11[i]'hi24, ?_⟩ hgt)
         rw [ofList_event]
@@ -404,7 +402,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   simpa only [List.length_append, List.length_cons, List.length_nil,
                     Nat.add_sub_cancel_left] using hj
                 refine ⟨18, 0, 0, rfl, ?_, ?_⟩
-                · exact Hb.sw (Or.inr (Or.inr (Or.inl
+                · refine Hb.sw (Or.inr (Or.inr (Or.inl
                     ⟨0, 1, 0, e, by omega, rfl, hevq, ?_, ?_⟩)))
                   · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
                       or_false] at hevm
@@ -447,12 +445,9 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
             cases hout
     · show (none : Option (Nat × Nat)) = durableOfText rB11
       exact hdurable.symm
-    · intro i c m hi
-      exact (crashB11_no_recv hi).elim
-    · intro i hh e a d hi hout
-      exact (crashB11_no_access hi).elim
-    · intro i l v hi
-      exact (crashB11_no_fault hi).elim
+    · intro i c m hi; exact (crashB11_no_recv hi).elim
+    · intro i hh e a d hi _; exact (crashB11_no_access hi).elim
+    · intro i l v hi; exact (crashB11_no_fault hi).elim
     · intro i c base size gen owner label kind purpose du ly hi hout
       have hc0 : c = 0 := by
         have hc := evsCrashB11_cases hi
@@ -497,8 +492,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h33 : CrashScoped xCrashB11 (M.decl rB11).outside (durableOfText rB11) := hg
   have hcon := h33.1 21 freeEvB11 1 ⟨0, 0, false⟩ rfl (Or.inl ⟨rfl, rfl⟩) (houtall 1)
-    2 512 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), rfl⟩
-  exact hcon ⟨10, rfl,
+    2 512 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), rfl⟩; exact hcon ⟨10, rfl,
     ofList_wellFormed_any.crashIn 10 2 rfl (by omega),
     ofList_wellFormed_any.crashOut 10 21 rfl ⟨freeEvB11, rfl⟩ (by omega)⟩
 
