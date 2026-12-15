@@ -194,7 +194,15 @@ theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur) hw
       (fun ins' => hw.dur ins' (cellFold (hw.timingCell 0) L) (t.view ins')) 0 L.length
       (t.atJoin C.joinAt) (.spawn 0 0) (.spawn 0 1 0) ((t.atJoin C.joinAt).next) := by
-    simpa only [hreg0] using hem0
+    simpa only [hreg0] using
+      (Emits.spawn (x := Execution.ofList (L ++ [.spawn 0 1 0,
+        .tick 0 (hw.dur (.spawn 0 0) (cellFold (hw.timingCell 0) L)
+          (t.view (.spawn 0 0))) (Instr.spawn 0 0).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.spawn 0 0)
+          (t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0))),
+        .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur) (hw := hw)
+        (dur := fun ins' => hw.dur ins' (cellFold (hw.timingCell 0) L) (t.view ins'))
+        (c := 0) (i := L.length) (t := t.atJoin C.joinAt) 0 0)
   have htailfull : ∀ e ∈ [.spawn 0 1 0,
       .tick 0 (hw.dur (.spawn 0 0) (cellFold (hw.timingCell 0) L)
         (t.view (.spawn 0 0))) (Instr.spawn 0 0).readsArrival,
@@ -401,7 +409,15 @@ theorem sj0_thread_append_join {C : Code} (hF : SjInstrTableF C)
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur) hw
       (fun ins' => hw.dur ins' (cellFold (hw.timingCell 0) L) (t.view ins')) 0 L.length
       (t.atJoin C.joinAt) (.join 0) (.join 0 1) ((t.atJoin C.joinAt).next) := by
-    simpa only [hreg0] using hem0
+    simpa only [hreg0] using
+      (Emits.join (x := Execution.ofList (L ++ [.join 0 1,
+        .tick 0 (hw.dur (.join 0) (cellFold (hw.timingCell 0) L)
+          (t.view (.join 0))) (Instr.join 0).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.join 0)
+          (t.touchOf (t.atJoin C.joinAt).next (.join 0))),
+        .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur) (hw := hw)
+        (dur := fun ins' => hw.dur ins' (cellFold (hw.timingCell 0) L) (t.view ins'))
+        (c := 0) (i := L.length) (t := t.atJoin C.joinAt) 0)
   have htailfull : ∀ e ∈ [.join 0 1,
       .tick 0 (hw.dur (.join 0) (cellFold (hw.timingCell 0) L)
         (t.view (.join 0))) (Instr.join 0).readsArrival,
