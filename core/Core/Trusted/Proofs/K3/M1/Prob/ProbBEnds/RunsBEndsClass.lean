@@ -51,8 +51,7 @@ theorem endsInvX_emit {C : Code}
     cases hem with
     | ask q =>
       refine ⟨Or.inl ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · show (t.atJoin C.joinAt).reg 0 = 0
-        exact hreg0
+      · exact congrArg (Ev.ask 0) hreg0
       · intro r; exact hcap r
       · intro r; exact hcapLab r
       · intro r; exact hrel r
@@ -98,7 +97,6 @@ theorem endsInvX_emit {C : Code}
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
-  · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · -- pc = 8, the send.
     have hie : ins = .send 0 0 0 0 false none := by
