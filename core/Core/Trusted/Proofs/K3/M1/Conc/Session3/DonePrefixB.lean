@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneAskJumpB
+public import Core.Trusted.Proofs.K3.PG.CtrlRelB
 
 @[expose] public section
 
@@ -17,16 +18,16 @@ theorem sess_thread_done_prefix_tick {M : CodeModel} {txt : String} (F : SessFac
     {t : TCtl} {p : Pending} (ht : SessBInv t) (h0 : t.owed = some p)
     (htk : p.ticked = false) {P : List Ev → Prop}
     (hshift : ∀ {tail : List Ev}, P tail →
-      P ([.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view) p.ins.readsArrival,
-        .touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)] ++ tail))
+      P ([Ev.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view) p.ins.readsArrival,
+        Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)] ++ tail))
     (hcont : ∃ tail, Thread (Execution.ofList
-        ((evList y ++ [.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view)
+        ((evList y ++ [Ev.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view)
             p.ins.readsArrival,
-          .touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)]) ++ tail)
+          Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)]) ++ tail)
           (M.initDom txt) none) (M.code txt) hw 0 { t with owed := none }
-        (idxList (evList y ++ [.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view)
+        (idxList (evList y ++ [Ev.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view)
             p.ins.readsArrival,
-          .touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)]).length
+          Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)]).length
           tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ P tail) :
     ∃ (tu : TCtl) (tail' : List Ev),
@@ -35,9 +36,9 @@ theorem sess_thread_done_prefix_tick {M : CodeModel} {txt : String} (F : SessFac
         (M.code txt) hw 0 tu (idxList (evList y).length tail') ∧
       (∀ e ∈ tail', SessYEvForm e) ∧ P tail' := by
   obtain ⟨tail, hcont0, hY, hP⟩ := hcont
-  set tickEv : Ev := .tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view)
+  set tickEv : Ev := Ev.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view)
     p.ins.readsArrival with htickdef
-  set touchEv : Ev := .touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)
+  set touchEv : Ev := Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)
     with htouchdef
   set p' : Pending := { p with w := cellFold p.cell (evList y) } with hp'def
   set tu : TCtl := { t with owed := some p' } with htudef
@@ -105,7 +106,7 @@ theorem sess_thread_done_prefix_touch {M : CodeModel} {txt : String} (F : SessFa
     {t : TCtl} {p : Pending} (ht : SessBInv t) (h0 : t.owed = some p)
     (htk : p.ticked = true) {P : List Ev → Prop}
     (hshift : ∀ {tail : List Ev}, P tail →
-      P ([.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)] ++ tail))
+      P ([Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)] ++ tail))
     (hcont : ∃ tail, Thread (Execution.ofList
         ((evList y ++ [.touch 0 p.cell
             (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)]) ++ tail)
@@ -119,7 +120,7 @@ theorem sess_thread_done_prefix_touch {M : CodeModel} {txt : String} (F : SessFa
         (M.code txt) hw 0 tu (idxList (evList y).length tail') ∧
       (∀ e ∈ tail', SessYEvForm e) ∧ P tail' := by
   obtain ⟨tail, hcont0, hY, hP⟩ := hcont
-  set touchEv : Ev := .touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)
+  set touchEv : Ev := Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)
     with htouchdef
   have hList : (evList y ++ [touchEv]) ++ tail =
       evList y ++ ([touchEv] ++ tail) :=
