@@ -208,7 +208,8 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonef hblockedf hcodef henc
       | @glitch k tt r v hgl hv hk hdonef hblockedf =>
-          · exact endsHistInv_preserved_glitch (r := r) hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
+          · exact endsHistInv_preserved_glitch (r := r) hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei
+              hctx0
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hgl hv hk hdonef hblockedf
