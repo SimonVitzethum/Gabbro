@@ -371,10 +371,10 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · refine ⟨9, rfl, hHb912, ?_, ?_⟩
         · rintro ⟨k, hk, -, -⟩
           exact hnoCrash hk
-        · intro k r' hk _ h2
+        · intro k r' hk hwk h2
           obtain ⟨hk3, -, -⟩ := hacq hk
           rcases hk3 with ⟨rfl, -⟩ | ⟨rfl, -⟩
-          · exact absurd (ofList_wellFormed_any.hbForward 3 12 h2)
+          · exact absurd (ofList_wellFormed_any.hbForward 9 3 hwk)
               (by omega)
           · exact absurd (ofList_wellFormed_any.hbForward 12 12 h2) (Nat.lt_irrefl 12)
     · intro w₁ w₂ c l hw1 hw2 hb
