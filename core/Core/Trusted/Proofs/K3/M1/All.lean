@@ -483,3 +483,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadLeg
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadSwap
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.CtlEq
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.VisitsEnd
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.TransientRel
