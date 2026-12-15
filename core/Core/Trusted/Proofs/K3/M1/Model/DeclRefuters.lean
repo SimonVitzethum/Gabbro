@@ -26,7 +26,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 /-- The sixteen distinct headers of the nineteen texts of `L`. -/
 def lHeaders : List (List DeclLine) :=
   [[], [.deterministic], [.faults 1 none], [.share 0 3], [.label 0 1],
-   [.os 1, .level 0 1], [.switch 0 1, .switch 1 0, .release 0 0], [.entry 1 8],
+   [.os 1, .level 0 1], [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0], [.entry 1 8],
    [.entry 2 8],
    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]],
    [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)]],
@@ -57,8 +57,9 @@ theorem declLines_p_inout : declLines p_inout = [] := pInout_text.1
 /-- The header of `p_mem` is empty. -/
 theorem declLines_p_mem : declLines p_mem = [] := pMem_text.1
 
-/-- The header of `p_big` is its switch and release lines. -/
-theorem declLines_p_big : declLines p_big = [.switch 0 1, .switch 1 0, .release 0 0] :=
+/-- The header of `p_big` is its switch, release and outside lines. -/
+theorem declLines_p_big : declLines p_big =
+    [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0] :=
   pBig_text.1
 
 /-- The header of `p_spawnjoin` is its entry line. -/
