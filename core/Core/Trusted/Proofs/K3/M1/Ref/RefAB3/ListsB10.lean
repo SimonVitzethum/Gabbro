@@ -90,7 +90,10 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (joinLabel (((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt).capLab 0)
             (((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt).capLab 0)))
           (((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt).ctlLab))).next) := by
-    convert Emits.ctEq 0 0 0 0 0 0 0 none none hcell hcell hreads hreads using 2
+    convert Emits.ctEq (x := xCtEqB1) (hw := h)
+      (dur := fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB1) 0).view ins')) (c := 0) (i := 0)
+      (t := ((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt))
+      0 0 0 0 0 0 0 none none hcell hcell hreads hreads using 2
     simp only [ctEqEvB1, hdur, TCtl.atJoin, TCtl.init]
   have hthread : Thread xCtEqB1 (M.code rB1) h 0 (TCtl.init (M.code rB1) 0)
       (idxFrom 0 [ctEqEvB1, tickEvN, touchEvN]) :=
