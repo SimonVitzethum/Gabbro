@@ -214,7 +214,10 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
-        cases hem
+        cases hem with
+        | send q p label channel released auth ai hAuth =>
+            have hph : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+            exact absurd hph (by omega)
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
             joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
@@ -224,10 +227,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
             (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
-        cases hem with
-        | send q p label channel released auth ai hAuth =>
-            have hph : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
-            exact absurd hph (by omega)
+        cases hem
 
 /-- A loop send (payload `0`) is the next event of a coupled thread only at
     phase `4`, or at the head with the send first. -/
