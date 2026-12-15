@@ -210,7 +210,7 @@ theorem event_swapIdx_some {x : Execution} {dom : Ctx → Nat} {dur : Option (Na
         (swapIdx pre.length i) = some e' ∧
       e'.untimed = e.untimed ∧ e'.ctx = e.ctx ∧ e'.ofHw = e.ofHw := by
   have hi : i < x.size := (hwf.domain i).mp (by rw [hev]; rfl)
-  have hmap := event_swapIdx_map hwf hL i hi
+  have hmap := event_swapIdx_map (d' := d') (dom := dom) (dur := dur) hwf hL i hi
   rw [hev] at hmap
   have hex : ∃ e', (Execution.ofList (pre ++ [.tick c d' rd, f] ++ suf) dom dur).event
       (swapIdx pre.length i) = some e' := by
