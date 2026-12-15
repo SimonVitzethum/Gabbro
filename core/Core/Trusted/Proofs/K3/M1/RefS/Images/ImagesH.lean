@@ -71,7 +71,7 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
               · refine Or.inr ⟨0, s, args', Nat.zero_lt_succ i, ?_, hget0⟩
                 subst hps
                 simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq]
-                exact ⟨rfl, heq⟩
+                exact ⟨trivial, heq⟩
             · refine Or.inr ⟨i' + 1, st', args', by omega, ?_, hget0⟩
               simp only [List.getElem?_cons_succ]
               exact hi'eq
@@ -82,7 +82,7 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
           · refine Or.inr ⟨0, s, args', ?_, hget0⟩
             subst hps
             simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq]
-            exact ⟨rfl, heq⟩
+            exact ⟨trivial, heq⟩
         · refine Or.inr ⟨i' + 1, st', args', ?_, hget0⟩
           simp only [List.getElem?_cons_succ]
           exact hi'eq
