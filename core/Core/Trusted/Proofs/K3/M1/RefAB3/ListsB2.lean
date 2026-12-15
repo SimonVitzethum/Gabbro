@@ -405,7 +405,7 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hdec0 : decide (xAsk8.CrashBetween 0 3) = false := decide_eq_false (hnc 0)
   have hcond : ((0 : Nat) == 0 && (0 : Nat) == 0 &&
       !decide (xAsk8.CrashBetween 0 3)) = true := by
-    rw [hdec0]
+    simp only [hdec0, show ((0 : Nat) == 0) = true from rfl, Bool.and_true, Bool.not_false]
   have hr : List.range 3 = [0, 1, 2] := rfl
   simp only [Execution.askCount, Execution.recvCount, hr, List.countP_cons, List.countP_nil,
     xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN, touchEvN, List.getElem?_cons_zero,
