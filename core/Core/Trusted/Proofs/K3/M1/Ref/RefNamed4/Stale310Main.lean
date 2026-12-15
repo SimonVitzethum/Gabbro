@@ -470,7 +470,7 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
         (14, tickEv310), (15, touchEv310)] (tB6 (M := M)) (shB6 (M := M)) []
   refine ShadowVisits.silent 0 0 tB0_owed hinstr0 (Silent.const 3 7) (hdom 0) ?_
-  exact v0
+  convert v0 using 1
 
 /-- NV:310: a refused well-formed text breaking current answers over B. -/
 theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
