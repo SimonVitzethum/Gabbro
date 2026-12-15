@@ -27,7 +27,8 @@ theorem sess_atJoin_eq_of_ctl_nil {t : TCtl} (hctl : t.ctl = []) (j : Nat → Op
     t.atJoin j = t := by
   cases t with
   | mk pc reg cap msg lab capLab msgLab ctl rel owed =>
-    simp only [TCtl.atJoin, hctl, List.filter_nil]
+    simp only [TCtl.atJoin, List.filter_nil]
+    rw [show ctl = [] from hctl]
 
 /-- A silent step over the plain control, as `Visits` reads it, rebuilds the
     thread step over the joined control of `Thread.silent` when the control
@@ -40,7 +41,7 @@ theorem sess_thread_silent_of_plain {x : Execution} {code : Code} {hw : Hw} {c :
     (hsub : Thread x code hw c { t' with owed := some ⟨ins, t.view ins,
       t.touchOf t' ins, hw.timingCell dm, w, false⟩ } evs) :
     Thread x code hw c t evs := by
-  rw [← sess_atJoin_eq_of_ctl_nil hctl] at hs hsub ⊢
+  rw [← sess_atJoin_eq_of_ctl_nil hctl] at hs hsub
   exact Thread.silent dm w hown hins hs hdm hsub
 
 /-- The end-state transfer of a thread of the session body under appending. -/
@@ -296,11 +297,11 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
         | here => cases huo
         | silent dm2 w2 hown2 hins2 hs2 hdm2 hsub2 => cases hown2
       | cons p0 evs1 =>
-          set t'msg : TCtl := (t.put 2
-            ((t.msg 1).elim 0 fun p => p.2.payload)
-            (joinLabel (joinLabel ((t.msg 1).elim 0
-              fun p => p.2.label) (t.msgLab 1))
-              t.ctlLab)).next with ht'msgdef
+        set t'msg : TCtl := (t.put 2
+          ((t.msg 1).elim 0 fun p => p.2.payload)
+          (joinLabel (joinLabel ((t.msg 1).elim 0
+            fun p => p.2.label) (t.msgLab 1))
+            t.ctlLab)).next with ht'msgdef
         have hs' : Silent y h.hash 0 (nextIndex y evs)
             (t.atJoin (M.code txt).joinAt) (Instr.msgPayload 2 1) t'msg := by
           rw [sess_atJoin_eq_of_ctl_nil hctl]
