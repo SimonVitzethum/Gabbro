@@ -75,7 +75,7 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
         have hmod26 : t % 26 < 26 := Nat.mod_lt _ (by omega)
         calc t = 26 * (t / 26) + t % 26 := (Nat.div_add_mod t 26).symm
           _ < 26 * (t / 26) + 26 :=
-              Nat.add_lt_add_right hmod26 _
+              Nat.add_lt_add_left hmod26 _
           _ = 26 * (t / 26 + 1) := by
                 rw [Nat.mul_add, Nat.mul_one]
           _ ≤ 19 + 26 * (t / 26 + 1) := Nat.le_add_left _ _
@@ -105,7 +105,7 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
         have hmod26 : t % 26 < 26 := Nat.mod_lt _ (by omega)
         calc t = 26 * (t / 26) + t % 26 := (Nat.div_add_mod t 26).symm
           _ < 26 * (t / 26) + 26 :=
-              Nat.add_lt_add_right hmod26 _
+              Nat.add_lt_add_left hmod26 _
           _ = 26 * (t / 26 + 1) := by
                 rw [Nat.mul_add, Nat.mul_one]
           _ ≤ 6 + 26 * (t / 26 + 1) := Nat.le_add_left _ _
@@ -174,11 +174,9 @@ theorem chainFairSysS {M : CodeModel} {hwC hwB : S.SHw}
         cPref_end_unique hfC htC _ send hrun
       rw [hs, cStateAt_flushing] at hmem
       simp only [List.mem_nil_iff] at hmem
-      exact hmem
     · have hs : send = bStateAt hwB (chainB t) :=
         bPref_end_unique hfB htB _ send hrun
       rw [hs, bStateAt_flushing] at hmem
       simp only [List.mem_nil_iff] at hmem
-      exact hmem
 
 end Gabbro.Core.Goal.M1.Session2
