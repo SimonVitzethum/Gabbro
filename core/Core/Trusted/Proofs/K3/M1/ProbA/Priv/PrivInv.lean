@@ -412,4 +412,11 @@ theorem invPriv_crash {u : CSys} (hu : InvPriv u) :
   show (Ctl.init (elaborateText p_priv) 0).pc = 3
   simp only [Ctl.init, priv_entry_elab]
 
+
+/-- A received answer in a core state carries a word payload. -/
+theorem priv_refCore_payload_lt {s : State} (hs : RefCore s) {m : Msg}
+    (hm : (0, m) ∈ s.received) : m.payload < 2 ^ 64 := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h17, _, _⟩ := hs
+  exact (h17 (0, m) hm).2.2
+
 end Gabbro.Core.Goal.M1

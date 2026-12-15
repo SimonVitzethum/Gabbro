@@ -133,3 +133,6 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.EndsProb353
 public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivInv
 public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivClass
 public import Core.Trusted.Proofs.K3.M1.ProbA.Guess.GuessInv
+public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivStep
+public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivActEarly
+public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivActLate
