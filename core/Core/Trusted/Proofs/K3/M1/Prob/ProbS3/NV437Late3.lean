@@ -497,4 +497,3 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · rw [hoff, hofferk, if_neg (show ¬ k = 4 by omega), if_neg (show ¬ k + 1 = 4 by omega)]
 
 end Gabbro.Core.Goal.M1
-end Gabbro.Core.Goal.M1
