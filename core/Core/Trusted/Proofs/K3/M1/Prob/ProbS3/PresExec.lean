@@ -78,19 +78,8 @@ theorem endsHistInv_preserved_exec
     (hmf : i = .mfence → ∀ a, (k, a) ∉ (S.lastS os h).flushing)
     (hsp : ∀ o r, (i = .xchg o r ∨ i = .cmpxchg o r) →
       hw.splitDetect = false ∨ tt.addr o % 64 ≤ 56)
-    (hst' : st' = ⟨fun j => if j = k then some t'' else (S.lastS os h).threads j, m',
-      (S.lastS os h).durable,
-      (match i with
-      | .xchg o _ | .cmpxchg o _ => (S.wordsOf (tt.addr o) 8).map
-          (fun w => (some k, w, S.read64 (S.lastS os h).mem w, [])) ++ (S.lastS os h).stale
-      | .lfence => (S.lastS os h).stale.map (fun e => (e.1, e.2.1, e.2.2.1, k :: e.2.2.2))
-      | _ => (S.lastS os h).stale),
-      (S.lastS os h).starts,
-      (match i with
-      | .div r => ((tt.reg .rdx * S.wordMod + tt.reg .rax) / tt.reg r,
-          (tt.reg .rdx * S.wordMod + tt.reg .rax) % tt.reg r)
-      | _ => (S.lastS os h).quot),
-      (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩)
+    (hstep_exec : S.SStep (M.simage p_ends).code os hw (S.lastS os h)
+      (.exec k tt.rip) st')
     (he : e = .exec k tt.rip)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -115,9 +104,8 @@ theorem endsHistInv_preserved_exec
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
-    rw [hbefore, hlast, hgen2, hst']
-    exact endsInv_step hE hf ht hos0 hhw hinv0'
-      (S.SStep.exec ht0' hdonex hblockedx hcodei henc hexec hbl hmf hsp)
+    rw [hbefore, hlast, hgen2]
+    exact endsInv_step hE hf ht hos0 hhw hinv0' hstep_exec
   have hfa : S.firstAnswerS (M.simage p_ends) 0
       (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
       S.firstAnswerS (M.simage p_ends) 0 h := by
@@ -134,7 +122,8 @@ theorem endsHistInv_preserved_exec
     rw [hbefore, hlast] at htt
     have ht''0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 =
         some t'' := by
-      rw [hgen2, hst']
+      rw [hgen2]
+      cases hstep_exec
       rfl
     rw [ht''0] at htt
     cases htt
@@ -153,7 +142,8 @@ theorem endsHistInv_preserved_exec
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
-      rw [hgen2, hst']
+      rw [hgen2]
+      cases hstep_exec
       simp only [hj, ↓reduceIte]
       exact hinv0'.1 j hj
     exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
