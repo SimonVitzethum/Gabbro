@@ -445,14 +445,23 @@ theorem eventsOf310_zero : x310.EventsOf 0 pairs310 := by
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl <;>
       exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-  · rw [List.pairwise_iff_getElem]
-    intro i j hi hj hij
-    have hi16 : i < 16 := by simpa [pairs310] using hi
-    have hj16 : j < 16 := by simpa [pairs310] using hj
-    interval_cases i <;> interval_cases j <;> dsimp only <;>
-      solve
-        | exfalso
-          omega
-        | exact hpo (by omega) rfl rfl rfl rfl rfl
+  · show List.Pairwise (fun p q => Hb x310 p.1 q.1)
+      [(0, tickEv310), (1, touchEv310), (2, askEv310), (3, tickEv310), (4, touchEv310),
+        (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310),
+        (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
+        (14, tickEv310), (15, touchEv310)]
+    refine List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
+      (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
+      (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
+      (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
+      (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
+      (List.Pairwise.cons ?_ List.Pairwise.nil))))))))))))))
+    all_goals
+      intro p hp
+      repeat' (rcases hp with rfl | hp)
+    all_goals
+      first
+        | exact hpo (by dsimp only; omega) rfl rfl rfl rfl rfl
+        | simp only [List.not_mem_nil] at hp
 
 end Gabbro.Core.Goal.M1.RefNamed
