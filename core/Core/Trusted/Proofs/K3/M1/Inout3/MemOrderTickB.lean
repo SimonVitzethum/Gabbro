@@ -47,14 +47,14 @@ theorem thread_mem_alloc_before_tick {M : CodeModel} {txt : String} {base : Nat}
     (hxev : ∀ p ∈ (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs, x.event p.1 = some p.2)
     (hpair : ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs).Pairwise
         (fun p q => Hb x p.1 q.1))
-    (hcomplete : (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
-        (i, e) ∈ ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) ∨ i ≤ memHeadIdx
+    (hcomplete : (∀ j ev, x.event j = some ev → ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
+        (j, ev) ∈ ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) ∨ j ≤ memHeadIdx
         x ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs)))
     (hsince : (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
         x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
-        a < memHeadIdx x (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs ∧ b + 512 ≤ 2 ^ 64 ∧
+        a < memHeadIdx x ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx
-        x (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs ≤ k))
+        x ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) ≤ k))
     (q : Nat × Ev) (hp : q ∈ ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs)) (b g : Nat)
     (hform : ((∃ rf v d, q.2 = .access ⟨b, g, true⟩
           ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩ none d) ∨
@@ -156,7 +156,7 @@ theorem thread_mem_alloc_before_tick {M : CodeModel} {txt : String} {base : Nat}
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-    · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+    · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
         hcomplete' hsince' q hp b g hform
 
 /-- Touch case of allocation before access in a `p_mem` thread. -/
@@ -189,15 +189,15 @@ theorem thread_mem_alloc_before_touch {M : CodeModel} {txt : String} {base : Nat
     (hxev : ∀ p ∈ (i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs, x.event p.1 = some p.2)
     (hpair : ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs).Pairwise
         (fun p q => Hb x p.1 q.1))
-    (hcomplete : (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
-        (i, e) ∈ ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) ∨ i ≤ memHeadIdx
+    (hcomplete : (∀ j ev, x.event j = some ev → ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
+        (j, ev) ∈ ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) ∨ j ≤ memHeadIdx
         x ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)))
     (hsince : (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
         x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
-        a < memHeadIdx x (i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs ∧ b + 512
+        a < memHeadIdx x ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) ∧ b + 512
         ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx
-        x (i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs ≤ k))
+        x ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) ≤ k))
     (q : Nat × Ev) (hp : q ∈ ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)) (b g : Nat)
     (hform : ((∃ rf v d, q.2 = .access ⟨b, g, true⟩
           ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩ none d) ∨
@@ -309,7 +309,7 @@ theorem thread_mem_alloc_before_touch {M : CodeModel} {txt : String} {base : Nat
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-    · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+    · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
         hcomplete' hsince' q hp b g hform
 
 end Gabbro.Core.Goal.M1.Inout
