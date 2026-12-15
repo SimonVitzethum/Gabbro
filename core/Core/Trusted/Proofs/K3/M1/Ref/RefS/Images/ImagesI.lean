@@ -87,19 +87,29 @@ def inOutTemplate : List (S.SInstr × Option S.SOp) :=
     (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
     (S.SInstr.syscall, none)]
 
-/-- NV:235 indices `0`/`1` auxiliary (`Secure` at level `0`): the concrete run
-    of the gadget receives `1` and outputs it, so no run standing for it at
-    level `0` (whose answer to the question labelled `1` is zero) can show the
-    same observation, timed or untimed. -/
-theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
+/-- The concrete run of the labelled gadget: it receives `1` and outputs it,
+    and the output observation with payload `word 1` is seen at level `0`. -/
+theorem ref235_secure_run {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     {n : Nat} (hn : n < 2 ^ 64)
-    (hacc : M.accepts (rText [.label 0 1, .switch n n]) = false)
     (hforms : M.srules.forms (rText [.label 0 1, .switch n n]) =
       [rText [.label 0 1, .switch n n]])
-    (hT : M.srules.template (rText [.label 0 1, .switch n n]) = inOutTemplate)
-    {timed : Bool} :
-    ∃ hw, M.hwOkS (rText [.label 0 1, .switch n n]) hw ∧
-      ¬ S.Secure (M.simage (rText [.label 0 1, .switch n n])) S.genericOs hw 0 timed := by
+    (hT : M.srules.template (rText [.label 0 1, .switch n n]) = inOutTemplate) :
+    ∃ hw tr, M.hwOkS (rText [.label 0 1, .switch n n]) hw ∧ hw.crashes = false ∧
+      hw.faults = false ∧ hw.cpuFaults = false ∧ hw.sampling = false ∧
+      hw.specFollowsCode = true ∧ hw.bufLimit = some 0 ∧ hw.doit = true ∧
+      hw.fixedFreq = true ∧ hw.valPrefetch = false ∧
+      S.Runs (M.simage (rText [.label 0 1, .switch n n])) S.genericOs hw tr ∧
+      (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
+        S.observations (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr) ∧
+      (M.simage (rText [.label 0 1, .switch n n])).io = S.genericContract.io ∧
+      (M.simage (rText [.label 0 1, .switch n n])).decl.qlabel 0 = 1 ∧
+      (∀ a, (M.simage (rText [.label 0 1, .switch n n])).ann a = none) ∧
+      (M.simage (rText [.label 0 1, .switch n n])).code 0 = some (.movRI .rax 0) ∧
+      (M.simage (rText [.label 0 1, .switch n n])).code 1 = some .syscall ∧
+      (M.simage (rText [.label 0 1, .switch n n])).code 2 = some (.movRR .rdx .rax) ∧
+      (M.simage (rText [.label 0 1, .switch n n])).code 3 = some (.movRI .rax 1) ∧
+      (M.simage (rText [.label 0 1, .switch n n])).code 4 = some .syscall ∧
+      ∀ a, 5 ≤ a → (M.simage (rText [.label 0 1, .switch n n])).code a = none := by
   obtain ⟨hprint, hdev, hos, hdur, hentry⟩ := label_tag_facts (n := n)
   have hprintLabel : ∀ d ∈ ([.label 0 1] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -117,7 +127,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
   have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [7, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
-  obtain ⟨hw, hhw, hcrashes, hfaults, -, hcpu, hsamp, -, hspec, hdoit, hfixed, hvalpref, -,
+  obtain ⟨hw, hhw, hcrashes, hfaults, hbufLim, hcpu, hsamp, -, hspec, hdoit, hfixed, hvalpref, -,
     -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows
       (fun i hi => by
@@ -360,6 +370,25 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
       List.mem_singleton]
     rw [hargs0, hargs1, hargs2, ht5rax]
     exact Or.inl rfl
+  exact ⟨hw, tr, hhw, hcrashes, hfaults, hcpu, hsamp, hspec, hbufLim, hdoit, hfixed,
+    hvalpref, hruns, ⟨_, _, houtObs⟩, hio, hql, hann, hcode0, hcode1, hcode2, hcode3, hcode4,
+    hcode5⟩
+
+/-- NV:235 indices `0`/`1` auxiliary (`Secure` at level `0`): the concrete run
+    of the gadget receives `1` and outputs it, so no run standing for it at
+    level `0` (whose answer to the question labelled `1` is zero) can show the
+    same observation, timed or untimed. -/
+theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
+    {n : Nat} (hn : n < 2 ^ 64)
+    (hforms : M.srules.forms (rText [.label 0 1, .switch n n]) =
+      [rText [.label 0 1, .switch n n]])
+    (hT : M.srules.template (rText [.label 0 1, .switch n n]) = inOutTemplate)
+    {timed : Bool} :
+    ∃ hw, M.hwOkS (rText [.label 0 1, .switch n n]) hw ∧
+      ¬ S.Secure (M.simage (rText [.label 0 1, .switch n n])) S.genericOs hw 0 timed := by
+  obtain ⟨hw, tr, hhw, hcrashes, hfaults, hcpu, hsamp, hspec, -, hdoit, hfixed, hvalpref,
+    hruns, ⟨b, t, houtObs⟩, hio, hql, hann, hcode0, hcode1, hcode2, hcode3, hcode4,
+    hcode5⟩ := ref235_secure_run hE hn hforms hT
   refine ⟨hw, hhw, ?_⟩
   intro hsec
   obtain ⟨tr', hrun', -, hzeros, -, -, -, -, hobs⟩ := hsec tr hruns
@@ -368,15 +397,13 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
       some S.SOpV.released :=
     fun i => op_ne_released_of_ann_none hann
   have hinOut0 : InOutState (S.SState.start S.genericOs) none :=
-    ⟨t0, ht0all, Or.inl ⟨thread_start_facts.1, hreg0 .rax, hreg0 .rdx, hreg0 .rdi,
-      thread_start_facts.2.2.1, thread_start_facts.2.2.2.1, rfl⟩⟩
-  have hfinish : ∀ {o' : S.SObs},
-      o' ∈ S.observations (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr' →
-      o' = S.SObs.out 0 0 (S.word 1)
-        (S.sentBytes (M.simage (rText [.label 0 1, .switch n n])) s6 0 1 t5.args)
-        (((List.range 6).filter fun m => (tr.thread m).isSome).length) → False := by
-    intro o' ho' ho'eq
-    subst ho'eq
+    ⟨S.Thread.start S.genericOs.startRegs S.genericOs.startFlags,
+      fun j => start_thread j, Or.inl ⟨thread_start_facts.1, start_reg .rax, start_reg .rdx,
+        start_reg .rdi, thread_start_facts.2.2.1, thread_start_facts.2.2.2.1, rfl⟩⟩
+  have hfinish : ∀ {b' t' : Nat},
+      S.SObs.out 0 0 (S.word 1) b' t' ∈
+        S.observations (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr' → False := by
+    intro b' t' ho'
     obtain ⟨i, st, k, args, r, ps, htr'i, hpay⟩ := observations_out hio hrel' ho'
     obtain ⟨-, -, hfactout, -⟩ := inOut_inv hcode0 hcode1 hcode2 hcode3 hcode4 hcode5
       hcrashes hfaults hcpu hsamp hspec hrun's hinOut0
@@ -385,8 +412,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
     · cases hseen
     · have hmem0 := inputs_mem_of_call hio hql hi'eq hget0
       have hz : r' = 0 := (hzeros _ hmem0).1
-      rw [hz] at hgetD
-      rw [hpay] at hgetD
+      rw [hz, hpay] at hgetD
       have hw0 : S.word 0 = 0 := rfl
       have hw1 : S.word 1 = 1 := rfl
       rw [hw0, hw1] at hgetD
@@ -397,43 +423,42 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
           (! ·.micro)).map S.SObs.untimed =
         ((S.observations (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr).filter
           (! ·.micro)).map S.SObs.untimed at hobs
-      have hmem : outObs.untimed ∈
+      have hmem : (S.SObs.out 0 0 (S.word 1) b t).untimed ∈
           ((S.observations (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr).filter
             (! ·.micro)).map S.SObs.untimed :=
-        List.mem_map.mpr ⟨outObs, List.mem_filter.mpr ⟨houtObs, rfl⟩, rfl⟩
+        List.mem_map.mpr ⟨_, List.mem_filter.mpr ⟨houtObs, rfl⟩, rfl⟩
       rw [← hobs] at hmem
       obtain ⟨o', hmem', ho'⟩ := List.mem_map.mp hmem
       obtain ⟨ho'obs, -⟩ := List.mem_filter.mp hmem'
       cases o' with
-      | out ch q v b t =>
+      | out ch q v b' t' =>
           simp only [S.SObs.untimed, S.SObs.out.injEq] at ho'
-          obtain ⟨rfl, rfl, rfl, rfl, -⟩ := ho'
-          exact hfinish ho'obs rfl
+          obtain ⟨rfl, rfl, rfl, -, -⟩ := ho'
+          exact hfinish ho'obs
       | load k a v t => simp only [S.SObs.untimed] at ho'; cases ho'
       | ask q t => simp only [S.SObs.untimed] at ho'; cases ho'
-      | give party b n t => simp only [S.SObs.untimed] at ho'; cases ho'
+      | give party b' n t => simp only [S.SObs.untimed] at ho'; cases ho'
       | store a v t => simp only [S.SObs.untimed] at ho'; cases ho'
       | touch l t => simp only [S.SObs.untimed] at ho'; cases ho'
-      | aluOp a b t => simp only [S.SObs.untimed] at ho'; cases ho'
-      | valOp a b t => simp only [S.SObs.untimed] at ho'; cases ho'
-      | branch r b t => simp only [S.SObs.untimed] at ho'; cases ho'
-      | divOp a b t => simp only [S.SObs.untimed] at ho'; cases ho'
+      | aluOp a b' t => simp only [S.SObs.untimed] at ho'; cases ho'
+      | valOp a b' t => simp only [S.SObs.untimed] at ho'; cases ho'
+      | branch r b' t => simp only [S.SObs.untimed] at ho'; cases ho'
+      | divOp a b' t => simp only [S.SObs.untimed] at ho'; cases ho'
       | call n a t => simp only [S.SObs.untimed] at ho'; cases ho'
       | hostRead a v t => simp only [S.SObs.untimed] at ho'; cases ho'
       | sampledVal v t => simp only [S.SObs.untimed] at ho'; cases ho'
       | trap t => simp only [S.SObs.untimed] at ho'; cases ho'
-      | hashOp a b t => simp only [S.SObs.untimed] at ho'; cases ho'
+      | hashOp a b' t => simp only [S.SObs.untimed] at ho'; cases ho'
       | partyLoad p a v t => simp only [S.SObs.untimed] at ho'; cases ho'
   | true =>
       change S.observe (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr' =
         S.observe (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr at hobs
-      have hmem : outObs ∈ S.observe (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr :=
+      have hmem : S.SObs.out 0 0 (S.word 1) b t ∈
+          S.observe (M.simage (rText [.label 0 1, .switch n n])) hw 0 tr :=
         List.mem_filter.mpr ⟨houtObs, by
-          rw [houtdef]
-          simp only [hdoit, hsamp, hfixed, hvalpref]
-          rfl⟩
+          simp only [hdoit, hsamp, hfixed, hvalpref]⟩
       rw [← hobs] at hmem
-      exact hfinish (List.mem_filter.mp hmem).1 rfl
+      exact hfinish (List.mem_filter.mp hmem).1
 
 /-- NV:235 index `0` (`Secure` untimed): the labelled gadget at level `0`. -/
 theorem ref235_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
@@ -447,7 +472,7 @@ theorem ref235_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.label 0 1, .switch 20000 20000])) os ∧
       ¬ (sImageList (M.simage (rText [.label 0 1, .switch 20000 20000])) os hw).getD 0 True := by
   obtain ⟨hprint, -, hos, hdur, hentry⟩ := label_tag_facts (n := 20000)
-  obtain ⟨hw, hhw, hnot⟩ := ref235_secure_aux hE (by omega) hacc hforms hT (timed := false)
+  obtain ⟨hw, hhw, hnot⟩ := ref235_secure_aux hE (by omega) hforms hT (timed := false)
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, rText_wellFormed hprint
     (declsWF_switch_append (ds := [.label 0 1]) (n := 20000) hprint hentry (by omega) declsWF_label)
     (rText_entries hprint hentry), hhw, rText_osOk_generic hprint hos hdur, ?_⟩
@@ -466,7 +491,7 @@ theorem ref235_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.label 0 1, .switch 20001 20001])) os ∧
       ¬ (sImageList (M.simage (rText [.label 0 1, .switch 20001 20001])) os hw).getD 1 True := by
   obtain ⟨hprint, -, hos, hdur, hentry⟩ := label_tag_facts (n := 20001)
-  obtain ⟨hw, hhw, hnot⟩ := ref235_secure_aux hE (by omega) hacc hforms hT (timed := true)
+  obtain ⟨hw, hhw, hnot⟩ := ref235_secure_aux hE (by omega) hforms hT (timed := true)
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, rText_wellFormed hprint
     (declsWF_switch_append (ds := [.label 0 1]) (n := 20001) hprint hentry (by omega) declsWF_label)
     (rText_entries hprint hentry), hhw, rText_osOk_generic hprint hos hdur, ?_⟩
