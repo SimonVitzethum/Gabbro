@@ -400,3 +400,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenClassB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenAskB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenLegsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbZeroB
