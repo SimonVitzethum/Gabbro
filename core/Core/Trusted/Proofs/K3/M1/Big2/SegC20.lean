@@ -82,7 +82,7 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 3,
       (((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, hreg3, husable⟩
 /-- Act classification at program counter `78` of `p_big`: freeing the data cell. -/
