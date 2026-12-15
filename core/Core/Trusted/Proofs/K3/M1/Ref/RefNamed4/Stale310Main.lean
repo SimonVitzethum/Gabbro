@@ -125,12 +125,17 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
     obtain ⟨h4, h5, hcap, hctl, -⟩ := shB5_facts (M := M)
     simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at,
       Shadow.ctlAns, h4, h5, hcap, hctl, List.flatMap_cons, List.flatMap_nil,
-      List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, if_true]
-  have hres := hcur.1 x310 hx310 0 pairs310 (tB5 (M := M)) (shB5 (M := M)) 13
-    accessEv310 [(14, tickEv310), (15, touchEv310)] (.store 0 5 4 .rlx 0 8 none) 0
-    (tB6 (M := M)) (r309stale_outside (M := M) 0) eventsOf310_zero
-    (shadowVisits310 hE hdur htouch htcell) tB5_owed hinstr5 hemitsStore 5
-    (by rw [hdeps]; exact List.mem_cons_self)
+      List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, if_true,
+      Option.toList_none]
+  have hvisits := shadowVisits310 hE hdur htouch htcell
+  have hres : (5 : Nat) = x310.size + 1 ∨
+      ∃ c' msg, x310.event 5 = some (.recv c' msg) ∧
+        ((shB5 (M := M)).taken msg.qid) = some 5 :=
+    hcur.1 x310 hx310 0 pairs310 (tB5 (M := M)) (shB5 (M := M)) 13
+      accessEv310 [(14, tickEv310), (15, touchEv310)] (.store 0 5 4 .rlx 0 8 none) 0
+      (tB6 (M := M)) (r309stale_outside (M := M) 0) eventsOf310_zero
+      hvisits tB5_owed hinstr5 hemitsStore 5
+      (by rw [hdeps]; exact List.mem_cons_self)
   rcases hres with h | ⟨c', msg, hev, htaken⟩
   · have hsize : x310.size = 16 := rfl
     omega
