@@ -408,24 +408,30 @@ theorem eventsOf34_zero (v n : Nat) : (x34 v n).EventsOf 0 (pairs34 v n) := by
     have hin : i < n := by
       simpa only [pairs34, List.length_map, List.length_range] using hi
     have hgi : (pairs34 v n)[i]'hi = (i, ev34val v i) := by
-      rw [← List.getElem?_eq_getElem hi]
-      simp only [pairs34, List.getElem?_map, List.getElem?_range, hin, ↓reduceIte,
-        Option.map_some]
+      have h1 : (pairs34 v n)[i]? = some (i, ev34val v i) := by
+        simp only [pairs34, List.getElem?_map, List.getElem?_range, hin, ↓reduceIte,
+          Option.map_some]
+      rw [List.getElem?_eq_getElem hi] at h1
+      exact Option.some_inj.mp h1
     rw [hgi] at hpi
     subst hpi
-    exact ⟨x34_event_lt hin, Or.inl ⟨rfl, rfl⟩⟩
+    exact ⟨x34_event_lt hin, Or.inl ⟨(ev34val_ctx v i).1, (ev34val_ctx v i).2⟩⟩
   · rw [List.pairwise_iff_getElem]
     intro i j hi hj hij
     have hin : i < n := by simpa only [pairs34, List.length_map, List.length_range] using hi
     have hjn : j < n := by simpa only [pairs34, List.length_map, List.length_range] using hj
     have hgi : (pairs34 v n)[i]'hi = (i, ev34val v i) := by
-      rw [← List.getElem?_eq_getElem hi]
-      simp only [pairs34, List.getElem?_map, List.getElem?_range, hin, ↓reduceIte,
-        Option.map_some]
+      have h1 : (pairs34 v n)[i]? = some (i, ev34val v i) := by
+        simp only [pairs34, List.getElem?_map, List.getElem?_range, hin, ↓reduceIte,
+          Option.map_some]
+      rw [List.getElem?_eq_getElem hi] at h1
+      exact Option.some_inj.mp h1
     have hgj : (pairs34 v n)[j]'hj = (j, ev34val v j) := by
-      rw [← List.getElem?_eq_getElem hj]
-      simp only [pairs34, List.getElem?_map, List.getElem?_range, hjn, ↓reduceIte,
-        Option.map_some]
+      have h1 : (pairs34 v n)[j]? = some (j, ev34val v j) := by
+        simp only [pairs34, List.getElem?_map, List.getElem?_range, hjn, ↓reduceIte,
+          Option.map_some]
+      rw [List.getElem?_eq_getElem hj] at h1
+      exact Option.some_inj.mp h1
     rw [hgi, hgj]
     refine hpo hij (x34_event_lt hin) (x34_event_lt hjn) ?_ ?_ ?_
     · rw [(ev34val_ctx v i).1, (ev34val_ctx v j).1]
@@ -517,7 +523,11 @@ theorem x34_extends_succ (v m : Nat) : (x34 v m).Extends (x34 v (m + 1)) := by
   have hev : ∀ i, i < m → (x34 v (m + 1)).event i = (x34 v m).event i := by
     intro i hi
     rw [x34_event_lt (Nat.lt_succ_of_lt hi), x34_event_lt hi]
-  refine ⟨by rw [x34_size, x34_size]; exact Nat.le_add_right m 1, rfl, hev, ?_⟩
+  have hev' : ∀ i, i < (x34 v m).size → (x34 v (m + 1)).event i = (x34 v m).event i := by
+    intro i hi
+    rw [x34_size] at hi
+    exact hev i hi
+  refine ⟨by rw [x34_size, x34_size]; exact Nat.le_add_right m 1, rfl, hev', ?_⟩
   intro i j hi hj
   rw [x34_size] at hi hj
   have hpo : (x34 v (m + 1)).po i j ↔ (x34 v m).po i j := by
