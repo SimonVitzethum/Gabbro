@@ -458,44 +458,28 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
       rcases hInput with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
         ⟨c, _, _, _, _, _, _, _, _, _, hm, -⟩ | ⟨c, _, _, _, _, _, _, _, hm, -⟩ |
         ⟨e1, he1, hout1, -⟩ | ⟨e1, j, he1, hreads, -⟩
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
-      · have he1' : e1 = .send 0 ⟨0, 0, 0⟩ 0 false none :=
-          Option.some.inj (he1.symm.trans hev)
-        subst he1'
-        rw [hout] at hout1
-        cases hout1
-      · have he1' : e1 = .send 0 ⟨0, 0, 0⟩ 0 false none :=
-          Option.some.inj (he1.symm.trans hev)
-        subst he1'
-        simp only [Ev.ReadsFrom] at hreads
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
+      · have he1' : e1 = .send 0 ⟨0, 0, 0⟩ 0 false none := Option.some.inj (he1.symm.trans hev)
+        subst he1'; rw [hout] at hout1; cases hout1
+      · have he1' : e1 = .send 0 ⟨0, 0, 0⟩ 0 false none := Option.some.inj (he1.symm.trans hev)
+        subst he1'; simp only [Ev.ReadsFrom] at hreads
     simp only [Function.comp_apply, hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hNot, ↓reduceIte, ite_false]
   · have hNot : ¬ (Execution.ofList evs dom dur).InputAt outside i := by
       intro hInput
       rcases hInput with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
         ⟨c, _, _, _, _, _, _, _, _, _, hm, -⟩ | ⟨c, _, _, _, _, _, _, _, hm, -⟩ |
         ⟨e1, he1, hout1, -⟩ | ⟨e1, j, he1, hreads, -⟩
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
-      · rw [hev] at hm
-        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
       · have he1' : e1 = .tick 0 d false := Option.some.inj (he1.symm.trans hev)
-        subst he1'
-        rw [hout] at hout1
-        cases hout1
+        subst he1'; rw [hout] at hout1; cases hout1
       · have he1' : e1 = .tick 0 d false := Option.some.inj (he1.symm.trans hev)
-        subst he1'
-        simp only [Ev.ReadsFrom] at hreads
+        subst he1'; simp only [Ev.ReadsFrom] at hreads
     simp only [Function.comp_apply, hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hNot, ↓reduceIte, ite_false]
   · simp only [Ev.timing] at htim
     cases htim
