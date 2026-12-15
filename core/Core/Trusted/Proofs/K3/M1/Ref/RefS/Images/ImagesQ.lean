@@ -130,7 +130,7 @@ theorem rel10_trans {s u t : S.SState} (hs : Phase10 s) (hu : Phase10 u) (ht : P
     constructor
     · intro hle
       have hu3 : tu.rip ≤ 3 := by omega
-      rw [hmem2a hu3, hmem1a hu3]
+      rw [hmem2a hle, hmem1a hu3]
     · intro h4
       constructor
       · intro hts4'
@@ -173,7 +173,7 @@ theorem actor_wait10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k
     faults off and no buffer sampling: a transient run, an outside write, an
     eviction, an outside read, or an offer. -/
 theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
-    (hfault : hw.faults = false) (hcpu : hw.cpuFaults = false)
+    (hcrash : hw.crashes = false) (hfault : hw.faults = false) (hcpu : hw.cpuFaults = false)
     (hsamp : hw.sampling = false) (hspecf : hw.specFollowsCode = true)
     {s : S.SState} {e : S.SEv} {u : S.SState}
     (hstep : S.SStep img.code os hw s e u) (hs : Weak10 s)
@@ -219,8 +219,8 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | evict =>
       exact ⟨hweak rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)), Or.inl rfl⟩
   | crash hcr =>
-      rw [hcr] at hfault
-      cases hfault
+      rw [hcr] at hcrash
+      cases hcrash
   | fault hf _ =>
       rw [hf] at hfault
       cases hfault
@@ -237,7 +237,9 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
         Or.inl rfl⟩
   | sampled h1 _ _ _ =>
       rw [hsamp, hspecf] at h1
-      simp only [Bool.false_eq_true, false_and, or_false] at h1
+      rcases h1 with h | h
+      · cases h
+      · cases h.1
   | trap _ _ _ _ _ =>
       rw [actor_trap10] at hactor
       cases hactor

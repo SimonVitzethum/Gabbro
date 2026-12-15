@@ -83,7 +83,8 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
       [rText [.outside 1 0, .switch 20010 20010]])
     (hT : M.srules.template (rText [.outside 1 0, .switch 20010 20010]) = ref10Template) :
     ∃ hw, M.hwOkS (rText [.outside 1 0, .switch 20010 20010]) hw ∧ hw.splitDetect = false ∧
-      hw.confined = (fun _ => false) ∧
+      hw.confined = (fun _ => false) ∧ hw.crashes = false ∧ hw.faults = false ∧
+      hw.cpuFaults = false ∧ hw.sampling = false ∧ hw.specFollowsCode = true ∧
       (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 0 = some (.movRI .rbx 60) ∧
       (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 1 = some (.load .rdx ⟨.rbx, 0⟩) ∧
       (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 2 = some (.load .rcx ⟨.rbx, 0⟩) ∧
@@ -122,7 +123,7 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [7, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
-  obtain ⟨hw, hhw, -, -, -, -, -, -, -, -, -, -, hconf, -, -⟩ :=
+  obtain ⟨hw, hhw, hcrash, hfault, -, hcpu, hsamp, -, hspecf, -, -, hconf, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows
       (fun i hi => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -190,8 +191,8 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
   have hctx0 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).decl.ctxOf 0 = some 0 := by
     rw [image_ctxOf_of hentries 0]
     exact if_pos rfl
-  exact ⟨{ hw with splitDetect := false }, hhwF, rfl, hconf, hcode0, hcode1, hcode2, hcode3,
-    hcode4, hcode5, hann, houtside1, hctx0⟩
+  exact ⟨{ hw with splitDetect := false }, hhwF, rfl, hconf, hcrash, hfault, hcpu, hsamp,
+    hspecf, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5, hann, houtside1, hctx0⟩
 
 /-- The zero memory reads `0` at every address. -/
 theorem read64_zero10 (a : Nat) : S.read64 (fun _ => 0) a = 0 := by
