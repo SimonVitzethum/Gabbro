@@ -46,8 +46,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
     simp only [hl2, hcapLab1, hctlLab0, joinLabel_zero_zero]
-  have hnotOnce : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
-      (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen ∉ u.ref.keysOnce := by
+  have hnotOnce : ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) ∉ u.ref.keysOnce := by
     intro hmem
     have hcellk' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc =
         some cellk := hcellk
@@ -57,8 +57,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       omega
     · exact hne hstatek
     · omega
-  have hnotUsed : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
-      (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen ∉ u.ref.keysUsed := by
+  have hnotUsed : ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) ∉ u.ref.keysUsed := by
     intro hmem
     have hcellk' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc =
         some cellk := hcellk
