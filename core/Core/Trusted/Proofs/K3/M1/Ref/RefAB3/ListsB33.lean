@@ -253,7 +253,7 @@ theorem heventsErase0 : xEraseB12.EventsOf 0
         spawnEvB11, tickEvN, touchEvN]) ++
       (idxFrom 10 [storeEvB12, tickEvN, touchEvN])) := by
   refine ⟨?_, ?_, ?_⟩
-  · intro i e hi _
+  · intro i e hi hdisj
     have hc := evsEraseB12_cases hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
@@ -271,17 +271,21 @@ theorem heventsErase0 : xEraseB12.EventsOf 0
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨0, storeEvB12, hi, rfl⟩)
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨1, tickEvN, hi, rfl⟩)
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨2, touchEvN, hi, rfl⟩)
-    · simp only [eraseEvB12, Ev.ctx] at hi
-      exact absurd hi (by omega)
-    · simp only [tickEvB11, Ev.ctx] at hi
-      exact absurd hi (by omega)
-    · simp only [touchEvB11, Ev.ctx] at hi
-      exact absurd hi (by omega)
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · exact False.elim ((by omega : ¬ ((1 : Nat) = 0)) hctx)
+      · simp only [eraseEvB12, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · exact False.elim ((by omega : ¬ ((1 : Nat) = 0)) hctx)
+      · simp only [tickEvB11, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · exact False.elim ((by omega : ¬ ((1 : Nat) = 0)) hctx)
+      · simp only [touchEvB11, reduceCtorEq] at hcrash
   · intro p hp
     rcases List.mem_append.mp hp with hp | hp
     · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
       have hevm : e ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
+      have hjlen : j < 10 := (List.getElem_of_getElem? hj).1
       refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
       · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [storeEvB12, tickEvN, touchEvN] ++
@@ -305,7 +309,8 @@ theorem heventsErase0 : xEraseB12.EventsOf 0
           omega
         have hb2 : 10 ≤ 10 + j := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_right hb2]
-        simpa only [Nat.add_sub_cancel_left] using hj
+        simpa only [List.length_append, List.length_cons, List.length_nil,
+          Nat.add_sub_cancel_left] using hj
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
         rcases hevm with rfl | rfl | rfl <;> rfl
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
@@ -345,6 +350,23 @@ theorem heventsErase0 : xEraseB12.EventsOf 0
     · intro p hp q hq
       obtain ⟨j, ep, hjp, rfl⟩ := mem_idxFrom.mp hp
       obtain ⟨j2, eq, hjq, rfl⟩ := mem_idxFrom.mp hq
+      have hjlen : j < 10 := (List.getElem_of_getElem? hjp).1
+      have hj2len : j2 < 3 := (List.getElem_of_getElem? hjq).1
+      have hemm : ep ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+          spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hjp
+      have hemm2 : eq ∈ [storeEvB12, tickEvN, touchEvN] := List.mem_of_getElem? hjq
+      have hepctx : ep.ctx = 0 := by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm
+        rcases hemm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+      have heqctx : eq.ctx = 0 := by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm2
+        rcases hemm2 with rfl | rfl | rfl <;> rfl
+      have hepof : ep.ofHw = false := by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm
+        rcases hemm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+      have heqof : eq.ofHw = false := by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm2
+        rcases hemm2 with rfl | rfl | rfl <;> rfl
       have hevp : evsEraseB12[0 + j]? = some ep := by
         have hjlen : j < 10 := (List.getElem_of_getElem? hjp).1
         show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
@@ -362,218 +384,8 @@ theorem heventsErase0 : xEraseB12.EventsOf 0
         have hb1 : 10 + j2 < 13 := by omega
         have hb2 : 10 ≤ 10 + j2 := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_right hb2]
-        simpa only [Nat.add_sub_cancel_left] using hjq
-      exact Hb.po ⟨by omega, ep, eq, hevp, hevq, rfl, rfl, rfl⟩
-
-/-- The events of context `1` in the erasure-ordered execution. -/
-theorem heventsErase1 : xEraseB12.EventsOf 1 (idxFrom 13 [eraseEvB12, tickEvB11, touchEvB11]) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i e hi hdisj
-    have hc := evsEraseB12_cases hi
-    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [tickEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [touchEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [allocEv16, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [tickEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [touchEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [tickEvN, reduceCtorEq] at hcase
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [touchEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [spawnEvB11, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [tickEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [touchEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [storeEvB12, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [tickEvN, reduceCtorEq] at hcrash
-    · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
-      · simp only [touchEvN, reduceCtorEq] at hcrash
-    · exact mem_idxFrom.mpr ⟨0, eraseEvB12, hi, rfl⟩
-    · exact mem_idxFrom.mpr ⟨1, tickEvB11, hi, rfl⟩
-    · exact mem_idxFrom.mpr ⟨2, touchEvB11, hi, rfl⟩
-  · intro p hp
-    obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
-    have hevm : e ∈ [eraseEvB12, tickEvB11, touchEvB11] := List.mem_of_getElem? hj
-    refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-    · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
-          spawnEvB11, tickEvN, touchEvN] ++ [storeEvB12, tickEvN, touchEvN] ++
-        [eraseEvB12, tickEvB11, touchEvB11])[13 + j]? = some e
-      have hbound : 13 ≤ 13 + j := by omega
-      rw [List.getElem?_append_right hbound]
-      simpa only [Nat.add_sub_cancel_left] using hj
-    · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
-      rcases hevm with rfl | rfl | rfl <;> rfl
-    · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
-      rcases hevm with rfl | rfl | rfl <;> rfl
-  · apply List.Pairwise.cons
-    · intro p hp
-      obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
-      have hjlen : j < 2 := (List.getElem_of_getElem? hj).1
-      interval_cases j
-      · exact Hb.po ⟨by omega, eraseEvB12, tickEvB11, rfl, rfl, rfl, rfl, rfl⟩
-      · exact Hb.po ⟨by omega, eraseEvB12, touchEvB11, rfl, rfl, rfl, rfl, rfl⟩
-    · apply List.Pairwise.cons
-      · intro p hp
-        obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
-        have hjlen : j < 1 := (List.getElem_of_getElem? hj).1
-        interval_cases j
-        exact Hb.po ⟨by omega, tickEvB11, touchEvB11, rfl, rfl, rfl, rfl, rfl⟩
-      · apply List.Pairwise.cons
-        · intro p hp
-          exact absurd hp List.not_mem_nil
-        · exact List.Pairwise.nil
-
-/-- Happens-before key lemma for the erasure-ordered execution: a
-    context-`0` event at or after the spawn that happens-before a
-    context-`1` event is the spawn itself. -/
-theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
-    (ha : a ∈ [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) (hb : b ∈ [13, 14, 15])
-    (hge : 7 ≤ a) : a = 7 := by
-  induction hHb with
-  | po hpo =>
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha hb
-    rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl <;>
-      rcases hb with rfl | rfl | rfl <;>
-      exact absurd (ofList_wellFormed_any.poSameCtx _ _ _ _ hpo rfl rfl) (by omega)
-  | sw hsw =>
-    rcases hsw with hacc | hhandoff | hspawn | hend | hpreempt
-    · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha1, hb1, -, -, -, hrf, -, -⟩ := hacc
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
-      rcases hb with rfl | rfl | rfl <;>
-        simp only [eraseEvB12, tickEvB11, touchEvB11, reduceCtorEq] at hb1
-    · have hshape := ofList_wellFormed_any.handoffShape _ _ hhandoff
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl <;>
-        rcases hshape with ⟨c, c', l, r, haev, -⟩ | ⟨c, c', p, haev, -⟩ |
-          ⟨c, d, hh, aa, e, haev, -, -⟩ | ⟨⟨e, haev⟩, hbv⟩ | ⟨c, d, hh, aa, e, haev, -, -⟩ |
-          ⟨⟨c, hh, d, haev⟩, -⟩ | ⟨c, q, m, haev, -, -⟩ | ⟨haev, -⟩ |
-          ⟨c, c', l, haev, -⟩ <;>
-        simp only [show xEraseB12.event 0 = some tickEvN from rfl,
-          show xEraseB12.event 1 = some touchEvN from rfl,
-          show xEraseB12.event 2 = some allocEv16 from rfl,
-          show xEraseB12.event 3 = some tickEvN from rfl,
-          show xEraseB12.event 4 = some touchEvN from rfl,
-          show xEraseB12.event 5 = some tickEvN from rfl,
-          show xEraseB12.event 6 = some touchEvN from rfl,
-          show xEraseB12.event 7 = some spawnEvB11 from rfl,
-          show xEraseB12.event 8 = some tickEvN from rfl,
-          show xEraseB12.event 9 = some touchEvN from rfl,
-          show xEraseB12.event 10 = some storeEvB12 from rfl,
-          show xEraseB12.event 11 = some tickEvN from rfl,
-          show xEraseB12.event 12 = some touchEvN from rfl,
-          show xEraseB12.event 13 = some eraseEvB12 from rfl,
-          show xEraseB12.event 14 = some tickEvB11 from rfl,
-          show xEraseB12.event 15 = some touchEvB11 from rfl, tickEvN, touchEvN, allocEv16,
-          spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, Ev.lockRelease,
-          Ev.lockAcquire, Ev.mark, Ev.require, Ev.grant,
-          Ev.share, Ev.free, Ev.alloc, Ev.ask, Ev.recv, Ev.lockWait, Option.some.injEq,
-          reduceCtorEq] at haev hbv
-    · obtain ⟨c, c', d, e, -, haev, -, -, -⟩ := hspawn
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl <;>
-        first
-          | rfl
-          | simp only [show xEraseB12.event 0 = some tickEvN from rfl,
-              show xEraseB12.event 1 = some touchEvN from rfl,
-              show xEraseB12.event 2 = some allocEv16 from rfl,
-              show xEraseB12.event 3 = some tickEvN from rfl,
-              show xEraseB12.event 4 = some touchEvN from rfl,
-              show xEraseB12.event 5 = some tickEvN from rfl,
-              show xEraseB12.event 6 = some touchEvN from rfl,
-              show xEraseB12.event 8 = some tickEvN from rfl,
-              show xEraseB12.event 9 = some touchEvN from rfl,
-              show xEraseB12.event 10 = some storeEvB12 from rfl,
-              show xEraseB12.event 11 = some tickEvN from rfl,
-              show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
-              storeEvB12, spawnEvB11, Ev.spawn.injEq, Option.some.injEq, reduceCtorEq] at haev
-    · obtain ⟨c, c', haev, -⟩ := hend
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl <;>
-        simp only [show xEraseB12.event 0 = some tickEvN from rfl,
-          show xEraseB12.event 1 = some touchEvN from rfl,
-          show xEraseB12.event 2 = some allocEv16 from rfl,
-          show xEraseB12.event 3 = some tickEvN from rfl,
-          show xEraseB12.event 4 = some touchEvN from rfl,
-          show xEraseB12.event 5 = some tickEvN from rfl,
-          show xEraseB12.event 6 = some touchEvN from rfl,
-          show xEraseB12.event 7 = some spawnEvB11 from rfl,
-          show xEraseB12.event 8 = some tickEvN from rfl,
-          show xEraseB12.event 9 = some touchEvN from rfl,
-          show xEraseB12.event 10 = some storeEvB12 from rfl,
-          show xEraseB12.event 11 = some tickEvN from rfl,
-          show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
-          spawnEvB11, storeEvB12, reduceCtorEq] at haev
-    · rcases hpreempt with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
-        rcases hb with rfl | rfl | rfl <;>
-          simp only [show xEraseB12.event 13 = some eraseEvB12 from rfl,
-            show xEraseB12.event 14 = some tickEvB11 from rfl,
-            show xEraseB12.event 15 = some touchEvB11 from rfl, eraseEvB12, tickEvB11,
-            touchEvB11, reduceCtorEq] at hbv
-      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
-        rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl <;>
-          simp only [show xEraseB12.event 0 = some tickEvN from rfl,
-            show xEraseB12.event 1 = some touchEvN from rfl,
-            show xEraseB12.event 2 = some allocEv16 from rfl,
-            show xEraseB12.event 3 = some tickEvN from rfl,
-            show xEraseB12.event 4 = some touchEvN from rfl,
-            show xEraseB12.event 5 = some tickEvN from rfl,
-            show xEraseB12.event 6 = some touchEvN from rfl,
-            show xEraseB12.event 7 = some spawnEvB11 from rfl,
-            show xEraseB12.event 8 = some tickEvN from rfl,
-            show xEraseB12.event 9 = some touchEvN from rfl,
-            show xEraseB12.event 10 = some storeEvB12 from rfl,
-            show xEraseB12.event 11 = some tickEvN from rfl,
-            show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
-            spawnEvB11, storeEvB12, reduceCtorEq] at haev
-  | @trans a b k h1 h2 ih1 ih2 =>
-    by_cases hk1 : k ∈ [13, 14, 15]
-    · exact ih1 ha hk1 hge
-    · have hk13 : k < 13 := by
-        have hlt := ofList_wellFormed_any.hbForward _ _ h2
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb hk1
-        omega
-      have hk0 : k ∈ [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] := by
-        have hlt1 := ofList_wellFormed_any.hbForward _ _ h1
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-        omega
-      have hk7 : 7 ≤ k := by
-        have hlt1 := ofList_wellFormed_any.hbForward _ _ h1
-        omega
-      have hkspawn : k = 7 := ih2 hk0 hb hk7
-      subst hkspawn
-      rcases Nat.lt_trichotomy a 7 with h | h | h
-      · omega
-      · exact h
-      · exact absurd (ofList_wellFormed_any.hbForward a 7 h1) (by omega)
+        simpa only [List.length_append, List.length_cons, List.length_nil,
+          Nat.add_sub_cancel_left] using hjq
+      exact Hb.po ⟨by omega, ep, eq, hevp, hevq, hepctx.trans heqctx.symm, hepof, heqof⟩
 
 end Gabbro.Core.Goal.M1.RefAB3
