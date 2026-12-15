@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -162,15 +163,15 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
 /-- NV:235 index `9` (`Continues`): the looping thread at the start neither
 waits for the outside nor can advance in any continuation. -/
 theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText []) = false)
-    (hforms : M.srules.forms (rText []) = [rText []])
-    (hT : M.srules.template (rText []) =
+    (hacc : M.accepts (rText [.switch 20009 20009]) = false)
+    (hforms : M.srules.forms (rText [.switch 20009 20009]) = [rText [.switch 20009 20009]])
+    (hT : M.srules.template (rText [.switch 20009 20009]) =
       [(S.SInstr.jmp 0, none)]) :
-    ∃ os hw, ¬ M.accepts (rText []) ∧ WellFormedText (rText []) ∧
-      M.hwOkS (rText []) hw ∧ S.OsOk (M.scontract (rText [])) os ∧
-      ¬ (sImageList (M.simage (rText [])) os hw).getD 9 True := by
+    ∃ os hw, ¬ M.accepts (rText [.switch 20009 20009]) ∧ WellFormedText (rText [.switch 20009 20009]) ∧
+      M.hwOkS (rText [.switch 20009 20009]) hw ∧ S.OsOk (M.scontract (rText [.switch 20009 20009])) os ∧
+      ¬ (sImageList (M.simage (rText [.switch 20009 20009])) os hw).getD 9 True := by
   obtain ⟨hw, hhw, hcrashes, hfaults, -, hcpu, hsamp, -, hspec, -, -, -, -, -⟩ :=
-    exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_nil hE)
+    exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_switch hE)
       (fun i hi => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
@@ -180,10 +181,10 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rcases hi with rfl | rfl | rfl <;> omega)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
-  have hcode0 : (M.simage (rText [])).code 0 = some (.jmp 0) := by
+  have hcode0 : (M.simage (rText [.switch 20009 20009])).code 0 = some (.jmp 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hann0 : (M.simage (rText [])).ann 0 = none := by
+  have hann0 : (M.simage (rText [.switch 20009 20009])).ann 0 = none := by
     rw [(image_code_of hforms hT 0).2]
     simp only [List.getElem?_cons_zero, Option.bind_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -197,13 +198,13 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · subst hj
       rfl
     · simp only [if_neg hj]
-  have hrunsNil : S.Runs (M.simage (rText [])) S.genericOs hw [] :=
+  have hrunsNil : S.Runs (M.simage (rText [.switch 20009 20009])) S.genericOs hw [] :=
     ⟨⟨S.SState.start S.genericOs, S.SRun.nil _⟩,
       outsideKeeps_none (fun p hp => absurd hp List.not_mem_nil)⟩
-  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, wellFormed_rText_nil,
-    hhw, osOk_nil, ?_⟩
+  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 20009) (by omega)),
+    hhw, osOk_switch, ?_⟩
   intro hget
-  change S.Continues (M.simage (rText [])) S.genericOs hw at hget
+  change S.Continues (M.simage (rText [.switch 20009 20009])) S.genericOs hw at hget
   have hdone0 : t0.done = false := thread_start_facts.2.1
   rcases hget [] (S.SState.start S.genericOs) 0 t0 (S.SRun.nil _) hrunsNil ht0 hdone0 with
     hwait | ⟨tr', s', m, hrun', -, -, -, -, hm2, hadv⟩

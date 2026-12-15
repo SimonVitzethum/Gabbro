@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -21,19 +22,19 @@ open Gabbro.Core.S
 /-- NV:235 index `11` (`EffectsFaithful`): a system call of number `9`, which
 the generic contract classifies in no way at all. -/
 theorem ref235_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText []) = false)
-    (hforms : M.srules.forms (rText []) = [rText []])
-    (hT : M.srules.template (rText []) =
+    (hacc : M.accepts (rText [.switch 20011 20011]) = false)
+    (hforms : M.srules.forms (rText [.switch 20011 20011]) = [rText [.switch 20011 20011]])
+    (hT : M.srules.template (rText [.switch 20011 20011]) =
       [(S.SInstr.movRI .rax 9, none), (S.SInstr.syscall, none)]) :
-    ∃ os hw, ¬ M.accepts (rText []) ∧ WellFormedText (rText []) ∧
-      M.hwOkS (rText []) hw ∧ S.OsOk (M.scontract (rText [])) os ∧
-      ¬ (sImageList (M.simage (rText [])) os hw).getD 11 True := by
-  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_nil hE hforms hT
+    ∃ os hw, ¬ M.accepts (rText [.switch 20011 20011]) ∧ WellFormedText (rText [.switch 20011 20011]) ∧
+      M.hwOkS (rText [.switch 20011 20011]) hw ∧ S.OsOk (M.scontract (rText [.switch 20011 20011])) os ∧
+      ¬ (sImageList (M.simage (rText [.switch 20011 20011])) os hw).getD 11 True := by
+  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcode0 : (M.simage (rText [])).code 0 = some (.movRI .rax 9) := by
+  have hcode0 : (M.simage (rText [.switch 20011 20011])).code 0 = some (.movRI .rax 9) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hcode1 : (M.simage (rText [])).code 1 = some .syscall := by
+  have hcode1 : (M.simage (rText [.switch 20011 20011])).code 1 = some .syscall := by
     rw [(image_code_of hforms hT 1).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -85,34 +86,46 @@ theorem ref235_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact generic_answer_other (n := 9) (by omega) (by omega) (by omega) (by omega)
         (by omega))
   set s2 := S.callState S.genericOs hw s1 0 t1 0 [] with hs2def
-  have hrun : S.SRun (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
+  have hrun : S.SRun (M.simage (rText [.switch 20011 20011])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0),
         (s1, .call 0 (t1.reg .rax) t1.args 0 [])] s2 :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.nil _))
   have hkeep : S.OutsideKeeps
       [(S.SState.start S.genericOs, S.SEv.exec 0 0),
         (s1, .call 0 (t1.reg .rax) t1.args 0 [])]
-      (M.simage (rText [])) hw hw.confined :=
+      (M.simage (rText [.switch 20011 20011])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;>
         exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
-  have hruns : S.Runs (M.simage (rText [])) S.genericOs hw
+  have hruns : S.Runs (M.simage (rText [.switch 20011 20011])) S.genericOs hw
       [(S.SState.start S.genericOs, S.SEv.exec 0 0),
         (s1, .call 0 (t1.reg .rax) t1.args 0 [])] :=
     ⟨⟨s2, hrun⟩, hkeep⟩
-  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, wellFormed_rText_nil,
-    hhw, osOk_nil, ?_⟩
+  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 20011) (by omega)),
+    hhw, osOk_switch, ?_⟩
   intro hget
-  change S.EffectsFaithful (M.simage (rText [])) S.genericOs hw at hget
+  change S.EffectsFaithful (M.simage (rText [.switch 20011 20011])) S.genericOs hw at hget
   have htr1 : [(S.SState.start S.genericOs, S.SEv.exec 0 0),
       (s1, .call 0 (t1.reg .rax) t1.args 0 [])][1]? =
       some (s1, .call 0 (t1.reg .rax) t1.args 0 []) := rfl
   have hres := hget _ hruns 1 s1 0 (t1.reg .rax) t1.args 0 [] htr1
-  have hio : (M.simage (rText [])).io = S.genericContract.io := by
-    show (M.scontract (rText [])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText print_nil no_os_nil, S.osCatalogue,
+  have hprint1 : ∀ d ∈ ([DeclLine.switch 20011 20011] : List DeclLine),
+      DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch 20011
+  have hos1 : ∀ d ∈ ([DeclLine.switch 20011 20011] : List DeclLine), ∀ m,
+      d ≠ DeclLine.os m := by
+    intro d hd m h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
+  have hio : (M.simage (rText [.switch 20011 20011])).io = S.genericContract.io := by
+    show (M.scontract (rText [.switch 20011 20011])).io = S.genericContract.io
+    simp only [CodeModel.scontract, rText_osOfText hprint1 hos1, S.osCatalogue,
       Option.getD_some]
   rw [hrax1] at hres
   rw [hio] at hres
