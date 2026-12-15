@@ -135,8 +135,9 @@ theorem crashBetween_append_iff_gen {y : Execution} (hWF : y.WellFormed)
 /-- The domain of a context at a prefix index agrees under appending, when the
     appended execution starts in the same domains. -/
 theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
-    (hHoffY : y.handoff = canonicalHandoff y.event) (hdom : y.domain0 = dom0)
-    {dom0 : Ctx → Nat} {dur : Option (Nat × Nat)} (tail : List Ev)
+    (hHoffY : y.handoff = canonicalHandoff y.event)
+    {dom0 : Ctx → Nat} (hdom : y.domain0 = dom0)
+    {dur : Option (Nat × Nat)} (tail : List Ev)
     {c i d : Nat} (hi : i < y.size) :
     y.DomainAt c i d ↔ (Execution.ofList (evList y ++ tail) dom0 dur).DomainAt c i d := by
   have hevZ : ∀ k, k < y.size →
@@ -189,21 +190,19 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · rw [← hevZ s hs2]; exact hs
         · intro t c1 d' ht h1' h2'
           have ht2 : t < y.size := by
-            have hlt2 := hWF.hbForward t i ((hhb (by
-              have hlt := hWFZ.hbForward t i h2'
-              omega) hi).mpr h2')
+            have hlt2 := hWF.hbForward t i h2'
             omega
           have htZ : (Execution.ofList (evList y ++ tail) dom0 dur).event t =
               some (.spawn c1 c d') := by
             rw [hevZ t ht2]; exact ht
-          exact hmax t c1 d' htZ h1' h2'
+          exact hmax t c1 d' htZ ((hhb hs2 ht2).mp h1') ((hhb ht2 hi).mp h2')
       · refine Or.inr ⟨?_, ?_⟩
         · intro s c0 d' hs h1
           have hs2 : s < y.size := by
-            have hlt := hWFZ.hbForward s i h1
+            have hlt := hWF.hbForward s i h1
             omega
           exact hno s c0 d' (by rw [hevZ s hs2]; exact hs) ((hhb hs2 hi).mp h1)
-        · rw [hdom] at hdomc
+        · rw [hdom]
           exact hdomc
   constructor
   · intro hd
@@ -236,9 +235,10 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       · exact fun hy => hnc ((hcb hs2 hi).mp hy)
       · intro t d' h1 h2 ht
         have ht2 : t < y.size := by
-          have hlt := hWFZ.hbForward t i (Hb.po h2)
+          have hlt := hWF.hbForward t i (Hb.po h2)
           omega
-        exact hmax t d' h1 h2 (by rw [hevZ t ht2]; exact ht)
+        exact hmax t d' ((hpo hs2 ht2).mp h1) ((hpo ht2 hi).mp h2)
+          (by rw [hevZ t ht2]; exact ht)
     · refine Or.inr ⟨?_, hstart.mpr hst⟩
       intro s d' h1 hsw
       have hs2 : s < y.size := by
@@ -255,7 +255,7 @@ theorem filterMap_event_eq_of_event_eq {f g : Nat → Option Ev} :
   | nil => intro _; rfl
   | cons a l ih =>
     intro h
-    have ha : f a = g a := h a (List.mem_cons_self a l)
+    have ha : f a = g a := h a List.mem_cons_self
     have hl : ∀ k ∈ l, f k = g k := fun k hk => h k (List.mem_cons_of_mem a hk)
     simp only [List.filterMap_cons, ha, ih hl]
 
@@ -278,7 +278,7 @@ theorem fold_append_eq {y : Execution} (hWF : y.WellFormed)
     (Execution.ofList (evList y ++ tail) dom0 dur).locksAt n = y.locksAt n ∧
     (Execution.ofList (evList y ++ tail) dom0 dur).ticketsAt n = y.ticketsAt n ∧
     (Execution.ofList (evList y ++ tail) dom0 dur).cellsAt n = y.cellsAt n := by
-  have hup := upTo_append_eq hWF tail hn
+  have hup := upTo_append_eq (dom0 := dom0) (dur := dur) hWF tail hn
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [Execution.heldList, Execution.upTo] at hup ⊢
     rw [hup]
