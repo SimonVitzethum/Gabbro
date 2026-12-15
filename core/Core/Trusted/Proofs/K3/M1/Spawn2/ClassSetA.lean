@@ -59,7 +59,7 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).msgLab r = 0 ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).taken r = 0 ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0new : ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc =
       (u.ctl 0).pc + 1 := by
@@ -186,7 +186,7 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
 theorem pmInv_after_crash {u : CSys} (hu : PmInv u) :
     PmInv (⟨Step.apply u.ref .crash, Ctl.init (elaborateText p_preempt), u.uarch,
       u.timeline⟩ : CSys) := by
-  refine ⟨pmRefInv_crash hu.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨pmRefInv_crash hu.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine Or.inl ?_
     show (Ctl.init (elaborateText p_preempt) 0).pc = 1
     simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
@@ -236,6 +236,12 @@ theorem pmInv_after_crash {u : CSys} (hu : PmInv u) :
         rw [hpc0] at hcond
         omega
       · rw [if_neg hcond]
+  · intro h
+    exfalso
+    have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 1 := by
+      simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
+    rw [hpc0] at h
+    rcases h with h | h | h | h <;> omega
 
 /-- The preempt of the context named by a register holding `2` keeps the reference
     invariant. -/

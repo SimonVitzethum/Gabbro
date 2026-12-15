@@ -44,12 +44,14 @@ def PmInv (u : CSys) : Prop :=
     u.ref.started 2 = true) ∧
   (u.ref.ended 0 = false ∨ (u.ctl 0).pc = 7) ∧
   ((u.ctl 2).pc = 8 ∨ (u.ctl 2).pc = 9) ∧ (∀ c, c ≠ 0 ∧ c ≠ 2 → (u.ctl c).pc = 1) ∧
-  ∀ c r, (u.ctl c).reg r =
+  (∀ c r, (u.ctl c).reg r =
       (if c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4) then 2 else 0) ∧
     (u.ctl c).lab r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5 then 1 <<< 64 else 0) ∧
     (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
-    (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []
+    (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []) ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 →
+    u.ref.spawner 2 = some 0)
 
 /-- A reference step of a run at `p_preempt`. -/
 def PmAllowedStep (r : Step) : Prop :=
@@ -116,7 +118,7 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
     simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
   have hpc2 : (Ctl.init (elaborateText p_preempt) 2).pc = 8 := by
     simp only [Ctl.init, pPreempt_entry_all, ↓reduceIte]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · show PMRefInv (State.empty (domainsOfText p_preempt) none)
     exact pmRefInv_init hdomains
   · refine Or.inl ?_
@@ -161,6 +163,12 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
         rw [hpc0] at hcond
         omega
       · simp only [hcond, ↓reduceIte]
+  · intro h
+    exfalso
+    have hpc0' : ((codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none).ctl 0).pc
+        = 1 := hpc0
+    rw [hpc0'] at h
+    rcases h with h | h | h | h <;> omega
 
 /-- A tick keeps the reference invariant. -/
 theorem pmRefInv_tick {s : State} (hs : PMRefInv s) (c : Ctx) (d : Nat) (rd : Bool) :

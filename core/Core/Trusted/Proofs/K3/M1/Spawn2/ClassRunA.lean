@@ -20,8 +20,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys}
     (hstep : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v) :
     PmInv v ∧ @PmEvForm u e ∧ (∀ st ∈ CEv.emit e, PmAllowedStep st) := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj0 := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj0.2.2.2.2.2.2, List.foldl_nil]
@@ -60,7 +60,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           pmRegs_set_next hu' hpcnew
             (by rw [if_pos (by omega : (u.ctl 0).pc + 1 = 2 ∨ (u.ctl 0).pc + 1 = 3 ∨
                 (u.ctl 0).pc + 1 = 4)]; omega)
-            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 5), hctlLabA0])⟩, ?_, ?_⟩
+            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 5), hctlLabA0]), ?_⟩, ?_, ?_⟩
         · refine Or.inr (Or.inl ?_); exact hvpc
         · intro _
           exact hstF (Or.inl hpc)
@@ -83,6 +83,10 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
+        · intro h
+          exfalso
+          rw [hvpc] at h
+          rcases h with h | h | h | h <;> omega
         · refine Or.inl ⟨h.dur (.const 0 2) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.const 0 2)), h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 2)
@@ -110,7 +114,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [hlabA0, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
         have hstar2 : u.ref.started 2 = false := hstF (Or.inr (Or.inl hpc))
         refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-          pmRegs_next0 hu' (Or.inl hpc)⟩, ?_, ?_⟩
+          pmRegs_next0 hu' (Or.inl hpc), ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inl hvpc))
         · intro _
           exact hstar2
@@ -133,6 +137,10 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
+        · intro h
+          exfalso
+          rw [hvpc] at h
+          rcases h with h | h | h | h <;> omega
         · exact Or.inr (Or.inl ⟨h.dur (.send 0 0 0 0 false none)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 0),
@@ -161,7 +169,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [hregA0, if_pos (Or.inr (Or.inl hpc))]
         have hstar2 : u.ref.started 2 = false := hstF (Or.inr (Or.inr hpc))
         refine ⟨⟨pmRefInv_tick (pmRefInv_spawn_gen href hregA) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_,
-          ?_, ?_, pmRegs_next0 hu' (Or.inr (Or.inl hpc))⟩, ?_, ?_⟩
+          ?_, ?_, pmRegs_next0 hu' (Or.inr (Or.inl hpc)), ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inl hvpc)))
         · intro h
           exfalso
@@ -185,6 +193,9 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
+        · intro _
+          show upd u.ref.spawner (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) (some 0) 2 = some 0
+          rw [hregA, updAtSelf]
         · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.spawn 0 0)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.spawn 0 0)), h.timingCell (u.ref.dom 0),
@@ -231,7 +242,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           pmRegs_set_next hu' hpcnew
             (by rw [hv0, if_neg (by omega : ¬ (((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨ ((u.ctl 0).pc + 1) = 4))]; rfl)
             (by rw [hctlLabA0, if_pos (by omega : (u.ctl 0).pc + 1 = 5)]; simp only [joinLabel,
-              Nat.or_zero])⟩, ?_, ?_⟩
+              Nat.or_zero]), ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc))))
         · intro h
           exfalso
@@ -258,6 +269,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
+        · intro _
+          exact hspw (Or.inl hpc)
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.preempt 0)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.preempt 0)), h.timingCell (u.ref.dom 0),
@@ -296,7 +309,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_set_next hu' hpcnew
             (by rw [if_neg (by omega : ¬ (((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨ ((u.ctl 0).pc + 1) = 4))]; rfl)
-            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 5), hctlLabA0])⟩, ?_, ?_⟩
+            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 5), hctlLabA0]), ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc)))))
         · intro h
           exfalso
@@ -319,6 +332,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
+        · intro _
+          exact hspw (Or.inr (Or.inl hpc))
         · refine Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
@@ -345,7 +360,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
           rw [hlabA0, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
         refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-          pmRegs_next0 hu' (Or.inr (Or.inr hpc))⟩, ?_, ?_⟩
+          pmRegs_next0 hu' (Or.inr (Or.inr hpc)), ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hvpc)))))
         · intro h
           exfalso
@@ -365,6 +380,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
+        · intro _
+          exact hspw (Or.inr (Or.inr (Or.inl hpc)))
         · exact Or.inr (Or.inr (Or.inl ⟨h.dur (.send 0 0 0 0 false none)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 0),
@@ -389,7 +406,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt))) 0).pc = 7 := by
           rw [updAtSelf, haj0.1, hpc]
         refine ⟨⟨pmRefInv_tick (pmRefInv_endCtx href) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-          pmRegs_stop0 hu'⟩, ?_, ?_⟩
+          pmRegs_stop0 hu', ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hvpc)))))
         · intro h
           exfalso
@@ -409,6 +426,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
+        · intro _
+          exact hspw (Or.inr (Or.inr (Or.inr hpc)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur .stop
             (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) .stop),
             h.timingCell (u.ref.dom 0),
@@ -436,7 +455,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     rcases hc02 with rfl | rfl
     · rename_i pcS nS wS dsS scS
       refine ⟨⟨pmRefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS, hpcDisj,
-        hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
+        hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
           Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩)))))))))))
@@ -445,7 +464,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩))))))))))))
     · exact pm_spec2_class hu' hstarted hpcEq
   | noise hfin htouches =>
-    refine ⟨⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
+    refine ⟨⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))))
     · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr

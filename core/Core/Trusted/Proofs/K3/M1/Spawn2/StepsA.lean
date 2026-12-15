@@ -22,8 +22,8 @@ theorem const1_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 2 := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.const 0 2) := by
     rw [hpc, pPreempt_instr]
@@ -50,8 +50,8 @@ theorem const5_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 6 := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.const 0 0) := by
     rw [hpc, pPreempt_instr]
@@ -79,8 +79,8 @@ theorem send2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 3 := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
     rw [haj.2.1 0, pm_reg_zero hu', if_pos (Or.inl hpc)]
@@ -143,8 +143,8 @@ theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 7 := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
     rw [haj.2.1 0, pm_reg_zero hu',
@@ -210,8 +210,8 @@ theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.spawn 0 2 0)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 4 ∧ v.ref.started 2 = true := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
     rw [haj.2.1 0, pm_reg_zero hu', if_pos (Or.inr (Or.inl hpc))]
@@ -248,8 +248,8 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.preempt 0 2)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 5 ∧ v.ref.ended 2 = true := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
     rw [haj.2.1 0, pm_reg_zero hu', if_pos (Or.inr (Or.inr hpc))]
@@ -305,8 +305,8 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.endCtx 0)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 7 ∧ v.ref.ended 0 = true := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some .stop := by
     rw [hpc, pPreempt_instr]
@@ -336,8 +336,8 @@ theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 2).pc = 9 := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hregA : ((u.ctl 2).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
     rw [haj2.2.1 0]
@@ -409,8 +409,8 @@ theorem jump2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 none false d cell w false)) v ∧
       PmInv v ∧ (v.ctl 2).pc = 8 := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc = some (.jump 8) := by
     rw [hpc, pPreempt_instr]
     simp only [show ¬ ((9 : Nat) = 1) by omega, show ¬ ((9 : Nat) = 2) by omega,
