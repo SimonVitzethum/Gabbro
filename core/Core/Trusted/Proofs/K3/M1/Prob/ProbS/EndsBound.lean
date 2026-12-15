@@ -134,7 +134,7 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
     ∃ t, (S.lastS os h).threads k = some t := by
     have hd0 : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) 0 := by
       rw [hdraw]
-      exact drawable_of_pos (show 0 < [1, 1].length from Nat.succ_pos 0)
+      exact drawable_of_pos (show 0 < [1, 1].length from Nat.succ_pos 1)
         (Nat.succ_pos 0)
     rcases hvalid.2 h 0 hreach hd0 with ⟨h1, -⟩ | ⟨e, he1, hstep⟩
     · exfalso
@@ -175,10 +175,11 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
           obtain ⟨s', hs'⟩ : ∃ s', (A h).2 = s' := ⟨_, rfl⟩
           rw [hs'] at hstep'
           cases hstep' with
-          | @call _ _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
+          | @call _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
               rw [ht] at hth
               cases hth
 
+open Classical in
 /-- One step of the ending bound of `p_ends` when the pick draws: the bound along the filled
     picks averages to at most the bound along the history. -/
 theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
@@ -194,6 +195,11 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
       (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
         then (1 : ℚ) else 0) (n + 1) h ≤ endsB (M := M) h := by
   simp only [expOfG, hdraw]
+  obtain ⟨hws, k, n, args, r, ps, hA1, hin⟩ := drawS_some_ends hf hdraw
+  subst hws
+  have hW : (([1, 1].sum : Nat) : ℚ) ≠ 0 := by
+    show ((2 : Nat) : ℚ) ≠ 0
+    exact_mod_cast Nat.succ_ne_zero 1
   have hreach_fill : ∀ d, d < 2 →
       S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) :=
     fun d hd => ends_reached_fill hreach hd hdraw
@@ -250,6 +256,7 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
               mul_zero, mul_one, zero_add]
           exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
 
+open Classical in
 /-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
     valid adversary. -/
 theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
