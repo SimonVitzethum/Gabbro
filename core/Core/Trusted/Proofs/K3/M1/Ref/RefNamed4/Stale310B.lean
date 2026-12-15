@@ -450,8 +450,9 @@ theorem eventsOf310_zero : x310.EventsOf 0 pairs310 := by
     have hi16 : i < 16 := by simpa [pairs310] using hi
     have hj16 : j < 16 := by simpa [pairs310] using hj
     interval_cases i <;> interval_cases j <;>
-      first
-        | omega
+      solve
+        | exfalso
+          omega
         | exact hpo (by omega) rfl rfl rfl rfl rfl
 
 end Gabbro.Core.Goal.M1.RefNamed
