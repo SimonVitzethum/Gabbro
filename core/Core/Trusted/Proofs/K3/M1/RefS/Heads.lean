@@ -528,8 +528,14 @@ theorem wellFormed_rText_switch {n : Nat} (hn : n < 2 ^ 64) :
 /-- The header rows of a switch-tagged empty-header refuter text are none. -/
 theorem rowsOfText_rText_switch {n : Nat} :
     rowsOfText (rText [DeclLine.switch n n]) = [] := by
-  show rowsOfText (rText ([] ++ [DeclLine.switch n n])) = []
-  rw [rowsOfText_append_switch print_nil, rowsOfText_rText_nil]
+  have hprint : ∀ d ∈ ([DeclLine.switch n n] : List DeclLine), DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch n
+  show rowsOfText (printTextOf [DeclLine.switch n n] [p0Send]) = []
+  rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
+  simp only [List.filterMap_cons, List.filterMap_nil]
 
 /-- The fault envelope of a switch-tagged empty-header refuter text is none. -/
 theorem decl_faults_rText_switch {n : Nat} :
@@ -546,12 +552,24 @@ theorem decl_faults_rText_switch {n : Nat} :
 /-- The rows on S of a switch-tagged empty-header refuter text. -/
 theorem rowsOfS_rText_switch {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     {n : Nat} : M.rowsOfS (rText [DeclLine.switch n n]) = [7, 7, 3] := by
-  show M.rowsOfS (rText ([] ++ [DeclLine.switch n n])) = [7, 7, 3]
-  rw [rText_rowsOfS hE (printable_append_switch print_nil n)
-    (no_device_append_switch no_device_nil n) (no_os_append_switch no_os_nil n),
-    rowsOfText_append_switch print_nil, rowsOfText_rText_nil]
-  simp only [CodeModel.decl, decl_faults_append_switch print_nil, decl_faults_rText_nil,
-    List.nil_append, ↓reduceIte]
+  have hprint : ∀ d ∈ ([DeclLine.switch n n] : List DeclLine), DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch n
+  have hdev : ∀ d ∈ ([DeclLine.switch n n] : List DeclLine), ∀ dv c ps,
+      d ≠ DeclLine.device dv c ps := by
+    intro d hd dv c ps h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
+  have hos : ∀ d ∈ ([DeclLine.switch n n] : List DeclLine), ∀ m, d ≠ DeclLine.os m := by
+    intro d hd m h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
+  rw [rText_rowsOfS hE hprint hdev hos, rowsOfText_rText_switch]
+  simp only [CodeModel.decl, decl_faults_rText_switch, List.nil_append, ↓reduceIte]
   rfl
 
 /-- The generic host keeps the contract of a switch-tagged empty-header refuter text. -/
