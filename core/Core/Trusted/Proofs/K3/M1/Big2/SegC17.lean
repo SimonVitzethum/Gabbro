@@ -191,7 +191,7 @@ theorem act_revoke69 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, husable⟩
 /-- Act classification at the revoke segment of `p_big`. -/
 theorem act_revoke {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
