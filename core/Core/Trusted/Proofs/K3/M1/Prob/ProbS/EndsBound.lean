@@ -44,7 +44,8 @@ theorem ends_decl_guess_none {q : Nat} : (Decl.ofText p_ends).guess q = none := 
 /-- The first answer after filling a drawn call of thread `k` is the draw, when no crash or
     fault precedes and none was answered before. -/
 theorem firstAnswer_beforeHwS_append_fill {M : CodeModel} {os : S.Os} {hw : S.SHw}
-    {A : S.SAdversary} {h : List S.SChoice} {k n args r ps : Nat} {t : S.Thread} {d : Nat}
+    {A : S.SAdversary} {h : List S.SChoice} {k n r : Nat} {args : List Nat}
+    {ps : List S.Pending} {t : S.Thread} {d : Nat}
     (hh : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = none)
     (hA1 : (A h).1 = some (.call k n args r ps))
@@ -57,12 +58,17 @@ theorem firstAnswer_beforeHwS_append_fill {M : CodeModel} {os : S.Os} {hw : S.SH
   have hc : (S.fillS os hw h (A h) d).1 ≠ some .crash ∧
       ∀ a v, (S.fillS os hw h (A h) d).1 ≠ some (.fault a v) := by
     rw [hfill1]
-    exact ⟨fun hh2 => by cases hh2, fun a v hh2 => by cases hh2⟩
+    constructor
+    · intro hh2
+      cases hh2
+    · intro a v hh2
+      cases hh2
   rw [firstAnswer_beforeHwS_append_of_not_bad hh hc, hfa]
   simp only [Option.none_or, hfill1, hin, ↓reduceIte]
 
 /-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
     valid adversary. -/
+open Classical in
 theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
@@ -105,7 +111,8 @@ theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
                   change S.drawS (M.simage p_ends) (A h) = some ws' at hws
                   rw [hdraw] at hws
                   cases hws) hreach
-            simpa only [hdraw] using hs
+            simp only [hdraw] at hs
+            exact hs
           refine le_trans (ih _ hreach') (le_of_eq ?_)
           apply hB_of_fa_eq
           cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
@@ -132,7 +139,8 @@ theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
                   show Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d
                   rw [hdraw]
                   exact drawable_of_pos (show d < [1, 1].length from hd) hwpos) hreach
-            simpa only [hdraw] using hs
+            simp only [hdraw] at hs
+            exact hs
           refine le_trans (sum_le_sum_range fun d hd => ?_) ?_
           · exact mul_le_mul_of_nonneg_left
               (ih _ (hreach_fill d (show d < 2 from List.mem_range.mp hd)))
@@ -253,8 +261,7 @@ theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateT
       exact hle
     have h12 : (1 : ℚ) - ((1 : Nat) : ℚ) / ((2 : Nat) : ℚ) = 1 / 2 := by
       simp only [Nat.cast_one, Nat.cast_ofNat]
-      rw [← add_halves (1 : ℚ)]
-      simp only [add_sub_cancel_right]
+      exact (eq_sub_of_add_eq (add_halves (1 : ℚ))).symm
     exact le_trans hprob (le_of_eq h12.symm)
   · intro c hc
     have hterm : (M.simage p_ends).decl.terminates c = false := ends_decl_terminates_false
