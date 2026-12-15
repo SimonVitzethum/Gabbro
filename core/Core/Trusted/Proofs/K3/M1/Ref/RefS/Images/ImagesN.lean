@@ -439,6 +439,7 @@ theorem port6_concrete {img : S.SImage}
       if_pos (show (60 ≤ 60 + 5 ∧ 60 + 5 < 60 + 8) by omega),
       if_pos (show (60 ≤ 60 + 6 ∧ 60 + 6 < 60 + 8) by omega),
       if_pos (show (60 ≤ 60 + 7 ∧ 60 + 7 < 60 + 8) by omega)]
+    omega
   have hval3 : S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩) = 7 := by
     have hview : t3.view s3.mem = s3.mem := by
       simp only [S.Thread.view, ht3buf, List.foldl_nil]
