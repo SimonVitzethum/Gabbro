@@ -155,7 +155,10 @@ theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
         (h.touch ((sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0)) (.ask 0)
           ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))))]
       { sessAfterAsk (M.code txt) with owed := none } [] :=
-    by exact Visits.touch rfl rfl hdone
+    by exact @Visits.touch _ _ _ _ _ _ ⟨.ask 0,
+        (TCtl.init (M.code txt) 0).view (.ask 0),
+        (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
+        h.timingCell 0, 0, true⟩ 2 [] _ rfl rfl hdone
   have htick : Visits (sessAskExec M txt d cell w) (M.code txt) h 0
       { sessAfterAsk (M.code txt) with owed := some ⟨.ask 0,
         (TCtl.init (M.code txt) 0).view (.ask 0),
@@ -166,7 +169,10 @@ theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
           (h.touch ((sessAskExec M txt d cell w).uarchAt 2 (h.timingCell 0)) (.ask 0)
             ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))))]
       { sessAfterAsk (M.code txt) with owed := none } [] :=
-    by exact Visits.tick rfl rfl huarch1 htouch
+    by exact @Visits.tick _ _ _ _ _ _ ⟨.ask 0,
+        (TCtl.init (M.code txt) 0).view (.ask 0),
+        (TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0),
+        h.timingCell 0, 0, false⟩ 1 _ _ rfl rfl huarch1 htouch
   have hemit : Emits (sessAskExec M txt d cell w) h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code txt) 0).view ins')) 0 0
       ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt) (.ask 0) (.ask 0 0)
@@ -334,13 +340,15 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
     · exact ⟨fun k i => i, fun k i j _ hij _ => hij, fun k i j x hd => by cases hd⟩
   · intro k i hk
     have hk2 : k < 2 := hk
-    refine ⟨fun hh => ?_, fun hs => ?_⟩
-    · rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+    refine ⟨?_, ?_⟩
+    · intro hh
+      rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
       · change (sessAskExec M p_sessA dA cA wA).event i = some Ev.crash at hh
         rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
       · change (sessAskExec M p_sessB dB cB wB).event i = some Ev.crash at hh
         rcases sessAskExec_event_cases hh with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
-    · rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+    · intro hs
+      rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
       · have hsw : sendWire sessWiring
             (fun k => if k = 0 then sessAskExec M p_sessA dA cA wA
               else sessAskExec M p_sessB dB cB wB) 0 i = none := by
