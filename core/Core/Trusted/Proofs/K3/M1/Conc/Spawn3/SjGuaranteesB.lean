@@ -107,7 +107,7 @@ theorem sj_table_step {C : Code} (hInstr : SjInstrTable C) :
   intro pc i hi pc' hpcn
   rcases hInstr pc i hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    rcases hpcn with ⟨h1, hne⟩ | ⟨k, hk, h2⟩ | ⟨r, k, hk, -⟩ | ⟨l, rk, hk, -⟩ <;>
+    rcases hpcn with ⟨h1, hne, -⟩ | ⟨k, hk, h2⟩ | ⟨r, k, hk, -⟩ | ⟨l, rk, hk, -⟩ <;>
     first
       | (subst h2
          cases hk

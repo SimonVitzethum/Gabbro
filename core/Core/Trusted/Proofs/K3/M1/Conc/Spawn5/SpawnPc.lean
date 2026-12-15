@@ -28,8 +28,8 @@ def PcNext (i : Instr) (pc pc' : Nat) : Prop :=
 theorem silent_pc {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t : TCtl}
     {ins : Instr} {t' : TCtl} (hs : Silent x hashf c n t ins t') :
     PcNext ins t.pc t'.pc := by
-  cases hs <;> first
-    | (refine Or.inl ⟨rfl, ?_, ?_⟩ <;> intro x hx <;> cases hx)
+  cases hs <;> simp only [PcNext] <;> first
+    | exact Or.inl ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
     | exact Or.inr (Or.inl ⟨_, rfl, rfl⟩)
     | exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl, rfl⟩))
 
@@ -38,8 +38,8 @@ theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : 
     {t : TCtl} {ins : Instr} {e : Ev} {t' : TCtl}
     (hs : Emits x hw dur c i t ins e t') :
     PcNext ins t.pc t'.pc := by
-  cases hs <;> first
-    | (refine Or.inl ⟨rfl, ?_, ?_⟩ <;> intro x hx <;> cases hx)
+  cases hs <;> simp only [PcNext] <;> first
+    | exact Or.inl ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
     | exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, rfl⟩))
 
 end Gabbro.Core.Goal.M1
