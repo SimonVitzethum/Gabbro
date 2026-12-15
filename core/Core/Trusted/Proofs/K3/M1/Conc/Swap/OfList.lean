@@ -61,34 +61,36 @@ theorem domainAt_zero_of_forms {x : Execution} {k : Ctx} (hk : k ≠ 0)
   · intro s d' _ hsw'
     exact absurd hsw' (hsw s c d')
   · by_cases hc' : c = k
-    · subst hc'
-      have hof : e.ofHw = false := not_ofHw_of_ctx_ne_zero (by rw [hc]; exact hk)
-      by_cases hex : ∃ s, s < i ∧ ∃ c₀ d, x.event s = some (.spawn c₀ k d)
+    · have hof : e.ofHw = false :=
+        not_ofHw_of_ctx_ne_zero (by rw [hc, hc']; exact hk)
+      by_cases hex : ∃ s, s < i ∧ ∃ c₀ d, x.event s = some (.spawn c₀ c d)
       · classical
         obtain ⟨s0, hs0lt, hex0⟩ := hex
         have hmem : s0 ∈ (List.range i).filter
-            (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ k d))) :=
+            (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ c d))) :=
           List.mem_filter.mpr ⟨List.mem_range.mpr hs0lt, decide_eq_true hex0⟩
         have hne : (List.range i).filter
-            (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ k d))) ≠ [] :=
-          fun he => by rw [he] at hmem; exact List.not_mem_nil s0 hmem
+            (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ c d))) ≠ [] :=
+          fun he => by rw [he] at hmem; exact List.not_mem_nil hmem
         obtain ⟨s, hsmem, hsmax⟩ := list_exists_max hne
         obtain ⟨hsmemr, hsp⟩ := List.mem_filter.mp hsmem
         have hslt : s < i := List.mem_range.mp hsmemr
         obtain ⟨c0s, d0s, hsev⟩ := decide_eq_true_eq.mp hsp
-        have hd0 : d0s = 0 := (hspawn s c0s k d0s hsev).2
+        have hsevk : x.event s = some (.spawn c0s k d0s) := by
+          rw [← hc']; exact hsev
+        have hd0 : d0s = 0 := (hspawn s c0s k d0s hsevk).2
         subst hd0
         refine Or.inl ⟨s, c0s, 0, hsev, ?_, ?_⟩
-        · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0s, k, 0, e, hslt, hsev, hi, hc, hof⟩)))
+        · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0s, c, 0, e, hslt, hsev, hi, hc, hof⟩)))
         · intro t c1 d' ht hst hti
           have hstlt : s < t := hwf.hbForward s t hst
           have htlt : t < i := hwf.hbForward t i hti
           have htmem : t ∈ (List.range i).filter
-              (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ k d))) :=
+              (fun s => decide (∃ c₀ d, x.event s = some (.spawn c₀ c d))) :=
             List.mem_filter.mpr ⟨List.mem_range.mpr htlt, decide_eq_true ⟨c1, d', ht⟩⟩
           have hle := hsmax t htmem
           omega
-      · refine Or.inr ⟨?_, hdom k⟩
+      · refine Or.inr ⟨?_, hdom c⟩
         intro s c0 d' hs hHb
         have hlt : s < i := hwf.hbForward s i hHb
         exact hex ⟨s, hlt, c0, d', hs⟩
@@ -118,8 +120,8 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
       (∀ h ev a d, e ≠ .access h ev a d) ∧
       (∀ c l r, e ≠ .lockAcquire c l r) ∧
       (∀ c l, e ≠ .lockWait c l))
-    (hjoin : ∀ j c c', L[j]? = some (.join c c') →
-      ∃ e, (L[e]? = some (.endCtx c') ∨ ∃ c₀ hs, L[e]? = some (.preempt c₀ c' hs)) ∧
+    (hjoin : ∀ j c c', L[j]? = some (Ev.join c c') →
+      ∃ e, (L[e]? = some (Ev.endCtx c') ∨ ∃ c₀ hs, L[e]? = some (Ev.preempt c₀ c' hs)) ∧
         e < j ∧ ∀ k, e < k → k < j → L[k]? ≠ some Ev.crash) :
     Runtime (Execution.ofList L dom dur) := by
   have hwf := ofList_wellFormed_any (evs := L) (dom := dom) (dur := dur)
@@ -168,7 +170,7 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
     · intro j h e a d w v hev
       exact ((hno j _ hev).2.1 h e a d rfl).elim
   · intro j c c' hj
-    have hjL : L[j]? = some (.join c c') := by
+    have hjL : L[j]? = some (Ev.join c c') := by
       have h := hj
       rw [ofList_event] at h
       exact h
