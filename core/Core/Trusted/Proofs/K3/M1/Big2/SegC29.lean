@@ -299,7 +299,7 @@ theorem act_assert105 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     have h1 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 5 = (u.ctl 0).reg 5 :=
       congrFun atJoin_fields.2.1 5
     rw [h1]
-    exact hu.reg5 (Or.inr hpc)
+    exact hu.regVals.2.2.2 (Or.inr hpc)
   refine ⟨?_, ?_⟩
   · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
     refine pBigPhase_intro (q := 106) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -360,7 +360,7 @@ theorem act_assert105 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    exact Or.inl (by rw [hreg5])
+    exact Or.inl (by rw [hreg5]; rfl)
 /-- Act classification at the assert segment of `p_big`. -/
 theorem act_assert {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
