@@ -57,7 +57,7 @@ theorem endsSchedPath_succ_execState {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have htnext : (execState (S.lastS os (endsSchedPath M os hw hos k)) t'').threads 0 =
       some t'' := rfl
   obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_exec hE hf ht hos hos0 hhw
-    hreached hinv ht0 hentryt hnotbadk hpick hdraw hsteps_inc hfa_match hevnotbad htnext
+    hreached hinv0 ht0 hentryt hnotbadk hpick hdraw hsteps_inc hfa_match hevnotbad htnext
   refine ⟨hr, hi, hst, hfa, hnotb, ?_, hth⟩
   exact hoff
 
@@ -69,6 +69,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hhw : M.hwOkS p_ends hw) {k : Nat} (hk8 : k ≤ 8)
     (ih : endsSchedPathInv M os hw hos k) : endsSchedPathInv M os hw hos (k + 1) := by
   obtain ⟨hreached, hinv, hstepsk, hfale, hfagt, hnotbadk, hthreadk, hofferk⟩ := ih
+  have hinv0 : endsInv (S.lastS os (endsSchedPath M os hw hos k)) := hinv
   obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
   obtain ⟨hentryt, hbuft, hrip16, hblockedc, hdonec, hrdi, hrax2c, hrax8c, hrax15c, hr12c,
     hraxltc, hrbxc, hflags6c, hloopc⟩ := hinvt t ht0
@@ -126,14 +127,14 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
-    have hfa_match : (match some (.exec 0 t.rip) with
+    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (.exec 0 t.rip) ≠ .fault a v :=
       ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
+      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro _
@@ -165,7 +166,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
-    have hfa_match : (match some (.exec 0 t.rip) with
+    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
@@ -176,7 +177,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       | false => rfl
       | true => exact absurd (hblockedc hb) (by rw [hrip1]; decide)
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
+      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro _
@@ -216,7 +217,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
-    have hfa_match : (match some (.wait 0) with
+    have hfa_match : (match some (S.SEv.wait 0) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
@@ -234,7 +235,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (S.lastS os (endsSchedPath M os hw hos 2)).offer⟩ : S.SState)).threads 0 =
         some { t with blocked := true } := rfl
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_exec hE hf ht hos hos0 hhw
-      hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad htnext
+      hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad htnext
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro _
@@ -256,7 +257,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hblockedtrue : t.blocked = true := hblocked34 (Or.inl rfl)
     have hblockedf : ¬ t.blocked = false := fun hh => by rw [hblockedtrue] at hh; cases hh
     have hofferk3 : (S.lastS os (endsSchedPath M os hw hos 3)).offer = [] := by
-      simp only [hofferk, ↓reduceIte]
+      rw [hofferk, if_neg (by decide : ¬ (3 : Nat) = 4)]
     have hoffer : (0, t.reg .rax) ∉ (S.lastS os (endsSchedPath M os hw hos 3)).offer := by
       rw [hofferk3, hrax0]; exact fun hh => by cases hh
     have hpickA := schedPick_offer (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hrax0 hblockedf hoffer
@@ -272,7 +273,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, Option.bind_some, Bool.false_eq_true, ↓reduceIte,
         Nat.add_zero]
-    have hfa_match : (match some (.offer 0 (t.reg .rax)) with
+    have hfa_match : (match some (S.SEv.offer 0 (t.reg .rax)) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
@@ -283,7 +284,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
         offer := (0, t.reg .rax) :: (S.lastS os (endsSchedPath M os hw hos 3)).offer } :
         S.SState).threads 0 = some t := ht0
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_exec hE hf ht hos hos0 hhw
-      hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad htnext
+      hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad htnext
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro _
@@ -324,7 +325,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
         | some q => if (M.simage p_ends).decl.random q = [] then none
           else some ((M.simage p_ends).decl.random q)
         | none => none) = some [1, 1]
-      rw [hinput0, hrandom0]; rfl
+      rw [hinput0]
+      show (if (M.simage p_ends).decl.random 0 = [] then none
+        else some ((M.simage p_ends).decl.random 0)) = some [1, 1]
+      rw [hrandom0]; rfl
     have hcallstep : S.SStep (M.simage p_ends).code os hw
         (S.lastS os (endsSchedPath M os hw hos 4)) (.call 0 (t.reg .rax) t.args 1 [])
         (S.callState os hw (S.lastS os (endsSchedPath M os hw hos 4)) 0 t 1 []) := by
@@ -347,12 +351,12 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
         subst hps0
         rw [hrax0]
         exact hos.inputsFree 0 t.args _ _ _ r0 1 [] []
-          (by simp only [hinput0, Option.isSome_some]) hans0
+          (by rw [← hio]; simp only [hinput0, Option.isSome_some]) hans0
           (by have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega) (Or.inr rfl)
     obtain ⟨t'', ht''0, -, hripcall, hdonecall, -, -, -, -, -⟩ :=
       call_props hos hio honly ht0 (Or.inl hrax0) hcallstep
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_call_input hE hf ht hos hos0
-      hhw hreached hinv ht0 hentryt hnotbadk hpickA hdraw (if_pos rfl) hinput0
+      hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw (if_pos rfl) hinput0
       (hfale (Nat.le_refl 4)) hofferk4 hrax0 ht''0
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
@@ -368,7 +372,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · rw [hripcall, hrip2]; decide
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · rw [hoff]; simp only [↓reduceIte]
+    · rw [hoff, if_neg (by decide : ¬ (5 : Nat) = 4)]
   · subst hk
     have hrip3 : t.rip = 3 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRR .r12 .rax) := by
@@ -387,14 +391,14 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
-    have hfa_match : (match some (.exec 0 t.rip) with
+    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (.exec 0 t.rip) ≠ .fault a v :=
       ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
+      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro hh; exact absurd hh (by decide)
@@ -426,14 +430,14 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
-    have hfa_match : (match some (.exec 0 t.rip) with
+    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (.exec 0 t.rip) ≠ .fault a v :=
       ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
+      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro hh; exact absurd hh (by decide)
@@ -465,14 +469,14 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
-    have hfa_match : (match some (.exec 0 t.rip) with
+    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (.exec 0 t.rip) ≠ .fault a v :=
       ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
+      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro hh; exact absurd hh (by decide)
@@ -511,14 +515,14 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
-    have hfa_match : (match some (.exec 0 t.rip) with
+    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
         | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (.exec 0 t.rip) ≠ .fault a v :=
       ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
+      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
     · rw [hst, hstepsk]; decide
     · intro hh; exact absurd hh (by decide)
