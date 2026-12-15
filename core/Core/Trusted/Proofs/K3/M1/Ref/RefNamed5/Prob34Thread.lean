@@ -228,6 +228,13 @@ theorem suffix34_five (v s k : Nat) :
         (s + 3, ev34val v (s + 3)) :: (s + 4, ev34val v (s + 4)) ::
         suffix34 v (s + 5) (5 * k) := rfl
 
+/-- Clearing the owed field of a state that owes nothing changes nothing. -/
+theorem withOwedNone_eq {x : TCtl} (hx : x.owed = none) :
+    ({x with owed := none} : TCtl) = x := by
+  cases x
+  simp only [] at hx
+  rw [hx]
+
 /-- An emitting instruction with its tick and touch, then a concrete
     continuation. -/
 theorem threadEmitTriple {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
@@ -239,8 +246,8 @@ theorem threadEmitTriple {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
       (t.atJoin code.joinAt) ins e t')
     (hdom : x.DomainAt 0 b 0)
     (huarch : x.uarchAt (b + 1) (hw.timingCell 0) = 0)
-    (htowed : t.owed = none)
-    (hcont : Thread x code hw 0 { t' with owed := none } evs) :
+    (htowed : t.owed = none) (ht'owed : t'.owed = none)
+    (hcont : Thread x code hw 0 t' evs) :
     Thread x code hw 0 t ((b, e) :: (b + 1, .tick 0 1 false) ::
       (b + 2, .touch 0 0 0) :: evs) := by
   refine Thread.emit 0 0 htowed hinstr hemit hdom ?_
@@ -257,9 +264,12 @@ theorem threadEmitTriple {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
     ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, false⟩ (b + 1)
     ((b + 2, .touch 0 0 0) :: evs) rfl rfl huarch ?_
   rw [← hteq2]
-  exact @Thread.touch x code hw 0
+  refine @Thread.touch x code hw 0
     { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, true⟩ }
-    ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, true⟩ (b + 2) evs rfl rfl hcont
+    ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, true⟩ (b + 2) evs rfl rfl ?_
+  show Thread x code hw 0 { t' with owed := none } evs
+  rw [withOwedNone_eq ht'owed]
+  exact hcont
 
 /-- A silent instruction with its tick and touch, then a concrete
     continuation. -/
@@ -272,8 +282,8 @@ theorem threadSilentPair {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
     (hdom : x.DomainAt 0 b 0)
     (huarch : x.uarchAt b (hw.timingCell 0) = 0)
     (huarch1 : x.uarchAt (b + 1) (hw.timingCell 0) = 0)
-    (htowed : t.owed = none)
-    (hcont : Thread x code hw 0 { t' with owed := none } evs) :
+    (htowed : t.owed = none) (ht'owed : t'.owed = none)
+    (hcont : Thread x code hw 0 t' evs) :
     Thread x code hw 0 t ((b, .tick 0 1 false) :: (b + 1, .touch 0 0 0) :: evs) := by
   refine Thread.silent 0 0 htowed hinstr hsil hdom ?_
   have hteq : Ev.tick 0 (hw.dur ins 0 (t.view ins)) ins.readsArrival =
@@ -289,9 +299,12 @@ theorem threadSilentPair {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
     ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, false⟩ b
     ((b + 1, .touch 0 0 0) :: evs) rfl rfl huarch ?_
   rw [← hteq2]
-  exact @Thread.touch x code hw 0
+  refine @Thread.touch x code hw 0
     { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, true⟩ }
-    ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, true⟩ (b + 1) evs rfl rfl hcont
+    ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, true⟩ (b + 1) evs rfl rfl ?_
+  show Thread x code hw 0 { t' with owed := none } evs
+  rw [withOwedNone_eq ht'owed]
+  exact hcont
 
 /-- An emitting instruction and its tick only, stopping there. -/
 theorem threadEmitTick {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
@@ -383,11 +396,12 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
       show (t.atJoin code.joinAt).pc + 1 = b + 4
       rw [show (t.atJoin code.joinAt).pc = t.pc from rfl, htpc]
     have ht1owed : ((t.atJoin code.joinAt).next).owed = none := htowed
-    refine threadEmitTriple hdur htouch htc ?_ rfl hemits (domainAt34 v N s) ?_ ht1owed ?_
+    refine threadEmitTriple hdur htouch htc ?_ rfl hemits (domainAt34 v N s) ?_ htowed
+      ht1owed ?_
     · rw [htpc]; exact hsend
     · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
-    · refine threadSilentPair (t := ((t.atJoin code.joinAt).next)) (ins := .jump (b + 3))
-        hdur htouch htc ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ?_ ht1owed ?_
+      · refine threadSilentPair (t := ((t.atJoin code.joinAt).next)) (ins := .jump (b + 3))
+          hdur htouch htc ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ?_ ht1owed ht1owed ?_
       · rw [ht1pc]; exact hjump
       · exact Silent.jump (b + 3)
       · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
