@@ -122,6 +122,7 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (t := ((TCtl.init (M.code r1) 0).atJoin (M.code r1).joinAt))
       0 0 0 .sc 0 1 (some 0) (some 1) hauth using 2
     simp only [storeEvR1, hdur, TCtl.atJoin, TCtl.init, TCtl.addr, wrapLoc, joinLabel]
+    rfl
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {k : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsStoreR1[i]? = some (.alloc c b s g o l k p du ly) → False := by
@@ -203,7 +204,8 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases he with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsStoreR1[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
-  have hdom : xStoreR1.DomainAt 0 0 0 := domainAt_zero_ofList hnoSwitch hnoSpawn 0
+  have hdom : xStoreR1.DomainAt 0 0 0 :=
+    domainAt_zero_ofList (fun i c d hi => hnoSwitch hi) (fun i c₀ c d hi => hnoSpawn hi) 0
   have hu : xStoreR1.uarchAt 1 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
@@ -251,7 +253,7 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r1_wellFormed, hrowsH, xStoreR1, hexecs, ?_⟩
   intro hg
   have h5 : Current xStoreR1 := hg
-  have hcur := h5.1 0 noHandle ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩ (some 1) 1 rfl
+  have hcur := h5.1 0 noHandle ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩ 1 1 rfl
   obtain ⟨c, m, hev, -⟩ := hcur
   rw [show xStoreR1.event 1 = some tickEvN from rfl] at hev
   simp only [tickEvN, reduceCtorEq] at hev
