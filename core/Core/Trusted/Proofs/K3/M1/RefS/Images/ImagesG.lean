@@ -117,10 +117,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · show (thr.set .rax 0).reg .rax = 0
           simp only [set_reg, ↓reduceIte, hword0]
         · show (thr.set .rax 0).reg .rdx = 0
-          rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by decide)]
+          rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by intro h; cases h)]
           exact hrdx
         · show (thr.set .rax 0).reg .rdi = 0
-          rw [set_reg_ne (show (S.GReg.rdi) ≠ .rax by decide)]
+          rw [set_reg_ne (show (S.GReg.rdi) ≠ .rax by intro h; cases h)]
           exact hrdi
         · show (thr.set .rax 0).next.blocked = false
           show thr.blocked = false
@@ -157,14 +157,14 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           show thr.rip + 1 = 3
           rw [hrip]
         · show (thr.set .rdx (thr.reg .rax)).reg .rax = S.word r'
-          rw [set_reg_ne (show (S.GReg.rax) ≠ .rdx by decide)]
+          rw [set_reg_ne (show (S.GReg.rax) ≠ .rdx by intro h; cases h)]
           exact hraxe
         · show (thr.set .rdx (thr.reg .rax)).reg .rdx = S.word r'
           simp only [set_reg, ↓reduceIte]
           rw [hraxe]
           simp only [S.word, Nat.mod_mod]
         · show (thr.set .rdx (thr.reg .rax)).reg .rdi = 0
-          rw [set_reg_ne (show (S.GReg.rdi) ≠ .rdx by decide)]
+          rw [set_reg_ne (show (S.GReg.rdi) ≠ .rdx by intro h; cases h)]
           exact hrdi
         · show (thr.set .rdx (thr.reg .rax)).next.blocked = false
           show thr.blocked = false
@@ -197,10 +197,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · show (thr.set .rax 1).reg .rax = 1
           simp only [set_reg, ↓reduceIte, hword1]
         · show (thr.set .rax 1).reg .rdx = S.word r'
-          rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by decide)]
+          rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by intro h; cases h)]
           exact hrdx
         · show (thr.set .rax 1).reg .rdi = 0
-          rw [set_reg_ne (show (S.GReg.rdi) ≠ .rax by decide)]
+          rw [set_reg_ne (show (S.GReg.rdi) ≠ .rax by intro h; cases h)]
           exact hrdi
         · show (thr.set .rax 1).next.blocked = false
           show thr.blocked = false
@@ -290,7 +290,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         have hspawn : S.genericOs.spawn (thr.reg .rax) thr.args = none := by
           rw [hraxe]
           show (if (0 : Nat) = 3 then some (thr.args.getD 0 0, thr.args.getD 1 0) else none) = none
-          rw [if_neg (by decide : ¬ ((0 : Nat) = 3))]
+          rw [if_neg (by omega : ¬ ((0 : Nat) = 3))]
         refine ⟨some r, ⟨{ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
               flags := S.genericOs.callFlags (thr.reg .rax) thr.args thr.reg thr.flags }.set .rax r).set .rcx
@@ -325,8 +325,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
               | some _ => [] | none => thr.buf ++ []),
             done := S.genericOs.exits (thr.reg .rax), blocked := false } : S.Thread).reg .rax =
             S.word r
-          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rax) = .r11) by decide,
-            show ¬ ((S.GReg.rax) = .rcx) by decide, ↓reduceIte]
+          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rax) = .r11) by intro h; cases h,
+            show ¬ ((S.GReg.rax) = .rcx) by intro h; cases h, ↓reduceIte]
         · show ({ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
               flags := S.genericOs.callFlags (thr.reg .rax) thr.args thr.reg thr.flags }.set .rax r).set .rcx
@@ -334,9 +334,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             buf := (match S.genericOs.maps (thr.reg .rax) thr.args r with
               | some _ => [] | none => thr.buf ++ []),
             done := S.genericOs.exits (thr.reg .rax), blocked := false } : S.Thread).reg .rdx = 0
-          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdx) = .r11) by decide,
-            show ¬ ((S.GReg.rdx) = .rcx) by decide,
-            show ¬ ((S.GReg.rdx) = .rax) by decide, ↓reduceIte]
+          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdx) = .r11) by intro h; cases h,
+            show ¬ ((S.GReg.rdx) = .rcx) by intro h; cases h,
+            show ¬ ((S.GReg.rdx) = .rax) by intro h; cases h, ↓reduceIte]
           show S.word (thr.reg .rdx) = 0
           rw [hrdx, hword0]
         · show ({ ((({ thr with
@@ -346,9 +346,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             buf := (match S.genericOs.maps (thr.reg .rax) thr.args r with
               | some _ => [] | none => thr.buf ++ []),
             done := S.genericOs.exits (thr.reg .rax), blocked := false } : S.Thread).reg .rdi = 0
-          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdi) = .r11) by decide,
-            show ¬ ((S.GReg.rdi) = .rcx) by decide,
-            show ¬ ((S.GReg.rdi) = .rax) by decide, ↓reduceIte]
+          simp only [S.Thread.next, set_reg, show ¬ ((S.GReg.rdi) = .r11) by intro h; cases h,
+            show ¬ ((S.GReg.rdi) = .rcx) by intro h; cases h,
+            show ¬ ((S.GReg.rdi) = .rax) by intro h; cases h, ↓reduceIte]
           show S.word (thr.reg .rdi) = 0
           rw [hrdi, hword0]
         · rfl
@@ -394,7 +394,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         have hspawn : S.genericOs.spawn (thr.reg .rax) thr.args = none := by
           rw [hraxe]
           show (if (1 : Nat) = 3 then some (thr.args.getD 0 0, thr.args.getD 1 0) else none) = none
-          rw [if_neg (by decide : ¬ ((1 : Nat) = 3))]
+          rw [if_neg (by omega : ¬ ((1 : Nat) = 3))]
         refine ⟨some r', ⟨{ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
               flags := S.genericOs.callFlags (thr.reg .rax) thr.args thr.reg thr.flags }.set .rax r).set .rcx
@@ -632,7 +632,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           cases hi
           simp only [S.SInstr.encodable] at henc
           have hlt : (0 : Nat) < 2 ^ 64 := by omega
-          simp only [hlt, decide_true] at henc
+          simp only [hlt] at henc
           cases henc
       · rcases hcode with h | ⟨i, hi, henc⟩
         · rw [hrip, hcode1] at h
@@ -662,7 +662,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           cases hi
           simp only [S.SInstr.encodable] at henc
           have hlt : (1 : Nat) < 2 ^ 64 := by omega
-          simp only [hlt, decide_true] at henc
+          simp only [hlt] at henc
           cases henc
       · rcases hcode with h | ⟨i, hi, henc⟩
         · rw [hrip, hcode4] at h
