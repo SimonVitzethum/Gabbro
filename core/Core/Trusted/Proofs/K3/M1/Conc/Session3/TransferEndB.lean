@@ -79,7 +79,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
     subst hrest
     obtain ⟨tu, tail, hrel, hth, hY, htailne, hP⟩ := hdone_end ht huo hupc
     exact ⟨tu, tail, hrel, hth, hY, htailne, hP⟩
-  | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
+  | @silent t t' u ins evs rest dm w hown hins hs hdm hsub ih =>
     intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
@@ -349,11 +349,11 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
             rw [htuEq, hp2] at hth'
             exact ⟨t, tail', Or.inl rfl,
               Thread.silent 0 p2.w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
-  | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
+  | @emit t t' u ins i e evs rest dm w hown hins hem hdm hsub ih =>
     intro hrest ht hev huo hupc
     exact sess_thread_transfer_emit_end F hc hyE hown hins hem hdm ht hev
       (fun hs hev' => ih rfl hs hev' huo hupc)
-  | @tick t pd i evs hown htk hu hsub ih =>
+  | @tick t u pd i evs rest hown htk hu hsub ih =>
     intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     have hsucc : SessBInv { t with owed := some { pd with ticked := true } } :=
@@ -379,7 +379,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
           exact ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, hwEq rfl, htkEq.symm⟩
       rw [htuEq, hp2] at hth'
       exact ⟨t, tail', Or.inl rfl, Thread.tick hown htk huZ hth', hY', htailne, hP'⟩
-  | @touch t pd i evs hown htk hsub ih =>
+  | @touch t u pd i evs rest hown htk hsub ih =>
     intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     have hsucc : SessBInv { t with owed := none } := sessBInv_touch ht' hown htk
@@ -393,7 +393,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
     refine ⟨t, tail', Or.inl rfl, ?_, hY', htailne, hP'⟩
     rw [← huarchEq tail' i hi.le pd.cell]
     exact Thread.touch hown htk hth'
-  | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htrans hsub ih =>
+  | @spec t u i pc n w ds sc evs rest dm hown hdom hpcEq hn htrans hsub ih =>
     intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     have hdm0 : dm = 0 := sess_domainAt_zero F hc hyE _ dm hdom
@@ -411,29 +411,25 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
     rw [← huarchEq tail' i hi.le (h.timingCell 0)] at htr
     exact ⟨t, tail', Or.inl rfl,
       Thread.spec 0 hown (hdomZ _ hY' _) hpcEq hn htr hth', hY', htailne, hP'⟩
-  | @answer t i m evs hsub ih =>
+  | @answer t u i m evs rest hsub ih =>
     intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl ht' (fun pp hp =>
       hev pp (List.mem_cons_of_mem _ hp)) huo hupc
     exact ⟨tu', tail', hrel', Thread.answer hth', hY', htailne, hP'⟩
-  | @crash t i evs hsub ih =>
+  | @crash t u i evs rest hsub ih =>
     intro hrest ht hev huo hupc
     obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl (sessBInv_init F 0)
       (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) huo hupc
     have htu : tu' = TCtl.init (M.code txt) 0 := ctrlRel_init hrel'
     rw [htu] at hth'
     exact ⟨t, tail', Or.inl rfl, Thread.crash hth', hY', htailne, hP'⟩
-  | @glitch t i r v hh evs hg hown hsub ih =>
-    intro _ _ _ _ _ _
+  | @glitch t u i r v hh evs rest hg hown hsub ih =>
+    intro _ _ _ _ _
     rw [hc] at hg
     cases hg
-  | @stop t i evs dm hown hins hdom htail =>
-    intro _ _ _ _ _ _
-    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
-      F.instrCases t.pc .stop hins <;> cases heq
-  | @stopCrash t i k evs rest dm hown hins hdom htail hsub ih =>
-    intro _ _ _ _ _ _
+  | @stopCrash t u i k evs rest rest' dm hown hins hdom htail hsub ih =>
+    intro _ _ _ _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
       F.instrCases t.pc .stop hins <;> cases heq
 
