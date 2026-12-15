@@ -2,6 +2,8 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.ProgressEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.Draws
+import Mathlib.Tactic.Positivity
+import Mathlib.Algebra.Order.BigOperators.Group.List
 
 @[expose] public section
 
@@ -87,9 +89,9 @@ theorem expOfG_le_of_potential {X : Type} {rnd : List X → X → Option (List N
         rw [sum_map_eq_zero_aux _ _ hzero]
         exact hΦnn h hr
 
-/-- The potential of an execution of `p_ends`. -/
 open Classical in
-def endsVal (x : Execution) : ℚ :=
+/-- The potential of an execution of `p_ends`. -/
+noncomputable def endsVal (x : Execution) : ℚ :=
   if ∃ i, x.event i = some (.endCtx 0) then 0
   else if endsBadRecv x then 1
   else if ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0 then 0
