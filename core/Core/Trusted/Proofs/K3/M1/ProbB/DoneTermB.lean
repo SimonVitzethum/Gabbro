@@ -92,9 +92,7 @@ theorem thread_append_tick_touch_term {M : CodeModel} {L : List Ev}
     .tick 0 (hw.dur p.ins (cellFold p.cell L) p.view) p.ins.readsArrival,
     .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch), ?_, ?_, rfl, rfl,
     Or.inr (Or.inl ⟨_, _, rfl⟩), Or.inr (Or.inr (Or.inl ⟨p.cell, _, rfl⟩))⟩
-  · refine Or.inr ⟨p, {p with w := cellFold p.cell L}, hown, rfl, rfl, ?_, rfl, rfl, rfl, rfl, ?_⟩
-    · show p.view = p.view
-      rfl
+  · refine Or.inr ⟨p, {p with w := cellFold p.cell L}, hown, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
     · intro hcon
       rw [htk] at hcon
       cases hcon
@@ -176,8 +174,10 @@ theorem thread_append_ask_term {M : CodeModel} {L : List Ev}
   have hem : Emits (Execution.ofList (L ++ [.ask 0 0]) (M.initDom p_term) none) hw
       (fun ins' => hw.dur ins' 0 (t.view ins')) 0 L.length (t.atJoin (M.code p_term).joinAt)
       (.ask 0) (.ask 0 0) (t.atJoin (M.code p_term).joinAt).next := by
-    rw [← hreg0]
-    exact Emits.ask 0
+    have h := Emits.ask (x := Execution.ofList (L ++ [.ask 0 0]) (M.initDom p_term) none)
+      (hw := hw) (dur := fun ins' => hw.dur ins' 0 (t.view ins')) (c := 0) (i := L.length)
+      (t := t.atJoin (M.code p_term).joinAt) 0
+    rwa [hreg0] at h
   have hforms : ∀ e ∈ [.ask 0 0], termTailForm e := by
     intro e he
     simp only [List.mem_singleton] at he
@@ -197,11 +197,11 @@ theorem thread_append_stop_term {M : CodeModel} {L : List Ev}
     intro e he
     simp only [List.mem_singleton] at he
     subst he
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
   have htail : StopTail (Execution.ofList (L ++ [.endCtx 0]) (M.initDom p_term) none) hw 0 0 t
       [] :=
-    ⟨fun p hp => (List.not_mem_nil p hp).elim, fun p hp => (List.not_mem_nil p hp).elim,
-      fun p hp => (List.not_mem_nil p hp).elim⟩
+    ⟨fun p hp => (List.not_mem_nil hp).elim, fun p hp => (List.not_mem_nil hp).elim,
+      fun p hp => (List.not_mem_nil hp).elim⟩
   exact Thread.stop 0 hown hinstr
     (domainAt_append_term (M := M) hL hforms L.length) htail
 
@@ -261,15 +261,15 @@ theorem thread_append_silent_term {M : CodeModel} {L : List Ev}
             ins.readsArrival, .touch 0 (hw.timingCell 0)
             (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
         (M.initDom p_term) none) (M.code p_term) hw 0
-        {t' with owed := some {ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true}}
+        {t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩}
         (((L.length + 1, .touch 0 (hw.timingCell 0) (hw.touch
           ((Execution.ofList (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L)
               (t.view ins)) ins.readsArrival, .touch 0 (hw.timingCell 0)
               (hw.touch (cellFold (hw.timingCell 0) L) ins (t.touchOf t' ins))])
             (M.initDom p_term) none).uarchAt (L.length + 1) (hw.timingCell 0)) ins
           (t.touchOf t' ins))) :: idxList (L.length + 2) []) :=
-    Thread.touch (t := {t' with owed := some {ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true}})
-      (p := {ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true}) rfl rfl (Thread.done _)
+    Thread.touch (t := {t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩})
+      (p := ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩) rfl rfl (Thread.done _)
   have hevEqTouch : (((L.length + 1, .touch 0 (hw.timingCell 0) (hw.touch
           ((Execution.ofList (L ++ [.tick 0 (hw.dur ins (cellFold (hw.timingCell 0) L)
               (t.view ins)) ins.readsArrival, .touch 0 (hw.timingCell 0)
