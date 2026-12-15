@@ -84,22 +84,19 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     rw [ht0pc, hcode]
     have h0 := elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne (i := 0)
       (s := .const (.num 0) 1) (by simp only [pSpawnJoinS, List.getElem?_cons_zero])
-    simpa only [pSpawnJoinD, elaborateStmt, elaborateOperand, List.length_cons,
-      List.length_nil] using h0
+    exact h0
   have hinstr_send : C.instr b1.pc = some (.send 0 0 0 0 false none) := by
     rw [hb1pc, hcode]
     have h0 := elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne (i := 1)
       (s := .send (.num 0) (.num 0) 0 0 false none)
       (by simp only [pSpawnJoinS, List.getElem?_cons_succ, List.getElem?_cons_zero])
-    simpa only [pSpawnJoinD, elaborateStmt, elaborateOperand, List.length_cons,
-      List.length_nil] using h0
+    exact h0
   have hinstr_spawn : C.instr b2.pc = some (.spawn 0 0) := by
     rw [hb2pc, hcode]
     have h0 := elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne (i := 2)
       (s := .spawn (.num 0) 0)
       (by simp only [pSpawnJoinS, List.getElem?_cons_succ, List.getElem?_cons_zero])
-    simpa only [pSpawnJoinD, elaborateStmt, elaborateOperand, List.length_cons,
-      List.length_nil] using h0
+    exact h0
   have hemits_send : Emits xSjCex hw (fun ins' => hw.dur ins' 0 (aj1.view ins')) 0 2 aj1
       (.send 0 0 0 0 false none) (.send 0 ⟨1, 0, 1⟩ 0 false none) s1 := by
     have hev : (.send 0 ⟨aj1.reg 0, joinLabel (joinLabel (joinLabel 0 (aj1.lab 0))
@@ -129,12 +126,16 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [show (.touch 0 0 0 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjCex.uarchAt 9 (hw.timingCell 0)) (.spawn 0 0)
             (b2.touchOf s2 (.spawn 0 0))) from by simp only [tcell 0, htouch]]
-      exact @Thread.touch xSjCex C hw 0 _ ⟨.spawn 0 0, b2.view (.spawn 0 0),
+      exact @Thread.touch xSjCex C hw 0 { s2 with owed := some ⟨.spawn 0 0,
+          b2.view (.spawn 0 0), b2.touchOf s2 (.spawn 0 0), hw.timingCell 0, 0, true⟩ }
+        ⟨.spawn 0 0, b2.view (.spawn 0 0),
           b2.touchOf s2 (.spawn 0 0), hw.timingCell 0, 0, true⟩
         9 [] rfl rfl (Thread.done _)
     rw [show (.tick 0 1 false : Ev) = .tick 0 (hw.dur (.spawn 0 0) 0
         (b2.view (.spawn 0 0))) false from by simp only [hdur]]
-    exact @Thread.tick xSjCex C hw 0 _ ⟨.spawn 0 0, b2.view (.spawn 0 0),
+    exact @Thread.tick xSjCex C hw 0 { s2 with owed := some ⟨.spawn 0 0,
+        b2.view (.spawn 0 0), b2.touchOf s2 (.spawn 0 0), hw.timingCell 0, 0, false⟩ }
+      ⟨.spawn 0 0, b2.view (.spawn 0 0),
         b2.touchOf s2 (.spawn 0 0), hw.timingCell 0, 0, false⟩
       7 [(9, .touch 0 0 0)] rfl rfl hu7 htouch9
   have hspawn : Thread xSjCex C hw 0 b2
@@ -155,14 +156,18 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [show (.touch 0 0 0 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjCex.uarchAt 4 (hw.timingCell 0)) (.send 0 0 0 0 false none)
             (b1.touchOf s1 (.send 0 0 0 0 false none))) from by simp only [tcell 0, htouch]]
-      exact @Thread.touch xSjCex C hw 0 _ ⟨.send 0 0 0 0 false none,
+      exact @Thread.touch xSjCex C hw 0 { s1 with owed := some ⟨.send 0 0 0 0 false none,
             b1.view (.send 0 0 0 0 false none),
-            b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩
+            b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
+        ⟨.send 0 0 0 0 false none, b1.view (.send 0 0 0 0 false none),
+          b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩
         4 [(5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)] rfl rfl hspawn
     rw [show (.tick 0 1 false : Ev) = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
         (b1.view (.send 0 0 0 0 false none))) false from by simp only [hdur]]
-    exact @Thread.tick xSjCex C hw 0 _ ⟨.send 0 0 0 0 false none,
+    exact @Thread.tick xSjCex C hw 0 { s1 with owed := some ⟨.send 0 0 0 0 false none,
         b1.view (.send 0 0 0 0 false none),
+        b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
+      ⟨.send 0 0 0 0 false none, b1.view (.send 0 0 0 0 false none),
         b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩
       3 [(4, .touch 0 0 0), (5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)]
       rfl rfl hu3 htouch4
@@ -184,8 +189,10 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [show (.touch 0 0 0 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjCex.uarchAt 1 (hw.timingCell 0)) (.const 0 1)
             (t0.touchOf a1 (.const 0 1))) from by simp only [tcell 0, htouch]]
-      exact @Thread.touch xSjCex C hw 0 _ ⟨.const 0 1, t0.view (.const 0 1),
-            t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, true⟩
+      exact @Thread.touch xSjCex C hw 0 { a1 with owed := some ⟨.const 0 1,
+            t0.view (.const 0 1), t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, true⟩ }
+        ⟨.const 0 1, t0.view (.const 0 1),
+          t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, true⟩
         1 [(2, .send 0 ⟨1, 0, 1⟩ 0 false none), (3, .tick 0 1 false), (4, .touch 0 0 0),
            (5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)] rfl rfl hsend
     have hu0 : xSjCex.uarchAt 0 (hw.timingCell 0) = 0 := by
@@ -193,7 +200,9 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       exact sjCex_uarchAt_zero 0
     rw [show (.tick 0 1 false : Ev) = .tick 0 (hw.dur (.const 0 1) 0
         (t0.view (.const 0 1))) false from by simp only [hdur]]
-    exact @Thread.tick xSjCex C hw 0 _ ⟨.const 0 1, t0.view (.const 0 1),
+    exact @Thread.tick xSjCex C hw 0 { a1 with owed := some ⟨.const 0 1,
+        t0.view (.const 0 1), t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, false⟩ }
+      ⟨.const 0 1, t0.view (.const 0 1),
         t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, false⟩
       0 [(1, .touch 0 0 0), (2, .send 0 ⟨1, 0, 1⟩ 0 false none), (3, .tick 0 1 false),
          (4, .touch 0 0 0), (5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)]
@@ -217,7 +226,7 @@ theorem sjCex_thread1 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     have h0 := elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne (i := 7)
       (s := .stop)
       (by simp only [pSpawnJoinS, List.getElem?_cons_succ, List.getElem?_cons_zero])
-    simpa only [pSpawnJoinD, elaborateStmt, List.length_cons, List.length_nil] using h0
+    exact h0
   have htail : StopTail xSjCex hw 1 0 t1 [(8, .tick 1 1 false), (10, .touch 1 0 0)] := by
     refine ⟨?_, ?_, ?_⟩
     · intro p hp
