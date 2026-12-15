@@ -116,9 +116,7 @@ theorem recv34_cases {v n j : Nat} {m : Message}
     (hj : (x34 v n).event j = some (.recv 0 m)) :
     j = 3 ∧ m = ⟨0, 1, v⟩ := by
   obtain ⟨-, he⟩ := x34_event_cases hj
-  have h3 : ev34val v j = recvEv34 v := by
-    rw [← he]
-    simp only [recvEv34]
+  have h3 : ev34val v j = Ev.recv 0 m := he.symm
   by_cases hj0 : j = 0
   · subst hj0
     simp only [ev34val, ↓reduceIte, askEv34, recvEv34, reduceCtorEq] at h3
@@ -135,8 +133,8 @@ theorem recv34_cases {v n j : Nat} {m : Message}
           refine ⟨rfl, ?_⟩
           simp only [ev34val, ↓reduceIte, recvEv34, Ev.recv.injEq,
             show ¬ ((3 : Nat) = 0) by omega, show ¬ ((3 : Nat) = 1) by omega,
-            show ¬ ((3 : Nat) = 2) by omega] at he
-          exact he.2
+            show ¬ ((3 : Nat) = 2) by omega] at h3
+          exact h3.2.symm
         · by_cases hj4 : j = 4
           · subst hj4
             simp only [ev34val, ↓reduceIte, tickTEv34, recvEv34, reduceCtorEq,
