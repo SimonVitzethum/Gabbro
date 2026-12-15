@@ -401,6 +401,7 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
     · rw [htpc]; exact hsend
     · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
     · refine threadSilentPair (t := ((t.atJoin code.joinAt).next)) (ins := .jump (b + 3))
+        (t' := ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 }))
         hdur htouch htc ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ?_ ht1owed ht1owed ?_
       · rw [ht1pc]; exact hjump
       · exact Silent.jump (b + 3)
