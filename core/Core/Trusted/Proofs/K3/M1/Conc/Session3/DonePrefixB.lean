@@ -137,7 +137,7 @@ theorem sess_thread_done_prefix_touch {M : CodeModel} {txt : String} (F : SessFa
       (M.code txt) hw 0 t
       ((((evList y).length), touchEv) ::
         idxList ((evList y).length + 1) tail) := by
-    have h := Thread.touch (t := t) (p := p) rfl htk hcont0
+    have h := Thread.touch (t := t) (p := p) h0 htk hcont0
     rwa [huarch0, htouchdef] at h
   refine ⟨t, [touchEv] ++ tail, Or.inl rfl, hderTouch, ?_, hshift hP⟩
   intro e he
