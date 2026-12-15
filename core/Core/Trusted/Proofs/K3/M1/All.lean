@@ -456,3 +456,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadSwap
 public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Indep
 public import Core.Trusted.Proofs.K3.M1.Conc.Swap.OfList
 public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Fold
+public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Hb
