@@ -126,7 +126,7 @@ theorem rB14_wellFormed : WellFormedText rB14 := by
 
 /-- The store event of the race refuter: a non-atomic
     write of `0` through the allocated handle, citing no answer. -/
-def storeEvB12 : Ev :=
+def storeEvB14C0 : Ev :=
   .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
 
 /-- The second store event of the race refuter: context `1` writes
@@ -139,7 +139,7 @@ def storeEvB14 : Ev :=
     context `1`'s store, each with tick and touch. -/
 def evsRaceB14 : List Ev :=
   [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
-    tickEvN, touchEvN, storeEvB12, tickEvN, touchEvN, storeEvB14, tickEvB11, touchEvB11]
+    tickEvN, touchEvN, storeEvB14C0, tickEvN, touchEvN, storeEvB14, tickEvB11, touchEvB11]
 
 /-- The execution of `rB14`. -/
 def xRaceB14 : Execution := Execution.ofList evsRaceB14 (fun _ => 0) none
@@ -149,7 +149,7 @@ theorem evsRaceB14_cases {i : Nat} {e : Ev} (h : evsRaceB14[i]? = some e) :
     (i = 0 ∧ e = tickEvN) ∨ (i = 1 ∧ e = touchEvN) ∨ (i = 2 ∧ e = allocEv16) ∨
       (i = 3 ∧ e = tickEvN) ∨ (i = 4 ∧ e = touchEvN) ∨ (i = 5 ∧ e = tickEvN) ∨
       (i = 6 ∧ e = touchEvN) ∨ (i = 7 ∧ e = spawnEvB11) ∨ (i = 8 ∧ e = tickEvN) ∨
-      (i = 9 ∧ e = touchEvN) ∨ (i = 10 ∧ e = storeEvB12) ∨ (i = 11 ∧ e = tickEvN) ∨
+      (i = 9 ∧ e = touchEvN) ∨ (i = 10 ∧ e = storeEvB14C0) ∨ (i = 11 ∧ e = tickEvN) ∨
       (i = 12 ∧ e = touchEvN) ∨ (i = 13 ∧ e = storeEvB14) ∨ (i = 14 ∧ e = tickEvB11) ∨
       (i = 15 ∧ e = touchEvB11) := by
   have hi : i < 16 := (List.getElem_of_getElem? h).1
