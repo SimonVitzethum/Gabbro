@@ -142,7 +142,7 @@ theorem endsVal_le_one (x : Execution) : endsVal x ≤ 1 := by
     · by_cases h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0
       · rw [endsVal_of_recv0 h1 h2 h3]; norm_num
       · rw [endsVal_of_none h1 h2 h3]
-        exact inv_le_one_of_one_le₀ one_le_two
+        exact inv_le_one_of_one_le₀ (one_le_two : (1 : ℚ) ≤ 2)
 
 /-- Appending an execution to a chain: either the part before the first crash or
     fault is unchanged, or the whole chain was crash- and fault-free and the new
