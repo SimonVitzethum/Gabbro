@@ -402,15 +402,14 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     obtain ⟨k', hk', -, -⟩ := hk
     exact evsAsk8_no_crash hk'
   classical
-  have hdec0 : decide (xAsk8.CrashBetween 0 3) = false := decide_eq_false (hnc 0)
   have hr : List.range 3 = [0, 1, 2] := rfl
   have hev0 : xAsk8.event 0 = some askEv8 := rfl
   have hev1 : xAsk8.event 1 = some tickEvN := rfl
   have hev2 : xAsk8.event 2 = some touchEvN := rfl
   have hceq1 : xAsk8.askCount 3 0 0 = 1 := by
     simp only [Execution.askCount, hr, List.countP_cons, List.countP_nil, hev0, hev1, hev2,
-      askEv8, tickEvN, touchEvN, hdec0, Bool.and_true, Bool.and_false, Bool.not_false,
-      ↓reduceIte]
+      askEv8, tickEvN, touchEvN, decide_eq_false (hnc 0), Bool.and_true, Bool.and_false,
+      Bool.not_false, ↓reduceIte]
     simp only [show ((0 : Nat) == 0) = true from rfl, Bool.and_true, reduceCtorEq,
       eq_self_iff_true, if_true, if_false]
   have hceq0 : xAsk8.recvCount 3 0 0 = 0 := by
