@@ -145,6 +145,40 @@ theorem endsVal_le_one (x : Execution) : endsVal x ≤ 1 := by
         rw [one_div]
         exact inv_le_one_of_one_le₀ (one_le_two : (1 : ℚ) ≤ 2)
 
+/-- A member of a takeWhile satisfies the predicate. -/
+theorem pos_of_mem_takeWhile_ends {α : Type} {p : α → Bool} {a : α} {l : List α}
+    (h : a ∈ l.takeWhile p) : p a = true := by
+  induction l with
+  | nil => cases h
+  | cons x xs ih =>
+    by_cases hx : p x
+    · simp only [List.takeWhile_cons_of_pos hx, List.mem_cons] at h
+      rcases h with rfl | h
+      · exact hx
+      · exact ih h
+    · simp only [List.takeWhile_cons_of_neg hx, List.not_mem_nil] at h
+
+/-- A list whose elements all satisfy a predicate is its own takeWhile. -/
+theorem takeWhile_eq_self_ends {α : Type} {p : α → Bool} {l : List α}
+    (h : ∀ x ∈ l, p x = true) : l.takeWhile p = l := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.takeWhile_cons_of_pos (h x List.mem_cons_self),
+      ih (fun y hy => h y (List.mem_cons_of_mem x hy))]
+
+/-- The length of a takeWhile is at most the length of the list. -/
+theorem length_takeWhile_le_ends {α : Type} {p : α → Bool} (l : List α) :
+    (l.takeWhile p).length ≤ l.length := by
+  induction l with
+  | nil => exact Nat.zero_le _
+  | cons x xs ih =>
+    by_cases hx : p x
+    · simp only [List.takeWhile_cons_of_pos hx, List.length_cons]
+      exact Nat.succ_le_succ ih
+    · simp only [List.takeWhile_cons_of_neg hx, List.length_nil]
+      exact Nat.zero_le _
+
 /-- Appending an execution to a chain: either the part before the first crash or
     fault is unchanged, or the whole chain was crash- and fault-free and the new
     execution is good, so the whole appended chain is. -/

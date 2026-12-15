@@ -1,8 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.PotentialEndsB
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.StepEndsB
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.StepSomeEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.StepEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.StepSomeEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.ProbTerm
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -26,40 +26,6 @@ open Gabbro.Core.Goal
   fair, and `OncePerAsk` with at most one ask gives at most one answer, so the
   potential only falls in expectation at the draw and never rises otherwise.
 -/
-
-/-- A member of a takeWhile satisfies the predicate. -/
-theorem pos_of_mem_takeWhile_ends {α : Type} {p : α → Bool} {a : α} {l : List α}
-    (h : a ∈ l.takeWhile p) : p a = true := by
-  induction l with
-  | nil => cases h
-  | cons x xs ih =>
-    by_cases hx : p x
-    · simp only [List.takeWhile_cons_of_pos hx, List.mem_cons] at h
-      rcases h with rfl | h
-      · exact hx
-      · exact ih h
-    · simp only [List.takeWhile_cons_of_neg hx, List.not_mem_nil] at h
-
-/-- A list whose elements all satisfy a predicate is its own takeWhile. -/
-theorem takeWhile_eq_self_ends {α : Type} {p : α → Bool} {l : List α}
-    (h : ∀ x ∈ l, p x = true) : l.takeWhile p = l := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih =>
-    simp only [List.takeWhile_cons_of_pos (h x List.mem_cons_self),
-      ih (fun y hy => h y (List.mem_cons_of_mem x hy))]
-
-/-- The length of a takeWhile is at most the length of the list. -/
-theorem length_takeWhile_le_ends {α : Type} {p : α → Bool} (l : List α) :
-    (l.takeWhile p).length ≤ l.length := by
-  induction l with
-  | nil => exact Nat.zero_le _
-  | cons x xs ih =>
-    by_cases hx : p x
-    · simp only [List.takeWhile_cons_of_pos hx, List.length_cons]
-      exact Nat.succ_le_succ ih
-    · simp only [List.takeWhile_cons_of_neg hx, List.length_nil]
-      exact Nat.zero_le _
 
 /-- The ending bound of `p_ends` over B. -/
 theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
