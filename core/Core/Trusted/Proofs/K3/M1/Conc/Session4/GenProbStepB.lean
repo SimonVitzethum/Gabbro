@@ -224,8 +224,7 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
     strengthened invariant, with the take's pinned view and touch. -/
 theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 2) {dm w : Nat} (hdm : dm = 0) :
-    SessGenBInvD outFirst hw
-      { t with msg := fun r => if r = 1 then none else t.msg r,
+    SessGenBInvD outFirst hw { t with msg := fun r => if r = 1 then none else t.msg r,
           msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
           pc := t.pc + 1,
           owed := some (⟨.take 1 0, t.view (.take 1 0),
@@ -379,8 +378,7 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
     invariant, with the jump's pinned view and touch. -/
 theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 5) {dm w : Nat} (hdm : dm = 0) :
-    SessGenBInvD outFirst hw
-      { t with pc := 2,
+    SessGenBInvD outFirst hw { t with pc := 2,
         owed := some (⟨.jump 2, t.view (.jump 2), t.touchOf { t with pc := 2 } (.jump 2),
           hw.timingCell dm, w, false⟩ : Pending) } := by
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
