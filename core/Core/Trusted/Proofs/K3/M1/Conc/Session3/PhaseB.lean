@@ -180,7 +180,7 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
         subst hai
         obtain ⟨hreg, -, hlab, -, hctl, -, -, -⟩ := ht
         have hreg0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 :=
-          hreg 0 (by omega)
+          hreg 0 (by decide)
         have hlab0 : (t.atJoin (M.code txt).joinAt).lab 0 = 0 := hlab 0
         have hlab2 : (t.atJoin (M.code txt).joinAt).lab 2 = 0 := hlab 2
         have hctl' : (t.atJoin (M.code txt).joinAt).ctl = [] := by
