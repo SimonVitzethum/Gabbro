@@ -403,10 +403,11 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact evsAsk8_no_crash hk'
   have hdec : ∀ k, @decide (xAsk8.CrashBetween k 3) (Classical.propDecidable _) = false :=
     fun k => @decide_eq_false _ (Classical.propDecidable _) (hnc k)
-  simp only [Execution.askCount, Execution.recvCount, List.range_succ, List.countP_cons,
-    List.countP_append, List.countP_nil, xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN,
-    touchEvN, List.getElem?_cons_zero, List.getElem?_cons_succ, hdec, beq_iff_eq,
-    eq_self_iff_true, Bool.and_true, Bool.and_false, Bool.not_false] at hle
+  have hr : List.range 3 = [0, 1, 2] := rfl
+  simp only [Execution.askCount, Execution.recvCount, hr, List.countP_cons, List.countP_nil,
+    xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN, touchEvN, List.getElem?_cons_zero,
+    List.getElem?_cons_succ, hdec, beq_iff_eq, eq_self_iff_true, Bool.and_true,
+    Bool.and_false, Bool.not_false, ↓reduceIte] at hle
   try omega
 
 /-- NV:230 index `30` (`SpawnsConfined`): the spawn of `r6` spawns context
