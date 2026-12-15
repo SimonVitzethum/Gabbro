@@ -324,6 +324,6 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       show xLeak2.event 2 = some allocEv16 from rfl,
       show xLeak2.event 3 = some tickEvN from rfl,
       show xLeak2.event 4 = some touchEvN from rfl, allocEv16, tickEvN, touchEvN,
-      Option.some.injEq, reduceCtorEq] at he
+      Option.some.injEq, reduceCtorEq, false_and] at he
 
 end Gabbro.Core.Goal.M1.RefAB3
