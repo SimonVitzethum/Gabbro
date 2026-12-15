@@ -286,3 +286,5 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmRunsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmSecureB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.GuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.SpawnPc
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.SpawnOnce
