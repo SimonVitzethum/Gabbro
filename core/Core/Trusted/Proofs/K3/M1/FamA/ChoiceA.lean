@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.ProbNI
+public import Core.Trusted.Proofs.K3.M1.FamA.PairHistA
 
 @[expose] public section
 
@@ -14,7 +15,6 @@ open Gabbro.Core.Axiomatic
   family (assignment K3-W1a): choices that pick alike from paired states correspond
   probabilistically and their successors are paired.
 -/
-
 /-- Two choices from paired states that pick alike at `ℓ` correspond probabilistically,
     and their successors are paired. -/
 theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
@@ -403,4 +403,113 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     · subst hea'
       subst hwa'
       exact ⟨Or.inr ⟨rfl, fun c m hcontra => by cases hcontra⟩, hpair0⟩
+
+/-- The input view of a course is its receipt map: at a course index the input is
+    exactly a receipt, and the other candidate events are none. -/
+theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
+    {dur : Option (Nat × Nat)} {outside : Ctx → Bool} {n : Nat} {es : List Ev}
+    {vs : List (Option Ev)}
+    (hout : ∀ c, outside c = false)
+    (hnoend : ∀ e ∈ evs, ∀ c, e ≠ .endCtx c)
+    (hforms : ∀ e ∈ evs, F1EvForm2' decl 0 e)
+    (hcourse : (Execution.ofList evs dom dur).CourseIn outside 0 n es)
+    (hview : (Execution.ofList evs dom dur).InputViewIn outside 0 n vs) :
+    vs = es.map f1Inp := by
+  obtain ⟨is, hpw, hmem, hmap⟩ := hcourse
+  obtain ⟨isVs, hpwVs, hmemVs, hmapVs⟩ := hview
+  have hisVs : isVs = is := by
+    apply List.SortedLT.eq_of_mem_iff hpwVs.sortedLT hpw.sortedLT
+    intro i
+    constructor
+    · intro hi
+      have h1 := (hmemVs i).mp hi
+      rcases h1.2 with h2 | h2
+      · exact (hmem i).mpr h2
+      · exact (hmem i).mpr ⟨h1.1, fun j _ _ hje => by
+          have hmem2 : Ev.endCtx 0 ∈ evs := List.mem_of_getElem? hje
+          exact hnoend _ hmem2 0 rfl⟩
+    · intro hi
+      have h1 := (hmem i).mp hi
+      exact (hmemVs i).mpr ⟨h1.1, Or.inl h1⟩
+  have hes : es = is.map (fun i => ((evs[i]?).map Ev.untimed).getD .crash) := by
+    have hmap' : is.map (fun i => (evs[i]?).map Ev.untimed) = es.map some := hmap
+    have h2 : is.map (fun i => ((evs[i]?).map Ev.untimed).getD .crash) =
+        (is.map (fun i => (evs[i]?).map Ev.untimed)).map (fun o => o.getD .crash) := by
+      rw [List.map_map]
+      rfl
+    have hval : is.map (fun i => ((evs[i]?).map Ev.untimed).getD .crash) = es := by
+      rw [h2, hmap']
+      simp only [List.map_map, Function.comp_def, Option.getD_some, List.map_id']
+    exact hval.symm
+  rw [← hmapVs, hisVs, hes, List.map_map]
+  apply List.map_congr_left
+  intro i hi
+  obtain ⟨⟨e, hev, hctx, hof, htim, -⟩, -⟩ := (hmem i).mp hi
+  have hev2 : evs[i]? = some e := hev
+  have hctx0 : e.ctx = 0 := by
+    rcases hctx with h1 | h1
+    · exact h1
+    · rw [hout] at h1
+      cases h1.1
+  have hmemE : e ∈ evs := List.mem_of_getElem? hev2
+  rcases hforms e hmemE with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+    ⟨l, rfl⟩ | ⟨pc, nn, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
+  · have hNot : ¬ (Execution.ofList evs dom dur).InputAt outside i := by
+      intro hInput
+      rcases hInput with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
+        ⟨c, _, _, _, _, _, _, _, _, _, hm, -⟩ | ⟨c, _, _, _, _, _, _, hm, -⟩ |
+        ⟨e1, he1, hout1, -⟩ | ⟨e1, j, he1, hreads, -⟩
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · have he1' : e1 = .send 0 ⟨0, 0, 0⟩ 0 false none :=
+          Option.some.inj (hev.symm.trans he1)
+        subst he1'
+        rw [hout] at hout1
+        cases hout1
+      · have he1' : e1 = .send 0 ⟨0, 0, 0⟩ 0 false none :=
+          Option.some.inj (hev.symm.trans he1)
+        subst he1'
+        simp only [Ev.ReadsFrom] at hreads
+    simp only [hev2, Option.map_some, Option.getD_some, Ev.untimed, hNot, ↓reduceIte, ite_false]
+  · have hNot : ¬ (Execution.ofList evs dom dur).InputAt outside i := by
+      intro hInput
+      rcases hInput with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
+        ⟨c, _, _, _, _, _, _, _, _, _, hm, -⟩ | ⟨c, _, _, _, _, _, _, hm, -⟩ |
+        ⟨e1, he1, hout1, -⟩ | ⟨e1, j, he1, hreads, -⟩
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · rw [hev] at hm
+        simp only [Option.some.injEq, reduceCtorEq] at hm
+      · have he1' : e1 = .tick 0 d false := Option.some.inj (hev.symm.trans he1)
+        subst he1'
+        rw [hout] at hout1
+        cases hout1
+      · have he1' : e1 = .tick 0 d false := Option.some.inj (hev.symm.trans he1)
+        subst he1'
+        simp only [Ev.ReadsFrom] at hreads
+    simp only [hev2, Option.map_some, Option.getD_some, Ev.untimed, hNot, ↓reduceIte, ite_false]
+  · simp only [Ev.timing] at htim
+    cases htim
+  · have hInput : (Execution.ofList evs dom dur).InputAt outside i :=
+      Or.inl ⟨0, AB.toMessage m, hev⟩
+    simp only [hev, hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hInput,
+      ↓reduceIte, ite_true]
+  · simp only [Ev.ofHw] at hof
+    cases hof
+  · simp only [Ev.ofHw] at hof
+    cases hof
+  · simp only [Ev.timing] at htim
+    cases htim
+  · simp only [Ev.ofHw] at hof
+    cases hof
 
