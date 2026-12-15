@@ -416,10 +416,6 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
         subst hpp
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpin.1,
           by rw [hins, hpin.1, (hpin.2.2.2.2.2 hins).2], hph⟩))))
-      · obtain ⟨p', h0', -, htk', -, -⟩ := h
-        have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
-        rw [hpp, htk] at htk'
-        cases htk'
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
       cases hem
 
