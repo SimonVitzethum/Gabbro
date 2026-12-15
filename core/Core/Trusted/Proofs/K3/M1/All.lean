@@ -201,6 +201,7 @@ public import Core.Trusted.Proofs.K3.M1.Session2.IoS
 public import Core.Trusted.Proofs.K3.M1.Session2.PairS
 public import Core.Trusted.Proofs.K3.M1.Spawn.Decl
 public import Core.Trusted.Proofs.K3.M1.Spawn.Code
+public import Core.Trusted.Proofs.K3.M1.Spawn.CodePreempt
 public import Core.Trusted.Proofs.K3.M1.Spawn.RunsA
 public import Core.Trusted.Proofs.K3.M1.Spawn.ClassA
 public import Core.Trusted.Proofs.K3.M1.Spawn.ClassRunA
@@ -234,6 +235,7 @@ public import Core.Trusted.Proofs.K3.M1.Spawn2.Progresses
 public import Core.Trusted.Proofs.K3.M1.Spawn2.PortableA
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcA
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcB
+public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcC
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ReplayPm
 public import Core.Trusted.Proofs.K3.M1.Spawn2.PortableMainPm
 public import Core.Trusted.Proofs.K3.M1.Spawn2.Bridge
