@@ -12,8 +12,8 @@ open Gabbro.Core.Axiomatic
 /-!
   The race text for the determinism refuter over A (NV:286): a deterministic program.
   Every context sets register `0` to `1`, loads word `0` through the initial handle into
-  register `1` and branches on it. On the fall-through (loaded `0`) it stores `1` to the
-  word, spawns context `1`, loads the word again, sends register `1` and stops; on the
+  register `1` and branches on it. On the fall-through (loaded `0`) it spawns context
+  `1`, stores `1` to the word, loads the word again, sends register `1` and stops; on the
   taken branch (loaded `1`) it loads again, sends and stops. If context `1` starts while
   the word is still `0` it takes the long fall-through; if context `0` finishes first,
   context `1` loads `1` and takes the short branch. Every load reads from a program store
@@ -27,8 +27,9 @@ def r286raceD : List DeclLine := [.deterministic]
 /-- The body of the race refuter (its lines are addresses `1` to `11`). -/
 def r286raceS : List Stmt :=
   [.const (.num 0) 1, .load (.num 1) (.num 0) (.num 2) .rlx 0 8,
-    .branch (.num 1) 9, .store (.num 0) (.num 2) (.num 0) .rlx 0 8 none,
-    .spawn (.num 0) 0, .load (.num 1) (.num 0) (.num 2) .rlx 0 8,
+    .branch (.num 1) 9, .spawn (.num 0) 0,
+    .store (.num 0) (.num 2) (.num 0) .rlx 0 8 none,
+    .load (.num 1) (.num 0) (.num 2) .rlx 0 8,
     .send (.num 3) (.num 1) 0 0 false none, .stop,
     .load (.num 1) (.num 0) (.num 2) .rlx 0 8,
     .send (.num 3) (.num 1) 0 0 false none, .stop]
@@ -52,8 +53,8 @@ theorem r286race_textOk : ∀ s ∈ r286raceS, StmtTextOk s := by
   · exact stmtTextOk_const
   · exact stmtTextOk_load
   · exact stmtTextOk_branch
-  · exact stmtTextOk_store
   · exact stmtTextOk_spawn
+  · exact stmtTextOk_store
   · exact stmtTextOk_load
   · exact stmtTextOk_send_none
   · exact stmtTextOk_stop
@@ -68,8 +69,8 @@ theorem r286race_h54 : ∀ s ∈ r286raceS, declareLine (joinWords (printStmt s)
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_const, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_load, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_branch, printStmt]; rfl
-  · simp only [declareLine, wordsOf_printStmt stmtTextOk_store, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_spawn, printStmt]; rfl
+  · simp only [declareLine, wordsOf_printStmt stmtTextOk_store, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_load, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_send_none, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_stop, printStmt]; rfl
@@ -113,9 +114,9 @@ theorem r286race_wellFormed : WellFormedText r286race := by
         exact Or.inl ⟨by simp only [r286raceD, List.length_cons, List.length_nil]; omega,
           by simp only [r286raceD, r286raceS, List.length_cons, List.length_nil]; omega⟩
     · rcases hst with h | ⟨r, h⟩ <;>
-        simp only [Stmt.store.injEq, reduceCtorEq, or_false] at h
-    · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.spawn.injEq, reduceCtorEq, or_false] at h
+    · rcases hst with h | ⟨r, h⟩ <;>
+        simp only [Stmt.store.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.load.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
@@ -145,8 +146,8 @@ theorem r286race_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
       if pc = 1 then some (.const 0 1)
       else if pc = 2 then some (.load 1 0 2 .rlx 0 8)
       else if pc = 3 then some (.branch 1 9)
-      else if pc = 4 then some (.store 0 2 0 .rlx 0 8 none)
-      else if pc = 5 then some (.spawn 0 0)
+      else if pc = 4 then some (.spawn 0 0)
+      else if pc = 5 then some (.store 0 2 0 .rlx 0 8 none)
       else if pc = 6 then some (.load 1 0 2 .rlx 0 8)
       else if pc = 7 then some (.send 3 1 0 0 false none)
       else if pc = 8 then some .stop
@@ -180,14 +181,15 @@ theorem r286race_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
         · subst h4
           have h := elaborateText_printTextOf_instr (ds := r286raceD)
             r286race_textOk r286race_ne (i := 3)
-            (s := .store (.num 0) (.num 2) (.num 0) .rlx 0 8 none) (by rfl)
+            (s := .spawn (.num 0) 0) (by rfl)
           simp only [r286raceD, List.length_cons, List.length_nil, h1, h2, h3,
             ↓reduceIte] at h ⊢
           exact h
         · by_cases h5 : pc = 5
           · subst h5
             have h := elaborateText_printTextOf_instr (ds := r286raceD)
-              r286race_textOk r286race_ne (i := 4) (s := .spawn (.num 0) 0) (by rfl)
+              r286race_textOk r286race_ne (i := 4)
+              (s := .store (.num 0) (.num 2) (.num 0) .rlx 0 8 none) (by rfl)
             simp only [r286raceD, List.length_cons, List.length_nil, h1, h2, h3, h4,
               ↓reduceIte] at h ⊢
             exact h
@@ -255,8 +257,8 @@ theorem r286race_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem r286race_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r286race).instr pc = some i) :
     (pc = 1 ∧ i = .const 0 1) ∨ (pc = 2 ∧ i = .load 1 0 2 .rlx 0 8) ∨
-      (pc = 3 ∧ i = .branch 1 9) ∨ (pc = 4 ∧ i = .store 0 2 0 .rlx 0 8 none) ∨
-      (pc = 5 ∧ i = .spawn 0 0) ∨ (pc = 6 ∧ i = .load 1 0 2 .rlx 0 8) ∨
+      (pc = 3 ∧ i = .branch 1 9) ∨ (pc = 4 ∧ i = .spawn 0 0) ∨
+      (pc = 5 ∧ i = .store 0 2 0 .rlx 0 8 none) ∨ (pc = 6 ∧ i = .load 1 0 2 .rlx 0 8) ∨
       (pc = 7 ∧ i = .send 3 1 0 0 false none) ∨ (pc = 8 ∧ i = .stop) ∨
       (pc = 9 ∧ i = .load 1 0 2 .rlx 0 8) ∨
       (pc = 10 ∧ i = .send 3 1 0 0 false none) ∨ (pc = 11 ∧ i = .stop) := by

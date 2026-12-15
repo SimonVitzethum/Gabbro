@@ -13,7 +13,7 @@ open Gabbro.Core.Axiomatic
   The events read off the two runs of `r286race` (NV:286): `AB.readRun` of the emitted
   labels of trace A is the explicit list of `44` events below (the loads of value `1`
   read from the store events at indices `17` and `32`), and of trace B the explicit
-  list of `38` events (its loads of value `1` read from the store at index `7`).
+  list of `38` events (its loads of value `1` read from the store at index `10`).
 -/
 
 /-- The events of trace A, read concretely. -/
@@ -25,10 +25,10 @@ def r286raceRunEvsA : List Ev :=
     .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
+    .spawn 1 1 0, .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
-    .spawn 1 1 0, .tick 1 1 false, .touch 1 0 0,
-    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 17, 8, 0, 0⟩ none 1,
+    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
     .send 1 ⟨0, 0, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
     .endCtx 1, .tick 1 1 false, .touch 1 0 0,
@@ -44,17 +44,17 @@ def r286raceRunEvsB : List Ev :=
   [.tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0, .tick 0 1 false, .touch 0 0 0,
+    .spawn 0 1 0, .tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
-    .spawn 0 1 0, .tick 0 1 false, .touch 0 0 0,
-    .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 7, 8, 0, 0⟩ none 1,
+    .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .send 0 ⟨0, 0, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
     .endCtx 0, .tick 0 1 false, .touch 0 0 0,
     .tick 1 1 false, .touch 1 0 0,
-    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 7, 8, 0, 0⟩ none 1,
+    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
-    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 7, 8, 0, 0⟩ none 1,
+    .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
     .send 1 ⟨0, 0, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
     .endCtx 1, .tick 1 1 false, .touch 1 0 0]
@@ -83,7 +83,7 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     if_true, List.filter_cons, Nat.reduceAdd, List.find?_nil, Option.map_none,
     Option.getD_none, AccessKind.writes, Bool.false_eq_true, Bool.true_eq_false, Bool.false_and, Option.elim_none,
     show ((none != some 4) = true) by rfl, show ((none != some 5) = true) by rfl,
-    show ((none != some 6) = true) by rfl, show ((none != some 7) = true) by rfl,
+    show ((none != some 6) = true) by rfl, show ((none != some 10) = true) by rfl,
     show ((none != some 8) = true) by rfl, show ((none != some 9) = true) by rfl,
     show ((none != some 10) = true) by rfl, show ((none != some 11) = true) by rfl,
     show ¬ ((0 : Nat) = 1) by omega,
@@ -114,7 +114,7 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     noCap, wrapLoc, eq_self_iff_true, if_true, List.filter_cons, Nat.reduceAdd,
     List.find?_nil, Option.map_none, Option.getD_none, AccessKind.writes, Bool.false_eq_true, Bool.true_eq_false, Bool.false_and, Option.elim_none,
     show ((none != some 4) = true) by rfl, show ((none != some 5) = true) by rfl,
-    show ((none != some 6) = true) by rfl, show ((none != some 7) = true) by rfl,
+    show ((none != some 6) = true) by rfl, show ((none != some 10) = true) by rfl,
     show ((none != some 8) = true) by rfl, show ((none != some 9) = true) by rfl,
     show ((none != some 10) = true) by rfl, show ((none != some 11) = true) by rfl,
     show ¬ ((0 : Nat) = 1) by omega,
