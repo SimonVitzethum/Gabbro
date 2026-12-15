@@ -108,7 +108,7 @@ theorem threadLoopEven {code : Code} {h : Hw}
     rw [hlen, suffixPairs_succ_succ, loopEv_even hb,
       loopEv_odd (show ¬ (b + 1) % 2 = 0 by omega)]
     have hc : h.timingCell 0 = 0 := by rw [htc]
-    rcases hcond with ⟨-, htpc⟩ | ⟨-, htpc⟩
+    rcases hcond with ⟨hb4, htpc⟩ | ⟨hb4, htpc⟩
     · have hinstr : code.instr t.pc = some (.const 0 7) := by
         rw [htpc]
         exact hconst
@@ -150,7 +150,7 @@ theorem threadLoopOdd {code : Code} {h : Hw}
     have hc : h.timingCell 0 = 0 := by rw [htc]
     have h1 : (2 * 0 + 1) = 1 := rfl
     rw [h1, suffixPairs_one, loopEv_even hb]
-    rcases hcond with ⟨-, htpc⟩ | ⟨-, htpc⟩
+    rcases hcond with ⟨hb4, htpc⟩ | ⟨hb4, htpc⟩
     · have hinstr : code.instr t.pc = some (.const 0 7) := by
         rw [htpc]
         exact hconst
@@ -176,7 +176,7 @@ theorem threadLoopOdd {code : Code} {h : Hw}
       rfl
     rw [hlen, htail, loopEv_even hb, loopEv_odd (show ¬ (b + 1) % 2 = 0 by omega)]
     have hc : h.timingCell 0 = 0 := by rw [htc]
-    rcases hcond with ⟨-, htpc⟩ | ⟨-, htpc⟩
+    rcases hcond with ⟨hb4, htpc⟩ | ⟨hb4, htpc⟩
     · have hinstr : code.instr t.pc = some (.const 0 7) := by
         rw [htpc]
         exact hconst
