@@ -181,8 +181,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               simp only [Option.some.injEq, CEv.act.injEq] at heq
               obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
               rw [hrdef] at hr'
-              cases i <;> simp only [execStepOf] at hr' <;> injection hr' with hr' <;>
-                cases hr'
+              cases i <;> simp only [execStepOf] at hr' <;> cases hr'
             · intro c2 m heq
               rw [hf1] at heq
               simp only [Option.some.injEq] at heq
