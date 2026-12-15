@@ -233,15 +233,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
                 (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
                   t.ctlLab)).next) (Instr.msgPayload 2 1) := by
-          show (⟨t2.pc, t2.pc + 1, 0, t2.reg,
-              (t2.put 2 ((t2.msg 1).elim 0 fun p => p.2.payload)
-                (joinLabel (joinLabel ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
-                  t2.ctlLab)).reg, [], 0⟩ : Touch) =
-            ⟨t.pc, t.pc + 1, 0, t.reg,
-              (t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
-                (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-                  t.ctlLab)).reg, [], 0⟩
-          rw [hpc, show t2.reg = t.reg from funext hreg,
+          simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, TCtl.takenPayload,
+            TCtl.put, TCtl.next, hpc, show t2.reg = t.reg from funext hreg,
             show t2.msg = t.msg from funext hmsg,
             show t2.msgLab = t.msgLab from funext hmsgLab, hctlLab]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
