@@ -170,53 +170,14 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
       intro tail
       rw [ofList_append_event_term hWF tail hj0lt]
       exact hEv0
-    have hsilZ : Silent (Execution.ofList (evList y ++
-          [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
-              (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
-            .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
-              (.take 1 0) (t.touchOf {t.atJoin (M.code p_term).joinAt with
-                msg := fun r => if r = 1 then some (j0, msg0)
-                  else (t.atJoin (M.code p_term).joinAt).msg r,
-                msgLab := fun r => if r = 1 then
-                  joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
-                    ((t.atJoin (M.code p_term).joinAt).ctlLab)
-                  else (t.atJoin (M.code p_term).joinAt).msgLab r,
-                pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
-        (M.initDom p_term) none)
-        h.hash 0 (nextIndex (Execution.ofList (evList y ++
-          [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
-              (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
-            .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
-              (.take 1 0) (t.touchOf {t.atJoin (M.code p_term).joinAt with
-                msg := fun r => if r = 1 then some (j0, msg0)
-                  else (t.atJoin (M.code p_term).joinAt).msg r,
-                msgLab := fun r => if r = 1 then
-                  joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
-                    ((t.atJoin (M.code p_term).joinAt).ctlLab)
-                  else (t.atJoin (M.code p_term).joinAt).msgLab r,
-                pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
-          (M.initDom p_term) none)
-          (idxList (evList y).length
-            [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
-                (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
-              .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
-                (.take 1 0) (t.touchOf {t.atJoin (M.code p_term).joinAt with
-                  msg := fun r => if r = 1 then some (j0, msg0)
-                    else (t.atJoin (M.code p_term).joinAt).msg r,
-                  msgLab := fun r => if r = 1 then
-                    joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
-                      ((t.atJoin (M.code p_term).joinAt).ctlLab)
-                    else (t.atJoin (M.code p_term).joinAt).msgLab r,
-                  pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
-        (t.atJoin (M.code p_term).joinAt) (.take 1 0)
-        {t.atJoin (M.code p_term).joinAt with
+    refine hdirect (t'0 := {t.atJoin (M.code p_term).joinAt with
           msg := fun r => if r = 1 then some (j0, msg0)
             else (t.atJoin (M.code p_term).joinAt).msg r,
           msgLab := fun r => if r = 1 then
             joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
               ((t.atJoin (M.code p_term).joinAt).ctlLab)
             else (t.atJoin (M.code p_term).joinAt).msgLab r,
-          pc := (t.atJoin (M.code p_term).joinAt).pc + 1} := by
+          pc := (t.atJoin (M.code p_term).joinAt).pc + 1}) rfl rfl ?_
       refine Silent.take 1 0 j0 msg0 ?_ hqid0 ?_ ?_ ?_
       · exact hEvZ
       · refine Hb.po ⟨?_, .recv 0 msg0,
@@ -286,7 +247,6 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
             rw [ofList_append_event_term hWF _ hjlt']
             exact hxEv
           · exact hEvZ
-    exact hdirect rfl rfl hsilZ
   · refine hdirect (t'0 := {t.atJoin (M.code p_term).joinAt with
         msg := fun r => if r = 1 then none else (t.atJoin (M.code p_term).joinAt).msg r,
         msgLab := fun r => if r = 1 then
