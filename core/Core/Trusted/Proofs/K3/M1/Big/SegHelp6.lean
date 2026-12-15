@@ -122,7 +122,8 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     rw [hl0] at he1
     exact (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he1)
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
     hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
@@ -256,7 +257,8 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     rw [hl0] at he1
     exact (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he1)
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
     hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
@@ -320,7 +322,8 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
     rw [hl0]
     exact ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
     hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
   · intro c'
     exact hu.started c'
