@@ -219,7 +219,7 @@ theorem k3m1_nv230_j27 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [sendEv28, joinLabel, TCtl.next, TCtl.atJoin, TCtl.put, TCtl.init, ↓reduceIte,
       TCtl.ctlLab, List.filter_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero,
       show (1 : Nat) % 2 ^ 64 = 1 from rfl, show ¬ (0 : Nat) = 1 by omega,
-      show ¬ (1 : Nat) = 0 by omega, Bool.false_and]
+      show ¬ (1 : Nat) = 0 by omega, Bool.false_and, Bool.false_eq_true]
   have hthread : Thread xProto28 (M.code r28) h 0 (TCtl.init (M.code r28) 0)
       (idxFrom 0 evsProto28) :=
     thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 1) (hdom 0) hu0 (hdur _ _ _) rfl
@@ -276,7 +276,7 @@ theorem k3m1_nv230_j27 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · intro hi
         simp only [List.mem_singleton] at hi
         subst hi
-        exact ⟨sendEv28, rfl, Or.inl ⟨0, ⟨1, 0, 0⟩, 0, false, none, rfl⟩⟩
+        exact ⟨sendEv28, rfl, Or.inl ⟨0, ⟨1, 0, 0⟩, false, none, rfl⟩⟩
       · rintro ⟨e, he, hor⟩
         have hc := evsProto28_cases he
         rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
