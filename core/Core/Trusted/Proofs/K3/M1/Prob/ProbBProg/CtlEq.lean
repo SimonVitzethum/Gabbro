@@ -450,4 +450,16 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     · exact hmsgLabEq
     · exact ⟨l, la, lb, hctlA, hctlB, hla0, hlb0⟩
 
+theorem ctlRelT_atJoin {a t : TCtl} {j : Nat → Option Nat} (h : CtlRelT a t) :
+    CtlRelT a (t.atJoin j) := by
+  obtain ⟨hcore, hlabEq, hmsgLabEq, l, la, lb, hctlA, hctlB, hla0, hlb0⟩ := h
+  refine ⟨ctlEqCore_atJoin hcore, hlabEq, hmsgLabEq,
+    l.filter (fun e => j e.2 != some t.pc), la, lb.filter (fun e => j e.2 != some t.pc),
+    hctlA, ?_, hla0, fun e he => hlb0 e (List.mem_filter.mp he).1⟩
+  simp only [TCtl.atJoin, hctlB, List.filter_append]
+
+theorem ctlRelT_init {code : Code} : CtlRelT (TCtl.init code 0) (TCtl.init code 0) :=
+  ⟨ctlEqCore_refl _, rfl, rfl, [], [], [], rfl, rfl,
+    fun e he => (List.not_mem_nil e he).elim, fun e he => (List.not_mem_nil e he).elim⟩
+
 end Gabbro.Core.Goal.M1.ProbB
