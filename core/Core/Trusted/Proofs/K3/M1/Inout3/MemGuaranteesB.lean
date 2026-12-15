@@ -11,29 +11,25 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  The B guarantees for `p_mem` (assignment K3-W2b), under the hypothesis that no
-  512-word allocation at label `0` fails in the execution: every execution of
-  machine B keeps every guarantee, because every event it contains is classified
+  The B guarantees for `p_mem` (assignment K3-W2b): every execution of machine
+  B keeps every guarantee, because every event it contains is classified
   (`b_class_mem`): the allocation of context `0`'s 512-word cell, its sequential
   store and load, its send at label `0`, ticks, touches, answers at label `0`,
   transient runs at body addresses, crashes, noise and write-backs. The allocation
   creating the accessed cell precedes the access with no crash between
-  (`thread_mem_alloc_before`), which gives spatial safety, temporal safety, typing,
+  (`thread_mem_upto`), which gives spatial safety, temporal safety, typing,
   stores within label and crash scoping; no ask, grant, share, spawn, switch, lock,
   clause, wrap, comparison, cryptographic step, erasure, free or requirement
   occurs, the declared budget and limits are absent, recovery is everywhere and no
   protocol or reach is declared.
 -/
 
-/-- The B guarantees conjunct of `GabbroGoal` for `p_mem`, under the hypothesis that
-    no 512-word allocation at label `0` fails in the execution. -/
+/-- The B guarantees conjunct of `GabbroGoal` for `p_mem`. -/
 theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) :
     ∀ h, M.rowsHold txt h → h.faults = false → h.cpuFaults = false →
-    ∀ x, (∀ ci i d, x.event i ≠
-      some (.allocFail ci 512 0 .data 0 d (fun _ => some (0, 1)) false)) →
-    M.execsB txt h x → M.BGuarantees txt h x := by
-  intro h hrows _ _ x hallocFail hx
+    ∀ x, M.execsB txt h x → M.BGuarantees txt h x := by
+  intro h hrows _ _ x hx
   have hproto := F.protocolF
   have hreach := F.reachF
   have hbudget := F.budgetF
@@ -50,8 +46,26 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
   have hbf : ∀ {i j : Nat}, Hb x i j → i < j := fun {i j} h => hexec0.1.hbForward i j h
   have hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size := hexec0.1.domain
   have hform : ∀ i e, x.event i = some e → BEventFormMem base e :=
-    b_class_mem F hrows hallocFail hx
+    b_class_mem F hrows hx
+  have hdur : x.durRegion = none := by
+    rw [hdurEq]
+    exact F.durableF
   obtain ⟨evs0, hevOf0, hcInfo0⟩ := hctxs 0
+  have hcomplete0 : ∀ j ev, x.event j = some ev →
+      ((ev.ctx = 0 ∧ ev.ofHw = false) ∨ ev = .crash) →
+      (j, ev) ∈ evs0 ∨ j ≤ memHeadIdx x evs0 :=
+    fun j ev hj hctx => Or.inl (hevOf0.1 j ev hj hctx)
+  have hupto0 := thread_mem_upto F hcpu rfl hdur hbf hdom
+    (fun j ev _ hev => hform j ev hev)
+    (hcInfo0.1 (hout 0)).1 (bInv_init_mem F 0) (fun _ => rfl)
+    (fun p hp => (hevOf0.2.1 p hp).1) hevOf0.2.2 hcomplete0
+    (fun a b g owner d ha halt hnc =>
+      (mem_hpast_init_absurd hbf hcomplete0 hevOf0.2.2 a b g owner d ha halt hnc).elim)
+    (fun b g hcap _ => by
+      exfalso
+      have h2 : (⟨0, 0, false⟩ : Handle) = ⟨b, g, true⟩ := hcap
+      have h3 : false = true := congrArg Handle.write h2
+      cases h3)
   have hb_of_lt : ∀ {p q : Nat × Ev}, p ∈ evs0 → q ∈ evs0 → p.1 < q.1 →
       Hb x p.1 q.1 := by
     intro p q hp hq hlt
@@ -80,28 +94,12 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k := by
     intro i b g hacc
     rcases hacc with ⟨rf, v, d, hi⟩ | ⟨d, hi⟩
-    · exact thread_mem_alloc_before F hcpu (hallocFail 0) hbf hdom
-        (hcInfo0.1 (hout 0)).1 (bInv_init_mem F 0)
-        (fun p hp => (hevOf0.2.1 p hp).1) hevOf0.2.2
-        (fun j e hj hctx => Or.inl (hevOf0.1 j e hj hctx))
-        (fun b2 g2 hcap2 _ => by
-          exfalso
-          have h2 : (⟨0, 0, false⟩ : Handle) = ⟨b2, g2, true⟩ := hcap2
-          have h3 : false = true := congrArg Handle.write h2
-          cases h3)
-        (i, .access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩ none d)
-        (hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)) b g (Or.inl ⟨rf, v, d, rfl⟩)
-    · exact thread_mem_alloc_before F hcpu (hallocFail 0) hbf hdom
-        (hcInfo0.1 (hout 0)).1 (bInv_init_mem F 0)
-        (fun p hp => (hevOf0.2.1 p hp).1) hevOf0.2.2
-        (fun j e hj hctx => Or.inl (hevOf0.1 j e hj hctx))
-        (fun b2 g2 hcap2 _ => by
-          exfalso
-          have h2 : (⟨0, 0, false⟩ : Handle) = ⟨b2, g2, true⟩ := hcap2
-          have h3 : false = true := congrArg Handle.write h2
-          cases h3)
-        (i, .access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)
-        (hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)) b g (Or.inr ⟨d, rfl⟩)
+    · have hib : i ≤ x.size := (hdom i).mp (by rw [hi])
+      exact (hupto0 (i, .access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩ none d)
+        (hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)) hib).2 b g (Or.inl ⟨rf, v, d, rfl⟩)
+    · have hib : i ≤ x.size := (hdom i).mp (by rw [hi])
+      exact (hupto0 (i, .access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)
+        (hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)) hib).2 b g (Or.inr ⟨d, rfl⟩)
   have hno_grant := mem_no_grant hform
   have hno_share := mem_no_share hform
   have hno_spawn := mem_no_spawn hform
@@ -336,13 +334,10 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       fun i c c' d hi => (hno_spawn i c c' d hi).elim⟩
 
 /-- The B guarantees conjunct of `GabbroGoal` at `p_mem`, for a model elaborating by
-    `elaborateText`, under the hypothesis that no 512-word allocation at label `0`
-    fails in the execution. -/
+    `elaborateText`. -/
 theorem k3m1_mem_bGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_mem h → h.faults = false → h.cpuFaults = false →
-    ∀ x, (∀ ci i d, x.event i ≠
-      some (.allocFail ci 512 0 .data 0 d (fun _ => some (0, 1)) false)) →
-    M.execsB p_mem h x → M.BGuarantees p_mem h x :=
+    ∀ x, M.execsB p_mem h x → M.BGuarantees p_mem h x :=
   k3m1_memFam_bGuarantees (memFacts_p_mem hE)
 
 end Gabbro.Core.Goal.M1.Inout

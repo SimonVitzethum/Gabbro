@@ -22,12 +22,15 @@ theorem thread_mem_silent {M : CodeModel} {txt : String} {base : Nat}
     (hown : t.owed = none) (hins : (M.code txt).instr t.pc = some ins)
     (hs : Silent x hw.hash c (nextIndex x evs) (t.atJoin (M.code txt).joinAt) ins t')
     (hdm : x.DomainAt c (nextIndex x evs) dm)
-    (ht : MemBInv base t) (hxev : ∀ p ∈ evs, x.event p.1 = some p.2)
-    (ih : MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell dm, w, false⟩ } →
-      (∀ p ∈ evs, x.event p.1 = some p.2) → ∀ p ∈ evs, AllowedBEvMem base c p.2)
+    (ht : MemBInv base t) (ht2 : t.pc ≤ base + 1 → t.cap 1 = noHandle)
     : MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell dm, w, false⟩ } ∧ ∀ p ∈ evs, AllowedBEvMem base c p.2 := by
+        hw.timingCell dm, w, false⟩ } ∧
+      ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ }.pc ≤ base + 1 →
+        ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+          hw.timingCell dm, w, false⟩ }).cap 1 = noHandle) ∧
+      ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ }).cap 1 = t.cap 1 := by
   obtain ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ := ht
   obtain ⟨hpcbase, hreg0ge, hreg2le, hreg2ge, hreg3le, hreg4, hcapge, hreg3lt⟩ := hregp
   have hctlA : (t.atJoin (M.code txt).joinAt).ctl = [] := by
@@ -110,7 +113,9 @@ theorem thread_mem_silent {M : CodeModel} {txt : String} {base : Nat}
             · have h1 : t.pc + 1 = base + 8 := hbad
               rw [hpc] at h1
               omega
-        exact ⟨hsucc, fun p hp => ih hsucc hxev p hp⟩
+        refine ⟨hsucc, ?_, rfl⟩
+        · intro _
+          exact ht2 (by omega)
     · cases hs
     · cases hs with
       | @const r0 v0 =>
@@ -192,7 +197,11 @@ theorem thread_mem_silent {M : CodeModel} {txt : String} {base : Nat}
             · have h1 : t.pc + 1 = base + 8 := hbad
               rw [hpc] at h1
               omega
-        exact ⟨hsucc, fun p hp => ih hsucc hxev p hp⟩
+        refine ⟨hsucc, ?_, rfl⟩
+        · intro hle
+          exfalso
+          have h1 : t.pc + 1 ≤ base + 1 := hle
+          omega
     · cases hs with
       | @const r0 v0 =>
         have hreg0A : (t.atJoin (M.code txt).joinAt).reg 0 = 512 := hreg0ge (by omega)
@@ -274,7 +283,11 @@ theorem thread_mem_silent {M : CodeModel} {txt : String} {base : Nat}
             · have h1 : t.pc + 1 = base + 8 := hbad
               rw [hpc] at h1
               omega
-        exact ⟨hsucc, fun p hp => ih hsucc hxev p hp⟩
+        refine ⟨hsucc, ?_, rfl⟩
+        · intro hle
+          exfalso
+          have h1 : t.pc + 1 ≤ base + 1 := hle
+          omega
     · cases hs
     · cases hs
     · cases hs with
@@ -368,7 +381,11 @@ theorem thread_mem_silent {M : CodeModel} {txt : String} {base : Nat}
               else (t.atJoin (M.code txt).joinAt).reg 3) < 2 ^ 64
             rw [if_pos rfl]
             exact Nat.mod_lt _ (pow_pos (show (0 : Nat) < 2 by omega) 64)
-        exact ⟨hsucc, fun p hp => ih hsucc hxev p hp⟩
+        refine ⟨hsucc, ?_, rfl⟩
+        · intro hle
+          exfalso
+          have h1 : t.pc + 1 ≤ base + 1 := hle
+          omega
     · cases hs
     · cases hs with
       | @jump k0 =>
@@ -407,7 +424,11 @@ theorem thread_mem_silent {M : CodeModel} {txt : String} {base : Nat}
             exact hcapge (by omega)
           · intro _
             exact hreg3lt (Or.inr (Or.inr hpc))
-        exact ⟨hsucc, fun p hp => ih hsucc hxev p hp⟩
+        refine ⟨hsucc, ?_, rfl⟩
+        · intro hle
+          exfalso
+          have h1 : base + 7 ≤ base + 1 := hle
+          omega
   · rw [h0] at hown
     cases hown
 
