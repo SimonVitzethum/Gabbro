@@ -338,7 +338,7 @@ theorem thread_append_gen {C : Code}
     · have hieq : i = y.size := by omega
       subst hieq
       exact domainAt_append_at_size hWF hHoffY hdom tail hdomc0 hspawnY0 hspawnZ0
-        hswitchY hswitchZ hd
+        hswitchY hswitchZ hd (Nat.le_refl _)
   have hdomEq : y.domain0 = dom0 := hdom
   intro t evs hth
   induction hth with
@@ -383,16 +383,16 @@ theorem thread_append_gen {C : Code}
     · cases hem
     · exact Thread.emit dm w hown hins
         (emits_append_gen hWF hHoffY (Or.inl ⟨q, p, lb, ch, rel, rfl⟩) hem hi tail)
-        ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdm) (ih hlt')
+        ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdm) (ih hlt')
     · exact Thread.emit dm w hown hins
         (emits_append_gen hWF hHoffY (Or.inr (Or.inl ⟨r, d, rfl⟩)) hem hi tail)
-        ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdm) (ih hlt')
+        ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdm) (ih hlt')
     · exact Thread.emit dm w hown hins
         (emits_append_gen hWF hHoffY (Or.inr (Or.inr (Or.inl ⟨r, rfl⟩))) hem hi tail)
-        ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdm) (ih hlt')
+        ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdm) (ih hlt')
     · exact Thread.emit dm w hown hins
         (emits_append_gen hWF hHoffY (Or.inr (Or.inr (Or.inr ⟨r, rfl⟩))) hem hi tail)
-        ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdm) (ih hlt')
+        ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdm) (ih hlt')
     · cases hem
     · cases hem
   | @tick t pd i evs hown htk hu hsub ih =>
@@ -416,13 +416,13 @@ theorem thread_append_gen {C : Code}
     have htrZ := transientB_append_gen hTable hWF hHoffY hdomEq tail hi htr
     rw [← uarchAt_append_eq hWF tail hi.le (hw.timingCell dm)] at htrZ
     exact Thread.spec dm hown
-      ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdom) hpcEq hn htrZ (ih hlt')
+      ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdom) hpcEq hn htrZ (ih hlt')
   | @stop t i evs dm hown hins hdom htail =>
     intro hlt
     have hi : i < y.size := hlt _ List.mem_cons_self
     have hlt' : ∀ p ∈ evs, p.1 < y.size := fun p hp => hlt p (List.mem_cons_of_mem _ hp)
     exact Thread.stop dm hown hins
-      ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdom)
+      ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdom)
       (stopTail_append_gen hWF htail hlt' tail)
   | @stopCrash t i k evs rest dm hown hins hdom htail hsub ih =>
     intro hlt
@@ -433,7 +433,7 @@ theorem thread_append_gen {C : Code}
       hlt p (List.mem_cons_of_mem _ (List.mem_append_right _
         (List.mem_cons_of_mem _ hp)))
     exact Thread.stopCrash dm hown hins
-      ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdom)
+      ((domainAt_append_iff_gen hWF hHoffY hdomEq tail hi).mp hdom)
       (stopTail_append_gen hWF htail hlt' tail) (ih hlt'')
   | @answer t i m evs hsub ih =>
     intro hlt
