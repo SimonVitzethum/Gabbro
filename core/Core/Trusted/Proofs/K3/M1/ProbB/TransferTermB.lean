@@ -84,11 +84,8 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
       rw [h1, hdomEq]
       exact pTerm_initDom_zero 0
     subst hdm0
-    have hre : ∀ {t'' : TCtl} {ins' : Instr},
-        (M.code p_term).instr t.pc = some ins' →
-        Silent y h.hash 0 (nextIndex y evs) (t.atJoin (M.code p_term).joinAt) ins' t'' →
-        (∀ (z : Execution) (n : Nat),
-          Silent z h.hash 0 n (t.atJoin (M.code p_term).joinAt) ins' t'') →
+    have hre : (∀ (z : Execution) (n : Nat),
+          Silent z h.hash 0 n (t.atJoin (M.code p_term).joinAt) ins t') →
         (∃ j, y.event j = some (.ask 0 0)) →
         ∃ (tu : TCtl) (tail : List Ev),
           CtrlRel t tu ∧
@@ -101,21 +98,21 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) →
             ∃ j, y.event j = some (.ask 0 0)) ∧
           (∀ e ∈ tail, e ≠ .crash) := by
-      intro t'' ins' hinstr' hs' hsilZ hAskY
-      have hsucc : termInv {t'' with owed := some ⟨ins', t.view ins', t.touchOf t'' ins',
+      intro hsilZ hAskY
+      have hsucc : termInv {t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           h.timingCell 0, w, false⟩} :=
-        (termInv_silent hInstrCases ht hown hinstr' hs').1
+        (termInv_silent hInstrCases ht hown hinstr hs).1
       obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
         ih hsucc hev (Or.inl hAskY)
       rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq,
         htuEq, -⟩
       · exact ⟨t, tail', Or.inl rfl,
-          Thread.silent 0 w hown hinstr' (hsilZ _ _) (hdomZ tail' hforms' _) hth',
+          Thread.silent 0 w hown hinstr (hsilZ _ _) (hdomZ tail' hforms' _) hth',
           hforms', hprog', haskImpl', hnoc'⟩
-      · have hp1 : p1 = ⟨ins', t.view ins', t.touchOf t'' ins', h.timingCell 0, w, false⟩ :=
+      · have hp1 : p1 = ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell 0, w, false⟩ :=
           (Option.some.inj hs1).symm
         subst hp1
-        have hp2 : p2 = ⟨ins', t.view ins', t.touchOf t'' ins', h.timingCell 0, p2.w, false⟩ := by
+        have hp2 : p2 = ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell 0, p2.w, false⟩ := by
           cases p2 with
           | mk pi pv pt pcell pw ptk =>
             simp only [Pending.mk.injEq]
@@ -123,23 +120,14 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
               htkEq.symm⟩
         rw [htuEq, hp2] at hth'
         exact ⟨t, tail', Or.inl rfl,
-          Thread.silent 0 p2.w hown hinstr' (hsilZ _ _) (hdomZ tail' hforms' _) hth',
+          Thread.silent 0 p2.w hown hinstr (hsilZ _ _) (hdomZ tail' hforms' _) hth',
           hforms', hprog', haskImpl', hnoc'⟩
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstrCases t.pc ins hinstr
-    · rw [hcase.2] at hs
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) :=
+      hInstrCases t.pc ins hinstr
+    · rw [rins] at hs
       cases hs
-    · subst hcase.2
-      cases hs
-      have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
-        rcases hAsk with ha | ⟨hpc3, -⟩
-        · exact ha
-        · exfalso
-          rw [hpc3] at hinstr
-          rw [pTerm_instr_ask hE] at hinstr
-          cases hinstr
-      exact hre hinstr hs (fun z n => Silent.const 3 0) hAskY'
-    · subst hcase.2
+    · subst rins
       cases hs
       have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
         rcases hAsk with ha | ⟨hpc3, -⟩
@@ -148,8 +136,8 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           rw [hpc3] at hinstr
           rw [pTerm_instr_ask hE] at hinstr
           cases hinstr
-      exact hre hinstr hs (fun z n => Silent.const 4 10) hAskY'
-    · subst hcase.2
+      exact hre (fun z n => Silent.const 3 0) hAskY'
+    · subst rins
       cases hs
       have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
         rcases hAsk with ha | ⟨hpc3, -⟩
@@ -158,8 +146,18 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           rw [hpc3] at hinstr
           rw [pTerm_instr_ask hE] at hinstr
           cases hinstr
-      exact hre hinstr hs (fun z n => Silent.const 5 1) hAskY'
-    · subst hcase.2
+      exact hre (fun z n => Silent.const 4 10) hAskY'
+    · subst rins
+      cases hs
+      have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
+        rcases hAsk with ha | ⟨hpc3, -⟩
+        · exact ha
+        · exfalso
+          rw [hpc3] at hinstr
+          rw [pTerm_instr_ask hE] at hinstr
+          cases hinstr
+      exact hre (fun z n => Silent.const 5 1) hAskY'
+    · subst rins
       cases evs with
       | cons e evs =>
         have hnlt : nextIndex y (e :: evs) < y.size :=
@@ -269,7 +267,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
         obtain ⟨tail, hth, hforms, hprog, haskImpl, hnoc⟩ :=
           thread_append_take_end_term hE hrows hyE hcrashfree hown hinstr hAskY'
         exact ⟨t, tail, Or.inl rfl, hth, hforms, hprog, haskImpl, hnoc⟩
-    · subst hcase.2
+    · subst rins
       cases hs
       have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
         rcases hAsk with ha | ⟨hpc3, -⟩
@@ -278,8 +276,8 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           rw [hpc3] at hinstr
           rw [pTerm_instr_ask hE] at hinstr
           cases hinstr
-      exact hre hinstr hs (fun z n => Silent.msgPayload 2 1) hAskY'
-    · subst hcase.2
+      exact hre (fun z n => Silent.msgPayload 2 1) hAskY'
+    · subst rins
       cases hs with
       | branchTaken _ _ hr =>
         have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
@@ -289,7 +287,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
             rw [hpc3] at hinstr
             rw [pTerm_instr_ask hE] at hinstr
             cases hinstr
-        exact hre hinstr hs (fun z n => Silent.branchTaken 2 13 hr) hAskY'
+        exact hre (fun z n => Silent.branchTaken 2 13 hr) hAskY'
       | branchNext _ _ hr =>
         have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
           rcases hAsk with ha | ⟨hpc3, -⟩
@@ -298,8 +296,8 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
             rw [hpc3] at hinstr
             rw [pTerm_instr_ask hE] at hinstr
             cases hinstr
-        exact hre hinstr hs (fun z n => Silent.branchNext 2 13 hr) hAskY'
-    · subst hcase.2
+        exact hre (fun z n => Silent.branchNext 2 13 hr) hAskY'
+    · subst rins
       cases hs
       have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
         rcases hAsk with ha | ⟨hpc3, -⟩
@@ -308,8 +306,8 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           rw [hpc3] at hinstr
           rw [pTerm_instr_ask hE] at hinstr
           cases hinstr
-      exact hre hinstr hs (fun z n => Silent.arith .add 3 3 5) hAskY'
-    · subst hcase.2
+      exact hre (fun z n => Silent.arith .add 3 3 5) hAskY'
+    · subst rins
       cases hs
       have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
         rcases hAsk with ha | ⟨hpc3, -⟩
@@ -318,8 +316,8 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           rw [hpc3] at hinstr
           rw [pTerm_instr_ask hE] at hinstr
           cases hinstr
-      exact hre hinstr hs (fun z n => Silent.arith .sub 6 4 3) hAskY'
-    · subst hcase.2
+      exact hre (fun z n => Silent.arith .sub 6 4 3) hAskY'
+    · subst rins
       cases hs with
       | branchTaken _ _ hr =>
         have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
@@ -329,7 +327,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
             rw [hpc3] at hinstr
             rw [pTerm_instr_ask hE] at hinstr
             cases hinstr
-        exact hre hinstr hs (fun z n => Silent.branchTaken 6 7 hr) hAskY'
+        exact hre (fun z n => Silent.branchTaken 6 7 hr) hAskY'
       | branchNext _ _ hr =>
         have hAskY' : ∃ j, y.event j = some (.ask 0 0) := by
           rcases hAsk with ha | ⟨hpc3, -⟩
@@ -338,8 +336,8 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
             rw [hpc3] at hinstr
             rw [pTerm_instr_ask hE] at hinstr
             cases hinstr
-        exact hre hinstr hs (fun z n => Silent.branchNext 6 7 hr) hAskY'
-    · rw [hcase.2] at hs
+        exact hre (fun z n => Silent.branchNext 6 7 hr) hAskY'
+    · rw [rins] at hs
       cases hs
   | @emit t t' ins i e evs dm w hown hinstr hem hdm hsub ih =>
     intro ht hev hAsk
@@ -353,10 +351,11 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     have hAskY : ∃ j, y.event j = some (.ask 0 0) :=
       ⟨i, heAsk ▸ hev _ List.mem_cons_self⟩
     obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
-      ih hsucc hev (Or.inl hAskY)
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstrCases t.pc ins hinstr
-    · subst hcase.2
+      ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) (Or.inl hAskY)
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) :=
+      hInstrCases t.pc ins hinstr
+    · subst rins
       cases hem with
       | ask q =>
         have hreg0 : (t.atJoin (M.code p_term).joinAt).reg 0 = 0 :=
@@ -390,25 +389,25 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           refine ⟨t, tail', Or.inl rfl, ?_, hforms', hprog', haskImpl', hnoc'⟩
           rw [heAsk]
           exact Thread.emit 0 p2.w hown hinstr (hemZ p2.w) (hdomZ tail' hforms' i) hth'
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
   | @tick t p i evs hown htk hu hsub ih =>
     intro ht hev hAsk
