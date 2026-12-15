@@ -146,6 +146,4 @@ theorem sess_thread_transfer_emit_end {M : CodeModel} {txt : String} (F : SessFa
         exact Thread.emit 0 p2.w hown hinstr (hemZ p2.w) (hdomZ _ hY' _) hth'
   · rw [rins] at hem
     cases hem
-| @tick t pd i evs hown htk hu hsub ih =>
-
 end Gabbro.Core.Goal.M1.Session
