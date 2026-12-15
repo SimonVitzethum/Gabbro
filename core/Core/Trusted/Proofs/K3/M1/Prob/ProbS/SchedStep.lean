@@ -84,12 +84,12 @@ theorem sched_pick_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · rcases hsys hcode with hrax | hrax | hrax
           · exact absurd hrax hrax0
           · exact sched_pick_syscall1 hf ht hos privA ht0 hd hbuf hrip16 hio hstops_ne hspawn_none hblocks0
-            hdone_t hcode hrax0 hrax
+              hdone_t hcode hrax0 hrax
           · exact sched_pick_syscall4 hf ht hos privA ht0 hd hbuf hrip16 hio hstops_ne hspawn_none hblocks0
-            hdone_t hcode hrax0 hrax
+              hdone_t hcode hrax0 hrax
       · by_cases hblockedf : t.blocked = false
         · exact sched_pick_exec hf ht hos privA ht0 hd hbuf hrip16 hio hstops_ne hspawn_none hblocks0
-            hdone_t hcode hblockedf
+              hdone_t hcode hblockedf
         · exfalso
           have hblockedtrue : t.blocked = true := by
             cases hb : t.blocked with
