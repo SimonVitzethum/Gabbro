@@ -207,6 +207,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             rw [List.getElem?_append_right (l₁ := pre ++ [Ev.tick c d' rd, f]) (i := i) (by
                 simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
             simp only [List.length_append, List.length_cons, List.length_nil]
+          rw [e2, ← e1]
           exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
   have hσev_some : ∀ {i : Nat} {e : Ev}, x.event i = some e →
       ∃ e', (Execution.ofList (pre ++ [Ev.tick c d' rd, f] ++ suf) dom dur).event
@@ -261,12 +262,12 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
     | none =>
       rw [hev'] at hmap
       simp only [Option.map_none, Option.map_some, reduceCtorEq] at hmap
-      cases hmap
     | some e' =>
       rw [hev'] at hmap
       simp only [Option.map_some, Option.some.injEq] at hmap
       have heq : e' = .crash := untimed_crash_swap hmap
       subst heq
+      rfl
   induction h with
   | @po i j hpo =>
     have hlt : i < j := hwf.hbForward i j (Hb.po hpo)
