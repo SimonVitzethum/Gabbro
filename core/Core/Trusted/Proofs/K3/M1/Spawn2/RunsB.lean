@@ -68,6 +68,6 @@ theorem sjBInv0_init {M : CodeModel} (hE : M.elaborate = elaborateText) {c : Ctx
       (TCtl.init (M.code p_spawnjoin) c).pc = 5 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 6 ∨
       (TCtl.init (M.code p_spawnjoin) c).pc = 7 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 9 ∨
       (TCtl.init (M.code p_spawnjoin) c).pc = 10) then 1 else 0
-  rw [if_neg (by intro hh; rw [hentry] at hh; rcases hh.2 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega)]
+  rw [if_neg (by intro hh; have hpc1 : (TCtl.init (M.code p_spawnjoin) c).pc = 1 := hentry; rw [hpc1] at hh; rcases hh.2 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega)]
 
 end Gabbro.Core.Goal.M1
