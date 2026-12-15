@@ -142,6 +142,8 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
   have hevZ : ∀ k, k < y.size →
       (Execution.ofList (evList y ++ tail) dom0 dur).event k = y.event k :=
     fun k hk => ofList_append_event_term hWF tail hk
+  have hWFZ : (Execution.ofList (evList y ++ tail) dom0 dur).WellFormed :=
+    ofList_wellFormed_any
   have hpo : ∀ {a b : Nat}, a < y.size → b < y.size →
       (y.po a b ↔ (Execution.ofList (evList y ++ tail) dom0 dur).po a b) :=
     fun ha hb => ((po_append_iff_term hWF tail ha hb).symm)
@@ -164,21 +166,15 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · rw [hevZ s hs2]; exact hs
         · intro t c1 d' ht h1' h2'
           have ht2 : t < y.size := by
-            have hlt1 := hWF.hbForward s t h1'
-            have hlt2 := hWF.hbForward t i h2'
+            have hlt2 := hWFZ.hbForward t i h2'
             omega
           have htY : y.event t = some (.spawn c1 c d') := by
             rw [← hevZ t ht2]; exact ht
-          have h1Y : Hb y s t := (hhb hs2 ht2).mpr h1'
-          have h2Y : Hb y t i := (hhb ht2 hi).mpr h2'
-          exact hmax t c1 d' htY h1Y h2Y
+          exact hmax t c1 d' htY ((hhb hs2 ht2).mpr h1') ((hhb ht2 hi).mpr h2')
       · refine Or.inr ⟨?_, ?_⟩
         · intro s c0 d' hs h1
           have hs2 : s < y.size := by
-            have hlt := hWF.hbForward s i ((hhb (by
-              have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-                (dur := dur)).hbForward s i h1
-              omega) hi).mpr h1)
+            have hlt := hWFZ.hbForward s i h1
             omega
           exact hno s c0 d' (by rw [← hevZ s hs2]; exact hs) ((hhb hs2 hi).mpr h1)
         · show dom0 c = d
@@ -187,29 +183,24 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
     · intro hst
       rcases hst with ⟨s, c0, hs, h1, hmax⟩ | ⟨hno, hdomc⟩
       · have hs2 : s < y.size := by
-          have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-            (dur := dur)).hbForward s i h1
+          have hlt := hWFZ.hbForward s i h1
           omega
         refine Or.inl ⟨s, c0, ?_, (hhb hs2 hi).mpr h1, ?_⟩
         · rw [← hevZ s hs2]; exact hs
         · intro t c1 d' ht h1' h2'
           have ht2 : t < y.size := by
-            have hlt1 := hWF.hbForward s t ((hhb hs2 (by
-              have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-                (dur := dur)).hbForward t i h2'
-              omega)).mp h1')
+            have hlt2 := hWF.hbForward t i ((hhb (by
+              have hlt := hWFZ.hbForward t i h2'
+              omega) hi).mpr h2')
             omega
           have htZ : (Execution.ofList (evList y ++ tail) dom0 dur).event t =
               some (.spawn c1 c d') := by
             rw [hevZ t ht2]; exact ht
-          exact hmax t c1 d' htZ ((hhb hs2 ht2).mp h1') ((hhb ht2 hi).mp h2')
+          exact hmax t c1 d' htZ h1' h2'
       · refine Or.inr ⟨?_, ?_⟩
         · intro s c0 d' hs h1
           have hs2 : s < y.size := by
-            have hlt := hWF.hbForward s i ((hhb (by
-              have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-                (dur := dur)).hbForward s i h1
-              omega) hi).mp h1)
+            have hlt := hWFZ.hbForward s i h1
             omega
           exact hno s c0 d' (by rw [hevZ s hs2]; exact hs) ((hhb hs2 hi).mp h1)
         · rw [hdom] at hdomc
@@ -222,50 +213,36 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         omega
       refine Or.inl ⟨s, (hpo hs2 hi).mp hpo1, ?_, ?_, ?_⟩
       · rw [hevZ s hs2]; exact hsw
-      · exact (hcb hs2 hi).mp hnc
+      · exact fun hz => hnc ((hcb hs2 hi).mpr hz)
       · intro t d' h1 h2 ht
         have ht2 : t < y.size := by
-          have hlt1 := hWF.hbForward s t (Hb.po ((hpo hs2 (by
-            have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-              (dur := dur)).hbForward t i (Hb.po h2))
-            omega)).mp h1)
+          have hlt := hWFZ.hbForward t i (Hb.po h2)
           omega
         exact hmax t d' ((hpo hs2 ht2).mpr h1) ((hpo ht2 hi).mpr h2)
           (by rw [← hevZ t ht2]; exact ht)
     · refine Or.inr ⟨?_, hstart.mp hst⟩
       intro s d' h1 hsw
       have hs2 : s < y.size := by
-        have hlt := hWF.hbForward s i (Hb.po ((hpo (by
-          have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-            (dur := dur)).hbForward s i (Hb.po h1))
-          omega) hi).mp h1)
+        have hlt := hWFZ.hbForward s i (Hb.po h1)
         omega
       exact (hcb hs2 hi).mp (hno s d' ((hpo hs2 hi).mpr h1) (by rw [← hevZ s hs2]; exact hsw))
   · intro hd
     rcases hd with ⟨s, hpo1, hsw, hnc, hmax⟩ | ⟨hno, hst⟩
     · have hs2 : s < y.size := by
-        have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-          (dur := dur)).hbForward s i (Hb.po hpo1)
+        have hlt := hWFZ.hbForward s i (Hb.po hpo1)
         omega
       refine Or.inl ⟨s, (hpo hs2 hi).mpr hpo1, ?_, ?_, ?_⟩
       · rw [← hevZ s hs2]; exact hsw
-      · exact (hcb hs2 hi).mpr hnc
+      · exact fun hy => hnc ((hcb hs2 hi).mp hy)
       · intro t d' h1 h2 ht
         have ht2 : t < y.size := by
-          have hlt1 := hWF.hbForward s t (Hb.po ((hpo hs2 (by
-            have hlt := hWF.hbForward t i (Hb.po ((hpo (by
-              have hlt2 := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-                (dur := dur)).hbForward t i (Hb.po h2))
-              omega) hi).mpr h2)
-            omega)).mp h1)
+          have hlt := hWFZ.hbForward t i (Hb.po h2)
           omega
-        exact hmax t d' ((hpo hs2 ht2).mp h1) ((hpo ht2 hi).mp h2)
-          (by rw [hevZ t ht2]; exact ht)
+        exact hmax t d' h1 h2 (by rw [hevZ t ht2]; exact ht)
     · refine Or.inr ⟨?_, hstart.mpr hst⟩
       intro s d' h1 hsw
       have hs2 : s < y.size := by
-        have hlt := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
-          (dur := dur)).hbForward s i (Hb.po h1)
+        have hlt := hWFZ.hbForward s i (Hb.po h1)
         omega
       exact (hcb hs2 hi).mpr (hno s d' ((hpo hs2 hi).mp h1) (by rw [hevZ s hs2]; exact hsw))
 
