@@ -67,47 +67,45 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩ |
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩ |
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩
-  · -- Owing nothing: dispatch on the address.
-    rcases hpc with hpc | hpc | hpc | hpc | hpc
-    · -- At the ask.
-      obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
-        sess_thread_append_ask_gen F hL ht' h0 hpc hmode sess_take_provider
-      exact ⟨t, tail', Or.inl rfl, hcont, hY,
-        ⟨3 + k, v, by
-          rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-            Nat.add_sub_cancel_left]
-          exact hk, hv⟩⟩
-    · -- At the take.
-      obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
-        sess_take_provider F hL hmode ht' h0 hpc
-      exact ⟨t, tail, Or.inl rfl, hcont, hY, ⟨k, v, hk, hv⟩⟩
-    · -- At the payload read.
-      obtain ⟨t', tickEv, touchEv, vv2, -, -, -, hvv2, hcont⟩ :=
-        sess_thread_append_msg (hw := hw) F hL ht' h0 hpc
-      refine ⟨t, [tickEv, touchEv, .send 0 ⟨0, 0, vv2⟩ 0 false none], Or.inl rfl,
-        hcont, ?_, ⟨2, vv2, rfl, hvv2⟩⟩
-      intro e he
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
-      rcases he with rfl | rfl | rfl
-      · exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
-      · exact Or.inr (Or.inl ⟨vv2, rfl, hvv2⟩)
-    · -- At the send.
-      refine ⟨t, [.send 0 ⟨0, 0, (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none],
-        Or.inl rfl, sess_thread_append_send (hw := hw) F hL ht' h0 hpc, ?_,
-        ⟨0, _, rfl, ht'.2.1⟩⟩
-      intro e he
-      simp only [List.mem_singleton] at he
-      subst he
-      exact Or.inr (Or.inl ⟨_, rfl, ht'.2.1⟩)
-    · -- At the jump.
-      obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
-        sess_thread_append_jump_gen F hL ht' h0 hpc hmode sess_take_provider
-      exact ⟨t, tail', Or.inl rfl, hcont, hY,
-        ⟨2 + k, v, by
-          rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
-            Nat.add_sub_cancel_left]
-          exact hk, hv⟩⟩
+  · -- At the ask.
+    obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
+      sess_thread_append_ask_gen F hL ht' h0 hpc hmode sess_take_provider
+    exact ⟨t, tail', Or.inl rfl, hcont, hY,
+      ⟨3 + k, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
+          Nat.add_sub_cancel_left]
+        exact hk, hv⟩⟩
+  · -- At the take.
+    obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
+      sess_take_provider F hL hmode ht' h0 hpc
+    exact ⟨t, tail, Or.inl rfl, hcont, hY, ⟨k, v, hk, hv⟩⟩
+  · -- At the payload read.
+    obtain ⟨t', tickEv, touchEv, vv2, -, -, -, hvv2, hcont⟩ :=
+      sess_thread_append_msg (hw := hw) F hL ht' h0 hpc
+    refine ⟨t, [tickEv, touchEv, .send 0 ⟨0, 0, vv2⟩ 0 false none], Or.inl rfl,
+      hcont, ?_, ⟨2, vv2, rfl, hvv2⟩⟩
+    intro e he
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+    rcases he with rfl | rfl | rfl
+    · exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
+    · exact Or.inr (Or.inl ⟨vv2, rfl, hvv2⟩)
+  · -- At the send.
+    refine ⟨t, [.send 0 ⟨0, 0, (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none],
+      Or.inl rfl, sess_thread_append_send (hw := hw) F hL ht' h0 hpc, ?_,
+      ⟨0, _, rfl, ht'.2.1⟩⟩
+    intro e he
+    simp only [List.mem_singleton] at he
+    subst he
+    exact Or.inr (Or.inl ⟨_, rfl, ht'.2.1⟩)
+  · -- At the jump.
+    obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
+      sess_thread_append_jump_gen F hL ht' h0 hpc hmode sess_take_provider
+    exact ⟨t, tail', Or.inl rfl, hcont, hY,
+      ⟨2 + k, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
+          Nat.add_sub_cancel_left]
+        exact hk, hv⟩⟩
   · -- Owing the ask's tick, standing at the take.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
