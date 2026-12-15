@@ -21,13 +21,14 @@ open Gabbro.Core.Goal.M1.RefAB
 -/
 
 /-- The header of the crash-scoped refuter: context `1` enters at
-    line `3`. -/
-def rB11D : List DeclLine := [.entry 1 3]
+    line `5`. -/
+def rB11D : List DeclLine := [.entry 1 5]
 
-/-- The body of the crash-scoped refuter: size `512`; allocate;
-    free through register `1`. -/
+/-- The body of the crash-scoped refuter: size `512`; allocate; one
+    into register `2`; spawn the context in register `2`; free
+    through register `1`. -/
 def rB11S : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false,
-  .free (.num 1)]
+  .const (.num 2) 1, .spawn (.num 2) 0, .free (.num 1)]
 
 /-- The crash-scoped refuter text. -/
 def rB11 : String := printTextOf rB11D rB11S
@@ -51,9 +52,17 @@ theorem rB11_textOk : ∀ s ∈ rB11S, StmtTextOk s := by
     rcases h3 with h | h
     · subst h
       exact stmtTextOk_alloc
-    · have h4 := List.mem_singleton.mp h
-      subst h4
-      exact stmtTextOk_free
+    · have h4 := List.mem_cons.mp h
+      rcases h4 with h | h
+      · subst h
+        exact stmtTextOk_const
+      · have h5 := List.mem_cons.mp h
+        rcases h5 with h | h
+        · subst h
+          exact stmtTextOk_spawn
+        · have h6 := List.mem_singleton.mp h
+          subst h6
+          exact stmtTextOk_free
 
 theorem rB11_decls : DeclsWellFormed rB11 := by
   refine Gabbro.Core.Goal.M1.RefNamed.declsWellFormed_printTextOf
@@ -90,9 +99,17 @@ theorem rB11_wellFormed : WellFormedText rB11 := by
       rcases h3 with h | h
       · subst h
         rcases hst with h | ⟨r, h⟩ <;> cases h
-      · have h4 := List.mem_singleton.mp h
-        subst h4
-        rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have h4 := List.mem_cons.mp h
+        rcases h4 with h | h
+        · subst h
+          rcases hst with h | ⟨r, h⟩ <;> cases h
+        · have h5 := List.mem_cons.mp h
+          rcases h5 with h | h
+          · subst h
+            rcases hst with h | ⟨r, h⟩ <;> cases h
+          · have h6 := List.mem_singleton.mp h
+            subst h6
+            rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [rB11D, List.mem_singleton, DeclLine.entry.injEq] at hl
     obtain ⟨rfl, rfl⟩ := hl
@@ -109,11 +126,21 @@ def tickEvB11 : Ev := .tick 1 1 false
 /-- The touch event of context `1` after its free. -/
 def touchEvB11 : Ev := .touch 1 0 0
 
-/-- The events of the crash-scoped refuter: context `0`'s constant and
-    allocation, the crash, context `1`'s free, each with tick and
-    touch. -/
+/-- The post-crash allocation event: base `0`, generation `1`. -/
+def allocEvB11 : Ev := .alloc 0 0 512 1 0 0 .data 0 1 (fun _ => some (0, 1))
+
+/-- The spawn event of the crash-scoped refuter: context `0` spawns
+    context `1` in domain `0`. -/
+def spawnEvB11 : Ev := .spawn 0 1 0
+
+/-- The events of the crash-scoped refuter: context `0`'s constant,
+    allocation, second constant and spawn, the crash, context `0`'s
+    constant, allocation, second constant and spawn again, then
+    context `1`'s free, each with tick and touch. -/
 def evsCrashB11 : List Ev :=
-  [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, Ev.crash, freeEvB11, tickEvB11, touchEvB11]
+  [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
+    tickEvN, touchEvN, Ev.crash, tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN,
+    tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN, freeEvB11, tickEvB11, touchEvB11]
 
 /-- The execution of `rB11`. -/
 def xCrashB11 : Execution := Execution.ofList evsCrashB11 (fun _ => 0) none
@@ -121,9 +148,15 @@ def xCrashB11 : Execution := Execution.ofList evsCrashB11 (fun _ => 0) none
 /-- Every event of the crash-scoped list, with its index. -/
 theorem evsCrashB11_cases {i : Nat} {e : Ev} (h : evsCrashB11[i]? = some e) :
     (i = 0 ∧ e = tickEvN) ∨ (i = 1 ∧ e = touchEvN) ∨ (i = 2 ∧ e = allocEv16) ∨
-      (i = 3 ∧ e = tickEvN) ∨ (i = 4 ∧ e = touchEvN) ∨ (i = 5 ∧ e = Ev.crash) ∨
-      (i = 6 ∧ e = freeEvB11) ∨ (i = 7 ∧ e = tickEvB11) ∨ (i = 8 ∧ e = touchEvB11) := by
-  have hi : i < 9 := (List.getElem_of_getElem? h).1
+      (i = 3 ∧ e = tickEvN) ∨ (i = 4 ∧ e = touchEvN) ∨ (i = 5 ∧ e = tickEvN) ∨
+      (i = 6 ∧ e = touchEvN) ∨ (i = 7 ∧ e = spawnEvB11) ∨ (i = 8 ∧ e = tickEvN) ∨
+      (i = 9 ∧ e = touchEvN) ∨ (i = 10 ∧ e = Ev.crash) ∨ (i = 11 ∧ e = tickEvN) ∨
+      (i = 12 ∧ e = touchEvN) ∨ (i = 13 ∧ e = allocEvB11) ∨ (i = 14 ∧ e = tickEvN) ∨
+      (i = 15 ∧ e = touchEvN) ∨ (i = 16 ∧ e = tickEvN) ∨ (i = 17 ∧ e = touchEvN) ∨
+      (i = 18 ∧ e = spawnEvB11) ∨ (i = 19 ∧ e = tickEvN) ∨ (i = 20 ∧ e = touchEvN) ∨
+      (i = 21 ∧ e = freeEvB11) ∨ (i = 22 ∧ e = tickEvB11) ∨
+      (i = 23 ∧ e = touchEvB11) := by
+  have hi : i < 24 := (List.getElem_of_getElem? h).1
   interval_cases i <;>
     simp only [evsCrashB11, List.getElem?_cons_succ, List.getElem?_cons_zero,
       Option.some.injEq] at h <;>
@@ -136,6 +169,48 @@ theorem evsCrashB11_cases {i : Nat} {e : Ev} (h : evsCrashB11[i]? = some e) :
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, h.symm⟩)))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inl ⟨rfl, h.symm⟩)))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))))))))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩)))))))))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+              (Or.inl ⟨rfl, h.symm⟩))))))))))))))))))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+              (Or.inr ⟨rfl, h.symm⟩)))))))))))))))))))))))
 
 end Gabbro.Core.Goal.M1.RefAB3
