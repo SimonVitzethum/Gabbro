@@ -177,14 +177,18 @@ theorem joinLines_append_ne {A B : List (List Char)} (hA : A ≠ []) (hB : B ≠
     | nil =>
       cases B with
       | nil => exact absurd rfl hB
-      | cons b B => rfl
+      | cons b B =>
+        show a ++ '\n' :: joinLines (b :: B) = (a ++ []) ++ '\n' :: joinLines (b :: B)
+        simp only [List.append_nil]
     | cons a' A =>
-      have ih' := ih hB
+      have ih' := ih (List.cons_ne_nil _ _)
       cases B with
       | nil => exact absurd rfl hB
       | cons b B =>
-        simp only [List.cons_append, joinLines, List.isEmpty_cons, ↓reduceIte, ih',
-          List.append_assoc]
+        show a ++ '\n' :: joinLines ((a' :: A) ++ (b :: B)) =
+            (a ++ '\n' :: joinLines (a' :: A)) ++ '\n' :: joinLines (b :: B)
+        rw [ih']
+        simp only [List.append_assoc]
 
 /-- A printed text over a body split at a nonempty tail is the head text, a newline,
     and the tail text. -/
@@ -203,15 +207,17 @@ theorem printTextOf_append_newline {ds ss ts : List Stmt} {dss : List DeclLine}
     show ("\n" : String).toList = ['\n'] from rfl, List.map_append, List.map_nil,
     List.nil_append]
   rw [← List.append_assoc (dss.map fun d => joinWords (printDeclWords d))
-    (ss.map fun s => joinWords (printStmt s)) (ts.map fun s => joinWords (printStmt s))]
-  simp only [List.append_assoc]
+    (ss.map fun s => joinWords (printStmt s)) (ts.map fun s => joinWords (printStmt s)),
+    List.append_assoc (joinLines (dss.map fun d => joinWords (printDeclWords d)) ++
+        ss.map (fun s => joinWords (printStmt s))) ['\n']
+      (joinLines (ts.map fun s => joinWords (printStmt s)))]
   exact h.symm
 
 /-- The segments of `p_spawnjoin` join to its text. -/
 theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = p_spawnjoin := by
   have hne1 : pSpawnJoinD.map (fun d => joinWords (printDeclWords d)) ++
         (pSpawnJoinS.take 7).map (fun s => joinWords (printStmt s)) ≠ [] :=
-    List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _)
+    List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _
   have hts : pSpawnJoinS.drop 7 ≠ [] := by
     have hlen : (pSpawnJoinS.drop 7).length = 3 := rfl
     intro hcontra
@@ -221,14 +227,19 @@ theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = 
   have h := printTextOf_append_newline (ss := pSpawnJoinS.take 7)
     (ts := pSpawnJoinS.drop 7) hne1 hts
   rw [List.take_append_drop] at h
-  simp only [String.join_cons, String.join_nil, spawnJoinSegHead,
-    spawnJoinSegTail, ← h, p_spawnjoin]
+  have hjoin : String.join [spawnJoinSegHead, spawnJoinSegTail] =
+      spawnJoinSegHead ++ spawnJoinSegTail := by
+    rw [String.join_cons, String.join_nil]
+    exact String.append_eq_left_iff.mpr rfl
+  show String.join [spawnJoinSegHead, spawnJoinSegTail] =
+    printTextOf pSpawnJoinD pSpawnJoinS
+  rw [hjoin, spawnJoinSegHead, spawnJoinSegTail, ← h, String.append_assoc]
 
 /-- The segments of `p_preempt` join to its text. -/
 theorem preemptSegs_join : String.join [preemptSegHead, preemptSegTail] = p_preempt := by
   have hne1 : pPreemptD.map (fun d => joinWords (printDeclWords d)) ++
         (pPreemptS.take 6).map (fun s => joinWords (printStmt s)) ≠ [] :=
-    List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _)
+    List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _
   have hts : pPreemptS.drop 6 ≠ [] := by
     have hlen : (pPreemptS.drop 6).length = 2 := rfl
     intro hcontra
@@ -238,8 +249,13 @@ theorem preemptSegs_join : String.join [preemptSegHead, preemptSegTail] = p_pree
   have h := printTextOf_append_newline (ss := pPreemptS.take 6)
     (ts := pPreemptS.drop 6) hne1 hts
   rw [List.take_append_drop] at h
-  simp only [String.join_cons, String.join_nil, preemptSegHead,
-    preemptSegTail, ← h, p_preempt]
+  have hjoin : String.join [preemptSegHead, preemptSegTail] =
+      preemptSegHead ++ preemptSegTail := by
+    rw [String.join_cons, String.join_nil]
+    exact String.append_eq_left_iff.mpr rfl
+  show String.join [preemptSegHead, preemptSegTail] =
+    printTextOf pPreemptD pPreemptS
+  rw [hjoin, preemptSegHead, preemptSegTail, ← h, String.append_assoc]
 
 /-- The split of `M1` is total: one form a text, two segments an entry program. -/
 theorem srules1_splits : ∀ p, srules1.Splits p := by
