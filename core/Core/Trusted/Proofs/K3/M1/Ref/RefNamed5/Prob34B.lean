@@ -66,41 +66,14 @@ def pairs34 (v n : Nat) : List (Nat × Ev) :=
 theorem ev34val_cases5 (v i : Nat) :
     ev34val v i = askEv34 ∨ ev34val v i = tickEv34 ∨ ev34val v i = touchEv34 ∨
     ev34val v i = recvEv34 v ∨ ev34val v i = tickTEv34 ∨ ev34val v i = sendEv34 v := by
-  by_cases h0 : i = 0
-  · subst h0
-    exact Or.inl rfl
-  · by_cases h1 : i = 1
-    · subst h1
-      exact Or.inr (Or.inl rfl)
-    · by_cases h2 : i = 2
-      · subst h2
-        exact Or.inr (Or.inr (Or.inl rfl))
-      · by_cases h3 : i = 3
-        · subst h3
-          exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-        · by_cases h4 : i = 4
-          · subst h4
-            exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-          · by_cases h5 : i = 5
-            · subst h5
-              exact Or.inr (Or.inr (Or.inl rfl))
-            · by_cases h6 : i = 6
-              · subst h6
-                exact Or.inr (Or.inl rfl)
-              · by_cases h7 : i = 7
-                · subst h7
-                  exact Or.inr (Or.inr (Or.inl rfl))
-                · have hm : (i - 8) % 5 = 0 ∨ (i - 8) % 5 = 1 ∨ (i - 8) % 5 = 2 ∨
-                      (i - 8) % 5 = 3 ∨ (i - 8) % 5 = 4 := by
-                    have hlt := Nat.mod_lt (i - 8) (show 0 < 5 by omega)
-                    omega
-                  simp only [ev34val, h0, h1, h2, h3, h4, h5, h6, h7, ↓reduceIte]
-                  rcases hm with hm | hm | hm | hm | hm <;> rw [hm]
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
-                  · exact Or.inr (Or.inl rfl)
-                  · exact Or.inr (Or.inr (Or.inl rfl))
-                  · exact Or.inr (Or.inl rfl)
-                  · exact Or.inr (Or.inr (Or.inl rfl))
+  unfold ev34val
+  repeat' split <;> first
+    | exact Or.inl rfl
+    | exact Or.inr (Or.inl rfl)
+    | exact Or.inr (Or.inr (Or.inl rfl))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
 
 theorem ev34val_ctx (v i : Nat) : (ev34val v i).ctx = 0 ∧ (ev34val v i).ofHw = false := by
   rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] <;>
