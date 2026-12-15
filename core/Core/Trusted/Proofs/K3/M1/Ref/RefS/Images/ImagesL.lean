@@ -257,10 +257,6 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
     fun h => inOutChoice_draw_none hio hrandom h.length
   simp only [S.probS]
   rw [expOfG_inOutHist hdraw]
-  classical
-  show (if (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
-      S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) then
-      (1 : ℚ) else 0) = if v = 1 then 1 else 0
   rcases hv01 with rfl | rfl
   · rw [if_pos rfl]
     have ht5 : (inOutAdvS6 hw 1).threads 0 = some (inOutAdvT5 hw 1) := by
