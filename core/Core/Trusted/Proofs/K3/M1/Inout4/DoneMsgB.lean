@@ -34,8 +34,8 @@ theorem thread_done_msg_inout {M : CodeModel} {txt : String} {base : Nat}
     (ht : InoutBInv base t) (h0 : t.owed = none) (hpc : t.pc = base + 2) :
     ∃ tail : List Ev,
       (∀ e ∈ tail, YEvFormInout e) ∧
-      (sendMode = true → ∃ k v, tail[k]? = some (.send 0 ⟨0, 0, v⟩ 0 false none) ∧
-        v < 2 ^ 64) ∧
+      (sendMode = true → ∃ k (v : Nat),
+        tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64) ∧
       (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
         (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
       (∀ e ∈ tail, e ≠ .crash) ∧
@@ -170,7 +170,8 @@ theorem thread_done_msg_inout {M : CodeModel} {txt : String} {base : Nat}
       domainAt_list_inout F hL hforms _
     have hmfalse : ¬ sendMode = false := by
       rw [hm]
-      exact Bool.true_ne_false
+      intro hf
+      cases hf
     refine ⟨tickE :: touchE :: [.send 0 ⟨0, 0, v⟩ 0 false none], hforms, ?_, ?_, ?_,
       Thread.silent 0 (cellFold (hw.timingCell 0) L) h0 hins hsFinal hdm hwrap⟩
     · intro _
