@@ -243,15 +243,16 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
     · intro h
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab).next.pc ≤ 99) := h
+          p_big))).ctlLab).next.pc ≤ 98) := h
       exact hu.ticketLocks.1 (by omega)
     · intro h
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab).next.pc ≤ 99) := h
+          p_big))).ctlLab).next.pc ≤ 98) := h
       exact hu.ticketLocks.2.1 (by omega)
     · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab).next.pc = 100) := h
+      have h2 : ((((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+          (elaborateText p_big))).ctlLab).next.pc = 99 ∨ (((((u.ctl 0).atJoin (elaborateText
+          p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc = 100)) := h
       exact absurd h2 (by omega)
     · intro h
       have h2 : (101 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
