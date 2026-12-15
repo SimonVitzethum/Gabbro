@@ -307,3 +307,4 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresSample
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresOffer
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresTail1
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresTail2
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.ExpPos
