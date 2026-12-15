@@ -391,10 +391,10 @@ theorem ticket_convert {s : State} {old new : Nat}
           ((s.ticket 0 0 = none ∧ s.nextTicket 0 = s.serving 0 ∧
             s.locks 0 = some (0, 0)) ∨
           (s.ticket 0 0 = some (s.serving 0) ∧
-            s.nextTicket 0 = s.serving 0 + 1 ∧ s.locks 0 = some (0, 0))))))) ∧
+            s.nextTicket 0 = s.serving 0 + 1 ∧ s.locks 0 = some (0, 0)))))) ∧
       (101 ≤ new → s.ticket 0 0 = none) ∧
       (new = 101 → s.locks 0 = some (0, 0)) ∧
-      (new ≠ 101 ∧ new ≠ 100 → s.locks 0 = none)))) :=
+      (new ≠ 101 ∧ new ≠ 100 → s.locks 0 = none))))) :=
   ⟨fun h => hold.1 (h98.mp h), fun h => hold.2.1 (h98.mp h),
     fun h => (hold.2.2.1 (h99c.mp h)).elim
       (fun hh => Or.inl ⟨h99.mpr hh.1, hh.2⟩) (fun hh => Or.inr ⟨h100.mpr hh.1, hh.2⟩),
@@ -486,10 +486,10 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
           ((v.ref.ticket 0 0 = none ∧ v.ref.nextTicket 0 = v.ref.serving 0 ∧
             v.ref.locks 0 = some (0, 0)) ∨
           (v.ref.ticket 0 0 = some (v.ref.serving 0) ∧
-            v.ref.nextTicket 0 = v.ref.serving 0 + 1 ∧ v.ref.locks 0 = some (0, 0))))))) ∧
+            v.ref.nextTicket 0 = v.ref.serving 0 + 1 ∧ v.ref.locks 0 = some (0, 0)))))) ∧
       (101 ≤ q → v.ref.ticket 0 0 = none) ∧
       (q = 101 → v.ref.locks 0 = some (0, 0)) ∧
-      (q ≠ 101 ∧ q ≠ 100 → v.ref.locks 0 = none))))) :
+      (q ≠ 101 ∧ q ≠ 100 → v.ref.locks 0 = none))) :
     PBigPhase v := by
   unfold PBigPhase
   rw [hpc]
