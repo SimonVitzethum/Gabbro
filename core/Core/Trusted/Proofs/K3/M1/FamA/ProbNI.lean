@@ -280,10 +280,9 @@ theorem f1_mem_idxFrom (c : Ctx) :
             simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hmem
             rcases hmem with rfl | hmem
             · refine ⟨e, ?_, hcand, ?_⟩
-              · rw [← hbias]
-                simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+              · simp only [hbias, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
                   List.getElem?_cons_zero]
-              · rw [happ0]
+              · rw [happ0, Nat.add_zero]
             · obtain ⟨e', hev, hcand', hcount⟩ :=
                 (hstep (f1_idxFrom_ge c 0 (bias + 1) l hmem)).mp hmem
               refine ⟨e', hev, hcand', ?_⟩
@@ -304,7 +303,7 @@ theorem f1_mem_idxFrom (c : Ctx) :
               exact List.mem_cons_self _ _
             · have hlt : bias + 1 ≤ i := by omega
               refine List.mem_append_right _ ((hstep hlt).mpr ⟨e', hev, hcand', ?_⟩)
-              rw [List.append_assoc, List.singleton_append, hk']
+              rw [List.singleton_append, hk']
               exact hcount
         | false =>
           simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
@@ -339,7 +338,7 @@ theorem f1_mem_idxFrom (c : Ctx) :
               rw [hcand] at hcand'
               cases hcand'
             refine (hstep hlt).mpr ⟨e', hev, hcand', ?_⟩
-            rw [List.append_assoc, List.singleton_append, hk']
+            rw [List.singleton_append, hk']
             exact hcount
       | succ m =>
         simp only [f1IdxFrom, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
@@ -367,7 +366,7 @@ theorem f1_mem_idxFrom (c : Ctx) :
             rw [happ0] at hcount
             omega
           refine (hstep hge).mpr ⟨e', hev, hcand, ?_⟩
-          rw [List.append_assoc, List.singleton_append, hk']
+          rw [List.singleton_append, hk']
           omega
 
 /-- The course of a segment of a list execution. -/
