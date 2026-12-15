@@ -251,15 +251,15 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
     simp only [Nat.sub_self, List.getElem?_singleton, ↓reduceIte]
   simp only [Execution.ofList]
   congr 1
-  case size => simp only [List.length_append, List.length_singleton]
-  case event => funext i
+  case e_size => simp only [List.length_append, List.length_singleton]
+  case e_event => funext i
     by_cases hi : i = l.length
     · subst hi
       simp only [hlen, ↓reduceIte]
       exact hlenm
     · simp only [hi, ↓reduceIte]
       exact hne i hi
-  case po => funext i j
+  case e_po => funext i j
     simp only [ofList_po]
     constructor <;> rintro ⟨hlt, a, b, ha, hb, hctx, hfa, hfb⟩
     · by_cases hi : i = l.length
@@ -322,7 +322,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
             exact ha
           · rw [← hne j hj] at hb
             exact hb
-  case handoff => funext i j
+  case e_handoff => funext i j
     have aux : ∀ {a b : Nat → Option Ev},
         (∀ k, k ≠ l.length → a k = b k) →
         a l.length = some (.recv c m') → b l.length = some (.recv c m) →
