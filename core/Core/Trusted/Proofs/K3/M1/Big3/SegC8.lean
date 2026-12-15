@@ -112,13 +112,13 @@ theorem act_quarantine39 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 36 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 82 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 84 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 36) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 82 := by decide
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 82 * 512 :=
+          _ ≤ 84 := by decide
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 84 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (82 : Nat) * 512 ≤ 128 * 512 :=
+      have hle2 : (84 : Nat) * 512 ≤ 128 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
       have hle3 : (128 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (128 : Nat) * 512 = 2 ^ 16 from rfl]
