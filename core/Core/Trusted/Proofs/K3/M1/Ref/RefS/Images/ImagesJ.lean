@@ -201,9 +201,9 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
             (t5.args.getD 0 0) = true) :=
       fun hh => by rw [hop6] at hh; cases hh.1
     show outObs ∈ _
-    simp only [htr6, hio, hout1, hin1, if_pos hch, if_neg hopneg, List.mem_append,
+    simp only [htr6, ht5rax, hio, hout1, hin1, if_pos hch, if_neg hopneg, List.mem_append,
       List.mem_singleton]
-    rw [hargs0, hargs1, hargs2, ht5rax]
+    rw [hargs0, hargs1, hargs2]
     exact Or.inl rfl
   exact ⟨tr, hruns, ⟨_, _, houtObs⟩⟩
 
