@@ -16,6 +16,44 @@ open Gabbro.Core.Axiomatic
   and ended flags of context `2`, the ended flag of context `0` and the spawner of context
   `2` agree throughout.
 -/
+/-- The emitted steps of an acting step with a result step correspond under replay. -/
+theorem pm_corr_emit_act_some {c : Ctx} {r : Step} {d cell w d' cell' w' : Nat} :
+    PmCorrSteps (CEv.emit (some (.act c (some r) true d cell w false)))
+      (CEv.emit (some (.act c (some r) true d' cell' w' false))) := by
+  simp only [CEv.emit, Option.toList_some]
+  exact PmCorrSteps.keep (Or.inl rfl)
+    (PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
+      (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
+        PmCorrSteps.nil))
+
+/-- The emitted steps of a control-only acting step correspond under replay. -/
+theorem pm_corr_emit_act_none {c : Ctx} {d cell w d' cell' w' : Nat} :
+    PmCorrSteps (CEv.emit (some (.act c none false d cell w false)))
+      (CEv.emit (some (.act c none false d' cell' w' false))) := by
+  simp only [CEv.emit, Option.toList_none, List.nil_append]
+  exact PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
+    (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
+      PmCorrSteps.nil)
+
+/-- The emitted steps of an acting step with a result step correspond under replay. -/
+theorem pm_corr_emit_act_some {c : Ctx} {r : Step} {d cell w d' cell' w' : Nat} :
+    PmCorrSteps (CEv.emit (some (.act c (some r) true d cell w false)))
+      (CEv.emit (some (.act c (some r) true d' cell' w' false))) := by
+  simp only [CEv.emit, Option.toList_some]
+  exact PmCorrSteps.keep (Or.inl rfl)
+    (PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
+      (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
+        PmCorrSteps.nil))
+
+/-- The emitted steps of a control-only acting step correspond under replay. -/
+theorem pm_corr_emit_act_none {c : Ctx} {d cell w d' cell' w' : Nat} :
+    PmCorrSteps (CEv.emit (some (.act c none false d cell w false)))
+      (CEv.emit (some (.act c none false d' cell' w' false))) := by
+  simp only [CEv.emit, Option.toList_none, List.nil_append]
+  exact PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
+    (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
+      PmCorrSteps.nil)
+
 theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hf' : h'.faults = false) (hc' : h'.cpuFaults = false) (hcrashEq : h.crashes = h'.crashes) :
     ∀ {u : CSys} {es : List (Option CEv)} {v : CSys},
@@ -65,69 +103,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         refine ⟨some (.act 0 none false d' cell' w' false) :: es'', v',
           ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
           hended0Eq', hspwEq', ?_⟩
-        have hseg' : emitted CEv.emit
-            (some (.act 0 none false d' cell' w' false) :: es'') =
-            CEv.emit (some (.act 0 none false d' cell' w' false)) ++
-              emitted CEv.emit es'' := by
-          simp only [emitted, List.flatMap_cons]
-        rw [hseg, hseg']
+        rw [hseg]
+        simp only [emitted, List.flatMap_cons]
         exact PmCorrSteps.append pm_corr_emit_act_none hcorr
-            PmCorrSteps.nil)
-      · have hpcval : (v0.ctl 0).pc = 6 := by
-          have h2 := pm_act_const_pc hf hc hu hstep (Or.inr hpc1)
-          rw [hpc1] at h2
-          exact h2
-        have hpc'0 : (u'.ctl 0).pc = 5 := by rw [← hpcEq]; exact hpc1
-        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ :=
-          const5_step_pm hf' hc' hu' hpc'0
-        obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
-          hspwEq', hcorr⟩ :=
-          ih hinvv hinv1' (hpcval.trans hpc1'.symm)
-            (by rw [hpres0.2.2.2, hpc21', hpc2Eq])
-            (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
-            (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
-            ((pm_ended0_of_pc_ne hinvv (by omega)).trans (pm_ended0_of_pc_ne hinv1' (by omega)).symm)
-            (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 4 ∨ (v0.ctl 0).pc = 5 ∨ (v0.ctl 0).pc = 6 ∨ (v0.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpcval))),
-              pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 4 ∨ (v1'.ctl 0).pc = 5 ∨ (v1'.ctl 0).pc = 6 ∨ (v1'.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpc1')))])
-        refine ⟨some (.act 0 none false d' cell' w' false) :: es'', v',
-          ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
-          hended0Eq', hspwEq', ?_⟩
-        have hseg' : emitted CEv.emit
-            (some (.act 0 none false d' cell' w' false) :: es'') =
-            CEv.emit (some (.act 0 none false d' cell' w' false)) ++
-              emitted CEv.emit es'' := by
-          simp only [emitted, List.flatMap_cons]
-        rw [hseg, hseg']
-        exact PmCorrSteps.append pm_corr_emit_act_none hcorr
-            PmCorrSteps.nil)
-    · rcases hrest with h2 | hrest
-      · -- send of context 0 at address 2
-        obtain ⟨d, cell, w, he, hpc⟩ := h2
-        subst he
-        obtain ⟨hpcval, hpc2v, hspwv, hend0v⟩ := pm_act_send2_pc hf hc hu hstep
-        have hpc'0 : (u'.ctl 0).pc = 2 := by rw [← hpcEq]; exact hpc
-        have htmp2 := send2_step_pm (h := h') hf' hc' hu' hpc'0
-        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ := htmp2
-        obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
-          hspwEq', hcorr⟩ :=
-          ih hinvv hinv1' (hpcval.trans hpc1'.symm)
-            (hpc2v.trans (hpc2Eq.trans hpc21'.symm))
-            (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
-            (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
-            ((pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega)).trans (pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)).symm)
-            (by simp only [hspwv, hspwEq, hspw1'])
-        refine ⟨some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d' cell' w' false) :: es'',
-          v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
-          hended0Eq', hspwEq', ?_⟩
-        have hseg' : emitted CEv.emit
-            (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d' cell' w' false) :: es'') =
-            CEv.emit (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d' cell' w' false)) ++
-              emitted CEv.emit es'' := by
-          simp only [emitted, List.flatMap_cons]
-        rw [hseg, hseg']
-        exact PmCorrSteps.append pm_corr_emit_act_some hcorr
-              PmCorrSteps.nil))
-      · rcases hrest with h3 | hrest
         · -- send of context 0 at address 6
           obtain ⟨d, cell, w, he, hpc⟩ := h3
           subst he
@@ -147,15 +125,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           refine ⟨some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'',
             v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
             hended0Eq', hspwEq', ?_⟩
-          have hseg' : emitted CEv.emit
-              (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'') =
-              CEv.emit (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false)) ++
-                emitted CEv.emit es'' := by
-            simp only [emitted, List.flatMap_cons]
-          rw [hseg, hseg']
+          rw [hseg]
+          simp only [emitted, List.flatMap_cons]
           exact PmCorrSteps.append pm_corr_emit_act_some hcorr
-                PmCorrSteps.nil))
-        · rcases hrest with h4 | hrest
           · -- spawn of context 0
             obtain ⟨d, cell, w, he, hpc3, -⟩ := h4
             subst he
@@ -175,15 +147,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             refine ⟨some (.act 0 (some (.spawn 0 2 0)) true d' cell' w' false) :: es'', v',
               ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
               hended0Eq', hspwEq', ?_⟩
-            have hseg' : emitted CEv.emit
-                (some (.act 0 (some (.spawn 0 2 0)) true d' cell' w' false) :: es'') =
-                CEv.emit (some (.act 0 (some (.spawn 0 2 0)) true d' cell' w' false)) ++
-                  emitted CEv.emit es'' := by
-              simp only [emitted, List.flatMap_cons]
-            rw [hseg, hseg']
+            rw [hseg]
+            simp only [emitted, List.flatMap_cons]
             exact PmCorrSteps.append pm_corr_emit_act_some hcorr
-                  PmCorrSteps.nil))
-          · rcases hrest with h5 | hrest
             · -- preempt of context 0
               obtain ⟨d, cell, w, he, hpc4, -, -⟩ := h5
               subst he
@@ -208,15 +174,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               refine ⟨some (.act 0 (some (.preempt 0 2)) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                 hended0Eq', hspwEq', ?_⟩
-              have hseg' : emitted CEv.emit
-                  (some (.act 0 (some (.preempt 0 2)) true d' cell' w' false) :: es'') =
-                  CEv.emit (some (.act 0 (some (.preempt 0 2)) true d' cell' w' false)) ++
-                    emitted CEv.emit es'' := by
-                simp only [emitted, List.flatMap_cons]
-              rw [hseg, hseg']
+              rw [hseg]
+              simp only [emitted, List.flatMap_cons]
               exact PmCorrSteps.append pm_corr_emit_act_some hcorr
-                    PmCorrSteps.nil))
-            · rcases hrest with h6 | hrest
               · -- stop of context 0
                 obtain ⟨d, cell, w, he, hpc7⟩ := h6
                 subst he
@@ -239,15 +199,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 refine ⟨some (.act 0 (some (.endCtx 0)) true d' cell' w' false) :: es'', v',
                   ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                   hended0Eq', hspwEq', ?_⟩
-                have hseg' : emitted CEv.emit
-                    (some (.act 0 (some (.endCtx 0)) true d' cell' w' false) :: es'') =
-                    CEv.emit (some (.act 0 (some (.endCtx 0)) true d' cell' w' false)) ++
-                      emitted CEv.emit es'' := by
-                  simp only [emitted, List.flatMap_cons]
-                rw [hseg, hseg']
+                rw [hseg]
+                simp only [emitted, List.flatMap_cons]
                 exact PmCorrSteps.append pm_corr_emit_act_some hcorr
-                      PmCorrSteps.nil))
-              · rcases hrest with h7 | hrest
                 · -- send of context 2
                   obtain ⟨d, cell, w, he, hpc8⟩ := h7
                   subst he
@@ -271,15 +225,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   refine ⟨some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'',
                     v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
                     hended2Eq', hended0Eq', hspwEq', ?_⟩
-                  have hseg' : emitted CEv.emit
-                      (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'') =
-                      CEv.emit (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false)) ++
-                        emitted CEv.emit es'' := by
-                    simp only [emitted, List.flatMap_cons]
-                  rw [hseg, hseg']
+                  rw [hseg]
+                  simp only [emitted, List.flatMap_cons]
                   exact PmCorrSteps.append pm_corr_emit_act_some hcorr
-                        PmCorrSteps.nil))
-                · rcases hrest with h8 | hrest
                   · -- jump of context 2
                     obtain ⟨d, cell, w, he, hpc9⟩ := h8
                     subst he
@@ -303,68 +251,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                     refine ⟨some (.act 2 none false d' cell' w' false) :: es'', v',
                       ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
                       hended2Eq', hended0Eq', hspwEq', ?_⟩
-                    have hseg' : emitted CEv.emit
-                        (some (.act 2 none false d' cell' w' false) :: es'') =
-                        CEv.emit (some (.act 2 none false d' cell' w' false)) ++
-                          emitted CEv.emit es'' := by
-                      simp only [emitted, List.flatMap_cons]
-                    rw [hseg, hseg']
+                    rw [hseg]
+                    simp only [emitted, List.flatMap_cons]
                     exact PmCorrSteps.append pm_corr_emit_act_none hcorr
-                        PmCorrSteps.nil)
-                  · rcases hrest with h9 | hrest
-                    · -- answer of the outside
-                      obtain ⟨c, m, he, hc02, hlab, hpay⟩ := h9
-                      subst he
-                      have hstartedc : s0.ref.started c = true := by
-                        cases hstep with
-                        | env _ hout => exact hout.1
-                      have hstartedc' : u'.ref.started c = true := by
-                        rcases hc02 with rfl | rfl
-                        · exact hu'.1.1
-                        · rw [← hstartedEq]; exact hstartedc
-                      have hout' : OutsideStep (Decl.ofText p_preempt) h' h'.confined
-                          h'.faults h'.crashes u'.ref (.recv c m) :=
-                        ⟨hstartedc', by rw [hlab]; exact (pPreempt_declAt.2.1 m.qid).symm, hpay⟩
-                      obtain ⟨v1', hstep1'⟩ : ∃ v', CStep (elaborateText p_preempt)
-                          (Decl.ofText p_preempt) h' u' (some (.env (.recv c m))) v' :=
-                        ⟨_, CStep.env (Or.inr (Or.inr ⟨c, m, rfl⟩)) hout'⟩
-                      have hinv1' : PmInv v1' := (cstep_pm_class hf' hc' hu' hstep1').1
-                      have hpres1 : v0.ref.started 2 = s0.ref.started 2 ∧
-                          v0.ref.ended 2 = s0.ref.ended 2 ∧ v0.ref.ended 0 = s0.ref.ended 0 ∧
-                          v0.ref.spawner 2 = s0.ref.spawner 2 := by
-                        cases hstep with
-                        | env _ _ => exact ⟨rfl, rfl, rfl, rfl⟩
-                      have hpres1' : v1'.ref.started 2 = u'.ref.started 2 ∧
-                          v1'.ref.ended 2 = u'.ref.ended 2 ∧ v1'.ref.ended 0 = u'.ref.ended 0 ∧
-                          v1'.ref.spawner 2 = u'.ref.spawner 2 := by
-                        cases hstep1' with
-                        | env _ _ => exact ⟨rfl, rfl, rfl, rfl⟩
-                      have hpcEq1 : (v0.ctl 0).pc = (v1'.ctl 0).pc := by
-                        have hp1 := pm_pc_preserved_zero hf hc hu hstep
-                          (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
-                        have hp1' := pm_pc_preserved_zero hf' hc' hu' hstep1'
-                          (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
-                        rw [hp1, hp1', hpcEq]
-                      have hpc2Eq1 : (v0.ctl 2).pc = (v1'.ctl 2).pc := by
-                        have hp2 := pm_pc_preserved_two hf hc hu hstep
-                          (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
-                        have hp2' := pm_pc_preserved_two hf' hc' hu' hstep1'
-                          (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
-                        rw [hp2, hp2', hpc2Eq]
-                      obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
-                        hended0Eq', hspwEq', hcorr⟩ :=
-                        ih hinvv hinv1' hpcEq1 hpc2Eq1 (by rw [hpres1.1, hpres1'.1, hstartedEq])
-                          (by rw [hpres1.2.1, hpres1'.2.1, hended2Eq])
-                          (by rw [hpres1.2.2.1, hpres1'.2.2.1, hended0Eq])
-                          (by rw [hpres1.2.2.2, hpres1'.2.2.2, hspwEq])
-                      refine ⟨some (.env (.recv c m)) :: es'', v',
-                        ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
-                        hended2Eq', hended0Eq', hspwEq', ?_⟩
-                      have hseg' : emitted CEv.emit (some (.env (.recv c m)) :: es'') =
-                          CEv.emit (some (.env (.recv c m))) ++ emitted CEv.emit es'' := by
-                        simp only [emitted, List.flatMap_cons]
-                      rw [hseg, hseg']
-                      exact PmCorrSteps.append pm_corr_emit_act_some hcorr
                     · rcases hrest with h10 | hrest
                       · -- crash of the outside
                         subst h10
@@ -410,12 +299,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                         refine ⟨some (.env .crash) :: es'', v',
                           ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
                           hended2Eq', hended0Eq', hspwEq', ?_⟩
-                        have hseg' : emitted CEv.emit (some (.env .crash) :: es'') =
-                            CEv.emit (some (.env .crash)) ++ emitted CEv.emit es'' := by
-                          simp only [emitted, List.flatMap_cons]
-                        rw [hseg, hseg']
+                        rw [hseg]
+                        simp only [emitted, List.flatMap_cons]
                         exact PmCorrSteps.append pm_corr_emit_act_some hcorr
-                      · rcases hrest with h11 | h12
                         · -- write-back of the outside: dropped
                           obtain ⟨l, he⟩ := h11
                           subst he
@@ -505,25 +391,6 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                             exact PmCorrSteps.append
                               (PmCorrSteps.drop (Or.inr (Or.inl ⟨cell, w, rfl⟩))
                                 PmCorrSteps.nil) hcorr
-
- /-- The emitted steps of an acting step with a result step correspond under replay. -/
-theorem pm_corr_emit_act_some {c : Ctx} {r : Step} {d cell w d' cell' w' : Nat} :
-    PmCorrSteps (CEv.emit (some (.act c (some r) true d cell w false)))
-      (CEv.emit (some (.act c (some r) true d' cell' w' false))) := by
-  simp only [CEv.emit, Option.toList_some]
-  exact PmCorrSteps.keep (Or.inl rfl)
-    (PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
-      (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
-        PmCorrSteps.nil))
-
-/-- The emitted steps of a control-only acting step correspond under replay. -/
-theorem pm_corr_emit_act_none {c : Ctx} {d cell w d' cell' w' : Nat} :
-    PmCorrSteps (CEv.emit (some (.act c none false d cell w false)))
-      (CEv.emit (some (.act c none false d' cell' w' false))) := by
-  simp only [CEv.emit, Option.toList_none, List.nil_append]
-  exact PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
-    (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
-      PmCorrSteps.nil)
 
 /-- Portability over A at `p_preempt`: every run of A under a hardware choice satisfying
     its rows replays under every other such choice agreeing on the rows named in the goal
