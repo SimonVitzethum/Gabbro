@@ -56,7 +56,7 @@ theorem transientB_ctlRelT {x : Execution} {code : Code} {hw : Hw} {c i : Nat}
     rw [← hviewEq] at hih ⊢
     rw [← htouchEq] at hih
     exact TransientB.silent lab (by rw [hpcEq]; exact hinstr) htrans0 hpassable hsil0 hih
-  | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hnoclock hem hrf hvis _ ih =>
+  | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpassable hnoclock hem hrf hvis _ ih =>
     intro t0 hRel
     have hpcEq : t0.pc = t.pc := hRel.1.1
     obtain ⟨t'', hem0, hRelSucc⟩ := hemitConvT hRel hem hinstr
@@ -68,7 +68,7 @@ theorem transientB_ctlRelT {x : Execution} {code : Code} {hw : Hw} {c i : Nat}
       touchOf_eq_of_ctlEqCore hRel.1 hRelSucc.1 ins
     rw [← hviewEq] at hih ⊢
     rw [← htouchEq] at hih
-    exact TransientB.emit lab (by rw [hpcEq]; exact hinstr) htrans hnoclock hem0 hrf hvis hih
+    exact TransientB.emit lab (by rw [hpcEq]; exact hinstr) htrans hpassable hnoclock hem0 hrf hvis hih
   | @clock done fw n t w w' ds cr v sc lab hinstr _ _ _ _ ih =>
     intro t0 _
     exact (hclock t.pc cr hinstr).elim
@@ -99,17 +99,17 @@ theorem transientB_ctlRelT {x : Execution} {code : Code} {hw : Hw} {c i : Nat}
       · exact Or.inl ⟨r, tg, by rw [hpcEq]; exact h1, by rw [hpcEq]; exact h2⟩
       · exact Or.inr ⟨tg, by rw [hpcEq]; exact h1, by rw [hpcEq]; exact h2⟩
     exact TransientB.redirect pc' hpre0 (ih hRelRedir)
-  | @forward done fw n t w w' ds r k off order ty width v lb j a' sc idx hinstr _ _ _ ih =>
+  | @forward done fw n t w w' ds r k off order ty width v lb a' sc idx hinstr _ _ _ ih =>
     intro t0 _
     exact (hload t.pc r k off order ty width hinstr).elim
   | @pass done fw n t w w' ds sc ins hinstr hpassable _ ih =>
     intro t0 _
     rw [hpass hinstr] at hpassable
     cases hpassable
-  | @alloc done fw n t w w' ds k size label kind purpose layout exec base hinstr _ ih =>
+  | @alloc done fw n t w w' ds k size label kind purpose layout exec sc base hinstr _ ih =>
     intro t0 _
     exact (halloc t.pc k size label kind purpose layout exec hinstr).elim
-  | @allocS done fw n t w w' ds k st size label kind purpose layout exec base hinstr _ ih =>
+  | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr _ ih =>
     intro t0 _
     exact (hallocS t.pc k st size label kind purpose layout exec hinstr).elim
   | @squash done fw t w ch sc hnf =>
