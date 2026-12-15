@@ -41,13 +41,13 @@ theorem r309stale_pre7 {M : CodeModel} :
 
 theorem r309staleU3_newest {M : CodeModel} :
     newestReceived (r309staleU3 (M := M)).ref 0 7 = some r309staleAnsA := by
-  simp only [newestReceived, r309staleU3_received, List.filter_cons, List.filter_nil,
-    decide_eq_true_eq, reduceCtorEq, ↓reduceIte, List.getLast?_some, Option.map_some]
+  simp only [newestReceived, r309staleU3_received]
+  rfl
 
 theorem r309staleU6_newest {M : CodeModel} :
     newestReceived (r309staleU6 (M := M)).ref 0 7 = some r309staleAnsB := by
-  simp only [newestReceived, r309staleU6_received, List.filter_cons, List.filter_nil,
-    decide_eq_true_eq, reduceCtorEq, ↓reduceIte, List.getLast?_cons_cons, Option.map_some]
+  simp only [newestReceived, r309staleU6_received]
+  rfl
 
 theorem r309staleU3_reg3 {M : CodeModel} :
     ((r309staleU3 (M := M)).ctl 0).reg 3 = 7 := by rfl
