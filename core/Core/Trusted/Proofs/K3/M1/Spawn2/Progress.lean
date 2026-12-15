@@ -150,14 +150,18 @@ theorem pm_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
       pPreempt_instr_cases _ _ hinstr
     · cases hexec
-      simp only [upd, ↓reduceIte]
+      refine ⟨?_, ?_, rfl⟩
+      · simp only [upd, ↓reduceIte]
+      · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = (u.ctl 0).pc + 1
       rw [haj.1]
     · omega
     · omega
     · omega
     · cases hexec
-      simp only [upd, ↓reduceIte]
+      refine ⟨?_, ?_, rfl⟩
+      · simp only [upd, ↓reduceIte]
+      · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = (u.ctl 0).pc + 1
       rw [haj.1]
     · omega
@@ -169,7 +173,8 @@ theorem pm_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
 theorem pm_act_preempt_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u v : CSys} (hu : PmInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-      (some (.act 0 (some (.preempt 0 2)) true d cell w rd)) v) : (v.ctl 0).pc = 5 := by
+      (some (.act 0 (some (.preempt 0 2)) true d cell w rd)) v) :
+    (v.ctl 0).pc = 5 ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
     obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
@@ -186,9 +191,11 @@ theorem pm_act_preempt_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rwa [if_pos ⟨rfl, rfl, Or.inr (Or.inr hpc')⟩] at hreg
       rw [← hregA] at hexec
       cases hexec
-      simp only [upd, ↓reduceIte]
-      show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
-      rw [haj.1, hpc']
+      refine ⟨?_, ?_⟩
+      · simp only [upd, ↓reduceIte]
+        show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
+        rw [haj.1, hpc']
+      · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
     · cases hexec
     · cases hexec
     · cases hexec
@@ -200,7 +207,8 @@ theorem pm_act_jump2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     {u v : CSys} (hu : PmInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 2 none false d cell w rd)) v)
-    (hpc : (u.ctl 2).pc = 9) : (v.ctl 2).pc = 8 := by
+    (hpc : (u.ctl 2).pc = 9) : (v.ctl 2).pc = 8 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧
+      v.ref.spawner 2 = u.ref.spawner 2 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
@@ -215,7 +223,9 @@ theorem pm_act_jump2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     · omega
     · omega
     · cases hexec
-      simp only [upd, ↓reduceIte]
+      refine ⟨?_, ?_, rfl⟩
+      · simp only [upd, ↓reduceIte]
+      · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
 
 /-- Continuation over A at `p_preempt`: every reached, started, unended context reaches a
     synchronising step within at most one extension step, with no crash, fault or register
