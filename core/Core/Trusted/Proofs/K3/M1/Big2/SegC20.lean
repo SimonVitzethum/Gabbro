@@ -62,12 +62,9 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       subst heq78
       refine ⟨⟨?_, cell78u, hcell78b, hstate78, hgen78⟩, hw78, cell78u, hcell78b, hkind78,
         hpurp78, hsize78⟩
-      show (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 ∈
-        upd u.ref.held (((u.ctl 0).atJoin (elaborateText p_big))).reg 3
-        ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1 ::
-          u.ref.held (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) 0
-      rw [updAtOther _ _ (show (0 : Nat) ≠ (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 by
-        omega)]
+      have hdst : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 ≠ 0 := by omega
+      change _ ∈ upd u.ref.held _ _ 0
+      rw [updAtOther _ _ (Ne.symm hdst)]
       exact husable78.1
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -85,7 +82,7 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 3,
       (((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, hreg3, husable⟩
 /-- Act classification at program counter `78` of `p_big`: freeing the data cell. -/
