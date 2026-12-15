@@ -157,7 +157,7 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
         (thread_emit_tick_touch0 rfl hinstr3 hemitsSpawn (eraseB12_dom 7) hu8
           (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
           (thread_emit_tick_touch0 rfl hinstr4 hemitsStore (eraseB12_dom 10) hu11
-            (hdur _ _ _) rfl (htouch _ _ _) (tcell 0) (Thread.done _))))
+            (hdur _ _ _) rfl (htouch _ _ _) (tcell 0) (Thread.done _)))))
 
 /-- The thread of context `1` in the erasure-ordered execution. -/
 theorem threadEraseB12_1 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
