@@ -667,7 +667,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         ⟨r', hrb, hrip, hraxe, -, -, -, -, hseen⟩ | ⟨r', hrb, hrip, hseen⟩
       · rw [hrip, hcode0] at hcode
         cases hcode
-      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩)⟩, ?_, ?_, ?_, ?_⟩
+      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩)⟩, ?_, ?_,
+        ?_, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
@@ -676,7 +677,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           cases heq
         · intro r'' h
           cases h
-      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩))⟩, ?_, ?_, ?_, ?_⟩
+      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t,
+        rfl⟩))⟩, ?_, ?_, ?_, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
