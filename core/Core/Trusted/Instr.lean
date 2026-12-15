@@ -196,10 +196,10 @@ def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.
 
 /-- An instruction the hardware may execute transiently as a generic step: not an allocation (a transient allocation has
 its own rule,
-    `Transient.alloc`/`Transient.allocS`/`Transient.allocP`, which hands the handle register a cell at any base the script chooses, since
-    the runtime's choice of a fresh address is not
-    yet known), not a keyed hash where the target table puts a speculation barrier before it and speculation follows the
-    code (`barrier`, `followsCode`: elsewhere a
+    `Transient.alloc`/`Transient.allocS`/`Transient.allocP`, which hands the handle register a cell at any base the
+    script chooses, since the runtime's choice of a fresh address is not yet known), not a keyed hash where the
+    target table puts a speculation barrier before it and speculation follows the code (`barrier`, `followsCode`:
+    elsewhere a
     run is sent to the `mac` past any barrier, and a program that computes one selects both rows,
     `Goal.CodeModel.rowsOf`), not a timing flush or a forced exit,
     which serialise, and not a fence when the hardware has a speculation barrier with every fence; without one,
