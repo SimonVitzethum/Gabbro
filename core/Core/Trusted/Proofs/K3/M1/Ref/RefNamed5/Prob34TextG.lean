@@ -11,18 +11,19 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The guessing refuter text for NV:290/292 kind `4`: question `0` is a fair coin
-  and declared guessable with parameters `(1, 2, 2)`; the shared body asks,
-  takes, sends the payload and jumps back to the send, here at addresses `2`
-  to `6` (the header occupies `0` and `1`).
+  and declared guessable with parameters `(1, 2, 2)`, answers labelled `1`; the
+  shared body asks, takes, sends the payload and jumps back to the send, here
+  at addresses `3` to `7` (the header occupies `0`, `1` and `2`).
 -/
 
-/-- The guessing header: a fair coin on question `0` and a guessing bound. -/
-def r34gD : List DeclLine := [.random 0 [1, 1], .guess 0 1 2 2]
+/-- The guessing header: a fair coin on question `0`, a guessing bound, and
+    label `1` for its answers. -/
+def r34gD : List DeclLine := [.random 0 [1, 1], .guess 0 1 2 2, .label 0 1]
 
 /-- The guessing body: shared with the privacy text, jumping back to its send. -/
 def r34gS : List Stmt :=
   [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .send (.num 0) (.num 2) 0 0 false none, .jump 5]
+    .send (.num 0) (.num 2) 0 0 false none, .jump 6]
 
 /-- The guessing refuter text. -/
 def r34g : String := printTextOf r34gD r34gS
@@ -53,19 +54,22 @@ theorem r34g_ne : r34gD.length + r34gS.length ≠ 0 := by
 theorem r34g_declPrintable : ∀ d ∈ r34gD, DeclPrintable d := by
   intro d hd
   simp only [r34gD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl
+  rcases hd with rfl | rfl | rfl
   · exact List.cons_ne_nil _ _
+  · exact True.intro
   · exact True.intro
 
 theorem r34g_decls : DeclsWellFormed r34g := by
   refine declsWellFormed_printTextOf r34g_declPrintable r34g_textOk r34g_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r34g_h54 <;>
-    ((repeat intro) <;> simp_all only [r34gD, r34gS, List.mem_cons, List.not_mem_nil, or_false,
+    ((repeat intro) <;> simp_all only [declLines_printTextOf r34g_declPrintable r34g_textOk
+      r34g_ne, labelOfText, Flows, r34gD, r34gS, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.guess.injEq,
-      DeclLine.random.injEq, List.length_cons, List.length_nil, exists_false, false_and,
-      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
-      Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      DeclLine.random.injEq, DeclLine.label.injEq, List.length_cons, List.length_nil,
+      exists_false, false_and, and_false, not_false_eq_true, List.filterMap_cons,
+      List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil, List.nodup_cons,
+      List.nodup_nil, and_true, List.foldl_cons, List.foldl_nil, Nat.land_zero] <;>
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
@@ -102,85 +106,85 @@ theorem r34g_devices : devicesOfText r34g = [] := by
 
 theorem r34g_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ pc, (M.code r34g).instr pc =
-      if pc = 2 then some (.ask 0)
-      else if pc = 3 then some (.take 1 0)
-      else if pc = 4 then some (.msgPayload 2 1)
-      else if pc = 5 then some (.send 0 2 0 0 false none)
-      else if pc = 6 then some (.jump 5) else none := by
+      if pc = 3 then some (.ask 0)
+      else if pc = 4 then some (.take 1 0)
+      else if pc = 5 then some (.msgPayload 2 1)
+      else if pc = 6 then some (.send 0 2 0 0 false none)
+      else if pc = 7 then some (.jump 6) else none := by
   intro pc
   have hcode : (M.code r34g) = elaborateText (printTextOf r34gD r34gS) :=
     code_eq_elaborate hE r34g_devices
   rw [hcode]
-  by_cases h2 : pc = 2
-  · subst h2
+  by_cases h3 : pc = 3
+  · subst h3
     have h := elaborateText_printTextOf_instr (ds := r34gD)
       r34g_textOk r34g_ne (i := 0) (s := .ask (.num 0)) (by rfl)
     simp only [r34gD, List.length_cons, List.length_nil, ↓reduceIte] at h ⊢
     exact h
-  · by_cases h3 : pc = 3
-    · subst h3
+  · by_cases h4 : pc = 4
+    · subst h4
       have h := elaborateText_printTextOf_instr (ds := r34gD)
         r34g_textOk r34g_ne (i := 1) (s := .take (.num 1) (.num 0)) (by rfl)
-      simp only [r34gD, List.length_cons, List.length_nil, h2, ↓reduceIte] at h ⊢
+      simp only [r34gD, List.length_cons, List.length_nil, h3, ↓reduceIte] at h ⊢
       exact h
-    · by_cases h4 : pc = 4
-      · subst h4
+    · by_cases h5 : pc = 5
+      · subst h5
         have h := elaborateText_printTextOf_instr (ds := r34gD)
           r34g_textOk r34g_ne (i := 2) (s := .msgPayload (.num 2) (.num 1)) (by rfl)
-        simp only [r34gD, List.length_cons, List.length_nil, h2, h3, ↓reduceIte] at h ⊢
+        simp only [r34gD, List.length_cons, List.length_nil, h3, h4, ↓reduceIte] at h ⊢
         exact h
-      · by_cases h5 : pc = 5
-        · subst h5
+      · by_cases h6 : pc = 6
+        · subst h6
           have h := elaborateText_printTextOf_instr (ds := r34gD)
             r34g_textOk r34g_ne (i := 3) (s := .send (.num 0) (.num 2) 0 0 false none) (by rfl)
-          simp only [r34gD, List.length_cons, List.length_nil, h2, h3, h4, ↓reduceIte] at h ⊢
+          simp only [r34gD, List.length_cons, List.length_nil, h3, h4, h5, ↓reduceIte] at h ⊢
           exact h
-        · by_cases h6 : pc = 6
-          · subst h6
+        · by_cases h7 : pc = 7
+          · subst h7
             have h := elaborateText_printTextOf_instr (ds := r34gD)
-              r34g_textOk r34g_ne (i := 4) (s := .jump 5) (by rfl)
-            simp only [r34gD, List.length_cons, List.length_nil, h2, h3, h4, h5,
+              r34g_textOk r34g_ne (i := 4) (s := .jump 6) (by rfl)
+            simp only [r34gD, List.length_cons, List.length_nil, h3, h4, h5, h6,
               ↓reduceIte] at h ⊢
             exact h
-          · by_cases hlt : pc < 2
+          · by_cases hlt : pc < 3
             · have hhead := elaborateText_printTextOf_instr_header (ds := r34gD)
                 r34g_textOk r34g_ne (j := pc) (by
-                  show pc < 2; exact hlt)
-              simp only [h2, h3, h4, h5, h6, ↓reduceIte]
+                  show pc < 3; exact hlt)
+              simp only [h3, h4, h5, h6, h7, ↓reduceIte]
               exact hhead
             · have hnone := elaborateText_instr_none_ge (ds := r34gD)
                 r34g_textOk r34g_ne (pc := pc) (by
-                  show 7 ≤ pc; omega)
-              simp only [h2, h3, h4, h5, h6, ↓reduceIte]
+                  show 8 ≤ pc; omega)
+              simp only [h3, h4, h5, h6, h7, ↓reduceIte]
               exact hnone
 
 theorem r34g_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r34g).instr pc = some i) :
-    (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-    (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .send 0 2 0 0 false none) ∨
-    (pc = 6 ∧ i = .jump 5) := by
+    (pc = 3 ∧ i = .ask 0) ∨ (pc = 4 ∧ i = .take 1 0) ∨
+    (pc = 5 ∧ i = .msgPayload 2 1) ∨ (pc = 6 ∧ i = .send 0 2 0 0 false none) ∨
+    (pc = 7 ∧ i = .jump 6) := by
   rw [r34g_code hE] at hi
-  by_cases h2 : pc = 2
-  · subst h2
+  by_cases h3 : pc = 3
+  · subst h3
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h3 : pc = 3
-    · subst h3
-      simp only [h2, ↓reduceIte, Option.some.injEq] at hi
+  · by_cases h4 : pc = 4
+    · subst h4
+      simp only [h3, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-    · by_cases h4 : pc = 4
-      · subst h4
-        simp only [h2, h3, ↓reduceIte, Option.some.injEq] at hi
+    · by_cases h5 : pc = 5
+      · subst h5
+        simp only [h3, h4, ↓reduceIte, Option.some.injEq] at hi
         exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-      · by_cases h5 : pc = 5
-        · subst h5
-          simp only [h2, h3, h4, ↓reduceIte, Option.some.injEq] at hi
+      · by_cases h6 : pc = 6
+        · subst h6
+          simp only [h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        · by_cases h6 : pc = 6
-          · subst h6
-            simp only [h2, h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
+        · by_cases h7 : pc = 7
+          · subst h7
+            simp only [h3, h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
             exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩)))
-          · simp only [h2, h3, h4, h5, h6, ↓reduceIte] at hi
+          · simp only [h3, h4, h5, h6, h7, ↓reduceIte] at hi
             cases hi
 
 theorem r34g_faults_none {M : CodeModel} : (M.decl r34g).faults = none := by
@@ -232,7 +236,7 @@ theorem r34g_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     if_pos (r34g_faults_none (M := M)), List.append_nil, List.cons_append, List.nil_append]
 
 theorem r34g_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code r34g).entry c = 2 := by
+    ∀ c, (M.code r34g).entry c = 3 := by
   intro c
   have hcode : (M.code r34g) = elaborateText (printTextOf r34gD r34gS) :=
     code_eq_elaborate hE r34g_devices
@@ -252,10 +256,14 @@ theorem r34g_durable_none : durableOfText r34g = none := by
   rw [durableOfText_printTextOf r34g_declPrintable r34g_textOk r34g_ne]
   simp only [r34gD, List.foldl_cons, List.foldl_nil]
 
-theorem r34g_qlabel {M : CodeModel} : ∀ q, (M.decl r34g).qlabel q = 0 := by
+theorem r34g_qlabel {M : CodeModel} : ∀ q, (M.decl r34g).qlabel q = if q = 0 then 1 else 0 := by
   intro q
-  show (Decl.ofText r34g).qlabel q = 0
+  show (Decl.ofText r34g).qlabel q = if q = 0 then 1 else 0
   simp only [r34g, decl_qlabel_printTextOf r34g_declPrintable r34g_textOk r34g_ne]
   simp only [r34gD, List.foldl_cons, List.foldl_nil]
+  by_cases hq : q = 0
+  · subst hq
+    rfl
+  · simp only [hq, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.RefNamed

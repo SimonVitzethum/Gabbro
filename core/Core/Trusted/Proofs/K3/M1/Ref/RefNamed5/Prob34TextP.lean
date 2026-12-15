@@ -11,19 +11,20 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The privacy refuter text for NV:290/292 kind `3`: the shared ask/take/payload/
-  send body, declaring a privacy bound on question `0` only (parameters `(4, 2)`),
-  where the body instructions sit at addresses `1` to `5`. The guessing refuter
-  of kind `4` follows in `Prob34TextG` with its own header.
+  send body, declaring a privacy bound on question `0` only (parameters `(4, 2)`)
+  and label `1` for its answers, where the body instructions sit at addresses
+  `2` to `6`. The guessing refuter of kind `4` follows in `Prob34TextG`.
 -/
 
 /-- The shared body: ask question `0`, take its answer, read the payload into
     register `2`, send it, and jump back to the send. -/
 def r34S : List Stmt :=
   [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .send (.num 0) (.num 2) 0 0 false none, .jump 4]
+    .send (.num 0) (.num 2) 0 0 false none, .jump 5]
 
-/-- The privacy header: a privacy bound `(4, 2)` on question `0` only. -/
-def r34pD : List DeclLine := [.privacy 0 4 2]
+/-- The privacy header: a privacy bound `(4, 2)` on question `0`, answers there
+    labelled `1`. -/
+def r34pD : List DeclLine := [.privacy 0 4 2, .label 0 1]
 
 /-- The privacy refuter text. -/
 def r34p : String := printTextOf r34pD r34S
@@ -54,18 +55,21 @@ theorem r34p_ne : r34pD.length + r34S.length ≠ 0 := by
 theorem r34p_declPrintable : ∀ d ∈ r34pD, DeclPrintable d := by
   intro d hd
   simp only [r34pD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl
-  exact True.intro
+  rcases hd with rfl | rfl
+  · exact True.intro
+  · exact True.intro
 
 theorem r34p_decls : DeclsWellFormed r34p := by
   refine declsWellFormed_printTextOf r34p_declPrintable r34_textOk r34p_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r34_h54 <;>
-    ((repeat intro) <;> simp_all only [r34pD, r34S, List.mem_cons, List.not_mem_nil, or_false,
+    ((repeat intro) <;> simp_all only [declLines_printTextOf r34p_declPrintable r34_textOk
+      r34p_ne, labelOfText, Flows, r34pD, r34S, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.privacy.injEq,
-      List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
-      List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
-      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      DeclLine.label.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
+      Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil, and_true,
+      List.foldl_cons, List.foldl_nil, Nat.land_zero] <;>
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
@@ -102,85 +106,85 @@ theorem r34p_devices : devicesOfText r34p = [] := by
 
 theorem r34p_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ pc, (M.code r34p).instr pc =
-      if pc = 1 then some (.ask 0)
-      else if pc = 2 then some (.take 1 0)
-      else if pc = 3 then some (.msgPayload 2 1)
-      else if pc = 4 then some (.send 0 2 0 0 false none)
-      else if pc = 5 then some (.jump 4) else none := by
+      if pc = 2 then some (.ask 0)
+      else if pc = 3 then some (.take 1 0)
+      else if pc = 4 then some (.msgPayload 2 1)
+      else if pc = 5 then some (.send 0 2 0 0 false none)
+      else if pc = 6 then some (.jump 5) else none := by
   intro pc
   have hcode : (M.code r34p) = elaborateText (printTextOf r34pD r34S) :=
     code_eq_elaborate hE r34p_devices
   rw [hcode]
-  by_cases h1 : pc = 1
-  · subst h1
+  by_cases h2 : pc = 2
+  · subst h2
     have h := elaborateText_printTextOf_instr (ds := r34pD)
       r34_textOk r34p_ne (i := 0) (s := .ask (.num 0)) (by rfl)
     simp only [r34pD, List.length_cons, List.length_nil, ↓reduceIte] at h ⊢
     exact h
-  · by_cases h2 : pc = 2
-    · subst h2
+  · by_cases h3 : pc = 3
+    · subst h3
       have h := elaborateText_printTextOf_instr (ds := r34pD)
         r34_textOk r34p_ne (i := 1) (s := .take (.num 1) (.num 0)) (by rfl)
-      simp only [r34pD, List.length_cons, List.length_nil, h1, ↓reduceIte] at h ⊢
+      simp only [r34pD, List.length_cons, List.length_nil, h2, ↓reduceIte] at h ⊢
       exact h
-    · by_cases h3 : pc = 3
-      · subst h3
+    · by_cases h4 : pc = 4
+      · subst h4
         have h := elaborateText_printTextOf_instr (ds := r34pD)
           r34_textOk r34p_ne (i := 2) (s := .msgPayload (.num 2) (.num 1)) (by rfl)
-        simp only [r34pD, List.length_cons, List.length_nil, h1, h2, ↓reduceIte] at h ⊢
+        simp only [r34pD, List.length_cons, List.length_nil, h2, h3, ↓reduceIte] at h ⊢
         exact h
-      · by_cases h4 : pc = 4
-        · subst h4
+      · by_cases h5 : pc = 5
+        · subst h5
           have h := elaborateText_printTextOf_instr (ds := r34pD)
             r34_textOk r34p_ne (i := 3) (s := .send (.num 0) (.num 2) 0 0 false none) (by rfl)
-          simp only [r34pD, List.length_cons, List.length_nil, h1, h2, h3, ↓reduceIte] at h ⊢
+          simp only [r34pD, List.length_cons, List.length_nil, h2, h3, h4, ↓reduceIte] at h ⊢
           exact h
-        · by_cases h5 : pc = 5
-          · subst h5
+        · by_cases h6 : pc = 6
+          · subst h6
             have h := elaborateText_printTextOf_instr (ds := r34pD)
-              r34_textOk r34p_ne (i := 4) (s := .jump 4) (by rfl)
-            simp only [r34pD, List.length_cons, List.length_nil, h1, h2, h3, h4,
+              r34_textOk r34p_ne (i := 4) (s := .jump 5) (by rfl)
+            simp only [r34pD, List.length_cons, List.length_nil, h2, h3, h4, h5,
               ↓reduceIte] at h ⊢
             exact h
-          · by_cases h0 : pc = 0
-            · subst h0
-              have hhead := elaborateText_printTextOf_instr_header (ds := r34pD)
-                r34_textOk r34p_ne (j := 0) (by show (0 : Nat) < 1; omega)
-              simp only [h1, h2, h3, h4, h5, ↓reduceIte]
+          · by_cases hlt : pc < 2
+            · have hhead := elaborateText_printTextOf_instr_header (ds := r34pD)
+                r34_textOk r34p_ne (j := pc) (by
+                  show pc < 2; exact hlt)
+              simp only [h2, h3, h4, h5, h6, ↓reduceIte]
               exact hhead
             · have hnone := elaborateText_instr_none_ge (ds := r34pD)
                 r34_textOk r34p_ne (pc := pc) (by
-                  show 6 ≤ pc; omega)
-              simp only [h1, h2, h3, h4, h5, ↓reduceIte]
+                  show 7 ≤ pc; omega)
+              simp only [h2, h3, h4, h5, h6, ↓reduceIte]
               exact hnone
 
 theorem r34p_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r34p).instr pc = some i) :
-    (pc = 1 ∧ i = .ask 0) ∨ (pc = 2 ∧ i = .take 1 0) ∨
-    (pc = 3 ∧ i = .msgPayload 2 1) ∨ (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨
-    (pc = 5 ∧ i = .jump 4) := by
+    (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
+    (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .send 0 2 0 0 false none) ∨
+    (pc = 6 ∧ i = .jump 5) := by
   rw [r34p_code hE] at hi
-  by_cases h1 : pc = 1
-  · subst h1
+  by_cases h2 : pc = 2
+  · subst h2
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h2 : pc = 2
-    · subst h2
-      simp only [h1, ↓reduceIte, Option.some.injEq] at hi
+  · by_cases h3 : pc = 3
+    · subst h3
+      simp only [h2, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-    · by_cases h3 : pc = 3
-      · subst h3
-        simp only [h1, h2, ↓reduceIte, Option.some.injEq] at hi
+    · by_cases h4 : pc = 4
+      · subst h4
+        simp only [h2, h3, ↓reduceIte, Option.some.injEq] at hi
         exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-      · by_cases h4 : pc = 4
-        · subst h4
-          simp only [h1, h2, h3, ↓reduceIte, Option.some.injEq] at hi
+      · by_cases h5 : pc = 5
+        · subst h5
+          simp only [h2, h3, h4, ↓reduceIte, Option.some.injEq] at hi
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        · by_cases h5 : pc = 5
-          · subst h5
-            simp only [h1, h2, h3, h4, ↓reduceIte, Option.some.injEq] at hi
+        · by_cases h6 : pc = 6
+          · subst h6
+            simp only [h2, h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
             exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩)))
-          · simp only [h1, h2, h3, h4, h5, ↓reduceIte] at hi
+          · simp only [h2, h3, h4, h5, h6, ↓reduceIte] at hi
             cases hi
 
 theorem r34p_faults_none {M : CodeModel} : (M.decl r34p).faults = none := by
@@ -232,7 +236,7 @@ theorem r34p_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     if_pos (r34p_faults_none (M := M)), List.append_nil, List.cons_append, List.nil_append]
 
 theorem r34p_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code r34p).entry c = 1 := by
+    ∀ c, (M.code r34p).entry c = 2 := by
   intro c
   have hcode : (M.code r34p) = elaborateText (printTextOf r34pD r34S) :=
     code_eq_elaborate hE r34p_devices
@@ -252,10 +256,14 @@ theorem r34p_durable_none : durableOfText r34p = none := by
   rw [durableOfText_printTextOf r34p_declPrintable r34_textOk r34p_ne]
   simp only [r34pD, List.foldl_cons, List.foldl_nil]
 
-theorem r34p_qlabel {M : CodeModel} : ∀ q, (M.decl r34p).qlabel q = 0 := by
+theorem r34p_qlabel {M : CodeModel} : ∀ q, (M.decl r34p).qlabel q = if q = 0 then 1 else 0 := by
   intro q
-  show (Decl.ofText r34p).qlabel q = 0
+  show (Decl.ofText r34p).qlabel q = if q = 0 then 1 else 0
   simp only [r34p, decl_qlabel_printTextOf r34p_declPrintable r34_textOk r34p_ne]
   simp only [r34pD, List.foldl_cons, List.foldl_nil]
+  by_cases hq : q = 0
+  · subst hq
+    rfl
+  · simp only [hq, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.RefNamed
