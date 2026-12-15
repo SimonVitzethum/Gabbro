@@ -261,9 +261,10 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
       (p := Pending.mk (.jump 9) (t.view (.jump 9))
         (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) rfl rfl ht1
-  have ht2 := sjBInv0_pres_touch (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
-        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) })
+  have ht2 := sjBInv0_pres_touch
+    (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9)
+      (t.view (.jump 9)) (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+      (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) })
     (p := Pending.mk (.jump 9) (t.view (.jump 9))
         (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) rfl rfl ht1t
@@ -388,7 +389,7 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
     (sj_domainAt_append hdom0 hL htailfull _) ?_
   refine Thread.tick (p := ⟨.jump 9, t.view (.jump 9),
     t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9), hw.timingCell 0,
-    cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch1 ?_
+    cellFold (hw.timingCell 0) L, false⟩) rfl rfl uarchAt_append_take_term ?_
   exact hder
 
 end Gabbro.Core.Goal.M1.Spawn5
