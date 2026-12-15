@@ -18,6 +18,17 @@ open Gabbro.Core.Axiomatic
 theorem two_mul_mod_two (n : Nat) : (2 * n) % 2 = 0 :=
   Nat.mul_mod_right 2 n
 
+theorem tick_pred {N i : Nat} (hi : i < N) :
+    (∃ d rd, (prefixExec N).event i = some (.tick 0 d rd)) ↔ i % 2 = 0 := by
+  rw [prefixExec_event hi]
+  by_cases he : i % 2 = 0
+  · rw [loopEv_even he]
+    exact ⟨fun _ => he, fun _ => ⟨1, false, rfl⟩⟩
+  · rw [loopEv_odd he]
+    refine ⟨fun h => by
+      obtain ⟨d, rd, hh⟩ := h
+      simp only [Option.some.injEq, reduceCtorEq] at hh, fun hh => absurd hh he⟩
+
 theorem actsOf_prefixExec (N : Nat) :
     (prefixExec N).actsOf 0 =
       ((List.range N).filter (fun i => i % 2 == 0)).length := by
@@ -26,27 +37,8 @@ theorem actsOf_prefixExec (N : Nat) :
   apply List.filter_congr
   intro i hi
   have hiN : i < N := List.mem_range.mp hi
-  rw [prefixExec_event hiN]
-  by_cases he : i % 2 = 0
-  · rw [loopEv_even he]
-    have hbeq : (i % 2 == 0) = true := by
-      simp only [beq_iff_eq]
-      exact he
-    rw [hbeq]
-    simp only [decide_eq_true_eq]
-    exact ⟨1, false, rfl⟩
-  · rw [loopEv_odd he]
-    have hbeq : (i % 2 == 0) = false := by
-      cases hb : (i % 2 == 0) with
-      | false => rfl
-      | true =>
-        have heq : i % 2 = 0 := by
-          simpa only [beq_iff_eq] using hb
-        exact absurd heq he
-    rw [hbeq]
-    simp only [decide_eq_false_iff_not]
-    rintro ⟨d, rd, hh⟩
-    simp only [Option.some.injEq, reduceCtorEq] at hh
+  simp only [Bool.eq_iff_iff, decide_eq_true_eq, beq_iff_eq]
+  exact tick_pred hiN
 
 theorem evenFilter_length (n : Nat) :
     ((List.range (2 * n)).filter (fun i => i % 2 == 0)).length = n := by
