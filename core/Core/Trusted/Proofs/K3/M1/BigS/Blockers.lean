@@ -49,8 +49,9 @@ theorem memSafe_false_of_end_then_finish {tr : S.STrace} {img : S.SImage}
   obtain ⟨k2, p2, ly2, hop2⟩ := halloc''
   have hbb : b' = b := by
     rw [hop2] at hop1
-    injection hop1 with h4 _ _ _ _ _
+    injection hop1 with h4 _ _ _ _ _ _
     exact h4
+
   subst hbb
   have h := hinner i hci hends (fun m s l hcm hmi hallocm => by
     have hmc := huniq m s l hallocm (by omega)
@@ -125,7 +126,7 @@ theorem k3m1_big_not_confined_of_give {M : CodeModel}
   obtain ⟨hinv, -⟩ := hentries i s0 e hi
   by_cases hj : j = 0
   · subst hj
-    obtain ⟨hentry, -⟩ := hinv.2 t ht
+    obtain ⟨hentry, -⟩ := hinv.2.1 t ht
     refine Or.inl ?_
     rw [hentry, big_ctxOf]
     simp only [↓reduceIte]
