@@ -134,7 +134,8 @@ theorem threadLoopEven {code : Code} {h : Hw}
       refine threadInstrPair hdur htouch htc hinstr rfl (Silent.const 0 7)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
-        exact prefixExec_uarch0 _ _ (Nat.le.intro ⟨2 + 2 * n, Nat.add_assoc b 2 (2 * n)⟩)
+        exact prefixExec_uarch0 _ _
+          (Nat.le_trans (Nat.le_add_right b 2) (Nat.le_add_right (b + 2) (2 * n)))
       · intro t2 hpc2 htowed2
         have hpc : (((t.atJoin code.joinAt).put 0 7 (t.atJoin code.joinAt).ctlLab).next).pc =
             t.pc + 1 := rfl
@@ -147,8 +148,8 @@ theorem threadLoopEven {code : Code} {h : Hw}
       refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 1)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
-        exact prefixExec_uarch0 _ _ (Nat.le_trans
-          (Nat.succ_le_succ (Nat.le_add_right b 1)) (Nat.le_add_right (b + 2) (2 * n)))
+        exact prefixExec_uarch0 _ _
+          (Nat.le_trans (Nat.le_add_right b 2) (Nat.le_add_right (b + 2) (2 * n)))
       · intro t2 hpc2 htowed2
         have ht2pc : t2.pc = 1 := by
           rw [hpc2]
@@ -206,7 +207,7 @@ theorem threadLoopOdd {code : Code} {h : Hw}
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
         exact prefixExec_uarch0 _ _
-          (Nat.le.intro ⟨2 + (2 * n + 1), Nat.add_assoc b 2 (2 * n + 1)⟩)
+          (Nat.le_trans (Nat.le_add_right b 2) (Nat.le_add_right (b + 2) (2 * n + 1)))
       · intro t2 hpc2 htowed2
         have hpc : (((t.atJoin code.joinAt).put 0 7 (t.atJoin code.joinAt).ctlLab).next).pc =
             t.pc + 1 := rfl
@@ -219,9 +220,8 @@ theorem threadLoopOdd {code : Code} {h : Hw}
       refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 1)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
-        exact prefixExec_uarch0 _ _ (Nat.le_trans
-          (Nat.succ_le_succ (Nat.le_add_right b 1))
-          (Nat.le_add_right (b + 2) (2 * n + 1)))
+        exact prefixExec_uarch0 _ _
+          (Nat.le_trans (Nat.le_add_right b 2) (Nat.le_add_right (b + 2) (2 * n + 1)))
       · intro t2 hpc2 htowed2
         have ht2pc : t2.pc = 1 := by
           rw [hpc2]
