@@ -351,6 +351,7 @@ public import Core.Trusted.Proofs.K3.M1.Big4.SegC29
 public import Core.Trusted.Proofs.K3.M1.Big4.SegC30
 public import Core.Trusted.Proofs.K3.M1.Big4.SegC31
 public import Core.Trusted.Proofs.K3.M1.Big4.RunsA
+public import Core.Trusted.Proofs.K3.M1.Big4.AGuaranteesCounter
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.GuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThreadB
