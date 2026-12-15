@@ -158,7 +158,7 @@ theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
       (fun hins => by cases hins), (fun hins => by cases hins), ?_,
       (fun hins => by cases hins)⟩
     intro _
-    refine Or.inl ⟨?_, ?_⟩
+    refine ⟨fun _ => ⟨?_, ?_⟩, fun h5 => absurd (hpcnext.symm.trans h5) (by omega)⟩
     · have htaddr : t.touchAddr (.send 0 2 0 0 false none) = 0 :=
         touchAddr_sessGen (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
       have hcell : t.cellBases (.send 0 2 0 0 false none) = [] :=
@@ -205,7 +205,7 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
       (fun hins => by cases hins), (fun hins => by cases hins), ?_,
       (fun hins => by cases hins)⟩
     intro _
-    refine Or.inr ⟨?_, ?_⟩
+    refine ⟨fun h2 => absurd (hpcnext.symm.trans h2) (by omega), fun _ => ⟨?_, ?_⟩⟩
     · have htaddr : t.touchAddr (.send 0 2 0 0 false none) = 0 :=
         touchAddr_sessGen (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
       have hcell : t.cellBases (.send 0 2 0 0 false none) = [] :=

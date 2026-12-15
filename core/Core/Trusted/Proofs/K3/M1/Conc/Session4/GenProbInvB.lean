@@ -75,8 +75,10 @@ def SessGenBInvD (outFirst : Bool) (hw : Hw) (t : TCtl) : Prop :=
     (p.ins = .msgPayload 2 1 → p.view = ⟨3, fun _ => 0, 0, []⟩ ∧
       p.touch = ⟨3, 4, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
     (p.ins = .send 0 2 0 0 false none →
-      (p.view = ⟨1, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨1, 2, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∨
-      (p.view = ⟨4, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨4, 5, 0, fun _ => 0, fun _ => 0, [], 0⟩)) ∧
+      (t.pc = 2 → p.view = ⟨1, fun _ => 0, 0, []⟩ ∧
+        p.touch = ⟨1, 2, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
+      (t.pc = 5 → p.view = ⟨4, fun _ => 0, 0, []⟩ ∧
+        p.touch = ⟨4, 5, 0, fun _ => 0, fun _ => 0, [], 0⟩)) ∧
     (p.ins = .jump 2 → p.view = ⟨5, fun _ => 0, 0, []⟩ ∧
       p.touch = ⟨5, 2, 0, fun _ => 0, fun _ => 0, [], 0⟩)
 

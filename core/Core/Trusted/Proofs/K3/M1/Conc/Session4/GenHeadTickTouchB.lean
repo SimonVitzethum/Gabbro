@@ -181,7 +181,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                   cellBases_sessGen_other (Or.inr (Or.inr rfl))
                 have hfregj : (t.atJoin (M.code txt).joinAt).reg = fun _ => 0 :=
                   funext (sessGenBInvD_reg_zero htj)
-                refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, Or.inr hph1⟩)))))
+                refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨?_, ?_, Or.inr hph1⟩))))
                 · rw [hcell1, hdm0, hw1] at hu1
                   rw [hins1, hw1, hview1, ← hu1]
                   have hview : (t.atJoin (M.code txt).joinAt).view (.jump 2) =
@@ -213,14 +213,11 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         by_cases ho : outFirst = true
         · subst ho
           simp only [↓reduceIte] at hins
-          rcases (hpin.2.2.2.2.1 hins) with ⟨hv, -⟩ | ⟨hv, -⟩
-          · exact Or.inr (Or.inl ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph, rfl⟩)
-          · have hpcv := congrArg View.pc hv
-            simp only [TCtl.view, hpc] at hpcv
-            exact absurd hpcv (by omega)
+          have hv := ((hpin.2.2.2.2.1 hins).1 hpc).1
+          exact Or.inr (Or.inl ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph, rfl⟩)
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           subst hf
-          have hins' : p.ins = .ask 0 := hins
+          have hins' : p0.ins = .ask 0 := hins
           exact Or.inl ⟨by rw [hins', ← hu, hpin.1, (hpin.2.1 hins').1], by rw [hins'], hph, hf⟩
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
@@ -247,12 +244,9 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
       · obtain ⟨p0, h0b, hins, -, hpc, hph⟩ := h
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        rcases (hpin.2.2.2.2.1 hins) with ⟨hv, -⟩ | ⟨hv, -⟩
-        · have hpcv := congrArg View.pc hv
-          simp only [TCtl.view, hpc] at hpcv
-          exact absurd hpcv (by omega)
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph⟩))))
+        have hv := ((hpin.2.2.2.2.1 hins).2 hpc).1
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph⟩))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -260,8 +254,8 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
       · obtain ⟨p0, h0b, hins, -, hpc, hph⟩ := h
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.2.2.2 hins).1], by rw [hins], Or.inl hph⟩)))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.2.2.2 hins).1], by rw [hins], Or.inl hph⟩))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -322,6 +316,10 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
+            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
+                have hpe := Option.some.inj hown1.symm
+                rw [hpe] at htk1
+                cases htk1
       · subst rins
         cases hs with
         | msgPayload r m =>
@@ -330,6 +328,10 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
+            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
+                have hpe := Option.some.inj hown1.symm
+                rw [hpe] at htk1
+                cases htk1
       · rw [rins] at hs
         cases hs
       · subst rins
@@ -340,6 +342,10 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
+            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
+                have hpe := Option.some.inj hown1.symm
+                rw [hpe] at htk1
+                cases htk1
   | @touch t p i evs hown htk _ =>
       have hpin := ht.2.2.2 p hown
       rcases sessGenBInvD_phase ht with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
@@ -368,15 +374,12 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
         by_cases ho : outFirst = true
         · subst ho
           simp only [↓reduceIte] at hins
-          rcases (hpin.2.2.2.2.1 hins) with ⟨-, ht2⟩ | ⟨-, ht2⟩
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hpin.1,
-              by rw [hins, hpin.1, ht2], hph, rfl⟩)))
-          · have hpcv := congrArg Touch.pc ht2
-            simp only [TCtl.touchOf, hpc] at hpcv
-            exact absurd hpcv (by omega)
+          have ht2 := ((hpin.2.2.2.2.1 hins).1 hpc).2
+          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hpin.1,
+            by rw [hins, hpin.1, ht2], hph, rfl⟩)))
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           subst hf
-          have hins' : p.ins = .ask 0 := hins
+          have hins' : p0.ins = .ask 0 := hins
           exact Or.inl ⟨hpin.1, by rw [hins', hpin.1, (hpin.2.1 hins').2], hph, hf⟩
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
@@ -401,12 +404,9 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
       · obtain ⟨p0, h0b, hins, -, hpc, hph⟩ := h
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        rcases (hpin.2.2.2.2.1 hins) with ⟨-, ht2⟩ | ⟨-, ht2⟩
-        · have hpcv := congrArg Touch.pc ht2
-          simp only [TCtl.touchOf, hpc] at hpcv
-          exact absurd hpcv (by omega)
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpin.1,
-            by rw [hins, hpin.1, ht2], hph⟩))))
+        have ht2 := ((hpin.2.2.2.2.1 hins).2 hpc).2
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpin.1,
+          by rw [hins, hpin.1, ht2], hph⟩))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -414,8 +414,8 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
       · obtain ⟨p0, h0b, hins, -, hpc, hph⟩ := h
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpin.1,
-          by rw [hins, hpin.1, (hpin.2.2.2.2.2 hins).2], hph⟩)))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpin.1,
+          by rw [hins, hpin.1, (hpin.2.2.2.2.2 hins).2], hph⟩))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
