@@ -66,65 +66,65 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
     cases hss with
     | exec hk _ _ _ _ _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at h2
-        rw [hactor, hnone] at hk
+        rw [h2, hnone] at hk
         cases hk
     | call hk _ _ _ _ _ _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at h2
-        rw [hactor, hnone] at hk
+        rw [h2, hnone] at hk
         cases hk
     | flush hk _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at h2
-        rw [hactor, hnone] at hk
+        rw [h2, hnone] at hk
         cases hk
     | trap hk _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at h2
-        rw [hactor, hnone] at hk
+        rw [h2, hnone] at hk
         cases hk
     | wait hk _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at h2
-        rw [hactor, hnone] at hk
+        rw [h2, hnone] at hk
         cases hk
     | splitTrap hk _ _ _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at h2
-        rw [hactor, hnone] at hk
+        rw [h2, hnone] at hk
         cases hk
     | udTrap hk _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at h2
-        rw [hactor, hnone] at hk
+        rw [h2, hnone] at hk
         cases hk
     | drain _ _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | evict =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | crash _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | fault _ _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | glitch _ _ _ _ _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | spec _ _ _ _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | outside _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | outsideRead =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | sampled _ _ _ _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | flushDone _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
     | outsideOffer _ _ _ _ =>
         simp only [S.SEv.thread] at h2
-        cases hactor
+        cases h2
   · rcases h2 with herr | hprobe | hpeek | hmid
     · cases hss with
       | fault hf _ =>
