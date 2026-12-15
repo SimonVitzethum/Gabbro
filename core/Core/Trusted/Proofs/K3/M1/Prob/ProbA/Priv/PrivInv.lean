@@ -300,13 +300,13 @@ theorem invPriv_of_ctl_received {u v : CSys} (hu : InvPriv u) (hctl : v.ctl = u.
         by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, by rw [hctl0]; exact h7,
         by rw [hctl0]; exact h8, by rw [hctl0]; exact h9, hmsgT 0 hm,
         by rw [hended]; exact hend, True.intro⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0];
-        exact hpc, by rw [hctl0]; exact h2, by rw [hctl0]; exact h3,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        by rw [hctl0]; exact h2, by rw [hctl0]; exact h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, by rw [hctl0]; exact h6,
         by rw [hctl0]; exact h7, by rw [hctl0]; exact h8, by rw [hctl0]; exact h9,
         hmsgT 0 hm, by rw [hended]; exact hend, True.intro⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0];
-        exact hpc, hregT 0 2 h2, by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        hregT 0 2 h2, by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
         by rw [hctl0]; exact h5, by rw [hctl0]; exact h6, by rw [hctl0]; exact h7,
         by rw [hctl0]; exact h8, by rw [hctl0]; exact h9, hmsgT 0 hm,
         by rw [hended]; exact hend, True.intro⟩)))))))
@@ -351,14 +351,14 @@ theorem invPriv_of_ctl_received {u v : CSys} (hu : InvPriv u) (hctl : v.ctl = u.
         by rw [hctl0]; exact h7, by rw [hctl0]; exact h8, by rw [hctl0]; exact h9,
         hmsgT 2 hm, by rw [hended]; exact hend, True.intro⟩)))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0];
-        exact hpc, hregT 0 2 h2, hregT 1 3 h3, hregT 2 4 h4, by rw [hctl0]; exact h5,
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        hregT 0 2 h2, hregT 1 3 h3, hregT 2 4 h4, by rw [hctl0]; exact h5,
         hreg6T h6, by rw [hctl0]; exact h7, by rw [hctl0]; exact h8,
         by rw [hctl0]; exact h9, hmsgT 2 hm, by rw [hended]; exact hend,
         True.intro⟩)))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0];
-        exact hpc, hregT 0 2 h2, hregT 1 3 h3, hregT 2 4 h4, by rw [hctl0]; exact h5,
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        hregT 0 2 h2, hregT 1 3 h3, hregT 2 4 h4, by rw [hctl0]; exact h5,
         hreg6T h6, by rw [hctl0]; exact h7, by rw [hctl0]; exact h8,
         by rw [hctl0]; exact h9, hmsgT 2 hm, by rw [hended]; exact hend,
         True.intro⟩))))))))))))))
