@@ -23,7 +23,11 @@ theorem k3m1_nv228 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hj32 : j < 32 := hjlen
   rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 ∨ j = 22 ∨ j = 23 ∨ j = 24 ∨ j = 25 ∨ j = 26 ∨ j = 27 ∨ j = 28 ∨ j = 29 ∨ j = 30 ∨ j = 31 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     first
-          | (exact (hjbuilt (by simp only [aBuiltIn, List.mem_cons, List.mem_singleton, eq_self_iff_true, true_or, reduceCtorEq])).elim)
+          | (exact (hjbuilt (List.mem_cons_self _ _)).elim)
+          | (exact (hjbuilt (List.mem_cons_of_mem _ (List.mem_cons_self _ _))).elim)
+          | (exact (hjbuilt (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))).elim)
+          | (exact (hjbuilt (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _))))).elim)
+          | (exact (hjbuilt (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))))).elim)
           | exact k3m1_nv228_j0 hE (hacc r0 (List.mem_cons_self _ _))
           | exact k3m1_nv228_j1 hE (hacc r1 (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))
           | exact k3m1_nv228_j2 hE (hacc r2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _))))
