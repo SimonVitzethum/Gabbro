@@ -110,7 +110,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
             | none =>
                 have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
                     (none, S.lastS os h) := by
-                  simp only [schedPick, ht0, hdone, hcode, ↓reduceIte]
+                  simp only [schedPick, ht0, hdone, Bool.false_eq_true, hcode, ↓reduceIte]
                 have h0 : S.drawS (M.simage p_ends)
                     (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
                   rw [hpickA]; rfl
@@ -140,7 +140,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                           ({ (t.set d (o.eval (t.reg d) (t.reg q))).next with
                             flags := S.aluFlags (hw.imulFlags t.flags) o (t.reg d)
                               (t.reg q) })) := by
-                      simp only [schedPick, ht0, hdone, hcode, hc, ↓reduceIte]
+                      simp only [schedPick, ht0, hdone, Bool.false_eq_true, hcode, hc, ↓reduceIte]
                     have h0 : S.drawS (M.simage p_ends)
                         (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
                       rw [hpickA]; rfl
@@ -173,7 +173,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                       cases hdraw
                     · have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
                           (some (.exec 0 t.rip), execState (S.lastS os h) t.next) := by
-                        simp only [schedPick, ht0, hdone, hcode, hc, hcc, ↓reduceIte]
+                        simp only [schedPick, ht0, hdone, Bool.false_eq_true, hcode, hc, hcc, ↓reduceIte]
                       have h0 : S.drawS (M.simage p_ends)
                           (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
                         rw [hpickA]; rfl
@@ -182,7 +182,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 | _ =>
                     have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
                         (none, S.lastS os h) := by
-                      simp only [schedPick, ht0, hdone, hcode, hc, ↓reduceIte]
+                      simp only [schedPick, ht0, hdone, Bool.false_eq_true, hcode, hc, ↓reduceIte]
                     have h0 : S.drawS (M.simage p_ends)
                         (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
                       rw [hpickA]; rfl
