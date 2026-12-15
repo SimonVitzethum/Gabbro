@@ -44,7 +44,7 @@ theorem thread_mem_alloc_before_tick {M : CodeModel} {txt : String} {base : Nat}
           (fun _ => some (0, 1))) ∧ a < q.1 ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ q.1 ≤ k)
     (ht : MemBInv base t)
-    (hxev : ∀ p ∈ (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs, x.event p.1 = some p.2)
+    (hxev : ∀ q ∈ (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs, x.event q.1 = some q.2)
     (hpair : ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs).Pairwise
         (fun p q => Hb x p.1 q.1))
     (hcomplete : (∀ j ev, x.event j = some ev → ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
@@ -186,7 +186,7 @@ theorem thread_mem_alloc_before_touch {M : CodeModel} {txt : String} {base : Nat
           (fun _ => some (0, 1))) ∧ a < q.1 ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ q.1 ≤ k)
     (ht : MemBInv base t)
-    (hxev : ∀ p ∈ (i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs, x.event p.1 = some p.2)
+    (hxev : ∀ q ∈ (i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs, x.event q.1 = some q.2)
     (hpair : ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs).Pairwise
         (fun p q => Hb x p.1 q.1))
     (hcomplete : (∀ j ev, x.event j = some ev → ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
