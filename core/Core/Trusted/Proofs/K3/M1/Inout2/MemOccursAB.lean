@@ -33,11 +33,14 @@ theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, pu, hi⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩) <;>
       rcases F.instrCases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-        ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+        ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;>
+      simp only [Instr.alloc.injEq, reduceCtorEq] at h
+    obtain ⟨-,-,-,h01,-,-,-⟩ := h
+    omega
   have hnoct : ¬ ∃ pc r a b, (M.code p_mem).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hi⟩
     rcases F.instrCases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-      ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+      ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> simp only [reduceCtorEq] at h
   have hblind : ((S.osCatalogue (osOfText p_mem)).map
       fun c => c.io.blind).getD false = false := by
     rw [pMem_text.2.2.1]
@@ -64,58 +67,25 @@ theorem rowsHold_mem_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
   · exact hh0.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
   · exact hh0.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
 
-/-- Reading an allowed step does not depend on the state or on the events read
-    so far. -/
-theorem readStep_eq_of_allowed_mem {r : Step} (hr : AllowedStepMem r)
-    (σ σ' : State) (evs evs' : List Ev) :
-    AB.readStep σ evs r = AB.readStep σ' evs' r := by
-  rcases hr with ⟨b, d, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
-    ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
+/-- Reading a run appends at the state and events the first part reaches. -/
+theorem readRun_append_mem {s : State} {acc : List Ev} {rs1 rs2 : Run} :
+    AB.readRun s acc (rs1 ++ rs2) =
+      AB.readRun (State.after s rs1) (AB.readRun s acc rs1) rs2 := by
+  induction rs1 generalizing s acc with
+  | nil => rfl
+  | cons r rs ih => exact ih
 
-/-- Reading a run after events already read appends those events. -/
-theorem readRun_append_allowed_mem {σ : State} {acc : List Ev} {rs : List Step}
-    (hallow : ∀ st ∈ rs, AllowedStepMem st) :
-    AB.readRun σ acc rs = acc ++ AB.readRun σ [] rs := by
-  induction rs generalizing σ acc with
-  | nil =>
-    simp only [AB.readRun, List.append_nil]
-  | cons r rs ih =>
-    have hr : AllowedStepMem r := hallow r List.mem_cons_self
-    have htail : ∀ st ∈ rs, AllowedStepMem st :=
-      fun st hst => hallow st (List.mem_cons_of_mem _ hst)
-    calc AB.readRun σ acc (r :: rs) =
-          AB.readRun (r.apply σ) (acc ++ [AB.readStep σ acc r]) rs := rfl
-      _ = (acc ++ [AB.readStep σ acc r]) ++ AB.readRun (r.apply σ) [] rs := ih htail
-      _ = acc ++ ([AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs) := by
-          rw [readStep_eq_of_allowed_mem hr σ σ acc [], List.append_assoc]
-      _ = acc ++ AB.readRun σ [] (r :: rs) := by
-          simp only [AB.readRun, List.nil_append]
-          rw [show AB.readRun (r.apply σ) [AB.readStep σ [] r] rs =
-            [AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs from ih htail]
+/-- Events read so far stay in a read run. -/
+theorem mem_readRun_acc_mem {s : State} {acc : List Ev} {rs : Run} {ev : Ev}
+    (h : ev ∈ acc) : ev ∈ AB.readRun s acc rs := by
+  induction rs generalizing s acc with
+  | nil => exact h
+  | cons r rs ih => exact ih (List.mem_append_left _ h)
 
-/-- An event read from an allowed step occurs in the read run. -/
-theorem mem_readRun_mem {s : State} {rs : Run} (hallow : ∀ r ∈ rs, AllowedStepMem r)
-    {ev : Ev} (h : ∃ r ∈ rs, AB.readStep s [] r = ev) : ev ∈ AB.readRun s [] rs := by
-  induction rs generalizing s with
-  | nil =>
-    obtain ⟨r, hr, -⟩ := h
-    cases hr
-  | cons r rs ih =>
-    have htail : ∀ st ∈ rs, AllowedStepMem st :=
-      fun st hst => hallow st (List.mem_cons_of_mem _ hst)
-    have hsplit : AB.readRun s [] (r :: rs) =
-        [AB.readStep s [] r] ++ AB.readRun (r.apply s) [] rs :=
-      readRun_append_allowed_mem htail
-    rw [hsplit]
-    obtain ⟨r', hr', hev⟩ := h
-    simp only [List.mem_cons, List.mem_append, List.mem_singleton] at hr' ⊢
-    rcases hr' with rfl | hr'
-    · exact Or.inl (Or.inl hev.symm)
-    · refine Or.inr (ih htail ⟨r', hr', ?_⟩)
-      rw [← readStep_eq_of_allowed_mem (hallow r' (List.mem_cons_of_mem _ hr')) s
-        (r.apply s) [] []]
-      exact hev
+/-- The event read at the head step occurs in the read run. -/
+theorem mem_readRun_cons_mem {s : State} {acc : List Ev} {r : Step} {rs : Run} :
+    AB.readStep s acc r ∈ AB.readRun s acc (r :: rs) :=
+  mem_readRun_acc_mem (List.mem_append_right _ List.mem_cons_self)
 
 /-- NV:483 instance for `p_mem`: an allocation step is an `.act` event. -/
 theorem k3m1_nv483_act_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -143,7 +113,7 @@ theorem k3m1_nv483_act_store {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_mem) :
     ∃ h, M.accepts p_mem ∧ M.rowsHold p_mem h ∧ ∃ s t e',
       Reaches (M.step p_mem h) (M.init p_mem) s ∧ M.step p_mem h s (some e') t ∧
-      e'.ctorIdx = (CEv.act 0 (some (.access ⟨0, 0, true⟩
+      e'.ctorIdx = (CEv.act 0 (some (.access 0 ⟨0, 0, true⟩
         ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩ none 0)) true 0 0 0 false).ctorIdx := by
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
@@ -254,7 +224,7 @@ theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_mem) :
     ∃ h, M.accepts p_mem ∧ M.rowsHold p_mem h ∧ ∃ x i e',
       M.execsB p_mem h x ∧ x.event i = some e' ∧
-      e'.ctorIdx = (Ev.alloc 0 0 512 0 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
+      e'.ctorIdx = (Ev.alloc 0 0 512 0 0 0 .data 0 0 (fun _ => some (0, 1))).ctorIdx := by
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
