@@ -92,6 +92,7 @@ theorem thread_ends_send_label {C : Code}
           · subst hr1
             show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
             rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+            decide
           · simp only [hr1, ↓reduceIte]
             exact hmsgLab r
         | takeNone m q _ =>
@@ -99,6 +100,7 @@ theorem thread_ends_send_label {C : Code}
           · subst hr1
             show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
             rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+            decide
           · simp only [hr1, ↓reduceIte]
             exact hmsgLab r
       exact ih hcontinv ⟨fun r => hlab r, hmsgLab',
@@ -183,6 +185,7 @@ theorem thread_ends_send_label {C : Code}
           · subst hr1
             show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
             rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+            decide
           · simp only [hr1, ↓reduceIte]
             exact hmsgLab r
         | takeNone m q _ =>
@@ -190,6 +193,7 @@ theorem thread_ends_send_label {C : Code}
           · subst hr1
             show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
             rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+            decide
           · simp only [hr1, ↓reduceIte]
             exact hmsgLab r
       exact ih hcontinv ⟨fun r => hlab r, hmsgLab',
@@ -303,6 +307,7 @@ theorem thread_ends_send_label {C : Code}
             (if released && (t.atJoin C.joinAt).rel 0 then 0 else (t.atJoin C.joinAt).lab 0))
             (t.atJoin C.joinAt).ctlLab = 0
           rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+            decide
           simp only [joinLabel, Bool.false_and, ↓reduceIte, Nat.or_zero, Nat.zero_or]
         · exact ih hcontinv hcont pp hp m ch rel ai2 hpeq
     · rw [ho] at hown; cases hown
