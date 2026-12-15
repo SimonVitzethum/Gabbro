@@ -683,8 +683,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro j
           by_cases hj : j = 0
           · subst hj
-            simp only [hthreads, Option.map_some]
-            rw [if_pos rfl, if_pos rfl]
+            simp only [hthreads, Option.map_some, if_true]
           · simp only [hj, ↓reduceIte]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
