@@ -297,7 +297,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           pmRegs_set_next hu' hpcnew
             (by rw [if_neg (by omega : ¬ (((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨ ((u.ctl 0).pc + 1) = 4))]; rfl)
             (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 5), hctlLabA0])⟩, ?_, ?_⟩
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc)))))
         · intro h
           exfalso
           rw [hvpc] at h
@@ -346,7 +346,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [hlabA0, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
         refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_next0 hu' (Or.inr (Or.inr hpc))⟩, ?_, ?_⟩
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hvpc))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hvpc)))))
         · intro h
           exfalso
           rw [hvpc] at h
@@ -389,7 +389,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf, haj0.1, hpc]
         refine ⟨⟨pmRefInv_tick (pmRefInv_endCtx href) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_stop0 hu'⟩, ?_, ?_⟩
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc))))))
         · intro h
           exfalso
           rw [hvpc] at h
