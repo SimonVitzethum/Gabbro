@@ -407,6 +407,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.DoneSj8
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.DoneSj9
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.DoneSj10
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.Assembly
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.DonePm3
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.DonePm
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.DonePm2
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.Nv488B
