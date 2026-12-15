@@ -38,23 +38,24 @@ theorem sessBInv_tick {t : TCtl} {p : Pending} (ht : SessBInv t)
     cases htk
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl,
+      hpc⟩))))))
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
     rw [htk0] at htk
     cases htk
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨_, rfl, hins, rfl, hpc⟩)))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨_, rfl, hins, rfl, hpc⟩))))))))
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
     rw [htk0] at htk
     cases htk
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr ⟨_, rfl, hins, rfl, hpc⟩))))))))))
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
     rw [htk0] at htk
@@ -100,14 +101,14 @@ theorem sessBInv_touch {t : TCtl} {p : Pending} (ht : SessBInv t)
     cases htk
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
-    exact Or.inl ⟨rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))⟩
+    exact Or.inl ⟨rfl, Or.inr (Or.inr (Or.inr (Or.inr hpc)))⟩
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
     rw [htk0] at htk
     cases htk
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
-    exact Or.inl ⟨rfl, Or.inr (Or.inr (Or.inr (Or.inr hpc)))⟩
+    exact Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩
 
 /-- Closing the branches that join at a point keeps the session invariant. -/
 theorem sessBInv_atJoin {t : TCtl} (ht : SessBInv t) (j : Nat → Option Nat) :
@@ -125,14 +126,17 @@ theorem sess_emits_send {C : Code} {y : Execution} {h' : Hw} {tu : TCtl}
       (.send 0 ⟨0, 0, (tu.atJoin C.joinAt).reg 2⟩ 0 false none)
       ((tu.atJoin C.joinAt).next) := by
   obtain ⟨hreg, -, hlab, -, hctl, -, -, -⟩ := ht
-  have hreg0 : (tu.atJoin C.joinAt).reg 0 = 0 := hreg 0 (by omega)
+  have hreg0 : (tu.atJoin C.joinAt).reg 0 = 0 :=
+    hreg 0 (fun hh => Nat.succ_ne_zero 1 hh.symm)
+  have hlab0' : (tu.atJoin C.joinAt).lab 0 = 0 := hlab 0
+  have hlab2' : (tu.atJoin C.joinAt).lab 2 = 0 := hlab 2
   have hctl' : (tu.atJoin C.joinAt).ctl = [] := by
     simp only [TCtl.atJoin, hctl, List.filter_nil]
-  have hctlLab : (tu.atJoin C.joinAt).ctlLab = 0 := sessBInv_ctlLab hctl'
+  have hctlLab : (tu.atJoin C.joinAt).ctlLab = 0 := sessBInv_ctlLab (C := C) (t := tu) hctl
   have hem := Emits.send (x := y) (hw := h')
     (dur := fun ins' => h'.dur ins' w ((tu.atJoin C.joinAt).view ins')) (c := 0)
     (i := i) (t := tu.atJoin C.joinAt) 0 2 0 0 false none none rfl
-  simpa only [hreg0, hlab 0, hlab 2, hctlLab, Bool.false_and, Bool.false_eq_true,
+  simpa only [hreg0, hlab0', hlab2', hctlLab, Bool.false_and, Bool.false_eq_true,
     ↓reduceIte, ite_false, joinLabel, Nat.or_zero, Nat.zero_or] using hem
 
 /-- The successor invariant of a silent `take` of the session body. -/
@@ -147,7 +151,7 @@ theorem sessBInv_silent_take {M : CodeModel} {txt : String} {x : Execution} {hw 
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, -⟩ := ht
   have hctl' : (t.atJoin (M.code txt).joinAt).ctl = [] := by
     simp only [TCtl.atJoin, hctl, List.filter_nil]
-  have hctlLab := sessBInv_ctlLab (C := M.code txt) hctl'
+  have hctlLab := sessBInv_ctlLab (C := M.code txt) (t := t) hctl
   have hlab0' : (t.atJoin (M.code txt).joinAt).lab 0 = 0 := hlab 0
   cases hs with
   | take m q j' msg' hev hqid _ _ =>
@@ -175,20 +179,6 @@ theorem sessBInv_silent_take {M : CodeModel} {txt : String} {x : Execution} {hw 
       exact ⟨hqid0, hlabm, hpaym⟩
     · show t.pc + 1 = 3
       rw [hpc]
-
-/-- The successor invariant of a silent empty `take` of the session body. -/
-theorem sessBInv_silent_takeNone {M : CodeModel} {txt : String} {x : Execution}
-    {hw : Hw} {c : Ctx} {t t' : TCtl} {n : Nat} {dm w : Nat}
-    (ht : SessBInv t) (hpc : t.pc = 2)
-    (hs : Silent x hw.hash c n (t.atJoin (M.code txt).joinAt) (.take 1 0) t') :
-    SessBInv { t' with owed := some ⟨.take 1 0, t.view (.take 1 0),
-      t.touchOf t' (.take 1 0), hw.timingCell dm, w, false⟩ } := by
-  obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, -⟩ := ht
-  have hctl' : (t.atJoin (M.code txt).joinAt).ctl = [] := by
-    simp only [TCtl.atJoin, hctl, List.filter_nil]
-  have hctlLab := sessBInv_ctlLab (C := M.code txt) hctl'
-  have hlab0' : (t.atJoin (M.code txt).joinAt).lab 0 = 0 := hlab 0
-  cases hs with
   | takeNone m q _ =>
     refine ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
       Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, ?_⟩)))⟩
@@ -219,7 +209,7 @@ theorem sessBInv_silent_msgPayload {M : CodeModel} {txt : String} {x : Execution
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, -⟩ := ht
   have hctl' : (t.atJoin (M.code txt).joinAt).ctl = [] := by
     simp only [TCtl.atJoin, hctl, List.filter_nil]
-  have hctlLab := sessBInv_ctlLab (C := M.code txt) hctl'
+  have hctlLab := sessBInv_ctlLab (C := M.code txt) (t := t) hctl
   have hmsgLab1' : (t.atJoin (M.code txt).joinAt).msgLab 1 = 0 := hmsgLab 1
   cases hs with
   | msgPayload r m =>
@@ -229,7 +219,7 @@ theorem sessBInv_silent_msgPayload {M : CodeModel} {txt : String} {x : Execution
         simp only [TCtl.put, TCtl.next, ↓reduceIte]
         exact Nat.mod_lt _ (pow_pos (show (0 : Nat) < 2 by omega) 64), ?_,
       fun r => hmsgLab r, hctl', fun r hr => hmsg r hr, hmsg1,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, ?_⟩))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, ?_⟩)))))⟩
     · intro r
       by_cases hr2 : r = 2
       · subst hr2
@@ -259,8 +249,8 @@ theorem sessBInv_silent_jump {M : CodeModel} {txt : String} {x : Execution}
   cases hs with
   | jump k =>
     exact ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))))))))⟩
 
 /-- The successor invariant of an emitting ask of the session body. -/
 theorem sessBInv_emit_ask {M : CodeModel} {txt : String} {x : Execution} {hw : Hw}
@@ -293,6 +283,6 @@ theorem sessBInv_emit_send {M : CodeModel} {txt : String} {x : Execution} {hw : 
   | send q p lbl ch rel auth ai _ =>
     exact ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 5; rw [hpc]⟩))))))))⟩
+        ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 5; rw [hpc]⟩)))))))⟩
 
 end Gabbro.Core.Goal.M1.Session
