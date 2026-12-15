@@ -441,7 +441,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   (dom := M.initDom txt) (dur := none)).hbForward _ _ hk1
                 have hkEvL : y.event k = some .crash := by
                   have h2 : (evList y ++ tail')[k]? = some .crash := hkEv
-                  rw [List.getElem?_append_left hklt] at h2
+                  rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hklt)] at h2
                   obtain ⟨e, he, hi'⟩ := getElem_evList hWF hklt
                   rw [he, Option.some.inj (hi'.symm.trans h2)]
                 exact hncJ ⟨k, hkEvL,
@@ -453,7 +453,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                     (dom := M.initDom txt) (dur := none)).hbForward _ _ hHb'') hnp0
                 have hevL : y.event j'' = some (.recv 0 msg'') := by
                   have h2 : (evList y ++ tail')[j'']? = some (.recv 0 msg'') := hev''
-                  rw [List.getElem?_append_left hj''lt] at h2
+                  rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj''lt)] at h2
                   obtain ⟨e, he, hi'⟩ := getElem_evList hWF hj''lt
                   rw [he, Option.some.inj (hi'.symm.trans h2)]
                 have hHbY : Hb y j'' (nextIndex y (p0 :: evs1)) :=
@@ -462,7 +462,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   rintro ⟨k, hkEv, hk1, hk2⟩
                   have hklt : k < y.size := Nat.lt_trans (hWF.hbForward _ _ hk2) hnp0
                   have hevK : (evList y ++ tail')[k]? = some .crash := by
-                    rw [List.getElem?_append_left hklt]
+                    rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hklt)]
                     obtain ⟨e, he, hi'⟩ := getElem_evList hWF hklt
                     rw [Option.some.inj (he.symm.trans hkEv)] at hi'
                     exact hi'
