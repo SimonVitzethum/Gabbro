@@ -270,7 +270,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ReplayPm
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PortableMainPm
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Bridge
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.RunsB
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsNV
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsNV
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsAdv
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsOnce
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsSteps
