@@ -129,3 +129,5 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286Evs
 public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286CourseActA
 
 public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286CourseActB
+
+public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286Facts
