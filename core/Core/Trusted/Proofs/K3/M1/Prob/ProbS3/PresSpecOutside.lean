@@ -26,6 +26,7 @@ theorem endsHistInv_preserved_spec
     (hhw : M.hwOkS p_ends hw)
     (hinv0' : endsInv (S.lastS os h)) (ht0' : (S.lastS os h).threads 0 = some t)
     (hentry : t.entry = 0) (hbuf : t.buf = [])
+    (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
     (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
@@ -73,6 +74,7 @@ theorem endsHistInv_preserved_spec
     (hblockedx : tt.blocked = false)
     (htrans : S.Transient (M.simage p_ends).code hw ((S.lastS os h).sampleOf hw k)
       (S.lastS os h).starts tt (S.lastS os h).mem sc obs)
+    (hst' : st' = { (S.lastS os h) with quot := (S.lastQuot obs).getD (S.lastS os h).quot })
     (he : e = .spec k sc obs)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -95,7 +97,7 @@ theorem endsHistInv_preserved_spec
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
-    rw [hbefore, hlast, hgen2]
+    rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
       (S.SStep.spec ht0' hdonex hblockedx htrans)
   have hfa : S.firstAnswerS (M.simage p_ends) 0
@@ -109,7 +111,7 @@ theorem endsHistInv_preserved_spec
     rw [hbefore, hfrozen, stepsOfS_append]
     simp only [he1, S.SEv.thread, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
   have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
-    rw [hgen2]
+    rw [hgen2, hst']
     exact ht0'
   refine ⟨hreach', hinv_next, ?_, ?_⟩
   · intro tt htt
@@ -149,7 +151,7 @@ theorem endsHistInv_preserved_spec
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
-      rw [hgen2]
+      rw [hgen2, hst']
       exact hinv0'.1 j hj
     exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
       hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
@@ -163,6 +165,7 @@ theorem endsHistInv_preserved_outside
     (hhw : M.hwOkS p_ends hw)
     (hinv0' : endsInv (S.lastS os h)) (ht0' : (S.lastS os h).threads 0 = some t)
     (hentry : t.entry = 0) (hbuf : t.buf = [])
+    (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
     (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
@@ -218,7 +221,7 @@ theorem endsHistInv_preserved_outside
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
-    rw [hbefore, hlast, hgen2]
+    rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
       (S.SStep.outside (party := party) hvlt)
   have hfa : S.firstAnswerS (M.simage p_ends) 0
@@ -232,7 +235,7 @@ theorem endsHistInv_preserved_outside
     rw [hbefore, hfrozen, stepsOfS_append]
     simp only [he1, S.SEv.thread, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
   have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
-    rw [hgen2]
+    rw [hgen2, hst']
     exact ht0'
   refine ⟨hreach', hinv_next, ?_, ?_⟩
   · intro tt htt
@@ -272,7 +275,7 @@ theorem endsHistInv_preserved_outside
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
-      rw [hgen2]
+      rw [hgen2, hst']
       exact hinv0'.1 j hj
     exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
       hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
@@ -286,6 +289,7 @@ theorem endsHistInv_preserved_outsideRead
     (hhw : M.hwOkS p_ends hw)
     (hinv0' : endsInv (S.lastS os h)) (ht0' : (S.lastS os h).threads 0 = some t)
     (hentry : t.entry = 0) (hbuf : t.buf = [])
+    (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
     (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
@@ -329,6 +333,7 @@ theorem endsHistInv_preserved_outsideRead
     (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {party a : Nat}
+    (hst' : st' = (S.lastS os h))
     (he : e = .outsideRead party a)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -342,7 +347,7 @@ theorem endsHistInv_preserved_outsideRead
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
-    rw [hbefore, hlast, hgen2]
+    rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0' (S.SStep.outsideRead (party := party) (a := a))
   have hfa : S.firstAnswerS (M.simage p_ends) 0
       (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
@@ -355,7 +360,7 @@ theorem endsHistInv_preserved_outsideRead
     rw [hbefore, hfrozen, stepsOfS_append]
     simp only [he1, S.SEv.thread, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
   have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
-    rw [hgen2]
+    rw [hgen2, hst']
     exact ht0'
   refine ⟨hreach', hinv_next, ?_, ?_⟩
   · intro tt htt
@@ -395,7 +400,7 @@ theorem endsHistInv_preserved_outsideRead
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
-      rw [hgen2]
+      rw [hgen2, hst']
       exact hinv0'.1 j hj
     exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
       hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
