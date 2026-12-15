@@ -24,6 +24,7 @@ def r433Inv (s : S.SState) : Prop :=
     t.entry = 0 ∧ t.buf = [] ∧ t.rip ≤ 5 ∧
     (t.blocked = true → t.rip = 2) ∧
     (t.done = true → t.rip = 5) ∧
+    (t.rip = 5 → t.done = true) ∧
     (1 ≤ t.rip → t.reg .rdi = 0) ∧
     (t.rip = 2 → t.reg .rax = 0) ∧
     (t.rip = 4 → t.reg .rax = 4)
@@ -38,9 +39,10 @@ theorem r433Inv_start (os : S.Os) : r433Inv (S.SState.start os) := by
       exact h'.symm
     subst ht0
     have hrip0 : (S.Thread.start os.startRegs os.startFlags).rip = 0 := rfl
-    refine ⟨rfl, rfl, Nat.zero_le 5, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨rfl, rfl, Nat.zero_le 5, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hb; cases hb
     · intro hd; cases hd
+    · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
     · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
     · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
     · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
@@ -53,7 +55,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     {s s' : S.SState} {e : S.SEv} (hinv : r433Inv s)
     (hstep : S.SStep (M.simage r433).code os hw s e s') : r433Inv s' := by
   obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
-  obtain ⟨hentry, hbuf, hrip5, hblockedc, hdonec, hrdi, hrax2c, hrax4c⟩ := hinvt t ht0
+  obtain ⟨hentry, hbuf, hrip5, hblockedc, hdonec, hrip5donec, hrdi, hrax2c, hrax4c⟩ := hinvt t ht0
   have hos : S.OsOk S.genericContract os := by
     rw [scontract_eq_generic r433_text.2.2.1 r433_text.2.2.2.2] at hos0
     exact hos0
@@ -62,228 +64,369 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hcpu : hw.cpuFaults = false :=
     (hwOkS_facts (M := M) (p := r433)
       (by simp only [CodeModel.rowsOfS, r433_rowsOf hE]) hhw).1
-  have hcoderip : ∃ i, (M.simage r433).code t.rip = some i := by
-    have hlt : t.rip < r433Template.length := by
-      rw [r433Template_length]; omega
-    exact ⟨(r433Template[t.rip]'hlt).1, by
-      rw [r433_image_code hf ht]
-      simp only [List.getElem?_eq_getElem hlt, Option.map_some]⟩
-  have hsys : (M.simage r433).code t.rip = some .syscall →
-      t.reg .rax = 0 ∨ t.reg .rax = 4 := by
-    intro hc
-    have hripdisj : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 := by
-      omega
-    rcases hripdisj with h | h | h | h | h | h <;>
-      rw [r433_code_table hf ht, h] at hc <;> simp only [↓reduceIte] at hc
-    · cases hc
-    · cases hc
-    · exact Or.inl (hrax2c h)
-    · cases hc
-    · exact Or.inr (hrax4c h)
-    · cases hc
-  have hdonef_of : ∀ {c : Nat}, t.rip ≠ 5 → t.done = false := by
-    intro c hc
-    cases hd : t.done with
-    | false => rfl
-    | true => exact absurd (hdonec hd) hc
-  obtain ⟨t', ht'0, honly', hbuf', hentry', hclass⟩ :=
-    step_class (r433_image_code hf ht) r433Template_kind hos hio hcpu honly ht0 hbuf hcoderip
-      hsys hstep
-  refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_⟩
-  rw [ht'0] at htt
-  cases htt
-  rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨rfl, _, _⟩⟩ |
-    ⟨r, he, hcodei, hrip', hdone', hblocked', hrax', hregq, hflags', hrlt⟩ |
-    ⟨he, hcodei, hrax0step, hblocked', hrip', hreg', hflags', hdone'⟩ |
-    ⟨he, rfl⟩ | ⟨rfl, hthreads⟩
-  · have hdonex0 : t.done = false := by
-      cases hstep with
-      | exec hk hd hb hcode henc hexec' hbl hmf hsp =>
-          rename_i k tt t' i m'
-          by_cases hk0 : k = 0
-          · subst hk0
-            rw [ht0] at hk
-            cases hk
-            exact hd
-          · rw [honly k hk0] at hk
-            cases hk
-      | drain => injection he
-      | call => injection he
-      | flush => injection he
-      | evict => injection he
-      | crash => injection he
-      | fault => injection he
-      | glitch => injection he
-      | spec => injection he
-      | outside => injection he
-      | outsideRead => injection he
-      | sampled => injection he
-      | trap => injection he
-      | flushDone => injection he
-      | wait => injection he
-      | splitTrap => injection he
-      | outsideOffer => injection he
-      | udTrap => injection he
-    have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 := by
-      omega
-    rcases hcases with h | h | h | h | h | h
-    · have hi : i = .movRI .rdi 0 := by
-        have hc : (M.simage r433).code t.rip = some (.movRI .rdi 0) := by
-          rw [r433_code_table hf ht, h]; rfl
-        rw [hc] at hcodei
-        simp only [Option.some.injEq] at hcodei
-        exact hcodei.symm
-      subst hi
-      cases hexec
-      have hrip'' : ((t.set .rdi 0).next).rip = t.rip + 1 := rfl
-      have hreg : ∀ q, ((t.set .rdi 0).next).reg q =
-          (if q = .rdi then S.word 0 else t.reg q) := fun q => rfl
-      refine ⟨hentry, hbuf, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [hrip'', h]; decide
-      · intro hb
-        exact absurd (hblockedc hb) (by rw [h]; decide)
-      · intro hd
-        exact absurd (hdonec hd) (by rw [h]; decide)
-      · intro _
-        rw [hreg .rdi, if_pos rfl]; rfl
-      · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
-      · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
-    · have hi : i = .movRI .rax 0 := by
-        have hc : (M.simage r433).code t.rip = some (.movRI .rax 0) := by
-          rw [r433_code_table hf ht, h]; rfl
-        rw [hc] at hcodei
-        simp only [Option.some.injEq] at hcodei
-        exact hcodei.symm
-      subst hi
-      cases hexec
-      have hrip'' : ((t.set .rax 0).next).rip = t.rip + 1 := rfl
-      have hreg : ∀ q, ((t.set .rax 0).next).reg q =
-          (if q = .rax then S.word 0 else t.reg q) := fun q => rfl
-      refine ⟨hentry, hbuf, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [hrip'', h]; decide
-      · intro hb
-        exact absurd (hblockedc hb) (by rw [h]; decide)
-      · intro hd
-        exact absurd (hdonec hd) (by rw [h]; decide)
-      · intro _
-        rw [hreg .rdi, if_neg (fun hh => by cases hh)]
-        exact hrdi (by rw [h]; exact Nat.le_refl 1)
-      · intro _
-        rw [hreg .rax, if_pos rfl]; rfl
-      · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
-    · have hi : i = .syscall := by
-        have hc : (M.simage r433).code t.rip = some .syscall := by
-          rw [r433_code_table hf ht, h]; rfl
-        rw [hc] at hcodei
-        simp only [Option.some.injEq] at hcodei
-        exact hcodei.symm
-      subst hi
-      cases hexec
-    · have hi : i = .movRI .rax 4 := by
-        have hc : (M.simage r433).code t.rip = some (.movRI .rax 4) := by
-          rw [r433_code_table hf ht, h]; rfl
-        rw [hc] at hcodei
-        simp only [Option.some.injEq] at hcodei
-        exact hcodei.symm
-      subst hi
-      cases hexec
-      have hrip'' : ((t.set .rax 4).next).rip = t.rip + 1 := rfl
-      have hreg : ∀ q, ((t.set .rax 4).next).reg q =
-          (if q = .rax then S.word 4 else t.reg q) := fun q => rfl
-      refine ⟨hentry, hbuf, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [hrip'', h]; decide
-      · intro hb
-        exact absurd (hblockedc hb) (by rw [h]; decide)
-      · intro hd
-        exact absurd (hdonec hd) (by rw [h]; decide)
-      · intro _
-        rw [hreg .rdi, if_neg (fun hh => by cases hh)]
-        exact hrdi (by rw [h]; exact Nat.le_succ_of_le (Nat.le_succ_of_le (Nat.le_refl 1)))
-      · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
-      · intro _
-        rw [hreg .rax, if_pos rfl]; rfl
-    · have hi : i = .syscall := by
-        have hc : (M.simage r433).code t.rip = some .syscall := by
-          rw [r433_code_table hf ht, h]; rfl
-        rw [hc] at hcodei
-        simp only [Option.some.injEq] at hcodei
-        exact hcodei.symm
-      subst hi
-      cases hexec
-    · rw [r433_code_table hf ht, h] at hcodei
-      simp only [↓reduceIte] at hcodei
-      cases hcodei
-  · rcases hentry' with hentry'' | hcrash
-    · have hrip2 : t.rip = 2 := by
-        have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨
-            t.rip = 5 := by omega
-        rcases hcases with h | h | h | h | h | h <;>
-          rw [r433_code_table hf ht, h] at hcodei <;> simp only [↓reduceIte] at hcodei
-        · cases hcodei
-        · cases hcodei
-        · exact h
-        · cases hcodei
-        · cases hcodei
-        · cases hcodei
-      have hrax0 : t.reg .rax = 0 := hrax2c hrip2
-      refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [hentry'']; exact hentry
-      · rw [hrip', hrip2]; decide
-      · intro hb
-        rw [hblocked'] at hb
-        cases hb
-      · intro hd
-        rw [hdone'] at hd
-        rw [hrax0] at hd
-        exact absurd hd (by decide)
-      · intro _
-        rw [hregq .rdi (by intro hh; cases hh) (by intro hh; cases hh) (by intro hh; cases hh),
-          hrdi (by rw [hrip2]; exact Nat.le_succ_of_le (Nat.le_refl 1))]
-        exact word_zero
-      · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
-      · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
-    · rw [hcrash] at he
-      cases he
-  · rcases hentry' with hentry'' | hcrash
-    · have hrip2 : t.rip = 2 := by
-        have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨
-            t.rip = 5 := by omega
-        rcases hcases with h | h | h | h | h | h <;>
-          rw [r433_code_table hf ht, h] at hcodei <;> simp only [↓reduceIte] at hcodei
-        · cases hcodei
-        · cases hcodei
-        · exact h
-        · cases hcodei
-        · cases hcodei
-        · cases hcodei
-      refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [hentry'']; exact hentry
-      · rw [hrip', hrip2]; decide
-      · intro _
-        rw [hrip']; exact hrip2
-      · intro hd
-        rw [hdone'] at hd
-        exact absurd (hdonec hd) (by rw [hrip2]; decide)
-      · intro _
-        rw [hreg']
-        exact hrdi (by rw [hrip2]; exact Nat.le_succ_of_le (Nat.le_refl 1))
-      · intro _
-        rw [hreg']
-        exact hrax0step
-      · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
-    · rw [hcrash] at he
-      cases he
-  · have hrip0 : (S.Thread.start (os.restartRegs (s.starts + 1))
-        (os.restartFlags (s.starts + 1))).rip = 0 := rfl
-    refine ⟨rfl, rfl, Nat.zero_le 5, ?_, ?_, ?_, ?_, ?_⟩
-    · intro hb; cases hb
-    · intro hd; cases hd
-    · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
-    · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
-    · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
-  · have ht0s : s.threads 0 = some t' := by
-      rw [← hthreads]
-      exact ht'0
-    exact hinvt t' ht0s
+  by_cases hrip5eq : t.rip = 5
+  · have hdonetrue : t.done = true := hrip5donec hrip5eq
+    cases hstep with
+    | exec hk hd hb hcode henc hexec' hbl hmf hsp =>
+        rename_i k tt t' i m'
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          cases hk
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | drain hk hbufk =>
+        rename_i k tt p rest
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          have htt : t = tt := Option.some.inj hk
+          subst htt
+          rw [hbuf] at hbufk
+          cases hbufk
+        · rw [honly k hk0] at hk
+          cases hk
+    | call hk hd hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans =>
+        rename_i k r tt ps
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          have htt : t = tt := Option.some.inj hk
+          subst htt
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | flush hk hd hb hcodei henc =>
+        rename_i k tt o
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          cases hk
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | evict w => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | crash _ =>
+        refine ⟨fun j hj => ?_, ⟨S.Thread.start (os.restartRegs (s.starts + 1))
+          (os.restartFlags (s.starts + 1)), rfl⟩, fun tt htt => ?_⟩
+        · show (if j = 0 then some (S.Thread.start (os.restartRegs (s.starts + 1))
+            (os.restartFlags (s.starts + 1))) else none) = none
+          rw [if_neg hj]
+        · have htt2 : tt = S.Thread.start (os.restartRegs (s.starts + 1))
+              (os.restartFlags (s.starts + 1)) := by
+            injection htt with h'
+            exact h'.symm
+          subst htt2
+          have hrip0 : (S.Thread.start (os.restartRegs (s.starts + 1))
+              (os.restartFlags (s.starts + 1))).rip = 0 := rfl
+          refine ⟨rfl, rfl, Nat.zero_le 5, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro hb; cases hb
+          · intro hd; cases hd
+          · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+          · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+          · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+          · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+    | fault h1 h2 => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | glitch hgl hv hk hd hb =>
+        rename_i k tt r v
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          cases hk
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | spec hk hd hb htrans =>
+        rename_i k tt sc obs
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          have htt : t = tt := Option.some.inj hk
+          subst htt
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | outside party a v hvlt => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | outsideRead party a => exact hinv
+    | sampled h1 h2 h3 h4 => exact hinv
+    | trap hk hd hb hcodei hnd =>
+        rename_i k tt rdiv
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          cases hk
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | flushDone hmem => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | wait hk hd hcodei hblocks hb =>
+        rename_i k tt
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          have htt : t = tt := Option.some.inj hk
+          subst htt
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | splitTrap hk hd hb henc hsplit hcodei hlt =>
+        rename_i k tt o rreg
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          cases hk
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | outsideOffer hk hd hcodei hblocks =>
+        rename_i k tt
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          have htt : t = tt := Option.some.inj hk
+          subst htt
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+    | udTrap hk hd hb hbad =>
+        rename_i k tt
+        by_cases hk0 : k = 0
+        · subst hk0
+          rw [ht0] at hk
+          cases hk
+          exact absurd hd (by rw [hdonetrue]; decide)
+        · rw [honly k hk0] at hk
+          cases hk
+  ·
+    have hcoderip : ∃ i, (M.simage r433).code t.rip = some i := by
+      have hlt : t.rip < r433Template.length := by
+        rw [r433Template_length]; omega
+      exact ⟨(r433Template[t.rip]'hlt).1, by
+        rw [r433_image_code hf ht]
+        simp only [List.getElem?_eq_getElem hlt, Option.map_some]⟩
+    have hsys : (M.simage r433).code t.rip = some .syscall →
+        t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4 := by
+      intro hc
+      have hripdisj : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 := by
+        omega
+      rcases hripdisj with h | h | h | h | h | h <;>
+        rw [r433_code_table hf ht, h] at hc <;> simp only [↓reduceIte, Option.some.injEq] at hc
+      · cases hc
+      · cases hc
+      · exact Or.inl (hrax2c h)
+      · cases hc
+      · exact Or.inr (Or.inr (hrax4c h))
+      · cases hc
+    have hdonef_of : ∀ {c : Nat}, t.rip ≠ 5 → t.done = false := by
+      intro c hc
+      cases hd : t.done with
+      | false => rfl
+      | true => exact absurd (hdonec hd) hc
+    obtain ⟨t', ht'0, honly', hbuf', hentry', hclass⟩ :=
+      step_class (r433_image_code hf ht) r433Template_kind hos hio hcpu honly ht0 hbuf hcoderip
+        hsys hstep
+    refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_⟩
+    rw [ht'0] at htt
+    cases htt
+    rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨rfl, _, _⟩⟩ |
+      ⟨r, he, hcodei, hrip', hdone', hblocked', hrax', hregq, hflags', hrlt⟩ |
+      ⟨he, hcodei, hrax0step, hblocked', hrip', hreg', hflags', hdone'⟩ |
+      ⟨he, rfl⟩ | ⟨rfl, hthreads⟩
+    · have hdonex0 : t.done = false := by
+        cases hstep with
+        | exec hk hd hb hcode henc hexec' hbl hmf hsp =>
+            rename_i k tt t' i m'
+            by_cases hk0 : k = 0
+            · subst hk0
+              rw [ht0] at hk
+              cases hk
+              exact hd
+            · rw [honly k hk0] at hk
+              cases hk
+        | drain => injection he
+        | call => injection he
+        | flush => injection he
+        | evict => injection he
+        | crash => injection he
+        | fault => injection he
+        | glitch => injection he
+        | spec => injection he
+        | outside => injection he
+        | outsideRead => injection he
+        | sampled => injection he
+        | trap => injection he
+        | flushDone => injection he
+        | wait => injection he
+        | splitTrap => injection he
+        | outsideOffer => injection he
+        | udTrap => injection he
+      have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 := by
+        omega
+      rcases hcases with h | h | h | h | h | h
+      · have hi : i = .movRI .rdi 0 := by
+          have hc : (M.simage r433).code t.rip = some (.movRI .rdi 0) := by
+            rw [r433_code_table hf ht, h]; rfl
+          rw [hc] at hcodei
+          simp only [Option.some.injEq] at hcodei
+          exact hcodei.symm
+        subst hi
+        cases hexec
+        have hrip'' : ((t.set .rdi 0).next).rip = t.rip + 1 := rfl
+        have hreg : ∀ q, ((t.set .rdi 0).next).reg q =
+            (if q = .rdi then S.word 0 else t.reg q) := fun q => rfl
+        refine ⟨hentry, hbuf, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [hrip'', h]; decide
+        · intro hb
+          exact absurd (hblockedc hb) (by rw [h]; decide)
+        · intro hd
+          exact absurd (hdonec hd) (by rw [h]; decide)
+        · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
+        · intro _
+          rw [hreg .rdi, if_pos rfl]; rfl
+        · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
+        · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
+      · have hi : i = .movRI .rax 0 := by
+          have hc : (M.simage r433).code t.rip = some (.movRI .rax 0) := by
+            rw [r433_code_table hf ht, h]; rfl
+          rw [hc] at hcodei
+          simp only [Option.some.injEq] at hcodei
+          exact hcodei.symm
+        subst hi
+        cases hexec
+        have hrip'' : ((t.set .rax 0).next).rip = t.rip + 1 := rfl
+        have hreg : ∀ q, ((t.set .rax 0).next).reg q =
+            (if q = .rax then S.word 0 else t.reg q) := fun q => rfl
+        refine ⟨hentry, hbuf, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [hrip'', h]; decide
+        · intro hb
+          exact absurd (hblockedc hb) (by rw [h]; decide)
+        · intro hd
+          exact absurd (hdonec hd) (by rw [h]; decide)
+        · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
+        · intro _
+          rw [hreg .rdi, if_neg (fun hh => by cases hh)]
+          exact hrdi (by rw [h]; exact Nat.le_refl 1)
+        · intro _
+          rw [hreg .rax, if_pos rfl]
+        · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
+      · have hi : i = .syscall := by
+          have hc : (M.simage r433).code t.rip = some .syscall := by
+            rw [r433_code_table hf ht, h]; rfl
+          rw [hc] at hcodei
+          simp only [Option.some.injEq] at hcodei
+          exact hcodei.symm
+        subst hi
+        cases hexec
+      · have hi : i = .movRI .rax 4 := by
+          have hc : (M.simage r433).code t.rip = some (.movRI .rax 4) := by
+            rw [r433_code_table hf ht, h]; rfl
+          rw [hc] at hcodei
+          simp only [Option.some.injEq] at hcodei
+          exact hcodei.symm
+        subst hi
+        cases hexec
+        have hrip'' : ((t.set .rax 4).next).rip = t.rip + 1 := rfl
+        have hreg : ∀ q, ((t.set .rax 4).next).reg q =
+            (if q = .rax then S.word 4 else t.reg q) := fun q => rfl
+        refine ⟨hentry, hbuf, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [hrip'', h]; decide
+        · intro hb
+          exact absurd (hblockedc hb) (by rw [h]; decide)
+        · intro hd
+          exact absurd (hdonec hd) (by rw [h]; decide)
+        · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
+        · intro _
+          rw [hreg .rdi, if_neg (fun hh => by cases hh)]
+          exact hrdi (by rw [h]; exact Nat.le_succ_of_le (Nat.le_succ_of_le (Nat.le_refl 1)))
+        · intro hr; rw [hrip''] at hr; exact absurd hr (by rw [h]; decide)
+        · intro _
+          rw [hreg .rax, if_pos rfl]
+      · have hi : i = .syscall := by
+          have hc : (M.simage r433).code t.rip = some .syscall := by
+            rw [r433_code_table hf ht, h]; rfl
+          rw [hc] at hcodei
+          simp only [Option.some.injEq] at hcodei
+          exact hcodei.symm
+        subst hi
+        cases hexec
+      · rw [r433_code_table hf ht, h] at hcodei
+        simp only [↓reduceIte, Option.some.injEq] at hcodei
+        cases hcodei
+    · rcases hentry' with hentry'' | hcrash
+      · have hrip2 : t.rip = 2 := by
+          have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨
+              t.rip = 5 := by omega
+          rcases hcases with h | h | h | h | h | h <;>
+            rw [r433_code_table hf ht, h] at hcodei <;> simp only [↓reduceIte, Option.some.injEq] at hcodei
+          · cases hcodei
+          · cases hcodei
+          · exact h
+          · cases hcodei
+          · cases hcodei
+          · cases hcodei
+        have hrax0 : t.reg .rax = 0 := hrax2c hrip2
+        refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [hentry'']; exact hentry
+        · rw [hrip', hrip2]; decide
+        · intro hb
+          rw [hblocked'] at hb
+          cases hb
+        · intro hd
+          rw [hdone'] at hd
+          rw [hrax0] at hd
+          exact absurd hd (by decide)
+        · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
+        · intro _
+          rw [hregq .rdi (by intro hh; cases hh) (by intro hh; cases hh) (by intro hh; cases hh),
+            hrdi (by rw [hrip2]; exact Nat.le_succ_of_le (Nat.le_refl 1))]
+          exact word_zero
+        · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
+        · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
+      · rw [hcrash] at he
+        cases he
+    · rcases hentry' with hentry'' | hcrash
+      · have hrip2 : t.rip = 2 := by
+          have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨
+              t.rip = 5 := by omega
+          rcases hcases with h | h | h | h | h | h <;>
+            rw [r433_code_table hf ht, h] at hcodei <;> simp only [↓reduceIte, Option.some.injEq] at hcodei
+          · cases hcodei
+          · cases hcodei
+          · exact h
+          · cases hcodei
+          · cases hcodei
+          · cases hcodei
+        refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [hentry'']; exact hentry
+        · rw [hrip', hrip2]; decide
+        · intro _
+          rw [hrip']; exact hrip2
+        · intro hd
+          rw [hdone'] at hd
+          exact absurd (hdonec hd) (by rw [hrip2]; decide)
+        · intro hr; rw [hrip'] at hr; exact absurd (hrip2.symm.trans hr) (by decide)
+        · intro _
+          rw [hreg']
+          exact hrdi (by rw [hrip2]; exact Nat.le_succ_of_le (Nat.le_refl 1))
+        · intro _
+          rw [hreg']
+          exact hrax0step
+        · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
+      · rw [hcrash] at he
+        cases he
+    · have hrip0 : (S.Thread.start (os.restartRegs (s.starts + 1))
+          (os.restartFlags (s.starts + 1))).rip = 0 := rfl
+      refine ⟨rfl, rfl, Nat.zero_le 5, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro hb; cases hb
+      · intro hd; cases hd
+      · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+      · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+      · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+      · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
+    · have ht0s : s.threads 0 = some t' := by
+        rw [← hthreads]
+        exact ht'0
+      exact hinvt t' ht0s
 
 end Gabbro.Core.Goal.M1
