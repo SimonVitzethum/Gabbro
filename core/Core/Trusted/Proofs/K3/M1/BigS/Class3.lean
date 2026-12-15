@@ -182,13 +182,13 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         simp only [↓reduceIte, Option.some.injEq] at ht''
         subst ht''
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 386
-          omega
+        · exact Nat.succ_le_of_lt hrip_lt
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
           · rw [h7, big_code7 hS hT] at hcode
             injection hcode with hcode'; cases hcode'
-          · omega
+          · intro hc
+            exact h7 (Nat.succ.inj hc)
         · intro _ p hp hrip'
           have h1 : t.next.rip = t.rip + 1 := rfl
           have hrip'' : t.rip = p.1 - 1 := by omega
@@ -212,7 +212,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · exact hinv_flushing x hx
         · obtain ⟨w, _, rfl⟩ := List.mem_map.mp hx
           refine ⟨rfl, ?_⟩
-          omega
+          apply Nat.eq_zero_of_dvd
+          exact ⟨8 * (t.addr o / 64) + w, by ring⟩
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
