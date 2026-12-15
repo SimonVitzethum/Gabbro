@@ -96,16 +96,82 @@ theorem couple_touch_sessGen {C : Code} {outFirst : Bool}
         have ht2post := sessGenBInvD_touch ht2 hown2 htk2
         rcases sessGenPhase_touch_pair ht hown htk with ⟨hph1, hph1post, -⟩ |
           ⟨hph1, hph1post, -⟩ | ⟨hph1, hph1post, -⟩ | ⟨hph1, hph1post, -⟩ |
-          ⟨hph1, hph1post, -⟩ <;>
-          rcases sessGenPhase_touch_pair ht2 hown2 htk2 with ⟨hph2, hph2post, -⟩ |
+          ⟨hph1, hph1post, -⟩
+        · rcases sessGenPhase_touch_pair ht2 hown2 htk2 with ⟨hph2, hph2post, -⟩ |
             ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ |
-            ⟨hph2, hph2post, -⟩ <;>
-          first
-            | (exact absurd (hph1post.trans hph2post.symm) (by omega))
-            | (obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1,
-                hs2⟩ := ih htail2 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
-                  (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
-               exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2)
+            ⟨hph2, hph2post, -⟩
+          ·           obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
+              ih htail2 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
+                (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+            exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+        · rcases sessGenPhase_touch_pair ht2 hown2 htk2 with ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          ·           obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
+              ih htail2 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
+                (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+            exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+        · rcases sessGenPhase_touch_pair ht2 hown2 htk2 with ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          ·           obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
+              ih htail2 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
+                (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+            exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+        · rcases sessGenPhase_touch_pair ht2 hown2 htk2 with ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          ·           obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
+              ih htail2 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
+                (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+            exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+        · rcases sessGenPhase_touch_pair ht2 hown2 htk2 with ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ | ⟨hph2, hph2post, -⟩ |
+            ⟨hph2, hph2post, -⟩
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          · simp only [SessGenBRel, hph1, hph2] at hrel
+            exact absurd hrel (by omega)
+          ·           obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
+              ih htail2 ht1post ht2post (Or.inl (hph1post.trans hph2post.symm))
+                (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+            exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
     | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
         simp only [List.cons.injEq, Prod.mk.injEq] at hev'
         obtain ⟨⟨-, rfl⟩, -⟩ := hev'
