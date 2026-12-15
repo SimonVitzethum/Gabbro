@@ -300,7 +300,8 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
       Silent (x34 v M) hw.hash 0 4 ((s34_1 (code := code)).atJoin code.joinAt)
         (.take 1 0) (s34_2 (code := code) v) := by
     intro M hM
-    refine Silent.take 1 0 3 ⟨0, 1, v⟩ rfl ?_ ?_ ?_ ?_
+    refine Silent.take 1 0 3 ⟨0, 1, v⟩
+      (x34_event_lt (Nat.lt_of_lt_of_le (by decide) hM)) ?_ ?_ ?_ ?_
     · rw [show ((s34_1 (code := code)).atJoin code.joinAt).reg 0 = 0 from rfl]
     · refine Hb.po ⟨by decide, recvEv34 v, tickTEv34, ?_, ?_, ?_, ?_, ?_⟩
       · exact x34_event_lt (Nat.lt_of_lt_of_le (by decide) hM)
@@ -326,14 +327,14 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
       exact h0
     have hcycle : Thread (x34 v (8 + (N - 8))) code hw 0 (s34_3 (code := code) v)
         (suffix34 v 8 (N - 8)) := by
-      have e : N - 8 = 5 * ((N - 8) / 5) + (N - 8) % 5 := by
-        rw [Nat.mul_comm 5 ((N - 8) / 5)]
-        exact (Nat.div_add_mod (N - 8) 5).symm
+      have e : N - 8 = 5 * ((N - 8) / 5) + (N - 8) % 5 :=
+        (Nat.div_add_mod (N - 8) 5).symm
       have hcycle0 : Thread (x34 v (8 + (N - 8))) code hw 0 (s34_3 (code := code) v)
           (suffix34 v 8 (5 * ((N - 8) / 5) + (N - 8) % 5)) := by
         refine thread34_cycle hdur htouch htc hsend hjump (8 + (N - 8)) 8
           ((N - 8) / 5) ((N - 8) % 5) (s34_3 (code := code) v) (Nat.le_refl 8) rfl
-          (Nat.mod_lt _ (Nat.zero_lt_succ 4)) ?_ (s34_3_pc hentry v) (s34_3_owed v)
+          (Nat.le_of_lt_add_one (Nat.mod_lt _ (Nat.zero_lt_succ 4))) ?_
+          (s34_3_pc hentry v) (s34_3_owed v)
           (s34_3_reg0 v) ?_ (s34_3_lab0 v) (s34_3_lab2 v) (s34_3_ctlLab v)
         · rw [Nat.add_assoc, ← e]
           exact Nat.le_refl _
@@ -369,7 +370,7 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
     refine threadEmitTriple (t := TCtl.init code 0) (t' := s34_1 (code := code))
       (ins := .ask 0) hdur htouch htc ?_ rfl hemitsAsk8 (domainAt34 v (8 + (N - 8)) 0) ?_
       s34_0_owed s34_1_owed htakePair
-    · rw [s34_0_pc hentry]; exact hask
+    · show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
     · rw [hcell]
       exact x34_uarch0 v (8 + (N - 8)) 1
         (Nat.le_trans (Nat.le_add_right 1 7) (Nat.le_add_right 8 (N - 8)))
@@ -381,13 +382,13 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
       · subst hN1
         show Thread (x34 v 1) code hw 0 (TCtl.init code 0) [(0, askEv34)]
         refine threadEmitOnly ?_ hemitsAsk (domainAt34 v 1 0) s34_0_owed
-        rw [s34_0_pc hentry]; exact hask
+        show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
       · by_cases hN2 : N = 2
         · subst hN2
           show Thread (x34 v 2) code hw 0 (TCtl.init code 0)
             [(0, askEv34), (1, .tick 0 1 false)]
           refine threadEmitTick hdur ?_ rfl hemitsAsk (domainAt34 v 2 0) ?_ s34_0_owed
-          · rw [s34_0_pc hentry]; exact hask
+          · show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
           · rw [hcell]; exact x34_uarch0 v 2 1 (by decide)
         · by_cases hN3 : N = 3
           · subst hN3
@@ -395,7 +396,7 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
               [(0, askEv34), (1, .tick 0 1 false), (2, .touch 0 0 0)]
             refine threadEmitTriple hdur htouch htc ?_ rfl hemitsAsk
               (domainAt34 v 3 0) ?_ s34_0_owed s34_1_owed (Thread.done _)
-            · rw [s34_0_pc hentry]; exact hask
+            · show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
             · rw [hcell]; exact x34_uarch0 v 3 1 (by decide)
           · by_cases hN4 : N = 4
             · subst hN4
@@ -403,7 +404,7 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
                 [(0, askEv34), (1, .tick 0 1 false), (2, .touch 0 0 0), (3, recvEv34 v)]
               refine threadEmitTriple hdur htouch htc ?_ rfl hemitsAsk
                 (domainAt34 v 4 0) ?_ s34_0_owed s34_1_owed ?_
-              · rw [s34_0_pc hentry]; exact hask
+              · show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
               · rw [hcell]; exact x34_uarch0 v 4 1 (by decide)
               · exact Thread.answer (Thread.done _)
             · by_cases hN5 : N = 5
@@ -413,7 +414,7 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
                     (3, recvEv34 v), (4, .tick 0 1 true)]
                 refine threadEmitTriple hdur htouch htc ?_ rfl hemitsAsk
                   (domainAt34 v 5 0) ?_ s34_0_owed s34_1_owed ?_
-                · rw [s34_0_pc hentry]; exact hask
+                · show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
                 · rw [hcell]; exact x34_uarch0 v 5 1 (by decide)
                 · refine Thread.answer (threadSilentTick
                     (t := s34_1 (code := code)) (ins := .take 1 0)
@@ -429,7 +430,7 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
                       (3, recvEv34 v), (4, .tick 0 1 true), (5, .touch 0 0 0)]
                   refine threadEmitTriple hdur htouch htc ?_ rfl hemitsAsk
                     (domainAt34 v 6 0) ?_ s34_0_owed s34_1_owed ?_
-                  · rw [s34_0_pc hentry]; exact hask
+                  · show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
                   · rw [hcell]; exact x34_uarch0 v 6 1 (by decide)
                   · refine Thread.answer (threadSilentPair
                       (t := s34_1 (code := code)) (ins := .take 1 0)
@@ -447,7 +448,7 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
                         (6, .tick 0 1 false)]
                     refine threadEmitTriple hdur htouch htc ?_ rfl hemitsAsk
                       (domainAt34 v 7 0) ?_ s34_0_owed s34_1_owed ?_
-                    · rw [s34_0_pc hentry]; exact hask
+                    · show code.instr (code.entry 0) = some (.ask 0); rw [hentry]; exact hask
                     · rw [hcell]; exact x34_uarch0 v 7 1 (by decide)
                     · refine Thread.answer (threadSilentPair
                         (t := s34_1 (code := code)) (ins := .take 1 0)
