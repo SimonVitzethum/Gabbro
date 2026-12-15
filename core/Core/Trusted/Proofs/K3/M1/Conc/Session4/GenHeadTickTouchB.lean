@@ -104,12 +104,6 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
                 · simp only [hins1, Instr.readsArrival]
-            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
-                have hpe := Option.some.inj hown1.symm
-                rw [hpe] at htk1
-                cases htk1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
       · subst rins
         cases hs with
         | msgPayload r m =>
@@ -152,12 +146,6 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
                 · simp only [hins1, Instr.readsArrival]
-            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
-                have hpe := Option.some.inj hown1.symm
-                rw [hpe] at htk1
-                cases htk1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
       · rw [rins] at hs
         cases hs
       · subst rins
@@ -201,14 +189,8 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
                 · simp only [hins1, Instr.readsArrival]
-            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
-                have hpe := Option.some.inj hown1.symm
-                rw [hpe] at htk1
-                cases htk1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
   | @tick t p i evs hown htk hu _ =>
-      have hpin := ht.2 p hown
+      have hpin := ht.2.2.2 p hown
       rcases sessGenBInvD_phase ht with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
       · obtain ⟨-, -, hn⟩ := h
         rw [hown] at hn
@@ -284,6 +266,8 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
         cases htk'
+  | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
+      cases hem
 
 /-- The touch form of the next event of a coupled thread. -/
 theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
@@ -338,12 +322,6 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
-                have hpe := Option.some.inj hown1.symm
-                rw [hpe] at htk1
-                cases htk1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
       · subst rins
         cases hs with
         | msgPayload r m =>
@@ -351,12 +329,6 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
             | @silent t1 t1' ins1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
-                cases hown1
-            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
-                have hpe := Option.some.inj hown1.symm
-                rw [hpe] at htk1
-                cases htk1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
                 cases hown1
       · rw [rins] at hs
         cases hs
@@ -368,14 +340,8 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
                 cases hown1
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
-            | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
-                have hpe := Option.some.inj hown1.symm
-                rw [hpe] at htk1
-                cases htk1
-            | @spec t1 i1 pc1 n1 w1 ds1 sc1 evs1 dm1 hown1 _ _ _ _ _ =>
-                cases hown1
   | @touch t p i evs hown htk _ =>
-      have hpin := ht.2 p hown
+      have hpin := ht.2.2.2 p hown
       rcases sessGenBInvD_phase ht with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
       · obtain ⟨-, -, hn⟩ := h
         rw [hown] at hn
@@ -454,5 +420,7 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
         cases htk'
+  | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
+      cases hem
 
 end Gabbro.Core.Goal.M1.Session4
