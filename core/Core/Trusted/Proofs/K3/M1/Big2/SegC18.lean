@@ -307,11 +307,8 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   obtain ⟨husable, hwrite, cellq, hcellq, hkindq, hpurpq, hsizeq⟩ := hcapdata
   have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 1 := hu.regVals.2.2 (by omega)
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
-  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.grant 0 (((u.ctl 0).atJoin
-      (elaborateText p_big))).reg 3) (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) none))
-      (.tick 0 d rd),
-      upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
-      u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
+  refine ⟨?_, ?_⟩
+  · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
     refine pBigPhase_intro (q := 74) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
@@ -339,8 +336,6 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-  refine ⟨?_, ?_⟩
-  · exact inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge hphase
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
