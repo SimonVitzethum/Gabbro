@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB18
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -10,6 +11,7 @@ namespace Gabbro.Core.Goal.M1.RefAB3
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal.M1.RefAB
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   Runtime consistency of a classified execution with one lock wait and
@@ -23,7 +25,7 @@ open Gabbro.Core.Goal.M1.RefAB
     at rank `rk`, happens-after the wait, and there is no allocation,
     access, crash or join. -/
 theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed)
-    (hHb : Hb x 0 3)
+    (hHb : Hb x 0 3) (hwaitEv : x.event 0 = some (.lockWait 0 0))
     (hnoAlloc : ∀ {k c base size gen owner label purpose du : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
       x.event k = some (.alloc c base size gen owner label kind purpose du ly) →
@@ -54,7 +56,7 @@ theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed
   · intro i j c c' l r r' hi hj hij
     obtain ⟨rfl, -, -, -⟩ := hacq hi
     obtain ⟨h3, -, -, -⟩ := hacq hj
-    exact absurd h3 hij
+    exact absurd h3.symm hij
   · intro j hh e a d hj
     exact (hnoAccess hj).elim
   · intro k i hk
@@ -62,7 +64,7 @@ theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed
   · intro i j c c' l hi hj hij
     obtain ⟨rfl, -, -⟩ := hwait hi
     obtain ⟨h0, -, -⟩ := hwait hj
-    exact absurd h0 hij
+    exact absurd h0.symm hij
   · intro w₁ w₂ a₂ c₁ c₂ l r₂ hw1 hw2 hc _
     obtain ⟨-, rfl, -⟩ := hwait hw1
     obtain ⟨-, h0, -⟩ := hwait hw2
@@ -81,7 +83,7 @@ theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed
     exact (hnoJoin hj).elim
   · intro a c l r ha
     obtain ⟨rfl, rfl, rfl, rfl⟩ := hacq ha
-    refine ⟨0, rfl, hHb, ?_, ?_⟩
+    refine ⟨0, hwaitEv, hHb, ?_, ?_⟩
     · rintro ⟨k, hk, -, -⟩
       exact hnoCrash hk
     · intro k r' hk _ h2
@@ -384,7 +386,7 @@ theorem k3m1_nv230_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     execsB_of_classified_ctx0_out0 hmcaE hdoms hdurable hout0 hctx0
       (eventsOf_idxFrom_zero (fun e he => (hctxOf e he).1) (fun e he => (hctxOf e he).2))
       hthread
-      (runtime_of_classified_lock ofList_wellFormed_any hHb
+      (runtime_of_classified_lock ofList_wellFormed_any hHb rfl
         (fun hi => hnoAlloc hi) (fun hi => hnoAccess hi) (fun hi => hnoCrash hi)
         (fun hi => hnoJoin hi) (fun hi => hwait hi) (fun hi => hacq hi))
       (fun i l v hi => hnoFault hi)
