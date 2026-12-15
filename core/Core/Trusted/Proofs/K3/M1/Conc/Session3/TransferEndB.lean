@@ -27,8 +27,8 @@ theorem sess_atJoin_eq_of_ctl_nil {t : TCtl} (hctl : t.ctl = []) (j : Nat → Op
     t.atJoin j = t := by
   cases t with
   | mk pc reg cap msg lab capLab msgLab ctl rel owed =>
-    simp only [TCtl.atJoin, List.filter_nil]
-    rw [show ctl = [] from hctl]
+    have hctl' : ctl = [] := hctl
+    simp only [TCtl.atJoin, hctl', List.filter_nil]
 
 /-- A silent step over the plain control, as `Visits` reads it, rebuilds the
     thread step over the joined control of `Thread.silent` when the control
@@ -41,7 +41,7 @@ theorem sess_thread_silent_of_plain {x : Execution} {code : Code} {hw : Hw} {c :
     (hsub : Thread x code hw c { t' with owed := some ⟨ins, t.view ins,
       t.touchOf t' ins, hw.timingCell dm, w, false⟩ } evs) :
     Thread x code hw c t evs := by
-  rw [← sess_atJoin_eq_of_ctl_nil hctl] at hs hsub
+  rw [← sess_atJoin_eq_of_ctl_nil hctl code.joinAt] at hs hsub
   exact Thread.silent dm w hown hins hs hdm hsub
 
 /-- The end-state transfer of a thread of the session body under appending. -/
@@ -312,7 +312,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
           obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hrest hsucc hev huo hupc
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
-                (evs ++ idxList (evList y).length tail')) t
+                ((p0 :: evs1) ++ idxList (evList y).length tail')) t
               (Instr.msgPayload 2 1) t'msg :=
             Silent.msgPayload 2 1
           have hinstr : (M.code txt).instr t.pc = some (Instr.msgPayload 2 1) := by
@@ -358,7 +358,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
           obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hrest hsucc hev huo hupc
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
-                (evs ++ idxList (evList y).length tail')) t
+                ((p0 :: evs1) ++ idxList (evList y).length tail')) t
               (Instr.jump 2) t'jump :=
             Silent.jump 2
           have hinstr : (M.code txt).instr t.pc = some (Instr.jump 2) := by
@@ -390,9 +390,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
       rw [sess_atJoin_eq_of_ctl_nil hctl]
       exact hem
     exact sess_thread_transfer_emit_end F hc hyE hown hins hem' hdm ht hev
-      (fun hs hev' => by
-        rw [sess_atJoin_eq_of_ctl_nil hctl] at hs
-        exact ih hrest hs hev' huo hupc)
+      (fun hs hev' => ih hrest hs hev' huo hupc)
   | @tick t u pd i evs rest hown htk hu hsub ih =>
     intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
