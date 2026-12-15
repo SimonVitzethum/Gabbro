@@ -185,8 +185,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simpa only [rB11, elaborateStmt, elaborateOperand,
       show rB11D.length + 2 = 3 from rfl] using h0
   have hinstr3post : (M.code rB11).instr t3post.pc = some (.spawn 2 0) := by
-    have hpc3post : t3post.pc = 4 := by
-      show t2post.pc + 1 = 4; rw [show t2post.pc = 3 from by
+    have hpc3post : t3post.pc = 4 := by show t2post.pc + 1 = 4; rw [show t2post.pc = 3 from by
         show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]]
     rw [hpc3post, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 3)
@@ -315,7 +314,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       subst hk10
       by_cases hlt : i < 10
       · exact Or.inl (ofList_wellFormed_any.crashIn 10 i rfl hlt)
-      · have hgt : 10 < i := by omega; have hi24 : i < evsCrashB11.length := hi1
+      · have hgt : 10 < i := by omega
+        have hi24 : i < evsCrashB11.length := hi1
         refine Or.inr (ofList_wellFormed_any.crashOut 10 i rfl
           ⟨evsCrashB11[i]'hi24, ?_⟩ hgt)
         rw [ofList_event]
