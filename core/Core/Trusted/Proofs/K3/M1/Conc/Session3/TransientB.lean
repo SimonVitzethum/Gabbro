@@ -106,7 +106,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
                 have hevK : (evList y ++ tail)[k]? = some .crash := by
                   rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hklt)]
                   obtain ⟨e, he, hi'⟩ := getElem_evList hWF hklt
-                  rw [← hkEv] at hi'
+                  rw [Option.some.inj (he.symm.trans hkEv)] at hi'
                   exact hi'
                 exact hnc' ⟨k, hevK,
                   sess_hb_append hWF hcls hHoffY hj'lt hklt hk1,
@@ -232,64 +232,23 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine ih ?_ ?_ (fun r => by
             by_cases hr2 : r = 2
             · subst hr2
-              show t2.put 2 ((t2.msg 1).elim 0 fun p => p.2.payload)
-                  (joinLabel (joinLabel ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
-                    t2.ctlLab) |>.reg 2 =
-                t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
-                  (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-                    t.ctlLab) |>.reg 2
-              simp only [TCtl.put, hmsg 1, hmsgLab 1, hctlLab, hlab]
-            · simp only [TCtl.put, hr2, ↓reduceIte]
+              simp only [TCtl.put, TCtl.next, ↓reduceIte, hmsg]
+            · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
               exact hreg r) (fun r => by
             by_cases hr2 : r = 2
             · subst hr2
-              simp only [TCtl.put, TCtl.next]
-              show joinLabel (joinLabel ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
-                  t2.ctlLab =
-                joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-                  t.ctlLab
-              rw [hmsgLab 1, hctlLab]
-              cases hm1 : t.msg 1 with
-              | none =>
-                have hm2 : t2.msg 1 = none := by rw [hmsg 1]; exact hm1
-                rw [hm1, hm2]
-              | some p =>
-                obtain ⟨idx, mm⟩ := p
-                have hm2 : t2.msg 1 = some (idx, mm) := by rw [hmsg 1]; exact hm1
-                rw [hm1, hm2]
+              simp only [TCtl.put, TCtl.next, ↓reduceIte, hmsg, hmsgLab, hctlLab]
             · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
               exact hlab r) (fun r => by
-            by_cases hr2 : r = 2
-            · subst hr2
-              simp only [TCtl.put, TCtl.next]
-              exact hrel r
-            · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
-              exact hrel r) (fun r => rfl) ?_ howed (fun r => by
-            show ((t2.put 2 ((t2.msg 1).elim 0 fun p => p.2.payload)
-                (joinLabel (joinLabel ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
-                  t2.ctlLab)).next).msg r =
-              ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
-                (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-                  t.ctlLab)).next).msg r
+            simp only [TCtl.put, TCtl.next]
+            exact hrel r) (fun r => rfl) ?_ howed (fun r => by
             simp only [TCtl.put, TCtl.next]
             exact hmsg r) (fun r => by
-            show ((t2.put 2 ((t2.msg 1).elim 0 fun p => p.2.payload)
-                (joinLabel (joinLabel ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
-                  t2.ctlLab)).next).msgLab r =
-              ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
-                (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-                  t.ctlLab)).next).msgLab r
             simp only [TCtl.put, TCtl.next]
             exact hmsgLab r)
         · show t2.pc + 1 = t.pc + 1
           rw [hpc]
-        · show ((t2.put 2 ((t2.msg 1).elim 0 fun p => p.2.payload)
-              (joinLabel (joinLabel ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
-                t2.ctlLab)).next).ctl =
-            ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
-              (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-                t.ctlLab)).next).ctl
-          simp only [TCtl.put, TCtl.next]
+        · simp only [TCtl.put, TCtl.next]
           exact hctl
     · rw [rins] at hsil
       cases hsil
