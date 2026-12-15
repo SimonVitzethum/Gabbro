@@ -238,6 +238,8 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu13 : xLockB9.uarchAt 13 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
+  set t1 : TCtl := (((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt).next) with ht1def
+  set t2 : TCtl := (t1.next) with ht2def
   have hemitsW0 : Emits xLockB9 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB9) 0).view ins')) 0 0
       ((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt) (.lock 0 1) lockWaitEvB9
@@ -248,29 +250,17 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt) (.lock 0 1) lockAcq1EvB9
       (((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt).next) :=
     Emits.lock 0 1
-  have hemitsR : Emits xLockB9 h
-      (fun ins' => h.dur ins' 0
-        ((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt).next).view ins')) 0 6
-      (((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).atJoin
-        (M.code rB9).joinAt) (.unlock 0) lockRelEvB9
-      ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).atJoin
-        (M.code rB9).joinAt).next) :=
+  have hemitsR : Emits xLockB9 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 6
+      (t1.atJoin (M.code rB9).joinAt) (.unlock 0) lockRelEvB9
+      ((t1.atJoin (M.code rB9).joinAt).next) :=
     Emits.unlock 0
-  have hemitsW1 : Emits xLockB9 h
-      (fun ins' => h.dur ins' 0
-        ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).view ins')) 0 9
-      (((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
-        (M.code rB9).joinAt) (.lock 0 2) lockWaitEvB9
-      ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
-        (M.code rB9).joinAt) :=
+  have hemitsW1 : Emits xLockB9 h (fun ins' => h.dur ins' 0 (t2.view ins')) 0 9
+      (t2.atJoin (M.code rB9).joinAt) (.lock 0 2) lockWaitEvB9
+      (t2.atJoin (M.code rB9).joinAt) :=
     Emits.lockWait 0 2
-  have hemitsA1 : Emits xLockB9 h
-      (fun ins' => h.dur ins' 0
-        ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).view ins')) 0 12
-      (((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
-        (M.code rB9).joinAt) (.lock 0 2) lockAcq2EvB9
-      ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
-        (M.code rB9).joinAt).next) :=
+  have hemitsA1 : Emits xLockB9 h (fun ins' => h.dur ins' 0 (t2.view ins')) 0 12
+      (t2.atJoin (M.code rB9).joinAt) (.lock 0 2) lockAcq2EvB9
+      ((t2.atJoin (M.code rB9).joinAt).next) :=
     Emits.lock 0 2
   have hthread : Thread xLockB9 (M.code rB9) h 0 (TCtl.init (M.code rB9) 0)
       (idxFrom 0 evsLockB9) :=
