@@ -89,7 +89,8 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
               | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                   cases hown3
               | @answer t2s i3 m3 evs3 htail3 =>
-                  subst hev'
+                  simp only [List.cons.injEq, Prod.mk.injEq, Ev.recv.injEq] at hev'
+                  obtain ⟨⟨rfl, -, rfl⟩, rfl⟩ := hev'
                   simp only [SessGenBRel, hph2pre] at hrel
                   rcases hrel with h | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩
                   · obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
@@ -142,7 +143,8 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
               | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                   cases hown3
               | @answer t2s i3 m3 evs3 htail3 =>
-                  subst hev'
+                  simp only [List.cons.injEq, Prod.mk.injEq, Ev.recv.injEq] at hev'
+                  obtain ⟨⟨rfl, -, rfl⟩, rfl⟩ := hev'
                   simp only [SessGenBRel, hph2pre] at hrel
                   rcases hrel with h | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩
                   · obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
@@ -195,7 +197,8 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
               | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                   cases hown3
               | @answer t2s i3 m3 evs3 htail3 =>
-                  subst hev'
+                  simp only [List.cons.injEq, Prod.mk.injEq, Ev.recv.injEq] at hev'
+                  obtain ⟨⟨rfl, -, rfl⟩, rfl⟩ := hev'
                   simp only [SessGenBRel, hph2pre] at hrel
                   rcases hrel with h | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩
                   · obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
