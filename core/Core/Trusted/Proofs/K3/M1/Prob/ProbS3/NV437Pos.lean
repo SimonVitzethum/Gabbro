@@ -39,7 +39,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
       | true =>
           have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
               (none, S.lastS os h) := by
-            simp only [schedPick, ht0, hdone]
+            simp only [schedPick, ht0, hdone, ↓reduceIte]
           have h0 : S.drawS (M.simage p_ends)
               (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
             rw [hpickA]; rfl
@@ -75,7 +75,8 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                       rw [hinput] at hdraw
                       by_cases hq0 : q = 0
                       · subst hq0
-                        simp only [pEnds_decl.2, ↓reduceIte] at hdraw
+                        have hrq : (M.simage p_ends).decl.random 0 = [1, 1] := pEnds_decl.2
+                    simp only [hrq, ↓reduceIte] at hdraw
                         injection hdraw with hws'
                         exact hws'.symm
                       · have hrq : (M.simage p_ends).decl.random q =
@@ -101,13 +102,14 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                      else some ((M.simage p_ends).decl.random q)
                    | none => none) := by
                 simp only [hpickA, S.drawS]
+                rfl
               rw [hdraw0, hinput] at hdraw
               cases hdraw
           · cases hc : (M.simage p_ends).code t.rip with
             | none =>
                 have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
                     (none, S.lastS os h) := by
-                  simp only [schedPick, ht0, hdone, hcode]
+                  simp only [schedPick, ht0, hdone, hcode, ↓reduceIte]
                 have h0 : S.drawS (M.simage p_ends)
                     (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
                   rw [hpickA]; rfl
