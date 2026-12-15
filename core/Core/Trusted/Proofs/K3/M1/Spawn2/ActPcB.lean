@@ -181,7 +181,6 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega, and_false, false_and] at hJ
-end Gabbro.Core.Goal.M1
 
 /-- After the ending step of context `0` its address is unchanged and it has ended. -/
 theorem pm_act_stop0_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
