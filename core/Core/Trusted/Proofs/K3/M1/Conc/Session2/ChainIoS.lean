@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainPrefS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.IoS
 import Mathlib.Tactic.IntervalCases
 
