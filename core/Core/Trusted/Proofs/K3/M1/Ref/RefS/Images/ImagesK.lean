@@ -326,13 +326,18 @@ theorem inOutChoice_draw_none {img : S.SImage} {hw : S.SHw} {v : Nat}
   · rfl
   · have hinput : img.io.input (inOutAdvT2.reg .rax) inOutAdvT2.args = some 0 :=
       inOutAdv_input0 hio
-    simp only [S.drawS, hinput, hrandom 0, ↓reduceIte]
+    have hchoice3 : (inOutChoice hw v 3).1 =
+        some (S.SEv.call 0 (inOutAdvT2.reg .rax) inOutAdvT2.args v []) := rfl
+    simp only [S.drawS, hchoice3, hinput, hrandom 0, ↓reduceIte]
   · rfl
   · rfl
   · have hinput : img.io.input ((inOutAdvT5 hw v).reg .rax) (inOutAdvT5 hw v).args = none :=
       inOutAdv_input1 hio
-    simp only [S.drawS, hinput]
+    have hchoice6 : (inOutChoice hw v 6).1 =
+        some (S.SEv.call 0 ((inOutAdvT5 hw v).reg .rax) (inOutAdvT5 hw v).args 0 []) := rfl
+    simp only [S.drawS, hchoice6, hinput]
   · rw [inOutChoice_ge7 i hge]
+    rfl
 
 /-- The view at level `0` of the `i`-th gadget choice is the same for answers
     `u` and `v`: the input answer is masked (question `0` is labelled `1`) and
@@ -351,13 +356,12 @@ theorem inOutChoice_view {img : S.SImage} {hw : S.SHw}
       intro w
       have hinput : img.io.input (inOutAdvT2.reg .rax) inOutAdvT2.args = some 0 :=
         inOutAdv_input0 hio
-      have hcond : ¬ (decide (img.decl.qlabel 0 &&& (0 : Nat) = img.decl.qlabel 0) = true) := by
-        rw [hql]
+      have hcond : ¬ (decide ((1 : Nat) &&& 0 = 1) = true) := by
         simp only [decide_eq_true_eq]
         show ¬ ((0 : Nat) = 1)
         omega
-      simp only [S.viewS, hinput, hql, Option.isNone_some, Option.toList_some, ↓reduceIte,
-        hcond, if_false, List.map_nil]
+      simp only [S.viewS, hinput, hql, Option.isNone_some, Bool.false_eq_true,
+        Option.toList_some, ↓reduceIte, hcond, List.map_nil]
     exact (hmask u).trans (hmask v).symm
   · rfl
   · rfl
