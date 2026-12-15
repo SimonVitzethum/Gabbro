@@ -259,7 +259,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   have hpo : Hb (Execution.ofList (evList y ++ e0 :: tail0)
                       (M.initDom txt) none) j'' j' :=
                     Hb.po ⟨hj''lt2, .recv 0 msg'', .recv 0 msg', hevL2, hevZ, rfl, rfl, rfl⟩
-                  exact Or.inr hpo
+                  exact Or.inr hpo)
           have hinstr : (M.code txt).instr t.pc = some (Instr.take 1 0) := by
             rw [hpc1]
             exact F.instrTake
