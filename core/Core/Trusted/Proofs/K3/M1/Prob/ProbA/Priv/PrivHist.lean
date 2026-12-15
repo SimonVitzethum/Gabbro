@@ -215,8 +215,8 @@ theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
             (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) (.ask r)) (.ask r)))
         ((Instr.ask r).readsArrival)) := by
     simp only [actChoice, hi, execStepOf]
-  rw [hfask]
-  simp only [CEv.emit, Option.toList_some, hreg, List.countP_cons, List.countP_nil,
-    List.append_cons, List.append_nil, beq_self_eq_true, Bool.true_and, ↓reduceIte]
+  rw [hfask, hreg]
+  simp only [CEv.emit, Option.toList_some, List.append_cons, List.append_nil]
+  simp only [List.countP_cons, List.countP_nil, beq_self_eq_true, Bool.true_and, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1
