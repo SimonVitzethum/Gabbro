@@ -54,13 +54,13 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact hholds 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ List.mem_cons_self)))
     · exact hholds 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self)))
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
     · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ List.mem_cons_self)))))
     · exact hholds 16 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self)))))
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
   have hrow : ∀ i ∈ rowsOfText r13, (catalogue i).holds h' := by
     intro i hi
     have h1 : rowsOfText r13 = [] := by
@@ -120,6 +120,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hce := (hcase hj).2
       simp only [reduceCtorEq] at hce
     · intro k i hk hi1 hik
+      obtain ⟨rfl, -⟩ := hcase hk
       have hi0 : i = 0 := by
         have hlt : i < 1 := hi1
         omega
@@ -191,8 +192,8 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · intro _
         refine ⟨Thread.crash (Thread.done _), ?_, ?_, ?_⟩
         · intro p hp hpne
-          simp only [List.mem_singleton] at hp
-          subst hp
+          have hpeq : p = (0, Ev.crash) := List.mem_singleton.mp hp
+          subst hpeq
           exact (hpne rfl).elim
         · intro j c₀ hs hj
           have hce := (hcase hj).2
