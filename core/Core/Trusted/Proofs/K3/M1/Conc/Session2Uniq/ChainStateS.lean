@@ -36,13 +36,13 @@ theorem cSegT2w_rax {hw : S.SHw} {t0 : S.Thread} (h0 : CLoopThreadInv t0) :
     (cSegT2w t0).reg .rax = 0 := by
   have h := (cSegThreadAt_regs (hw := hw) h0 3 (by omega)).1
   rw [if_neg (by omega)] at h
-  exact h
+  simpa only [cSegThreadAt] using h
 
 /-- The `rax` of the output thread of a `p_sessC` round is `1`. -/
 theorem cSegT9_rax {hw : S.SHw} {t0 : S.Thread} (h0 : CLoopThreadInv t0) :
     (cSegT9 hw t0).reg .rax = 1 := by
   have h := (cSegThreadAt_regs (hw := hw) h0 11 (by omega)).1
-  simpa only [↓reduceIte] using h
+  simpa only [cSegThreadAt, ↓reduceIte] using h
 
 /-- A `p_sessC` loop segment state keeps every other thread of its start. -/
 theorem cSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
@@ -69,13 +69,13 @@ theorem bSegT2w_rax {hw : S.SHw} {t0 : S.Thread} (h0 : BLoopThreadInv t0) :
     (bSegT2w t0).reg .rax = 0 := by
   have h := (bSegThreadAt_regs (hw := hw) h0 3 (by omega)).1
   rw [if_neg (by omega)] at h
-  exact h
+  simpa only [bSegThreadAt] using h
 
 /-- The `rax` of the output thread of a `p_sessB` round is `1`. -/
 theorem bSegT9_rax {hw : S.SHw} {t0 : S.Thread} (h0 : BLoopThreadInv t0) :
     (bSegT9 hw t0).reg .rax = 1 := by
   have h := (bSegThreadAt_regs (hw := hw) h0 11 (by omega)).1
-  simpa only [↓reduceIte] using h
+  simpa only [bSegThreadAt, ↓reduceIte] using h
 
 /-- A `p_sessB` loop segment state keeps every other thread of its start. -/
 theorem bSegStateAt_threads_ne {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
