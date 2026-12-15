@@ -258,7 +258,7 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
   simp only [S.probS]
   rw [expOfG_inOutHist hdraw]
   by_cases hv1 : v = 1
-  · rw [if_pos hv1]
+  · conv_rhs => rw [if_pos hv1]
     have ht5 : (inOutAdvS6 hw 1).threads 0 = some (inOutAdvT5 hw 1) := by
       show (execSucc (inOutAdvS5 hw 1) 0 (inOutAdvT5 hw 1) (inOutAdvS5 hw 1).mem).threads 0 =
         some (inOutAdvT5 hw 1)
@@ -316,8 +316,8 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
         S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) := by
       rw [hv1]
       exact hval1
-    rw [if_pos hval]
-  · rw [if_neg hv1]
+    conv_lhs => rw [if_pos hval]
+  · conv_rhs => rw [if_neg hv1]
     have hv0 : v = 0 := by
       rcases hv01 with h | h
       · exact absurd h hv1
@@ -453,7 +453,7 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
         S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) := by
       rw [hv0]
       exact hnval0
-    rw [if_neg hnval]
+    conv_lhs => rw [if_neg hnval]
 
 /-- NV:235 index `2` (`ProbSecure`): the labelled gadget at level `0` with the
     two blind adversaries answering the input call `1` and `0`. -/
