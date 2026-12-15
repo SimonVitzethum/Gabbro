@@ -19,7 +19,7 @@ open Gabbro.Core.Ref
 /-- In an invariant state, context `0`'s register `0` is `2` exactly at addresses `2`, `3`, `4`. -/
 theorem pm_reg_zero {u : CSys} (hu : PmInv u) :
     (u.ctl 0).reg 0 = if (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 then 2 else 0 := by
-  have h := (hu.2.2.2.2.2.2.2.2.2 0 0).1
+  have h := (hu.2.2.2.2.2.2.2.2.2.1 0 0).1
   rw [h]
   by_cases hcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧
       ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)
@@ -33,7 +33,7 @@ theorem pm_reg_zero {u : CSys} (hu : PmInv u) :
     address `5` (just after the preempt), and `0` elsewhere. -/
 theorem pm_lab_zero {u : CSys} (hu : PmInv u) :
     (u.ctl 0).lab 0 = if (u.ctl 0).pc = 5 then 1 <<< 64 else 0 := by
-  have h := (hu.2.2.2.2.2.2.2.2.2 0 0).2.1
+  have h := (hu.2.2.2.2.2.2.2.2.2.1 0 0).2.1
   rw [h]
   by_cases hcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ (u.ctl 0).pc = 5
   · rw [if_pos hcond, if_pos hcond.2.2]
