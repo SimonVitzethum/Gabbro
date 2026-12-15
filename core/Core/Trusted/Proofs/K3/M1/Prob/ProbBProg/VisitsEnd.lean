@@ -125,8 +125,8 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
           false⟩ : Pending) = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
           false⟩ := by
         simp only [Pending.mk.injEq]
-        exact ⟨rfl, view_eq_of_ctlEqCore heq ins,
-          touchOf_eq_of_ctlEqCore heq heqSucc ins, rfl, rfl, rfl⟩
+        exact ⟨trivial, view_eq_of_ctlEqCore heq ins,
+          touchOf_eq_of_ctlEqCore heq heqSucc ins, trivial, trivial, trivial⟩
       rw [hpend]
     obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hCtlSucc
       (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
@@ -167,8 +167,8 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
           false⟩ : Pending) = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
           false⟩ := by
         simp only [Pending.mk.injEq]
-        exact ⟨rfl, view_eq_of_ctlEqCore heq ins,
-          touchOf_eq_of_ctlEqCore heq heqSucc ins, rfl, rfl, rfl⟩
+        exact ⟨trivial, view_eq_of_ctlEqCore heq ins,
+          touchOf_eq_of_ctlEqCore heq heqSucc ins, trivial, trivial, trivial⟩
       rw [hpend]
     obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hCtlSucc
       (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
@@ -283,9 +283,10 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     have hcapLab : t0.capLab = t.capLab := heq.2.2.2.2.1
     have hrel : t0.rel = t.rel := heq.2.2.2.2.2.1
     have howned : t0.owed = t.owed := heq.2.2.2.2.2.2
+    have hIdxCrash : ((k, .crash) :: rest).Pairwise (fun p q => p.1 < q.1) :=
+      (List.pairwise_cons.mp hIdx).2.sublist (List.sublist_append_right _ _)
     have hIdxRest : rest.Pairwise (fun p q => p.1 < q.1) :=
-      (List.pairwise_cons.mp
-        ((List.pairwise_cons.mp hIdx).2.sublist (List.sublist_append_right _ _))).2
+      (List.pairwise_cons.mp hIdxCrash).2
     have hEndRest : ∀ p ∈ rest, p.2 = .endCtx 0 →
         ∃ q ∈ rest, p.1 < q.1 ∧ q.2 = .crash := by
       intro p hp hpEnd
@@ -299,7 +300,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
         · obtain (⟨m, hm⟩ | hm | hm) := htail.1 q hq3 <;> rw [hm] at hqcrash <;>
             cases hqcrash
         · rcases List.mem_cons.mp hq3 with rfl | hq4
-          · have hklt := (List.pairwise_cons.mp hIdxRest).1 p hp
+          · have hklt := (List.pairwise_cons.mp hIdxCrash).1 p hp
             change k < p.1 at hklt
             change p.1 < k at hqgt
             omega
