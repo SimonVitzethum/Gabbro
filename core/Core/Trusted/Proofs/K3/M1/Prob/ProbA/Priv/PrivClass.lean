@@ -373,7 +373,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · have hL := priv_act_class_late hf hc hu'
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr hpc)))))))))))))) hC
+          (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))))))))))) hC
       refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -385,7 +385,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · have hL := priv_act_class_late hf hc hu'
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))))))))))) hC
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))))))))))) hC
       refine ⟨hL.1, ?_, ?_, ?_, ?_, ?_⟩
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
