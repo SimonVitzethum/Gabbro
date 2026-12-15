@@ -54,8 +54,7 @@ theorem sessBInv_tick {t : TCtl} {p : Pending} (ht : SessBInv t)
     cases htk
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨_, rfl, hins, rfl, hpc⟩))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))))))))
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
     rw [htk0] at htk
