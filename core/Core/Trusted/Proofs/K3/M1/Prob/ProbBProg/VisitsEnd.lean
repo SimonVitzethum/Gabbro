@@ -139,7 +139,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
         hw.timingCell dm, w, false⟩ } =
         pot { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell dm, w, false⟩ } := hPotCtl hCtlSucc
-    rcases hpotcond (fun p hp => hnc p (List.mem_cons_of_mem _ hp)) with hle | hBad
+    rcases hpotcond hnc with hle | hBad
     · rcases hPotSucc with hle2 | hBad2
       · exact Or.inl (by omega)
       · exact Or.inr hBad2
