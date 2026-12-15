@@ -34,6 +34,7 @@ theorem sstep_exec_movRI_unique {code : Nat → Option S.SInstr} {os : S.Os}
     subst hi
     cases hexec
     rw [← hs]
+    rfl
   | _ => cases he
 
 /-- An exec step of a `movRR` of thread `0` lands in the moved thread's state. -/
@@ -54,6 +55,7 @@ theorem sstep_exec_movRR_unique {code : Nat → Option S.SInstr} {os : S.Os}
     subst hi
     cases hexec
     rw [← hs]
+    rfl
   | _ => cases he
 
 /-- An exec step of a `jmp` of thread `0` lands in the jumped thread's state. -/
@@ -74,6 +76,7 @@ theorem sstep_exec_jmp_unique {code : Nat → Option S.SInstr} {os : S.Os}
     subst hi
     cases hexec
     rw [← hs]
+    rfl
   | _ => cases he
 
 /-- A call step of thread `0` lands in its call state. -/
@@ -111,6 +114,7 @@ theorem sstep_wait_unique {code : Nat → Option S.SInstr} {os : S.Os}
     have ht : _ = t0 := Option.some.inj (hth'.symm.trans hth)
     subst ht
     rw [← hs]
+    rfl
   | _ => cases he
 
 /-- An offer step of thread `0` lands in the offered state. -/
