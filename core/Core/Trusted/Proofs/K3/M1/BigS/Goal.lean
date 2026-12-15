@@ -33,7 +33,8 @@ theorem k3m1_big_persistent {M : CodeModel} (x : Nat) :
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
   have hpers : (M.scontract p_big).persistent x = false := by
     simp only [CodeModel.scontract, hdur]
-  have hdecl : (M.simage p_big).decl.durable = none := hdur
+  have hdecl : (M.simage p_big).decl.durable = none := by
+    simp only [CodeModel.simage, CodeModel.sdeclOf, hdur]
   rw [hpers]
   simp only [S.Taint.inDurable, hdecl]
 
