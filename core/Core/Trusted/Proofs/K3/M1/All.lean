@@ -336,3 +336,6 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThread2B
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThreadB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmRunsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmSecureB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenRunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenThreadB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenClassB
