@@ -38,7 +38,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
   | @done done fw t w =>
     intro t2 _ _ _ _ _ _ _ _ _
     exact TransientB.done
-  | @silent done fw n t t' ins w w' ds sc lab (by rw [hpc]; exact hinstr) htrans hpass hsil htail ih =>
+  | @silent done fw n t t' ins w w' ds sc lab hinstr htrans hpass hsil htail ih =>
     intro t2 hpc hreg hlab hrel hctl hctlLab howed hmsg hmsgLab
     have hzWF := ofList_wellFormed_any (evs := evList x ++ tail) (dom := dom)
       (dur := none)
@@ -286,7 +286,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         rw [hview, htouch]
         refine ih rfl (fun r => hreg r) (fun r => rfl) (fun r => hrel r) hctl
           hctlLab howed (fun r => hmsg r) (fun r => hmsgLab r)
-  | @emit done fw n t t' ins e w w' ds sc lab (by rw [hpc]; exact hinstr) htrans hpass hne hem hrf hrfv htail ih =>
+  | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
     intro t2 hpc hreg hlab hrel hctl hctlLab howed hmsg hmsgLab
     obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) :=
       F.instrCases _ _ hinstr
@@ -348,7 +348,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         show t2.pc + 1 = t.pc + 1
         rw [hpc]
     · cases hem
-  | @clock done fw n t w w' ds cr v sc lab (by rw [hpc]; exact hinstr) htrans hpass hclock htail =>
+  | @clock done fw n t w w' ds cr v sc lab hinstr htrans hpass hclock htail =>
     intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) := F.instrCases _ _ hinstr <;> cases hcontra
