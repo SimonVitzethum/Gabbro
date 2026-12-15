@@ -141,10 +141,8 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
       have hc := evs314_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
-    · obtain ⟨c, c', p, hi, -⟩ := h
-      have hc := evs314_cases hi
-      rcases hc with hcase | hcase | hcase <;>
-        simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
+    · obtain ⟨c, c', p, hi, hj⟩ := h
+      exact no314_require hj
     · obtain ⟨c, d, hh, a, e, hi, -⟩ := h
       have hc := evs314_cases hi
       rcases hc with hcase | hcase | hcase <;>
@@ -384,7 +382,7 @@ theorem k3m1_nv314 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [r314mark_rowsOf hE] at hi
       simp only [List.mem_singleton] at hi
       subst hi
-      exact hholds 7 List.mem_cons_self
+      exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     · rw [r314mark_os (M := M)]
       exact hblindH
   have hy314 : M.execsB r314mark h0 y314 := by
