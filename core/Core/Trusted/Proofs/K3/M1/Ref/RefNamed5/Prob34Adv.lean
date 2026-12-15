@@ -201,12 +201,12 @@ theorem newEvent_adv34 (forced : Nat) (dom0 : Ctx → Nat) (h : List Execution) 
   show (evListOf (lastExec dom0 h) ++
     [advStep34 (lastExec dom0 h) (lastExec dom0 h).size forced])[(lastExec dom0 h).size]? =
     some (advStep34 (lastExec dom0 h) (lastExec dom0 h).size forced)
-  rw [List.getElem?_append_right (Nat.le_refl _)]
+  rw [← evListOf_length, List.getElem?_append_right (Nat.le_refl _)]
   simp only [Nat.sub_self, List.getElem?_singleton]
 
 theorem advStep34_x34 {v k forced : Nat} (hv : forced = v) :
     advStep34 (x34 v k) k forced = ev34val v k := by
-  subst hv
+  rw [hv]
   unfold advStep34
   by_cases hk3 : k = 3
   · subst hk3
