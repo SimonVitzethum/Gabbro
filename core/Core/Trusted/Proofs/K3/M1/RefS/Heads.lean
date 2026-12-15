@@ -414,12 +414,18 @@ theorem declsWF_switch_append {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrin
     · obtain ⟨cs, hcs⟩ := h
       rw [mem_declsOf_append_switch hds] at hcs
       rcases hcs with hcs | hcs
-      · exact (h53 c).mp ⟨cs, hcs⟩
+      · obtain ⟨qs, hqs⟩ := (h53 c).mp ⟨cs, hcs⟩
+        refine ⟨qs, ?_⟩
+        rw [mem_declsOf_append_switch hds]
+        exact Or.inl hqs
       · cases hcs
     · obtain ⟨qs, hqs⟩ := h
       rw [mem_declsOf_append_switch hds] at hqs
       rcases hqs with hqs | hqs
-      · exact (h53 c).mpr ⟨qs, hqs⟩
+      · obtain ⟨cs, hcs⟩ := (h53 c).mpr ⟨qs, hqs⟩
+        refine ⟨cs, ?_⟩
+        rw [mem_declsOf_append_switch hds]
+        exact Or.inl hcs
       · cases hqs
   · exact rText_finalLine _
 
