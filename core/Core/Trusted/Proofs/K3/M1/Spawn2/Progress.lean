@@ -150,18 +150,14 @@ theorem pm_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
       pPreempt_instr_cases _ _ hinstr
     · cases hexec
-      refine ⟨?_, ?_, rfl⟩
-      · simp only [upd, ↓reduceIte]
-      · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
+      simp only [upd, ↓reduceIte]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = (u.ctl 0).pc + 1
       rw [haj.1]
     · omega
     · omega
     · omega
     · cases hexec
-      refine ⟨?_, ?_, rfl⟩
-      · simp only [upd, ↓reduceIte]
-      · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
+      simp only [upd, ↓reduceIte]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = (u.ctl 0).pc + 1
       rw [haj.1]
     · omega
