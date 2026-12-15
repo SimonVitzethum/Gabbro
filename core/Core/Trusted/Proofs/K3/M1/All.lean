@@ -213,6 +213,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.StepUniq
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.UniqC
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.UniqB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.Arith26
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainStateS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainPrefS
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.Common
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.WellFormed
