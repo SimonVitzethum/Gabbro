@@ -127,7 +127,7 @@ theorem reachesBy_append {Sys Ev : Type} {step : Sys → Option Ev → Sys → P
     ReachesBy step s (es1 ++ es2) u := by
   induction h1 with
   | refl s => exact h2
-  | cons e hstep _ ih => exact ReachesBy.cons hstep (ih h2)
+  | cons e hstep _ ih => exact ReachesBy.cons e hstep (ih h2)
 
 /-- Every `Reaches` run is a `ReachesBy` run with its labels. -/
 theorem reachesBy_of_reaches {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop}
@@ -136,6 +136,6 @@ theorem reachesBy_of_reaches {Sys Ev : Type} {step : Sys → Option Ev → Sys �
   | refl s => exact ⟨[], ReachesBy.refl s⟩
   | cons e hstep _ ih =>
     obtain ⟨es, hes⟩ := ih
-    exact ⟨e :: es, ReachesBy.cons hstep hes⟩
+    exact ⟨e :: es, ReachesBy.cons e hstep hes⟩
 
 end Gabbro.Core.Goal.M1
