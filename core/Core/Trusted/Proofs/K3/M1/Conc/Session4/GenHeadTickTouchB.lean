@@ -103,7 +103,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                       ⟨2, fun _ => 0, 0, [0]⟩ := by
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
-                · rw [hins1]
+                · simp only [hins1, Instr.readsArrival]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
                 have hpe := Option.some.inj hown1.symm
                 rw [hpe] at htk1
@@ -151,7 +151,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                       ⟨3, fun _ => 0, 0, []⟩ := by
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
-                · rw [hins1]
+                · simp only [hins1, Instr.readsArrival]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
                 have hpe := Option.some.inj hown1.symm
                 rw [hpe] at htk1
@@ -200,7 +200,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                       ⟨5, fun _ => 0, 0, []⟩ := by
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
-                · rw [hins1]
+                · simp only [hins1, Instr.readsArrival]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
                 have hpe := Option.some.inj hown1.symm
                 rw [hpe] at htk1
