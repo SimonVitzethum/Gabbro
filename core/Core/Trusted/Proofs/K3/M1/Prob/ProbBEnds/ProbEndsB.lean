@@ -115,6 +115,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hne2 : newEvent (M.initDom p_ends) hh (A hh) with
         | none => exact hSizeF
         | some e =>
+          rw [hne2] at hSizeF
           cases e with
           | recv c m => exact hSizeF
           | _ => exact hSizeF
@@ -296,11 +297,12 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hne2 : newEvent (M.initDom p_ends) hh (A hh) with
         | none => exact h1
         | some e =>
+          rw [hne2] at h1
           cases e with
           | recv c m => exact h1
           | _ => exact h1
       have hfillEv : ∀ d, (fillB (M.initDom p_ends) hh (A hh) d).event
-          (lastExec (M.initDom p_ends) hh).size = some (.recv c ⟨m with payload := d⟩) := by
+          (lastExec (M.initDom p_ends) hh).size = some (.recv c {m with payload := d⟩) := by
         intro d
         have hlastidx : (A hh).size - 1 = (lastExec (M.initDom p_ends) hh).size := by omega
         unfold fillB
