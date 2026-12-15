@@ -20,6 +20,71 @@ open Gabbro.Core.Goal
   `Proofs/K3/PG/ChainB.lean`.
 -/
 
+/-- Nine counted fair events in a suffix thread with no send and no crash after
+    the last crash contradict the remaining-length bound. -/
+theorem inout_chain_filter_bound {M : CodeModel} {txt : String} {base : Nat}
+    (F : InoutFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h)
+    (hcpu : h.cpuFaults = false) {xs : Nat → Execution}
+    (hchain : ChainB (M.execsB txt h) xs)
+    {a t9 Nfin : Nat} (ha9 : a ≤ t9) (haN : Nfin ≤ a)
+    {evs0 : List (Nat × Ev)} {eh : List (Nat × Ev)} {u : TCtl}
+    (hEvOf0 : (xs (t9 + 1)).EventsOf 0 evs0)
+    (hchar : ∀ p, p ∈ eh ↔ p ∈ evs0 ∧ (xs a).size ≤ p.1)
+    (hBu : InoutBInv base u) (hThU : Thread (xs (t9 + 1)) (M.code txt) h 0 u eh)
+    (hpairEh : eh.Pairwise (fun p q => p.1 < q.1))
+    (hsize : ∀ {m : Nat}, a ≤ m → (xs m).size = (xs a).size + (m - a))
+    (hneSend : ∀ m, a ≤ m → ∀ v,
+      chainEvent xs m ≠ some (Ev.send 0 ⟨0, 0, v⟩ 0 false none))
+    (hNfinCrash : ∀ m, Nfin ≤ m → chainEvent xs m ≠ some .crash)
+    {S : List (Nat × Ev)} (hSpair : S.Pairwise (fun p q => p.1 < q.1))
+    (hmemS : ∀ p ∈ S, p ∈ eh) (httS : ∀ p ∈ S, isTTAsk p.2 = true)
+    (hSlen : S.length = 9) : False := by
+  have hyE := (hchain (t9 + 1)).1
+  have hNoSendEh : ∀ p ∈ eh, ¬ ∃ v, p.2 = Ev.send 0 ⟨0, 0, v⟩ 0 false none := by
+    intro p hp hsend
+    obtain ⟨hpEv, hpGe⟩ := (hchar p).mp hp
+    have hyEvP : (xs (t9 + 1)).event p.1 = some p.2 := (hEvOf0.2.1 p hpEv).1
+    have hltSize : p.1 < (xs (t9 + 1)).size := by
+      have hWF := hyE.1.1
+      exact (hWF.domain p.1).mp (by rw [hyEvP]; exact Option.isSome_some)
+    have hmSize : (xs (a + (p.1 - (xs a).size))).size = p.1 := by
+      rw [hsize (Nat.le_add_right a (p.1 - (xs a).size))]
+      omega
+    have hmLt : a + (p.1 - (xs a).size) < t9 + 1 := by
+      have hsizeM := hsize (Nat.le_add_right a (p.1 - (xs a).size))
+      have hsizeTop := hsize (show a ≤ t9 + 1 by omega)
+      omega
+    have hEvM := chain_event_in_final_pg hchain hmLt
+    rw [hmSize] at hEvM
+    obtain ⟨v, hp2⟩ := hsend
+    exact hneSend _ (Nat.le_add_right a _) v
+      (hEvM.symm.trans (hyEvP.trans (congrArg some hp2)))
+  have hNoCrashEh : ∀ p ∈ eh, p.2 ≠ .crash := by
+    intro p hp hcr
+    obtain ⟨hpEv, hpGe⟩ := (hchar p).mp hp
+    have hyEvP : (xs (t9 + 1)).event p.1 = some p.2 := (hEvOf0.2.1 p hpEv).1
+    have hltSize : p.1 < (xs (t9 + 1)).size := by
+      have hWF := hyE.1.1
+      exact (hWF.domain p.1).mp (by rw [hyEvP]; exact Option.isSome_some)
+    have hmSize : (xs (a + (p.1 - (xs a).size))).size = p.1 := by
+      rw [hsize (Nat.le_add_right a (p.1 - (xs a).size))]
+      omega
+    have hmLt : a + (p.1 - (xs a).size) < t9 + 1 := by
+      have hsizeM := hsize (Nat.le_add_right a (p.1 - (xs a).size))
+      have hsizeTop := hsize (show a ≤ t9 + 1 by omega)
+      omega
+    have hEvM := chain_event_in_final_pg hchain hmLt
+    rw [hmSize] at hEvM
+    have hmge : Nfin ≤ a + (p.1 - (xs a).size) := by omega
+    exact hNfinCrash _ hmge (hEvM.symm.trans (hyEvP.trans (congrArg some hcr)))
+  have hge9 := filter_length_ge_of_pairwise_gen (P := isTTAsk) hpairEh hSpair
+    hmemS httS
+  rw [hSlen] at hge9
+  have hle := inout_ttCount_add_one_le F hcpu
+    (fun i m hi => recv_label_inout F hyE i 0 m hi) hThU hBu hNoSendEh hNoCrashEh
+  have hremle := (remInout_bounds hBu).2
+  exact False.elim (by omega)
+
 /-- The chain part of progress over B at the ask-once family, in the form of the
     second conjunct of `ProgressesB`. -/
 theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
@@ -261,44 +326,6 @@ theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
         (hchar _).mpr ⟨hmemEv hyEv8 hctxof8.1 hctxof8.2, hpGe8⟩
       have hpk9 : ((xs t9).size, e9) ∈ eh :=
         (hchar _).mpr ⟨hmemEv hyEv9 hctxof9.1 hctxof9.2, hpGe9⟩
-      have hNoSendEh : ∀ p ∈ eh, ¬ ∃ v, p.2 = Ev.send 0 ⟨0, 0, v⟩ 0 false none := by
-        intro p hp hsend
-        obtain ⟨hpEv, hpGe⟩ := (hchar p).mp hp
-        have hyEvP : (xs (t9 + 1)).event p.1 = some p.2 := (hEvOf0.2.1 p hpEv).1
-        have hltSize : p.1 < (xs (t9 + 1)).size := by
-          have hWF := hyE.1.1
-          exact (hWF.domain p.1).mp (by rw [hyEvP]; exact Option.isSome_some)
-        have hmSize : (xs (a + (p.1 - (xs a).size))).size = p.1 := by
-          rw [hsize (Nat.le_add_right a (p.1 - (xs a).size))]
-          omega
-        have hmLt : a + (p.1 - (xs a).size) < t9 + 1 := by
-          have hsizeM := hsize (Nat.le_add_right a (p.1 - (xs a).size))
-          have hsizeTop := hsize (show a ≤ t9 + 1 by omega)
-          omega
-        have hEvM := chain_event_in_final_pg hchain hmLt
-        rw [hmSize] at hEvM
-        obtain ⟨v, hp2⟩ := hsend
-        exact hneSend _ (Nat.le_add_right a _) v
-          (hEvM.symm.trans (hyEvP.trans (congrArg some hp2)))
-      have hNoCrashEh : ∀ p ∈ eh, p.2 ≠ .crash := by
-        intro p hp hcr
-        obtain ⟨hpEv, hpGe⟩ := (hchar p).mp hp
-        have hyEvP : (xs (t9 + 1)).event p.1 = some p.2 := (hEvOf0.2.1 p hpEv).1
-        have hltSize : p.1 < (xs (t9 + 1)).size := by
-          have hWF := hyE.1.1
-          exact (hWF.domain p.1).mp (by rw [hyEvP]; exact Option.isSome_some)
-        have hmSize : (xs (a + (p.1 - (xs a).size))).size = p.1 := by
-          rw [hsize (Nat.le_add_right a (p.1 - (xs a).size))]
-          omega
-        have hmLt : a + (p.1 - (xs a).size) < t9 + 1 := by
-          have hsizeM := hsize (Nat.le_add_right a (p.1 - (xs a).size))
-          have hsizeTop := hsize (show a ≤ t9 + 1 by omega)
-          omega
-        have hEvM := chain_event_in_final_pg hchain hmLt
-        rw [hmSize] at hEvM
-        have hmge : Nfin ≤ a + (p.1 - (xs a).size) := by omega
-        exact (hfinall _ hmge).2.2
-          (hEvM.symm.trans (hyEvP.trans (congrArg some hcr)))
       have hSpair : [((xs t1).size, e1), ((xs t2).size, e2), ((xs t3).size, e3),
           ((xs t4).size, e4), ((xs t5).size, e5), ((xs t6).size, e6),
           ((xs t7).size, e7), ((xs t8).size, e8), ((xs t9).size, e9)].Pairwise
@@ -411,17 +438,9 @@ theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
         · exact htt8
         · exact htt9
         · cases hp
-      have hge9 := filter_length_ge_of_pairwise_gen (P := isTTAsk) hpairEh hSpair
-        hmemS httS
-      have hlen9 : ([((xs t1).size, e1), ((xs t2).size, e2), ((xs t3).size, e3),
-          ((xs t4).size, e4), ((xs t5).size, e5), ((xs t6).size, e6),
-          ((xs t7).size, e7), ((xs t8).size, e8), ((xs t9).size, e9)] :
-          List (Nat × Ev)).length = 9 := rfl
-      rw [hlen9] at hge9
-      have hle := inout_ttCount_add_one_le F hcpu
-        (fun i m hi => recv_label_inout F hyE i 0 m hi) hThU hBu hNoSendEh hNoCrashEh
-      have hremle := (remInout_bounds hBu).2
-      exact False.elim (by omega)
+      exact (inout_chain_filter_bound F hrows hcpu hchain ht9a ha_N hEvOf0 hchar hBu
+        hThU hpairEh hsize hneSend (fun m hm => (hfinall m hm).2.2) hSpair hmemS httS
+        rfl).elim
   · exact (bformInout_not_spawn (b_class_inout F hrows (hchain n).1 i (.spawn c0 c d)
       hi) rfl).elim
 
