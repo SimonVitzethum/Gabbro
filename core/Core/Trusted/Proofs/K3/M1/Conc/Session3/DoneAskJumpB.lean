@@ -113,8 +113,7 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
           (M.initDom txt) none).uarchAt (L.length + 2) (hw.timingCell 0)) (Instr.ask 0)
           (u.touchOf ((u.atJoin (M.code txt).joinAt).next) (Instr.ask 0)))) ::
         idxList (L.length + 3) tail) :=
-    Thread.touch (t := { (u.atJoin (M.code txt).joinAt).next with owed := some
-      ⟨Instr.ask 0, u.view (Instr.ask 0),
+    Thread.touch (t := { (u.atJoin (M.code txt).joinAt).next with owed := some ⟨Instr.ask 0, u.view (Instr.ask 0),
         u.touchOf ((u.atJoin (M.code txt).joinAt).next) (Instr.ask 0),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ })
       (p := ⟨Instr.ask 0, u.view (Instr.ask 0),
@@ -139,8 +138,7 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ }
       (((L.length + 1), tickEv) :: ((L.length + 2), touchEv) ::
         idxList (L.length + 3) tail) :=
-    Thread.tick (t := { (u.atJoin (M.code txt).joinAt).next with owed := some
-      ⟨Instr.ask 0, u.view (Instr.ask 0),
+    Thread.tick (t := { (u.atJoin (M.code txt).joinAt).next with owed := some ⟨Instr.ask 0, u.view (Instr.ask 0),
         u.touchOf ((u.atJoin (M.code txt).joinAt).next) (Instr.ask 0),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
       (p := ⟨Instr.ask 0, u.view (Instr.ask 0),
@@ -250,8 +248,7 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
   have hderTouch : Thread (Execution.ofList (L ++ ([tickEv, touchEv] ++ tail))
       (M.initDom txt) none)
       (M.code txt) hw 0
-      { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some
-        ⟨Instr.jump 2, u.view (Instr.jump 2),
+      { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some ⟨Instr.jump 2, u.view (Instr.jump 2),
           u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2),
           hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ }
       (((L.length + 1), .touch 0 (hw.timingCell 0) (hw.touch
@@ -259,8 +256,7 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
           (M.initDom txt) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 2)
           (u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2)))) ::
         idxList (L.length + 2) tail) :=
-    Thread.touch (t := { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some
-      ⟨Instr.jump 2, u.view (Instr.jump 2),
+    Thread.touch (t := { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some ⟨Instr.jump 2, u.view (Instr.jump 2),
         u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ })
       (p := ⟨Instr.jump 2, u.view (Instr.jump 2),
@@ -281,14 +277,12 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
   have hderTick : Thread (Execution.ofList (L ++ ([tickEv, touchEv] ++ tail))
       (M.initDom txt) none)
       (M.code txt) hw 0
-      { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some
-        ⟨Instr.jump 2, u.view (Instr.jump 2),
+      { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some ⟨Instr.jump 2, u.view (Instr.jump 2),
           u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2),
           hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ }
       (((L.length), tickEv) :: ((L.length + 1), touchEv) ::
         idxList (L.length + 2) tail) :=
-    Thread.tick (t := { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some
-      ⟨Instr.jump 2, u.view (Instr.jump 2),
+    Thread.tick (t := { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some ⟨Instr.jump 2, u.view (Instr.jump 2),
         u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
       (p := ⟨Instr.jump 2, u.view (Instr.jump 2),
