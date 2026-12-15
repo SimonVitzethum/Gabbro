@@ -208,26 +208,6 @@ theorem f1_enabledChanges_corrProbHist {code : Code} {decl : Decl} {K Ls ℓ : N
     · simp only [obsTimeA, CSys.wallTimeline, hpair.2.2.2.2.1]
   simp only [enabledChanges, hseen]
 
-/-- The literal forms of the read events of the F1 family. -/
-def F1EvForm2' (decl : Decl) (Ls : Nat) (ev : Ev) : Prop :=
-  ev = .send 0 ⟨0, Ls, 0⟩ 0 false none ∨ (∃ d, ev = .tick 0 d false) ∨
-  (∃ cell w, ev = .touch 0 cell w) ∨
-  (∃ m, ev = .recv 0 (AB.toMessage m) ∧ m.label = decl.qlabel m.qid ∧
-    m.payload < 2 ^ 64) ∨
-  ev = .crash ∨ (∃ l, ev = .writeBack l) ∨
-  (∃ pc n cell w sc ds, ev = .spec 0 pc n cell w sc ds) ∨ (∃ cell w, ev = .noise cell w)
-
-/-- The send/tick pattern of a read event list, by segment phase: a crash resets the
-    phase, a send is forced at phase `0`, a tick at phases `1` and `2`, every other
-    event leaves the phase unchanged. -/
-def f1EvsPat : Nat → List Ev → Prop
-  | _, [] => True
-  | p, e :: l => match e with
-    | .crash => f1EvsPat 0 l
-    | .send _ _ _ _ _ => p = 0 ∧ f1EvsPat 1 l
-    | .tick _ _ _ => (p = 1 ∧ f1EvsPat 2 l) ∨ (p = 2 ∧ f1EvsPat 0 l)
-    | _ => f1EvsPat p l
-
 /-- Along a trace of the F1 family the emitted steps are allowed, the read events have
     the literal forms, and the send/tick pattern holds with the phase of the address
     context `0` stands at. -/
