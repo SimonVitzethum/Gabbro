@@ -269,6 +269,7 @@ theorem execsB_ask8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     show (0 : Nat) = domainsOfText r8 c
     rw [show r8 = printTextOf [] r8S from rfl,
       domainsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne]
+    rfl
   · intro c
     by_cases hc : c = 0
     · subst hc
@@ -331,6 +332,7 @@ theorem execsB_spawn6 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     show (0 : Nat) = domainsOfText r6 c
     rw [show r6 = printTextOf [] r6S from rfl,
       domainsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne]
+    rfl
   · intro c
     by_cases hc : c = 0
     · subst hc
@@ -380,6 +382,7 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have h1 : rowsOfText r8 = [] := by
       show rowsOfText (printTextOf [] r8S) = []
       rw [rowsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne]
+      rfl
     rw [h1] at hi
     exact absurd hi List.not_mem_nil
   have hos : osOfText r8 = 0 := by
@@ -401,8 +404,10 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hdec : ∀ k, @decide (xAsk8.CrashBetween k 3) (Classical.propDecidable _) = false :=
     fun k => @decide_eq_false _ (Classical.propDecidable _) (hnc k)
   simp only [Execution.askCount, Execution.recvCount, List.range_succ, List.countP_cons,
-    List.countP_nil, xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN, touchEvN,
-    List.getElem?_cons_zero, List.getElem?_cons_succ, hdec] at hle
+    List.countP_append, List.countP_nil, xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN,
+    touchEvN, List.getElem?_cons_zero, List.getElem?_cons_succ, hdec, beq_iff_eq,
+    eq_self_iff_true, Bool.and_true, Bool.and_false, Bool.not_false] at hle
+  try omega
 
 /-- NV:230 index `30` (`SpawnsConfined`): the spawn of `r6` spawns context
     `0`, which already runs. -/
@@ -426,6 +431,7 @@ theorem k3m1_nv230_j30 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have h1 : rowsOfText r6 = [] := by
       show rowsOfText (printTextOf [] r6S) = []
       rw [rowsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne]
+      rfl
     rw [h1] at hi
     exact absurd hi List.not_mem_nil
   have hos : osOfText r6 = 0 := by
