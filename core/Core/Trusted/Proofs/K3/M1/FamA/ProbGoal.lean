@@ -534,7 +534,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
       (List.map_congr_left hrenVs).trans (List.map_id' _)
     have hrenVsMap' : (es'.map f1Inp).map (Option.map (Ev.renamed θ)) = es'.map f1Inp :=
       (List.map_congr_left hrenVs').trans (List.map_id' _)
-    rw [hrenVsMap, hrenVsMap'] at hpref
+    rw [hrenVsMap] at hpref
     refine ⟨?_, ?_⟩
     · rw [hrenmap, hrenmap', hes_eq, hes'_eq]
       rcases hpref with h | h
