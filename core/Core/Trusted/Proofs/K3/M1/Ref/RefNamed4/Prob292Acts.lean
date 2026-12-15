@@ -61,9 +61,13 @@ theorem evenFilter_length (n : Nat) :
     have hd2 : decide ((2 * n + 1) % 2 = 0) = false := by
       simp only [decide_eq_false_iff_not]
       exact mod2_succ (two_mul_mod_two n)
+    have hd2' : ¬ decide ((2 * n + 1) % 2 = 0) = true := by
+      intro hh
+      rw [hd2] at hh
+      cases hh
     have hf : List.filter (fun i => decide (i % 2 = 0)) [2 * n, 2 * n + 1] = [2 * n] := by
       rw [List.filter_cons_of_pos (p := fun i => decide (i % 2 = 0)) hd1,
-        List.filter_cons_of_neg (p := fun i => decide (i % 2 = 0)) hd2, List.filter_nil]
+        List.filter_cons_of_neg (p := fun i => decide (i % 2 = 0)) hd2', List.filter_nil]
     rw [hrange, List.filter_append, hf, List.length_append]
     simp only [List.length_cons, List.length_nil, Nat.zero_add, ih]
 
