@@ -157,3 +157,7 @@ public import Core.Trusted.Proofs.K3.M1.Session.ContinuesA
 public import Core.Trusted.Proofs.K3.M1.Session.ProgressA
 public import Core.Trusted.Proofs.K3.M1.Session.WaitsB
 public import Core.Trusted.Proofs.K3.M1.Session.SystemA
+public import Core.Trusted.Proofs.K3.M1.Session2.Program
+public import Core.Trusted.Proofs.K3.M1.Session2.Code
+public import Core.Trusted.Proofs.K3.M1.Session2.Decl
+public import Core.Trusted.Proofs.K3.M1.Session2.Rows
