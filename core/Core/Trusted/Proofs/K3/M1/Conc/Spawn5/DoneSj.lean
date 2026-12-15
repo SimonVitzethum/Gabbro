@@ -89,7 +89,7 @@ theorem sjForm_props0 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
     exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
-      fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq] at hh⟩
+      fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
 
 /-- Tail-form version of `sjForm_props1`. -/
 theorem sjTailForm_props1 {e : Ev} (h : SjTailForm e) :
