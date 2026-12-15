@@ -66,4 +66,75 @@ theorem replicate_prefix {k k' : Nat} (h : k ≤ k') :
   refine ⟨List.replicate (k' - k) none, ?_⟩
   rw [List.replicate_append_replicate, Nat.add_sub_cancel' h]
 
+/-- One step of a read run: the state advances by the step and its event is
+    appended. -/
+theorem readRun_cons (s : State) (evs : List Ev) (r : Step) (rs : List Step) :
+    AB.readRun s evs (r :: rs) =
+      AB.readRun (r.apply s) (evs ++ [AB.readStep s evs r]) rs := rfl
+
+/-- The events read off trace A are the explicit list. -/
+theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsA (M := M))) =
+      r286raceRunEvsA := by
+  rw [r286race_start]
+  simp only [r286raceLabelsA, emitted, CEv.emit, Option.toList_some, Option.toList_none,
+    List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons]
+  show AB.readRun _ (r286raceRunEvsA.take 2) _ = r286raceRunEvsA
+  rw [readStep_loadA1 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
+    readRun_cons, readStep_touch, readRun_cons, readStep_spawnA3, readRun_cons, readStep_tick,
+    readRun_cons, readStep_touch, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
+    readRun_cons]
+  show AB.readRun _ (r286raceRunEvsA.take 12) _ = r286raceRunEvsA
+  rw [readStep_loadA5 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
+    readRun_cons, readStep_touch, readRun_cons, readStep_spawnA7, readRun_cons, readStep_tick,
+    readRun_cons, readStep_touch, readRun_cons, readStep_storeA9 hE, readRun_cons,
+    readStep_tick, readRun_cons, readStep_touch, readRun_cons]
+  show AB.readRun _ (r286raceRunEvsA.take 23) _ = r286raceRunEvsA
+  rw [readStep_loadA9 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
+    readStep_sendA10 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
+    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
+    readRun_cons, readStep_storeA13 hE, readRun_cons, readStep_tick, readRun_cons,
+    readStep_touch, readRun_cons]
+  show AB.readRun _ (r286raceRunEvsA.take 35) _ = r286raceRunEvsA
+  rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
+    readStep_sendA14 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
+    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
+  exact rfl
+
+/-- The events read off trace B are the explicit list. -/
+theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsB (M := M))) =
+      r286raceRunEvsB := by
+  rw [r286race_start]
+  simp only [r286raceLabelsB, emitted, CEv.emit, Option.toList_some, Option.toList_none,
+    List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons]
+  show AB.readRun _ (r286raceRunEvsB.take 2) _ = r286raceRunEvsB
+  rw [readStep_loadB1 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
+    readRun_cons, readStep_touch, readRun_cons, readStep_spawnB3, readRun_cons, readStep_tick,
+    readRun_cons, readStep_touch, readRun_cons, readStep_storeB5 hE, readRun_cons,
+    readStep_tick, readRun_cons, readStep_touch, readRun_cons]
+  show AB.readRun _ (r286raceRunEvsB.take 13) _ = r286raceRunEvsB
+  rw [readStep_loadB5 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
+    readStep_sendB6 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
+    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
+    readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons]
+  show AB.readRun _ (r286raceRunEvsB.take 24) _ = r286raceRunEvsB
+  rw [readStep_loadB9 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
+    readRun_cons, readStep_touch, readRun_cons]
+  show AB.readRun _ (r286raceRunEvsB.take 29) _ = r286raceRunEvsB
+  rw [readStep_loadB11 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
+    readStep_sendB12 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
+    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
+  exact rfl
+
 end Gabbro.Core.Goal.M1.RefNamed
