@@ -32,8 +32,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
   induction hth with
   | @done t =>
     intro _
-    exact ⟨fun _ hq _ => (List.not_mem_nil _ hq).elim,
-      fun _ hq _ => (List.not_mem_nil _ hq).elim⟩
+    refine ⟨fun _ hq _ => ?_, fun _ hq _ => ?_⟩ <;> cases hq
   | @silent t t' ins evs dm w hown hins hs hdm hcont ih =>
     intro ht
     obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
@@ -43,20 +42,36 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
     have hlab0' : (t.atJoin (M.code txt).joinAt).lab 0 = 0 := hlab 0
     have hmsgLab1' : (t.atJoin (M.code txt).joinAt).msgLab 1 = 0 := hmsgLab 1
     have hcontra : ∀ hinv' : SessBInv (({t' with owed :=
-        some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩} : TCtl)),
+        (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩)} : TCtl)),
         (∀ p ∈ evs, p.2 = .ask c 0 →
-          (({t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
-            w, false⟩} : TCtl).pc = 1 ∧
-            ({t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
-              w, false⟩} : TCtl).owed = none) ∨
+          (({t' with owed := (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
+            w, false⟩)} : TCtl).pc = 1 ∧
+            ({t' with owed := (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
+              w, false⟩)} : TCtl).owed = none) ∨
           ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
         (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
           Thread x (M.code txt) hw c t2 evs2 ∧ SessBInv t2 ∧ t2.owed ≠ none) := by
       intro hinv'
       obtain ⟨ihA, ihD⟩ := ih hinv'
-      refine ⟨fun p hp hpask =>
-        (ihA p hp hpask).elim (fun hleft => (hleft.2).elim) (fun hright => hright),
-        fun p hp hpask => ihD p hp hpask⟩
+      refine ⟨fun p hp hpask => ?_, fun p hp hpask => ihD p hp hpask⟩
+      rcases ihA p hp hpask with hleft | hright
+      · cases hleft.2
+      · exact Or.inr hright
+    have htr : ∀ {u : TCtl}, u.owed ≠ none →
+        ((∀ p ∈ evs, p.2 = .ask c 0 → (u.pc = 1 ∧ u.owed = none) ∨
+          ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
+        (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
+          Thread x (M.code txt) hw c t2 evs2 ∧ SessBInv t2 ∧ t2.owed ≠ none)) →
+        (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 1 ∧ t.owed = none) ∨
+          ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
+        (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
+          Thread x (M.code txt) hw c t2 evs2 ∧ SessBInv t2 ∧ t2.owed ≠ none) := by
+      intro u hu h
+      obtain ⟨hA, hD⟩ := h
+      refine ⟨fun p hp hpask => ?_, fun p hp hpask => hD p hp hpask⟩
+      rcases hA p hp hpask with hleft | hright
+      · exact (hu hleft.2).elim
+      · exact Or.inr hright
     rcases howed with ⟨-, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
       ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
       ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩
@@ -70,8 +85,10 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           have hreg0 : t.reg 0 = 0 := hreg 0 (fun hh => Nat.succ_ne_zero 1 hh.symm)
           have hqid0 : msg.qid = 0 := hqid.trans hreg0
           obtain ⟨hlabm, hpaym⟩ := hrecv c j msg hev
-          refine hcontra ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
-            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)))⟩
+          refine htr ?_ (hcontra ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
+            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)))⟩)
+          · intro h
+            cases h
           · intro r
             by_cases hr1 : r = 1
             · subst hr1
@@ -92,8 +109,10 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · show t.pc + 1 = 3
             rw [hpc]
         | takeNone m q _ =>
-          refine hcontra ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
-            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)))⟩
+          refine htr ?_ (hcontra ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
+            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)))⟩)
+          · intro h
+            cases h
           · intro r
             by_cases hr1 : r = 1
             · subst hr1
@@ -113,13 +132,15 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · rw [rins] at hs
         cases hs with
         | msgPayload r m =>
-          refine hcontra ⟨fun r hr => by
+          refine htr ?_ (hcontra ⟨fun r hr => by
               simp only [TCtl.put, TCtl.next, hr, ↓reduceIte]
               exact hreg r hr, by
               simp only [TCtl.put, TCtl.next, ↓reduceIte]
               exact Nat.mod_lt _ (pow_pos (show (0 : Nat) < 2 by omega) 64), ?_,
             fun r => hmsgLab r, hctl', fun r hr => hmsg r hr, hmsg1,
-            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)))))⟩
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)))))⟩)
+          · intro h
+            cases h
           · intro r
             by_cases hr2 : r = 2
             · subst hr2
@@ -141,9 +162,9 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · rw [rins] at hs
         cases hs with
         | jump k =>
-          exact hcontra ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
+          exact htr (by intro h; cases h) (hcontra ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              (Or.inr (Or.inl ⟨_, rfl, rins, rfl, rfl⟩)))))))))⟩
+              (Or.inr (Or.inl ⟨_, rfl, rins, rfl, rfl⟩)))))))))⟩)
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -175,15 +196,12 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) :=
         F.instrCases _ _ hins
       · rw [rins] at hem
-        have hinv2 : SessBInv {t' with owed :=
-            some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩} :=
-          ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
+        cases hem with
+        | ask qq =>
+          obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
             Or.inr (Or.inl ⟨_, rfl, rins, rfl, by
               show t.pc + 1 = 2
               rw [hpc]⟩)⟩
-        obtain ⟨ihA, ihD⟩ := ih hinv2
-        cases hem with
-        | ask qq =>
           refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
           · simp only [List.mem_cons] at hp
             rcases hp with rfl | hp
@@ -192,29 +210,33 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
               · cases hleft.2
               · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
                 exact Or.inr ⟨(i, .ask c ((t.atJoin (M.code txt).joinAt).reg 0)) :: pre,
-                  suf, qq, by rw [hdecomp], hqq, hpmem⟩
+                  suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
           · simp only [List.mem_cons] at hp
             rcases hp with rfl | hp
-            · exact ⟨[], _, evs, rfl, hcont, hinv2, by simp only [ne_eq, Option.some_ne_none,
-                not_false_eq_true]⟩
+            · refine ⟨[], {(t.atJoin (M.code txt).joinAt).next with owed :=
+                (some ⟨ins, t.view ins,
+                  t.touchOf (t.atJoin (M.code txt).joinAt).next ins,
+                  hw.timingCell dm, w, false⟩)}, evs, rfl, hcont, ?_, ?_⟩
+              · refine ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1, ?_⟩
+                refine Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)
+                show t.pc + 1 = 2
+                rw [hpc]
+              · simp only [ne_eq, Option.some_ne_none, not_false_eq_true]
             · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
               exact ⟨(i, .ask c ((t.atJoin (M.code txt).joinAt).reg 0)) :: pre, t2, evs2,
-                by rw [hdecomp], hth2, hinv2', howed2⟩
+                by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
       · rw [rins] at hem
         cases hem
       · rw [rins] at hem
         cases hem
       · rw [rins] at hem
-        have hinv2 : SessBInv {t' with owed :=
-            some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩} :=
-          ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
+        cases hem with
+        | send qq pp lbl ch rel auth ai hA =>
+          obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
               ⟨_, rfl, rins, rfl, by
                 show t.pc + 1 = 5
                 rw [hpc]⟩)))))))⟩
-        obtain ⟨ihA, ihD⟩ := ih hinv2
-        cases hem with
-        | send qq pp lbl ch rel auth ai hA =>
           refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
           · simp only [List.mem_cons] at hp
             rcases hp with rfl | hp
@@ -222,26 +244,12 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
             · rcases ihA p hp hpask with hleft | hright
               · cases hleft.2
               · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
-                exact Or.inr ⟨(i, .send c ⟨(t.atJoin (M.code txt).joinAt).reg qq,
-                  joinLabel (joinLabel (joinLabel lbl ((t.atJoin (M.code txt).joinAt).lab qq))
-                    (if rel && (t.atJoin (M.code txt).joinAt).rel pp then 0
-                    else (t.atJoin (M.code txt).joinAt).lab pp))
-                  ((t.atJoin (M.code txt).joinAt).ctlLab),
-                  (t.atJoin (M.code txt).joinAt).reg pp⟩ ch (rel &&
-                  (t.atJoin (M.code txt).joinAt).rel pp) ai) :: pre, suf, qq,
-                  by rw [hdecomp], hqq, hpmem⟩
+                exact Or.inr ⟨_ :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
           · simp only [List.mem_cons] at hp
             rcases hp with rfl | hp
             · cases hpask
             · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
-              exact ⟨(i, .send c ⟨(t.atJoin (M.code txt).joinAt).reg qq,
-                joinLabel (joinLabel (joinLabel lbl ((t.atJoin (M.code txt).joinAt).lab qq))
-                  (if rel && (t.atJoin (M.code txt).joinAt).rel pp then 0
-                  else (t.atJoin (M.code txt).joinAt).lab pp))
-                ((t.atJoin (M.code txt).joinAt).ctlLab),
-                (t.atJoin (M.code txt).joinAt).reg pp⟩ ch (rel &&
-                (t.atJoin (M.code txt).joinAt).rel pp) ai) :: pre, t2, evs2,
-                by rw [hdecomp], hth2, hinv2', howed2⟩
+              exact ⟨_ :: pre, t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
@@ -285,13 +293,13 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · cases hleft.2
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
             exact Or.inr ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view)
-              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp], hqq, hpmem⟩
+              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
           exact ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival) :: pre,
-            t2, evs2, by rw [hdecomp], hth2, hinv2', howed2⟩
+            t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -308,13 +316,13 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · cases hleft.2
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
             exact Or.inr ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view)
-              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp], hqq, hpmem⟩
+              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
           exact ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival) :: pre,
-            t2, evs2, by rw [hdecomp], hth2, hinv2', howed2⟩
+            t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -323,7 +331,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       subst hpp
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨_, rfl, hins, rfl, hpc⟩)))))⟩
+          ⟨_, rfl, hins, rfl, hpc⟩))))))⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
@@ -332,13 +340,13 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · cases hleft.2
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
             exact Or.inr ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view)
-              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp], hqq, hpmem⟩
+              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
           exact ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival) :: pre,
-            t2, evs2, by rw [hdecomp], hth2, hinv2', howed2⟩
+            t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -347,7 +355,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       subst hpp
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl ⟨_, rfl, hins, rfl, hpc⟩)))))))⟩
+          (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))))))))⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
@@ -356,13 +364,13 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · cases hleft.2
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
             exact Or.inr ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view)
-              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp], hqq, hpmem⟩
-      · simp only [List.mem_cons] as hq
+              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
+      · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
           exact ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival) :: pre,
-            t2, evs2, by rw [hdecomp], hth2, hinv2', howed2⟩
+            t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -371,7 +379,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       subst hpp
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩))))))))⟩
+          (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))))))))⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
@@ -380,13 +388,13 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · cases hleft.2
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
             exact Or.inr ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view)
-              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp], hqq, hpmem⟩
+              qd.ins.readsArrival) :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
           exact ⟨(i, .tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival) :: pre,
-            t2, evs2, by rw [hdecomp], hth2, hinv2', howed2⟩
+            t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -405,7 +413,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       rw [htk0] at htk
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
-      subst hpp
+
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
@@ -413,24 +421,25 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
         rcases hp with rfl | hp
         · cases hpask
         · rcases ihA p hp hpask with hleft | hright
-          · exact hleft.2 ▸ (Or.inl ⟨hleft.1, by cases hown⟩)
+          rw [hpc] at hleft
+          cases hleft.1
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
-            exact Or.inr ⟨(i, .touch c qd.cell
-              (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, suf, qq,
-              by rw [hdecomp], hqq, hpmem⟩
+            exact Or.inr ⟨(i, .touch c pd.cell
+              (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, suf, qq,
+              by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
-          exact ⟨(i, .touch c qd.cell
-            (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, t2, evs2,
-            by rw [hdecomp], hth2, hinv2', howed2⟩
+          exact ⟨(i, .touch c pd.cell
+            (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, t2, evs2,
+            by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
-      subst hpp
+
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inl ⟨rfl, Or.inr (Or.inr (Or.inl hpc))⟩⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
@@ -438,24 +447,25 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
         rcases hp with rfl | hp
         · cases hpask
         · rcases ihA p hp hpask with hleft | hright
-          · exact hleft.2 ▸ (Or.inl ⟨hleft.1, by cases hown⟩)
+          rw [hpc] at hleft
+          cases hleft.1
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
-            exact Or.inr ⟨(i, .touch c qd.cell
-              (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, suf, qq,
-              by rw [hdecomp], hqq, hpmem⟩
+            exact Or.inr ⟨(i, .touch c pd.cell
+              (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, suf, qq,
+              by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
-          exact ⟨(i, .touch c qd.cell
-            (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, t2, evs2,
-            by rw [hdecomp], hth2, hinv2', howed2⟩
+          exact ⟨(i, .touch c pd.cell
+            (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, t2, evs2,
+            by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
-      subst hpp
+
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inl ⟨rfl, Or.inr (Or.inr (Or.inr (Or.inl hpc)))⟩⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
@@ -463,24 +473,25 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
         rcases hp with rfl | hp
         · cases hpask
         · rcases ihA p hp hpask with hleft | hright
-          · exact hleft.2 ▸ (Or.inl ⟨hleft.1, by cases hown⟩)
+          rw [hpc] at hleft
+          cases hleft.1
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
-            exact Or.inr ⟨(i, .touch c qd.cell
-              (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, suf, qq,
-              by rw [hdecomp], hqq, hpmem⟩
+            exact Or.inr ⟨(i, .touch c pd.cell
+              (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, suf, qq,
+              by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
-          exact ⟨(i, .touch c qd.cell
-            (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, t2, evs2,
-            by rw [hdecomp], hth2, hinv2', howed2⟩
+          exact ⟨(i, .touch c pd.cell
+            (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, t2, evs2,
+            by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
-      subst hpp
+
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inl ⟨rfl, Or.inr (Or.inr (Or.inr (Or.inr hpc)))⟩⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
@@ -488,24 +499,25 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
         rcases hp with rfl | hp
         · cases hpask
         · rcases ihA p hp hpask with hleft | hright
-          · exact hleft.2 ▸ (Or.inl ⟨hleft.1, by cases hown⟩)
+          rw [hpc] at hleft
+          cases hleft.1
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
-            exact Or.inr ⟨(i, .touch c qd.cell
-              (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, suf, qq,
-              by rw [hdecomp], hqq, hpmem⟩
+            exact Or.inr ⟨(i, .touch c pd.cell
+              (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, suf, qq,
+              by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
-          exact ⟨(i, .touch c qd.cell
-            (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, t2, evs2,
-            by rw [hdecomp], hth2, hinv2', howed2⟩
+          exact ⟨(i, .touch c pd.cell
+            (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, t2, evs2,
+            by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
-      subst hpp
+
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩
       refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
@@ -513,18 +525,19 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
         rcases hp with rfl | hp
         · cases hpask
         · rcases ihA p hp hpask with hleft | hright
-          · exact hleft.2 ▸ (Or.inl ⟨hleft.1, by cases hown⟩)
+          rw [hpc] at hleft
+          cases hleft.1
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
-            exact Or.inr ⟨(i, .touch c qd.cell
-              (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, suf, qq,
-              by rw [hdecomp], hqq, hpmem⟩
+            exact Or.inr ⟨(i, .touch c pd.cell
+              (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, suf, qq,
+              by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
-          exact ⟨(i, .touch c qd.cell
-            (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) :: pre, t2, evs2,
-            by rw [hdecomp], hth2, hinv2', howed2⟩
+          exact ⟨(i, .touch c pd.cell
+            (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: pre, t2, evs2,
+            by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hcont ih =>
     intro ht
     have ht' := ht
@@ -541,13 +554,13 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · exact Or.inl hleft
           · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
             exact Or.inr ⟨(i, .spec c pc n (hw.timingCell dm) w sc ds) :: pre, suf, qq,
-              by rw [hdecomp], hqq, hpmem⟩
+              by rw [hdecomp, List.cons_append], hqq, hpmem⟩
       · simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · cases hpask
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
           exact ⟨(i, .spec c pc n (hw.timingCell dm) w sc ds) :: pre, t2, evs2,
-            by rw [hdecomp], hth2, hinv2', howed2⟩
+            by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -562,7 +575,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       cases hown
     · rw [h0] at hown
       cases hown
-    · rw [hown] at h0
+    · rw [h0] at hown
       cases hown
     · rw [h0] at hown
       cases hown
@@ -586,12 +599,12 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · rcases ihA p hp hpask with hleft | hright
         · exact Or.inl hleft
         · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hright
-          exact Or.inr ⟨(i, .recv c m) :: pre, suf, qq, by rw [hdecomp], hqq, hpmem⟩
+          exact Or.inr ⟨(i, .recv c m) :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
     · simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
       · cases hpask
       · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
-        exact ⟨(i, .recv c m) :: pre, t2, evs2, by rw [hdecomp], hth2, hinv2', howed2⟩
+        exact ⟨(i, .recv c m) :: pre, t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
   | @crash t i evs hcont ih =>
     intro _
     refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
@@ -604,7 +617,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · cases hpask
       · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ :=
           (ih (sessBInv_init F c)).2 p hp hpask
-        exact ⟨(i, .crash) :: pre, t2, evs2, by rw [hdecomp], hth2, hinv2', howed2⟩
+        exact ⟨(i, .crash) :: pre, t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2', howed2⟩
   | @glitch t i r v h evs hg hown hcont ih =>
     intro _
     rw [hc] at hg
