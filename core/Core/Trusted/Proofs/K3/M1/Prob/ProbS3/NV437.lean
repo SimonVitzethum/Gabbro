@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.ExpPos
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.SchedValid
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsReached
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 
 @[expose] public section
 
@@ -93,48 +94,48 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem schedPick_exec_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) {privQ privA : Nat} {h : List S.SChoice}
     {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
-    {d : S.GReg} {n : Nat} (hcode : img.code t.rip = some (.movRI d n)) :
+    {d : S.GReg} {n : Nat} (hcode : img.code t.rip = some (.movRI d n)) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ((t.set d n).next)) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
 
 /-- The schedule's pick at an executed `movRR`. -/
 theorem schedPick_exec_movRR {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) {privQ privA : Nat} {h : List S.SChoice}
     {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
-    {d q : S.GReg} (hcode : img.code t.rip = some (.movRR d q)) :
+    {d q : S.GReg} (hcode : img.code t.rip = some (.movRR d q)) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ((t.set d (t.reg q)).next)) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
 
 /-- The schedule's pick at an executed `cmp`. -/
 theorem schedPick_exec_cmp {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) {privQ privA : Nat} {h : List S.SChoice}
     {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
-    {a b : S.GReg} (hcode : img.code t.rip = some (.cmp a b)) :
+    {a b : S.GReg} (hcode : img.code t.rip = some (.cmp a b)) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip),
         execState (S.lastS os h) ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) })) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
 
 /-- The schedule's pick at an executed `jmp`. -/
 theorem schedPick_exec_jmp {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) {privQ privA : Nat} {h : List S.SChoice}
     {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
-    {k : Nat} (hcode : img.code t.rip = some (.jmp k)) :
+    {k : Nat} (hcode : img.code t.rip = some (.jmp k)) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
 
 /-- The schedule's pick at a taken `jcc`. -/
 theorem schedPick_exec_jcc_taken {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) {privQ privA : Nat} {h : List S.SChoice}
     {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
     {cc : S.Cond} {k : Nat} (hcode : img.code t.rip = some (.jcc cc k))
-    (hcc : cc.holds t.flags = true) :
+    (hcc : cc.holds t.flags = true) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hcc, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcc, ↓reduceIte]
 
 /-- The schedule's pick at a waiting input call. -/
 theorem schedPick_wait {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -159,8 +160,11 @@ theorem schedPick_offer {img : S.SImage} {os : S.Os} {hw : S.SHw}
     schedPick img os hw hos privQ privA h =
       (some (.offer 0 (t.reg .rax)),
         { S.lastS os h with offer := (0, t.reg .rax) :: (S.lastS os h).offer }) := by
+  have hoffer0 : (0, 0) ∉ (S.lastS os h).offer := by
+    rw [← hrax0]
+    exact hoffer
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, hblockedf,
-    Bool.true_eq_false, hoffer, ↓reduceIte]
+    Bool.true_eq_false, hoffer0, ↓reduceIte]
 
 /-- The schedule's pick at a blocked input call with an offer. -/
 theorem schedPick_call_input {img : S.SImage} {os : S.Os} {hw : S.SHw}
