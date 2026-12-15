@@ -45,11 +45,13 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro d hd n h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
-  have hdur : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
+  have hdur : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine),
+      ∀ b n, d ≠ DeclLine.durable b n := by
     intro d hd b n h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
-  have hentry : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
+  have hentry : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine),
+      ∀ c l, d ≠ DeclLine.entry c l := by
     intro d hd c l h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
@@ -218,12 +220,15 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])], s6,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.sends 0 [], .asks 0 []]) (n := 10020) hprint hentry (by omega) declsWF_reach) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.sends 0 [], .asks 0 []]) (n := 10020) hprint hentry (by omega) declsWF_reach)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.ReachKept [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
-      (s5, .call 0 (t5.reg .rax) t5.args 0 [])] (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) at hget
+      (s5, .call 0 (t5.reg .rax) t5.args 0 [])]
+        (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) at hget
   have htr5 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .exec 0 3), (s4, .exec 0 4), (s5, .call 0 (t5.reg .rax) t5.args 0 [])][5]? =
       some (s5, .call 0 (t5.reg .rax) t5.args 0 []) := rfl

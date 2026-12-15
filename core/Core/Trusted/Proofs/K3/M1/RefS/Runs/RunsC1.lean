@@ -13,9 +13,9 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
 /-!
-  `sRunList` refuters with durable, outside and output headers (NV:232, indices `18`,
-  `5`, `21`, `20`): a crash against the recovery invariant, a give with no grant call,
-  and outputs the reach and release declarations do not cover.
+  `sRunList` refuters with a durable/recovery header and an outside header
+  (NV:232, indices `18` and `5`): a crash against the recovery invariant and a
+  give with no grant call.
 -/
 
 theorem read64_zero (a : Nat) : S.read64 (fun _ => 0) a = 0 := by
@@ -48,7 +48,8 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro d hd dv c ps h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
-  have hos : ∀ d ∈ ([.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
+  have hos : ∀ d ∈ ([.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] : List DeclLine),
+      ∀ n, d ≠ DeclLine.os n := by
     intro d hd n h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
@@ -90,7 +91,10 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       subst hp
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨os, hw, [(S.SState.start os, .crash)], _, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.durable 0 1, .recover [.eq 0 1]]) (n := 10018) hprint hentry (by omega) declsWF_recoverDurable) (rText_entries hprint hentry), hhw, hosOk,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.durable 0 1, .recover [.eq 0 1]]) (n := 10018)
+        hprint hentry (by omega) declsWF_recoverDurable)
+      (rText_entries hprint hentry), hhw, hosOk,
     ⟨⟨_, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.CrashConsistent [(S.SState.start os, .crash)]
@@ -119,7 +123,8 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hT : M.srules.template (rText [.outside 1 0, .switch 10005 10005]) =
       [(S.SInstr.movRI .rax 0, some (.give 1 .rbx false false))]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.outside 1 0, .switch 10005 10005]) ∧
-      WellFormedText (rText [.outside 1 0, .switch 10005 10005]) ∧ M.hwOkS (rText [.outside 1 0, .switch 10005 10005]) hw ∧
+      WellFormedText (rText [.outside 1 0, .switch 10005 10005]) ∧
+      M.hwOkS (rText [.outside 1 0, .switch 10005 10005]) hw ∧
       S.OsOk (M.scontract (rText [.outside 1 0, .switch 10005 10005])) os ∧
       S.Runs (M.simage (rText [.outside 1 0, .switch 10005 10005])) os hw tr ∧
       S.SRun (M.simage (rText [.outside 1 0, .switch 10005 10005])) os hw (S.SState.start os) tr s ∧
@@ -193,7 +198,9 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.outside 1 0]) (n := 10005) hprint hentry (by omega) declsWF_outside) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10005) hprint hentry (by omega) declsWF_outside)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.Confined [(S.SState.start S.genericOs, .exec 0 0)]

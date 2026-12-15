@@ -23,7 +23,9 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hT : M.srules.template (rText [.switch 10006 10006]) =
       [(S.SInstr.movRI .rax 0, some (.alloc .rbx .rcx 0 0 0)),
         (S.SInstr.movRI .rax 4, none), (S.SInstr.syscall, none)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10006 10006]) ∧ WellFormedText (rText [.switch 10006 10006]) ∧ M.hwOkS (rText [.switch 10006 10006]) hw ∧
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10006 10006]) ∧
+      WellFormedText (rText [.switch 10006 10006]) ∧
+      M.hwOkS (rText [.switch 10006 10006]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10006 10006])) os ∧ S.Runs (M.simage (rText [.switch 10006 10006])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10006 10006])) os hw (S.SState.start os) tr s ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10006 10006])) hw s).getD 6 True := by

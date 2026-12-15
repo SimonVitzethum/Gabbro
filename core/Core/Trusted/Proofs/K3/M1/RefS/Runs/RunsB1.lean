@@ -12,19 +12,21 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
 /-!
-  `sRunList` refuters with one-line headers (NV:232, indices `8`, `15`, `16`, `17`):
-  memory limit, constant-time duration, budget and hold limit.
+  `sRunList` refuters with one-line headers (NV:232, indices `8` and `16`):
+  memory limit and budget.
 -/
 
 /-- NV:232 index `8` (`MemoryWithin`): a live region of two words under a one-word limit. -/
 theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hacc : M.accepts (rText [.memLimit 0 1, .switch 10008 10008]) = false)
-    (hforms : M.srules.forms (rText [.memLimit 0 1, .switch 10008 10008]) = [rText [.memLimit 0 1, .switch 10008 10008]])
+    (hforms : M.srules.forms (rText [.memLimit 0 1, .switch 10008 10008]) =
+      [rText [.memLimit 0 1, .switch 10008 10008]])
     (hT : M.srules.template (rText [.memLimit 0 1, .switch 10008 10008]) =
       [(S.SInstr.movRI .rcx 16, none), (S.SInstr.movRI .rax 0, some (.alloc .rbx .rcx 0 0 0)),
         (S.SInstr.movRI .rax 0, none)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.memLimit 0 1, .switch 10008 10008]) ∧
-      WellFormedText (rText [.memLimit 0 1, .switch 10008 10008]) ∧ M.hwOkS (rText [.memLimit 0 1, .switch 10008 10008]) hw ∧
+      WellFormedText (rText [.memLimit 0 1, .switch 10008 10008]) ∧
+      M.hwOkS (rText [.memLimit 0 1, .switch 10008 10008]) hw ∧
       S.OsOk (M.scontract (rText [.memLimit 0 1, .switch 10008 10008])) os ∧
       S.Runs (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) os hw tr ∧
       S.SRun (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) os hw (S.SState.start os) tr s ∧
@@ -154,7 +156,9 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2)], s3,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.memLimit 0 1]) (n := 10008) hprint hentry (by omega) declsWF_memLimit) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.memLimit 0 1]) (n := 10008) hprint hentry (by omega) declsWF_memLimit)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.MemoryWithin [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2)]
@@ -257,7 +261,8 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hT : M.srules.template (rText [.budget 0 1, .switch 10016 10016]) =
       [(S.SInstr.movRI .rax 0, none), (S.SInstr.movRI .rax 0, none)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.budget 0 1, .switch 10016 10016]) ∧
-      WellFormedText (rText [.budget 0 1, .switch 10016 10016]) ∧ M.hwOkS (rText [.budget 0 1, .switch 10016 10016]) hw ∧
+      WellFormedText (rText [.budget 0 1, .switch 10016 10016]) ∧
+      M.hwOkS (rText [.budget 0 1, .switch 10016 10016]) hw ∧
       S.OsOk (M.scontract (rText [.budget 0 1, .switch 10016 10016])) os ∧
       S.Runs (M.simage (rText [.budget 0 1, .switch 10016 10016])) os hw tr ∧
       S.SRun (M.simage (rText [.budget 0 1, .switch 10016 10016])) os hw (S.SState.start os) tr s ∧
@@ -355,7 +360,9 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.budget 0 1]) (n := 10016) hprint hentry (by omega) declsWF_budget) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.budget 0 1]) (n := 10016) hprint hentry (by omega) declsWF_budget)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.BudgetsMet [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]

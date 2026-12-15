@@ -22,7 +22,9 @@ theorem ref232_10 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hforms : M.srules.forms (rText [.switch 10010 10010]) = [rText [.switch 10010 10010]])
     (hT : M.srules.template (rText [.switch 10010 10010]) =
       [(S.SInstr.movRI .rax 0, some (.clause .rax))]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10010 10010]) ∧ WellFormedText (rText [.switch 10010 10010]) ∧ M.hwOkS (rText [.switch 10010 10010]) hw ∧
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10010 10010]) ∧
+      WellFormedText (rText [.switch 10010 10010]) ∧
+      M.hwOkS (rText [.switch 10010 10010]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10010 10010])) os ∧ S.Runs (M.simage (rText [.switch 10010 10010])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10010 10010])) os hw (S.SState.start os) tr s ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10010 10010])) hw s).getD 10 True := by
@@ -75,7 +77,9 @@ theorem ref232_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hforms : M.srules.forms (rText [.switch 10011 10011]) = [rText [.switch 10011 10011]])
     (hT : M.srules.template (rText [.switch 10011 10011]) =
       [(S.SInstr.movRI .rax 0, some (.require 7))]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10011 10011]) ∧ WellFormedText (rText [.switch 10011 10011]) ∧ M.hwOkS (rText [.switch 10011 10011]) hw ∧
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10011 10011]) ∧
+      WellFormedText (rText [.switch 10011 10011]) ∧
+      M.hwOkS (rText [.switch 10011 10011]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10011 10011])) os ∧ S.Runs (M.simage (rText [.switch 10011 10011])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10011 10011])) os hw (S.SState.start os) tr s ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10011 10011])) hw s).getD 11 True := by
@@ -128,7 +132,9 @@ theorem ref232_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hforms : M.srules.forms (rText [.switch 10012 10012]) = [rText [.switch 10012 10012]])
     (hT : M.srules.template (rText [.switch 10012 10012]) =
       [(S.SInstr.movRI .rax 0, some (.use 0 .rax))]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10012 10012]) ∧ WellFormedText (rText [.switch 10012 10012]) ∧ M.hwOkS (rText [.switch 10012 10012]) hw ∧
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10012 10012]) ∧
+      WellFormedText (rText [.switch 10012 10012]) ∧
+      M.hwOkS (rText [.switch 10012 10012]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10012 10012])) os ∧ S.Runs (M.simage (rText [.switch 10012 10012])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10012 10012])) os hw (S.SState.start os) tr s ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10012 10012])) hw s).getD 12 True := by
@@ -183,7 +189,9 @@ theorem ref232_13 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hforms : M.srules.forms (rText [.switch 10013 10013]) = [rText [.switch 10013 10013]])
     (hT : M.srules.template (rText [.switch 10013 10013]) =
       [(S.SInstr.movRI .rax 0, some (.use 0 .rax))]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10013 10013]) ∧ WellFormedText (rText [.switch 10013 10013]) ∧ M.hwOkS (rText [.switch 10013 10013]) hw ∧
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10013 10013]) ∧
+      WellFormedText (rText [.switch 10013 10013]) ∧
+      M.hwOkS (rText [.switch 10013 10013]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10013 10013])) os ∧ S.Runs (M.simage (rText [.switch 10013 10013])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10013 10013])) os hw (S.SState.start os) tr s ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10013 10013])) hw s).getD 13 True := by

@@ -23,7 +23,8 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hT : M.srules.template (rText [.outside 1 0, .switch 10028 10028]) =
       [(S.SInstr.movRI .rbx 4096, none), (S.SInstr.load .rax ⟨.rbx, 0⟩, none)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.outside 1 0, .switch 10028 10028]) ∧
-      WellFormedText (rText [.outside 1 0, .switch 10028 10028]) ∧ M.hwOkS (rText [.outside 1 0, .switch 10028 10028]) hw ∧
+      WellFormedText (rText [.outside 1 0, .switch 10028 10028]) ∧
+      M.hwOkS (rText [.outside 1 0, .switch 10028 10028]) hw ∧
       S.OsOk (M.scontract (rText [.outside 1 0, .switch 10028 10028])) os ∧
       S.Runs (M.simage (rText [.outside 1 0, .switch 10028 10028])) os hw tr ∧
       S.SRun (M.simage (rText [.outside 1 0, .switch 10028 10028])) os hw (S.SState.start os) tr s ∧
@@ -170,7 +171,9 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .outsideRead 1 4096), (S.SState.start S.genericOs, .exec 0 0),
       (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.outside 1 0]) (n := 10028) hprint hentry (by omega) declsWF_outside) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10028) hprint hentry (by omega) declsWF_outside)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.SharedMarked [(S.SState.start S.genericOs, .outsideRead 1 4096),
@@ -210,7 +213,8 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hT : M.srules.template (rText [.outside 1 0, .switch 10002 10002]) =
       [(S.SInstr.load .rax ⟨.rbx, 0⟩, none)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.outside 1 0, .switch 10002 10002]) ∧
-      WellFormedText (rText [.outside 1 0, .switch 10002 10002]) ∧ M.hwOkS (rText [.outside 1 0, .switch 10002 10002]) hw ∧
+      WellFormedText (rText [.outside 1 0, .switch 10002 10002]) ∧
+      M.hwOkS (rText [.outside 1 0, .switch 10002 10002]) hw ∧
       S.OsOk (M.scontract (rText [.outside 1 0, .switch 10002 10002])) os ∧
       S.Runs (M.simage (rText [.outside 1 0, .switch 10002 10002])) os hw tr ∧
       S.SRun (M.simage (rText [.outside 1 0, .switch 10002 10002])) os hw (S.SState.start os) tr s ∧
@@ -334,7 +338,9 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, .outside 1 0 7), (s1, .exec 0 0)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.outside 1 0]) (n := 10002) hprint hentry (by omega) declsWF_outside) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10002) hprint hentry (by omega) declsWF_outside)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.RaceFree [(S.SState.start S.genericOs, .outside 1 0 7), (s1, .exec 0 0)]
