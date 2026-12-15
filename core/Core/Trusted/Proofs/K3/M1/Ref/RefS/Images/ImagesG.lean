@@ -471,6 +471,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro k' args r ps heq
           rw [hraxe] at heq
           cases heq
+          rfl
         · intro r'' h
           cases h
           exact Or.inl hseen
