@@ -185,8 +185,8 @@ theorem pmTailForm_class {qlab : Nat → Nat} {e : Ev} (h : PmTailForm e) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩)))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
       rfl⟩))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cell, w,
-      rfl⟩))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cell, w,
+      rfl⟩)))))))))
 
 /-- No classified or built event of `p_preempt` is a domain switch, and a spawn
     of context `0` names domain `0`, a spawn of context `2` names domain `0`. -/
@@ -204,10 +204,12 @@ theorem pmForm_props0 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
     `2`, and a spawn of context `2` names domain `0`. -/
 theorem pmForm_props2 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
     (∀ d', e ≠ .switchDomain 2 d') ∧ (∀ c0 d', e = .spawn c0 2 d' → d' = 0) := by
-  rcases h with rfl | rfl | rfl | ⟨hs, rfl⟩ | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ |
+  rcases h with rfl | rfl | rfl | rfl | ⟨hs, rfl⟩ | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+  · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
+      fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
       fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
