@@ -108,7 +108,7 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                         (done ++ [(c, hw.dur (.take 1 0) w (t.view (.take 1 0)))]) fw n2
                         { sessPostTake t2 with lab := lab2 }
                         (hw.touch w (.take 1 0) (t2.touchOf (sessPostTake t2) (.take 1 0)))
-                        w2' ds2 sc at htail2
+                        w2 ds2 sc at htail2
                       rw [← htouch] at htail2
                       have hpc' : (sessPostTake t).pc = (sessPostTake t2).pc := by
                         show t.pc + 1 = t2.pc + 1
@@ -170,7 +170,8 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
               · simp only [sessPostMsgPayload, TCtl.next, TCtl.put, hr2', ↓reduceIte]
                 exact hreg1 r
             cases h2 with
-            | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 _ _ hsil2 _ =>
+            | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 _ _ hsil2
+                htail2 =>
                 obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
                   ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) := hInstr6 t2.pc ins2 hinstr2
                 · rw [rins2] at hsil2
@@ -208,7 +209,7 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                         fw n2 { sessPostMsgPayload t2 with lab := lab2 }
                         (hw.touch w (.msgPayload 2 1)
                           (t2.touchOf (sessPostMsgPayload t2) (.msgPayload 2 1)))
-                        w2' ds2 sc at htail2
+                        w2 ds2 sc at htail2
                       rw [← htouch] at htail2
                       have hpc' : (sessPostMsgPayload t).pc = (sessPostMsgPayload t2).pc := by
                         show t.pc + 1 = t2.pc + 1
