@@ -40,7 +40,8 @@ theorem actsOf_prefixExec (N : Nat) :
   rw [Bool.eq_iff_iff]
   constructor
   · intro h
-    exact beq_iff_eq.mpr ((tick_pred hiN).mp (of_decide_eq_true h))
+    exact beq_iff_eq.mpr
+      ((tick_pred hiN).mp ((@decide_eq_true_iff _ (Classical.propDecidable _)).mp h))
   · intro h
     simp only [decide_eq_true_eq]
     exact (tick_pred hiN).mpr (beq_iff_eq.mp h)
