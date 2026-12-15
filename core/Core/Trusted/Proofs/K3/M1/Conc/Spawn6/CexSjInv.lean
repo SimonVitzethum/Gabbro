@@ -42,7 +42,9 @@ theorem mb_path_append_form {E : Execution → Prop}
       subst hls2
       obtain ⟨e, x, -, -, hu, -⟩ := hstep
       obtain ⟨evs, ht, hlen⟩ := ih htail
-      exact ⟨e :: evs, by rw [ht, hu, List.append_assoc], by
+      exact ⟨e :: evs, by
+        rw [ht, hu, List.append_assoc]
+        simp only [List.cons_append, List.nil_append], by
         simp only [List.length_cons, hlen]⟩
 
 theorem mb_path_length {E : Execution → Prop}
@@ -76,9 +78,9 @@ theorem mb_path_label_at {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
     ∀ {s : List Ev} {ls : List (Option (Ev × Bool))} {t : List Ev},
       Path (implB E (fun _ => false) none) P s ls t → ∀ {i}, i < ls.length →
-      ls[i]? = some (((t[s.length + i]?).getD .crash).untimed,
+      ls[i]? = some (some (((t[s.length + i]?).getD .crash).untimed,
         ((t[s.length + i]?).getD .crash).shown (fun _ => false) none
-          (t.take (s.length + i))) := by
+          (t.take (s.length + i)))) := by
   intro s ls t
   induction ls generalizing s t with
   | nil =>
@@ -260,8 +262,9 @@ theorem sjCex_path_from_aux {h : Hw}
     have hdrop_eq : sjCexLabs.drop k =
         sjCexLabs[k]'(by rw [hlen]; omega) :: sjCexLabs.drop (k + 1) := by
       rw [hl', ha, htail]
-    convert Path.cons (sjCex_step hexec hk11) trivial (ih (k + 1) (by omega)) using 1
-    exact hdrop_eq
+    exact (congrArg (fun L : List (Option (Ev × Bool)) =>
+      Path (sjCexMB h) (fun _ _ => True) (evsSjCex.take k) L (evsSjCex.take 11))
+      hdrop_eq).mpr (Path.cons (sjCex_step hexec hk11) trivial (ih (k + 1) (by omega)))
 
 theorem sjCex_path_from {h : Hw}
     (hexec : M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall }
