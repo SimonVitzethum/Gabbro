@@ -244,6 +244,8 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB16
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB17
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB18
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB19
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB20
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB21
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.Decl
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.Code
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.CodePreempt
