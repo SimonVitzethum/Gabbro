@@ -40,7 +40,7 @@ def effectsOfWord (w : List Char) : List Effect :=
     ("unlock", [.unlock]), ("send", [.send]), ("ask", [.ask]), ("enter", [.switchDomain]),
     ("clock", [.clock]), ("requires", [.clause]), ("ensures", [.clause]), ("maintains", [.clause]),
     ("invariant", [.clause]), ("check", [.clause]), ("order", [.mark]), ("advances", [.mark]),
-    ("retires", [.require]), ("preempt", [.preempt]), ("allocS", [.alloc]), ("mac", [.crypto]),
+    ("retires", [.require]), ("preempt", [.preempt]), ("allocS", [.alloc]), ("allocP", [.alloc]), ("mac", [.crypto]),
     ("crypto", [.crypto]), ("switchDomain", [.switchDomain]), ("mark", [.mark]), ("require", [.require]),
     ("assert", [.clause])] : List (String × List Effect)).foldl
     (fun acc p => if p.1.toList == w then p.2 else acc) []

@@ -26,6 +26,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .branch r _ => ([], [r], [], [])
   | .alloc k size .. => ([], [size], [k], [])
   | .allocS k st size .. => ([st], [size], [k], [])
+  | .allocP k st pages .. => ([st], [pages], [k], [])
   | .free k => ([], [], [], [k])
   | .load r k off .. => ([r], [off], [], [k])
   | .store k off v _ _ _ auth => ([], [off, v] ++ auth.toList, [], [k])
@@ -237,6 +238,13 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               if (preState u₀ tr k).ref.keeps c base sz label (kindOf kind) exec = false then
                 sh.clearMem base sz
               else sh
+          | .allocP _ _ _ label _ =>
+            match r with
+            | some (.alloc _ base sz ..) =>
+              if (preState u₀ tr k).ref.keeps c base sz label .data false = false then
+                sh.clearMem base sz
+              else sh
+            | _ => sh
           | .erase k =>
             let b := (l.cap k).loc
             let sz := ((preState u₀ tr k).ref.cells b).elim 1 Cell.size
@@ -276,6 +284,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .ask _ => (sh.course ||| lb) = 0
     | .alloc _ _ label .. => Flows lb label
     | .allocS _ _ _ label .. => Flows lb label
+    | .allocP _ _ _ label _ => Flows lb label
     | .store h .. | .swap _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
       (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell =>
         cell.owner = u.ref.dom c ∧ cell.gen = (l.cap h).gen)

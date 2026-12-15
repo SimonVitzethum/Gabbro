@@ -132,6 +132,8 @@ def printStmt : Stmt → List (List Char)
     ["mac".toList, printOperand r, printOperand key, printOperand data, numWord purpose]
   | .flushTiming => ["flushTiming".toList]
   | .preempt r => ["preempt".toList, printOperand r]
+  | .allocP k st pages label purpose =>
+    ["allocP".toList, printOperand k, printOperand st, printOperand pages, numWord label, numWord purpose]
 
 /-- An operand printing and re-parsing preserve: a numeral always; a name exactly when it is not
     itself a decimal word (a decimal name would re-parse as the numeral). -/
@@ -188,5 +190,6 @@ def StmtPrintable : Stmt → Prop
   | .mac r key data _ => OperandOk r ∧ OperandOk key ∧ OperandOk data
   | .flushTiming => True
   | .preempt r => OperandOk r
+  | .allocP k st pages _ _ => OperandOk k ∧ OperandOk st ∧ OperandOk pages
 
 end Gabbro.Core.Ref
