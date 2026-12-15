@@ -57,8 +57,8 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
       · have hnilproof : ∀ c ∈ ([0] : List Nat).filter
             (fun d => !Releases (impl M p_spawnjoin h) d omObs),
             ¬ Done (impl M p_spawnjoin h) c s := by
-          intro c hc
-          have hc0 : c = 0 := List.mem_singleton.mp (List.mem_filter.mp hc).1
+          intro c hcmem
+          have hc0 : c = 0 := List.mem_singleton.mp (List.mem_filter.mp hcmem).1
           subst hc0
           exact sj_not_done0 hE hf hc hs hpc
         have hnil : IRun (impl M p_spawnjoin h) (fun c => ¬ Done (impl M p_spawnjoin h) c s)
