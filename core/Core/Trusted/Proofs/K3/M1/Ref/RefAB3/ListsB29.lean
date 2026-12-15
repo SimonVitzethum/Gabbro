@@ -37,29 +37,15 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 16] : List Nat), (catalogue i).holds h' := by
     intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hholds 3 List.mem_cons_self
-    · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
-    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    · exact hholds 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self)))
-    · exact hholds 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
-    · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self)))))
-    · exact hholds 16 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      exact hholds _ (by simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false, eq_self_iff_true, true_or, or_true])
   have hdur : ∀ ins w v, h'.dur ins w v = 1 := fun ins w v => by
-    show h.dur ins w v = 1
-    rw [hdurE]
+    show h.dur ins w v = 1; rw [hdurE]
   have htouch : ∀ w ins t, h'.touch w ins t = 0 := fun w ins t => by
-    show h.touch w ins t = 0
-    rw [htouchE]
+    show h.touch w ins t = 0; rw [htouchE]
   have tcell : ∀ d, h'.timingCell d = 0 := fun d => by
-    show h.timingCell d = 0
-    rw [htcellE]
+    show h.timingCell d = 0; rw [htcellE]
   have hrow : ∀ i ∈ rowsOfText rB11, (catalogue i).holds h' := by
     intro i hi
     have h1 : rowsOfText rB11 = [] := by
@@ -115,8 +101,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       else (t1.atJoin (M.code rB11).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB11).joinAt).pc + 1 } with ht2def
   have hpc2 : t2.pc = 3 := by
-    show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3
-    rw [hpc0]
+    show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]
   have hinstr2 : (M.code rB11).instr t2.pc = some (.const 2 1) := by
     rw [hpc2, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 2)
@@ -128,8 +113,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   set t3 : TCtl := (((t2.atJoin (M.code rB11).joinAt).put 2 1
     (t2.atJoin (M.code rB11).joinAt).ctlLab).next) with ht3def
   have hpc3 : t3.pc = 4 := by
-    show t2.pc + 1 = 4
-    rw [hpc2]
+    show t2.pc + 1 = 4; rw [hpc2]
   have hinstr3 : (M.code rB11).instr t3.pc = some (.spawn 2 0) := by
     rw [hpc3, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 3)
@@ -182,8 +166,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (t2post.atJoin (M.code rB11).joinAt).ctlLab).next) with ht3postdef
   have hinstr2post : (M.code rB11).instr t2post.pc = some (.const 2 1) := by
     have hpc2post : t2post.pc = 3 := by
-      show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3
-      rw [hpc0]
+      show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]
     rw [hpc2post, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 2)
       (s := .const (.num 2) 1)
@@ -193,10 +176,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       show rB11D.length + 2 = 3 from rfl] using h0
   have hinstr3post : (M.code rB11).instr t3post.pc = some (.spawn 2 0) := by
     have hpc3post : t3post.pc = 4 := by
-      show t2post.pc + 1 = 4
-      rw [show t2post.pc = 3 from by
-        show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3
-        rw [hpc0]]
+      show t2post.pc + 1 = 4; rw [show t2post.pc = 3 from by
+        show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]]
     rw [hpc3post, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 3)
       (s := .spawn (.num 2) 0)
@@ -241,16 +222,14 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (thread_emit_tick_touch0 rfl hinstr1 hemits1 (crashB11_dom 2) (crashB11_uarch3 (hw := h') tcell) (hdur _ _ _) rfl
         (htouch _ _ _) (tcell 0)
         (thread_silent_tick_touch0 rfl hinstr2 (Silent.const 2 1) (crashB11_dom 5)
-          (crashB11_uarch6 (hw := h') tcell) (hdur _ _ _) rfl
-          (htouch _ _ _) (tcell 0)
+          (crashB11_uarch6 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
           (thread_emit_tick_touch0 rfl hinstr3 hemitsSpawn (crashB11_dom 7)
             (crashB11_uarch8 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
             (Thread.crash
               (thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (crashB11_dom 11)
                 (crashB11_uarch12 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
                 (thread_emit_tick_touch0 rfl hinstr1 hemits1post (crashB11_dom 13)
-                  (crashB11_uarch14 (hw := h') tcell) (hdur _ _ _) rfl
-                  (htouch _ _ _) (tcell 0)
+                  (crashB11_uarch14 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
                   (thread_silent_tick_touch0 rfl hinstr2post (Silent.const 2 1) (crashB11_dom 16)
                     (crashB11_uarch17 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
                     (thread_emit_tick_touch0 rfl hinstr3post hemitsSpawnPost (crashB11_dom 18)
@@ -273,8 +252,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hdurable : durableOfText rB11 = none := by
     rw [show rB11 = printTextOf rB11D rB11S from rfl,
-      durableOfText_printTextOf rB11_declPrintable rB11_textOk rB11_ne]
-    rfl
+      durableOfText_printTextOf rB11_declPrintable rB11_textOk rB11_ne]; rfl
   have hruntime : Runtime xCrashB11 := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · constructor
@@ -283,18 +261,18 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have h2 := pow64_ge_512
         obtain ⟨-, hs, hb⟩ := crashB11_allocEv ha
         omega
-      · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 hc2 hne
+      · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 hc2 hne _ _
         obtain ⟨c, du, ly, ha1⟩ := hc1
         obtain ⟨c', du', ly', ha2⟩ := hc2
-        obtain ⟨ha1i, -, -⟩ := crashB11_allocEv ha1
-        obtain ⟨ha2i, -, -⟩ := crashB11_allocEv ha2
+        obtain ⟨ha1i, hs1, -⟩ := crashB11_allocEv ha1
+        obtain ⟨ha2i, hs2, -⟩ := crashB11_allocEv ha2
         rcases ha1i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rcases ha2i with ⟨rfl, -⟩ | ⟨rfl, -⟩
         · exact absurd rfl hne
-        · refine Or.inr (Or.inr (Or.inl ?_))
+        · refine ⟨by omega, by omega, Or.inr (Or.inr (Or.inl ?_))⟩
           exact ⟨10, rfl,
             ofList_wellFormed_any.crashIn 10 2 rfl (by omega),
             ofList_wellFormed_any.crashOut 10 13 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩
-        · refine Or.inr (Or.inr (Or.inr ?_))
+        · refine ⟨by omega, by omega, Or.inr (Or.inr (Or.inr ?_))⟩
           exact ⟨10, rfl,
             ofList_wellFormed_any.crashIn 10 2 rfl (by omega),
             ofList_wellFormed_any.crashOut 10 13 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩
@@ -311,8 +289,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       exact (crashB11_no_access hj).elim
     · intro j hh e a d w hj
       exact (crashB11_no_access hj).elim
-    · intro i j c c' l r r' hi
-      exact (crashB11_no_lockAcquire hi).elim
+    · intro i j c c' l r r' hi; exact (crashB11_no_lockAcquire hi).elim
     · intro j hh e a d hj
       exact (crashB11_no_access hj).elim
     · intro k i hk hi1 hik
@@ -336,10 +313,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
           ⟨evsCrashB11[i]'hi24, ?_⟩ hgt)
         rw [ofList_event]
         exact List.getElem?_eq_getElem hi24
-    · intro i j c c' l hi
-      exact (crashB11_no_lockWait hi).elim
-    · intro w₁ w₂ a₂ c₁ c₂ l r₂ hw1
-      exact (crashB11_no_lockWait hw1).elim
+    · intro i j c c' l hi; exact (crashB11_no_lockWait hi).elim
+    · intro w₁ w₂ a₂ c₁ c₂ l r₂ hw1; exact (crashB11_no_lockWait hw1).elim
     · refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h,
         fun i j k h1 h2 => Nat.lt_trans h1 h2, ?_,
         fun i j _ _ hb => ofList_wellFormed_any.hbForward i j hb, ?_⟩
@@ -350,12 +325,9 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         · exact Or.inr h
       · intro j hh e a d w v hj
         exact (crashB11_no_access hj).elim
-    · intro j c c' hj
-      exact (crashB11_no_join hj).elim
-    · intro a c l r ha
-      exact (crashB11_no_lockAcquire ha).elim
-    · intro w₁ w₂ c l hw1
-      exact (crashB11_no_lockWait hw1).elim
+    · intro j c c' hj; exact (crashB11_no_join hj).elim
+    · intro a c l r ha; exact (crashB11_no_lockAcquire ha).elim
+    · intro w₁ w₂ c l hw1; exact (crashB11_no_lockWait hw1).elim
   have hexecs : M.execsB rB11 h' xCrashB11 := by
     refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
     · exact ofList_wellFormed_any
@@ -373,7 +345,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro i cell w hi
       exact (crashB11_no_noise hi).elim
     · intro i l hi
-      have hce := by
+      have hce : False := by
         have hc := evsCrashB11_cases hi
         rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
           ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
@@ -390,8 +362,12 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
             touchEvN, spawnEvB11, tickEvN, touchEvN]) ++ [(10, Ev.crash)] ++
           (idxFrom 11 [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN]), heventsCrash0, ?_, ?_⟩
-        · intro hcontra
-          exact (hcontra rfl).elim
+        · intro _
+          refine ⟨hthread0, ?_, ?_, ?_⟩
+          · intro hcontra
+            exact (hcontra rfl).elim
+          · intro j c₀ hs hj; exact (crashB11_no_preempt hj).elim
+          · intro j c₀ hs hj; exact (crashB11_no_preempt hj).elim
         · intro hout
           rw [houtall 0] at hout
           cases hout
@@ -418,7 +394,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
                       spawnEvB11, tickEvN, touchEvN] ++
                     [freeEvB11, tickEvB11, touchEvB11])[21 + j]? = some e
                   rw [List.getElem?_append_right hbound]
-                  simpa only [Nat.add_sub_cancel_left] using hj
+                  simpa only [List.length_append, List.length_cons, List.length_nil,
+                    Nat.add_sub_cancel_left] using hj
                 refine ⟨18, 0, 0, rfl, ?_, ?_⟩
                 · exact Hb.sw (Or.inr (Or.inr (Or.inl
                     ⟨0, 1, 0, e, by omega, rfl, hevq, ?_, ?_⟩)))
@@ -428,13 +405,24 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
                       or_false] at hevm
                     rcases hevm with rfl | rfl | rfl <;> rfl
-                · rintro ⟨k, hk, -, -⟩
-                  obtain ⟨rfl, -⟩ := evsCrashB11_cases hk
-                  exact absurd (ofList_wellFormed_any.hbForward 18 10 hk.1) (by omega)
-            · intro j c₀ hs hj
-              exact (crashB11_no_preempt hj).elim
-            · intro j c₀ hs hj
-              exact (crashB11_no_preempt hj).elim
+                · rintro ⟨k, hk, h1, -⟩
+                  have hk10 : k = 10 := by
+                    have hc := evsCrashB11_cases hk
+                    rcases hc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+                      ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+                      ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+                      ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+                      ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+                      ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+                      ⟨rfl, hcase⟩ <;>
+                      first
+                        | rfl
+                        | simp only [tickEvN, touchEvN, allocEv16, allocEvB11, spawnEvB11,
+                            freeEvB11, tickEvB11, touchEvB11, reduceCtorEq] at hcase
+                  subst hk10
+                  exact absurd (ofList_wellFormed_any.hbForward 18 10 h1) (by omega)
+            · intro j c₀ hs hj; exact (crashB11_no_preempt hj).elim
+            · intro j c₀ hs hj; exact (crashB11_no_preempt hj).elim
           · intro hout
             rw [houtall 1] at hout
             cases hout
@@ -445,10 +433,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
               have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
               subst hpeq
               exact (hpne rfl).elim
-            · intro j c₀ hs hj
-              exact (crashB11_no_preempt hj).elim
-            · intro j c₀ hs hj
-              exact (crashB11_no_preempt hj).elim
+            · intro j c₀ hs hj; exact (crashB11_no_preempt hj).elim
+            · intro j c₀ hs hj; exact (crashB11_no_preempt hj).elim
           · intro hout
             rw [houtall c] at hout
             cases hout
@@ -502,8 +488,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨rB11, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB11_wellFormed, hrowsH, xCrashB11, hexecs, ?_⟩
   intro hg
-  have h33 : CrashScoped xCrashB11 (M.decl rB11).outside none := hg
-  have hcon := h33.1 21 freeEvB11 1 ⟨0, 0, false⟩ (Or.inl ⟨rfl, rfl⟩) (houtall 1)
+  have h33 : CrashScoped xCrashB11 (M.decl rB11).outside (durableOfText rB11) := hg
+  have hcon := h33.1 21 freeEvB11 1 ⟨0, 0, false⟩ rfl (Or.inl ⟨rfl, rfl⟩) (houtall 1)
     2 512 0 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), rfl⟩
   exact hcon ⟨10, rfl,
     ofList_wellFormed_any.crashIn 10 2 rfl (by omega),
