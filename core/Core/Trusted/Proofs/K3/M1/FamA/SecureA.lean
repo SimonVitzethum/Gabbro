@@ -458,6 +458,7 @@ theorem f1_pairHistProb_lowObs {M : CodeModel} {p : String} {K Ls ℓ : Nat}
   simp only [CodeModel.lowObs]
   exact Prod.ext hobs.1 (Prod.ext hshared.symm (Prod.ext henabled hobs.2))
 
+open Classical in
 theorem f1_view_of_incourse {decl : Decl} : ∀ {n : Nat} {x : Execution} {evsy : List Ev} {isy : List Nat}
     (hpwy : isy.Pairwise (· < ·))
     (hmemy : ∀ i, i ∈ isy ↔ x.InCourse decl.outside 0 n i)
