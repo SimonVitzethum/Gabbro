@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Session2.GenContinuesA
+public import Core.Trusted.Proofs.K3.M1.Session2.GenSecureProbA
 public import Mathlib.Data.Nat.Find
 
 @[expose] public section
