@@ -14,9 +14,7 @@ open Gabbro.Core.Goal.M1.Session
 /-!
   Asks in a thread of the generalised session body over B (the W5b pattern of
   `Conc/Session3/AskB` generalised over `outFirst`): an ask stands only at a
-  segment start (address `1`, nothing owed) or after a crash — with the send
-  first no ask stands at all — and the thread splits at an ask into a
-  continuation owing its tick.
+  segment start (address `1`, nothing owed) or after a crash.
 -/
 
 /-- The ask properties of a thread of the generalised session body. -/
@@ -368,7 +366,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
       subst hpp
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩))))))))))⟩
+          (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))))))))⟩
       exact askPropsGen_cons (by intro h; cases h) (fun hl => by cases hl.2) ⟨ihA, ihD⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
