@@ -161,10 +161,7 @@ theorem sj_done_append_none_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       rw [htick, htouch, htick2, htouch2] at he
       simp only [reduceCtorEq, or_false] at he
   · obtain ⟨tail, hforms, hsync, hnoc, hth⟩ :=
-      hsend ht' hown (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
-    exact ⟨tail, hforms, hsync, hnoc, hth⟩
-  · obtain ⟨tail, hforms, hsync, hnoc, hth⟩ :=
-      hsend ht' hown (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
+      hsend ht' hown (Or.inr (Or.inr (Or.inr hpc)))
     exact ⟨tail, hforms, hsync, hnoc, hth⟩
   · obtain ⟨tickEv, touchEv, tick2, touch2, hth, htick, htouch, htick2, htouch2⟩ :=
       sj0_thread_append_jump hF hdom0 hL ht' hown (Or.inr hpc)
