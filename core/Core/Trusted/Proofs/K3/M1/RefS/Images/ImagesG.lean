@@ -78,13 +78,13 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           seen = some r' ∧ args.getD 2 0 = S.word r') := by
   intro s e s' seen hstep hstate
   obtain ⟨thr, hthreads, hphase⟩ := hstate
-  have hk0t : ∀ {k t'}, s.threads k = some t' → k = 0 ∧ t' = thr := by
+  have hk0t : ∀ {k t'}, s.threads k = some t' → k = 0 ∧ thr = t' := by
     intro k t' hk
     rw [hthreads k] at hk
     by_cases hk0 : k = 0
     · subst hk0
       simp only [↓reduceIte] at hk
-      exact ⟨rfl, (Option.some.inj hk).symm⟩
+      exact ⟨rfl, Option.some.inj hk⟩
     · simp only [if_neg hk0] at hk
       cases hk
   have hword0 : S.word 0 = 0 := rfl
