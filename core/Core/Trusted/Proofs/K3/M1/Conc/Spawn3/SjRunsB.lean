@@ -90,8 +90,9 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     have hmem : (i, e) ∈ evs := hevOf.1 i e hi (Or.inl ⟨rfl, hofF⟩)
     have hth := (hcInfo.1 (hout e.ctx)).1
     by_cases hc0 : e.ctx = 0
-    · have hform := sj_thread0_class hInstr hentry0 hcpu (fun hh => by omega) hth
-        (sjBInv0_init_gen (hentry0 e.ctx (fun hh => by omega))) (i, e) hmem
+    · have hc1 : e.ctx ≠ 1 := fun hh => by rw [hc0] at hh; cases hh
+      have hform := sj_thread0_class hInstr hentry0 hcpu hc1 hth
+        (sjBInv0_init_gen (hentry0 e.ctx hc1)) (i, e) hmem
       rcases hform with hh | hh | hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
         ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
       · have hh' : e = .send e.ctx ⟨1, 0, 1⟩ 0 false none := hh
@@ -126,43 +127,43 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩)))))))))))
     · by_cases hc1 : e.ctx = 1
-    · have hform := sj_thread1_class hInstr hcpu (by rw [← hc1]; exact hentry1) hth
-        (sjBInv1_init_gen (by rw [← hc1]; exact hentry1)) (i, e) hmem
-      rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
-        ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
-      · have hh' : e = .endCtx e.ctx := hh
-        rw [hh', hc1]
-        exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-      · have hh' : e = .tick e.ctx dd _rd := hh
-        rw [hh', hc1]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, _rd, rfl⟩)))))
-      · have hh' : e = .touch e.ctx cell w := hh
-        rw [hh', hc1]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
-          rfl⟩)))))))
-      · have hh' : e = .recv e.ctx m := hh
-        have hlab := (hrecv i e.ctx m (by rw [← hh']; exact hi)).1
-        have hpay := (hrecv i e.ctx m (by rw [← hh']; exact hi)).2
-        rw [hh', hc1]
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl ⟨m, rfl, ?_, ?_⟩)))))))))
-        · rw [hlab, hlabel]
-        · exact hpay
-      · have hh' : e = .crash := hh
-        rw [hh']
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl))))))))))
-      · have hh' : e = .spec e.ctx pc n cell w sc ds := hh
-        rw [hh', hc1]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩))))))))))))
-    · by_cases hcr : e = .crash
-      · rw [hcr]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl))))))))))
-      · obtain ⟨s, c₀, d, hs, -, -⟩ :=
-          (hcInfo.1 (hout e.ctx)).2.1 hc0 (i, e) hmem (fun hcontra => hcr hcontra)
-        exact absurd (hspawn s c₀ e.ctx d hs).1 hc1
+      · have hform := sj_thread1_class hInstr hcpu (by rw [← hc1]; exact hentry1) hth
+          (sjBInv1_init_gen (by rw [← hc1]; exact hentry1)) (i, e) hmem
+        rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
+          ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
+        · have hh' : e = .endCtx e.ctx := hh
+          rw [hh', hc1]
+          exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        · have hh' : e = .tick e.ctx dd _rd := hh
+          rw [hh', hc1]
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, _rd, rfl⟩)))))
+        · have hh' : e = .touch e.ctx cell w := hh
+          rw [hh', hc1]
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
+            rfl⟩)))))))
+        · have hh' : e = .recv e.ctx m := hh
+          have hlab := (hrecv i e.ctx m (by rw [← hh']; exact hi)).1
+          have hpay := (hrecv i e.ctx m (by rw [← hh']; exact hi)).2
+          rw [hh', hc1]
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inl ⟨m, rfl, ?_, ?_⟩)))))))))
+          · rw [hlab, hlabel]
+          · exact hpay
+        · have hh' : e = .crash := hh
+          rw [hh']
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inl rfl))))))))))
+        · have hh' : e = .spec e.ctx pc n cell w sc ds := hh
+          rw [hh', hc1]
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩))))))))))))
+      · by_cases hcr : e = .crash
+        · rw [hcr]
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inl rfl))))))))))
+        · obtain ⟨s, c₀, d, hs, -, -⟩ :=
+            (hcInfo.1 (hout e.ctx)).2.1 hc0 (i, e) hmem (fun hcontra => hcr hcontra)
+          exact absurd (hspawn s c₀ e.ctx d hs).1 hc1
 
 /-- The instruction table of `p_spawnjoin` under an elaboration pinning. -/
 theorem sjInstrTable_spawnjoin {M : CodeModel} (hE : M.elaborate = elaborateText) :
