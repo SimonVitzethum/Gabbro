@@ -199,7 +199,7 @@ theorem threadRaceB14_1 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     simp only [storeEvB14, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.init,
       TCtl.addr, wrapLoc, ↓reduceIte, TCtl.ctlLab, List.filter_nil, List.foldl_nil,
       Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.or_self,
-      show (0 : Nat) % 2 ^ 64 = 0 from rfl]
+      show (0 : Nat) % 2 ^ 64 = 0 from rfl, show noHandle.base % 2 ^ 64 = 0 from rfl]
   exact thread_emit_tick_touch1 rfl hinstr hemits raceB14_dom1_13 hu14 (hdur _ _ _) rfl
     (htouch _ _ _) (tcell 0) (Thread.done _)
 
