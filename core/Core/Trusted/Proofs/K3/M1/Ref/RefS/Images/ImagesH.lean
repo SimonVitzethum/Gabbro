@@ -176,8 +176,8 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
               simp only [hout] at h
               rcases hinput : S.genericContract.io.input n args with _ | q
               · simp only [hinput, List.not_mem_nil] at h
-              · simp only [hinput, List.mem_singleton, S.SObs.out.injEq] at h
-                cases h.1
+              · simp only [hinput, List.mem_singleton] at h
+                cases h
         | exec k rip =>
             rcases hthreads : st.threads k with _ | t <;>
               rcases hcode : img.code rip with _ | ins
@@ -186,9 +186,13 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
             · simp only [htr, hthreads, hcode, List.not_mem_nil] at h
             · cases ins <;> simp only [htr, hthreads, hcode] at h
               all_goals
-                (try split at h) <;>
-                  simp only [List.mem_singleton, List.not_mem_nil] at h <;>
-                  cases h
+                first
+                  | simp only [List.not_mem_nil] at h
+                  | (rcases hdom : tr.domainAt img k i with _ | d <;>
+                      simp only [hdom] at h <;>
+                      (try split at h) <;>
+                      simp only [List.mem_singleton, List.not_mem_nil] at h <;>
+                      cases h)
         | drain k p => simp only [htr] at h; cases h
         | flush k a => simp only [htr] at h; cases h
         | evict w => simp only [htr] at h; cases h
