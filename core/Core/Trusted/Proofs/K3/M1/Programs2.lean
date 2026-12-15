@@ -174,8 +174,8 @@ def pPrivS : List Stmt :=
     .ask (.num 9), .take (.num 1) (.num 9), .msgPayload (.num 4) (.num 1),
     .arith .land (.num 5) (.num 2) (.num 8), .arith .lor (.num 5) (.num 5) (.num 4),
     .arith .land (.num 6) (.num 3) (.num 5),
-    .const (.num 0) 0, .const (.num 1) 0, .const (.num 2) 0, .const (.num 3) 0,
-    .const (.num 4) 0, .const (.num 5) 0, .const (.num 7) 0, .const (.num 8) 0,
+    .const (.num 0) 0, .const (.num 1) 0, .const (.num 5) 0, .const (.num 2) 0,
+    .const (.num 3) 0, .const (.num 4) 0, .const (.num 7) 0, .const (.num 8) 0,
     .const (.num 9) 0, .send (.num 0) (.num 6) 0 0 false none, .stop]
 
 /-- The private probabilistic program. -/

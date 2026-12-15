@@ -278,6 +278,7 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsHist
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsIter
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsProb353
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.ViewCount
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivInstr
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivInv
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivClass
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivStep
