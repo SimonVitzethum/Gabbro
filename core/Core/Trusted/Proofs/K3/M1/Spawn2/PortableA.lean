@@ -185,7 +185,7 @@ theorem pm_act_none_preserved {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
 /-- An acting step of context `2` comes from a started, unended context `2` (and, for its
     stop form, from a started, unended context `0` for the end). -/
 theorem pm_act2_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
-    {r : Step} {vv : Bool}
+    {r : Option Step} {vv : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 2 r vv d cell w rd)) v) :
     u.ref.started 2 = true ∧ u.ref.ended 2 = false := by
