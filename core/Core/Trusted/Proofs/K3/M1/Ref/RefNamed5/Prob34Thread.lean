@@ -390,8 +390,8 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
           { { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
             owed := none } (suffix34 v (s + 5) (5 * k)) := by
         refine ih (s + 5)
-          { { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
-            owed := none } ?_ ?_ hsN' rfl rfl ?_ ?_ ?_ ?_ ?_
+          ({ { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
+            owed := none }) ?_ ?_ hsN' rfl rfl ?_ ?_ ?_ ?_ ?_
         · omega
         · exact hm5
         · exact hreg0
