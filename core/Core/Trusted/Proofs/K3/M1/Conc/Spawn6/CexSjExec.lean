@@ -146,8 +146,8 @@ theorem sjCex_uarchAt_zero : ∀ j, xSjCex.uarchAt j 0 = 0 := by
       have hpre : (List.range n).foldl
           (fun w i => ((xSjCex.event i).bind Ev.setsCell).elim w
             (fun p => if p.1 = 0 then p.2 else w)) 0 = 0 := ih
-      rw [← hpre]
-      exact hstep _ _ hpre
+      rw [hpre]
+      exact hstep _ _ rfl
     exact hfold
 
 /-- The runtime of the interleaving execution: no allocation, access, lock, join
@@ -205,15 +205,14 @@ theorem sjCex_domainAt_zero (i : Nat) : xSjCex.DomainAt 0 i 0 := by
     exact (evsSjCex_no_switch hsw).elim
   · intro s c0 d' hsp
     have hc := evsSjCex_cases hsp
-    rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
-      simp only [reduceCtorEq] at hcase
+    rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;> cases hcase
   · show domainsOfText p_spawnjoin 0 = 0
     simp only [pSpawnJoin_text.1, pSpawnJoinD, domainsOfText, List.foldl_cons, List.foldl_nil]
 
 /-- Context `1` is in domain `0` at its end event: the spawn at index `5`
     happens-before it and is the last spawn of context `1` before it. -/
 theorem sjCex_domainAt_one_end : xSjCex.DomainAt 1 6 0 := by
-  refine Or.inr ⟨?_, Or.inl ⟨5, 0, 0, rfl, ?_, ?_⟩⟩
+  refine Or.inr ⟨?_, Or.inl ⟨5, 0, rfl, ?_, ?_⟩⟩
   · intro s d' _ hsw
     exact (evsSjCex_no_switch hsw).elim
   · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0, .endCtx 1, by omega, rfl, rfl, rfl, rfl⟩)))
@@ -230,8 +229,9 @@ theorem sjCex_eventsOf_zero :
       (5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)] := by
   have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → evsSjCex[a]? = some ea →
       evsSjCex[b]? = some eb → ea.ctx = eb.ctx → ea.ofHw = false → eb.ofHw = false →
-      Hb xSjCex a b :=
-    fun hlt ha hb hctx hfa hfb => Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
+      Hb xSjCex a b := by
+    intro a b ea eb hlt ha hb hctx hfa hfb
+    exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
     have hi11 : i < 11 := (List.getElem_of_getElem? hi).1
@@ -266,7 +266,7 @@ theorem sjCex_eventsOf_zero :
       subst he
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self))))))
+        List.mem_cons_self))))))
     · have he : e = .tick 1 1 false := Option.some.inj hi.symm
       subst he
       rcases hdisj with ⟨hctx, -⟩ | hcr
@@ -276,7 +276,7 @@ theorem sjCex_eventsOf_zero :
       subst he
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))))
+        (List.mem_cons_of_mem _ List.mem_cons_self)))))))
     · have he : e = .touch 1 0 0 := Option.some.inj hi.symm
       subst he
       rcases hdisj with ⟨hctx, -⟩ | hcr
@@ -311,18 +311,22 @@ theorem sjCex_eventsOf_zero :
               rcases hp with rfl | rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
             · apply List.Pairwise.cons
               · intro p hp
-                simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
-                subst hp
-                exact hpo (by omega) rfl rfl rfl rfl rfl
-              · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil)
-                  List.Pairwise.nil
+                simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+                rcases hp with rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
+              · apply List.Pairwise.cons
+                · intro p hp
+                  simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
+                  subst hp
+                  exact hpo (by omega) rfl rfl rfl rfl rfl
+                · exact List.Pairwise.nil
 
 theorem sjCex_eventsOf_one :
     xSjCex.EventsOf 1 [(6, .endCtx 1), (8, .tick 1 1 false), (10, .touch 1 0 0)] := by
   have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → evsSjCex[a]? = some ea →
       evsSjCex[b]? = some eb → ea.ctx = eb.ctx → ea.ofHw = false → eb.ofHw = false →
-      Hb xSjCex a b :=
-    fun hlt ha hb hctx hfa hfb => Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
+      Hb xSjCex a b := by
+    intro a b ea eb hlt ha hb hctx hfa hfb
+    exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
     have hi11 : i < 11 := (List.getElem_of_getElem? hi).1
