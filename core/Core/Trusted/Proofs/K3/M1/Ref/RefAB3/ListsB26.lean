@@ -211,6 +211,6 @@ theorem evsCrashB11_cases {i : Nat} {e : Ev} (h : evsCrashB11[i]? = some e) :
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              (Or.inr ⟨rfl, h.symm⟩)))))))))))))))))))))))
+              (Or.inr ⟨rfl, h.symm⟩))))))))))))))))))))))
 
 end Gabbro.Core.Goal.M1.RefAB3
