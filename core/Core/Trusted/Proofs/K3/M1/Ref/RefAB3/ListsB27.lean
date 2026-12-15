@@ -83,7 +83,7 @@ theorem pairwise_idxFrom_hb_append {pre es post : List Ev} {dom : Ctx → Nat}
     rw [show (pre ++ [e]).length = pre.length + 1 from by
       simp only [List.length_append, List.length_cons, List.length_nil]] at htail
     rw [show ((pre ++ [e]) ++ es) ++ post = (pre ++ (e :: es)) ++ post from by
-      simp only [List.append_assoc]] at htail
+      simp only [List.append_assoc, List.cons_append]] at htail
     refine List.Pairwise.cons ?_ htail
     intro q hq
     obtain ⟨k, e', hk, rfl⟩ := mem_idxFrom.mp hq
@@ -130,17 +130,17 @@ theorem pairwise_hb_crash_append {es1 es2 : List Ev} {k : Nat} (hk : k = es1.len
     · exact List.Pairwise.nil
   · intro p hp q hq
     obtain ⟨j, ep, hjp, rfl⟩ := mem_idxFrom.mp hp
+    have hjlen : j < es1.length := (List.getElem_of_getElem? hjp).1
     have hqeq : q = (k, Ev.crash) := List.mem_singleton.mp hq
     subst hqeq
     refine hwf.crashIn k (0 + j) ?_ (by omega)
     show (es1 ++ [Ev.crash] ++ es2)[k]? = some Ev.crash
-    have hbound1 : es1.length < (es1 ++ [Ev.crash]).length := by
+    have hbound1 : k < (es1 ++ [Ev.crash]).length := by
       simp only [List.length_append, List.length_cons, List.length_nil]
       omega
-    have hbound2 : es1.length ≤ es1.length := Nat.le_refl _
-    rw [← hk, List.getElem?_append_left hbound1,
-      List.getElem?_append_right hbound2]
-    simp only [Nat.sub_self, List.getElem?_cons_zero]
+    have hbound2 : es1.length ≤ k := by omega
+    rw [List.getElem?_append_left hbound1, List.getElem?_append_right hbound2]
+    simp only [show k - es1.length = 0 from by omega, List.getElem?_cons_zero]
   · have h := pairwise_idxFrom_hb_append (pre := es1 ++ [Ev.crash]) (es := es2) (post := [])
       (dom := fun _ => 0) (dur := none)
       (fun e he => (hctx2 e he).1) (fun e he => (hctx2 e he).2)
@@ -160,13 +160,14 @@ theorem pairwise_hb_crash_append {es1 es2 : List Ev} {k : Nat} (hk : k = es1.len
           simp only [List.length_append, List.length_cons, List.length_nil]
           omega
         rw [List.getElem?_append_left hbound, List.getElem?_append_left (by omega)]
-        exact hjp
+        simpa only [Nat.zero_add] using hjp
       have hevq : (es1 ++ [Ev.crash] ++ es2)[k + 1 + j2]? = some eq := by
         have hbound : (es1 ++ [Ev.crash]).length ≤ k + 1 + j2 := by
           simp only [List.length_append, List.length_cons, List.length_nil]
           omega
-        rw [List.getElem?_append_right hbound,
-          show k + 1 + j2 - (es1.length + 1) = j2 from by omega]
+        rw [List.getElem?_append_right hbound]
+        simp only [List.length_append, List.length_cons, List.length_nil]
+        rw [show k + 1 + j2 - (es1.length + 1) = j2 from by omega]
         exact hjq
       exact Hb.po ⟨by omega, ep, eq, hevp, hevq,
         (hctx1 ep hemm).1.trans (hctx2 eq hemm2).1.symm,
@@ -178,8 +179,9 @@ theorem pairwise_hb_crash_append {es1 es2 : List Ev} {k : Nat} (hk : k = es1.len
         have hbound : (es1 ++ [Ev.crash]).length ≤ k + 1 + j2 := by
           simp only [List.length_append, List.length_cons, List.length_nil]
           omega
-        rw [List.getElem?_append_right hbound,
-          show k + 1 + j2 - (es1.length + 1) = j2 from by omega]
+        rw [List.getElem?_append_right hbound]
+        simp only [List.length_append, List.length_cons, List.length_nil]
+        rw [show k + 1 + j2 - (es1.length + 1) = j2 from by omega]
         exact hjq
       exact hwf.crashOut k (k + 1 + j2) rfl ⟨eq, hevq⟩ (by omega)
 
