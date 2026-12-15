@@ -435,7 +435,7 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       rw [hlen9] at hge9
       have hle := sess_ttCount_add_one_le F hc hnow hThU hBu hNoEvEh
       have hremle := (sessRemB_bounds hBu).2
-      exact Nat.not_succ_le_self _ (le_trans (le_trans hle hremle) hge9)
+      exact (Nat.not_succ_le_self _ (le_trans (le_trans hle hremle) hge9)).elim
   · have hform := sess_b_class F hc (hchain n).1 i (.spawn c0 c d) hi
     rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d2, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
       ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n2, cell, w, sc, ds, hcase, -⟩ |
