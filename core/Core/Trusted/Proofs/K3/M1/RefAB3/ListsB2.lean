@@ -212,7 +212,7 @@ theorem threadAsk8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         { t1 with owed := some ⟨.ask 0, (TCtl.init (M.code r8) 0).view (.ask 0),
           (TCtl.init (M.code r8) 0).touchOf t1 (.ask 0), hw.timingCell 0, 0, true⟩ }
         [(2, touchEvN), (3, askEv8), (4, tickEvN), (5, touchEvN)] := by
-      rw [show touchEvN = .touch 0 (hw.timingCell 0)
+      nth_rewrite 1 [show touchEvN = .touch 0 (hw.timingCell 0)
           (hw.touch (xAsk8.uarchAt 2 (hw.timingCell 0)) (.ask 0)
             ((TCtl.init (M.code r8) 0).touchOf t1 (.ask 0))) from by
         simp only [touchEvN, tcell 0, htouch]]
@@ -222,7 +222,7 @@ theorem threadAsk8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         ⟨.ask 0, (TCtl.init (M.code r8) 0).view (.ask 0),
             (TCtl.init (M.code r8) 0).touchOf t1 (.ask 0), hw.timingCell 0, 0, true⟩
         2 [(3, askEv8), (4, tickEvN), (5, touchEvN)] rfl rfl hemit2
-    rw [show tickEvN = .tick 0 (hw.dur (.ask 0) 0
+    nth_rewrite 1 [show tickEvN = .tick 0 (hw.dur (.ask 0) 0
         ((TCtl.init (M.code r8) 0).view (.ask 0))) false from by
       simp only [tickEvN, hdur]]
     exact @Thread.tick xAsk8 (M.code r8) hw 0
@@ -399,7 +399,7 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     obtain ⟨k', hk', -, -⟩ := hk
     exact evsAsk8_no_crash hk'
   have hdec : ∀ k, @decide (xAsk8.CrashBetween k 3) (Classical.propDecidable _) = false :=
-    fun k => decide_eq_false (hnc k)
+    fun k => @decide_eq_false _ (Classical.propDecidable _) (hnc k)
   simp only [Execution.askCount, Execution.recvCount, List.range_succ, List.countP_cons,
     List.countP_nil, xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN, touchEvN,
     List.getElem?_cons_zero, List.getElem?_cons_succ, hdec] at hle
