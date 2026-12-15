@@ -211,6 +211,6 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rB2_wellFormed, hrowsH, xFreeB2, hexecs, ?_⟩
   intro hg
   have h2 : Temporal xFreeB2 := hg
-  exact not_holds_three_zero (h2.1 0 freeEvB2 0 noHandle rfl ⟨rfl, rfl⟩)
+  exact not_holds_three_zero ((h2.1 0 freeEvB2 0 noHandle rfl ⟨rfl, rfl⟩).1)
 
 end Gabbro.Core.Goal.M1.RefAB3
