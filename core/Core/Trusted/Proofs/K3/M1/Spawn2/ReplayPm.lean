@@ -334,9 +334,13 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       refine ⟨some (.env (.recv c m)) :: es'', v',
                         ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
                         hended2Eq', hended0Eq', hspwEq', ?_⟩
-                      rw [hseg]
-                      simp only [emitted, List.flatMap_cons]
-                      exact PmCorrSteps.append pm_corr_emit_act_some hcorr
+                      have hseg' : emitted CEv.emit (some (.env (.recv c m)) :: es'') =
+                          CEv.emit (some (.env (.recv c m))) ++ emitted CEv.emit es'' := by
+                        simp only [emitted, List.flatMap_cons]
+                      rw [hseg, hseg']
+                      apply PmCorrSteps.append _ hcorr
+                      simp only [CEv.emit]
+                      exact PmCorrSteps.keep (Or.inl rfl) PmCorrSteps.nil
                     · rcases hrest with h10 | hrest
                       · -- crash of the outside
                         subst h10
@@ -378,9 +382,13 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                             (by cases hstep with | env _ _ =>
                               cases hstep1' with | env _ _ => rfl)
                             (by cases hstep with | env _ _ =>
-                              cases hstep1' with | env _ _ => first | rfl | exact hspwEq)
-                        refine ⟨some (.env .crash) :: es'', v',
-                          ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
+                          have hseg' : emitted CEv.emit (some (.env .crash) :: es'') =
+                              CEv.emit (some (.env .crash)) ++ emitted CEv.emit es'' := by
+                            simp only [emitted, List.flatMap_cons]
+                          rw [hseg, hseg']
+                          apply PmCorrSteps.append _ hcorr
+                          simp only [CEv.emit]
+                          exact PmCorrSteps.keep (Or.inl rfl) PmCorrSteps.nil
                           hended2Eq', hended0Eq', hspwEq', ?_⟩
                         rw [hseg]
                         simp only [emitted, List.flatMap_cons]
