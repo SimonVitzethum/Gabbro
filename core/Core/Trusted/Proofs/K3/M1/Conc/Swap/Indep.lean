@@ -60,28 +60,19 @@ theorem tickSwap_filter_map_untimed {pre : List Ev} {f t t' : Ev} {c : Ctx}
       ((pre ++ [t', f]).filter (fun e => e.ctx == c)).map Ev.untimed := by
   have htctx : t'.ctx = t.ctx := by
     rw [← ctx_untimed t', ← ctx_untimed t, ht]
-  by_cases hf : f.ctx == c
-  · have ht2 : ¬ (t.ctx == c) := by
-      intro hh
-      apply hctx
-      have h1 : f.ctx = c := by
-        cases hhf : (f.ctx == c) with
-        | false => rw [hhf] at hf; cases hf
-        | true =>
-          have := (beq_iff_eq f.ctx c).mp hhf
-          exact this
-      have h2 : t.ctx = c := (beq_iff_eq t.ctx c).mp hh
-      rw [h1, h2]
-    have ht2' : ¬ (t'.ctx == c) := by rw [htctx]; exact ht2
-    simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
-      Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht, List.append_nil, List.nil_append]
-  · by_cases ht2 : t.ctx == c
-    · have ht2' : t'.ctx == c := by rw [htctx]; exact ht2
-      simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
-        Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht, List.append_nil, List.nil_append]
-    · have ht2' : ¬ (t'.ctx == c) := by rw [htctx]; exact ht2
-      simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
-        ↓reduceIte, List.map_append, List.map_nil, List.append_nil]
+  have ht2' : (t'.ctx == c) = (t.ctx == c) := by rw [htctx]
+  cases hf : f.ctx == c <;> cases ht2 : t.ctx == c
+  · simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
+      Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht,
+      List.append_nil, List.nil_append]
+  · simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
+      Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht,
+      List.append_nil, List.nil_append]
+  · simp only [List.filter_append, List.filter_cons, List.filter_nil, hf, ht2, ht2',
+      Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht,
+      List.append_nil, List.nil_append]
+  · exfalso
+    exact hctx (by rw [(beq_iff_eq _ _).mp hf, (beq_iff_eq _ _).mp ht2])
 
 /-- The share predicate of a tick is false, so a tick swap does not change
     `sharedIn` of the prefix. -/
