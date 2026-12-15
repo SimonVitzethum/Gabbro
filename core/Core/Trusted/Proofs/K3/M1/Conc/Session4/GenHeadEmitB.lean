@@ -33,6 +33,7 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     sessGenPhase t = 1 ∧ outFirst = false := by
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
+  have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
   cases hth with
   | @silent t t' ins evs dm w hown hins hs hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
@@ -76,29 +77,36 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
+      have hreg0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 := htreg 0
+      have hreg2 : (t.atJoin (M.code txt).joinAt).reg 2 = 0 := htreg 2
+      have hlab0 : (t.atJoin (M.code txt).joinAt).lab 0 = 0 := ht.1.2.2.1 0
+      have hlab2 : (t.atJoin (M.code txt).joinAt).lab 2 = 0 := ht.1.2.2.1 2
+      have hctlLab : (t.atJoin (M.code txt).joinAt).ctlLab = 0 := by
+        have hctl : t.ctl = [] := ht.1.2.2.2.2.1
+        simp only [TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil, List.foldl_nil]
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
         refine ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
         by_cases ho : outFirst = true
         · subst ho
-          have h1 : (M.code txt).instr 1 = some (.ask 0) := by
-            rw [← hpc1]
-            exact hins
-          have h2 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) :=
-            F.instrFirst
-          have hcontra := h1.symm.trans h2
-          simp only [Option.some.injEq] at hcontra
-          cases hcontra
+          have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i
+              (t.atJoin (M.code txt).joinAt) (.send 0 2 0 0 false none) (.ask 0 0) t' :=
+            hem
+          cases hem'
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           exact hf
-      · rw [rins] at hem
+      · rw [rins, show (.ask 0 0) = .ask 0 ((t.atJoin (M.code txt).joinAt).reg 0) from by
+          simp only [hreg0]] at hem
         cases hem
-      · rw [rins] at hem
+      · rw [rins, show (.ask 0 0) = .ask 0 ((t.atJoin (M.code txt).joinAt).reg 0) from by
+          simp only [hreg0]] at hem
         cases hem
-      · rw [rins] at hem
+      · rw [rins, show (.ask 0 0) = .ask 0 ((t.atJoin (M.code txt).joinAt).reg 0) from by
+          simp only [hreg0]] at hem
         cases hem
-      · rw [rins] at hem
+      · rw [rins, show (.ask 0 0) = .ask 0 ((t.atJoin (M.code txt).joinAt).reg 0) from by
+          simp only [hreg0]] at hem
         cases hem
 
 /-- A head send (payload `0`) is the next event of a coupled thread only at
@@ -114,6 +122,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
     sessGenPhase t = 1 ∧ outFirst = true := by
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
+  have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
   cases hth with
   | @silent t t' ins evs dm w hown hins hs hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
@@ -157,6 +166,13 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
+      have hreg0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 := htreg 0
+      have hreg2 : (t.atJoin (M.code txt).joinAt).reg 2 = 0 := htreg 2
+      have hlab0 : (t.atJoin (M.code txt).joinAt).lab 0 = 0 := ht.1.2.2.1 0
+      have hlab2 : (t.atJoin (M.code txt).joinAt).lab 2 = 0 := ht.1.2.2.1 2
+      have hctlLab : (t.atJoin (M.code txt).joinAt).ctlLab = 0 := by
+        have hctl : t.ctl = [] := ht.1.2.2.2.2.1
+        simp only [TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil, List.foldl_nil]
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
@@ -165,20 +181,49 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
         · exact ho
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           subst hf
-          have h1 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) := by
-            rw [← hpc1]
-            exact hins
-          have h2 : (M.code txt).instr 1 = some (.ask 0) := F.instrFirst
-          have hcontra := h1.symm.trans h2
-          simp only [Option.some.injEq] at hcontra
-          cases hcontra
-      · rw [rins] at hem
+          have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i
+              (t.atJoin (M.code txt).joinAt) (.ask 0) (.send 0 ⟨0, 0, 0⟩ 0 false none) t' :=
+            hem
+          cases hem'
+      · rw [rins, show (.send 0 ⟨0, 0, 0⟩ 0 false none) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab,
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
+            joinLabel, Nat.or_zero]] at hem
         cases hem
-      · rw [rins] at hem
+      · rw [rins, show (.send 0 ⟨0, 0, 0⟩ 0 false none) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab,
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
+            joinLabel, Nat.or_zero]] at hem
         cases hem
-      · rw [rins] at hem
+      · rw [rins, show (.send 0 ⟨0, 0, 0⟩ 0 false none) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab,
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
+            joinLabel, Nat.or_zero]] at hem
         cases hem
-      · rw [rins] at hem
+      · rw [rins, show (.send 0 ⟨0, 0, 0⟩ 0 false none) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab,
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
+            joinLabel, Nat.or_zero]] at hem
         cases hem
 
 /-- A loop send (payload `0`) is the next event of a coupled thread only at
@@ -194,6 +239,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
     sessGenPhase t = 4 ∨ sessGenPhase t = 1 ∧ outFirst = true := by
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
+  have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
   cases hth with
   | @silent t t' ins evs dm w hown hins hs hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
@@ -237,6 +283,13 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
   | @emit t t' ins i e evs dm w hown hins hem hdm htail =>
+      have hreg0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 := htreg 0
+      have hreg2 : (t.atJoin (M.code txt).joinAt).reg 2 = 0 := htreg 2
+      have hlab0 : (t.atJoin (M.code txt).joinAt).lab 0 = 0 := ht.1.2.2.1 0
+      have hlab2 : (t.atJoin (M.code txt).joinAt).lab 2 = 0 := ht.1.2.2.1 2
+      have hctlLab : (t.atJoin (M.code txt).joinAt).ctlLab = 0 := by
+        have hctl : t.ctl = [] := ht.1.2.2.2.2.1
+        simp only [TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil, List.foldl_nil]
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
@@ -245,20 +298,41 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
         · exact ho
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           subst hf
-          have h1 : (M.code txt).instr 1 = some (.send 0 2 0 0 false none) := by
-            rw [← hpc1]
-            exact hins
-          have h2 : (M.code txt).instr 1 = some (.ask 0) := F.instrFirst
-          have hcontra := h1.symm.trans h2
-          simp only [Option.some.injEq] at hcontra
-          cases hcontra
-      · rw [rins] at hem
+          have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i
+              (t.atJoin (M.code txt).joinAt) (.ask 0) (.send 0 ⟨0, 0, 0⟩ 0 false none) t' :=
+            hem
+          cases hem'
+      · rw [rins, show (.send 0 ⟨0, 0, 0⟩ 0 false none) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab,
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
+            joinLabel, Nat.or_zero]] at hem
         cases hem
-      · rw [rins] at hem
+      · rw [rins, show (.send 0 ⟨0, 0, 0⟩ 0 false none) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab,
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
+            joinLabel, Nat.or_zero]] at hem
         cases hem
       · subst rins
         exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
-      · rw [rins] at hem
+      · rw [rins, show (.send 0 ⟨0, 0, 0⟩ 0 false none) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab,
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
+            joinLabel, Nat.or_zero]] at hem
         cases hem
 
 end Gabbro.Core.Goal.M1.Session4
