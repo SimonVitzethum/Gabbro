@@ -37,7 +37,7 @@ theorem domainAt_ofList_spawn0 {L : List Ev} {dom0 : Ctx → Nat}
     exact List.mem_of_getElem? h
   refine Or.inr ⟨?_, ?_⟩
   · intro s d' _ hsw
-    exact (hno _ (hmem hsw)).1 d' hsw
+    exact (hno _ (hmem hsw)).1 d' rfl
   · by_cases hex : ∃ s c0, (Execution.ofList L dom0 dur).event s =
         some (.spawn c0 c 0) ∧ Hb (Execution.ofList L dom0 dur) s i
     · classical
@@ -53,7 +53,7 @@ theorem domainAt_ofList_spawn0 {L : List Ev} {dom0 : Ctx → Nat}
         Hb (Execution.ofList L dom0 dur) s i) hs0le ⟨c00, hs0, hHb0⟩
       refine Or.inl ⟨sstar, c0s, hss, hHbs, ?_⟩
       intro t c1 d' ht h1 h2'
-      have hd' : d' = 0 := (hno _ (hmem ht)).2 c1 d' ht
+      have hd' : d' = 0 := (hno _ (hmem ht)).2 c1 d' rfl
       subst hd'
       have ht_le : t ≤ i := by
         have hlt := hWFZ.hbForward t i h2'
@@ -65,7 +65,7 @@ theorem domainAt_ofList_spawn0 {L : List Ev} {dom0 : Ctx → Nat}
       omega
     · refine Or.inr ⟨?_, ?_⟩
       · intro s c0 d' hs h1
-        have hd' : d' = 0 := (hno _ (hmem hs)).2 c0 d' hs
+        have hd' : d' = 0 := (hno _ (hmem hs)).2 c0 d' rfl
         subst hd'
         exact hex ⟨s, c0, hs, h1⟩
       · show dom0 c = 0
@@ -110,7 +110,7 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     (hDone : ∀ {t : TCtl}, Inv t → (∀ e ∈ evList y, BForm e) →
       ∃ (tu : TCtl) (tail : List Ev),
         CtrlRel t tu ∧ (∀ e ∈ tail, TailForm e) ∧
-        (mode = true → ∃ k e, tail[k]? = some e ∧ SyncEv e) ∧
+        (mode = true → ∃ (k : Nat) (e : Ev), tail[k]? = some e ∧ SyncEv e) ∧
         (mode = false → ∃ e0, tail = [e0] ∧ e0.ctx = c ∧
           (e0.acts = true ∨ ∃ cell w, e0 = .touch c cell w)) ∧
         (∀ e ∈ tail, e ≠ .crash) ∧
@@ -126,7 +126,7 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
         Thread (Execution.ofList (evList y ++ tail) dom0 dur) C hw c tu
           (evs ++ idxList (evList y).length tail) ∧
         (∀ e ∈ tail, TailForm e) ∧
-        (mode = true → ∃ k e, tail[k]? = some e ∧ SyncEv e) ∧
+        (mode = true → ∃ (k : Nat) (e : Ev), tail[k]? = some e ∧ SyncEv e) ∧
         (mode = false → ∃ e0, tail = [e0] ∧ e0.ctx = c ∧
           (e0.acts = true ∨ ∃ cell w, e0 = .touch c cell w)) ∧
         (∀ e ∈ tail, e ≠ .crash) := by
