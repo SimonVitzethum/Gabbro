@@ -104,6 +104,81 @@ theorem ends_expOfG_le_none {M : CodeModel} {os : S.Os} {hw : S.SHw}
   | some v => exact firstAnswer_beforeHwS_append_some hfa
 
 open Classical in
+/-- A filled drawn pick of `p_ends` at a reached history is reached. -/
+theorem ends_reached_fill {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
+    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h) {d : Nat}
+    (hd : d < 2) (hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1]) :
+    S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) := by
+  have hwpos : 0 < ([1, 1] : List Nat).getD d 0 := by
+    rcases Nat.le_iff_lt_or_eq.mp (Nat.lt_succ_iff.mp hd) with hd01 | hd01
+    · rw [Nat.lt_one_iff.mp hd01]
+      exact Nat.succ_pos 0
+    · rw [hd01]
+      exact Nat.succ_pos 0
+  have hs := ReachedG.step d
+    (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) d from
+      by
+        show Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d
+        rw [hdraw]
+        exact drawable_of_pos (show d < [1, 1].length from hd) hwpos) hreach
+  simp only [hdraw] at hs
+  exact hs
+
+/-- A valid adversary's drawn call of `p_ends` acts on an existing thread. -/
+theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    {A : S.SAdversary} (hvalid : S.ValidS (M.simage p_ends) os hw A)
+    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
+    {k n r : Nat} {args : List Nat} {ps : List S.Pending}
+    (hA1 : (A h).1 = some (.call k n args r ps))
+    (hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1]) :
+    ∃ t, (S.lastS os h).threads k = some t := by
+    have hd0 : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) 0 := by
+      rw [hdraw]
+      exact drawable_of_pos (show 0 < [1, 1].length from Nat.succ_pos 0)
+        (Nat.succ_pos 0)
+    rcases hvalid.2 h 0 hreach hd0 with ⟨h1, -⟩ | ⟨e, he1, hstep⟩
+    · exfalso
+      have h1' : (S.fillS os hw h (A h) 0).1 = none := by
+        have hh2 := h1
+        simp only [S.pickS, hdraw] at hh2
+        exact hh2
+      cases ht : (S.lastS os h).threads k with
+      | none =>
+          have hfill : S.fillS os hw h (A h) 0 = A h := by
+            simp only [S.fillS, hA1, ht]
+          rw [hfill, hA1] at h1'
+          cases h1'
+      | some t =>
+          have hfill1 : (S.fillS os hw h (A h) 0).1 =
+              some (.call k n args 0 ps) := by
+            simp only [S.fillS, hA1, ht]
+          rw [hfill1] at h1'
+          cases h1'
+    · cases ht : (S.lastS os h).threads k with
+      | some t => exact ⟨t, ht⟩
+      | none =>
+          exfalso
+          have hfill : S.fillS os hw h (A h) 0 = A h := by
+            simp only [S.fillS, hA1, ht]
+          have h2 : S.pickS (M.simage p_ends) os hw A h 0 = A h := by
+            simp only [S.pickS, hdraw, hfill]
+          have he1' : (A h).1 = some e := by
+            have hh2 := he1
+            rw [h2] at hh2
+            exact hh2
+          rw [hA1] at he1'
+          cases he1'
+          have hstep' : S.SStep (M.simage p_ends).code os hw (S.lastS os h)
+              (.call k n args r ps) (A h).2 := by
+            rw [← h2]
+            exact hstep
+          obtain ⟨s', hs'⟩ : ∃ s', (A h).2 = s' := ⟨_, rfl⟩
+          rw [hs'] at hstep'
+          cases hstep' with
+          | @call _ _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
+              rw [ht] at hth
+              cases hth
+
 /-- One step of the ending bound of `p_ends` when the pick draws: the bound along the filled
     picks averages to at most the bound along the history. -/
 theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
@@ -119,28 +194,9 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
       (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
         then (1 : ℚ) else 0) (n + 1) h ≤ endsB (M := M) h := by
   simp only [expOfG, hdraw]
-  obtain ⟨hws, k, n, args, r, ps, hA1, hin⟩ := drawS_some_ends hf hdraw
-  subst hws
-  have hW : (([1, 1].sum : Nat) : ℚ) ≠ 0 := by
-    show ((2 : Nat) : ℚ) ≠ 0
-    exact_mod_cast Nat.succ_ne_zero 1
   have hreach_fill : ∀ d, d < 2 →
-      S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) := by
-    intro d hd
-    have hwpos : 0 < ([1, 1] : List Nat).getD d 0 := by
-      rcases Nat.le_iff_lt_or_eq.mp (Nat.lt_succ_iff.mp hd) with hd01 | hd01
-      · rw [Nat.lt_one_iff.mp hd01]
-        exact Nat.succ_pos 0
-      · rw [hd01]
-        exact Nat.succ_pos 0
-    have hs := ReachedG.step d
-      (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) d from
-        by
-          show Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d
-          rw [hdraw]
-          exact drawable_of_pos (show d < [1, 1].length from hd) hwpos) hreach
-    simp only [hdraw] at hs
-    exact hs
+      S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) :=
+    fun d hd => ends_reached_fill hreach hd hdraw
   refine le_trans (sum_le_sum_range (g := fun d =>
     (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
       endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) fun d hd => ?_) ?_
@@ -171,53 +227,8 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact le_of_eq ((weighted_sum_const hW (1 / 2)).trans
             (endsB_of_none hfa).symm)
         · have hh := not_bad_all_of_not_exists hbad
-          have htk : ∃ t, (S.lastS os h).threads k = some t := by
-            have hd0 : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) 0 := by
-              rw [hdraw]
-              exact drawable_of_pos (show 0 < [1, 1].length from Nat.succ_pos 0)
-                (Nat.succ_pos 0)
-            rcases hvalid.2 h 0 hreach hd0 with ⟨h1, -⟩ | ⟨e, he1, hstep⟩
-            · exfalso
-              have h1' : (S.fillS os hw h (A h) 0).1 = none := by
-                have hh2 := h1
-                simp only [S.pickS, hdraw] at hh2
-                exact hh2
-              cases ht : (S.lastS os h).threads k with
-              | none =>
-                  have hfill : S.fillS os hw h (A h) 0 = A h := by
-                    simp only [S.fillS, hA1, ht]
-                  rw [hfill, hA1] at h1'
-                  cases h1'
-              | some t =>
-                  have hfill1 : (S.fillS os hw h (A h) 0).1 =
-                      some (.call k n args 0 ps) := by
-                    simp only [S.fillS, hA1, ht]
-                  rw [hfill1] at h1'
-                  cases h1'
-            · cases ht : (S.lastS os h).threads k with
-              | some t => exact ⟨t, ht⟩
-              | none =>
-                  exfalso
-                  have hfill : S.fillS os hw h (A h) 0 = A h := by
-                    simp only [S.fillS, hA1, ht]
-                  have h2 : S.pickS (M.simage p_ends) os hw A h 0 = A h := by
-                    simp only [S.pickS, hdraw, hfill]
-                  have he1' : (A h).1 = some e := by
-                    have hh2 := he1
-                    rw [h2] at hh2
-                    exact hh2
-                  rw [hA1] at he1'
-                  cases he1'
-                  have hstep' : S.SStep (M.simage p_ends).code os hw (S.lastS os h)
-                      (.call k n args r ps) (A h).2 := by
-                    rw [← h2]
-                    exact hstep
-                  obtain ⟨s', hs'⟩ : ∃ s', (A h).2 = s' := ⟨_, rfl⟩
-                  rw [hs'] at hstep'
-                  cases hstep' with
-                  | @call _ _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
-                      rw [ht] at hth
-                      cases hth
+          have htk : ∃ t, (S.lastS os h).threads k = some t :=
+            ends_threads_of_valid_call hvalid hreach hA1 hdraw
           obtain ⟨t, htk⟩ := htk
           have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
             endsB_of_some_ne_one (fun hh2 => by cases hh2)
@@ -239,9 +250,6 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
               mul_zero, mul_one, zero_add]
           exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
 
-
-
-open Classical in
 /-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
     valid adversary. -/
 theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
