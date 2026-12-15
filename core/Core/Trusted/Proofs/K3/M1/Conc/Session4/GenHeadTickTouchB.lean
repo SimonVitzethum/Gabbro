@@ -99,8 +99,10 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 refine Or.inr (Or.inr (Or.inl ⟨?_, ?_, Or.inr hph1⟩))
                 · rw [hcell1, hdm0, hw1] at hu1
                   rw [hins1, hw1, hview1, ← hu1]
-                  congr 2
-                  simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
+                  have hview : (t.atJoin (M.code txt).joinAt).view (.take 1 0) =
+                      ⟨2, fun _ => 0, 0, [0]⟩ := by
+                    simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
+                  rw [hview]
                 · rw [hins1]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
                 have hpe := Option.some.inj hown1.symm
@@ -145,8 +147,10 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 refine Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, Or.inr hph1⟩)))
                 · rw [hcell1, hdm0, hw1] at hu1
                   rw [hins1, hw1, hview1, ← hu1]
-                  congr 2
-                  simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
+                  have hview : (t.atJoin (M.code txt).joinAt).view (.msgPayload 2 1) =
+                      ⟨3, fun _ => 0, 0, []⟩ := by
+                    simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
+                  rw [hview]
                 · rw [hins1]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
                 have hpe := Option.some.inj hown1.symm
@@ -192,8 +196,10 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, Or.inr hph1⟩)))))
                 · rw [hcell1, hdm0, hw1] at hu1
                   rw [hins1, hw1, hview1, ← hu1]
-                  congr 2
-                  simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
+                  have hview : (t.atJoin (M.code txt).joinAt).view (.jump 2) =
+                      ⟨5, fun _ => 0, 0, []⟩ := by
+                    simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
+                  rw [hview]
                 · rw [hins1]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
                 have hpe := Option.some.inj hown1.symm
@@ -273,7 +279,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.2.2.2 hins).1], by rw [hins], Or.inl hph⟩))))
+          ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.2.2.2 hins).1], by rw [hins], Or.inl hph⟩)))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
