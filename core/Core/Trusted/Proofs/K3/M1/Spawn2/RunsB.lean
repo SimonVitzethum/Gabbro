@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Spawn.Bridge
-public import Core.Trusted.Proofs.K3.M1.FamB.Rows
+public import Core.Trusted.Proofs.K3.M1.F1.FamB.Rows
 
 @[expose] public section
 
