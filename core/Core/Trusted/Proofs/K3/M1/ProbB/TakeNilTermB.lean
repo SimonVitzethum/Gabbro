@@ -178,9 +178,9 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
               ((t.atJoin (M.code p_term).joinAt).ctlLab)
             else (t.atJoin (M.code p_term).joinAt).msgLab r,
           pc := (t.atJoin (M.code p_term).joinAt).pc + 1}) rfl rfl ?_
-      refine Silent.take 1 0 j0 msg0 ?_ hqid0 ?_ ?_ ?_
-      · exact hEvZ
-      · refine Hb.po ⟨?_, .recv 0 msg0,
+    refine Silent.take 1 0 j0 msg0 ?_ hqid0 ?_ ?_ ?_
+    · exact hEvZ
+    · refine Hb.po ⟨?_, .recv 0 msg0,
           .tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
             (t.view (.take 1 0))) (Instr.take 1 0).readsArrival, hEvZ, ?_, rfl, rfl, rfl⟩
         · show j0 < (evList y).length
@@ -188,7 +188,7 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
           exact hj0lt
         · simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
             List.getElem?_cons_zero]
-      · rintro ⟨k, hkcr, -, hki⟩
+    · rintro ⟨k, hkcr, -, hki⟩
         have hklt : k < y.size := by
           have h2 := (ofList_wellFormed_any (evs := evList y ++
             [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
@@ -206,7 +206,7 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
           have h2' : k < (evList y).length := h2
           rwa [hlen] at h2'
         exact hcrashfree k (by rw [← ofList_append_event_term hWF _ hklt]; exact hkcr)
-      · intro j' msg' hj'Ev hj'qid hj'Hb _
+    · intro j' msg' hj'Ev hj'qid hj'Hb _
         have hjlt' : j' < y.size := by
           have h2 := (ofList_wellFormed_any (evs := evList y ++
             [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
