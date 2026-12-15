@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286EvsStep
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286EvsStepB
 
 @[expose] public section
 
