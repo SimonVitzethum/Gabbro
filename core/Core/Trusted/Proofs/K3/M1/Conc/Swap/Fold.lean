@@ -62,8 +62,7 @@ theorem filterMap_range_getElem? {f : Nat → Option Ev} :
         rw [List.getElem?_append_left hinl]
         exact hget i hin
       · have hi2 : i = n := by omega
-        subst hi2
-        rw [List.getElem?_append_right (l₁ := (List.range n).filterMap f) (i := n) (by rw [hlen])]
+        rw [hi2, List.getElem?_append_right (l₁ := (List.range n).filterMap f) (i := n) (by rw [hlen])]
         simp only [Nat.sub_self]
         cases hfn' : f n with
         | none =>
@@ -159,14 +158,12 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
   · by_cases hieq : i = pre.length
     · subst hieq
       have hsw : swapIdx pre.length pre.length = pre.length + 1 := by
-        simp only [swapIdx]
-        rw [if_pos rfl]
+        simp only [swapIdx, ↓reduceIte]
       rw [hsw]
       have h1 : (pre ++ [t', f] ++ suf).take (pre.length + 1) = pre ++ [t'] := by
-        rw [List.append_assoc, List.take_append]
-        simp only [List.length_append, Nat.add_sub_cancel_left, List.take_of_length_le (by omega : 1 ≤ 1)]
-        rw [List.take_of_length_le (by omega : pre.length ≤ pre.length + 1)]
-        rfl
+        rw [List.append_assoc, List.take_append,
+          List.take_of_length_le (by omega : pre.length ≤ pre.length + 1)]
+        simp only [Nat.add_sub_cancel_left, List.take_cons, List.take_nil, List.nil_append]
       have h2 : (pre ++ [f, t] ++ suf).take pre.length = pre := by
         rw [List.append_assoc, List.take_append_of_le_length (le_refl _),
           List.take_of_length_le (le_refl _)]
@@ -182,7 +179,7 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
         rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i),
           List.take_append]
         have e1 : ([t', f]).take (i - pre.length) = [t', f] :=
-          List.take_of_length_le (by omega)
+          List.take_of_length_le (by simp only [List.length_cons, List.length_nil]; omega)
         rw [e1]
         simp only [List.length_cons, List.length_nil]
         rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
@@ -192,7 +189,7 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
         rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i),
           List.take_append]
         have e1 : ([f, t]).take (i - pre.length) = [f, t] :=
-          List.take_of_length_le (by omega)
+          List.take_of_length_le (by simp only [List.length_cons, List.length_nil]; omega)
         rw [e1]
         simp only [List.length_cons, List.length_nil]
         rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
