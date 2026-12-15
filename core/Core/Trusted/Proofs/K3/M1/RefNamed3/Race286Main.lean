@@ -96,9 +96,9 @@ theorem r286raceA_step8 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceA7 (M := M))
-      (some (.act 1 (some (r286raceStoreStep M (r286raceA7 (M := M)) 1)) true 1 0 0 false))
+      (some (.act 1 (some (r286raceSpawnStep M (r286raceA7 (M := M)) 1)) true 1 0 0 false))
       (r286raceA8 (M := M)) :=
-  r286race_step_store hdurEq htouchEq htcellEq r286raceA7_started1 r286raceA7_ended1
+  r286race_step_spawn hdurEq htouchEq htcellEq r286raceA7_started1 r286raceA7_ended1
     (by
       rw [r286raceA7_pc1 hE, r286race_code hE]
       simp only [show ¬ ((4 : Nat) = 1) by omega, show ¬ ((4 : Nat) = 2) by omega,
@@ -108,9 +108,9 @@ theorem r286raceA_step9 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceA8 (M := M))
-      (some (.act 1 (some (r286raceSpawnStep M (r286raceA8 (M := M)) 1)) true 1 0 0 false))
+      (some (.act 1 (some (r286raceStoreStep M (r286raceA8 (M := M)) 1)) true 1 0 0 false))
       (r286raceA9 (M := M)) :=
-  r286race_step_spawn hdurEq htouchEq htcellEq r286raceA8_started1 r286raceA8_ended1
+  r286race_step_store hdurEq htouchEq htcellEq r286raceA8_started1 r286raceA8_ended1
     (by
       rw [r286raceA8_pc1 hE, r286race_code hE]
       simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
@@ -241,9 +241,9 @@ theorem r286raceB_step4 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceB3 (M := M))
-      (some (.act 0 (some (r286raceStoreStep M (r286raceB3 (M := M)) 0)) true 1 0 0 false))
+      (some (.act 0 (some (r286raceSpawnStep M (r286raceB3 (M := M)) 0)) true 1 0 0 false))
       (r286raceB4 (M := M)) :=
-  r286race_step_store hdurEq htouchEq htcellEq r286raceB3_started0 r286raceB3_ended0
+  r286race_step_spawn hdurEq htouchEq htcellEq r286raceB3_started0 r286raceB3_ended0
     (by
       rw [r286raceB3_pc0 hE, r286race_code hE]
       simp only [show ¬ ((4 : Nat) = 1) by omega, show ¬ ((4 : Nat) = 2) by omega,
@@ -253,9 +253,9 @@ theorem r286raceB_step5 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceB4 (M := M))
-      (some (.act 0 (some (r286raceSpawnStep M (r286raceB4 (M := M)) 0)) true 1 0 0 false))
+      (some (.act 0 (some (r286raceStoreStep M (r286raceB4 (M := M)) 0)) true 1 0 0 false))
       (r286raceB5 (M := M)) :=
-  r286race_step_spawn hdurEq htouchEq htcellEq r286raceB4_started0 r286raceB4_ended0
+  r286race_step_store hdurEq htouchEq htcellEq r286raceB4_started0 r286raceB4_ended0
     (by
       rw [r286raceB4_pc0 hE, r286race_code hE]
       simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
@@ -399,7 +399,7 @@ theorem r286raceA_reaches {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
                               (ReachesBy.cons _ (r286raceA_step15 hE hdurEq htouchEq htcellEq)
                                 (ReachesBy.cons _
                                   (r286raceA_step16 hE hdurEq htouchEq htcellEq)
-                                  (ReachesBy.refl _)))))))))))))))))
+                                  (ReachesBy.refl _))))))))))))))))
 
 /-- Trace B reaches its final state along its fourteen labels. -/
 theorem r286raceB_reaches {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -421,7 +421,7 @@ theorem r286raceB_reaches {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
                         (ReachesBy.cons _ (r286raceB_step12 hE hdurEq htouchEq htcellEq)
                           (ReachesBy.cons _ (r286raceB_step13 hE hdurEq htouchEq htcellEq)
                             (ReachesBy.cons _ (r286raceB_step14 hE hdurEq htouchEq htcellEq)
-                              (ReachesBy.refl _)))))))))))))))
+                              (ReachesBy.refl _))))))))))))))
 
 /-- Trace A is an `execsA` execution of `r286race`. -/
 theorem r286raceA_execsA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -461,7 +461,7 @@ theorem k3m1_nv286 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · rw [r286race_os]
       exact hblindH
   refine ⟨r286race, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r286race_wellFormed, hrows, r286race_deterministic, hcpu, ?_⟩
+    r286race_wellFormed, hrows, r286race_deterministic (M := M), hcpu, ?_⟩
   intro hdet
   obtain ⟨_θ, _hagree, hcourse⟩ := hdet (r286raceRunXA (M := M)) (r286raceRunXB (M := M))
     (r286raceA_execsA hE hdurEq htouchEq htcellEq)
