@@ -219,6 +219,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainRankS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainRunS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainRunSB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainFairS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainNV161S
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainPrefS
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.Common
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.WellFormed
