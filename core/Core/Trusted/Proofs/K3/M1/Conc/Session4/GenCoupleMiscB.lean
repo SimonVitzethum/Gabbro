@@ -233,6 +233,13 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
     | @tick _ _ _ _ _ _ _ _ => cases hev'
     | @touch _ _ _ _ _ _ _ => cases hev'
     | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => cases hev'
+    | @answer t2 i2 m2 evs2 htail2 =>
+        simp only [List.cons.injEq, Prod.mk.injEq, Ev.recv.injEq] at hev'
+        obtain ⟨⟨rfl, -, rfl⟩, rfl⟩ := hev'
+        obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
+          ih htail2 ht ht2 hrel
+            (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+        exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
     | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
         simp only [List.cons.injEq, Prod.mk.injEq] at hev'
         obtain ⟨⟨-, rfl⟩, -⟩ := hev'
@@ -267,115 +274,115 @@ theorem couple_crash_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (∀ q ∈ (i, .crash) :: evs, N ≤ q.1 → q ∈ eh) ∧
     (∀ q ∈ evs', N ≤ q.1 → q ∈ eh') ∧
     List.Sublist eh ((i, .crash) :: evs) ∧ List.Sublist eh' evs' := by
-have hInstr6 : ∀ pc i, (M.code txt).instr pc = some i →
-    (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-    (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-    (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
-  fun pc i h => instrCases_sessGen_six F.instrCases h
-have htinit : SessGenBInvD outFirst hw (TCtl.init (M.code txt) 0) :=
-  sessGenBInvD_init F hw 0
-obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
-    (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
-  have hmem1' := mem_tail_map1 hmem1 hev' hpair1
-  have hmem2' := mem_tail_map2 hmem2 hev' hpair2
-  cases h2 with
-  | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
-      obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
-        ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) := hInstr6 t2.pc ins2 hins2
-      · rw [rins2] at hs2
-        cases hs2
-      · rw [rins2] at hs2
-        cases hs2
-      · subst rins2
-        cases hs2 with
-        | take m2 q2 j2 msg2 hev2 _ _ _ =>
-            exact (hNoRecv' j2 0 msg2 hev2).elim
-        | takeNone m2 q2 _ =>
-            cases htail2 with
-            | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
-                cases hown3
-            | @crash t2s i3 evs3 htail3 =>
-                obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
-                  hs1, hs2⟩ :=
-                  ih htail3 htinit htinit (Or.inl rfl)
-                    (List.pairwise_cons.mp hpair1).2
-                    (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
-                exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-            | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
-                cases hown3
-            | @tick _ _ _ _ _ _ _ _ => cases hev'
-            | @touch _ _ _ _ _ _ _ => cases hev'
-            | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
-                cases hown3
-            | @done _ => cases hev'
-            | @stop _ _ _ _ _ _ _ _ => cases hev'
-            | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
-            | @answer _ _ _ _ _ => cases hev'
-            | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
-      · subst rins2
-        cases hs2 with
-        | msgPayload r2 m2 =>
-            cases htail2 with
-            | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
-                cases hown3
-            | @crash t2s i3 evs3 htail3 =>
-                obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
-                  hs1, hs2⟩ :=
-                  ih htail3 htinit htinit (Or.inl rfl)
-                    (List.pairwise_cons.mp hpair1).2
-                    (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
-                exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-            | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
-                cases hown3
-            | @tick _ _ _ _ _ _ _ _ => cases hev'
-            | @touch _ _ _ _ _ _ _ => cases hev'
-            | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
-                cases hown3
-            | @done _ => cases hev'
-            | @stop _ _ _ _ _ _ _ _ => cases hev'
-            | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
-            | @answer _ _ _ _ _ => cases hev'
-            | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
-      · rw [rins2] at hs2
-        cases hs2
-      · subst rins2
-        cases hs2 with
-        | jump k2 =>
-            cases htail2 with
-            | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
-                cases hown3
-            | @crash t2s i3 evs3 htail3 =>
-                obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
-                  hs1, hs2⟩ :=
-                  ih htail3 htinit htinit (Or.inl rfl)
-                    (List.pairwise_cons.mp hpair1).2
-                    (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
-                exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-            | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
-                cases hown3
-            | @tick _ _ _ _ _ _ _ _ => cases hev'
-            | @touch _ _ _ _ _ _ _ => cases hev'
-            | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
-                cases hown3
-            | @done _ => cases hev'
-            | @stop _ _ _ _ _ _ _ _ => cases hev'
-            | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
-            | @answer _ _ _ _ _ => cases hev'
-            | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
-  | @tick _ _ _ _ _ _ _ _ => cases hev'
-  | @touch _ _ _ _ _ _ _ => cases hev'
-  | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => cases hev'
-  | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
-      cases hem2
-  | @crash t2 i2 evs2 htail2 =>
-      obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
-        ih htail2 htinit htinit (Or.inl rfl)
-          (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
-      exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-  | @done _ => cases hev'
-  | @stop _ _ _ _ _ _ _ _ => cases hev'
-  | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
-  | @answer _ _ _ _ _ => cases hev'
-  | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
+  have hInstr6 : ∀ pc i, (M.code txt).instr pc = some i →
+      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
+      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+    fun pc i h => instrCases_sessGen_six F.instrCases h
+  have htinit : SessGenBInvD outFirst hw (TCtl.init (M.code txt) 0) :=
+    sessGenBInvD_init F hw 0
+  obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
+      (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
+    have hmem1' := mem_tail_map1 hmem1 hev' hpair1
+    have hmem2' := mem_tail_map2 hmem2 hev' hpair2
+    cases h2 with
+    | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
+        obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
+          ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) := hInstr6 t2.pc ins2 hins2
+        · rw [rins2] at hs2
+          cases hs2
+        · rw [rins2] at hs2
+          cases hs2
+        · subst rins2
+          cases hs2 with
+          | take m2 q2 j2 msg2 hev2 _ _ _ =>
+              exact (hNoRecv' j2 0 msg2 hev2).elim
+          | takeNone m2 q2 _ =>
+              cases htail2 with
+              | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
+                  cases hown3
+              | @crash t2s i3 evs3 htail3 =>
+                  obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
+                    hs1, hs2⟩ :=
+                    ih htail3 htinit htinit (Or.inl rfl)
+                      (List.pairwise_cons.mp hpair1).2
+                      (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+                  exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+              | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
+                  cases hown3
+              | @tick _ _ _ _ _ _ _ _ => cases hev'
+              | @touch _ _ _ _ _ _ _ => cases hev'
+              | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
+                  cases hown3
+              | @done _ => cases hev'
+              | @stop _ _ _ _ _ _ _ _ => cases hev'
+              | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
+              | @answer _ _ _ _ _ => cases hev'
+              | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
+        · subst rins2
+          cases hs2 with
+          | msgPayload r2 m2 =>
+              cases htail2 with
+              | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
+                  cases hown3
+              | @crash t2s i3 evs3 htail3 =>
+                  obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
+                    hs1, hs2⟩ :=
+                    ih htail3 htinit htinit (Or.inl rfl)
+                      (List.pairwise_cons.mp hpair1).2
+                      (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+                  exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+              | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
+                  cases hown3
+              | @tick _ _ _ _ _ _ _ _ => cases hev'
+              | @touch _ _ _ _ _ _ _ => cases hev'
+              | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
+                  cases hown3
+              | @done _ => cases hev'
+              | @stop _ _ _ _ _ _ _ _ => cases hev'
+              | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
+              | @answer _ _ _ _ _ => cases hev'
+              | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
+        · rw [rins2] at hs2
+          cases hs2
+        · subst rins2
+          cases hs2 with
+          | jump k2 =>
+              cases htail2 with
+              | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
+                  cases hown3
+              | @crash t2s i3 evs3 htail3 =>
+                  obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
+                    hs1, hs2⟩ :=
+                    ih htail3 htinit htinit (Or.inl rfl)
+                      (List.pairwise_cons.mp hpair1).2
+                      (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+                  exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+              | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
+                  cases hown3
+              | @tick _ _ _ _ _ _ _ _ => cases hev'
+              | @touch _ _ _ _ _ _ _ => cases hev'
+              | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
+                  cases hown3
+              | @done _ => cases hev'
+              | @stop _ _ _ _ _ _ _ _ => cases hev'
+              | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
+              | @answer _ _ _ _ _ => cases hev'
+              | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
+    | @tick _ _ _ _ _ _ _ _ => cases hev'
+    | @touch _ _ _ _ _ _ _ => cases hev'
+    | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => cases hev'
+    | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+        cases hem2
+    | @crash t2 i2 evs2 htail2 =>
+        obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
+          ih htail2 htinit htinit (Or.inl rfl)
+            (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
+        exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+    | @done _ => cases hev'
+    | @stop _ _ _ _ _ _ _ _ => cases hev'
+    | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
+    | @answer _ _ _ _ _ => cases hev'
+    | @glitch _ _ _ _ _ _ _ _ _ => cases hev'
 
 end Gabbro.Core.Goal.M1.Session4
