@@ -17,8 +17,8 @@ open Gabbro.Core.Ref
   with clearance `0`).
 -/
 
-/-- The header of `p_big` has four lines. -/
-theorem pBigD_length : pBigD.length = 4 := by
+/-- The header of `p_big` has five lines. -/
+theorem pBigD_length : pBigD.length = 5 := by
   simp only [pBigD, List.length_cons, List.length_nil]
 
 /-- The body of `p_big` has 110 forms. -/
