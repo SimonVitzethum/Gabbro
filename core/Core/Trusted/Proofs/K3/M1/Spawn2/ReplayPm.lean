@@ -121,7 +121,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
             (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
             (hend0v.trans (hended0Eq.trans hend01'.symm))
-            (hspwv.trans (hspwEq.trans hspw1'.symm))
+            (by simp only [hspwv, hspwEq, hspw1'])
         refine ⟨some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d' cell' w' false) :: es'',
           v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
           hended0Eq', hspwEq', ?_⟩
@@ -293,7 +293,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       (pm_started2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
                       (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
                       (hend0v.trans (hended0Eq.trans hend01'.symm))
-                      (hspwv.trans (hspwEq.trans hspw1'.symm))
+                      (by simp only [hspwv, hspwEq, hspw1'])
                   refine ⟨some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'',
                     v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
                     hended2Eq', hended0Eq', hspwEq', ?_⟩
@@ -329,7 +329,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                         (pm_started2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
                         (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
                         (hend0v.trans (hended0Eq.trans hend01'.symm))
-                        (hspwv.trans (hspwEq.trans hspw1'.symm))
+                        (by simp only [hspwv, hspwEq, hspw1'])
                     refine ⟨some (.act 2 none false d' cell' w' false) :: es'', v',
                       ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
                       hended2Eq', hended0Eq', hspwEq', ?_⟩
