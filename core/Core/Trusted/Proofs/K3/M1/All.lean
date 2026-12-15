@@ -398,4 +398,5 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.Prefix
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.Rebuild
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.Transfer
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.DoneSj
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.DoneSj2
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.Nv488B

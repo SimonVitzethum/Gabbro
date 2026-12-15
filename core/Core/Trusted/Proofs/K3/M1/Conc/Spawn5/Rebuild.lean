@@ -293,7 +293,9 @@ theorem domainAt_append_at_size {y : Execution} (hWF : y.WellFormed)
         ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s =
           some (.spawn c0 c 0) ∧
         Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) j with hsdef
-      obtain ⟨c0s, hss, hHbs⟩ := Nat.findGreatest_spec (P := fun s => ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧ Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) hs0le ⟨c00, hs0, hHb0⟩
+      obtain ⟨c0s, hss, hHbs⟩ := Nat.findGreatest_spec (P := fun s => ∃ c0,
+          (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧
+          Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) hs0le ⟨c00, hs0, hHb0⟩
       refine Or.inl ⟨sstar, c0s, hss, hHbs, ?_⟩
       intro t c1 d' ht h1 h2'
       have hd' : d' = 0 := hspawnZ0 t c1 d' ht
@@ -301,7 +303,9 @@ theorem domainAt_append_at_size {y : Execution} (hWF : y.WellFormed)
       have ht_le : t ≤ j := by
         have hlt := hWFZ.hbForward t j h2'
         omega
-      have hle : t ≤ sstar := Nat.le_findGreatest (P := fun s => ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧ Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) ht_le ⟨c1, ht, h2'⟩
+      have hle : t ≤ sstar := Nat.le_findGreatest (P := fun s => ∃ c0,
+          (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧
+          Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) ht_le ⟨c1, ht, h2'⟩
       have hlt := hWFZ.hbForward sstar t h1
       omega
     · refine Or.inr ⟨?_, ?_⟩
