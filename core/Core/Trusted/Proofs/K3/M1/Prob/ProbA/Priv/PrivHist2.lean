@@ -269,8 +269,10 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             exact hrnd
           have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d =
               recvChoice u 0 m := withDraw_of_none hrnd'
-          rw [hwd] at hstep hinv' hex' hnewOther hended' hpc'
-          obtain ⟨m'', hf1'', hqid'', hnew''⟩ := hex'
+          rw [hwd] at hstep hinv' hf1' hnew' hnewOther hended' hpc'
+          have hf1'' := hf1'
+          have hqid'' := hqid'
+          have hnew'' := hnew'
           have hlast : lastState (M.init p_priv) (h0 ++ [recvChoice u 0 m]) =
               (recvChoice u 0 m).2 := by
             simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
@@ -300,7 +302,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                   (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
                 rw [recvEvCount_append]
                 simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_cons,
-                  List.length_nil]
+                  List.length_nil, Bool.false_eq_true, if_false]
               constructor
               · intro hnone
                 rw [hnew''] at hnone
@@ -321,7 +323,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                   (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 q h0 := by
                 rw [recvEvCount_append]
                 simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
-                  Nat.add_zero]
+                  Nat.add_zero, Bool.false_eq_true, if_false]
               rw [hnewOther q hqq, hcnt]
               exact hnewest q
           · intro ch hch
@@ -336,7 +338,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               · intro c2 m2 heq
                 rw [hf1''] at heq
                 simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
-                exact heq.1
+                exact heq.1.symm
           · intro hle
             have hge : 1 ≤ asksBy 0 0 h0 := hask0 (by omega)
             rw [← hwd, hasks' 0]
@@ -373,18 +375,19 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               have hvp : recvPred 0 m.qid
                   (viewOf (Decl.ofText p_priv)
                     (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = true := by
+                simp only [viewOf, hf1']
                 by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
-                    ((Decl.ofText p_priv).privacy m'.qid).isSome
-                · simp only [viewOf, hf1', if_pos hc1, recvPred, hqid', beq_self_eq_true,
-                    Bool.true_and]
-                · simp only [viewOf, hf1', if_neg hc1, recvPred, hqid', beq_self_eq_true,
-                    Bool.true_and]
+                    ((Decl.ofText p_priv).privacy m'.qid).isSome = true
+                · rw [if_pos hc1]
+                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
+                · rw [if_neg hc1]
+                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
                   (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
                   recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
                 rw [recvEvCount_append]
                 simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_cons,
-                  List.length_nil]
+                  List.length_nil, Bool.false_eq_true, if_false]
               constructor
               · intro hnone
                 rw [hnew'] at hnone
@@ -396,18 +399,19 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                   (viewOf (Decl.ofText p_priv)
                     (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = false := by
                 have hne : m.qid ≠ q := fun hh => hqq hh.symm
+                simp only [viewOf, hf1']
                 by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
-                    ((Decl.ofText p_priv).privacy m'.qid).isSome
-                · simp only [viewOf, hf1', if_pos hc1, recvPred, hqid', Nat.beq_eq, hne,
-                    beq_self_eq_true, Bool.true_and, Bool.and_false]
-                · simp only [viewOf, hf1', if_neg hc1, recvPred, hqid', Nat.beq_eq, hne,
-                    beq_self_eq_true, Bool.true_and, Bool.and_false]
+                    ((Decl.ofText p_priv).privacy m'.qid).isSome = true
+                · rw [if_pos hc1]
+                  simp only [recvPred, hqid', beq_iff_eq, hne, decide_False, Bool.and_false]
+                · rw [if_neg hc1]
+                  simp only [recvPred, hqid', beq_iff_eq, hne, decide_False, Bool.and_false]
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
                   (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
                   recvEvCount (Decl.ofText p_priv) 0 q h0 := by
                 rw [recvEvCount_append]
                 simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
-                  Nat.add_zero]
+                  Nat.add_zero, Bool.false_eq_true, if_false]
               rw [hnewOther q hqq, hcnt]
               exact hnewest q
           · intro ch hch
@@ -422,7 +426,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               · intro c2 m2 heq
                 rw [hf1'] at heq
                 simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
-                exact heq.1
+                exact heq.1.symm
           · intro hle
             have hge : 1 ≤ asksBy 0 0 h0 := hask0 (by omega)
             rw [hasks' 0]
