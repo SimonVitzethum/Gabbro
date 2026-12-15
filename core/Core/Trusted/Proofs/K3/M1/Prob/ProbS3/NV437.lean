@@ -485,4 +485,9 @@ def endsSchedPathInv (M : CodeModel) (os : S.Os) (hw : S.SHw)
       ((k = 3 ∨ k = 4) → t.blocked = true)) ∧
     (S.lastS os (endsSchedPath M os hw hos k)).offer = if k = 4 then [(0, 0)] else []
 
+/-- The offer after a call is the caller's offer with the call's own entry erased. -/
+theorem callState_offer {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat} {t : S.Thread}
+    {r : Nat} {ps : List S.Pending} :
+    (S.callState os hw s k t r ps).offer = s.offer.erase (k, t.reg .rax) := rfl
+
 end Gabbro.Core.Goal.M1

@@ -312,3 +312,5 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Step
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Step2
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Late
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Late2
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Late3
