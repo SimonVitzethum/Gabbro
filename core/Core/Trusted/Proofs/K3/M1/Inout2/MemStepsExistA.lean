@@ -82,7 +82,7 @@ theorem const0_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
-  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.1 (M.code txt)
+  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The allocation step of `p_mem`: the cell is created at base `0`. -/
@@ -90,8 +90,8 @@ theorem alloc_step_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) (hpc : (u.ctl 0).pc = base + 1) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
-      (some (.act 0 (some (.alloc 0 0 512 0 0 .data 0 d (fun _ => some (0, 1)) false))
-        (visibleTo u.ref (some (.alloc 0 0 512 0 0 .data 0 d (fun _ => some (0, 1)) false)))
+      (some (.act 0 (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false))
+        (visibleTo u.ref (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false)))
         d cell w false)) v ∧
       MemInv base v ∧ (v.ctl 0).pc = base + 2 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc =
@@ -160,7 +160,7 @@ theorem const2_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
-  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.1 (M.code txt)
+  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The offset constant step of `p_mem`. -/
@@ -180,16 +180,16 @@ theorem const4_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
-  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.1 (M.code txt)
+  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The store step of `p_mem`. -/
 theorem store_step_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) (hpc : (u.ctl 0).pc = base + 4) :
-    ∃ hh ea dd cell w v, CStep (M.code txt) (M.decl txt) h u
-      (some (.act 0 (some (.access 0 hh ea dd))
-        (visibleTo u.ref (some (.access 0 hh ea dd))) dd cell w false)) v ∧
+    ∃ hh ea au dd cell w v, CStep (M.code txt) (M.decl txt) h u
+      (some (.act 0 (some (.access 0 hh ea au dd))
+        (visibleTo u.ref (some (.access 0 hh ea au dd))) dd cell w false)) v ∧
       MemInv base v ∧ (v.ctl 0).pc = base + 5 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.store 1 4 2 .sc 0 1 none) := by
     rw [hpc]
@@ -198,19 +198,19 @@ theorem store_step_mem {M : CodeModel} {txt : String} {base : Nat}
     (h.dur (.store 1 4 2 .sc 0 1 none) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.store 1 4 2 .sc 0 1 none))) u.wallTimeline 1 4 2 .sc 0 1 none
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_mem F hf hc hu hinstr hexec
-  refine ⟨_, _, _, _, _, v, hstep, hinv, ?_⟩
+  refine ⟨_, _, _, _, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5
-  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.1 (M.code txt)
+  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The load step of `p_mem`. -/
 theorem load_step_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) (hpc : (u.ctl 0).pc = base + 5) :
-    ∃ hh ea dd cell w v, CStep (M.code txt) (M.decl txt) h u
-      (some (.act 0 (some (.access 0 hh ea dd))
-        (visibleTo u.ref (some (.access 0 hh ea dd))) dd cell w false)) v ∧
+    ∃ hh ea au dd cell w v, CStep (M.code txt) (M.decl txt) h u
+      (some (.act 0 (some (.access 0 hh ea au dd))
+        (visibleTo u.ref (some (.access 0 hh ea au dd))) dd cell w false)) v ∧
       MemInv base v ∧ (v.ctl 0).pc = base + 6 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.load 3 1 4 .sc 0 1) := by
     rw [hpc]
@@ -219,10 +219,10 @@ theorem load_step_mem {M : CodeModel} {txt : String} {base : Nat}
     (h.dur (.load 3 1 4 .sc 0 1) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.load 3 1 4 .sc 0 1))) u.wallTimeline 3 1 4 .sc 0 1
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_mem F hf hc hu hinstr hexec
-  refine ⟨_, _, _, _, _, v, hstep, hinv, ?_⟩
+  refine ⟨_, _, _, _, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 6
-  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.1 (M.code txt)
+  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The addition step of `p_mem`. -/
@@ -242,7 +242,7 @@ theorem arith_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 7
-  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.1 (M.code txt)
+  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The send step of `p_mem`, carrying the size register at label `0`. -/
