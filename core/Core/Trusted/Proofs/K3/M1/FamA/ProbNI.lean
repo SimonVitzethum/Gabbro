@@ -440,6 +440,16 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
     show (evs[i]?).map Ev.untimed =
       some (((evs[i]?).map Ev.untimed).getD .crash)
     simp only [hev2, Option.map_some, Option.getD_some]
+/-- Filtering a list by a predicate that holds everywhere leaves it unchanged. -/
+theorem f1_filter_eq_self {α : Type} {p : α → Bool} {l : List α}
+    (h : ∀ x ∈ l, p x = true) : l.filter p = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have ha : p a = true := h a List.mem_cons_self
+    simp only [List.filter_cons, ha, ↓reduceIte]
+    rw [ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+
 /-- The events the environment is charged with, of one read event (the match of
     `Execution.envUpTo` at `none`). -/
 def f1EnvEv (outside : Ctx → Bool) (e : Ev) : Option Ev :=
