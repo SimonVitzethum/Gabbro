@@ -28,7 +28,7 @@ theorem big_call_facts : ∀ p ∈ bigCallTable,
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> refine ⟨?_, ?_⟩ <;>
-    dsimp only [Nat.add_sub_assoc] <;> first
+    simp only [Nat.add_sub_assoc] <;> first
       | rw [big_slice_branch] | rw [big_slice_allocFree1] | rw [big_slice_allocFail]
       | rw [big_slice_access] | rw [big_slice_swap] | rw [big_slice_allocFree2]
       | rw [big_slice_quarantine] | rw [big_slice_erase] | rw [big_slice_persist]
