@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsBClass
 
 @[expose] public section
 

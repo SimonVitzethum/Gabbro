@@ -193,6 +193,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemWalksA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemStuckA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemExtA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsBClass
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.LegsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Program
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Code
