@@ -115,41 +115,83 @@ theorem ev34val_touch4 {v s : Nat} (hs : 8 ≤ s) (hm : (s - 8) % 5 = 0) :
 theorem recv34_cases {v n j : Nat} {m : Message}
     (hj : (x34 v n).event j = some (.recv 0 m)) :
     j = 3 ∧ m = ⟨0, 1, v⟩ := by
-  obtain ⟨hj3, he⟩ := x34_event_cases hj
+  obtain ⟨-, he⟩ := x34_event_cases hj
   have h3 : ev34val v j = recvEv34 v := by
     rw [← he]
     simp only [recvEv34]
-  unfold ev34val at h3
-  split at h3
-  · simp only [askEv34, recvEv34, reduceCtorEq] at h3
-  · split at h3
-    · simp only [tickEv34, recvEv34, reduceCtorEq] at h3
-    · split at h3
-      · simp only [touchEv34, recvEv34, reduceCtorEq] at h3
-      · split at h3
-        · rename_i hj3'
-          subst hj3'
+  by_cases hj0 : j = 0
+  · subst hj0
+    simp only [ev34val, ↓reduceIte, askEv34, recvEv34, reduceCtorEq] at h3
+  · by_cases hj1 : j = 1
+    · subst hj1
+      simp only [ev34val, ↓reduceIte, tickEv34, recvEv34, reduceCtorEq,
+        show ¬ ((1 : Nat) = 0) by omega] at h3
+    · by_cases hj2 : j = 2
+      · subst hj2
+        simp only [ev34val, ↓reduceIte, touchEv34, recvEv34, reduceCtorEq,
+          show ¬ ((2 : Nat) = 0) by omega, show ¬ ((2 : Nat) = 1) by omega] at h3
+      · by_cases hj3 : j = 3
+        · subst hj3
           refine ⟨rfl, ?_⟩
           have h4 : Ev.recv 0 m = Ev.recv 0 ⟨0, 1, v⟩ := he
           simp only [Ev.recv.injEq, Prod.mk.injEq] at h4
-          exact h4.2.symm
-        · split at h3
-          · simp only [tickTEv34, recvEv34, reduceCtorEq] at h3
-          · split at h3
-            · simp only [touchEv34, recvEv34, reduceCtorEq] at h3
-            · split at h3
-              · simp only [tickEv34, recvEv34, reduceCtorEq] at h3
-              · split at h3
-                · simp only [touchEv34, recvEv34, reduceCtorEq] at h3
-                · split at h3
-                  · simp only [sendEv34, recvEv34, reduceCtorEq] at h3
-                  · split at h3
-                    · simp only [tickEv34, recvEv34, reduceCtorEq] at h3
-                    · split at h3
-                      · simp only [touchEv34, recvEv34, reduceCtorEq] at h3
-                      · split at h3
-                        · simp only [tickEv34, recvEv34, reduceCtorEq] at h3
-                        · simp only [touchEv34, recvEv34, reduceCtorEq] at h3
+          exact h4.2
+        · by_cases hj4 : j = 4
+          · subst hj4
+            simp only [ev34val, ↓reduceIte, tickTEv34, recvEv34, reduceCtorEq,
+              show ¬ ((4 : Nat) = 0) by omega, show ¬ ((4 : Nat) = 1) by omega,
+              show ¬ ((4 : Nat) = 2) by omega, show ¬ ((4 : Nat) = 3) by omega] at h3
+          · by_cases hj5 : j = 5
+            · subst hj5
+              simp only [ev34val, ↓reduceIte, touchEv34, recvEv34, reduceCtorEq,
+                show ¬ ((5 : Nat) = 0) by omega, show ¬ ((5 : Nat) = 1) by omega,
+                show ¬ ((5 : Nat) = 2) by omega, show ¬ ((5 : Nat) = 3) by omega,
+                show ¬ ((5 : Nat) = 4) by omega] at h3
+            · by_cases hj6 : j = 6
+              · subst hj6
+                simp only [ev34val, ↓reduceIte, tickEv34, recvEv34, reduceCtorEq,
+                  show ¬ ((6 : Nat) = 0) by omega, show ¬ ((6 : Nat) = 1) by omega,
+                  show ¬ ((6 : Nat) = 2) by omega, show ¬ ((6 : Nat) = 3) by omega,
+                  show ¬ ((6 : Nat) = 4) by omega, show ¬ ((6 : Nat) = 5) by omega] at h3
+              · by_cases hj7 : j = 7
+                · subst hj7
+                  simp only [ev34val, ↓reduceIte, touchEv34, recvEv34, reduceCtorEq,
+                    show ¬ ((7 : Nat) = 0) by omega, show ¬ ((7 : Nat) = 1) by omega,
+                    show ¬ ((7 : Nat) = 2) by omega, show ¬ ((7 : Nat) = 3) by omega,
+                    show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
+                    show ¬ ((7 : Nat) = 6) by omega] at h3
+                · have h8 : 8 ≤ j := by omega
+                  rw [ev34val_ge8 h8] at h3
+                  by_cases hm0 : (j - 8) % 5 = 0
+                  · simp only [hm0, sendEv34, recvEv34, reduceCtorEq] at h3
+                  · by_cases hm1 : (j - 8) % 5 = 1
+                    · simp only [hm1, tickEv34, recvEv34, reduceCtorEq] at h3
+                    · by_cases hm2 : (j - 8) % 5 = 2
+                      · simp only [hm2, touchEv34, recvEv34, reduceCtorEq] at h3
+                      · by_cases hm3 : (j - 8) % 5 = 3
+                        · simp only [hm3, tickEv34, recvEv34, reduceCtorEq] at h3
+                        · have hm4 : (j - 8) % 5 = 4 := by
+                            have hlt : (j - 8) % 5 < 5 :=
+                              Nat.mod_lt _ (Nat.zero_lt_succ 4)
+                            cases h : (j - 8) % 5 with
+                            | zero => exact absurd h hm0
+                            | succ n =>
+                              cases n with
+                              | zero => exact absurd h hm1
+                              | succ n =>
+                                cases n with
+                                | zero => exact absurd h hm2
+                                | succ n =>
+                                  cases n with
+                                  | zero => exact absurd h hm3
+                                  | succ n =>
+                                    cases n with
+                                    | zero => rfl
+                                    | succ n =>
+                                      rw [h] at hlt
+                                      exact absurd hlt
+                                        (Nat.not_lt_of_le (Nat.le_add_left 5 n))
+                          simp only [hm4, touchEv34, recvEv34, reduceCtorEq] at h3
 
 /-- The event pairs of a suffix of a prefix execution. -/
 def suffix34 (v s m : Nat) : List (Nat × Ev) :=
@@ -157,18 +199,12 @@ def suffix34 (v s m : Nat) : List (Nat × Ev) :=
 
 /-- Prefix pairs are the suffix from `0`. -/
 theorem pairs34_eq_suffix (v n : Nat) : pairs34 v n = suffix34 v 0 n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [pairs34, suffix34] at ih
-    simp only [pairs34, suffix34, List.range_succ, List.range'_succ, List.map_append,
-      List.map_singleton, Nat.zero_add]
-    rw [ih]
+  simp only [pairs34, suffix34, List.range_eq_range']
 
 /-- A suffix splits at an offset. -/
 theorem suffix34_append (v s m k : Nat) :
     suffix34 v s (m + k) = suffix34 v s m ++ suffix34 v (s + m) k := by
-  simp only [suffix34, List.range'_append, List.map_append]
+  simp only [suffix34, ← List.range'_append_1, List.map_append]
 
 /-- Five events of a send/jump cycle, then the rest. -/
 theorem suffix34_five (v s k : Nat) :
