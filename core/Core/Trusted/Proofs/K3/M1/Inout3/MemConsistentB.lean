@@ -60,9 +60,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
   have hno_quarantine := mem_no_quarantine hform
   have hno_revoke := mem_no_revoke hform
   have hno_protect := mem_no_protect hform
-  show Consistent x (M.decl txt).constDuration (M.decl txt).budget (M.decl txt).recover
-    (M.decl txt).outside
-  refine Consistent.mk hexec0.1 ⟨?_, fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩,
+  refine ⟨hexec0.1, ⟨?_, fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩,
     ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
       fun i c key nl v purpose algo dur nf hi =>
         (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩,
@@ -89,7 +87,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     ?_,
     fun i c p hi => (hno_require i c p hi).elim,
     fun k _ img _ => hrecover img,
-    hexec0.2.2.1.lockExclusive, hexec0.2.2.1.readsFrom
+    hexec0.2.2.1.lockExclusive, hexec0.2.2.1.readsFrom⟩
     · intro i hh e a d hi
       rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
