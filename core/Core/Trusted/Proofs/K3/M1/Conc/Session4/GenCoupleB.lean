@@ -280,7 +280,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                     have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
                     obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
                       ⟨hpc2, rins2⟩) := F.instrCases t2.pc ins2 hins2
-· have rins2' : ins2 = .ask 0 := rins2
+                    · have rins2' : ins2 = .ask 0 := rins2
                       subst rins2'
                       cases hem2 with
                       | ask qq2 =>
@@ -372,7 +372,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                   · have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
-· subst rins2
+                  · subst rins2
                     cases hem2 with
                     | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 =>
                         have htj2 := sessGenBInvD_atJoin ht2 (M.code txt).joinAt
