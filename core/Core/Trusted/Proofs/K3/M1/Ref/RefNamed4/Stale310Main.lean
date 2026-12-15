@@ -116,8 +116,9 @@ theorem shB1_facts {M : CodeModel} :
     (shB1 (M := M)).capAns 0 = [] ∧ (shB1 (M := M)).ctl = [] ∧
     (shB1 (M := M)).taken 7 = none := by
   obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 0 Shadow.empty
+  simp only [shB1, ShadowVisits.clearFor]
   rw [hfans, hftaken, hfctl, hfcap]
-  simp only [shB1, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
+  simp only [Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
     Shadow.ctlAns, Shadow.empty, Instr.memWords, Instr.memAddr, Option.toList_none,
     tookB, List.flatMap_nil, List.map_nil, List.append_nil,
     List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons, List.mem_singleton,
@@ -161,11 +162,12 @@ theorem shB4_facts {M : CodeModel} :
     (shB4 (M := M)).taken 7 = some 5 := by
   obtain ⟨hfans, hftaken, hfctl, hfcap⟩ := applyFaults310_proj 8 (shB3 (M := M))
   obtain ⟨h4, h5, hcap, hctl, htaken⟩ := shB3_facts (M := M)
+  have hmsg : ((tB3 (M := M)).msg 9) = some (5, ⟨7, 0, 1⟩) := by rfl
   simp only [shB4, ShadowVisits.clearFor, Shadow.step, Shadow.inAns, Instr.flow, Shadow.at,
     Shadow.ctlAns, Instr.memWords, Instr.memAddr, Option.toList_none, tookB, hfans,
     hftaken, hfctl, hfcap, h4, h5, hcap, hctl, htaken, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
-    List.mem_singleton, List.not_mem_nil, or_false, tB3_msg9, Option.map_some, ↓reduceIte,
+    List.mem_singleton, List.not_mem_nil, or_false, hmsg, Option.map_some, ↓reduceIte,
     show ¬ ((5 : Nat) = 4) by omega]
   exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
