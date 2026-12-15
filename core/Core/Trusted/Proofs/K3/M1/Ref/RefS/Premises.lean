@@ -142,6 +142,14 @@ theorem printable_refBase_outsideDet (N : Nat) :
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
     rcases hd with rfl | rfl <;> exact True.intro) N
 
+/-- Printability of the `label` base header with a switch tag. -/
+theorem printable_refBase_label (N : Nat) :
+    ∀ d ∈ [.label 0 1] ++ [DeclLine.switch N N], DeclPrintable d :=
+  printable_append_switch (fun d hd => by
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact True.intro) N
+
 /-- The refuter texts with their gadget templates, in the order of `NV:232` then
     `NV:235`: each text is its base header with its own switch tag appended. -/
 def refPairs : List (String × List (S.SInstr × Option S.SOp)) :=
@@ -240,7 +248,15 @@ def refPairs : List (String × List (S.SInstr × Option S.SOp)) :=
    (rText ([] ++ [.switch 20011 20011]),
       [(S.SInstr.movRI .rax 9, none), (S.SInstr.syscall, none)]),
    (rText ([.faults 1 (some 0)] ++ [.switch 20012 20012]),
-      [(S.SInstr.movRI .rax 0, some (.mark 0))])]
+      [(S.SInstr.movRI .rax 0, some (.mark 0))]),
+   (rText ([.label 0 1] ++ [.switch 20000 20000]),
+      [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
+        (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
+        (S.SInstr.syscall, none)]),
+   (rText ([.label 0 1] ++ [.switch 20001 20001]),
+      [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
+        (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
+        (S.SInstr.syscall, none)])]
 
 open Classical in
 /-- The template function of the joint model: the gadget of the refuter whose tag
@@ -342,6 +358,14 @@ noncomputable def refTemplate (f : String) : List (S.SInstr × Option S.SOp) :=
     [(S.SInstr.movRI .rax 9, none), (S.SInstr.syscall, none)]
   else if declLines f = [.faults 1 (some 0)] ++ [.switch 20012 20012] then
     [(S.SInstr.movRI .rax 0, some (.mark 0))]
+  else if declLines f = [.label 0 1] ++ [.switch 20000 20000] then
+    [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
+      (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
+      (S.SInstr.syscall, none)]
+  else if declLines f = [.label 0 1] ++ [.switch 20001 20001] then
+    [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
+      (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
+      (S.SInstr.syscall, none)]
   else [(S.SInstr.movRI .rax 4, none), (S.SInstr.syscall, none)]
 
 /-- The joint model of the refuter premises: trusted elaboration, refusal of every
