@@ -204,39 +204,57 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
               touchEvN, Option.some.injEq, reduceCtorEq] at haev
         · rcases hpreempt with ⟨-, hpreempt'⟩
           rcases hpreempt' with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-          · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha hb
-            rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;> cases hbv
+      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha hb
+        rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
+          simp only [show xEraseB12.event 11 = some tickEvN from rfl,
+            show xEraseB12.event 12 = some touchEvN from rfl,
+            show xEraseB12.event 13 = some eraseEvB12 from rfl,
+            show xEraseB12.event 14 = some tickEvB11 from rfl, tickEvN, touchEvN,
+            eraseEvB12, tickEvB11, Option.some.injEq, reduceCtorEq] at hbv
           · have ha13 := ha
             simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha13
             rcases ha13 with ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 |
               ha13 | ha13 | ha13
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 0 = some tickEvN from rfl, tickEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 1 = some touchEvN from rfl, touchEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 2 = some allocEv16 from rfl, allocEv16,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 3 = some tickEvN from rfl, tickEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 4 = some touchEvN from rfl, touchEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 5 = some tickEvN from rfl, tickEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 6 = some touchEvN from rfl, touchEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 7 = some spawnEvB11 from rfl, spawnEvB11,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 8 = some tickEvN from rfl, tickEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 9 = some touchEvN from rfl, touchEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 10 = some storeEvB12 from rfl, storeEvB12,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
+              simp only [ha13, show xEraseB12.event 11 = some tickEvN from rfl, tickEvN,
+                Option.some.injEq, reduceCtorEq] at haev
             · rename_i haev
-              cases haev
-      | @trans aa bb kk h1 h2 =>
+              simp only [ha13, show xEraseB12.event 12 = some touchEvN from rfl, touchEvN,
+                Option.some.injEq, reduceCtorEq] at haev
+      | trans aa bb kk h1 h2 =>
         have hlt1 := ofList_wellFormed_any.hbForward _ _ h1
         have hlt2 := ofList_wellFormed_any.hbForward _ _ h2
         by_cases hk1 : bb ∈ [13, 14, 15]
