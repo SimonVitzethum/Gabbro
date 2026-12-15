@@ -23,14 +23,14 @@ open Gabbro.Core.Axiomatic
 theorem endsInvX_pc_ne_two_of_owed_some {x : Execution} {t : TCtl} {p : Pending}
     (ht : endsInvX x t) (hown : t.owed = some p) : t.pc ≠ 2 := by
   obtain ⟨-, -, -, -, -, -, hph⟩ := ht
-  rcases hph with (⟨ho, hpc⟩ | ⟨q, ho, -, hpc⟩ |
-    ⟨ho, hpc⟩ | ⟨q, ho, -, hpc⟩ |
-    ⟨ho, hpc⟩ | ⟨q, ho, -, hpc⟩ |
-    ⟨ho, hpc⟩ | ⟨q, ho, -, hpc, -, -, -, -⟩ |
-    ⟨ho, hpc⟩ |
-    ⟨q, ho, -, hpc⟩ | ⟨ho, hpc⟩ |
-    ⟨q, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc⟩ |
-    ⟨q, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc⟩ |
+  rcases hph with (⟨ho, hpc, -, -⟩ | ⟨q, ho, -, hpc, -, -⟩ |
+    ⟨ho, hpc, -, -⟩ | ⟨q, ho, -, hpc, -, -⟩ |
+    ⟨ho, hpc, -, -⟩ | ⟨q, ho, -, hpc, -, -⟩ |
+    ⟨ho, hpc, -, -⟩ | ⟨q, ho, -, hpc, -, -, -, -⟩ |
+    ⟨ho, hpc, -, -, -⟩ |
+    ⟨q, ho, -, hpc, -, -⟩ | ⟨ho, hpc, -, -⟩ |
+    ⟨q, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc, -, -, -⟩ |
+    ⟨q, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc, -, -, -⟩ |
     ⟨q, ho, -, hpc, -, -, -⟩)
   · exact absurd (hown.symm.trans ho) (Option.some_ne_none p)
   · omega
@@ -63,14 +63,14 @@ theorem endsInvX_emit_ask_pc {C : Code}
       (t.atJoin C.joinAt) ins e t') (he : e = .ask 0 0) : t.pc = 2 := by
   obtain ⟨-, -, -, -, -, -, hph⟩ := ht
   have hins' : ∀ pc, t.pc = pc → C.instr pc = some ins := fun pc hpc => hpc ▸ hins
-  rcases hph with (⟨ho, hpc⟩ | ⟨p, ho, -, hpc⟩ |
-    ⟨ho, hpc⟩ | ⟨p, ho, -, hpc⟩ |
-    ⟨ho, hpc⟩ | ⟨p, ho, -, hpc⟩ |
-    ⟨ho, hpc⟩ | ⟨p, ho, -, hpc, -, -, -⟩ |
-    ⟨ho, hpc⟩ |
-    ⟨p, ho, -, hpc⟩ | ⟨ho, hpc⟩ |
-    ⟨p, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc⟩ |
-    ⟨p, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc⟩ |
+  rcases hph with (⟨ho, hpc, -, -⟩ | ⟨p, ho, -, hpc, -, -⟩ |
+    ⟨ho, hpc, -, -⟩ | ⟨p, ho, -, hpc, -, -⟩ |
+    ⟨ho, hpc, -, -⟩ | ⟨p, ho, -, hpc, -, -⟩ |
+    ⟨ho, hpc, -, -⟩ | ⟨p, ho, -, hpc, -, -, -, -⟩ |
+    ⟨ho, hpc, -, -, -⟩ |
+    ⟨p, ho, -, hpc, -, -⟩ | ⟨ho, hpc, -, -⟩ |
+    ⟨p, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc, -, -, -⟩ |
+    ⟨p, ho, -, hpc, -, -, -⟩ | ⟨ho, hpc, -, -, -⟩ |
     ⟨p, ho, -, hpc, -, -, -⟩)
   · exact hpc
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
@@ -162,7 +162,9 @@ theorem thread_ends_class {C : Code}
       omega
   | @silent t t' ins evs dm w hown hinstr hs hdm _ ih =>
     intro ht hpair
-    have hcontinv := endsInvX_silent hInstr ht hown hinstr hs
+    have hcontinv : endsInvX x { t' with owed := some ⟨ins, t.view ins,
+        t.touchOf t' ins, hw.timingCell dm, w, false⟩ } :=
+      endsInvX_silent hInstr ht hown hinstr hs
     obtain ⟨hforms, hticks, hask⟩ := ih hcontinv hpair
     refine ⟨hforms, ?_, ?_⟩
     · intro hnc
@@ -180,7 +182,9 @@ theorem thread_ends_class {C : Code}
       omega
   | @emit t t' ins i e evs dm w hown hinstr hem hdm _ ih =>
     intro ht hpair
-    obtain ⟨heform, hcontinv⟩ := endsInvX_emit hInstr ht hown hinstr hem
+    obtain ⟨heform, hcontinv⟩ : (_ ∨ _) ∧ endsInvX x { t' with owed :=
+        some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } :=
+      endsInvX_emit hInstr ht hown hinstr hem
     obtain ⟨hforms, hticks, hask⟩ := ih hcontinv (List.pairwise_cons.mp hpair).2
     refine ⟨?_, ?_, ?_⟩
     · intro q hq
