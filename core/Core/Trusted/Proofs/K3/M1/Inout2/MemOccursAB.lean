@@ -32,15 +32,15 @@ theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.allocS k st sz lb 1 pu ly ex)) := by
     rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, pu, hi⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩) <;>
-      rcases F.instrCases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-        ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;>
+      rcases F.instrCases pc _ hi with ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ |
+        ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;>
       simp only [Instr.alloc.injEq, reduceCtorEq] at h
     obtain ⟨-,-,-,h01,-,-,-⟩ := h
     omega
   have hnoct : ¬ ∃ pc r a b, (M.code p_mem).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hi⟩
-    rcases F.instrCases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-      ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> simp only [reduceCtorEq] at h
+    rcases F.instrCases pc _ hi with ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ |
+      ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;> simp only [reduceCtorEq] at h
   have hblind : ((S.osCatalogue (osOfText p_mem)).map
       fun c => c.io.blind).getD false = false := by
     rw [pMem_text.2.2.1]
@@ -85,7 +85,8 @@ theorem mem_readRun_acc_mem {s : State} {acc : List Ev} {rs : Run} {ev : Ev}
 /-- The event read at the head step occurs in the read run. -/
 theorem mem_readRun_cons_mem {s : State} {acc : List Ev} {r : Step} {rs : Run} :
     AB.readStep s acc r ∈ AB.readRun s acc (r :: rs) :=
-  mem_readRun_acc_mem (List.mem_append_right _ List.mem_cons_self)
+  mem_readRun_acc_mem (s := r.apply s) (acc := acc ++ [AB.readStep s acc r])
+    (rs := rs) (List.mem_append_right _ List.mem_cons_self)
 
 /-- NV:483 instance for `p_mem`: an allocation step is an `.act` event. -/
 theorem k3m1_nv483_act_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -249,7 +250,11 @@ theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
     ⟨_, _, hr, rfl⟩
   have hxB := k3m1_mem_execsAB hE h hrows _ hxA
   obtain ⟨-, -, hallowed⟩ := a_class_mem F hf hc (memInv_init F) hr
-  have hmem : AB.readStep v1.ref []
+  have hmem : AB.readStep
+        (State.after (M.start p_mem) (emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false)]))
+        (AB.readRun (M.start p_mem) [] (emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false)]))
         (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false) ∈
       AB.readRun (M.start p_mem) [] (emitted CEv.emit
         [some (.act 0 none false d1 cell1 w1 false),
@@ -257,8 +262,20 @@ theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
             d2 cell2 w2 false)]) := by
-    apply mem_readRun_mem hallowed
-    exact ⟨_, List.mem_append_right _ List.mem_cons_self, rfl⟩
+    have heq : emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false)] =
+        emitted CEv.emit [some (.act 0 none false d1 cell1 w1 false)] ++
+          CEv.emit (some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2
+            (fun _ => some (0, 1)) false))
+            (visibleTo v1.ref
+              (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+            d2 cell2 w2 false)) := rfl
+    rw [heq, readRun_append_mem]
+    exact mem_readRun_cons_mem
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
   exact ⟨h, hacc, hrows, _, i, _, hxB, hi, by simp only [AB.readStep, Ev.ctorIdx]⟩
 
@@ -309,7 +326,24 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
     ⟨_, _, hr, rfl⟩
   have hxB := k3m1_mem_execsAB hE h hrows _ hxA
   obtain ⟨-, -, hallowed⟩ := a_class_mem F hf hc (memInv_init F) hr
-  have hmem : AB.readStep v4.ref [] (.access 0 hh5 ea5 au5 dd5) ∈
+  have hmem : AB.readStep
+        (State.after (M.start p_mem) (emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false)]))
+        (AB.readRun (M.start p_mem) [] (emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false)]))
+        (.access 0 hh5 ea5 au5 dd5) ∈
       AB.readRun (M.start p_mem) [] (emitted CEv.emit
         [some (.act 0 none false d1 cell1 w1 false),
           some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
@@ -320,9 +354,28 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
           some (.act 0 none false d4 cell4 w4 false),
           some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
             (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)]) := by
-    apply mem_readRun_mem hallowed
-    exact ⟨_, List.mem_append_right _ (List.mem_append_right _
-      (List.mem_append_right _ (List.mem_append_right _ List.mem_cons_self))), rfl⟩
+    have heq : emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false),
+            some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
+              (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)] =
+        emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false)] ++
+          CEv.emit (some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
+            (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)) := rfl
+    rw [heq, readRun_append_mem]
+    exact mem_readRun_cons_mem
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
   exact ⟨h, hacc, hrows, _, i, _, hxB, hi, by simp only [AB.readStep, Ev.ctorIdx]⟩
 
@@ -380,7 +433,28 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
     ⟨_, _, hr, rfl⟩
   have hxB := k3m1_mem_execsAB hE h hrows _ hxA
   obtain ⟨-, -, hallowed⟩ := a_class_mem F hf hc (memInv_init F) hr
-  have hmem : AB.readStep v5.ref [] (.access 0 hh6 ea6 au6 dd6) ∈
+  have hmem : AB.readStep
+        (State.after (M.start p_mem) (emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false),
+            some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
+              (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)]))
+        (AB.readRun (M.start p_mem) [] (emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false),
+            some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
+              (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)]))
+        (.access 0 hh6 ea6 au6 dd6) ∈
       AB.readRun (M.start p_mem) [] (emitted CEv.emit
         [some (.act 0 none false d1 cell1 w1 false),
           some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
@@ -393,10 +467,32 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false),
           some (.act 0 (some (.access 0 hh6 ea6 au6 dd6))
             (visibleTo v5.ref (some (.access 0 hh6 ea6 au6 dd6))) dd6 cell6 w6 false)]) := by
-    apply mem_readRun_mem hallowed
-    exact ⟨_, List.mem_append_right _ (List.mem_append_right _
-      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-        List.mem_cons_self)))), rfl⟩
+    have heq : emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false),
+            some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
+              (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false),
+            some (.act 0 (some (.access 0 hh6 ea6 au6 dd6))
+              (visibleTo v5.ref (some (.access 0 hh6 ea6 au6 dd6))) dd6 cell6 w6 false)] =
+        emitted CEv.emit
+          [some (.act 0 none false d1 cell1 w1 false),
+            some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false))
+              (visibleTo v1.ref
+                (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)))
+              d2 cell2 w2 false),
+            some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d4 cell4 w4 false),
+            some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
+              (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)] ++
+          CEv.emit (some (.act 0 (some (.access 0 hh6 ea6 au6 dd6))
+            (visibleTo v5.ref (some (.access 0 hh6 ea6 au6 dd6))) dd6 cell6 w6 false)) := rfl
+    rw [heq, readRun_append_mem]
+    exact mem_readRun_cons_mem
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
   exact ⟨h, hacc, hrows, _, i, _, hxB, hi, by simp only [AB.readStep, Ev.ctorIdx]⟩
 
