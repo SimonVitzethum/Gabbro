@@ -167,8 +167,8 @@ theorem k3m1_pTerm_terminatesB {M : CodeModel} (hE : M.elaborate = elaborateText
         rfl
       have hacts : (lastExec (M.initDom p_term) (beforeHwB hh)).actsOf 0 = 0 := by
         rw [hne]
-        simp only [lastExec, Execution.actsOf, Execution.ofList, List.length_nil,
-          List.range_zero, List.filter_nil, List.length_nil]
+        simp only [lastExec, Execution.actsOf, List.getLast?_nil, Option.getD_none,
+          ofList_size, List.length_nil, List.range_zero, List.filter_nil]
       have hcrashfree0 : ∀ i, (lastExec (M.initDom p_term) (beforeHwB hh)).event i ≠
           some .crash := by
         intro i hi
