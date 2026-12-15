@@ -39,9 +39,9 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   rcases ht99 with ⟨-, htix⟩ | ⟨h100eq, -⟩
   · cases hexec with
     | lock lk rank hlocks htix2 =>
-      exfalso
       rcases htix with ⟨hticket, -, -⟩ | ⟨hticket, htnext, -⟩
-      · rw [hticket] at htix2
+      · exfalso
+        rw [hticket] at htix2
         cases htix2
       · have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc =
             (u.ctl 0).pc + 1 := rfl
@@ -82,7 +82,7 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           subst hst
           refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))
+            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))))
     | lockWait lk rank hwait =>
       rcases htix with ⟨hticket, htnext, htlocks⟩ | ⟨hticket, -, -⟩
       · have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc := by omega
@@ -153,8 +153,9 @@ theorem act_lock100 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   rw [hi] at hinstr
   simp only [Option.some.injEq] at hinstr
   subst hinstr
-  have ht100 := (hu.ticketLocks.2.2.1 (Or.inr hpc)).2 rfl
-  rcases ht100 with ⟨-, htix⟩
+  have ht100 := hu.ticketLocks.2.2.1 (Or.inr hpc)
+  rcases ht100 with ⟨h99eq, -⟩ | ⟨-, htix⟩
+  · omega
   cases hexec with
   | lock lk rank hlocks htix2 =>
     exfalso
