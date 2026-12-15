@@ -400,7 +400,7 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         (.call 0 (cT5.reg .rax) cT5.args 0 []) (cS6 hw)
       exact step_call_out hbuf (cS_threads0 hw).2.2.2.2.1 cT5_facts.2.1
         (by rw [cT5_facts.1]; exact hc5) cT5_facts.2.2.2.2.1 cT5_facts.2.2.2.2.2.1
-        cT5_facts.2.2.2.2.2.2.1 cT5_facts.2.2.2.1
+        cT5_facts.2.2.2.2.2.2.1 cT5_facts.2.2.2.2.2.2.2.1 cT5_facts.2.2.2.1
   · obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 6 + 13 * r + j :=
       ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega), by omega⟩
     have hd : (6 + 13 * r + j - 6) / 13 = r := by omega
