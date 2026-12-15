@@ -136,7 +136,7 @@ theorem thread_append_take_term {M : CodeModel} {L : List Ev}
     intro e he
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
     rcases he with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, 0⟩, rfl, rfl, by omega⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, 0⟩, rfl, rfl, Nat.pow_pos (by omega) 64⟩)))
     · exact Or.inr (Or.inl ⟨_, _, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
   have hEvL : (L ++ [.recv 0 (⟨0, 0, 0⟩ : Message),
@@ -152,7 +152,8 @@ theorem thread_append_take_term {M : CodeModel} {L : List Ev}
               else (t.atJoin (M.code p_term).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])[L.length]? =
       some (.recv 0 ⟨0, 0, 0⟩) := by
-    rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
+    simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+      List.getElem?_cons_zero]
   have hEvT : (L ++ [.recv 0 (⟨0, 0, 0⟩ : Message),
         .tick 0 (hw.dur (.take 1 0) (cellFold (hw.timingCell 0) L) (t.view (.take 1 0)))
           (Instr.take 1 0).readsArrival, .touch 0 (hw.timingCell 0)
@@ -167,8 +168,8 @@ theorem thread_append_take_term {M : CodeModel} {L : List Ev}
             pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])[L.length + 1]? =
       some (.tick 0 (hw.dur (.take 1 0) (cellFold (hw.timingCell 0) L) (t.view (.take 1 0)))
         (Instr.take 1 0).readsArrival) := by
-    rw [List.getElem?_append_right (by omega : L.length ≤ L.length + 1)]
-    simp only [Nat.add_sub_cancel_left]
+    simp only [List.getElem?_append_right (by omega : L.length ≤ L.length + 1),
+      Nat.add_sub_cancel_left, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hWFz := ofList_wellFormed_any (evs := L ++ [.recv 0 (⟨0, 0, 0⟩ : Message),
       .tick 0 (hw.dur (.take 1 0) (cellFold (hw.timingCell 0) L) (t.view (.take 1 0)))
         (Instr.take 1 0).readsArrival, .touch 0 (hw.timingCell 0)
