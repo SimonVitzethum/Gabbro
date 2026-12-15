@@ -50,13 +50,12 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
     have hAsk' : ∃ j, y.event j = some (.ask 0 0) := by
       rcases hAsk with ha | ⟨-, ho3⟩
       · exact ha
-      · rw [ho3] at ho
-        cases ho
+      · simp only [ho3, reduceCtorEq] at ho
     cases htk : p.ticked with
     | false =>
       obtain ⟨tu, tickEv, touchEv, hrel', hth, -, hTouchEq, hf1, hf2⟩ :=
         thread_append_tick_touch_term (M := M) hL ho htk (hw := h)
-      refine ⟨tu, [tickEv, touchEv], hrel', ?_, Or.inr (Or.inr ⟨1, p.cell, _, by rw [hTouchEq]⟩),
+      refine ⟨tu, [tickEv, touchEv], hrel', ?_, Or.inr (Or.inr ⟨1, p.cell, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩),
         fun _ => hAsk', ?_, hth⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
@@ -75,7 +74,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
     | true =>
       obtain ⟨touchEv, hth, hTouchEq, hf⟩ :=
         thread_append_touch_term (M := M) hL ho htk (hw := h)
-      refine ⟨t, [touchEv], Or.inl rfl, ?_, Or.inr (Or.inr ⟨0, p.cell, _, by rw [hTouchEq]⟩),
+      refine ⟨t, [touchEv], Or.inl rfl, ?_, Or.inr (Or.inr ⟨0, p.cell, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩),
         fun _ => hAsk', ?_, hth⟩
       · intro e he
         simp only [List.mem_singleton] at he
@@ -88,7 +87,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         rcases hf with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
           hcase <;> simp only [reduceCtorEq] at hcase
   have hreg0 : (t.atJoin (M.code p_term).joinAt).reg 0 = 0 :=
-    hregout 0 (by omega) (by omega) (by omega) (by omega) (by omega)
+    hregout 0 (by decide) (by decide) (by decide) (by decide) (by decide)
   have hAskOfPc : ∀ {n : Nat}, t.pc = n → n ≠ 3 → ∃ j, y.event j = some (.ask 0 0) := by
     intro n hpc hn
     rcases hAsk with ha | ⟨hpc3, -⟩
@@ -134,7 +133,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_const4 hE)
         (fun z n => Silent.const 3 0) (hw := h)
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -155,7 +154,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_const5 hE)
         (fun z n => Silent.const 4 10) (hw := h)
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -176,7 +175,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_const6 hE)
         (fun z n => Silent.const 5 1) (hw := h)
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -195,9 +194,9 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
   · -- Idle at the take, pc = 7.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_take_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_take hE)
-        (hregout 0 (by omega) (by omega) (by omega) (by omega) (by omega)) (hw := h)
+        (hregout 0 (by decide) (by decide) (by decide) (by decide) (by decide)) (hw := h)
     refine ⟨t, [.recv 0 ⟨0, 0, 0⟩, tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨2, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨2, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl | rfl
@@ -221,7 +220,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_payload hE)
         (fun z n => Silent.msgPayload 2 1) (hw := h)
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -243,7 +242,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_branch9 hE)
           (fun z n => Silent.branchNext 2 13 h2) (hw := h)
       refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-        Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+        Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl
@@ -262,7 +261,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_branch9 hE)
           (fun z n => Silent.branchTaken 2 13 h2) (hw := h)
       refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-        Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+        Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl
@@ -283,7 +282,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_add hE)
         (fun z n => Silent.arith .add 3 3 5) (hw := h)
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -322,7 +321,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_sub hE)
         (fun z n => Silent.arith .sub 6 4 3) (hw := h)
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
@@ -343,7 +342,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_branch12 hE)
         (fun z n => Silent.branchTaken 6 7 hr6) (hw := h)
     refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
-      Or.inr (Or.inr ⟨1, _, _, by rw [hTouchEq]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      Or.inr (Or.inr ⟨1, _, _, by simp only [hTouchEq, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
