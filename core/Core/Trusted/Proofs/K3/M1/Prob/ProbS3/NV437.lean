@@ -97,7 +97,7 @@ theorem schedPick_exec_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw}
     {d : S.GReg} {n : Nat} (hcode : img.code t.rip = some (.movRI d n)) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ((t.set d n).next)) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcode, ↓reduceIte]
 
 /-- The schedule's pick at an executed `movRR`. -/
 theorem schedPick_exec_movRR {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -106,7 +106,7 @@ theorem schedPick_exec_movRR {img : S.SImage} {os : S.Os} {hw : S.SHw}
     {d q : S.GReg} (hcode : img.code t.rip = some (.movRR d q)) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ((t.set d (t.reg q)).next)) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcode, ↓reduceIte]
 
 /-- The schedule's pick at an executed `cmp`. -/
 theorem schedPick_exec_cmp {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -116,7 +116,7 @@ theorem schedPick_exec_cmp {img : S.SImage} {os : S.Os} {hw : S.SHw}
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip),
         execState (S.lastS os h) ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) })) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcode, ↓reduceIte]
 
 /-- The schedule's pick at an executed `jmp`. -/
 theorem schedPick_exec_jmp {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -125,7 +125,7 @@ theorem schedPick_exec_jmp {img : S.SImage} {os : S.Os} {hw : S.SHw}
     {k : Nat} (hcode : img.code t.rip = some (.jmp k)) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcode, ↓reduceIte]
 
 /-- The schedule's pick at a taken `jcc`. -/
 theorem schedPick_exec_jcc_taken {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -135,7 +135,7 @@ theorem schedPick_exec_jcc_taken {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hcc : cc.holds t.flags = true) (hcode_ne : ¬ img.code t.rip = some .syscall) :
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
-  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcc, ↓reduceIte]
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcode, hcc, ↓reduceIte]
 
 /-- The schedule's pick at a waiting input call. -/
 theorem schedPick_wait {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -161,7 +161,7 @@ theorem schedPick_offer {img : S.SImage} {os : S.Os} {hw : S.SHw}
       (some (.offer 0 (t.reg .rax)),
         { S.lastS os h with offer := (0, t.reg .rax) :: (S.lastS os h).offer }) := by
   have hoffer0 : (0, 0) ∉ (S.lastS os h).offer := by
-    rw [← hrax0]
+    rw [hrax0] at hoffer
     exact hoffer
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, hblockedf,
     Bool.true_eq_false, hoffer0, ↓reduceIte]
