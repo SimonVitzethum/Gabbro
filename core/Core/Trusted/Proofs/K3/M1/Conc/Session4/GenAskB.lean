@@ -315,6 +315,8 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
   | @tick t pd i evs hown htk hu hcont ih =>
     intro ht
     obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
@@ -355,7 +357,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨_, rfl, hins, rfl, hpc⟩))))))))⟩
       exact askPropsGen_cons (by intro h; cases h) (fun hl => by cases hl.2) ⟨ihA, ihD⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -366,7 +368,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
       subst hpp
       obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩)))))))))⟩
+          (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩))))))))))⟩
       exact askPropsGen_cons (by intro h; cases h) (fun hl => by cases hl.2) ⟨ihA, ihD⟩
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
@@ -435,6 +437,8 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
       ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩
     · obtain ⟨ihA, ihD⟩ := ih ht
       exact askPropsGen_cons (by intro h; cases h) (fun hl => hl) ⟨ihA, ihD⟩
+    · rw [h0] at hown
+      cases hown
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
