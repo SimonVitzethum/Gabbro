@@ -156,9 +156,9 @@ theorem threadSend29 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
       (.send 0 0 0 0 false none) sendEvN
       ((TCtl.init (M.code r29) 0).atJoin (M.code r29).joinAt).next := by
     convert Emits.send 0 0 0 0 false none none rfl using 2
-    simp only [sendEvN, TCtl.atJoin, TCtl.init, joinLabel_zero_left,
-      joinLabel_zero_right, Bool.false_and, ↓reduceIte]
-    rfl
+    simp only [sendEvN, TCtl.atJoin, TCtl.init, TCtl.ctlLab, List.filter_nil,
+      List.foldl_nil, joinLabel_zero_left, joinLabel_zero_right, Bool.false_and,
+      Bool.false_eq_true, ↓reduceIte]
   have hdom : xPlain.DomainAt 0 0 0 :=
     mem4_domainAt_zero (fun i e hi => evsPlain_cases hi) 0
   have hrest : Thread xPlain (M.code r29) hw 0
