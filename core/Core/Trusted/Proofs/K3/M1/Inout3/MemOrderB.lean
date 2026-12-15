@@ -92,13 +92,13 @@ theorem thread_mem_alloc_before {M : CodeModel} {txt : String} {base : Nat}
     intro ht hxev hpair hcomplete hsince q hp b g hform
     exact thread_mem_alloc_before_emit F hc hallocFail hbf hdom hown hins hem hdm
       htail ih ht hxev hpair hcomplete hsince q hp b g hform
-  | @tick t p i evs hown htk hu _ ih =>
+  | @tick t p i evs hown htk hu htail ih =>
     intro ht hxev hpair hcomplete hsince q hp b g hform
-    exact thread_mem_alloc_before_tick F hc hallocFail hbf hdom hown htk hu ih ht hxev
+    exact thread_mem_alloc_before_tick F hc hallocFail hbf hdom hown htk hu htail ih ht hxev
       hpair hcomplete hsince q hp b g hform
-  | @touch t p i evs hown htk _ ih =>
+  | @touch t p i evs hown htk htail ih =>
     intro ht hxev hpair hcomplete hsince q hp b g hform
-    exact thread_mem_alloc_before_touch F hc hallocFail hbf hdom hown htk ih ht hxev
+    exact thread_mem_alloc_before_touch F hc hallocFail hbf hdom hown htk htail ih ht hxev
       hpair hcomplete hsince q hp b g hform
   | @spec t i pc n w ds sc evs dm hown hdom2 hpcEq hn htr _ ih =>
     intro ht hxev hpair hcomplete hsince q hp b g hform
