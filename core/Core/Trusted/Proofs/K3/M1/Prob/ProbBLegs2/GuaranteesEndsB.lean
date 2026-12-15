@@ -234,6 +234,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
             (i, .send 0 m 0 false none) hmem m 0 false none rfl
         show m.label &&& 0 = m.label
         rw [hlabel]
+        rfl
       · cases heq
       · cases heq
       · cases heq
