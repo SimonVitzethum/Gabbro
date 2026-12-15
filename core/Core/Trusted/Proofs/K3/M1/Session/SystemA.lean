@@ -59,7 +59,8 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     (∀ k, k < 2 → SessInv (v k)) ∧
     (∀ k, k < 2 → e k = none ∨ SessEvForm (u k) (e k)) := by
   cases hstep
-  case solo kk e0 v0 hk hC hnl hdel =>    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+  case solo kk e0 v0 hk hC hnl hdel =>
+    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
@@ -173,20 +174,14 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
           rw [ho] at hdel
           simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
             Option.some.injEq, Prod.mk.injEq] at hdel
-          obtain ⟨hj, hc0, hm⟩ := hdel
-          have hj' : j = 1 := hj.symm
-          refine ⟨?_, by omega⟩
-          rw [← hm]
-          rfl
+          have hj : (1 : Nat) = j := hdel.1
+          exact ⟨by rw [← hdel.2.2], by omega⟩
         · have ho : sessWiring.out 1 = [⟨0, 0, 0, 0⟩] := rfl
           rw [ho] at hdel
           simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
             Option.some.injEq, Prod.mk.injEq] at hdel
-          obtain ⟨hj, hc0, hm⟩ := hdel
-          have hj' : j = 0 := hj.symm
-          refine ⟨?_, by omega⟩
-          rw [← hm]
-          rfl
+          have hj : (0 : Nat) = j := hdel.1
+          exact ⟨by rw [← hdel.2.2], by omega⟩
       · rw [hev] at hdel
         simp only [deliver] at hdel
         cases hdel
