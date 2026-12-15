@@ -170,8 +170,8 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                 | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                     cases hown3
                 | @touch t2s p3 i3 evs3 hown3 htk3 _ =>
-                    have hfalse : p3.ticked = false := rfl
-                    rw [hfalse] at htk3
+                    have hpe := Option.some.inj hown3.symm
+                    rw [hpe] at htk3
                     cases htk3
                 | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                     cases hown3
@@ -274,8 +274,8 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                 | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                     cases hown3
                 | @touch t2s p3 i3 evs3 hown3 htk3 _ =>
-                    have hfalse : p3.ticked = false := rfl
-                    rw [hfalse] at htk3
+                    have hpe := Option.some.inj hown3.symm
+                    rw [hpe] at htk3
                     cases htk3
                 | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                     cases hown3
@@ -429,8 +429,8 @@ theorem couple_tick_sessGen {C : Code} {outFirst : Bool}
                 | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                     cases hown3
                 | @touch t2s p3 i3 evs3 hown3 htk3 _ =>
-                    have hfalse : p3.ticked = false := rfl
-                    rw [hfalse] at htk3
+                    have hpe := Option.some.inj hown3.symm
+                    rw [hpe] at htk3
                     cases htk3
                 | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                     cases hown3
