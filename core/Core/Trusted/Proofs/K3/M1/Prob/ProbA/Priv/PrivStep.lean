@@ -33,7 +33,7 @@ theorem priv_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
-    ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, hendTrue, -⟩
+    ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, hendTrue, -⟩
   · have hi : (elaborateText p_priv).instr (u.ctl 0).pc = some (.const 7 0) := by
       rw [hpc, priv_instr_elab]
       simp only [↓reduceIte]
