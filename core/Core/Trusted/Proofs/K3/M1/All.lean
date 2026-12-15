@@ -192,3 +192,4 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbSharesA
 
 public import Core.Trusted.Proofs.K3.M1.Session3.SystemWalksA
 public import Core.Trusted.Proofs.K3.M1.Session3.SystemStuckA
+public import Core.Trusted.Proofs.K3.M1.Session3.SystemExtA
