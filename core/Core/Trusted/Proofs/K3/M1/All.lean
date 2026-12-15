@@ -418,3 +418,5 @@ public import Core.Trusted.Proofs.K3.M1.Inout4.DoneNoneB
 public import Core.Trusted.Proofs.K3.M1.Inout4.DoneMainB
 
 public import Core.Trusted.Proofs.K3.M1.Inout4.TransientB2
+
+public import Core.Trusted.Proofs.K3.M1.Inout4.TransferB
