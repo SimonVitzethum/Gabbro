@@ -14,6 +14,16 @@ open Gabbro.Core.Axiomatic
   the input call (assignment K3-W9, for NV:437).
 -/
 
+/-- The schedule's pick at an untaken `jcc`. -/
+theorem schedPick_exec_jcc_next {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    (hos : S.OsOk S.genericContract os) {privQ privA : Nat} {h : List S.SChoice}
+    {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
+    {cc : S.Cond} {k : Nat} (hcode : img.code t.rip = some (.jcc cc k))
+    (hcc : ¬ cc.holds t.flags = true) (hcode_ne : ¬ img.code t.rip = some .syscall) :
+    schedPick img os hw hos privQ privA h =
+      (some (.exec 0 t.rip), execState (S.lastS os h) t.next) := by
+  simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode_ne, hcode, hcc, ↓reduceIte]
+
 /-- If the schedule's pick at a history draws, the weights are the fair coin. -/
 theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
@@ -110,7 +120,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
             | none =>
                 have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
                     (none, S.lastS os h) := by
-                  simp only [schedPick, ht0, hdone, Bool.false_eq_true]
+                  simp only [schedPick, ht0, hdone, Bool.false_eq_true, ↓reduceIte]
                   rw [if_neg hcode, hc]
                 have h0 : S.drawS (M.simage p_ends)
                     (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
@@ -141,7 +151,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                           ({ (t.set d (o.eval (t.reg d) (t.reg q))).next with
                             flags := S.aluFlags (hw.imulFlags t.flags) o (t.reg d)
                               (t.reg q) })) := by
-                      simp only [schedPick, ht0, hdone, Bool.false_eq_true]
+                      simp only [schedPick, ht0, hdone, Bool.false_eq_true, ↓reduceIte]
                       rw [if_neg hcode, hc]
                     have h0 : S.drawS (M.simage p_ends)
                         (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
@@ -173,10 +183,8 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                         rw [hpickA]; rfl
                       rw [h0] at hdraw
                       cases hdraw
-                    · have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
-                          (some (.exec 0 t.rip), execState (S.lastS os h) t.next) := by
-                        simp only [schedPick, ht0, hdone, Bool.false_eq_true]
-                        rw [if_neg hcode, hc, if_neg hcc]
+                    · have hpickA := schedPick_exec_jcc_next (privQ := 999) (privA := 0)
+                        (hw := hw) hos ht0 hdone hc hcc hcode
                       have h0 : S.drawS (M.simage p_ends)
                           (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
                         rw [hpickA]; rfl
@@ -185,7 +193,7 @@ theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 | _ =>
                     have hpickA : schedPick (M.simage p_ends) os hw hos 999 0 h =
                         (none, S.lastS os h) := by
-                      simp only [schedPick, ht0, hdone, Bool.false_eq_true]
+                      simp only [schedPick, ht0, hdone, Bool.false_eq_true, ↓reduceIte]
                       rw [if_neg hcode, hc]
                     have h0 : S.drawS (M.simage p_ends)
                         (schedPick (M.simage p_ends) os hw hos 999 0 h) = none := by
