@@ -256,6 +256,10 @@ def refPairs : List (String × List (S.SInstr × Option S.SOp)) :=
    (rText ([.label 0 1] ++ [.switch 20001 20001]),
       [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
         (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
+        (S.SInstr.syscall, none)]),
+   (rText ([.label 0 1] ++ [.switch 20002 20002]),
+      [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
+        (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
         (S.SInstr.syscall, none)])]
 
 open Classical in
@@ -363,6 +367,10 @@ noncomputable def refTemplate (f : String) : List (S.SInstr × Option S.SOp) :=
       (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
       (S.SInstr.syscall, none)]
   else if declLines f = [.label 0 1] ++ [.switch 20001 20001] then
+    [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
+      (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
+      (S.SInstr.syscall, none)]
+  else if declLines f = [.label 0 1] ++ [.switch 20002 20002] then
     [(S.SInstr.movRI .rax 0, none), (S.SInstr.syscall, none),
       (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rax 1, none),
       (S.SInstr.syscall, none)]
