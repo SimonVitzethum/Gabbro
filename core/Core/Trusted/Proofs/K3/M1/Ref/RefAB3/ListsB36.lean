@@ -290,8 +290,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       intro k c' d rd hk hev
       have hc := evsEraseB13_cases hev
       rcases hc with ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ |
-        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩
       · simp only [tickEvN, Ev.tick.injEq] at hcase
         obtain ⟨rfl, -, -⟩ := hcase
         exact hdom 0 (by omega)
@@ -302,13 +302,19 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact hdom 3 (by omega)
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [clockEvB13, reduceCtorEq] at hcase
-      · simp only [tickEvN, reduceCtorEq] at hcase
+      · simp only [tickEvN, Ev.tick.injEq] at hcase
+        obtain ⟨rfl, -, -⟩ := hcase
+        exact hdom 6 (by omega)
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [storeEvB13, reduceCtorEq] at hcase
-      · simp only [tickEvN, reduceCtorEq] at hcase
+      · simp only [tickEvN, Ev.tick.injEq] at hcase
+        obtain ⟨rfl, -, -⟩ := hcase
+        exact hdom 9 (by omega)
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [switchEvB13, reduceCtorEq] at hcase
-      · simp only [tickEvN, reduceCtorEq] at hcase
+      · simp only [tickEvN, Ev.tick.injEq] at hcase
+        obtain ⟨rfl, -, -⟩ := hcase
+        exact hdom 12 (by omega)
       · simp only [touchEvN, reduceCtorEq] at hcase
   have hemits1 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB13).joinAt) (.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false)
@@ -342,6 +348,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_mod, Nat.or_self,
       show ¬ (0 : Nat) = 2 by omega, show ¬ (2 : Nat) = 1 by omega,
       show ¬ (1 : Nat) = 2 by omega, show ¬ (0 : Nat) = 1 by omega]
+    trace_state
+    rfl
   have hemits4 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t4.view ins')) 0 11
       (t4.atJoin (M.code rB13).joinAt) (.switchDomain 1) switchEvB13
       (((t4.atJoin (M.code rB13).joinAt)).cleared) :=
