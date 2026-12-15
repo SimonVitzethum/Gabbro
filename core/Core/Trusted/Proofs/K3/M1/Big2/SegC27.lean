@@ -34,7 +34,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   subst hinstr
   cases hexec
   have hcapkey := hu.capLive1.2.1 (by omega)
-  obtain ⟨husablek, hwritek, cellk2, hcellk2, hkindk, hpurpk, hsizek⟩ := hcapkey
+  obtain ⟨husablek, hwritek, cellk, hcellk, hkindk, hpurpk, hsizek⟩ := hcapkey
   obtain ⟨cellk2, hcellk2, hstatek, hgenk⟩ := husablek.2
   have heqcellk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
   subst heqcellk
