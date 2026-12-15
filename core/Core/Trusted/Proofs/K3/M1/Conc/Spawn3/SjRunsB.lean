@@ -75,13 +75,13 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
   by_cases hof : e.ofHw = true
   · cases e <;> simp only [Ev.ofHw, Bool.false_eq_true, reduceCtorEq] at hof
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inl rfl)))))))))
+        (Or.inr (Or.inl rfl))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))
+        Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨_, _, rfl⟩))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))))))))
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨_, _, rfl⟩))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, rfl⟩))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl
