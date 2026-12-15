@@ -394,4 +394,5 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmHoldsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.ReadRunIdx
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.Prefix
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.Nv488B
