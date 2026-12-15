@@ -1,0 +1,132 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.Conc.Session.StepsActA
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.Session
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Step classification for the session body over machine A (assignment K3-W5, the
+  `cstep_inout_class` pattern of W2b at base `1`): from an invariant state, a step
+  is the ask, take, payload read, send or jump of context `0` at its address, an
+  environment receive, crash or write-back, a transient run at a body address, or
+  noise; the invariant is preserved. The acting case is in `StepsActA.lean`.
+-/
+theorem cstep_sess_class {M : CodeModel} {txt : String}
+    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv u) {e : Option CEv} {v : CSys}
+    (hstep : CStep (M.code txt) (M.decl txt) h u e v) :
+    SessInv v ∧ SessEvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedStepSess st) := by
+  have hu0 := hu
+  obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
+    hsendCorr⟩ := hu
+  obtain ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv, hmsgLabInv, hctlInv0,
+    hmsgInv, hmsg1Inv, htakenInv⟩ := hctlInv
+  have hctlInvFull : SessCtlInv (u.ctl 0) := ⟨hregInv, hreg2Inv, hlabInv, hrelInv,
+    hcapInv, hcapLabInv, hmsgLabInv, hctlInv0, hmsgInv, hmsg1Inv, htakenInv⟩
+  cases hstep with
+  | act hfin hout hstarted hended hinstr hexec =>
+    have hc0 := sess_ctx_eq_zero hu0 hstarted
+    subst hc0
+    exact cstep_sess_act F hf hc hu0 hout hstarted hended hinstr hexec
+  | env hfin houtStep =>
+    rcases outsideStep_sess_class F hf href houtStep with
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+    · subst hc0
+      have href2 : SessRefInv (Step.apply u.ref (.recv 0 m)) :=
+        sessRefInv_recv href hl hp
+      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, ?_, ?_, ?_, ?_, hsendCorr⟩, ?_,
+        allowed_emit_sess (u := u) ?_⟩
+      · intro hbase
+        have hb := hbaseCorr hbase
+        exact ⟨by
+          show (Step.apply u.ref (.recv 0 m)).askedBy = []
+          exact hb.1, by
+          show (Step.apply u.ref (.recv 0 m)).asked = []
+          exact hb.2.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2⟩
+      · intro hle
+        exact haftInv hle
+      · have hlen : (Step.apply u.ref (.recv 0 m)).received.length =
+            u.ref.received.length + 1 := by
+          simp only [Step.apply, List.length_append, List.length_cons, List.length_nil]
+        show (u.ctl 0).taken 1 ≤ (Step.apply u.ref (.recv 0 m)).received.length
+        omega
+      · intro m' hm'
+        exact List.mem_append_left _ (hmsgMem m' hm')
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))
+    · have href2 : SessRefInv (Step.apply u.ref .crash) := sessRefInv_crash href
+      have hctlInit : ∀ c, SessCtlZeroInv (Ctl.init (M.code txt) c) :=
+        fun c => sessCtlZeroInv_init
+      refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))),
+        allowed_emit_sess (u := u) ?_⟩
+      · refine Or.inl ?_
+        show (Ctl.init (M.code txt) 0).pc = 1
+        simp only [Ctl.init, F.entryEq 0]
+      · intro c _
+        refine ⟨?_, hctlInit c⟩
+        show (Ctl.init (M.code txt) c).pc = 1
+        simp only [Ctl.init, F.entryEq c]
+      · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
+          fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, fun r _ => rfl,
+          ?_, fun r _ => rfl⟩
+        intro m hm
+        change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
+        simp only [Ctl.init] at hm
+        cases hm
+      · intro _
+        exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+      · intro hle
+        change 2 ≤ (Ctl.init (M.code txt) 0).pc at hle
+        have hpcv : (Ctl.init (M.code txt) 0).pc = 1 := by
+          simp only [Ctl.init, F.entryEq 0]
+        omega
+      · exact Nat.zero_le _
+      · intro m hm
+        change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
+        simp only [Ctl.init] at hm
+        cases hm
+      · intro hbad
+        have hpcv : (Ctl.init (M.code txt) 0).pc = 1 := by
+          simp only [Ctl.init, F.entryEq 0]
+        rcases hbad with hbad | hbad
+        · change (Ctl.init (M.code txt) 0).pc = 4 at hbad
+          omega
+        · change (Ctl.init (M.code txt) 0).pc = 5 at hbad
+          omega
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+    · have href2 : SessRefInv (Step.apply u.ref (.writeBack l)) :=
+        sessRefInv_writeBack href l
+      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
+        ?_, allowed_emit_sess (u := u) ?_⟩
+      · exact htakenLe
+      · exact hmsgMem
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
+  | spec hfin hout hstarted hended hpcEq hwin htrans =>
+    have hc0 := sess_ctx_eq_zero hu0 hstarted
+    subst hc0
+    rename_i pcS nS wS dsS scS
+    refine ⟨⟨?_, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, htakenLe, hmsgMem,
+      hsendCorr⟩, ?_, allowed_emit_sess (u := u) ?_⟩
+    · exact sessRefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩))))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩))))))))
+  | noise hfin htouches =>
+    refine ⟨hu0, ?_, allowed_emit_sess (u := u) ?_⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨_, _, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨_, _, rfl⟩))))))))
+  | glitch hfin hcpu hout hstarted hended =>
+    rw [hc] at hcpu
+    cases hcpu
+
+end Gabbro.Core.Goal.M1.Session
