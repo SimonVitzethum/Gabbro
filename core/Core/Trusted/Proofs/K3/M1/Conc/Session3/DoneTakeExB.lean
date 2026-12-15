@@ -10,6 +10,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal
 
+/-- From a control standing at the take owing nothing, when a latest answer
     without a crash after it is named, the consuming take's tick and touch,
     the payload read's tick and touch and the next send extend the thread. -/
 theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
@@ -164,8 +165,8 @@ theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
             rw [List.getElem?_append_left hklt]
             exact hk
           exact ⟨k, hevK,
-            Hb.po ⟨hjk, .recv 0 msg', .crash, hevLZ, hevK, rfl, rfl, rfl⟩,
-            Hb.po ⟨by omega, .crash, tickEv, hevK, hevN, rfl, rfl, rfl⟩⟩
+            hb_crash_right_pg hjk ⟨.recv 0 msg', hevLZ⟩ hevK,
+            hb_crash_left_pg (by omega) hevK ⟨tickEv, hevN⟩⟩
         · rcases (by omega : j' = j ∨ j' < j) with rfl | hj'lt
           · exact Or.inl rfl
           · exact Or.inr (Hb.po ⟨hj'lt, .recv 0 msg', .recv 0 msg0, hevLZ, hevJ, rfl,

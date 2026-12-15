@@ -160,9 +160,13 @@ theorem sess_thread_append_takeNone {M : CodeModel} {txt : String} (F : SessFact
           .send 0 ⟨0, 0, vv2⟩ 0 false none])[k]? = some .crash := by
         rw [List.getElem?_append_left hklt]
         exact hk
+      have hevLZ : (L ++ [tickEv, touchEv, tick2Ev, touch2Ev,
+          .send 0 ⟨0, 0, vv2⟩ 0 false none])[j']? = some (.recv 0 msg') := by
+        rw [List.getElem?_append_left hj'lt]
+        exact hevL
       exact ⟨k, hevK,
-        Hb.po ⟨hjk, .recv 0 msg', .crash, hevL, hk, rfl, rfl, rfl⟩,
-        Hb.po ⟨by omega, .crash, tickEv, hevK, hevN, rfl, rfl, rfl⟩⟩)
+        hb_crash_right_pg hjk ⟨.recv 0 msg', hevLZ⟩ hevK,
+        hb_crash_left_pg (by omega) hevK ⟨tickEv, hevN⟩⟩)
   have huarch1 : (Execution.ofList
       (L ++ [tickEv, touchEv, tick2Ev, touch2Ev,
         .send 0 ⟨0, 0, vv2⟩ 0 false none]) (M.initDom txt) none).uarchAt
@@ -255,5 +259,4 @@ theorem sess_thread_append_takeNone {M : CodeModel} {txt : String} (F : SessFact
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
         · exact Or.inr (Or.inl ⟨vv2, rfl, hvv2⟩)) _
 
-/-- From a control standing at the take owing nothing, when a latest answer
 end Gabbro.Core.Goal.M1.Session
