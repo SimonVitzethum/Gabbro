@@ -185,8 +185,8 @@ theorem pmTailForm_class {qlab : Nat → Nat} {e : Ev} (h : PmTailForm e) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩)))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
       rfl⟩))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cell, w,
-      rfl⟩)))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
+      rfl⟩))))))))
 
 /-- No classified or built event of `p_preempt` is a domain switch, and a spawn
     of context `0` names domain `0`, a spawn of context `2` names domain `0`. -/
