@@ -27,49 +27,16 @@ theorem big_call_facts : ∀ p ∈ bigCallTable,
   intro p hp
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by rw [big_slice_allocFree1 2 (by omega)]; rfl,
-      by rw [big_slice_allocFree1 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_allocFail 2 (by omega)]; rfl,
-      by rw [big_slice_allocFail 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_access 2 (by omega)]; rfl,
-      by rw [big_slice_access 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_swap 2 (by omega)]; rfl,
-      by rw [big_slice_swap 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_allocFree2 2 (by omega)]; rfl,
-      by rw [big_slice_allocFree2 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_quarantine 2 (by omega)]; rfl,
-      by rw [big_slice_quarantine 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_erase 2 (by omega)]; rfl,
-      by rw [big_slice_erase 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_persist 2 (by omega)]; rfl,
-      by rw [big_slice_persist 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_protect 2 (by omega)]; rfl,
-      by rw [big_slice_protect 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_revoke 2 (by omega)]; rfl,
-      by rw [big_slice_revoke 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_grant 2 (by omega)]; rfl,
-      by rw [big_slice_grant 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_share 2 (by omega)]; rfl,
-      by rw [big_slice_share 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_ctEq 2 (by omega)]; rfl,
-      by rw [big_slice_ctEq 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_ctEq 18 (by omega)]; rfl,
-      by rw [big_slice_ctEq 19 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_grant 21 (by omega)]; rfl,
-      by rw [big_slice_grant 22 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_revoke 21 (by omega)]; rfl,
-      by rw [big_slice_revoke 22 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_released 5 (by omega)]; rfl,
-      by rw [big_slice_released 6 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_mac 2 (by omega)]; rfl,
-      by rw [big_slice_mac 3 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_auth 1 (by omega)]; rfl,
-      by rw [big_slice_auth 2 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_auth 10 (by omega)]; rfl,
-      by rw [big_slice_auth 11 (by omega)]; rfl⟩
-  · exact ⟨by rw [big_slice_tail 0 (by omega)]; rfl,
-      by rw [big_slice_tail 1 (by omega)]; rfl⟩
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> refine ⟨?_, ?_⟩ <;> first
+      | rw [big_slice_branch] | rw [big_slice_allocFree1] | rw [big_slice_allocFail]
+      | rw [big_slice_access] | rw [big_slice_swap] | rw [big_slice_allocFree2]
+      | rw [big_slice_quarantine] | rw [big_slice_erase] | rw [big_slice_persist]
+      | rw [big_slice_protect] | rw [big_slice_revoke] | rw [big_slice_grant]
+      | rw [big_slice_share] | rw [big_slice_ctEq] | rw [big_slice_released]
+      | rw [big_slice_hash] | rw [big_slice_mac] | rw [big_slice_fence]
+      | rw [big_slice_lock] | rw [big_slice_mark] | rw [big_slice_assert]
+      | rw [big_slice_switch] | rw [big_slice_auth] | rw [big_slice_tail] <;> first
+      | rfl | omega
 
 /-- Every system call of the `Branch` segment range is a call site (the segment has none). -/
 theorem big_syscall_at_branch {a : Nat} (h1 : bigOffBranch ≤ a) (h2 : a < bigOffBranch + 12)
