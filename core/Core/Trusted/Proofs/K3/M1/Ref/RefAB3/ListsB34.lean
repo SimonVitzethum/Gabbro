@@ -109,7 +109,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
       (have hctx := ofList_wellFormed_any.poSameCtx _ _ _ _ hpo rfl rfl;
         exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx))
   | sw hsw =>
-    rename_i ii mm
+    rename_i ii
     rcases hsw with hacc | hhandoff | hspawn | hend | hpreempt
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha1, hb1, -, -, -, hrf, -, -⟩ := hacc
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
@@ -300,7 +300,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
           show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
           spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
     · rcases hpreempt with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-      · have hb13 : mm.succ.succ = 13 ∨ mm.succ.succ = 14 ∨ mm.succ.succ = 15 := by
+      · have hb13 : _ = 13 ∨ _ = 14 ∨ _ = 15 := by
           simpa only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] using hb
         rcases hb13 with hb13 | hb13 | hb13
         · rw [hb13] at hbv
