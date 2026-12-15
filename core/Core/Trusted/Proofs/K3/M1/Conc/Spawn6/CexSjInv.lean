@@ -97,14 +97,15 @@ theorem mb_path_label_at {E : Execution → Prop}
       cases i with
       | zero =>
         obtain ⟨evs, ht, -⟩ := mb_path_append_form htail
+        have hlt : s.length < (s ++ [e]).length := by
+          simp only [List.length_append, List.length_singleton]
+          omega
         have hget : t[s.length + 0]? = some e := by
-          rw [ht, hu, Nat.add_zero]
-          simp only [List.getElem?_append_left (by simp), List.getElem?_append_right
-            (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+          rw [ht, hu, Nat.add_zero, List.getElem?_append_left hlt,
+            List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
         have htake : t.take (s.length + 0) = s := by
           rw [ht, hu, Nat.add_zero, List.append_assoc, List.take_left']
-        simp only [List.getElem?_cons_zero, Nat.add_zero, hget, htake, hl,
-          Option.getD_some]
+        rw [List.getElem?_cons_zero, hget, htake, hl, Option.getD_some]
       | succ i =>
         have hi' : i < ls.length := by
           simp only [List.length_cons] at hi
