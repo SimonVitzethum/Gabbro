@@ -125,7 +125,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := hjlt 1 (by omega)
         rw [hthreads1none] at h1
         cases h1
-      have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
+      have h2le : (2 : Nat) ^ 1 ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
       have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
       exact ⟨by omega, by omega⟩⟩)
     (fun n hn => by
@@ -147,8 +147,8 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     refine ⟨⟨0, fun q => if q = .rsp then S.word 0 else
       S.word (S.genericOs.spawnRegs 3 t3.args t3.reg t3.flags q),
       S.genericOs.spawnFlags 3 t3.args t3.reg t3.flags, [], false, 0, false⟩, ?_, rfl⟩
-    simp only [S.callState, hstopS, hrngS, hspawnSome, hthreads1none, Option.isNone_none,
-      ↓reduceIte, hargs3, hrax3]
+    simp only [hs4def, S.callState, hstopS, hrngS, hspawnSome, hthreads1none,
+      Option.isNone_none, ↓reduceIte, hargs3, hrax3]
   have hstep4 : S.SStep (M.simage (rText [.switch 10022 10022])).code S.genericOs hw s4 (.evict 0) _ :=
     S.SStep.evict
   have hrun : S.SRun (M.simage (rText [.switch 10022 10022])) S.genericOs hw (S.SState.start S.genericOs)
@@ -314,7 +314,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := hjlt 1 (by omega)
         rw [hthreads1none] at h1
         cases h1
-      have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
+      have h2le : (2 : Nat) ^ 1 ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
       have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
       exact ⟨by omega, by omega⟩⟩)
     (fun n hn => by
@@ -336,8 +336,8 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     refine ⟨⟨999, fun q => if q = .rsp then S.word 0 else
       S.word (S.genericOs.spawnRegs 3 t3.args t3.reg t3.flags q),
       S.genericOs.spawnFlags 3 t3.args t3.reg t3.flags, [], false, 999, false⟩, ?_, rfl⟩
-    simp only [S.callState, hstopS, hrngS, hspawnSome, hthreads1none, Option.isNone_none,
-      ↓reduceIte, hargs3, hrax3]
+    simp only [hs4def, S.callState, hstopS, hrngS, hspawnSome, hthreads1none,
+      Option.isNone_none, ↓reduceIte, hargs3, hrax3]
   have hstep4 : S.SStep (M.simage (rText [.switch 10023 10023])).code S.genericOs hw s4 (.evict 0) _ :=
     S.SStep.evict
   have hrun : S.SRun (M.simage (rText [.switch 10023 10023])) S.genericOs hw (S.SState.start S.genericOs)
