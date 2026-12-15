@@ -157,8 +157,7 @@ theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.spawn 0 0)
         (t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0))),
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur) C hw 0
-      { (t.atJoin C.joinAt).next with owed := some
-          (Pending.mk (.spawn 0 0) (t.view (.spawn 0 0))
+      { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.spawn 0 0) (t.view (.spawn 0 0))
             (t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0))
             (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) }
       [(L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
@@ -365,8 +364,7 @@ theorem sj0_thread_append_join {C : Code} (hF : SjInstrTableF C)
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.join 0)
         (t.touchOf (t.atJoin C.joinAt).next (.join 0))),
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur) C hw 0
-      { (t.atJoin C.joinAt).next with owed := some
-          (Pending.mk (.join 0) (t.view (.join 0))
+      { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.join 0) (t.view (.join 0))
             (t.touchOf (t.atJoin C.joinAt).next (.join 0))
             (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) }
       [(L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
