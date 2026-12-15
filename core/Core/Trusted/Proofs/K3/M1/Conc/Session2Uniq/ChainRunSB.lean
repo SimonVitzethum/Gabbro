@@ -116,8 +116,7 @@ theorem chainDlvB_receipts {M : CodeModel} {hwC hwB : S.SHw} {t j v : Nat}
       rwa [Nat.add_comm (13 * rr) 11] at hb
     have hcc := chainC_to_chainB hb'
     have e2 : 13 * rr + 11 + 1 = 12 + 13 * rr := by
-      rw [Nat.add_assoc, Nat.add_comm (13 * rr) 11, ← Nat.add_assoc,
-        Nat.add_comm (11 + 1) (13 * rr)]
+      rw [Nat.add_assoc, Nat.add_comm (13 * rr) (11 + 1)]
     show 13 * rr + 11 + 1 ≤ chainB t
     rw [e2]
     exact hcc
@@ -225,44 +224,34 @@ theorem chainSysRun {M : CodeModel} {hwC hwB : S.SHw}
     rcases he with rfl | rfl
     · refine ⟨?_, ?_, ?_⟩
       · intro i j v hd hs
-        exact chainDlvC_recvs
-          (by simpa only [chainDlv, ↓reduceIte] using hd)
-          (by simpa only [chainTrs, ↓reduceIte] using hs)
+        have hd' : chainDlvC (chainB t) i = some j := hd
+        have hs' : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i 0 v := hs
+        exact chainDlvC_recvs hd' hs'
       · intro i i' j' v v' hii' hs hs' hd
-        exact chainDlvC_inorder hii'
-          (by simpa only [chainTrs, ↓reduceIte] using hs)
-          (by simpa only [chainTrs, ↓reduceIte] using hs')
-          (by simpa only [chainDlv, ↓reduceIte] using hd)
+        have hd' : chainDlvC (chainB t) i' = some j' := hd
+        have hs1 : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i 0 v := hs
+        have hs2 : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i' 0 v' := hs'
+        exact chainDlvC_inorder hii' hs1 hs2 hd'
       · intro j v hrec
-        obtain ⟨i, hd', hs'⟩ := chainDlvC_receipts
-          (show S.RecvsOn (M.simage p_sessB) (bPref hwB (chainB t)) j 0 v from
-            by simpa only [chainTrs, show ¬ ((1 : Nat) = 0) by omega,
-              ↓reduceIte] using hrec)
-        exact ⟨i, by simpa only [chainDlv, ↓reduceIte] using hd',
-          by simpa only [chainTrs, ↓reduceIte] using hs'⟩
+        have hrec' : S.RecvsOn (M.simage p_sessB) (bPref hwB (chainB t)) j 0 v :=
+          hrec
+        obtain ⟨i, hd', hs'⟩ := chainDlvC_receipts hrec'
+        exact ⟨i, hd', hs'⟩
     · refine ⟨?_, ?_, ?_⟩
       · intro i j v hd hs
-        exact chainDlvB_recvs
-          (by simpa only [chainDlv, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hd)
-          (by simpa only [chainTrs, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hs)
+        have hd' : chainDlvB (chainC t) i = some j := hd
+        have hs' : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i 0 v := hs
+        exact chainDlvB_recvs hd' hs'
       · intro i i' j' v v' hii' hs hs' hd
-        exact chainDlvB_inorder hii'
-          (by simpa only [chainTrs, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hs)
-          (by simpa only [chainTrs, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hs')
-          (by simpa only [chainDlv, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hd)
+        have hd' : chainDlvB (chainC t) i' = some j' := hd
+        have hs1 : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i 0 v := hs
+        have hs2 : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i' 0 v' := hs'
+        exact chainDlvB_inorder hii' hs1 hs2 hd'
       · intro j v hrec
-        obtain ⟨i, hd', hs'⟩ := chainDlvB_receipts
-          (show S.RecvsOn (M.simage p_sessC) (cPref hwC (chainC t)) j 0 v from
-            by simpa only [chainTrs, ↓reduceIte] using hrec)
-        exact ⟨i, by simpa only [chainDlv, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hd',
-          by simpa only [chainTrs, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hs'⟩
+        have hrec' : S.RecvsOn (M.simage p_sessC) (cPref hwC (chainC t)) j 0 v :=
+          hrec
+        obtain ⟨i, hd', hs'⟩ := chainDlvB_receipts hrec'
+        exact ⟨i, hd', hs'⟩
   · refine ⟨chainRank, ?_, ?_⟩
     · intro k i j hk hij _
       interval_cases k
@@ -274,14 +263,12 @@ theorem chainSysRun {M : CodeModel} {hwC hwB : S.SHw}
       simp only [Session.sessSLink, S.SLink.ends, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
-      · exact chainRankC_deliver
-          (by simpa only [chainDlv, ↓reduceIte] using hd)
-          (by simpa only [chainTrs, ↓reduceIte] using hs)
-      · exact chainRankB_deliver
-          (by simpa only [chainDlv, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hd)
-          (by simpa only [chainTrs, show ¬ ((1 : Nat) = 0) by omega,
-            ↓reduceIte] using hs)
+      · have hd' : chainDlvC (chainB t) i = some j := hd
+        have hs' : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i 0 v := hs
+        exact chainRankC_deliver hd' hs'
+      · have hd' : chainDlvB (chainC t) i = some j := hd
+        have hs' : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i 0 v := hs
+        exact chainRankB_deliver hd' hs'
 
 /-- The schedule is an infinite chain of system runs on S. -/
 theorem chainSysChainS {M : CodeModel} {hwC hwB : S.SHw}
