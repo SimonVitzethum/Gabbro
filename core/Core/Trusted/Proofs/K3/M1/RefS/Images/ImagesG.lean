@@ -305,8 +305,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           · have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
-            · simp only [S.callState, hj, ↓reduceIte, hstop, hj0, Option.map_none]
-            · simp only [S.callState, hj, ↓reduceIte, hstop, hspawn, hj0]
+            · simp only [S.callState, hj, hstop, hj0, Option.map_none, if_true, if_false]
+            · simp only [S.callState, hj, hstop, hspawn, hj0, if_true, if_false]
         · exact hr
         · show ({ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
@@ -414,8 +414,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           · have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
-            · simp only [S.callState, hj, ↓reduceIte, hstop, hj0, Option.map_none]
-            · simp only [S.callState, hj, ↓reduceIte, hstop, hspawn, hj0]
+            · simp only [S.callState, hj, hstop, hj0, Option.map_none, if_true, if_false]
+            · simp only [S.callState, hj, hstop, hspawn, hj0, if_true, if_false]
         · show ({ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
               flags := S.genericOs.callFlags (thr.reg .rax) thr.args thr.reg thr.flags }.set .rax r).set .rcx
