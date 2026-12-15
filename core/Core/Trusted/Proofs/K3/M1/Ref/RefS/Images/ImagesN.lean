@@ -401,8 +401,11 @@ theorem port6_concrete {img : S.SImage}
   set t3 : S.Thread := (t2.set .rax (S.read64 s2.mem (t2.addr ⟨.rbx, 0⟩))).next with ht3def
   set s3 : S.SState := ⟨fun j => if j = 0 then some t3 else s2.threads j,
     S.write64 s2.mem (t2.addr ⟨.rbx, 0⟩) (t2.reg .rax), s2.durable,
-    (S.wordsOf (t2.addr ⟨.rbx, 0⟩) 8).map (fun w => (some 0, w, S.read64 s2.mem w, [])) ++
-      s2.stale, s2.starts, s2.quot, s2.flushing, s2.mapped, s2.offer⟩ with hs3def
+    (match S.SInstr.xchg ⟨.rbx, 0⟩ .rax with
+    | .xchg o _ | .cmpxchg o _ =>
+      (S.wordsOf (t2.addr o) 8).map (fun w => (some 0, w, S.read64 s2.mem w, [])) ++ s2.stale
+    | .lfence => s2.stale.map fun e => (e.1, e.2.1, e.2.2.1, 0 :: e.2.2.2)
+    | _ => s2.stale), s2.starts, s2.quot, s2.flushing, s2.mapped, s2.offer⟩ with hs3def
   have ht3 : s3.threads 0 = some t3 := by
     rw [hs3def]
     simp only [↓reduceIte]
@@ -431,6 +434,7 @@ theorem port6_concrete {img : S.SImage}
     have hview : t3.view s3.mem = s3.mem := by
       show t3.buf.foldl (fun m p => p.apply m) s3.mem = s3.mem
       rw [show t3.buf = [] from rfl]
+      rfl
     rw [hview, ht3addr]
     exact hmem7
   have hstep3 : S.SStep img.code S.genericOs hw s3 (.exec 0 3)
@@ -466,7 +470,7 @@ theorem port6_concrete {img : S.SImage}
     have hann3 : img.ann 3 = none := hann 3
     simp only [S.STrace.op, htr3, ht3, ht3rip, hann3, Option.bind_some, Option.map_none]
   have hthread3 : tr.thread 3 = some 0 := by
-    simp only [S.STrace.thread, htr3]
+    simp only [S.STrace.thread, htr3, Option.bind_some]
   have hctx3 : tr.ctx img 3 0 = some 0 := by
     have hta : tr.threadAt 3 0 = some t3 := by
       show (tr[3]?).bind (fun p => p.1.threads 0) = some t3
@@ -476,9 +480,12 @@ theorem port6_concrete {img : S.SImage}
     rw [hta]
     simp only [Option.bind_some, ht3entry, hctx0]
   have hrec : (none, 60, [], 7, []) ∈ S.behaviour img tr 0 := by
+    have hlen3 : 3 < tr.length := by
+      rw [htrdef]
+      simp only [List.length_cons, List.length_nil]
+      omega
     simp only [S.behaviour, List.mem_filterMap, List.mem_range]
-    refine ⟨3, List.mem_range.mpr (by rw [htrdef]; simp only [List.length_cons,
-      List.length_nil]; omega), ?_⟩
+    refine ⟨3, List.mem_range.mpr hlen3, ?_⟩
     simp only [hthread3, hctx3, ↓reduceIte]
     simp only [S.stepRecord, htr3, ht3, hcode3, hop3, ht3addr, hval3]
   exact ⟨tr, hruns, henv, hrec⟩
