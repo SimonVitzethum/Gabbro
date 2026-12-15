@@ -27,7 +27,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 def lHeaders : List (List DeclLine) :=
   [[], [.deterministic], [.faults 1 none], [.share 0 3], [.label 0 1],
    [.os 1, .level 0 1], [.switch 0 1, .switch 1 0, .release 0 0], [.entry 1 8],
-   [.entry 2 7],
+   [.entry 2 8],
    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]],
    [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)]],
    [.random 0 [1, 1], .ends 0 100 1 2],
@@ -66,7 +66,7 @@ theorem declLines_p_spawnjoin : declLines p_spawnjoin = [.entry 1 8] :=
   pSpawnJoin_text.1
 
 /-- The header of `p_preempt` is its entry line. -/
-theorem declLines_p_preempt : declLines p_preempt = [.entry 2 7] := pPreempt_text.1
+theorem declLines_p_preempt : declLines p_preempt = [.entry 2 8] := pPreempt_text.1
 
 /-- The header of `p_sessA` is its session line. -/
 theorem declLines_p_sessA : declLines p_sessA =
