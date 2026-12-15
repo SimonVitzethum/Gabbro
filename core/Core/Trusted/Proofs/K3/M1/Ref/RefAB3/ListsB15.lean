@@ -126,7 +126,9 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [tcell 0]
     rfl
   have hcell : xSendB6.CellLabel noHandle 0 :=
-    Or.inr ⟨fun a s o l kd pu => not_created_three (ev := ctEqEvB6) rfl, rfl⟩
+    Or.inr ⟨fun a s o l kd pu hc => by
+      obtain ⟨c, du, ly, ha⟩ := hc
+      exact mem_no_alloc hclassAll ha, rfl⟩
   have hreads : ReadsAt xSendB6 0 0 none 0 := by
     refine ⟨rfl, fun u _ hb _ => ?_⟩
     exact absurd (ofList_wellFormed_any.hbForward u 0 hb) (Nat.not_lt_zero u)
@@ -146,8 +148,9 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (dur := fun ins' => h.dur ins' 0 (t1.view ins')) (c := 0) (i := 3)
       (t := (t1.atJoin (M.code rB6).joinAt))
       0 1 0 0 true none none rfl using 2
-    simp only [sendEvB6, TCtl.atJoin, TCtl.putRel, TCtl.put, ↓reduceIte, TCtl.ctlLab,
-      List.filter_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero]
+    rw [ht1def]
+    simp only [sendEvB6, TCtl.next, TCtl.atJoin, TCtl.putRel, TCtl.put, ↓reduceIte, TCtl.ctlLab,
+      List.filter_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero, Bool.true_and, Bool.and_true]
   have hthread : Thread xSendB6 (M.code rB6) h 0 (TCtl.init (M.code rB6) 0)
       (idxFrom 0 evsSendB6) :=
     thread_emit_tick_touch0 rfl hinstr0 hemits0 (hdom 0) hu1 (hdur _ _ _) rfl
