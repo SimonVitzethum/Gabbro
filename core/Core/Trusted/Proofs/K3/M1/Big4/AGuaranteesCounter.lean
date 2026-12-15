@@ -41,7 +41,7 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
     by_cases h3 : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = true <;>
     simp only [h1, h2, h3, ↓reduceIte, List.mem_append, List.mem_cons, List.not_mem_nil,
       or_false] at hi ⊢ <;>
-    omega
+    tauto
 
 /-- The A-guarantees leg for `p_big` fails: there is a hardware choice satisfying the
     selected rows, fault-free and cpu-fault-free, and a one-step outside run from the
