@@ -182,7 +182,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
             show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 14 = some tickEvB11 from rfl,
             show (Execution.ofList evsEraseB12 (fun _ => 0) none).event 15 =
                 some touchEvB11 from rfl, eraseEvB12, tickEvB11,
-            touchEvB11, Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at hbv
+            touchEvB11, Option.some.injEq, reduceCtorEq, exists_false, and_false, false_and, or_false, false_or] at hbv
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl <;>
@@ -305,71 +305,21 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
         · rename_i hbv
           rw [hb13] at hbv
           simp only [show xEraseB12.event 13 = some eraseEvB12 from rfl, eraseEvB12,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at hbv
+            Option.some.injEq, reduceCtorEq, exists_false, and_false, false_and, or_false, false_or] at hbv
         · rename_i hbv
           rw [hb13] at hbv
           simp only [show xEraseB12.event 14 = some tickEvB11 from rfl, tickEvB11,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at hbv
+            Option.some.injEq, reduceCtorEq, exists_false, and_false, false_and, or_false, false_or] at hbv
         · rename_i hbv
           rw [hb13] at hbv
           simp only [show xEraseB12.event 15 = some touchEvB11 from rfl, touchEvB11,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at hbv
+            Option.some.injEq, reduceCtorEq, exists_false, and_false, false_and, or_false, false_or] at hbv
       · have ha13 := ha
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha13
         rcases ha13 with ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 |
-          ha13 | ha13 | ha13
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 0 = some tickEvN from rfl, tickEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 1 = some touchEvN from rfl, touchEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 2 = some allocEv16 from rfl, allocEv16,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 3 = some tickEvN from rfl, tickEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 4 = some touchEvN from rfl, touchEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 5 = some tickEvN from rfl, tickEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 6 = some touchEvN from rfl, touchEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 7 = some spawnEvB11 from rfl, spawnEvB11,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 8 = some tickEvN from rfl, tickEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 9 = some touchEvN from rfl, touchEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 10 = some storeEvB12 from rfl, storeEvB12,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 11 = some tickEvN from rfl, tickEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
-        · rename_i haev
-          rw [ha13] at haev
-          simp only [show xEraseB12.event 12 = some touchEvN from rfl, touchEvN,
-            Option.some.injEq, reduceCtorEq, exists_false, and_false, or_false, false_or] at haev
+          ha13 | ha13 | ha13 <;>
+          rcases haev with ⟨c, c', hs, e, heq, -, -⟩ | ⟨c, c', hs, c'', heq, -⟩ <;>
+          rw [ha13] at heq <;> cases heq
   | @trans a b k h1 h2 ih1 ih2 =>
     by_cases hk1 : b ∈ [13, 14, 15]
     · exact ih1 ha hk1 hge
