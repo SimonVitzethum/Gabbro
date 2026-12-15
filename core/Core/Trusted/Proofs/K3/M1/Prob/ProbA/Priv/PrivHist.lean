@@ -292,7 +292,7 @@ theorem priv_reg8_one_of_pc {u : CSys} (hu : InvPriv u)
 
 /-- Register `9` of `p_priv` holds `2` from the third const to the clearing. -/
 theorem priv_reg9_two_of_pc {u : CSys} (hu : InvPriv u)
-    (hpc : 6 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 26) : (u.ctl 0).reg 9 = 2 := by
+    (hpc : 7 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 26) : (u.ctl 0).reg 9 = 2 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
@@ -308,7 +308,7 @@ theorem priv_reg9_two_of_pc {u : CSys} (hu : InvPriv u)
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
-    ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ <;> try exact hreg
+    ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ <;> first | exact hreg | omega
 
 theorem priv_instr_at14 : (elaborateText p_priv).instr 14 = some (.take 1 9) := by
   rw [priv_instr_elab]
