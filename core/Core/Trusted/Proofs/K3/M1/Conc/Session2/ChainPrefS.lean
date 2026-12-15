@@ -304,7 +304,7 @@ theorem cPref_no_crash (hw : S.SHw) : ∀ (n i : Nat) (s : S.SState),
   have hin : i < n := by
     by_contra hc
     have hnone : (cPref hw n)[i]? = none :=
-      List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact hc)
+      List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact not_lt.mp hc)
     rw [hnone] at hi
     cases hi
   rw [cPref_getElem hin] at hi
@@ -319,7 +319,7 @@ theorem bPref_no_crash (hw : S.SHw) : ∀ (n i : Nat) (s : S.SState),
   have hin : i < n := by
     by_contra hc
     have hnone : (bPref hw n)[i]? = none :=
-      List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact hc)
+      List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact not_lt.mp hc)
     rw [hnone] at hi
     cases hi
   rw [bPref_getElem hin] at hi
@@ -333,7 +333,7 @@ theorem cPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (cPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact hc)
+        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact not_lt.mp hc)
       rw [hnone] at hi
       cases hi
     rw [cPref_getElem hin] at hi
@@ -341,7 +341,7 @@ theorem cPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (cPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact hc)
+        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact not_lt.mp hc)
       rw [hnone] at hi
       cases hi
     rw [cPref_getElem hin] at hi
@@ -354,7 +354,7 @@ theorem bPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (bPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact hc)
+        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact not_lt.mp hc)
       rw [hnone] at hi
       cases hi
     rw [bPref_getElem hin] at hi
@@ -362,7 +362,7 @@ theorem bPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (bPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact hc)
+        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact not_lt.mp hc)
       rw [hnone] at hi
       cases hi
     rw [bPref_getElem hin] at hi
