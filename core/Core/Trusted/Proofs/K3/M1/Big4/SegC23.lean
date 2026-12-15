@@ -85,12 +85,16 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     · refine ⟨?_, fun h => absurd h (by omega)⟩
       intro _
       refine ⟨?_, ?_⟩
-      · have hb' : upd u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 4 3) ((((u.ctl 0).atJoin (elaborateText p_big))).reg 2) (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = 7 := by
+      · have hb' : upd u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 4 3)
+          ((((u.ctl 0).atJoin (elaborateText p_big))).reg 2)
+          (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = 7 := by
           rw [haddr, updAtOther _ _ hdist]
           exact (hu.content.1 (by omega)).1
         exact hb'
       · intro _
-        have hb' : upd u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 4 3) ((((u.ctl 0).atJoin (elaborateText p_big))).reg 2) (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc = 7 := by
+        have hb' : upd u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 4 3)
+          ((((u.ctl 0).atJoin (elaborateText p_big))).reg 2)
+          (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc = 7 := by
           rw [haddr, updAtSelf]
           exact hreg2
         exact hb'

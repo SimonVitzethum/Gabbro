@@ -173,7 +173,12 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     have hcapdata := hu.capLive1.2.2.2.2 ⟨by omega, by omega⟩
     obtain ⟨husablek, -, cellk, hcellk, hkindk, -, hsizek⟩ := hcapkey
     obtain ⟨husable3, hwrite3, cell3, hcell3, hkind3, -, hsize3⟩ := hcapdata
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))
-    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, (((u.ctl 0).atJoin (elaborateText p_big)).cap 3).loc, cell3, ((u.ctl 0).atJoin (elaborateText p_big)).cap 3, rfl, ⟨cellk, hcellk, hkindk, hsizek⟩, hcell3, hkind3, hsize3, ?_, husable3, rfl, hwrite3⟩
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inl ?_))))))))))))))))))))
+    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1,
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 3).loc, cell3,
+      ((u.ctl 0).atJoin (elaborateText p_big)).cap 3, rfl, ⟨cellk, hcellk, hkindk, hsizek⟩,
+      hcell3, hkind3, hsize3, ?_, husable3, rfl, hwrite3⟩
     simp only [State.inDurable, hu.durRegion]
 end Gabbro.Core.Goal.M1

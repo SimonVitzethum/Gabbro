@@ -103,7 +103,8 @@ theorem inv_nextStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     rw [hfcells]
     exact hc0
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
     hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
@@ -231,7 +232,8 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     rw [hfcells]
     exact hc0
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
     hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)

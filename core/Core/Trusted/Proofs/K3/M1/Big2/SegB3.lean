@@ -62,8 +62,18 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
       refine hu.reg0.2.1 (Or.inl ⟨?_, ?_⟩) <;> omega
-    have hcells10 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b = upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 0, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
-    have hnewcell10 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells base = some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 0, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false } := by rw [hcells10, updAtSelf]
+    have hcells10 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b =
+        upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
+          owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          label := 0, kind := kindOf 0, purpose := 0, state := .live,
+          layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
+    have hnewcell10 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells base =
+        some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
+          owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          label := 0, kind := kindOf 0, purpose := 0, state := .live,
+          layout := fun _ => some (0, 1), exec := false } := by rw [hcells10, updAtSelf]
     have hcapkey := hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩)
     obtain ⟨husablek, hwritek, cellk, hcellk, hkindk, hpurpk, hsizek⟩ := hcapkey
     obtain ⟨hheldk, cellk2, hcellk2, hlivek, hgenk⟩ := husablek
@@ -118,7 +128,11 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
-        change ((upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))) c').pc = 3
+        change ((upd u.ctl 0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+          (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩)
+        .withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
+          ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))) c').pc = 3
         rw [updAtOther _ _ hc']
         exact hu.pcRange.2.2 c' hc'
       · exact dom_convert hu.dom (by omega) (by omega)
@@ -129,7 +143,9 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       · exact fun h => absurd h (by omega)
       · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega), ?_, ?_⟩
         · intro _
-          have hcellk' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells ((u.ctl 0).cap 1).loc = some cellk := by
+          have hcellk' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1))
+            false))).cells ((u.ctl 0).cap 1).loc = some cellk := by
             rw [hcells10, updAtOther _ _ (Ne.symm hhlivekne)]
             exact hcellk
           refine ⟨⟨?_, cellk, ?_, hlivek, hgenk⟩, hwritek, cellk, ?_, hkindk, hpurpk, hsizek⟩
@@ -137,7 +153,9 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           · exact hcellk'
           · exact hcellk'
         · intro _
-          have hcelln' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells ((u.ctl 0).cap 2).loc = some celln := by
+          have hcelln' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1))
+            false))).cells ((u.ctl 0).cap 2).loc = some celln := by
             rw [hcells10, updAtOther _ _ (Ne.symm hbase3ne2)]
             exact hcelln
           refine ⟨⟨?_, celln, ?_, hliven, hgenn⟩, hwriten, celln, ?_, hkindn, hpurpn, hsizen⟩
@@ -145,7 +163,9 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           · exact hcelln'
           · exact hcelln'
         · intro _
-          obtain ⟨cell10, hcell10⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells base = some cell := ⟨_, hnewcell10⟩
+          obtain ⟨cell10, hcell10⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1))
+          false))).cells base = some cell := ⟨_, hnewcell10⟩
           have hcell10eq := Option.some.inj (hcell10.symm.trans hnewcell10)
           refine ⟨⟨?_, cell10, ?_, ?_, ?_⟩, rfl, cell10, ?_, ?_, ?_, ?_⟩
           · exact List.mem_cons_self
@@ -160,7 +180,8 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           fun _ => Ne.symm hbase3ne2, fun h => absurd h (by omega)⟩
       · refine ⟨fun h => absurd h (by omega), ?_⟩
         intro _
-        show ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).word ((u.ctl 0).cap 2).loc = 0
+        show ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).word ((u.ctl 0).cap 2).loc = 0
         simp only [Step.apply]
         rw [if_neg]
         · exact hu.content.2 (Or.inl (by omega))

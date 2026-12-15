@@ -132,10 +132,16 @@ theorem act_persist52 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hcells52 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b =
-        upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0), owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 0, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
+        upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
+          owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          label := 0, kind := kindOf 0, purpose := 0, state := .live,
+          layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
     have hnewcell52 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
-        base = some { size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0), owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 0, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false } := by rw [hcells52, updAtSelf]
+        base = some { size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
+          owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          label := 0, kind := kindOf 0, purpose := 0, state := .live,
+          layout := fun _ => some (0, 1), exec := false } := by rw [hcells52, updAtSelf]
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base,
         (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
