@@ -19,6 +19,7 @@ open Gabbro.Core.Goal
 /-- Every row `p_big` selects lies in the list the reference hardware satisfies. -/
 theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big) :
     i ∈ ([3, 5, 7, 10, 12, 15] : List Nat) := by
+  classical
   change i ∈ rowsOfText p_big ++
       (if (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p_big).instr pc = some (.crypto k n pu al)) ∨
@@ -58,6 +59,7 @@ theorem pBig_aGuarantees_false {M : CodeModel} (hM : M.elaborate = elaborateText
     exact ⟨hc, hpage, hdur, hwall0, hwall, hdma, hflush, hpersist⟩
   have hblind : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = false := by
     rw [pBig_text.2.2.1]
+    rfl
   have hrows : M.rowsHold p_big h := by
     refine ⟨?_, hplat', hb0.trans hblind.symm⟩
     intro i hi
@@ -77,7 +79,9 @@ theorem pBig_aGuarantees_false {M : CodeModel} (hM : M.elaborate = elaborateText
       (.access 1 noCap ⟨1, .write, 0, .rlx, 0, none, 1, 0, 0⟩ none 0) := by
     refine ⟨pBig_declAt.1.1, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, pow_pos (by decide) 64⟩
     intro hconf
-    exact absurd hconf (by decide)
+    have hconf1 : h.confined 1 = false := rfl
+    rw [hconf1] at hconf
+    cases hconf
   refine ⟨h, hrows, hf0, hcf0,
     [some (.env (.access 1 noCap ⟨1, .write, 0, .rlx, 0, none, 1, 0, 0⟩ none 0))],
     ⟨Step.apply (M.init p_big).ref (.access 1 noCap ⟨1, .write, 0, .rlx, 0, none, 1, 0, 0⟩ none 0),
@@ -91,6 +95,7 @@ theorem pBig_aGuarantees_false {M : CodeModel} (hM : M.elaborate = elaborateText
     obtain ⟨hmem1, -⟩ := husable
     change noCap ∈ (M.init p_big).ref.held 1 at hmem1
     rw [hinit] at hmem1
-    exact absurd hmem1 (List.not_mem_nil _)
+    change noCap ∈ ([] : List Cap) at hmem1
+    cases hmem1
 
 end Gabbro.Core.Goal.M1
