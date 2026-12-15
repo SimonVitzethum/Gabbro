@@ -414,3 +414,5 @@ public import Core.Trusted.Proofs.K3.M1.Inout4.DoneMsgB
 public import Core.Trusted.Proofs.K3.M1.Inout4.DoneTakeCaseB
 
 public import Core.Trusted.Proofs.K3.M1.Inout4.DoneNoneB
+
+public import Core.Trusted.Proofs.K3.M1.Inout4.DoneMainB
