@@ -321,6 +321,7 @@ public import Core.Trusted.Proofs.K3.M1.ProbS.SchedValid
 public import Core.Trusted.Proofs.K3.M1.ProbS.ExpLemmas
 public import Core.Trusted.Proofs.K3.M1.ProbS.EndsHist
 public import Core.Trusted.Proofs.K3.M1.ProbS.EndsExec
+public import Core.Trusted.Proofs.K3.M1.ProbS.EndsPres
 public import Core.Trusted.Proofs.K3.M1.Big
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
