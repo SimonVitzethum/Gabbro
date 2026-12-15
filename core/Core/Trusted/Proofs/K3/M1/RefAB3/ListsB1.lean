@@ -425,8 +425,8 @@ theorem eventsOfSpawn6_zero :
     context `0` and none of which is a crash. -/
 theorem eventsOf_empty_of_ctx0 {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     {c : Ctx} (hc : c ≠ 0)
-    (hctx0 : ∀ i e, evs[i]? = some e → e.ctx = 0)
-    (hnoCrash : ∀ i, evs[i]? ≠ some .crash) :
+    (hctx0 : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e.ctx = 0)
+    (hnoCrash : ∀ (i : Nat), evs[i]? ≠ some (.crash : Ev)) :
     (Execution.ofList evs dom dur).EventsOf c [] := by
   refine ⟨?_, fun p hp => absurd hp List.not_mem_nil, List.Pairwise.nil⟩
   intro i e hi hdisj
