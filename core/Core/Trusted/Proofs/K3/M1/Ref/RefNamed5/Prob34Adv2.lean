@@ -33,7 +33,9 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
       canonicalHandoff (fun k => (l ++ [Ev.recv c mt])[k]?) i j := by
     intro ms mt hne hls hlt hqid hh
     obtain ⟨hltij, hdisj⟩ := hh
+    simp only [] at hdisj
     refine ⟨hltij, ?_⟩
+    simp only []
     rcases hdisj with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
     · obtain ⟨c1, c2, ll, rank, e1, e2, hk⟩ := h1
       refine Or.inl ⟨c1, c2, ll, rank, ?_, ?_, ?_⟩
