@@ -167,7 +167,8 @@ theorem act_revoke69 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · exact fun h => absurd h (by omega)
     · intro x hx cell hcell
       exact strict_map_transfer (ns := .quarantined)
-        (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (pBigBase + 67 = pBigBase + 9 ∨ pBigBase + 67 = pBigBase + 10))
+        (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (pBigBase + 67 = pBigBase + 9 ∨
+        pBigBase + 67 = pBigBase + 10))
         (fun b => rfl) (fun h => by cases h) hu.noncesStrict
         (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · intro x hx cell hcell

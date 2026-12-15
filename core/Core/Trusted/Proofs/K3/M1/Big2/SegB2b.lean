@@ -31,7 +31,8 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   | allocFail k sizeR label kind purpose layout exec hfail =>
     exfalso
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-      refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge, hpc.le.trans (Nat.le_add_right (pBigBase + 6) 10)⟩)
+      refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
+        hpc.le.trans (Nat.le_add_right (pBigBase + 6) 10)⟩)
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
     have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := by
       intro p hp
@@ -61,7 +62,8 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-      refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge, hpc.le.trans (Nat.le_add_right (pBigBase + 6) 10)⟩)
+      refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
+        hpc.le.trans (Nat.le_add_right (pBigBase + 6) 10)⟩)
     have hcells9 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false))).cells b =
         upd u.ref.cells base (some {
@@ -167,14 +169,16 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
             (pBigBase + 7 = pBigBase + 9 ∨ pBigBase + 7 = pBigBase + 10))
           (fun b => hcells9 b) hu.noncesWeak hu.noncesStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;>
+            exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
             (pBigBase + 7 = pBigBase + 9 ∨ pBigBase + 7 = pBigBase + 10 ∨ pBigBase + 7 = pBigBase + 94))
           (fun b => hcells9 b) hu.keysUsedWeak hu.keysUsedStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h | h <;>
+            exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
