@@ -151,7 +151,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [sendEvB6, TCtl.next, TCtl.atJoin, TCtl.putRel, TCtl.put, TCtl.init, ↓reduceIte,
       TCtl.ctlLab, List.filter_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero, Bool.true_and,
-      Bool.and_true, show (1 : Nat) % 2 ^ 64 = 1 from rfl]
+      Bool.and_true, show (1 : Nat) % 2 ^ 64 = 1 from rfl, show ¬ (0 : Nat) = 1 by omega]
   have hthread : Thread xSendB6 (M.code rB6) h 0 (TCtl.init (M.code rB6) 0)
       (idxFrom 0 evsSendB6) :=
     thread_emit_tick_touch0 rfl hinstr0 hemits0 (hdom 0) hu1 (hdur _ _ _) rfl
