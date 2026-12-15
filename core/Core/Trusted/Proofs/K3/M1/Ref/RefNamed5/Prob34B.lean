@@ -538,26 +538,26 @@ theorem x34_extends_succ (v m : Nat) : (x34 v m).Extends (x34 v (m + 1)) := by
     · have hai : i < m := hi
       have hbj : j < m := hj
       refine ⟨hlt, ea, eb, ?_, ?_, hctx, hfa, hfb⟩
-      · have h1 := x34_event_lt hai
+      · have h1 := x34_event_lt (v := v) hai
         have h2 : (x34 v (m + 1)).event i = some ea := ha
         rw [h1] at h2
         have h3 : ea = ev34val v i := (Option.some_inj.mp h2).symm
         rw [← h3]
         exact x34_event_lt hai
-      · have h1 := x34_event_lt hbj
+      · have h1 := x34_event_lt (v := v) hbj
         have h2 : (x34 v (m + 1)).event j = some eb := hb
         rw [h1] at h2
         have h3 : eb = ev34val v j := (Option.some_inj.mp h2).symm
         rw [← h3]
         exact x34_event_lt hbj
     · refine ⟨hlt, ea, eb, ?_, ?_, hctx, hfa, hfb⟩
-      · have h1 := x34_event_lt hi
+      · have h1 := x34_event_lt (v := v) hi
         have h2 : (x34 v m).event i = some ea := ha
         rw [h1] at h2
         have h3 : ea = ev34val v i := (Option.some_inj.mp h2).symm
         rw [← h3]
         exact x34_event_lt (Nat.lt_succ_of_lt hi)
-      · have h1 := x34_event_lt hj
+      · have h1 := x34_event_lt (v := v) hj
         have h2 : (x34 v m).event j = some eb := hb
         rw [h1] at h2
         have h3 : eb = ev34val v j := (Option.some_inj.mp h2).symm
