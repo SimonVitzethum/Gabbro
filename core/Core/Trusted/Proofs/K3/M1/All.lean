@@ -283,3 +283,4 @@ public import Core.Trusted.Proofs.K3.M1.BigS.Class
 public import Core.Trusted.Proofs.K3.M1.BigS.Class2
 public import Core.Trusted.Proofs.K3.M1.BigS.Class3
 public import Core.Trusted.Proofs.K3.M1.BigS.Blockers
+public import Core.Trusted.Proofs.K3.M1.BigS.Goal
