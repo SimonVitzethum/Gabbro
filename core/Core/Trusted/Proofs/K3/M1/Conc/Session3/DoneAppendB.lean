@@ -79,12 +79,7 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
   have hs : Silent (Execution.ofList (L ++ [tickEv, touchEv,
         .send 0 ⟨0, 0, (u1.atJoin
           (M.code txt).joinAt).reg 2⟩ 0 false none]) (M.initDom txt) none)
-      hw.hash 0 (nextIndex (Execution.ofList (L ++ [tickEv, touchEv,
-        .send 0 ⟨0, 0, (u1.atJoin
-          (M.code txt).joinAt).reg 2⟩ 0 false none]) (M.initDom txt) none)
-        (idxList (L.length + 1) [touchEv,
-          .send 0 ⟨0, 0, (u1.atJoin
-            (M.code txt).joinAt).reg 2⟩ 0 false none]))
+      hw.hash 0 L.length
       (u.atJoin (M.code txt).joinAt) (Instr.msgPayload 2 1) t' :=
     Silent.msgPayload 2 1
   have ht'' := sessBInv_silent_msgPayload hu hpc hs (dm := 0)
