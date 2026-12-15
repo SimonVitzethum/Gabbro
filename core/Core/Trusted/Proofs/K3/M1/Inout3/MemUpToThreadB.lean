@@ -180,7 +180,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))))
     have hxevTail : ∀ p2 ∈ evs, x.event p2.1 = some p2.2 :=
       fun p2 hp => hxev p2 (List.mem_cons_of_mem _ hp)
     obtain ⟨hheadPair, hpairTail⟩ := List.pairwise_cons.mp hpair
