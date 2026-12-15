@@ -101,14 +101,14 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
     (ha : a ∈ [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) (hb : b ∈ [13, 14, 15])
     (hge : 7 ≤ a) : a = 7 := by
   induction hHb with
-  | po hpo =>
+  | @po ii jj hpo =>
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha hb
     rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl <;>
       rcases hb with rfl | rfl | rfl <;>
       (have hctx := ofList_wellFormed_any.poSameCtx _ _ _ _ hpo rfl rfl;
         exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx))
-  | sw hsw =>
+  | @sw ii jj hsw =>
     rcases hsw with hacc | hhandoff | hspawn | hend | hpreempt
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha1, hb1, -, -, -, hrf, -, -⟩ := hacc
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
