@@ -206,4 +206,59 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
       cases hmem
     all_goals cases heq
 
+/-- The table of a `p_preempt`-shaped code spawns only at address `3`. -/
+theorem pm_table_spawn {C : Code} (hInstr : PmInstrTable C) :
+    ∀ pc i, C.instr pc = some i → (∃ r d, i = .spawn r d) → pc = 3 := by
+  intro pc i hi hsp
+  rcases hInstr pc i hi with ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, -⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ |
+    ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+  · exact hpc
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+  · obtain ⟨r, d, hid⟩ := hsp
+    rw [hi2] at hid
+    cases hid
+
+/-- The program-counter successor steps of a `p_preempt` table stay in the pre-spawn
+    addresses `1, 2, 3` before the spawn at `3` and in the post-spawn addresses
+    `4, 5, 6, 7` from the spawn on. -/
+theorem pm_table_step {C : Code} (hInstr : PmInstrTable C) :
+    ∀ pc i, C.instr pc = some i → ∀ pc', PcNext i pc pc' →
+      ((pc = 1 ∨ pc = 2 ∨ pc = 3) ∧ pc ≠ 3 → pc' = 1 ∨ pc' = 2 ∨ pc' = 3) ∧
+      (pc = 3 → pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7) ∧
+      ((pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7) →
+        pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7) := by
+  intro pc i hi pc' hpcn
+  rcases hInstr pc i hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    rcases hpcn with ⟨h1, hne, hstop⟩ | ⟨k, hk, h2⟩ | ⟨r, k, hk, -⟩ | ⟨l, rk, hk, -⟩ <;>
+    first
+      | (subst h2
+         cases hk
+         exact ⟨fun h => by omega, fun _ => by omega, fun h => by omega⟩)
+      | exact (hne _ rfl).elim
+      | exact (hstop rfl).elim
+      | (subst h1
+         exact ⟨fun h => by omega, fun _ => by omega, fun h => by omega⟩)
+      | cases hk
+
 end Gabbro.Core.Goal.M1
