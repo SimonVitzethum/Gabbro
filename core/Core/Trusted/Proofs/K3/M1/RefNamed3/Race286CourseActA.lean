@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 theorem r286raceActA_event {M : CodeModel} (i : Nat) :
     (r286raceRunXA (M := M)).event i = r286raceRunEvsA[i]? := rfl
 
-theorem r286raceActA_crashFree {M : CodeModel} :
+theorem r286raceActA_crashFree :
     ∀ (i : Nat) (e : Ev), r286raceRunEvsA[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
   by_cases hlt : i < 44
@@ -74,7 +74,8 @@ theorem r286raceActA_end1 {M : CodeModel} {j : Nat}
   by_cases hlt : j < 44
   · interval_cases j <;>
       simp only [r286raceActA_event, r286raceRunEvsA, List.getElem?_cons_succ,
-        List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq, eq_self_iff_true] at hj
+        List.getElem?_cons_zero, Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq,
+        eq_self_iff_true, show ¬ ((0 : Nat) = 1) by omega] at hj <;> rfl
   · have hnone : (r286raceRunXA (M := M)).event j = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceRunEvsA_length]; omega)
     rw [hnone] at hj
@@ -131,7 +132,11 @@ theorem r286raceActA_is_pairwise :
                         · intro a ha
                           simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
                           omega
-                        · exact List.Pairwise.nil
+                        · apply List.Pairwise.cons
+                          · intro a ha
+                            simp only [List.not_mem_nil] at ha
+                            omega
+                          · exact List.Pairwise.nil
 
 /-- The untimed course of context `1` in trace A (thirteen events). -/
 def r286raceActEsA : List Ev :=
