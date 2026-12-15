@@ -72,15 +72,15 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
       | cons e0 tail0 =>
         simp only [nextIndex, idxList, List.nil_append, length_evList hWF]
     | cons p rest => rfl
-  intro t evs u hvs
+  intro t evs u rest hvs
   induction hvs with
   | @here t evs hth =>
-    intro ht _ huo hupc hrest
+    intro hrest ht _ huo hupc
     subst hrest
     obtain ⟨tu, tail, hrel, hth, hY, htailne, hP⟩ := hdone_end ht huo hupc
     exact ⟨tu, tail, hrel, hth, hY, htailne, hP⟩
   | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
-    intro ht hev huo hupc hrest
+    intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
     have hdm0 : dm = 0 := sess_domainAt_zero F hc hyE _ dm hdm
@@ -119,7 +119,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
             sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj)
               (Silent.take 1 0 j msg hevJ hqidJ hHbJ hncJ hmaxJ) (dm := 0) (w := w)
               (j := j) (msg := msg)
-          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev huo hupc rfl
+          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl hsucc hev huo hupc
           have hj : j < y.size := hlt_of_event hevJ
           have hevZ : (evList y ++ tail')[j]? = some (.recv 0 msg) := by
             rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj)]
@@ -217,7 +217,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
               w, false⟩ } :=
             sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj)
               (Silent.takeNone 1 0 hcond) (dm := 0) (w := w) (j := 0) (msg := ⟨0, 0, 0⟩)
-          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev huo hupc rfl
+          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl hsucc hev huo hupc
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex y (p0 :: evs1)) (t.atJoin (M.code txt).joinAt)
               (Instr.take 1 0) t'none2 :=
@@ -280,7 +280,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
             (joinLabel (joinLabel (((t.atJoin (M.code txt).joinAt).msg 1).elim 0
               fun p => p.2.label) ((t.atJoin (M.code txt).joinAt).msgLab 1))
               ((t.atJoin (M.code txt).joinAt).ctlLab))).next with ht'msgdef
-          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev huo hupc rfl
+          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl hsucc hev huo hupc
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
                 (evs ++ idxList (evList y).length tail')) (t.atJoin (M.code txt).joinAt)
@@ -322,7 +322,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
         cases hs with
         | jump k =>
           set t'jump : TCtl := { t.atJoin (M.code txt).joinAt with pc := 2 } with ht'jumpdef
-          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev huo hupc rfl
+          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl hsucc hev huo hupc
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
                 (evs ++ idxList (evList y).length tail')) (t.atJoin (M.code txt).joinAt)
@@ -350,16 +350,16 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
             exact ⟨t, tail', Or.inl rfl,
               Thread.silent 0 p2.w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
-    intro ht hev huo hupc hrest
+    intro hrest ht hev huo hupc
     exact sess_thread_transfer_emit_end F hc hyE hown hins hem hdm ht hev
-      (fun hs hev' => ih hs hev' huo hupc rfl)
+      (fun hs hev' => ih rfl hs hev' huo hupc)
   | @tick t pd i evs hown htk hu hsub ih =>
-    intro ht hev huo hupc hrest
+    intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     have hsucc : SessBInv { t with owed := some { pd with ticked := true } } :=
       sessBInv_tick ht' hown htk
-    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc (fun pp hp =>
-      hev pp (List.mem_cons_of_mem _ hp)) huo hupc rfl
+    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl hsucc (fun pp hp =>
+      hev pp (List.mem_cons_of_mem _ hp)) huo hupc
     have hi : i < y.size :=
       hlt_of_event (hev (i, Ev.tick 0 (h.dur pd.ins pd.w pd.view) pd.ins.readsArrival)
         List.mem_cons_self)
@@ -380,11 +380,11 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
       rw [htuEq, hp2] at hth'
       exact ⟨t, tail', Or.inl rfl, Thread.tick hown htk huZ hth', hY', htailne, hP'⟩
   | @touch t pd i evs hown htk hsub ih =>
-    intro ht hev huo hupc hrest
+    intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     have hsucc : SessBInv { t with owed := none } := sessBInv_touch ht' hown htk
-    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc (fun pp hp =>
-      hev pp (List.mem_cons_of_mem _ hp)) huo hupc rfl
+    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl hsucc (fun pp hp =>
+      hev pp (List.mem_cons_of_mem _ hp)) huo hupc
     have htu : tu' = { t with owed := none } := ctrlRel_of_owed_none rfl hrel'
     rw [htu] at hth'
     have hi : i < y.size :=
@@ -394,12 +394,12 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
     rw [← huarchEq tail' i hi.le pd.cell]
     exact Thread.touch hown htk hth'
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htrans hsub ih =>
-    intro ht hev huo hupc hrest
+    intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
     have hdm0 : dm = 0 := sess_domainAt_zero F hc hyE _ dm hdom
     subst hdm0
-    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih ht' (fun pp hp =>
-      hev pp (List.mem_cons_of_mem _ hp)) huo hupc rfl
+    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl ht' (fun pp hp =>
+      hev pp (List.mem_cons_of_mem _ hp)) huo hupc
     have htu : tu' = t := ctrlRel_of_owed_none hown hrel'
     rw [htu] at hth'
     have hi : i < y.size :=
@@ -412,28 +412,28 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
     exact ⟨t, tail', Or.inl rfl,
       Thread.spec 0 hown (hdomZ _ hY' _) hpcEq hn htr hth', hY', htailne, hP'⟩
   | @answer t i m evs hsub ih =>
-    intro ht hev huo hupc hrest
+    intro hrest ht hev huo hupc
     have ht' : SessBInv t := ht
-    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih ht' (fun pp hp =>
-      hev pp (List.mem_cons_of_mem _ hp)) huo hupc rfl
+    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl ht' (fun pp hp =>
+      hev pp (List.mem_cons_of_mem _ hp)) huo hupc
     exact ⟨tu', tail', hrel', Thread.answer hth', hY', htailne, hP'⟩
   | @crash t i evs hsub ih =>
-    intro ht hev huo hupc hrest
-    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih (sessBInv_init F 0)
-      (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) huo hupc rfl
+    intro hrest ht hev huo hupc
+    obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih rfl (sessBInv_init F 0)
+      (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) huo hupc
     have htu : tu' = TCtl.init (M.code txt) 0 := ctrlRel_init hrel'
     rw [htu] at hth'
     exact ⟨t, tail', Or.inl rfl, Thread.crash hth', hY', htailne, hP'⟩
   | @glitch t i r v hh evs hg hown hsub ih =>
-    intro _ _ _ _ _
+    intro _ _ _ _ _ _
     rw [hc] at hg
     cases hg
   | @stop t i evs dm hown hins hdom htail =>
-    intro _ _ _ _ _
+    intro _ _ _ _ _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
       F.instrCases t.pc .stop hins <;> cases heq
   | @stopCrash t i k evs rest dm hown hins hdom htail hsub ih =>
-    intro _ _ _ _ _
+    intro _ _ _ _ _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
       F.instrCases t.pc .stop hins <;> cases heq
 
