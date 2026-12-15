@@ -201,6 +201,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       .send 1 ⟨0, 0, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+    Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceA10, r286raceA9, r286raceA8,
     r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1,
     r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep,
@@ -227,6 +228,7 @@ theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
       .send 0 ⟨0, 0, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+    Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceA14, r286raceA13, r286raceA12,
     r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
@@ -254,6 +256,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       .send 0 ⟨0, 0, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+    Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB6, r286raceB5, r286raceB4,
     r286raceB3, r286raceB2, r286raceB1, r286raceB0, r286raceSucc, r286raceConstCtl,
     r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt,
@@ -275,6 +278,7 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
       .send 1 ⟨0, 0, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+    Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB12, r286raceB11, r286raceB10,
     r286raceB9, r286raceB8, r286raceB7, r286raceB6, r286raceB5, r286raceB4, r286raceB3,
     r286raceB2, r286raceB1, r286raceB0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl,
