@@ -140,7 +140,7 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       have hrecvClause := hclass.2.2.1 (privMsg 0 a) heq
       rw [hwd]
       exact ⟨hstep, hclass.1,
-        ⟨privMsg 0 a, rfl, rfl, hrecvClause.2.2.1 rfl⟩,
+        ⟨privMsg 0 a, rfl, rfl, hrecvClause.2.2.1 (privMsg 0 a).qid rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
         by rw [hrecvClause.1]⟩
     · have hne : (recvChoice u 0 (privMsg 0 a)).1 ≠ none := by
@@ -179,7 +179,7 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       have hrecvClause := hclass.2.2.1 (privMsg 1 d) heq
       rw [hwd]
       exact ⟨hstep, hclass.1,
-        ⟨⟨1, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 rfl⟩,
+        ⟨⟨1, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 (privMsg 1 d).qid rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
         by rw [hrecvClause.1]⟩
     · have hne : (recvChoice u 0 (privMsg 1 d)).1 ≠ none := by
@@ -218,7 +218,7 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       have hrecvClause := hclass.2.2.1 (privMsg 2 d) heq
       rw [hwd]
       exact ⟨hstep, hclass.1,
-        ⟨⟨2, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 rfl⟩,
+        ⟨⟨2, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 (privMsg 2 d).qid rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
         by rw [hrecvClause.1]⟩
     · have hne : (recvChoice u 0 (privMsg 2 d)).1 ≠ none := by
