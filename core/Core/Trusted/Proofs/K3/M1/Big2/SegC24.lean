@@ -91,7 +91,9 @@ theorem act_ctEq87 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         rw [updAtSelf]
         show _ ∈ (u.ref.held 0).filter (fun x => x ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
         rw [List.mem_filter]
-        exact ⟨husable4.1, fun hcon => hdist (congrArg Cap.loc hcon).symm⟩
+        refine ⟨husable4.1, ?_⟩
+        rw [decide_eq_true_eq]
+        exact fun hcon => hdist (congrArg Cap.loc hcon).symm
       · have hb' : ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d))).cells
             (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc = some cell4u := by
           rw [hcellsF, updAtOther _ _ (Ne.symm hdist)]
