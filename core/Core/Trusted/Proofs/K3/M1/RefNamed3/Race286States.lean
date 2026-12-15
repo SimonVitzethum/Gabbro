@@ -264,11 +264,192 @@ theorem r286raceApply_ended_end {s : State} {c c' : Ctx} :
 theorem r286raceA3_reg0 {M : CodeModel} :
     (((r286raceA3 (M := M)).ctl 0).atJoin (M.code r286race)).reg 0 = 1 := by rfl
 
-/-- Probe: program counters by `rfl`. -/
-theorem r286raceA1_pc0 {M : CodeModel} : ((r286raceA1 (M := M)).ctl 0).pc = 2 := by rfl
+/-- A send step preserves started. -/
+theorem r286raceApply_started_send {s : State} {c c' : Ctx} {m : Msg} {ch : Nat}
+    {rel : Bool} {a : Option Msg} :
+    (Step.apply s (.send c m ch rel a)).started c' = s.started c' := rfl
 
-/-- Probe: program counter of context `1` at its first step of trace A. -/
-theorem r286raceA4_pc1 {M : CodeModel} : ((r286raceA4 (M := M)).ctl 1).pc = 1 := by rfl
+/-- An access step preserves ended. -/
+theorem r286raceApply_ended_access {s : State} {c c' : Ctx} {via : Cap} {ev : Event}
+    {a : Option Msg} {d : Nat} :
+    (Step.apply s (.access c via ev a d)).ended c' = s.ended c' := rfl
+
+/-- A spawn step preserves ended. -/
+theorem r286raceApply_ended_spawn {s : State} {c c' d : Ctx} {dom : Nat} :
+    (Step.apply s (.spawn c c' dom)).ended c' = s.ended c' := rfl
+
+/-- The end step preserves started. -/
+theorem r286raceApply_started_end {s : State} {c c' : Ctx} :
+    (Step.apply s (.endCtx c)).started c' = s.started c' := rfl
+
+/-- Every context starts at address `1` in the initial state. -/
+theorem r286race_init_pc {M : CodeModel} (hE : M.elaborate = elaborateText) (c : Ctx) :
+    ((M.init r286race).ctl c).pc = 1 := by
+  show (Ctl.init (M.code r286race) c).pc = 1
+  simp only [Ctl.init, r286race_entry_all hE]
+
+/-- Trace A, program counters of context `0`. -/
+theorem r286raceA0_pc {M : CodeModel} (hE : M.elaborate = elaborateText) (c : Ctx) :
+    ((r286raceA0 (M := M)).ctl c).pc = 1 :=
+  r286race_init_pc hE c
+
+theorem r286raceA1_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA1 (M := M)).ctl 0).pc = 2 := by
+  simp only [r286raceA1, r286raceA0, r286raceSucc, upd, ↓reduceIte, r286raceConstCtl,
+    Ctl.next, Ctl.set, Ctl.atJoin, r286race_init_pc hE]
+
+theorem r286raceA2_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA2 (M := M)).ctl 0).pc = 3 := by
+  simp only [r286raceA2, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceA1_pc0 hE]
+
+theorem r286raceA3_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA3 (M := M)).ctl 0).pc = 4 := by
+  simp only [r286raceA3, r286raceSucc, upd, ↓reduceIte, Ctl.branched, Ctl.atJoin,
+    r286raceA2_pc0 hE]
+
+theorem r286raceA4_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA4 (M := M)).ctl 0).pc = 5 := by
+  simp only [r286raceA4, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceA3_pc0 hE]
+
+theorem r286raceA4_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA4 (M := M)).ctl 1).pc = 1 := by
+  simp only [r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc, upd,
+    ↓reduceIte, r286raceConstCtl, r286raceLoadCtl, Ctl.next, Ctl.set, Ctl.atJoin,
+    Ctl.branched, r286race_init_pc hE]
+
+theorem r286raceA5_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA5 (M := M)).ctl 1).pc = 2 := by
+  simp only [r286raceA5, r286raceSucc, upd, ↓reduceIte, r286raceConstCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceA4_pc1 hE]
+
+theorem r286raceA6_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA6 (M := M)).ctl 1).pc = 3 := by
+  simp only [r286raceA6, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceA5_pc1 hE]
+
+theorem r286raceA7_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA7 (M := M)).ctl 1).pc = 4 := by
+  simp only [r286raceA7, r286raceSucc, upd, ↓reduceIte, Ctl.branched, Ctl.atJoin,
+    r286raceA6_pc1 hE]
+
+theorem r286raceA8_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA8 (M := M)).ctl 1).pc = 5 := by
+  simp only [r286raceA8, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceA7_pc1 hE]
+
+theorem r286raceA9_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA9 (M := M)).ctl 1).pc = 6 := by
+  simp only [r286raceA9, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceA8_pc1 hE]
+
+theorem r286raceA10_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA10 (M := M)).ctl 1).pc = 7 := by
+  simp only [r286raceA10, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceA9_pc1 hE]
+
+theorem r286raceA11_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA11 (M := M)).ctl 1).pc = 8 := by
+  simp only [r286raceA11, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceA10_pc1 hE]
+
+theorem r286raceA12_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA12 (M := M)).ctl 0).pc = 5 := by
+  simp only [r286raceA12, r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7,
+    r286raceA6, r286raceA5, r286raceSucc, upd, ↓reduceIte, r286raceA4_pc0 hE]
+
+theorem r286raceA13_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA13 (M := M)).ctl 0).pc = 6 := by
+  simp only [r286raceA13, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceA12_pc0 hE]
+
+theorem r286raceA14_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA14 (M := M)).ctl 0).pc = 7 := by
+  simp only [r286raceA14, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceA13_pc0 hE]
+
+theorem r286raceA15_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceA15 (M := M)).ctl 0).pc = 8 := by
+  simp only [r286raceA15, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceA14_pc0 hE]
+
+/-- Trace B, program counters. -/
+theorem r286raceB0_pc {M : CodeModel} (hE : M.elaborate = elaborateText) (c : Ctx) :
+    ((r286raceB0 (M := M)).ctl c).pc = 1 :=
+  r286race_init_pc hE c
+
+theorem r286raceB1_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB1 (M := M)).ctl 0).pc = 2 := by
+  simp only [r286raceB1, r286raceB0, r286raceSucc, upd, ↓reduceIte, r286raceConstCtl,
+    Ctl.next, Ctl.set, Ctl.atJoin, r286race_init_pc hE]
+
+theorem r286raceB2_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB2 (M := M)).ctl 0).pc = 3 := by
+  simp only [r286raceB2, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceB1_pc0 hE]
+
+theorem r286raceB3_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB3 (M := M)).ctl 0).pc = 4 := by
+  simp only [r286raceB3, r286raceSucc, upd, ↓reduceIte, Ctl.branched, Ctl.atJoin,
+    r286raceB2_pc0 hE]
+
+theorem r286raceB4_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB4 (M := M)).ctl 0).pc = 5 := by
+  simp only [r286raceB4, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceB3_pc0 hE]
+
+theorem r286raceB5_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB5 (M := M)).ctl 0).pc = 6 := by
+  simp only [r286raceB5, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceB4_pc0 hE]
+
+theorem r286raceB6_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB6 (M := M)).ctl 0).pc = 7 := by
+  simp only [r286raceB6, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceB5_pc0 hE]
+
+theorem r286raceB7_pc0 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB7 (M := M)).ctl 0).pc = 8 := by
+  simp only [r286raceB7, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceB6_pc0 hE]
+
+theorem r286raceB8_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB8 (M := M)).ctl 1).pc = 1 := by
+  simp only [r286raceB8, r286raceB7, r286raceB6, r286raceB5, r286raceB4, r286raceB3,
+    r286raceB2, r286raceB1, r286raceB0, r286raceSucc, upd, ↓reduceIte, r286raceConstCtl,
+    r286raceLoadCtl, Ctl.next, Ctl.set, Ctl.atJoin, Ctl.branched, r286race_init_pc hE]
+
+theorem r286raceB9_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB9 (M := M)).ctl 1).pc = 2 := by
+  simp only [r286raceB9, r286raceSucc, upd, ↓reduceIte, r286raceConstCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceB8_pc1 hE]
+
+theorem r286raceB10_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB10 (M := M)).ctl 1).pc = 3 := by
+  simp only [r286raceB10, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceB9_pc1 hE]
+
+theorem r286raceB11_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB11 (M := M)).ctl 1).pc = 9 := by
+  simp only [r286raceB11, r286raceSucc, upd, ↓reduceIte, Ctl.branched, Ctl.atJoin]
+
+theorem r286raceB12_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB12 (M := M)).ctl 1).pc = 10 := by
+  simp only [r286raceB12, r286raceSucc, upd, ↓reduceIte, r286raceLoadCtl, Ctl.next, Ctl.set,
+    Ctl.atJoin, r286raceB11_pc1 hE]
+
+theorem r286raceB13_pc1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ((r286raceB13 (M := M)).ctl 1).pc = 11 := by
+  simp only [r286raceB13, r286raceSucc, upd, ↓reduceIte, Ctl.next, Ctl.atJoin,
+    r286raceB12_pc1 hE]
+
+/-- Register `1` at the branches of traces A and B that fall through is `0`. -/
+theorem r286raceA6_reg1 {M : CodeModel} :
+    (((r286raceA6 (M := M)).ctl 1).atJoin (M.code r286race)).reg 1 = 0 := by rfl
+
+theorem r286raceB2_reg1 {M : CodeModel} :
+    (((r286raceB2 (M := M)).ctl 0).atJoin (M.code r286race)).reg 1 = 0 := by rfl
 
 /-- Probe: context `0` is started and not ended late in trace A. -/
 theorem r286raceA12_started0 {M : CodeModel} :
