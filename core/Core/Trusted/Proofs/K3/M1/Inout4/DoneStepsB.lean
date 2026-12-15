@@ -72,7 +72,7 @@ theorem thread_tick_touch_inout {code : Code} {hw : Hw} {dom : Ctx → Nat}
     have h := f1_uarchAt_append_add (dom := dom) (L := L)
       (tail := tickEvOf hw p L :: touchEvOf hw p L :: rest) 1 p.cell
     rw [h]
-    simp only [List.take_cons, List.take_nil]
+    show cellFold p.cell (L ++ [tickEvOf hw p L]) = cellFold p.cell L
     exact cellFold_append_single_none rfl
   have hderTouch : Thread (Execution.ofList
         (L ++ tickEvOf hw p L :: touchEvOf hw p L :: rest) dom none) code hw 0
@@ -84,7 +84,8 @@ theorem thread_tick_touch_inout {code : Code} {hw : Hw} {dom : Ctx → Nat}
       (t := { t with owed := some {{ p with w := cellFold p.cell L } with ticked := true} })
       (p := {{ p with w := cellFold p.cell L } with ticked := true}) rfl rfl hsub
     rwa [hu1] at h
-  exact Thread.tick rfl htk hu0 hderTouch
+  exact Thread.tick (p := { p with w := cellFold p.cell L })
+    (t := { t with owed := some { p with w := cellFold p.cell L } }) rfl htk hu0 hderTouch
 
 /-- Wrapping a finished thread by the tick of the instruction its control owes. -/
 theorem thread_tick_inout {code : Code} {hw : Hw} {dom : Ctx → Nat}
@@ -95,7 +96,9 @@ theorem thread_tick_inout {code : Code} {hw : Hw} {dom : Ctx → Nat}
       (idxList L.length [tickEvOf hw p L]) := by
   have hu0 : (Execution.ofList (L ++ [tickEvOf hw p L]) dom none).uarchAt L.length
       p.cell = cellFold p.cell L := f1_uarchAt_append_take
-  exact Thread.tick rfl htk hu0 (Thread.done _)
+  exact Thread.tick (p := { p with w := cellFold p.cell L })
+    (t := { t with owed := some { p with w := cellFold p.cell L } }) rfl htk hu0
+    (Thread.done _)
 
 /-- Wrapping a finished thread by the touch of the ticked instruction its control
     owes. -/
@@ -150,7 +153,8 @@ theorem thread_append_send_inout {M : CodeModel} {txt : String} {base : Nat}
         (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none]) (M.initDom txt) none)
       (hw := hw) (dur := fun ins' => hw.dur ins' 0 (t.view ins')) (c := 0) (i := L.length)
       (t := t.atJoin (M.code txt).joinAt) 0 2 0 0 false none none rfl
-    simpa only [hregA 0 (by omega), hlabA 0, hlabA 2, hrelA 2, hctlLabA, Bool.false_and,
+    simpa only [hregA 0 (fun h => Nat.succ_ne_zero 1 h.symm), hlabA 0, hlabA 2, hrelA 2,
+      hctlLabA, Bool.false_and,
       Bool.false_eq_true, ↓reduceIte, joinLabel, Nat.or_zero, Nat.zero_or] using h
   refine ⟨(t.atJoin (M.code txt).joinAt).reg 2, hreg2A, ?_⟩
   have hins : (M.code txt).instr t.pc = some (.send 0 2 0 0 false none) := by
@@ -175,7 +179,7 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
     (ht : InoutBInv base t) (h0 : t.owed = none) (hpc : t.pc = base + 1) (w : Nat)
     {tickE : Ev} (htick : tickE = .tick 0
       (hw.dur (.take 1 0) (cellFold (hw.timingCell 0) L) (t.view (.take 1 0)))
-      (.take 1 0).readsArrival)
+      (Instr.take 1 0).readsArrival)
     {rest : List Ev} (hrest : ∀ e ∈ rest, YEvFormInout e) :
     ∃ t', Silent (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none) hw.hash 0
         (nextIndex (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none)
@@ -216,7 +220,7 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
         have h2 : (L ++ tickE :: rest)[i]? = some (.recv 0 m) := hi
         rwa [List.getElem?_append_left hiL] at h2
       have hmem : (.recv 0 m) ∈ L := List.mem_of_getElem? hiL'
-      rcases hL _ hmem with rfl | ⟨v, h1, -⟩ | ⟨dd, _rd, h1⟩ | ⟨cell, w2, h1⟩ |
+      rcases hL _ hmem with h1 | ⟨v, h1, -⟩ | ⟨dd, _rd, h1⟩ | ⟨cell, w2, h1⟩ |
         ⟨m2, h1, hl, hp⟩ | h1 | ⟨pc, n, cell, w2, sc, ds, h1, -⟩ | ⟨cell, w2, h1⟩ |
         ⟨l, h1⟩
       · cases h1
@@ -267,8 +271,8 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
         rw [hqid0, hregA0]
       · show Hb (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none) j0
           L.length
-        refine Hb.po ⟨hj0lt, .recv 0 msg0, tickE, hevZof hj0lt hEv0, hevTick, rfl, rfl,
-          ?_⟩
+        refine Hb.po ⟨hj0lt, .recv 0 msg0, tickE, hevZof hj0lt hEv0, hevTick,
+          by rw [htick], rfl, ?_⟩
         rw [htick]
         rfl
       · rintro ⟨k, hkcr, hk1, hk2⟩
@@ -289,20 +293,20 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
         have hle : j' ≤ j0 := hmax0 j' hj'lt ⟨msg', hj'Z, by
           have h3 : msg'.qid = (t.atJoin (M.code txt).joinAt).reg 0 := hj'qid
           rw [hregA0] at h3
-          exact h3.symm, hdf'⟩
+          exact h3, hdf'⟩
         by_cases heq : j' = j0
         · exact Or.inl heq
         · refine Or.inr (Hb.po ⟨?_, .recv 0 msg', .recv 0 msg0, hevZof hj'lt hj'Z,
             hevZof hj0lt hEv0, rfl, rfl, rfl⟩)
           omega
-    · exact bInv_silent_inout F hrecvZ h0 hins (by
+    · exact bInv_silent_inout (evs := idxList L.length (tickE :: rest)) F hrecvZ h0 hins (by
         refine Silent.take 1 0 j0 msg0 (hevZof hj0lt hEv0) ?_ ?_ ?_ ?_
         · show msg0.qid = (t.atJoin (M.code txt).joinAt).reg 0
           rw [hqid0, hregA0]
         · show Hb (Execution.ofList (L ++ tickE :: rest) (M.initDom txt) none) j0
             L.length
-          refine Hb.po ⟨hj0lt, .recv 0 msg0, tickE, hevZof hj0lt hEv0, hevTick, rfl,
-            rfl, ?_⟩
+          refine Hb.po ⟨hj0lt, .recv 0 msg0, tickE, hevZof hj0lt hEv0, hevTick,
+            by rw [htick], rfl, ?_⟩
           rw [htick]
           rfl
         · rintro ⟨k, hkcr, hk1, hk2⟩
@@ -323,7 +327,7 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
           have hle : j' ≤ j0 := hmax0 j' hj'lt ⟨msg', hj'Z, by
             have h3 : msg'.qid = (t.atJoin (M.code txt).joinAt).reg 0 := hj'qid
             rw [hregA0] at h3
-            exact h3.symm, hdf'⟩
+            exact h3, hdf'⟩
           by_cases heq : j' = j0
           · exact Or.inl heq
           · refine Or.inr (Hb.po ⟨?_, .recv 0 msg', .recv 0 msg0, hevZof hj'lt hj'Z,
@@ -351,7 +355,7 @@ theorem silent_take_fresh_inout {M : CodeModel} {txt : String} {base : Nat}
         refine hex ⟨j', msg', hj'Z, hqid0, ?_⟩
         intro k hjk hkL hkcr
         exact hcrash ⟨k, hjk, hkL, hkcr⟩
-    · exact bInv_silent_inout F hrecvZ h0 hins (by
+    · exact bInv_silent_inout (evs := idxList L.length (tickE :: rest)) F hrecvZ h0 hins (by
         refine Silent.takeNone 1 0 ?_
         intro j' msg' hj'Ev hj'qid hj'Hb
         have hj'lt : j' < L.length := hzWF.hbForward _ _ hj'Hb
