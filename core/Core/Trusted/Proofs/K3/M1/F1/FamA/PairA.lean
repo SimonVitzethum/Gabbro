@@ -110,7 +110,7 @@ theorem f1_fits_equiv {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       exact ⟨i, hi1, hi2⟩
     | alloc base =>
       rcases hf with ⟨k, size, label, kind, purpose, layout, exec, hinstr⟩ |
-        ⟨k, st, size, label, kind, purpose, layout, exec, hinstr⟩ <;>
+        ⟨k, st, size, label, kind, purpose, layout, exec, hinstr⟩ | ⟨k, st, pages, label, purpose, hinstr⟩ <;>
       (obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases l.pc _ hinstr <;> cases hc)
     | current a =>
       obtain ⟨⟨r, k, off, order, ty, width, hinstr⟩, -⟩ := hf
