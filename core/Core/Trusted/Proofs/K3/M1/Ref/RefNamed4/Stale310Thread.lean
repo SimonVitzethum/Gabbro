@@ -308,7 +308,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
           (tB3 (M := M)).view (.msgPayload 4 9),
           (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9),
           hw.timingCell 0, 0, true⟩ }
-      [(8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310),
+      [(9, touchEv310), (10, recvBEv310), (11, tickTEv310),
         (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] := by
     nth_rewrite 1 [show touchEv310 = .touch 0 (hw.timingCell 0)
         (hw.touch (x310.uarchAt 9 (hw.timingCell 0)) (.msgPayload 4 9)
@@ -335,7 +335,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
           (tB2 (M := M)).view (.take 9 3),
           (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3),
           hw.timingCell 0, 0, true⟩ }
-      [(6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310),
+      [(7, touchEv310), (8, tickEv310), (9, touchEv310),
         (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
         (14, tickEv310), (15, touchEv310)] := by
     nth_rewrite 1 [show touchEv310 = .touch 0 (hw.timingCell 0)
