@@ -229,6 +229,14 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       cases hk
   subst hk0
   obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
+  have hrip_lt : t.rip < 386 := by
+    by_contra hc
+    have hnone : bigTemplate[t.rip]? = none :=
+      List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
+    have hcode' := hcode
+    rw [k3m1_big_image_code hS hT, hnone] at hcode'
+    simp only [Option.map_none] at hcode'
+    cases hcode'
   obtain ⟨o, ho⟩ := big_code_mem hS hT hcode
   rcases hjump with ⟨tg, rfl⟩ | ⟨cc, tg, rfl⟩
   · have hkT : tg ∈ bigJumpTargets := (bigTemplate_facts ho).2.1 tg rfl
@@ -238,12 +246,13 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
-          change (if j = 0 then some t' else s.threads j) = none
+          change (if j = 0 then some { t with rip := tg } else s.threads j) = none
           rw [if_neg hj]
           exact hinv_threads j hj
         · intro t'' ht''
           rw [hthreads] at ht''
-          change (if (0 : Nat) = 0 then some t' else s.threads 0) = some t'' at ht''
+          change (if (0 : Nat) = 0 then some { t with rip := tg } else s.threads 0) =
+            some t'' at ht''
           simp only [↓reduceIte, Option.some.injEq] at ht''
           subst ht''
           refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
@@ -274,12 +283,13 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
-          change (if j = 0 then some t' else s.threads j) = none
+          change (if j = 0 then some { t with rip := tg } else s.threads j) = none
           rw [if_neg hj]
           exact hinv_threads j hj
         · intro t'' ht''
           rw [hthreads] at ht''
-          change (if (0 : Nat) = 0 then some t' else s.threads 0) = some t'' at ht''
+          change (if (0 : Nat) = 0 then some { t with rip := tg } else s.threads 0) =
+            some t'' at ht''
           simp only [↓reduceIte, Option.some.injEq] at ht''
           subst ht''
           refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
@@ -292,6 +302,45 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
               rw [Prod.eta]
               exact hp
             exact absurd hrip'.symm (bigCallTable_avoid hpp tg hkT)
+          · intro hb
+            change t.blocked = true at hb
+            rw [hblocked] at hb
+            cases hb
+          · intro hd
+            change t.done = true at hd
+            rw [hdone] at hd
+            cases hd
+        · intro x hx
+          rw [hflushing] at hx
+          exact hinv_flushing x hx
+    | jccNext cc' k _ =>
+        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        · intro j hj
+          rw [hthreads]
+          change (if j = 0 then some t.next else s.threads j) = none
+          rw [if_neg hj]
+          exact hinv_threads j hj
+        · intro t'' ht''
+          rw [hthreads] at ht''
+          change (if (0 : Nat) = 0 then some t.next else s.threads 0) = some t'' at ht''
+          simp only [↓reduceIte, Option.some.injEq] at ht''
+          subst ht''
+          refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
+          · show t.rip + 1 ≤ 386
+            omega
+          · show t.rip + 1 ≠ 8
+            by_cases h7 : t.rip = 7
+            · rw [h7, big_code7 hS hT] at hcode
+              injection hcode with hcode'; cases hcode'
+            · intro hc
+              exact h7 (Nat.succ.inj hc)
+          · intro _ p hp hrip'
+            have h1 : t.next.rip = t.rip + 1 := rfl
+            have hrip'' : t.rip = p.1 - 1 := by omega
+            have hfact := big_code_pred hS hT hp
+            rw [← hrip''] at hfact
+            rw [hfact] at hcode
+            injection hcode with hcode'; cases hcode'
           · intro hb
             change t.blocked = true at hb
             rw [hblocked] at hb
