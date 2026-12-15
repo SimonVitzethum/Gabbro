@@ -1236,7 +1236,8 @@ other state machine and the guard of item 8; the devices of libAB and the driver
 labels that follow the data into sends and stores (a write may not store data above the label of its cell)
 and into grants and shares to outside parties (at most their clearance); hold-time limits of locks;
 memory limits checked by B; a crash restarting every context in B; contexts that end and start again;
-shared handles (`share`); a test for an arrived answer (`msgPresent`); unconfined outside parties that
+shared handles (`share`); page allocation (`allocP`: a data cell of whole pages at a page-aligned
+base, the form of every cell granted or shared to an outside party); a test for an arrived answer (`msgPresent`); unconfined outside parties that
 write anywhere; and the guard that a goal theorem has exactly the shape `GabbroGoal M` (done). (b) `M₀`,
 built fresh: the abstract syntax of the forms (from `Ast/Inventory` and the grammar of `Text`), their
 elaboration into code with the libAB devices linked in, the checker as rules over programs, and the proof of
