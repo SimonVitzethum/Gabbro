@@ -55,10 +55,10 @@ theorem endsPot_silent {C : Code}
     cases hs with
     | take m q j msg hev hqid _ _ _ =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]
     | takeNone m q _ =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]
   · rw [ho] at hown; cases hown
   · have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
@@ -68,7 +68,7 @@ theorem endsPot_silent {C : Code}
     cases hs with
     | msgPayload r m =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, Bool.false_eq_true, ↓reduceIte]
   · rw [ho] at hown; cases hown
   · have hie : ins = .branch 2 7 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
@@ -94,7 +94,7 @@ theorem endsPot_silent {C : Code}
         exact ⟨j, m, hlinkj, hqid, hpay⟩
     | branchNext r k hr0 =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.branched, TCtl.atJoin, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.branched, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]
   · rw [ho] at hown; cases hown
   · exact Or.inr hbad
   · rw [ho] at hown; cases hown
@@ -106,12 +106,6 @@ theorem endsPot_silent {C : Code}
     cases hs
   · rw [ho] at hown; cases hown
   · exact Or.inr hbad
-  · have hie : ins = .send 0 0 0 0 false none := by
-      obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
-        ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
-    rw [hie] at hs
-    cases hs
   · rw [ho] at hown; cases hown
   · exact Or.inr hbad
   · rw [ho] at hown; cases hown
@@ -150,7 +144,7 @@ theorem endsPot_emit {C : Code}
     cases hem with
     | ask q =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, Bool.false_eq_true, ↓reduceIte]
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
