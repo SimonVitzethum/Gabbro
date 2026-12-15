@@ -52,10 +52,14 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
       have hres := inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
         hsamp hspec hstep hstate
       obtain ⟨seen1, hstate1⟩ := hres
-      have hfact1 := hstate1.2.1
-      have hfact2 := hstate1.2.2.1
-      have hfact3 := hstate1.2.2.2.1
-      have hlink := hstate1.2.2.2.2
+      have hfact1 : ∀ r args ps, e = S.SEv.call 0 0 args r ps →
+          seen1 = some r ∧ seen = none ∧ ps = [] ∧ args.getD 0 0 = 0 := hstate1.2.1
+      have hfact2 : ∀ args r ps, e = S.SEv.call 0 1 args r ps →
+          ∃ r', seen = some r' ∧ args.getD 2 0 = S.word r' := hstate1.2.2.1
+      have hfact3 : ∀ k args r ps, e = S.SEv.call k 1 args r ps → k = 0 := hstate1.2.2.2.1
+      have hlink : ∀ r', seen1 = some r' → seen = some r' ∨
+          (seen = none ∧ ∃ args ps, e = S.SEv.call 0 0 args r' ps ∧ ps = [] ∧
+            args.getD 0 0 = 0) := hstate1.2.2.2.2
       have hstate1' : InOutState s' seen1 := hstate1.1
       have hres' := ih hstate1'
       obtain ⟨seen', hstate'⟩ := hres'
@@ -234,11 +238,11 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         obtain ⟨st, e⟩ := x
         cases e with
         | call k n args r ps =>
-            rcases hgrants : img.io.grants n args with _ | ⟨to, base, size, w⟩
+            rcases hgrants : img.io.grants n args with _ | ⟨party, base, size, w⟩
             · simp only [htr, hgrants] at h
               cases h
             · simp only [htr, hgrants] at h
-              by_cases hc : S.partyWithin img 0 to = true
+              by_cases hc : S.partyWithin img 0 party = true
               · rw [if_pos hc] at h
                 simp only [List.mem_cons, List.mem_map] at h
                 rcases h with h | ⟨o, -, h⟩
