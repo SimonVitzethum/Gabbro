@@ -79,15 +79,17 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       sess_take_provider F hL hmode ht' h0 hpc
     exact ⟨t, tail, Or.inl rfl, hcont, hY, ⟨k, v, hk, hv⟩⟩
   · -- At the payload read.
-    obtain ⟨t', tickEv, touchEv, vv2, -, -, -, hvv2, hcont⟩ :=
+    obtain ⟨t', tickEv, touchEv, vv2, -, htickeq, htouch2eq, hvv2, hcont⟩ :=
       sess_thread_append_msg (hw := hw) F hL ht' h0 hpc
     refine ⟨t, [tickEv, touchEv, .send 0 ⟨0, 0, vv2⟩ 0 false none], Or.inl rfl,
       hcont, ?_, ⟨2, vv2, rfl, hvv2⟩⟩
     intro e he
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
     rcases he with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
+    · rw [htickeq]
+      exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
+    · rw [htouch2eq]
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
     · exact Or.inr (Or.inl ⟨vv2, rfl, hvv2⟩)
   · -- At the send.
     refine ⟨t, [.send 0 ⟨0, 0, (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none],
