@@ -83,14 +83,15 @@ theorem rB13_wellFormed : WellFormedText rB13 :=
             subst h6
             rcases hst with h | ⟨r, h⟩ <;> cases h)
 
-/-- The clock event of the erasure refuter: value `0`. -/
-def clockEvB13 : Ev := .clockRead 0 0
+/-- The clock event of the erasure refuter: value `2`, the two
+    ticks before it. -/
+def clockEvB13 : Ev := .clockRead 0 2
 
 /-- The store event of the erasure refuter: a sequentially
-    consistent write of `0` through the allocated handle at the top
-    label, duration `1`, citing no answer. -/
+    consistent write of the clock value `2` through the allocated
+    handle at the top label, duration `1`, citing no answer. -/
 def storeEvB13 : Ev :=
-  .access ⟨0, 0, true⟩ ⟨0, .write, 0, .sc, 0, none, 1, 0, 1 <<< 64⟩ none 1
+  .access ⟨0, 0, true⟩ ⟨0, .write, 2, .sc, 0, none, 1, 0, 1 <<< 64⟩ none 1
 
 /-- The switch event of the erasure refuter: switch to domain `1`
     without erasing. -/
