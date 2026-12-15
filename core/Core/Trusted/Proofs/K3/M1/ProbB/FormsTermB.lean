@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.ProbB.RunsBExec
 public import Core.Trusted.Proofs.K3.PG.PrefixB
 public import Core.Trusted.Proofs.K3.B.PortableB
+public import Core.Trusted.Proofs.K3.PG.FormsB
 
 @[expose] public section
 
@@ -111,7 +112,7 @@ theorem termTailForm_term {e : Ev} (h : termTailForm e) : termBEventForm e := by
   · exact Or.inr (Or.inl ⟨dd, _rd, rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
 
 /-- A built event is filed under context `0` and is no hardware event. -/
 theorem ctx0_of_termTail {e : Ev} (h : termTailForm e) :
