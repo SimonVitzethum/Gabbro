@@ -275,7 +275,7 @@ theorem eventsOfPrefix_zero (n : Nat) :
     have hin : i < n := by simpa [loopEvs] using (List.getElem_of_getElem? hi).1
     rw [prefixExec_event hin] at hi
     cases hi
-    exact List.mem_map.mpr ⟨i, List.mem_range'.mpr ⟨i, by simpa using hin, Nat.zero_add i⟩, rfl⟩
+    exact List.mem_map.mpr ⟨i, List.mem_range'.mpr ⟨i, by simpa using hin, by simp only [Nat.one_mul, Nat.zero_add]⟩, rfl⟩
   · intro p hp
     simp only [loopPairs, suffixPairs, List.mem_map, List.mem_range'] at hp
     obtain ⟨j, hjlt, rfl⟩ := hp
