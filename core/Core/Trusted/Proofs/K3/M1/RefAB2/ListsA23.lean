@@ -22,48 +22,76 @@ theorem k3m1_nv228 {M : CodeModel} (hE : M.elaborate = elaborateText)
           ¬ (M.AList p h es).getD j True := by
   intro j hjlen hjbuilt
   have hj32 : j < 32 := hjlen
-  rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 ∨ j = 22 ∨ j = 23 ∨ j = 24 ∨ j = 25 ∨ j = 26 ∨ j = 27 ∨ j = 28 ∨ j = 29 ∨ j = 30 ∨ j = 31 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact k3m1_nv228_j0 hE (hacc r0 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j1 hE (hacc r1 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j2 hE (hacc r2 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j3 hE (hacc r3 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j4 hE (hacc r4 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j5 hE (hacc r5 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j6 hE (hacc r6 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j7 hE (hacc r7 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j8 hE (hacc r8 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
+  rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨
+      j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 ∨ j = 22 ∨ j = 23 ∨ j = 24 ∨ j = 25 ∨ j = 26 ∨ j = 27 ∨ j = 28 ∨ j = 29 ∨ j = 30 ∨ j = 31 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact k3m1_nv228_j0 hE (hacc r0 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j1 hE (hacc r1 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j2 hE (hacc r2 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j3 hE (hacc r3 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j4 hE (hacc r4 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j5 hE (hacc r5 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j6 hE (hacc r6 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j7 hE (hacc r7 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j8 hE (hacc r8 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
   · exact (hjbuilt (by
       simp only [aBuiltIn, List.mem_cons, List.mem_singleton, reduceCtorEq,
-        eq_self_iff_true, true_or])).elim
-  · exact k3m1_nv228_j10 hE (hacc r10 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j11 hE (hacc r11 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j12 hE (hacc r12 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j13 hE (hacc r13 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j14 hE (hacc r13 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j15 hE (hacc r15 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j16 hE (hacc r16 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
+        eq_self_iff_true, true_or, or_true])).elim
+  · exact k3m1_nv228_j10 hE (hacc r10 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j11 hE (hacc r11 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j12 hE (hacc r12 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j13 hE (hacc r13 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j14 hE (hacc r13 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j15 hE (hacc r15 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j16 hE (hacc r16 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
   · exact (hjbuilt (by
       simp only [aBuiltIn, List.mem_cons, List.mem_singleton, reduceCtorEq,
-        eq_self_iff_true, true_or])).elim
-  · exact k3m1_nv228_j18 hE (hacc r18 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
+        eq_self_iff_true, true_or, or_true])).elim
+  · exact k3m1_nv228_j18 hE (hacc r18 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
   · exact (hjbuilt (by
       simp only [aBuiltIn, List.mem_cons, List.mem_singleton, reduceCtorEq,
-        eq_self_iff_true, true_or])).elim
+        eq_self_iff_true, true_or, or_true])).elim
   · exact (hjbuilt (by
       simp only [aBuiltIn, List.mem_cons, List.mem_singleton, reduceCtorEq,
-        eq_self_iff_true, true_or])).elim
-  · exact k3m1_nv228_j21 hE (hacc r0 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j22 hE (hacc r8 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j23 hE (hacc r6 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j24 hE (hacc r24 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j25 hE (hacc r25 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
+        eq_self_iff_true, true_or, or_true])).elim
+  · exact k3m1_nv228_j21 hE (hacc r0 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j22 hE (hacc r8 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j23 hE (hacc r6 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j24 hE (hacc r24 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j25 hE (hacc r25 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
   · exact (hjbuilt (by
       simp only [aBuiltIn, List.mem_cons, List.mem_singleton, reduceCtorEq,
-        eq_self_iff_true, true_or])).elim
-  · exact k3m1_nv228_j27 hE (hacc r27 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j28 hE (hacc r28 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j29 hE (hacc r29 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j30 hE (hacc r0 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
-  · exact k3m1_nv228_j31 hE (hacc r31 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true, true_or]))
+        eq_self_iff_true, true_or, or_true])).elim
+  · exact k3m1_nv228_j27 hE (hacc r27 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j28 hE (hacc r28 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j29 hE (hacc r29 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j30 hE (hacc r0 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
+  · exact k3m1_nv228_j31 hE (hacc r31 (by simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
+        true_or, or_true]))
 
 end Gabbro.Core.Goal.M1.RefAB2
