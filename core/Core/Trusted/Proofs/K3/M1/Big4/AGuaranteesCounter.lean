@@ -21,8 +21,8 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
     i ∈ ([3, 5, 7, 10, 12, 15] : List Nat) := by
   unfold CodeModel.rowsOf at hi
   rw [pBig_text.2.1] at hi
-  simp only [List.nil_append] at hi
-  rcases List.mem_append.mp hi with hi | hi
+  simp only [List.nil_append, List.mem_append] at hi
+  rcases hi with ((((hi | hi) | hi) | hi) | hi)
   · by_cases hc : (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
         (∃ pc k n pu al, (M.code p_big).instr pc = some (.crypto k n pu al)) ∨
         (∃ pc k d, (M.code p_big).instr pc = some (.wrap k d)) ∨
@@ -33,21 +33,18 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
       tauto
     · rw [if_neg hc] at hi
       cases hi
-  rcases List.mem_append.mp hi with hi | hi
   · by_cases hc : ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b)
     · rw [if_pos hc] at hi
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
       tauto
     · rw [if_neg hc] at hi
       cases hi
-  rcases List.mem_append.mp hi with hi | hi
   · by_cases hc : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = true
     · rw [if_pos hc] at hi
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
       tauto
     · rw [if_neg hc] at hi
       cases hi
-  rcases List.mem_append.mp hi with hi | hi
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
     tauto
   · by_cases hc : (M.decl p_big).faults = none
