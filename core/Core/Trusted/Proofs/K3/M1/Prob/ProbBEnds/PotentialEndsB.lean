@@ -101,23 +101,27 @@ noncomputable def endsVal (x : Execution) : ℚ :=
 
 theorem endsVal_of_ended {x : Execution} (h : ∃ i, x.event i = some (.endCtx 0)) :
     endsVal x = 0 := by
+  classical
   unfold endsVal
   rw [if_pos h]
 
 theorem endsVal_of_bad {x : Execution} (h1 : ¬ ∃ i, x.event i = some (.endCtx 0))
     (h2 : endsBadRecv x) : endsVal x = 1 := by
+  classical
   unfold endsVal
   rw [if_neg h1, if_pos h2]
 
 theorem endsVal_of_recv0 {x : Execution} (h1 : ¬ ∃ i, x.event i = some (.endCtx 0))
     (h2 : ¬ endsBadRecv x) (h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0) :
     endsVal x = 0 := by
+  classical
   unfold endsVal
   rw [if_neg h1, if_neg h2, if_pos h3]
 
 theorem endsVal_of_none {x : Execution} (h1 : ¬ ∃ i, x.event i = some (.endCtx 0))
     (h2 : ¬ endsBadRecv x) (h3 : ¬ ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0) :
     endsVal x = 1 / 2 := by
+  classical
   unfold endsVal
   rw [if_neg h1, if_neg h2, if_neg h3]
 
@@ -125,7 +129,7 @@ theorem endsVal_nonneg (x : Execution) : 0 ≤ endsVal x := by
   by_cases h1 : ∃ i, x.event i = some (.endCtx 0)
   · rw [endsVal_of_ended h1]
   · by_cases h2 : endsBadRecv x
-    · rw [endsVal_of_bad h1 h2]; exact le_rfl; norm_num
+    · rw [endsVal_of_bad h1 h2]; norm_num
     · by_cases h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0
       · rw [endsVal_of_recv0 h1 h2 h3]
       · rw [endsVal_of_none h1 h2 h3]; norm_num
@@ -134,7 +138,7 @@ theorem endsVal_le_one (x : Execution) : endsVal x ≤ 1 := by
   by_cases h1 : ∃ i, x.event i = some (.endCtx 0)
   · rw [endsVal_of_ended h1]; norm_num
   · by_cases h2 : endsBadRecv x
-    · rw [endsVal_of_bad h1 h2]; exact le_rfl
+    · rw [endsVal_of_bad h1 h2]
     · by_cases h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0
       · rw [endsVal_of_recv0 h1 h2 h3]; norm_num
       · rw [endsVal_of_none h1 h2 h3]; norm_num
@@ -153,19 +157,19 @@ theorem beforeHwB_append_cases {dom0 : Ctx → Nat} :
     by_cases hz : decide (∀ i, z.event i ≠ some .crash ∧
         ∀ l v, z.event i ≠ some (.fault l v)) = true
     · refine Or.inr ⟨rfl, ?_⟩
-      simp only [beforeHwB, List.takeWhile_cons, hz, ↓reduceIte, List.takeWhile_nil,
+      simp only [beforeHwB, List.takeWhile_cons, hz, Bool.false_eq_true, ↓reduceIte, List.takeWhile_nil,
         List.nil_append]
     · refine Or.inl ?_
-      simp only [beforeHwB, List.takeWhile_cons, hz, ↓reduceIte, List.takeWhile_nil,
+      simp only [beforeHwB, List.takeWhile_cons, hz, Bool.false_eq_true, ↓reduceIte, List.takeWhile_nil,
         List.nil_append, List.takeWhile_nil]
   | cons a h ih =>
     intro z
     by_cases ha : decide (∀ i, a.event i ≠ some .crash ∧
         ∀ l v, a.event i ≠ some (.fault l v)) = true
     · have hpre1 : beforeHwB (a :: h) = a :: beforeHwB h := by
-        simp only [beforeHwB, List.takeWhile_cons, ha, ↓reduceIte]
+        simp only [beforeHwB, List.takeWhile_cons, ha, Bool.false_eq_true, ↓reduceIte]
       have hpre2 : beforeHwB ((a :: h) ++ [z]) = a :: beforeHwB (h ++ [z]) := by
-        simp only [List.cons_append, beforeHwB, List.takeWhile_cons, ha, ↓reduceIte]
+        simp only [List.cons_append, beforeHwB, List.takeWhile_cons, ha, Bool.false_eq_true, ↓reduceIte]
       rcases ih z with h1 | ⟨h1, h2⟩
       · exact Or.inl (by rw [hpre1, hpre2, h1])
       · refine Or.inr ⟨?_, ?_⟩
@@ -173,6 +177,6 @@ theorem beforeHwB_append_cases {dom0 : Ctx → Nat} :
         · rw [hpre2, h2]
           rfl
     · refine Or.inl ?_
-      simp only [beforeHwB, List.takeWhile_cons, ha, ↓reduceIte]
+      simp only [beforeHwB, List.takeWhile_cons, ha, Bool.false_eq_true, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.ProbB
