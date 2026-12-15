@@ -352,7 +352,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         · cases heq
         · cases heq
         · cases heq
-        · simp only [Ev.recv.injEq] at heq
+        · simp only [Option.some.injEq, Ev.recv.injEq] at heq
           exact heq.1
         · cases heq
         · cases heq
@@ -599,8 +599,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 · rintro ⟨i, hi⟩
                   rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
                   · obtain ⟨i, e, hi2, heq⟩ := h1
-                  subst heq
-                  exact hend ⟨i, hi2⟩
+                    subst heq
+                    exact hend ⟨i, hi2⟩
                   · rw [hfillEv 0] at he
                     cases he
                     cases hP
@@ -610,7 +610,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     rw [he4] at hi2
                     exact hbad ⟨i, m4, hi2, hqid4, hpay4⟩
                   · rw [he3, hfillEv 0] at he
-                    simp only [Ev.recv.injEq] at he
+                    simp only [Option.some.injEq, Ev.recv.injEq] at he
                     obtain ⟨-, rfl⟩ := he
                     change (0 : ℕ) ≠ 0 at hpay3
                     exact absurd rfl hpay3
@@ -635,8 +635,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 · rintro ⟨i, hi⟩
                   rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
                   · obtain ⟨i, e, hi2, heq⟩ := h1
-                  subst heq
-                  exact hend ⟨i, hi2⟩
+                    subst heq
+                    exact hend ⟨i, hi2⟩
                   · rw [hfillEv 1] at he
                     cases he
                     cases hP
@@ -649,9 +649,10 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 rcases hd01 with rfl | rfl
                 · rfl
                 · rfl
-              simp only [List.range_succ, List.map_append, List.map_cons, List.map_nil,
-                List.sum_append, List.sum_cons, List.sum_nil, hΦ00, hΦ11]
-              norm_num [List.getD]
+              have hr2 : List.range ([1, 1].length) = [0, 1] := rfl
+              simp only [hr2, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+                hΦ00, hΦ11, hget 0 (by omega), hget 1 (by omega)]
+              norm_num
       · have hΦconst : ∀ d, endsVal (lastExec (M.initDom p_ends)
             (beforeHwB (hh ++ [fillB (M.initDom p_ends) hh (A hh) d]))) =
             endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) := by
