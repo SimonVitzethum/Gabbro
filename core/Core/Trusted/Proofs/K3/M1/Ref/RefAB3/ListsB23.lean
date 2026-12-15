@@ -214,25 +214,24 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl
       · exact Or.inr (Or.inl (by simp only [tickEvN, hdur]))
-      · refine Or.inr (Or.inr (Or.inl ?_))
-        simp only [touchEvN, htouch, tcell]
+      · exact Or.inr (Or.inr (by simp only [touchEvN, htouch, tcell]))
     · intro p hp q hq hp' hq'
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp hq
       rcases hp with rfl | rfl
       · rcases hq with rfl | rfl
         · rfl
-        · simp only [tickEvN, touchEvN, reduceCtorEq] at hp'
+        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
       · rcases hq with rfl | rfl
-        · simp only [tickEvN, touchEvN, reduceCtorEq] at hp'
+        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
         · rfl
     · intro p hp q hq hp' hq'
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp hq
       rcases hp with rfl | rfl
       · rcases hq with rfl | rfl
         · rfl
-        · simp only [tickEvN, touchEvN, reduceCtorEq] at hp'
+        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
       · rcases hq with rfl | rfl
-        · simp only [tickEvN, touchEvN, reduceCtorEq] at hp'
+        · simp only [tickEvN, touchEvN, reduceCtorEq, exists_false] at hp'
         · rfl
   have hthread : Thread xLeak2 (M.code r2) h 0 (TCtl.init (M.code r2) 0)
       (idxFrom 0 evsLeak2) :=
@@ -298,7 +297,25 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
         simp only [show xLeak2.event 3 = some tickEvN from rfl,
           show xLeak2.event 4 = some touchEvN from rfl, tickEvN, touchEvN,
           Option.some.injEq, reduceCtorEq] at he
-  obtain ⟨f, hends, hb⟩ := h6.1 5 0 ⟨0, 0, true⟩ rfl hholds
+  have hcond : ∀ n c' size o lb kd pu du ly,
+      xLeak2.event n = some (.alloc c' ⟨0, 0, true⟩.base size ⟨0, 0, true⟩.gen o lb kd pu du ly) →
+        c' = 0 ∨ ∃ s c₀ d, xLeak2.event s = some (.spawn c₀ c' d) ∧ s < 5 ∧
+          ∀ k, s < k → k < 5 → xLeak2.event k ≠ some .crash := by
+    intro n c' size o lb kd pu du ly he
+    have hc := evsLeak2_cases he
+    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+    · simp only [tickEvN, reduceCtorEq] at hcase
+    · simp only [touchEvN, reduceCtorEq] at hcase
+    · simp only [allocEv16, Ev.alloc.injEq] at hcase
+      obtain ⟨rfl, -⟩ := hcase
+      exact Or.inl rfl
+    · simp only [tickEvN, reduceCtorEq] at hcase
+    · simp only [touchEvN, reduceCtorEq] at hcase
+    · simp only [endEvB6, reduceCtorEq] at hcase
+    · simp only [tickEvN, reduceCtorEq] at hcase
+    · simp only [touchEvN, reduceCtorEq] at hcase
+  obtain ⟨f, hends, hb⟩ := h6.1 5 0 ⟨0, 0, true⟩ rfl hholds hcond
   have hf : f < 5 := ofList_wellFormed_any.hbForward f 5 hb
   interval_cases f <;>
     rcases hends with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩ <;>
