@@ -209,6 +209,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · obtain ⟨w, _, rfl⟩ := List.mem_map.mp hx
           refine ⟨rfl, Nat.mod_eq_zero_of_dvd ⟨8 * (t.addr o / 64) + w, ?_⟩⟩
           rw [Nat.mul_add, ← Nat.mul_assoc]
+          rfl
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
