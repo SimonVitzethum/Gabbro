@@ -210,20 +210,27 @@ theorem ends_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
   have hlab : (endsMsg d).label = (Decl.ofText p_ends).qlabel (endsMsg d).qid := by
     rw [ends_decl_qlabel]; rfl
   have hpay : (endsMsg d).payload < 2 ^ 64 := by
+    have hp : (endsMsg d).payload = d := rfl
+    rw [hp]
     have hle : 2 ≤ 2 ^ 64 := Nat.le_self_pow (by omega) 2
     omega
-  have hstepOr := recvChoice_cstep (decl := Decl.ofText p_ends) (hw := hw)
+  have hstepOr := recvChoice_cstep (code := elaborateText p_ends)
+    (decl := Decl.ofText p_ends) (hw := hw)
     (m := endsMsg d) hst hlab hpay
   rcases hstepOr with hstep | hwait
   · have hclass := ends_class hf hc hu hstep
+    have heq : (recvChoice u 0 (endsMsg d)).1 =
+        some (.env (.recv 0 (endsMsg d))) := rfl
+    have hrecvClause := hclass.2.2.1 (endsMsg d) heq
+    have hnew : newestReceived (recvChoice u 0 (endsMsg d)).2.ref 0 0 =
+        some (endsMsg d) := hrecvClause.2.2.1 rfl
+    have hpcEq : ((recvChoice u 0 (endsMsg d)).2.ctl 0).pc = (u.ctl 0).pc := by
+      rw [hrecvClause.1]
     rw [hwd]
-    refine ⟨hstep, hclass.1, ?_, ?_⟩
-    · have hnew := (hclass.2.2.1 (endsMsg d) rfl).2.2.1 rfl
-      exact hnew
-    · have hctl := (hclass.2.2.1 (endsMsg d) rfl).1
-      rw [hctl]
+    exact ⟨hstep, hclass.1, hnew, hpcEq⟩
   · have hne : (recvChoice u 0 (endsMsg d)).1 ≠ none := by
-      simp only [recvChoice, Option.some_ne_none, not_false_eq_true]
+      show (some (CEv.env (Step.recv 0 (endsMsg d))) : Option CEv) ≠ none
+      exact Option.some_ne_none _
     exact absurd hwait.1 hne
 
 /-- The acting steps of the schedule adversary at `p_ends` are steps of
