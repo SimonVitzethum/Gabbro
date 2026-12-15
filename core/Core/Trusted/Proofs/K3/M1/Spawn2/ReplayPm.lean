@@ -113,16 +113,14 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         obtain ⟨hpcval, hpc2v, hspwv, hend0v⟩ := pm_act_send2_pc hf hc hu hstep
         have hpc'0 : (u'.ctl 0).pc = 2 := by rw [← hpcEq]; exact hpc
         have htmp2 := send2_step_pm (h := h') hf' hc' hu' hpc'0
-        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', -, -⟩ := htmp2
-        have hspw1' := htmp2.2.2.2.2.2.1
-        have hend01' := htmp2.2.2.2.2.2.2
+        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ := htmp2
         obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
           hspwEq', hcorr⟩ :=
           ih hinvv hinv1' (hpcval.trans hpc1'.symm)
             (hpc2v.trans (hpc2Eq.trans hpc21'.symm))
             (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
             (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
-            (hend0v.trans (hended0Eq.trans hend01'.symm))
+            ((pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega)).trans (pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)).symm)
             (by simp only [hspwv, hspwEq, hspw1'])
         refine ⟨some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d' cell' w' false) :: es'',
           v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
@@ -153,7 +151,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               (hpc2v.trans (hpc2Eq.trans hpc21'.symm))
               (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
               (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
-              (hend0v.trans (hended0Eq.trans hend01'.symm))
+              ((pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega)).trans (pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)).symm)
               (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 4 ∨ (v0.ctl 0).pc = 5 ∨ (v0.ctl 0).pc = 6 ∨ (v0.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpcval))),
                 pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 4 ∨ (v1'.ctl 0).pc = 5 ∨ (v1'.ctl 0).pc = 6 ∨ (v1'.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpc1')))])
           refine ⟨some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'',
@@ -294,7 +292,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       (hpc2val.trans hpc21'.symm)
                       (pm_started2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
                       (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
-                      (hend0v.trans (hended0Eq.trans hend01'.symm))
+                      ((pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega)).trans (pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)).symm)
                       (by simp only [hspwv, hspwEq, hspw1'])
                   refine ⟨some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'',
                     v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
@@ -330,7 +328,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                         (hpc2val.trans hpc21'.symm)
                         (pm_started2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
                         (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpc0v.trans (hpcEq.trans hpc01'.symm)))
-                        (hend0v.trans (hended0Eq.trans hend01'.symm))
+                        ((pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega)).trans (pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)).symm)
                         (by simp only [hspwv, hspwEq, hspw1'])
                     refine ⟨some (.act 2 none false d' cell' w' false) :: es'', v',
                       ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
