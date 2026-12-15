@@ -361,12 +361,17 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
               t.rip = 5 := by omega
           rcases hcases with h | h | h | h | h | h <;>
             rw [r433_code_table hf ht, h] at hcodei
-          · cases hcodei
-          · cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
           · exact h
-          · cases hcodei
-          · cases hcodei
-          · cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
         have hrax0 : t.reg .rax = 0 := hrax2c hrip2
         refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rw [hentry'']; exact hentry
@@ -393,12 +398,17 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
               t.rip = 5 := by omega
           rcases hcases with h | h | h | h | h | h <;>
             rw [r433_code_table hf ht, h] at hcodei
-          · cases hcodei
-          · cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
           · exact h
-          · cases hcodei
-          · cases hcodei
-          · cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
+            cases hcodei
         refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rw [hentry'']; exact hentry
         · rw [hrip', hrip2]; decide
