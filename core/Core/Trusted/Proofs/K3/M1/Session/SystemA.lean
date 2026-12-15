@@ -58,7 +58,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring u e v) :
     (∀ k, k < 2 → SessInv (v k)) ∧
     (∀ k, k < 2 → e k = none ∨ SessEvForm (u k) (e k)) := by
-  rcases hstep with (⟨kk, e0, v0, hk, hC, -, -⟩ | ⟨kk, jj, e0, v0, v1, c, m, hk, hj, hne, hC, -, -, hC2⟩ | ⟨kk, jj, e0, v0, c, m, hk, hC, -, -⟩ | ⟨⟩)
+  rcases hstep with (⟨kk, e0, v0, hk, hC, hnl, hdel⟩ | ⟨kk, jj, e0, v0, v1, c, m, hk, hj, hne, hC, hdel, hended, hC2⟩ | ⟨kk, jj, e0, v0, c, m, hk, hC, hdel, hcond⟩ | ⟨⟩)
   ·    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
@@ -129,7 +129,7 @@ theorem sessSysRun_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     | zero => exact hinit
     | succ t ih => exact (sessSysStep_inv hE hrows ih (hstep t)).1
   refine ⟨hinv, fun t k hk => ?_⟩
-  exact (sessSysStep_inv hE hrows hinv (hstep t)).2 k hk
+  exact (sessSysStep_inv hE hrows (hinv t) (hstep t)).2 k hk
 
 /-- The flows clause of `SystemKept` for the session pair over A: every delivered
     message carries label `0` into the receiver's declared label `0`. -/
@@ -146,21 +146,7 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨FA, FB⟩ := sessPair_facts hE
   intro t k j c m hk hdel
   have hk2 : k < 2 := hk
-  have hj2 : j < 2 := by
-    rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-    · have ho : sessWiring.out 0 = [⟨0, 1, 0, 0⟩] := rfl
-      rw [ho] at hdel
-      simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
-        Option.some.injEq, Prod.mk.injEq] at hdel
-      obtain ⟨hj, -, -⟩ := hdel
-      omega
-    · have ho : sessWiring.out 1 = [⟨0, 0, 0, 0⟩] := rfl
-      rw [ho] at hdel
-      simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
-        Option.some.injEq, Prod.mk.injEq] at hdel
-      obtain ⟨hj, -, -⟩ := hdel
-      omega
-  have hmlab : m.label = 0 := by
+  have hmlab : m.label = 0 ∧ j < 2 := by
     rcases hforms t k hk with hnone | hform
     · rw [hnone] at hdel
       simp only [deliver] at hdel
@@ -179,10 +165,23 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
         simp only [deliver] at hdel
         cases hdel
       · rw [hev] at hdel
-        simp only [deliver, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hdel
-        obtain ⟨-, -, h3⟩ := hdel
-        rw [← h3]
-        rfl
+        rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+        · have ho : sessWiring.out 0 = [⟨0, 1, 0, 0⟩] := rfl
+          rw [ho] at hdel
+          simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
+            Option.some.injEq, Prod.mk.injEq] at hdel
+          obtain ⟨hj, -, hm⟩ := hdel
+          refine ⟨?_, by omega⟩
+          rw [← hm]
+          rfl
+        · have ho : sessWiring.out 1 = [⟨0, 0, 0, 0⟩] := rfl
+          rw [ho] at hdel
+          simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
+            Option.some.injEq, Prod.mk.injEq] at hdel
+          obtain ⟨hj, -, hm⟩ := hdel
+          refine ⟨?_, by omega⟩
+          rw [← hm]
+          rfl
       · rw [hev] at hdel
         simp only [deliver] at hdel
         cases hdel
@@ -201,11 +200,12 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rw [hev] at hdel
         simp only [deliver] at hdel
         cases hdel
+  have hj2 : j < 2 := hmlab.2
   have hqlab : (M.decl (sessPair.getD j "")).qlabel m.qid = 0 := by
     rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl
     · exact FA.qlabelF m.qid
     · exact FB.qlabelF m.qid
-  rw [hmlab, hqlab]
+  rw [hmlab.1, hqlab]
   rfl
 
 end Gabbro.Core.Goal.M1.Session
