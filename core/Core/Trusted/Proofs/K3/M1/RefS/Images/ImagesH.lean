@@ -49,18 +49,37 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
   | cons hstep hrest ih =>
       rename_i s s' s'' e rest
       intro hstate
-      obtain ⟨seen1, t1, hthreads1, hphase1, hfact1, hfact2, hfact3, hlink⟩ :=
-        inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
-          hsamp hspec hstep hstate
-      obtain ⟨seen', t1', hthreads1', hphase1', hfactout, hlink'⟩ :=
-        ih ⟨t1, hthreads1, hphase1⟩
-      refine ⟨seen', ⟨t1', hthreads1', hphase1'⟩, ?_, ?_⟩
+      obtain ⟨thr0, hthreads0, hphase0⟩ := hstate
+      have hres := inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
+        hsamp hspec hstep ⟨thr0, hthreads0, hphase0⟩
+      obtain ⟨seen1, hstate1⟩ := hres
+      have hfact1 : ∀ r args ps, e = S.SEv.call 0 0 args r ps →
+          seen1 = some r ∧ seen = none ∧ ps = [] ∧ args.getD 0 0 = 0 := hstate1.2.1
+      have hfact2 : ∀ args r ps, e = S.SEv.call 0 1 args r ps →
+          ∃ r', seen = some r' ∧ args.getD 2 0 = S.word r' := hstate1.2.2.1
+      have hlink : ∀ r', seen1 = some r' → seen = some r' ∨
+          (seen = none ∧ ∃ args ps, e = S.SEv.call 0 0 args r' ps ∧ ps = [] ∧
+            args.getD 0 0 = 0) := hstate1.2.2.2
+      have hstate1' : InOutState s' seen1 := hstate1.1
+      have hres' := ih hstate1'
+      obtain ⟨seen', hstate'⟩ := hres'
+      have hfactout := hstate'.2.1
+      have hlink' := hstate'.2.2
+      have hstate'' : InOutState s'' seen' := hstate'.1
+      refine ⟨seen', hstate'', ?_, ?_⟩
       · intro i st k args r ps hi
         cases i with
         | zero =>
             simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq] at hi
             obtain ⟨rfl, rfl⟩ := hi
-            have hk0 : k = 0 := hfact3 k args r ps rfl
+            have hk0 : k = 0 := by
+              cases hstep with
+              | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+                  rw [hthreads0 k] at hk
+                  by_cases hk0 : k = 0
+                  · exact hk0
+                  · simp only [if_neg hk0] at hk
+                    cases hk
             subst hk0
             obtain ⟨r', hseenr', hget⟩ := hfact2 args r ps rfl
             exact ⟨rfl, r', hget, Or.inl hseenr'⟩
@@ -124,7 +143,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
     (hio : img.io = S.genericContract.io) {tr : S.STrace} {v : Nat} {b : List Nat}
     {t : Nat} (hrel : ∀ i, tr.op img i ≠ some S.SOpV.released)
     (h : S.SObs.out 0 0 v b t ∈ S.observations img hw 0 tr) :
-    ∃ i st k args r ps, tr[i]? = some (st, S.SEv.call k 1 args r ps) ∧
+    ∃ (i : Nat) st k args r ps, tr[i]? = some (st, S.SEv.call k 1 args r ps) ∧
       args.getD 2 0 = v := by
   simp only [S.observations, List.mem_flatMap, List.mem_range, List.mem_append] at h
   obtain ⟨i, -, hobs⟩ := h
