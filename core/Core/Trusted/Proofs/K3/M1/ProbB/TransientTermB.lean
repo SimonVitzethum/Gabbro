@@ -45,23 +45,23 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
   | @done done fw t w =>
     exact TransientB.done
   | @silent done fw n t t' ins w w' ds sc lab hinstr htrans hpass hsil htail ih =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc ins hinstr
-    · rw [hcase.2] at hsil
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc ins hinstr
+    · rw [rins] at hsil
       cases hsil
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | const r v =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | const r v =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | const r v =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | @take m q j msg hEv hqid hHb1 hCrash hMax =>
         have hjlt : j < bound := lt_trans (hWFx.hbForward _ _ hHb1) hi
@@ -84,114 +84,114 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
           rcases hMax j' msg' hxEv hj'qid hxHb hxCrash with rfl | hHb2
           · exact Or.inl rfl
           · exact Or.inr ((hHb hjlt' hjlt).mp hHb2)
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | msgPayload r m =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.msgPayload r m) ih
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | branchTaken r k hr =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken r k hr) ih
       | branchNext r k hr =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext r k hr) ih
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | arith o r a b =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.arith o r a b) ih
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | arith o r a b =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.arith o r a b) ih
-    · subst hcase.2
+    · subst rins
       cases hsil with
       | branchTaken r k hr =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken r k hr) ih
       | branchNext r k hr =>
         exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext r k hr) ih
-    · rw [hcase.2] at hsil
+    · rw [rins] at hsil
       cases hsil
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc ins hinstr
-    · subst hcase.2
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc ins hinstr
+    · subst rins
       cases hem with
       | ask q =>
         refine TransientB.emit lab hinstr htrans hpass hne (Emits.ask q) ?_ ?_ ih
         · intro w' hw'
           exact False.elim hw'
         · exact True.intro
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
-    · rw [hcase.2] at hem
+    · rw [rins] at hem
       cases hem
   | @clock done fw n t w w' ds cr v sc lab hinstr htrans hpass hclock htail =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc (.clock cr) hinstr <;>
-      simp only [reduceCtorEq] at hcase
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.clock cr) hinstr <;>
+      simp only [reduceCtorEq] at rins
   | @stale done fw n t w w' ds r k off order ty width v lb j f c' l' sc idx hinstr
       hcond hbypass hread htail =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc (.load r k off order ty width) hinstr <;>
-      simp only [reduceCtorEq] at hcase
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.load r k off order ty width) hinstr <;>
+      simp only [reduceCtorEq] at rins
   | @halt done fw n t w w' ds sc hinstr htail =>
     exact TransientB.halt hinstr ih
   | @redirect done fw n t w w' ds sc pc' hredir htail ih =>
     exact TransientB.redirect pc' hredir ih
   | @forward done fw n t w w' ds r k off order ty width v lb a' sc idx hinstr hfw haddr
       htail =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc (.load r k off order ty width) hinstr <;>
-      simp only [reduceCtorEq] at hcase
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.load r k off order ty width) hinstr <;>
+      simp only [reduceCtorEq] at rins
   | @pass done fw n t w w' ds ins sc hinstr hpassins htail =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc ins hinstr
-    · rw [hcase.2] at hpassins
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc ins hinstr
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
-    · rw [hcase.2] at hpassins
+    · rw [rins] at hpassins
       exact absurd hpassins (by decide)
   | @alloc done fw n t w w' ds k size label kind purpose layout exec sc base hinstr htail =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
-      simp only [reduceCtorEq] at hcase
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
+      simp only [reduceCtorEq] at rins
   | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr
       htail =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
-      simp only [reduceCtorEq] at hcase
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
+      simp only [reduceCtorEq] at rins
   | @squash done fw t w ch sc hfit =>
     refine TransientB.squash ?_
     intro hFz
@@ -202,9 +202,9 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
       exact ⟨ins, hins, htr, hps⟩
     | stale idx =>
       obtain ⟨r, k, off, order, ty, width, c', l', j, f, hins, -, -⟩ := hFz
-      obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-        hcase) := hInstr t.pc (.load r k off order ty width) hins <;>
-        simp only [reduceCtorEq] at hcase
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+        ⟨-, rins⟩) := hInstr t.pc (.load r k off order ty width) hins <;>
+        simp only [reduceCtorEq] at rins
     | redirect pc' =>
       intro hf
       rcases hFz hf with ⟨r, tg, hins, hpc'⟩ | ⟨tg, hins, hpc'⟩
@@ -212,29 +212,29 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
       · exact Or.inr ⟨tg, hins, hpc'⟩
     | forward idx =>
       obtain ⟨r, k, off, order, ty, width, a', v, hins, -, -⟩ := hFz
-      obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-        hcase) := hInstr t.pc (.load r k off order ty width) hins <;>
-        simp only [reduceCtorEq] at hcase
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+        ⟨-, rins⟩) := hInstr t.pc (.load r k off order ty width) hins <;>
+        simp only [reduceCtorEq] at rins
     | pass =>
       obtain ⟨ins, hins, hps⟩ := hFz
       exact ⟨ins, hins, hps⟩
     | alloc base =>
       rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
         ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
-      · obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-          hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
-          simp only [reduceCtorEq] at hcase
-      · obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-          hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
-          simp only [reduceCtorEq] at hcase
+      · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+          ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
+          simp only [reduceCtorEq] at rins
+      · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+          ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
+          simp only [reduceCtorEq] at rins
     | current a =>
       obtain ⟨r, k, off, order, ty, width, hins⟩ := hFz.1
-      obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-        hcase) := hInstr t.pc (.load r k off order ty width) hins <;>
-        simp only [reduceCtorEq] at hcase
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+        ⟨-, rins⟩) := hInstr t.pc (.load r k off order ty width) hins <;>
+        simp only [reduceCtorEq] at rins
   | @current done fw n t w w' ds r k off order ty width v lb a sc hinstr hcond hread htail =>
-    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-      hcase) := hInstr t.pc (.load r k off order ty width) hinstr <;>
-      simp only [reduceCtorEq] at hcase
+    obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
+      ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc (.load r k off order ty width) hinstr <;>
+      simp only [reduceCtorEq] at rins
 
 end Gabbro.Core.Goal.M1.ProbB
