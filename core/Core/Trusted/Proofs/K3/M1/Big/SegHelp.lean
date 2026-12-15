@@ -77,7 +77,7 @@ def PBigPhase (u : CSys) : Prop :=
   (∀ x ∈ u.ref.keysOnce, ∀ cell, u.ref.cells x.1 = some cell →
     x.2 < cell.gen ∨ cell.state ≠ .live ∨
       (x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (u.ctl 0).pc = 97)) ∧
-  ((((u.ctl 0).pc ≤ 98 → u.ref.ticket 0 0 = none) ∧
+  (((u.ctl 0).pc ≤ 98 → u.ref.ticket 0 0 = none) ∧
     ((u.ctl 0).pc ≤ 98 → u.ref.nextTicket 0 = u.ref.serving 0) ∧
     (((u.ctl 0).pc = 99 ∨ (u.ctl 0).pc = 100) →
       (((u.ctl 0).pc = 99 ∧
