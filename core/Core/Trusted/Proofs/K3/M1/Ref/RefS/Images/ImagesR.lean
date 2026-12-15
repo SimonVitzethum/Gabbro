@@ -14,28 +14,139 @@ open Gabbro.Core.S
   Counted paths for the `RefinesIdealS` refuter (NV:235, index `10`): a
   nonempty counted path of any context but `0` is impossible from a gadget
   state (only thread `0` exists, and the hardware excludes fault, glitch,
-  crash and sampling steps).
+  crash and sampling steps), and a counted path of context `0` from address
+  `3` or `4` only exchanges, jumps, speculates and evicts.
 -/
 
-/-- The probe of a transient label is its thread. -/
-theorem probe_spec10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
-    {k : Nat} {sc : List S.SpecStep} {obs : List (Nat × Nat × Nat)}
-    {ws : List (Nat × Nat × Nat)} :
-    (S.implS img os hw).probe (some (S.SEv.spec k sc obs, ws)) = some k := rfl
+/-- An error label is a fault or a glitch. -/
+theorem error10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    {s : (S.implS img os hw).State} {e : S.SEv} {ws : List (Nat × Nat × Nat)}
+    (h : (S.implS img os hw).error (some (e, ws)) = true) :
+    (∃ a v, e = S.SEv.fault a v) ∨ (∃ k r v, e = S.SEv.glitch k r v) := by
+  cases e with
+  | fault a v => exact Or.inl ⟨a, v, rfl⟩
+  | glitch k r v => exact Or.inr ⟨k, r, v, rfl⟩
+  | exec k rip => simp only [S.implS, reduceCtorEq] at h
+  | call k n args r ps => simp only [S.implS, reduceCtorEq] at h
+  | drain k p => simp only [S.implS, reduceCtorEq] at h
+  | flush k a => simp only [S.implS, reduceCtorEq] at h
+  | evict w => simp only [S.implS, reduceCtorEq] at h
+  | crash => simp only [S.implS, reduceCtorEq] at h
+  | spec k sc obs => simp only [S.implS, reduceCtorEq] at h
+  | outside party a v => simp only [S.implS, reduceCtorEq] at h
+  | outsideRead party a => simp only [S.implS, reduceCtorEq] at h
+  | sampled src v => simp only [S.implS, reduceCtorEq] at h
+  | trap k => simp only [S.implS, reduceCtorEq] at h
+  | flushDone k a => simp only [S.implS, reduceCtorEq] at h
+  | wait k => simp only [S.implS, reduceCtorEq] at h
+  | offer k n => simp only [S.implS, reduceCtorEq] at h
+
+/-- A probe label is a transient run of its thread or a buffer, register or
+    flags sample of its thread. -/
+theorem probe10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    {s : (S.implS img os hw).State} {e : S.SEv} {ws : List (Nat × Nat × Nat)} {c : Nat}
+    (h : (S.implS img os hw).probe (some (e, ws)) = some c) :
+    (∃ k sc obs, e = S.SEv.spec k sc obs ∧ k = c) ∨
+      (∃ j r v, e = S.SEv.sampled (S.Src.reg j r) v) ∨
+      (∃ j p o v, e = S.SEv.sampled (S.Src.buf j p o) v) ∨
+      (∃ j v, e = S.SEv.sampled (S.Src.flags j) v) := by
+  cases e with
+  | spec k sc obs =>
+      simp only [S.implS] at h
+      simp only [Option.some.injEq] at h
+      exact Or.inl ⟨k, sc, obs, rfl, h⟩
+  | sampled src v =>
+      cases src with
+      | reg j r => exact Or.inr (Or.inl ⟨j, r, v, rfl⟩)
+      | buf j p o => exact Or.inr (Or.inr (Or.inl ⟨j, p, o, v, rfl⟩))
+      | flags j => exact Or.inr (Or.inr (Or.inr ⟨j, v, rfl⟩))
+      | stale i => simp only [S.implS, reduceCtorEq] at h
+      | key a st => simp only [S.implS, reduceCtorEq] at h
+      | zero => simp only [S.implS, reduceCtorEq] at h
+      | env v => simp only [S.implS, reduceCtorEq] at h
+      | quot => simp only [S.implS, reduceCtorEq] at h
+      | rem => simp only [S.implS, reduceCtorEq] at h
+      | mem a => simp only [S.implS, reduceCtorEq] at h
+  | exec k rip => simp only [S.implS, reduceCtorEq] at h
+  | call k n args r ps => simp only [S.implS, reduceCtorEq] at h
+  | drain k p => simp only [S.implS, reduceCtorEq] at h
+  | flush k a => simp only [S.implS, reduceCtorEq] at h
+  | evict w => simp only [S.implS, reduceCtorEq] at h
+  | crash => simp only [S.implS, reduceCtorEq] at h
+  | fault a v => simp only [S.implS, reduceCtorEq] at h
+  | glitch k r v => simp only [S.implS, reduceCtorEq] at h
+  | outside party a v => simp only [S.implS, reduceCtorEq] at h
+  | outsideRead party a => simp only [S.implS, reduceCtorEq] at h
+  | trap k => simp only [S.implS, reduceCtorEq] at h
+  | flushDone k a => simp only [S.implS, reduceCtorEq] at h
+  | wait k => simp only [S.implS, reduceCtorEq] at h
+  | offer k n => simp only [S.implS, reduceCtorEq] at h
+
+/-- A peek label is a memory or stale sample. -/
+theorem peek10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    {s : (S.implS img os hw).State} {e : S.SEv} {ws : List (Nat × Nat × Nat)}
+    (h : (S.implS img os hw).peek (some (e, ws)) = true) :
+    (∃ a v, e = S.SEv.sampled (S.Src.mem a) v) ∨
+      (∃ i v, e = S.SEv.sampled (S.Src.stale i) v) := by
+  cases e with
+  | sampled src v =>
+      cases src with
+      | mem a => exact Or.inl ⟨a, v, rfl⟩
+      | stale i => exact Or.inr ⟨i, v, rfl⟩
+      | buf j p o => simp only [S.implS, reduceCtorEq] at h
+      | reg j r => simp only [S.implS, reduceCtorEq] at h
+      | key a st => simp only [S.implS, reduceCtorEq] at h
+      | zero => simp only [S.implS, reduceCtorEq] at h
+      | env v => simp only [S.implS, reduceCtorEq] at h
+      | quot => simp only [S.implS, reduceCtorEq] at h
+      | rem => simp only [S.implS, reduceCtorEq] at h
+      | flags j => simp only [S.implS, reduceCtorEq] at h
+  | exec k rip => simp only [S.implS, reduceCtorEq] at h
+  | call k n args r ps => simp only [S.implS, reduceCtorEq] at h
+  | drain k p => simp only [S.implS, reduceCtorEq] at h
+  | flush k a => simp only [S.implS, reduceCtorEq] at h
+  | evict w => simp only [S.implS, reduceCtorEq] at h
+  | crash => simp only [S.implS, reduceCtorEq] at h
+  | fault a v => simp only [S.implS, reduceCtorEq] at h
+  | glitch k r v => simp only [S.implS, reduceCtorEq] at h
+  | spec k sc obs => simp only [S.implS, reduceCtorEq] at h
+  | outside party a v => simp only [S.implS, reduceCtorEq] at h
+  | outsideRead party a => simp only [S.implS, reduceCtorEq] at h
+  | trap k => simp only [S.implS, reduceCtorEq] at h
+  | flushDone k a => simp only [S.implS, reduceCtorEq] at h
+  | wait k => simp only [S.implS, reduceCtorEq] at h
+  | offer k n => simp only [S.implS, reduceCtorEq] at h
 
 open Classical in
-/-- The mid-run test at a drain label. -/
-theorem midCan_drain10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
-    {k : Nat} {p : S.Pending} {ws : List (Nat × Nat × Nat)} {c : Nat} :
-    S.midSCan img os hw s (some (S.SEv.drain k p, ws)) c =
-      decide (k = c ∧ S.openUnitS img os hw s c) := rfl
-
-open Classical in
-/-- The mid-run test at an eviction label. -/
-theorem midCan_evict10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
-    {w : Nat} {ws : List (Nat × Nat × Nat)} {c : Nat} :
-    S.midSCan img os hw s (some (S.SEv.evict w, ws)) c =
-      decide (S.openUnitS img os hw s c) := rfl
+/-- A mid label is a drain of the context with its unit open, a sample, or an
+    eviction with its unit open. -/
+theorem midCan10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+    {e : S.SEv} {ws : List (Nat × Nat × Nat)} {c : Nat}
+    (h : S.midSCan img os hw s (some (e, ws)) c = true) :
+    (∃ k p, e = S.SEv.drain k p ∧ k = c ∧ S.openUnitS img os hw s c) ∨
+      (∃ src v, e = S.SEv.sampled src v) ∨
+      (∃ w, e = S.SEv.evict w ∧ S.openUnitS img os hw s c) := by
+  cases e with
+  | drain k p =>
+      simp only [S.midSCan] at h
+      exact Or.inl ⟨k, p, rfl, (decide_eq_true_eq.mp h).1, (decide_eq_true_eq.mp h).2⟩
+  | sampled src v => exact Or.inr (Or.inl ⟨src, v, rfl⟩)
+  | evict w =>
+      simp only [S.midSCan] at h
+      exact Or.inr (Or.inr ⟨w, rfl, decide_eq_true_eq.mp h⟩)
+  | exec k rip => simp only [S.midSCan, reduceCtorEq] at h
+  | call k n args r ps => simp only [S.midSCan, reduceCtorEq] at h
+  | flush k a => simp only [S.midSCan, reduceCtorEq] at h
+  | crash => simp only [S.midSCan, reduceCtorEq] at h
+  | fault a v => simp only [S.midSCan, reduceCtorEq] at h
+  | glitch k r v => simp only [S.midSCan, reduceCtorEq] at h
+  | spec k sc obs => simp only [S.midSCan, reduceCtorEq] at h
+  | outside party a v => simp only [S.midSCan, reduceCtorEq] at h
+  | outsideRead party a => simp only [S.midSCan, reduceCtorEq] at h
+  | trap k => simp only [S.midSCan, reduceCtorEq] at h
+  | flushDone k a => simp only [S.midSCan, reduceCtorEq] at h
+  | wait k => simp only [S.midSCan, reduceCtorEq] at h
+  | offer k n => simp only [S.midSCan, reduceCtorEq] at h
 
 open Classical in
 /-- No nonempty counted path of a context other than `0` starts in a weak
@@ -126,176 +237,62 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
         simp only [S.SEv.thread] at h2
         cases h2
   · rcases h2 with herr | hprobe | hpeek | hmid
-    · cases hss with
-      | fault hf _ =>
-          rw [hf] at hfault
-          cases hfault
-      | glitch hg _ _ _ _ =>
-          rw [hg] at hcpu
-          cases hcpu
-      | exec _ _ _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | call _ _ _ _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | drain _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | flush _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | evict =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | crash _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | spec _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | outside _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | outsideRead =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | sampled _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | trap _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | flushDone _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | wait _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | splitTrap _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | outsideOffer _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-      | udTrap _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at herr
-    · cases hss with
-      | spec hk _ _ _ =>
-          simp only [S.implS] at hprobe
-          simp only [Option.some.injEq] at hprobe
-          rw [hprobe, hnone] at hk
-          cases hk
-      | sampled h1 _ _ _ =>
-          rw [hsamp, hspecf] at h1
-          rcases h1 with hh | hh
-          · cases hh
-          · cases hh.1
-      | exec _ _ _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | call _ _ _ _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | drain _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | flush _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | evict =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | crash _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | fault _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | glitch _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | outside _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | outsideRead =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | trap _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | flushDone _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | wait _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | splitTrap _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | outsideOffer _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-      | udTrap _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hprobe
-    · cases hss with
-      | sampled h1 _ _ _ =>
-          rw [hsamp, hspecf] at h1
-          rcases h1 with hh | hh
-          · cases hh
-          · cases hh.1
-      | exec _ _ _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | call _ _ _ _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | drain _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | flush _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | evict =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | crash _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | fault _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | glitch _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | spec _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | outside _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | outsideRead =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | trap _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | flushDone _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | wait _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | splitTrap _ _ _ _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | outsideOffer _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
-      | udTrap _ _ _ _ =>
-          simp only [S.implS, reduceCtorEq] at hpeek
+    · rcases error10_cases herr with ⟨a, v, rfl⟩ | ⟨k, r, v, rfl⟩
+      · cases hss with
+        | fault hf _ =>
+            rw [hf] at hfault
+            cases hfault
+      · cases hss with
+        | glitch hg _ _ _ _ =>
+            rw [hg] at hcpu
+            cases hcpu
+    · rcases probe10_cases hprobe with ⟨k, sc, obs, rfl, rfl⟩ | ⟨j, r, v, rfl⟩ |
+        ⟨j, p, o, v, rfl⟩ | ⟨j, v, rfl⟩
+      · cases hss with
+        | spec hk _ _ _ =>
+            rw [hnone] at hk
+            cases hk
+      · cases hss with
+        | sampled h1 _ _ _ =>
+            rw [hsamp, hspecf] at h1
+            rcases h1 with hh | hh
+            · cases hh
+            · cases hh.1
+      · cases hss with
+        | sampled h1 _ _ _ =>
+            rw [hsamp, hspecf] at h1
+            rcases h1 with hh | hh
+            · cases hh
+            · cases hh.1
+      · cases hss with
+        | sampled h1 _ _ _ =>
+            rw [hsamp, hspecf] at h1
+            rcases h1 with hh | hh
+            · cases hh
+            · cases hh.1
+    · rcases peek10_cases hpeek with ⟨a, v, rfl⟩ | ⟨i, v, rfl⟩ <;>
+        cases hss with
+        | sampled h1 _ _ _ =>
+            rw [hsamp, hspecf] at h1
+            rcases h1 with hh | hh
+            · cases hh
+            · cases hh.1
     · have hmid2 : S.midSCan img os hw s (some (e, S.touchedWords img os s e)) c = true := hmid
-      cases hss with
-      | drain hk _ =>
-          rw [midCan_drain10] at hmid2
-          have hkc : _ = c := (decide_eq_true_eq.mp hmid2).1
-          rw [hkc, hnone] at hk
-          cases hk
-      | sampled h1 _ _ _ =>
-          rw [hsamp, hspecf] at h1
-          rcases h1 with hh | hh
-          · cases hh
-          · cases hh.1
-      | evict =>
-          rw [midCan_evict10] at hmid2
-          obtain ⟨rip, v, hex, -⟩ := decide_eq_true_eq.mp hmid2
-          cases hex with
-          | exec hk _ _ _ _ _ _ _ _ =>
-              rw [hnone] at hk
-              cases hk
-      | exec _ _ _ _ _ _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | call _ _ _ _ _ _ _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | flush _ _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | crash _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | fault _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | glitch _ _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | spec _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | outside _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | outsideRead =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | trap _ _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | flushDone _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | wait _ _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | splitTrap _ _ _ _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | outsideOffer _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
-      | udTrap _ _ _ _ =>
-          simp only [S.midSCan, reduceCtorEq] at hmid2
+      rcases midCan10_cases hmid2 with ⟨k, p, rfl, rfl, -⟩ | ⟨src, v, rfl⟩ | ⟨w, hopen, rfl⟩
+      · cases hss with
+        | drain hk _ =>
+            rw [hnone] at hk
+            cases hk
+      · cases hss with
+        | sampled h1 _ _ _ =>
+            rw [hsamp, hspecf] at h1
+            rcases h1 with hh | hh
+            · cases hh
+            · cases hh.1
+      · obtain ⟨rip, v, hex, -⟩ := hopen
+        cases hex with
+        | exec hk _ _ _ _ _ _ _ _ =>
+            rw [hnone] at hk
+            cases hk
 
 end Gabbro.Core.Goal.M1.RefS
