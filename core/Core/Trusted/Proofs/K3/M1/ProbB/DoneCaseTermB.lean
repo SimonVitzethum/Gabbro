@@ -365,10 +365,33 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
           hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the loop branch, pc = 12, with a nonzero round remainder.
-    obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
-      thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_branch12 hE)
-        (fun z n => Silent.branchTaken 6 7 hr6) (hw := h)
+  · -- Idle at the loop branch, pc = 12: the round remainder decides.
+    by_cases h6 : t.reg 6 = 0
+    · obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
+        thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_branch12 hE)
+          (fun z n => Silent.branchNext 6 7 h6) (hw := h)
+      obtain ⟨cell, w, hTouchForm⟩ : ∃ cell w, touchEv = .touch 0 cell w := by
+        rw [hTouchEq]
+        exact ⟨_, _, rfl⟩
+      refine ⟨t, [tickEv, touchEv], Or.inl rfl, ?_,
+        Or.inr (Or.inr ⟨1, cell, w, by simp only [hTouchForm, List.getElem?_cons_succ, List.getElem?_cons_zero]⟩), fun _ => hAskOfPc hpc (by omega), ?_, hth⟩
+      · intro e he
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl
+        · exact hf1
+        · exact hf2
+      · intro e he hcr
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl
+        · rw [hcr] at hf1
+          rcases hf1 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
+            hcase <;> simp only [reduceCtorEq] at hcase
+        · rw [hcr] at hf2
+          rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
+            hcase <;> simp only [reduceCtorEq] at hcase
+    · obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
+        thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_branch12 hE)
+          (fun z n => Silent.branchTaken 6 7 h6) (hw := h)
     obtain ⟨cell, w, hTouchForm⟩ : ∃ cell w, touchEv = .touch 0 cell w := by
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
