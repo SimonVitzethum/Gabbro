@@ -30,8 +30,11 @@ theorem silent_pc {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : N
     PcNext ins t.pc t'.pc := by
   cases hs with
   | const r v =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | jump k =>
     refine Or.inr (Or.inl ?_)
     exact ⟨k, rfl, rfl⟩
@@ -39,32 +42,59 @@ theorem silent_pc {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : N
     refine Or.inr (Or.inr (Or.inl ?_))
     exact ⟨r, k, rfl, rfl⟩
   | branchNext r k _ =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | arith o r a b =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | take m q j msg _ _ _ _ _ =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | takeNone m q _ =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | hash r a b =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | msgPresent r m =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | msgPayload r m =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | pick k i =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
   | flushTiming =>
-    refine Or.inl ?_
-    exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
+    refine Or.inl ⟨rfl, ?_, ?_⟩
+    · intro k hk
+      cases hk
+    · intro h
+      cases h
 
 /-- An emitting step reaches the successor address of its instruction. -/
 theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat}
@@ -72,8 +102,7 @@ theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : 
     (hs : Emits x hw dur c i t ins e t') :
     PcNext ins t.pc t'.pc := by
   cases hs <;> first
-    | (refine Or.inl ?_
-       exact ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩)
+    | (refine Or.inl ⟨rfl, ?_, ?_⟩ <;> intro x hx <;> cases hx)
     | (refine Or.inr (Or.inr (Or.inr ?_))
        exact ⟨_, _, rfl, rfl⟩)
 
