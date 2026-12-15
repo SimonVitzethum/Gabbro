@@ -122,7 +122,7 @@ theorem rB8_textOk : ∀ s ∈ rB8S, StmtTextOk s := by
 theorem rB8_decls : DeclsWellFormed rB8 := by
   refine declsWellFormed_printTextOf rB8_declPrintable rB8_textOk rB8_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (rB8_textOk s hs)) <;>
     ((repeat intro) <;> simp_all only [rB8D, rB8S,
@@ -200,7 +200,7 @@ theorem k3m1_nv230_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 24 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
-    refHwExists
+    Gabbro.Core.Goal.M1.RefAB.refHwExists
   have hdur : ∀ ins w v, h.dur ins w v = 1 := fun ins w v => by rw [hdurE]
   have htouch : ∀ w ins t, h.touch w ins t = 0 := fun w ins t => by rw [htouchE]
   have tcell : ∀ d, h.timingCell d = 0 := fun d => by rw [htcellE]
