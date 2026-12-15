@@ -170,7 +170,8 @@ theorem shB4_facts {M : CodeModel} :
     Shadow.ctlAns, Instr.memWords, Instr.memAddr, Option.toList_none, tookB, hfans,
     hftaken, hfctl, hfcap, h4, h5, hcap, hctl, htaken, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
-    List.mem_singleton, List.not_mem_nil, or_false, hmsg, Option.map_some, ↓reduceIte,
+    List.mem_singleton, List.not_mem_nil, or_false, hmsg, Option.map_some,
+    Option.toList_some, ↓reduceIte,
     show ¬ ((5 : Nat) = 4) by omega]
   exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
