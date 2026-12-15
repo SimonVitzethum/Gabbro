@@ -86,8 +86,8 @@ theorem pm_readStep_form {r : Step} (hr : PmAllowedStep r) (s : State) (evs : Li
 /-- Reading an allowed step of `p_preempt` does not depend on the state or on the events
     read so far. -/
 theorem pm_readStep_eq_of_allowed {r : Step} (hr : PmAllowedStep r)
-    (σ σ' : State) (evs evs' : List Ev) :
-    AB.readStep σ evs r = AB.readStep σ' evs' r := by
+    (σ : State) (evs evs' : List Ev) :
+    AB.readStep σ evs r = AB.readStep σ evs' r := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> rfl
@@ -108,7 +108,7 @@ theorem pm_readRun_append_allowed {σ : State} {acc : List Ev} {rs : List Step}
           AB.readRun (r.apply σ) (acc ++ [AB.readStep σ acc r]) rs := rfl
       _ = (acc ++ [AB.readStep σ acc r]) ++ AB.readRun (r.apply σ) [] rs := ih htail
       _ = acc ++ ([AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs) := by
-          rw [pm_readStep_eq_of_allowed hr σ σ acc [], List.append_assoc]
+          rw [pm_readStep_eq_of_allowed hr σ acc [], List.append_assoc]
       _ = acc ++ AB.readRun σ [] (r :: rs) := by
           simp only [AB.readRun, List.nil_append]
           rw [show AB.readRun (r.apply σ) [AB.readStep σ [] r] rs =
