@@ -134,13 +134,13 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl | rfl
       · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
-          by simp only [reduceCtorEq]⟩
+          by intro hh; cases hh⟩
       · rw [htickdef]
         exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
-          by simp only [reduceCtorEq]⟩
+          by intro hh; cases hh⟩
       · rw [htouchdef]
         exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
-          by simp only [reduceCtorEq]⟩)) hu1 rfl hpc1
+          by intro hh; cases hh⟩)) hu1 rfl hpc1
   have hList : (L ++ [.ask 0 0, tickEv, touchEv]) ++ tail =
       L ++ ([.ask 0 0, tickEv, touchEv] ++ tail) :=
     List.append_assoc _ _ _
@@ -302,10 +302,10 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
       rcases he with rfl | rfl
       · rw [htickdef]
         exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
-          by simp only [reduceCtorEq]⟩
+          by intro hh; cases hh⟩
       · rw [htouchdef]
         exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq,
-          by simp only [reduceCtorEq]⟩)) hu1 rfl hpc1
+          by intro hh; cases hh⟩)) hu1 rfl hpc1
   have hList : (L ++ [tickEv, touchEv]) ++ tail =
       L ++ ([tickEv, touchEv] ++ tail) :=
     List.append_assoc _ _ _
