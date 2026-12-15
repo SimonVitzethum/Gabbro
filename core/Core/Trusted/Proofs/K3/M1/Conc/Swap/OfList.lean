@@ -29,9 +29,9 @@ theorem list_exists_max {l : List Nat} (h : l ≠ []) :
   | cons a l ih =>
     by_cases hl : l = []
     · subst hl
-      exact ⟨a, List.mem_cons_self a [], fun x hx => by
+      exact ⟨a, by simp only [List.mem_cons_self], fun x hx => by
         rcases List.mem_cons.mp hx with rfl | hx
-        · exact le_refl a
+        · exact le_refl _
         · cases hx⟩
     · obtain ⟨m, hm, hmax⟩ := ih hl
       by_cases ham : a ≤ m
@@ -39,9 +39,9 @@ theorem list_exists_max {l : List Nat} (h : l ≠ []) :
           rcases List.mem_cons.mp hx with rfl | hx
           · exact ham
           · exact hmax x hx⟩
-      · exact ⟨a, List.mem_cons_self a l, fun x hx => by
+      · exact ⟨a, by simp only [List.mem_cons_self], fun x hx => by
           rcases List.mem_cons.mp hx with rfl | hx
-          · exact le_refl a
+          · exact le_refl _
           · exact le_trans (hmax x hx) (le_of_not_ge ham)⟩
 
 /-- An event acting in a nonzero context is no hardware event. -/
@@ -80,7 +80,7 @@ theorem domainAt_zero_of_forms {x : Execution} {k : Ctx} (hk : k ≠ 0)
           rw [← hc']; exact hsev
         have hd0 : d0s = 0 := (hspawn s c0s k d0s hsevk).2
         subst hd0
-        refine Or.inl ⟨s, c0s, 0, hsev, ?_, ?_⟩
+        refine Or.inl ⟨s, c0s, hsev, ?_, ?_⟩
         · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0s, c, 0, e, hslt, hsev, hi, hc, hof⟩)))
         · intro t c1 d' ht hst hti
           have hstlt : s < t := hwf.hbForward s t hst
@@ -120,9 +120,9 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
       (∀ h ev a d, e ≠ .access h ev a d) ∧
       (∀ c l r, e ≠ .lockAcquire c l r) ∧
       (∀ c l, e ≠ .lockWait c l))
-    (hjoin : ∀ j c c', L[j]? = some (Ev.join c c') →
-      ∃ e, (L[e]? = some (Ev.endCtx c') ∨ ∃ c₀ hs, L[e]? = some (Ev.preempt c₀ c' hs)) ∧
-        e < j ∧ ∀ k, e < k → k < j → L[k]? ≠ some Ev.crash) :
+    (hjoin : ∀ (j : Nat) (c c' : Ctx), L[j]? = some (Ev.join c c') →
+      ∃ e : Nat, (L[e]? = some (Ev.endCtx c') ∨ ∃ c₀ hs, L[e]? = some (Ev.preempt c₀ c' hs)) ∧
+        e < j ∧ ∀ k : Nat, e < k → k < j → L[k]? ≠ some Ev.crash) :
     Runtime (Execution.ofList L dom dur) := by
   have hwf := ofList_wellFormed_any (evs := L) (dom := dom) (dur := dur)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
