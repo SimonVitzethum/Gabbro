@@ -265,10 +265,10 @@ theorem chainSysRun {M : CodeModel} {hwC hwB : S.SHw}
       rcases he with rfl | rfl
       · have hd' : chainDlvC (chainB t) i = some j := hd
         have hs' : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i 0 v := hs
-        exact chainRankC_deliver hd' hs'
+        exact chainRankC_deliver (hwB := hwB) hd' hs'
       · have hd' : chainDlvB (chainC t) i = some j := hd
         have hs' : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i 0 v := hs
-        exact chainRankB_deliver hd' hs'
+        exact chainRankB_deliver (hwC := hwC) hd' hs'
 
 /-- The schedule is an infinite chain of system runs on S. -/
 theorem chainSysChainS {M : CodeModel} {hwC hwB : S.SHw}
