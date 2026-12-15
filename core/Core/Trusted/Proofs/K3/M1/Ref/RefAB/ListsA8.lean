@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA7
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA7
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 
 @[expose] public section
 
@@ -8,6 +9,7 @@ namespace Gabbro.Core.Goal.M1.RefAB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   The memory-limit refuter over machine A (NV:228 index 16): one allocation of
@@ -175,7 +177,8 @@ theorem r16_decls : DeclsWellFormed r16 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.memLimit.injEq] <;>
-      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
           first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |
@@ -198,7 +201,7 @@ theorem r16_wellFormed : WellFormedText r16 := by
       rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r16D, List.mem_singleton, List.not_mem_nil, or_false] at hl
-    exact absurd hl (by simp)
+    exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
 
 /-- NV:228 index `16` (`BoundsMet`): the `512`-word allocation exceeds the limit
     of `1`. -/

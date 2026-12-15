@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.WellFormed
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.WellFormed
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 public import Core.Trusted.Proofs.K3.RunsA
 
 @[expose] public section
@@ -9,6 +10,7 @@ namespace Gabbro.Core.Goal.M1.RefAB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   Machine-A step constructions for the list refuters: from a state whose context `0`

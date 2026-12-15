@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA12
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA12
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 
 @[expose] public section
 
@@ -8,6 +9,7 @@ namespace Gabbro.Core.Goal.M1.RefAB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   The stored-label refuter over machine A (NV:228 index 24): an answer of label
@@ -62,7 +64,8 @@ theorem r24_decls : DeclsWellFormed r24 := by
     ((repeat intro) <;> simp_all only [r24D, r24S, List.mem_cons, List.mem_singleton,
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and, and_false, false_and,
       reduceCtorEq, eq_self_iff_true, DeclLine.label.injEq] <;>
-      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
           first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |
@@ -93,6 +96,6 @@ theorem r24_wellFormed : WellFormedText r24 := by
           rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r24D, List.mem_singleton, List.not_mem_nil, or_false] at hl
-    exact absurd hl (by simp)
+    exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
 
 end Gabbro.Core.Goal.M1.RefAB

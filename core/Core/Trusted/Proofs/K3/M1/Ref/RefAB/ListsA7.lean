@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA6
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA6
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -9,6 +10,7 @@ namespace Gabbro.Core.Goal.M1.RefAB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   Declared-bounds refuters over machine A (NV:228 indices 11 and 16): a budget of
@@ -59,7 +61,8 @@ theorem r11_decls : DeclsWellFormed r11 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.budget.injEq] <;>
-      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
           first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |
@@ -86,7 +89,7 @@ theorem r11_wellFormed : WellFormedText r11 := by
         rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r11D, List.mem_singleton, List.not_mem_nil, or_false] at hl
-    exact absurd hl (by simp)
+    exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
 
 /-- NV:228 index `11` (`BudgetsMet`): three unit instructions spend `3` of a budget
     of `1`. -/

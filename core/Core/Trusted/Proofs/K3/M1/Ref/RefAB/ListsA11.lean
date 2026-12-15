@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA10
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA10
 
 @[expose] public section
 

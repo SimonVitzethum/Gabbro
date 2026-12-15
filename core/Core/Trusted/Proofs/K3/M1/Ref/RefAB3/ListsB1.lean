@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB2.ListsA21
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA21
 public import Core.Trusted.Proofs.K3.PG.FormsB
 public import Core.Trusted.Proofs.K3.B.NoiseExec
 import Mathlib.Tactic.IntervalCases
@@ -353,8 +353,10 @@ theorem eventsOfAsk8_zero :
         | exact List.mem_cons_of_mem _ List.mem_cons_self
         | exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
         | exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-        | exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
-        | exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+        | exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          List.mem_cons_self)))
+        | exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self))))
         | (rw [show xAsk8.event 0 = some askEv8 from rfl] at hi; cases hi)
         | (rw [show xAsk8.event 1 = some tickEvN from rfl] at hi; cases hi)
         | (rw [show xAsk8.event 2 = some touchEvN from rfl] at hi; cases hi)

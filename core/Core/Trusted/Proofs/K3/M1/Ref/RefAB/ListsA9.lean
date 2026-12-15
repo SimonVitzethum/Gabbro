@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA8
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA8
 
 @[expose] public section
 
@@ -253,7 +253,8 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hleak := h0 ⟨0, 0, true⟩ hmem ⟨512, v1.ref.dom 0,
       (v1.ref.cells 0).elim 0 (fun c => c.gen + 1), 0, .data, 0, .live,
-      (fun _ => some (0, 1)), false⟩ hcell hgen (show v2.ref.started (v2.ref.creator 0 0) = true from by rw [hcreator]; exact hstart2)
+      (fun _ => some (0, 1)), false⟩ hcell hgen (show v2.ref.started (v2.ref.creator 0 0) = true from by rw
+        [hcreator]; exact hstart2)
   exact hleak rfl
 
 end Gabbro.Core.Goal.M1.RefAB

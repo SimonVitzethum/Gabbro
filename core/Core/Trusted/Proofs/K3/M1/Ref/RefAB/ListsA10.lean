@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA9
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA9
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 
 @[expose] public section
 
@@ -8,6 +9,7 @@ namespace Gabbro.Core.Goal.M1.RefAB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   Two allocation-and-effect refuters over machine A (NV:228 indices 18 and 27):
@@ -66,7 +68,8 @@ theorem r18_decls : DeclsWellFormed r18 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.outside.injEq] <;>
-      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
           first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |
@@ -97,7 +100,7 @@ theorem r18_wellFormed : WellFormedText r18 := by
           rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r18D, List.mem_singleton, List.not_mem_nil, or_false] at hl
-    exact absurd hl (by simp)
+    exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
 
 /-- NV:228 index `18` (`OutsideCleared`): granting a label-`1` cell to an outside
     party of clearance `0`. -/

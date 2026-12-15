@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA11
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA11
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 
 @[expose] public section
 
@@ -8,6 +9,7 @@ namespace Gabbro.Core.Goal.M1.RefAB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   Two declaration refuters over machine A (NV:228 indices 28 and 29): a send of
@@ -55,7 +57,8 @@ theorem r28_decls : DeclsWellFormed r28 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.protocol.injEq] <;>
-      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
           first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |
@@ -78,7 +81,7 @@ theorem r28_wellFormed : WellFormedText r28 := by
       rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r28D, List.mem_singleton, List.not_mem_nil, or_false] at hl
-    exact absurd hl (by simp)
+    exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
 
 /-- NV:228 index `28` (`ProtocolsKept`): question `1` has no transition from
     state `0` of the declared protocol. -/
@@ -290,7 +293,8 @@ theorem r29_decls : DeclsWellFormed r29 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.sends.injEq, DeclLine.asks.injEq] <;>
-      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
           first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |
