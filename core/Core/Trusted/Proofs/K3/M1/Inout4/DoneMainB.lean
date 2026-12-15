@@ -158,7 +158,7 @@ theorem inout_thread_done_append {M : CodeModel} {txt : String} {base : Nat}
             cellFold p.cell (evList y) := f1_uarchAt_append_take
         have hderTouch : Thread (Execution.ofList (evList y ++ (touchE :: tail1))
             (M.initDom txt) none) (M.code txt) hw 0 t
-            ((evList y).length, touchE) :: idxList ((evList y).length + 1) tail1 := by
+            (((evList y).length, touchE) :: idxList ((evList y).length + 1) tail1) := by
           have h := Thread.touch (x := Execution.ofList
               (evList y ++ (touchE :: tail1)) (M.initDom txt) none)
             (code := M.code txt) (hw := hw) (c := 0) (i := (evList y).length)
