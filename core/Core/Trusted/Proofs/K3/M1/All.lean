@@ -321,3 +321,5 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsExistA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemContinuesA
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProgressA
+
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemOccursAB
