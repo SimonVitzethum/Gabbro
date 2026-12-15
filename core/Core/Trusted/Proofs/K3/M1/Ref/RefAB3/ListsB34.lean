@@ -204,13 +204,13 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
               touchEvN, Option.some.injEq, reduceCtorEq] at haev
         · rcases hpreempt with ⟨-, hpreempt'⟩
           rcases hpreempt' with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha hb
-        rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
-          simp only [show xEraseB12.event 11 = some tickEvN from rfl,
-            show xEraseB12.event 12 = some touchEvN from rfl,
-            show xEraseB12.event 13 = some eraseEvB12 from rfl,
-            show xEraseB12.event 14 = some tickEvB11 from rfl, tickEvN, touchEvN,
-            eraseEvB12, tickEvB11, Option.some.injEq, reduceCtorEq] at hbv
+          · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha hb
+            rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
+              simp only [show xEraseB12.event 11 = some tickEvN from rfl,
+                show xEraseB12.event 12 = some touchEvN from rfl,
+                show xEraseB12.event 13 = some eraseEvB12 from rfl,
+                show xEraseB12.event 14 = some tickEvB11 from rfl, tickEvN, touchEvN,
+                eraseEvB12, tickEvB11, Option.some.injEq, reduceCtorEq] at hbv
           · have ha13 := ha
             simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha13
             rcases ha13 with ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 |
