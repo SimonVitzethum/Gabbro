@@ -207,6 +207,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session2.GenSecureProbA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.GenProgressA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainSegS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainSegBS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Arith13
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainPrefS
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.Common
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.WellFormed

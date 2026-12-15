@@ -71,22 +71,8 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
       rw [sstep_call_unique (cS_threads0 hw).2.2.2.2.1 hstep]
       rfl
   · obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 6 + 13 * r + j :=
-      ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega), by omega⟩
-    have hd : (6 + 13 * r + j - 6) / 13 = r := by omega
-    have hm : (6 + 13 * r + j - 6) % 13 = j := by omega
-    have hlt0 : ¬ (6 + 13 * r + j < 6) := by omega
-    have hlt : ∀ n, ¬ (6 + 13 * r + n + 1 < 6) := by
-      intro n
-      omega
-    have hdiv : ∀ n, n < 12 → (6 + 13 * r + n + 1 - 6) / 13 = r := by
-      intro n hn
-      omega
-    have hmod : ∀ n, n < 12 → (6 + 13 * r + n + 1 - 6) % 13 = n + 1 := by
-      intro n hn
-      omega
-    have hd12 : (6 + 13 * r + 12 + 1 - 6) / 13 = r + 1 := by omega
-    have hm12 : (6 + 13 * r + 12 + 1 - 6) % 13 = 0 := by omega
-    simp only [cStateAt, cEvAt, hlt0, ↓reduceIte, hd, hm] at hstep
+      ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega), eq6_add_div_mod (not_lt.mp hi)⟩
+    simp only [cStateAt, cEvAt, not_lt6_add, ↓reduceIte, div13_sub6 hj, mod13_sub6 hj] at hstep
     have hthj := cSeg_threads (hw := hw) (cRoundState_threads hw r) (cRoundThread_inv hw r)
     interval_cases j
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
@@ -94,25 +80,25 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 0).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 0 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 0 (by omega)]; exact hc6) hstep']
-      simp only [cStateAt, hlt 0, ↓reduceIte,
-        hdiv 0 (by omega),
-        hmod 0 (by omega), cSegStateAt, cSegThreadAt, cSegT1]
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegT1]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 1)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 1).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 1 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 1 (by omega)]; exact hc7) hstep']
-      simp only [cStateAt, hlt 1, ↓reduceIte,
-        hdiv 1 (by omega),
-        hmod 1 (by omega), cSegStateAt, cSegThreadAt, cSegT1,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegT1,
         cSegT2]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 2)
           (S.SEv.wait 0) s' := hstep
       rw [sstep_wait_unique (hthj 2 (by omega)) hstep']
-      simp only [cStateAt, hlt 2, ↓reduceIte,
-        hdiv 2 (by omega),
-        hmod 2 (by omega), cSegStateAt, cSegThreadAt, cSegT2w]
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegT2w]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 3)
           (.offer 0 ((cSegThreadAt hw (cRoundThread hw r) 3).reg .rax)) s' := hstep
@@ -120,9 +106,9 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
         have h := (cSegThreadAt_regs (hw := hw) (cRoundThread_inv hw r) 3 (by omega)).1
         simpa using h
       rw [sstep_offer_unique (hthj 3 (by omega)) hstep']
-      simp only [cStateAt, hlt 3, ↓reduceIte,
-        hdiv 3 (by omega),
-        hmod 3 (by omega), cSegStateAt, cSegThreadAt,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt,
         cSegS4offer, hrax3, cSegT2w]
       rfl
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
@@ -130,79 +116,79 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.call 0 ((cSegThreadAt hw (cRoundThread hw r) 4).reg .rax)
             ((cSegThreadAt hw (cRoundThread hw r) 4).args) 0 []) s' := hstep
       rw [sstep_call_unique (hthj 4 (by omega)) hstep']
-      simp only [cStateAt, hlt 4, ↓reduceIte,
-        hdiv 4 (by omega),
-        hmod 4 (by omega), cSegStateAt, cSegThreadAt, cSegS5]
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS5]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 5)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 5).rip) s' := hstep
       rw [sstep_exec_movRR_unique (hthj 5 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 5 (by omega)]; exact hc9) hstep']
-      simp only [cStateAt, hlt 5, ↓reduceIte,
-        hdiv 5 (by omega),
-        hmod 5 (by omega), cSegStateAt, cSegThreadAt, cSegS6,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS6,
         cSegT3, cSegT4]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 6)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 6).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 6 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 6 (by omega)]; exact hc10) hstep']
-      simp only [cStateAt, hlt 6, ↓reduceIte,
-        hdiv 6 (by omega),
-        hmod 6 (by omega), cSegStateAt, cSegThreadAt, cSegS7,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS7,
         cSegT4, cSegT5]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 7)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 7).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 7 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 7 (by omega)]; exact hc11) hstep']
-      simp only [cStateAt, hlt 7, ↓reduceIte,
-        hdiv 7 (by omega),
-        hmod 7 (by omega), cSegStateAt, cSegThreadAt, cSegS8,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS8,
         cSegT5, cSegT6]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 8)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 8).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 8 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 8 (by omega)]; exact hc12) hstep']
-      simp only [cStateAt, hlt 8, ↓reduceIte,
-        hdiv 8 (by omega),
-        hmod 8 (by omega), cSegStateAt, cSegThreadAt, cSegS9,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS9,
         cSegT6, cSegT7]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 9)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 9).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 9 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 9 (by omega)]; exact hc13) hstep']
-      simp only [cStateAt, hlt 9, ↓reduceIte,
-        hdiv 9 (by omega),
-        hmod 9 (by omega), cSegStateAt, cSegThreadAt, cSegS10,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS10,
         cSegT7, cSegT8]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 10)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 10).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 10 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 10 (by omega)]; exact hc14) hstep']
-      simp only [cStateAt, hlt 10, ↓reduceIte,
-        hdiv 10 (by omega),
-        hmod 10 (by omega), cSegStateAt, cSegThreadAt, cSegS11,
+      simp only [cStateAt, not_lt6_add10, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS11,
         cSegT8, cSegT9]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 11)
           (.call 0 ((cSegThreadAt hw (cRoundThread hw r) 11).reg .rax)
             ((cSegThreadAt hw (cRoundThread hw r) 11).args) 0 []) s' := hstep
       rw [sstep_call_unique (hthj 11 (by omega)) hstep']
-      simp only [cStateAt, hlt 11, ↓reduceIte,
-        hdiv 11 (by omega),
-        hmod 11 (by omega), cSegStateAt, cSegThreadAt, cSegS12]
+      simp only [cStateAt, not_lt6_add11, ↓reduceIte,
+        div13_sub6_add1 (by omega),
+        mod13_sub6_add1 (by omega), cSegStateAt, cSegThreadAt, cSegS12]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 12)
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 12).rip) s' := hstep
       rw [sstep_exec_jmp_unique (hthj 12 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 12 (by omega)]; exact hc16) hstep']
-      simp only [cStateAt, hlt 12, ↓reduceIte,
-        hd12,
-        hm12, cSegStateAt, cRoundState, cSegS12,
+      simp only [cStateAt, not_lt6_add12, ↓reduceIte,
+        div13_sub6_12,
+        mod13_sub6_12, cSegStateAt, cRoundState, cSegS12,
         cSegThreadAt, cSegT11]
 
 /-- The end state of a run of a prefix of `p_sessC`'s infinite trace is forced. -/
