@@ -21,7 +21,7 @@ open Gabbro.Core.S
 /-- One executed instruction of the image preserves the invariant and is classified. -/
 theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hT : M.srules.template p_big = bigTemplate)
-    {os : S.Os} {hw : S.SHw} {s s' : S.SState} {k : Nat} {t t' : S.Thread}
+    {hw : S.SHw} {s s' : S.SState} {k : Nat} {t t' : S.Thread}
     {i : S.SInstr} {m' : S.Bytes} (hinv : bigInv s)
     (hk : s.threads k = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
     (hcode : (M.simage p_big).code t.rip = some i)
