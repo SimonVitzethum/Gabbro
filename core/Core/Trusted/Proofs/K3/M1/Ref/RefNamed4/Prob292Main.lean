@@ -142,7 +142,8 @@ theorem prefixExec_handoff_false {N i j : Nat} : ¬ (prefixExec N).handoff i j :
     rcases prefixExec_event_cases hi with h1 | h1 <;>
       simp only [reduceCtorEq] at h1
   · obtain ⟨e, hi, hj⟩ := h
-    exact noLoop_crash (show (loopEvs N)[j]? = some .crash from hj)
+    simp only [] at hj
+    exact noLoop_crash hj
   · obtain ⟨c, d, hh, e, hi, hj, hctx⟩ := h
     rcases prefixExec_event_cases hi with h1 | h1 <;>
       simp only [reduceCtorEq] at h1
