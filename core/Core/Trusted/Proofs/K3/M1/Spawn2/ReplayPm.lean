@@ -112,7 +112,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         subst he
         obtain ⟨hpcval, hpc2v, hspwv, hend0v⟩ := pm_act_send2_pc hf hc hu hstep
         have hpc'0 : (u'.ctl 0).pc = 2 := by rw [← hpcEq]; exact hpc
-        have htmp2 := @send2_step_pm h' hf' hc' u' hu' hpc'0
+        have htmp2 := send2_step_pm (h := h') hf' hc' hu' hpc'0
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', -, -⟩ := htmp2
         have hspw1' := htmp2.2.2.2.2.2.1
         have hend01' := htmp2.2.2.2.2.2.2
