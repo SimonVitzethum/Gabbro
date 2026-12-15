@@ -135,7 +135,6 @@ theorem endsInvX_ticked {x : Execution} {t : TCtl} {p : Pending} (ht : endsInvX 
     apply Or.inr
     apply Or.inr
     apply Or.inr
-    apply Or.inl
     exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1, hbad⟩
 
 /-- Touching a pending instruction of a `p_ends` thread keeps the invariant, in the
