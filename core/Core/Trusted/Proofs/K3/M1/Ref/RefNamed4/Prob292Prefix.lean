@@ -47,7 +47,7 @@ theorem prefixExec_event {n i : Nat} (hi : i < n) :
 
 theorem loopEvs_cases {n i : Nat} {e : Ev} (h : (loopEvs n)[i]? = some e) :
     e = .tick 0 1 false ∨ e = .touch 0 0 0 := by
-  have hi : i < n := (List.getElem_of_getElem? h).1
+  have hi : i < n := by simpa [loopEvs] using (List.getElem_of_getElem? h).1
   have he : e = loopEv i := by
     have h2 : (loopEvs n)[i]? = some (loopEv i) := by
       simp only [loopEvs, List.getElem?_map, List.getElem?_range, hi, ↓reduceIte,
@@ -272,10 +272,10 @@ theorem eventsOfPrefix_zero (n : Nat) :
     exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi _
-    have hin : i < n := (List.getElem_of_getElem? hi).1
+    have hin : i < n := by simpa [loopEvs] using (List.getElem_of_getElem? hi).1
     rw [prefixExec_event hin] at hi
     cases hi
-    exact List.mem_map.mpr ⟨i, List.mem_range.mpr hin, rfl⟩
+    exact List.mem_map.mpr ⟨i, List.mem_range'.mpr ⟨Nat.zero_le i, by simpa using hin⟩, rfl⟩
   · intro p hp
     simp only [loopPairs, suffixPairs, List.mem_map, List.mem_range'] at hp
     obtain ⟨j, hjlt, rfl⟩ := hp
@@ -294,10 +294,12 @@ theorem eventsOfPrefix_zero (n : Nat) :
       simpa [loopPairs, suffixPairs] using this
     have hgi : (loopPairs n)[i]'(by simpa [loopPairs, suffixPairs] using hi) =
         (i, loopEv i) := by
-      simp only [loopPairs, suffixPairs, List.getElem_map, List.getElem_range']
+      simp only [loopPairs, suffixPairs, List.getElem_map, List.getElem_range',
+        Nat.zero_add, Nat.one_mul]
     have hgj : (loopPairs n)[j]'(by simpa [loopPairs, suffixPairs] using hj) =
         (j, loopEv j) := by
-      simp only [loopPairs, suffixPairs, List.getElem_map, List.getElem_range']
+      simp only [loopPairs, suffixPairs, List.getElem_map, List.getElem_range',
+        Nat.zero_add, Nat.one_mul]
     rw [hgi, hgj]
     refine hpo hij ?_ ?_ ?_ ?_ ?_
     · simp only [loopEvs, List.getElem?_map, List.getElem?_range, hin, ↓reduceIte,
@@ -328,9 +330,6 @@ theorem prefixExec_uarch0 (n : Nat) : ∀ i, i ≤ n → (prefixExec n).uarchAt 
       prefixExec_event (by omega)
     rw [hev]
     unfold loopEv
-    split
-    · simp only [Ev.setsCell, Option.bind_none, Option.elim_none]
-    · simp only [Ev.setsCell, Option.bind_some, Option.elim_some]
-      split <;> rfl
+    split <;> rfl
 
 end Gabbro.Core.Goal.M1.RefNamed
