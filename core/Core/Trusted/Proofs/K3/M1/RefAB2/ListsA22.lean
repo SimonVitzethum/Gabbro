@@ -197,16 +197,13 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hrel, -, -, -, -, -⟩ |
         ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ <;>
         first
-          | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
-              first
-                | (rw [h19] at hi; cases hi)
-                | (rw [h20] at hi; cases hi)
-                | (rw [h21] at hi; cases hi))
           | exact absurd hj (hnoCrash j)
           | exact absurd hj (hnoPreempt j _ _)
+          | exact absurd hi (hnoCrash i)
           | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
               first
-                | (rw [h19] at hi; cases hi; cases hrel)
+                | (rw [h19] at hi; cases hi; simp only [Order.releases, reduceCtorEq] at hrel)
+                | (rw [h19] at hi; cases hi)
                 | (rw [h20] at hi; cases hi)
                 | (rw [h21] at hi; cases hi))
     · intro i j k hij1 hij2 ih1 ih2 hi19 hi21
