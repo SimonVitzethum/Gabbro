@@ -80,7 +80,7 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 0).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 0 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 0 (by omega)]; exact hc6) hstep']
-      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
+      simp only [cStateAt, show ¬ (6 + 13 * r + 0 + 1 < 6) from not_lt6_add1, ↓reduceIte,
         div13_sub6_add1 r 0 (by omega),
         mod13_sub6_add1 r 0 (by omega), cSegStateAt, cSegThreadAt, cSegT1]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
@@ -169,7 +169,7 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 10).rip) s' := hstep
       rw [sstep_exec_movRI_unique (hthj 10 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 10 (by omega)]; exact hc14) hstep']
-      simp only [cStateAt, not_lt6_add10, ↓reduceIte,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
         div13_sub6_add1 r 10 (by omega),
         mod13_sub6_add1 r 10 (by omega), cSegStateAt, cSegThreadAt, cSegS11,
         cSegT8, cSegT9]
@@ -178,7 +178,7 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.call 0 ((cSegThreadAt hw (cRoundThread hw r) 11).reg .rax)
             ((cSegThreadAt hw (cRoundThread hw r) 11).args) 0 []) s' := hstep
       rw [sstep_call_unique (hthj 11 (by omega)) hstep']
-      simp only [cStateAt, not_lt6_add11, ↓reduceIte,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
         div13_sub6_add1 r 11 (by omega),
         mod13_sub6_add1 r 11 (by omega), cSegStateAt, cSegThreadAt, cSegS12]
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
@@ -186,7 +186,7 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.exec 0 (cSegThreadAt hw (cRoundThread hw r) 12).rip) s' := hstep
       rw [sstep_exec_jmp_unique (hthj 12 (by omega))
         (by rw [cSegThreadAt_rip (cRoundThread_inv hw r) 12 (by omega)]; exact hc16) hstep']
-      simp only [cStateAt, not_lt6_add12, ↓reduceIte,
+      simp only [cStateAt, not_lt6_add1, ↓reduceIte,
         div13_sub6_12,
         mod13_sub6_12, cSegStateAt, cRoundState, cSegS12,
         cSegThreadAt, cSegT11]
