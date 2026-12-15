@@ -455,7 +455,7 @@ theorem k3m1_nv_faults {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
         afterOutside (M.code p_fault) (.fault 0 0) (M.init p_fault).ctl,
         (M.init p_fault).uarch, (M.init p_fault).timeline⟩,
       ReachesBy.cons _ hstep (ReachesBy.refl _), rfl⟩
-  · refine ⟨[0], by simp, ?_⟩
+  · refine ⟨[0], by exact Nat.le_refl 1, ?_⟩
     intro i l v hev
     have hevlist : ∀ i, (M.readOf p_fault
         [(some (.env (.fault 0 0)),
