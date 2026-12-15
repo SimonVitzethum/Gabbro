@@ -109,6 +109,7 @@ theorem big_scontract_facts {M : CodeModel} :
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
     S.genericContract]
+  exact ⟨trivial, trivial, trivial⟩
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/
