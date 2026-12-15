@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.ProbB.Decl
-public import Core.Trusted.Proofs.K3.M1.FamB.Code
+public import Core.Trusted.Proofs.K3.M1.F1.FamB.Code
 
 @[expose] public section
 
