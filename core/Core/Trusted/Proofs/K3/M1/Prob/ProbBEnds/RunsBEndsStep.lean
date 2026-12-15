@@ -84,8 +84,8 @@ theorem endsInvX_silent {C : Code}
       · intro r hr; exact hregout r hr
       · intro j' m' hjm'
         simp only [↓reduceIte] at hjm'
-        have hj : j' = j := congrArg Prod.fst (Option.some.inj hjm')
-        have hm : m' = msg := congrArg Prod.snd (Option.some.inj hjm')
+        have hj : j' = j := (congrArg Prod.fst (Option.some.inj hjm')).symm
+        have hm : m' = msg := (congrArg Prod.snd (Option.some.inj hjm')).symm
         subst hj
         subst hm
         exact ⟨by rw [hqid]; exact hreg0, hev⟩
@@ -107,7 +107,7 @@ theorem endsInvX_silent {C : Code}
       · intro r hr; exact hregout r hr
       · intro j' m' hjm'
         simp only [↓reduceIte] at hjm'
-        exact (Option.noConfusion hjm')
+        cases hjm'
       · refine Or.inr (Or.inr (Or.inr (Or.inl
           ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hreg, Or.inl rfl⟩)))
         simp only [TCtl.atJoin, hpc]
@@ -139,7 +139,6 @@ theorem endsInvX_silent {C : Code}
           ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, ?_, hmsg1⟩)))))
         · simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]
         · simp only [endsPayload, TCtl.put, TCtl.next, ↓reduceIte]
-      · exact hmsg1
   · rw [ho] at hown; cases hown
   · -- pc = 5, branch on the payload.
     have hie : ins = .branch 2 7 := by
@@ -174,7 +173,7 @@ theorem endsInvX_silent {C : Code}
         exact hlink j m' hjm'
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hr0, hreg, hmsg1, hbad⟩))))))))
-        simp only [TCtl.branched, TCtl.atJoin, hpc]
+        rfl
     | branchNext r k hr0 =>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro r; exact hcap r
@@ -186,7 +185,8 @@ theorem endsInvX_silent {C : Code}
         exact hlink j m' hjm'
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hr0, hmsg1⟩)))))))))
-        simp only [TCtl.branched, TCtl.atJoin, hpc]
+        show t.pc + 1 = 6
+        rw [hpc]
   · rw [ho] at hown; cases hown
   · -- pc = 7, take 1 0 (loop take).
     have hie : ins = .take 1 0 := by
@@ -211,8 +211,8 @@ theorem endsInvX_silent {C : Code}
       · intro r hr; exact hregout r hr
       · intro j' m' hjm'
         simp only [↓reduceIte] at hjm'
-        have hj : j' = j := congrArg Prod.fst (Option.some.inj hjm')
-        have hm : m' = msg := congrArg Prod.snd (Option.some.inj hjm')
+        have hj : j' = j := (congrArg Prod.fst (Option.some.inj hjm')).symm
+        have hm : m' = msg := (congrArg Prod.snd (Option.some.inj hjm')).symm
         subst hj
         subst hm
         exact ⟨by rw [hqid]; exact hreg0, hev⟩
@@ -235,7 +235,7 @@ theorem endsInvX_silent {C : Code}
       · intro r hr; exact hregout r hr
       · intro j' m' hjm'
         simp only [↓reduceIte] at hjm'
-        exact (Option.noConfusion hjm')
+        cases hjm'
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inl ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hreg,
           Or.inl rfl, hbad⟩)))))))))))
