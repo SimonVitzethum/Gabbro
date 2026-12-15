@@ -475,7 +475,7 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
           Option.some.inj (he1.symm.trans hev)
         subst he1'
         simp only [Ev.ReadsFrom] at hreads
-    simp only [hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hNot, ↓reduceIte, ite_false]
+    simp only [Function.comp_apply, hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hNot, ↓reduceIte, ite_false]
   · have hNot : ¬ (Execution.ofList evs dom dur).InputAt outside i := by
       intro hInput
       rcases hInput with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
@@ -496,13 +496,13 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
       · have he1' : e1 = .tick 0 d false := Option.some.inj (he1.symm.trans hev)
         subst he1'
         simp only [Ev.ReadsFrom] at hreads
-    simp only [hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hNot, ↓reduceIte, ite_false]
+    simp only [Function.comp_apply, hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hNot, ↓reduceIte, ite_false]
   · simp only [Ev.timing] at htim
     cases htim
   · have hInput : (Execution.ofList evs dom dur).InputAt outside i :=
       Or.inl ⟨0, AB.toMessage m, hev⟩
-    simp only [hev, hev2, Option.map_some, Option.getD_some, Ev.untimed, f1Inp, hInput,
-      ↓reduceIte, ite_true]
+    simp only [Function.comp_apply, hev, hev2, Option.map_some, Option.getD_some, Ev.untimed,
+      f1Inp, hInput, ↓reduceIte, ite_true]
   · simp only [Ev.ofHw] at hof
     cases hof
   · simp only [Ev.ofHw] at hof
@@ -511,4 +511,3 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
     cases htim
   · simp only [Ev.ofHw] at hof
     cases hof
-
