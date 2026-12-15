@@ -353,6 +353,7 @@ public import Core.Trusted.Proofs.K3.M1.Big2.SegC14
 public import Core.Trusted.Proofs.K3.M1.Big2.SegC15
 public import Core.Trusted.Proofs.K3.M1.Big2.SegC16
 public import Core.Trusted.Proofs.K3.M1.Big2.SegC17
+public import Core.Trusted.Proofs.K3.M1.Big2.SegC18
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
