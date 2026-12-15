@@ -250,6 +250,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   exact ⟨k, hevK,
                     hb_crash_right_pg hjk ⟨.recv 0 msg'', hevLZ⟩ hevK,
                     hb_crash_left_pg (by omega) hevK ⟨e0, hevN⟩⟩
+                have hj''le : j'' ≤ j' := hmax' j'' msg'' hevL hqid0'' hnc''L
                 rcases (by omega : j'' = j' ∨ j'' < j') with hjj | hj''lt2
                 · exact Or.inl hjj
                 · have hevL2 : (evList y ++ e0 :: tail0)[j'']? =
