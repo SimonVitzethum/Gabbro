@@ -41,14 +41,12 @@ theorem rawLines_length_p_inout : (rawLines p_inout).length = 5 := by
   show (rawLines (printTextOf pInoutD pInoutS)).length = 5
   rw [rawLines_length_printTextOf pInout_textOk pInout_ne]
   simp only [pInoutD, pInoutS, inoutBody, List.length_cons, List.length_nil]
-  omega
 
 /-- The line count of `p_mem` is eight. -/
 theorem rawLines_length_p_mem : (rawLines p_mem).length = 8 := by
   show (rawLines (printTextOf pMemD pMemS)).length = 8
   rw [rawLines_length_printTextOf pMem_textOk pMem_ne]
   simp only [pMemD, pMemS, List.length_cons, List.length_nil]
-  omega
 
 /-- The line count of `p0` is two. -/
 theorem rawLines_length_p0 : (rawLines p0).length = 2 := by
@@ -227,7 +225,6 @@ theorem rawLines_length_r327 : (rawLines r327).length = 4 := by
   show (rawLines (printTextOf [] r327S)).length = 4
   rw [rawLines_length_printTextOf r327_textOk r327_ne]
   simp only [r327S, List.length_cons, List.length_nil, List.length_nil]
-  omega
 
 /-- `r327` is outside `L` by its four lines. -/
 theorem r327_not_mem_L : r327 ∉ L := by
@@ -245,14 +242,10 @@ theorem r327_not_mem_L : r327 ∉ L := by
 
 /-- The header of the lone literal starter `r345` is empty: its only line has no words
     of a declaration. -/
-theorem declLines_r345 : declLines r345 = [] := by
-  simp only [r345, declLines, declsOf, headerOf, stripText, splitChars, splitStep,
-    headerLine, wordsOf, isAssignHead, List.filterMap_nil]
+theorem declLines_r345 : declLines r345 = [] := rfl
 
 /-- The line count of `r345` is one. -/
-theorem rawLines_length_r345 : (rawLines r345).length = 1 := by
-  simp only [r345, rawLines, stripText, splitCharsAll, List.foldr_cons, List.foldr_nil,
-    List.length_cons, List.length_nil]
+theorem rawLines_length_r345 : (rawLines r345).length = 1 := rfl
 
 /-- `r345` is outside `L` by its single line. -/
 theorem r345_not_mem_L : r345 ∉ L := by
