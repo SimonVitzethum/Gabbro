@@ -22,8 +22,7 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
   unfold CodeModel.rowsOf at hi
   rw [pBig_text.2.1] at hi
   simp only [List.nil_append, List.mem_append] at hi
-  rcases hi with hi | hi | hi | hi | hi | hi
-  · cases hi
+  rcases hi with hi | hi | hi | hi | hi
   · by_cases hc : (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
         (∃ pc k n pu al, (M.code p_big).instr pc = some (.crypto k n pu al)) ∨
         (∃ pc k d, (M.code p_big).instr pc = some (.wrap k d)) ∨
