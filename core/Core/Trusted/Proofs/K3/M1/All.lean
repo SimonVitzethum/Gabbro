@@ -217,3 +217,4 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA22
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA23
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB1
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB2
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB3
