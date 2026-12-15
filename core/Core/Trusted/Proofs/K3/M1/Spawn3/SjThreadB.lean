@@ -128,7 +128,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
             show t.pc + 1 = 2
             rw [hpc]
           refine ih ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl ⟨rins, hpc'⟩)⟩ q hq
+            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl ⟨rins, hpc'⟩⟩)⟩ q hq
           · intro r'
             by_cases hr' : r' = 0
             · subst hr'
