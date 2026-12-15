@@ -12,11 +12,10 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Machine-A classification for the sending-loop family F1 (assignment K3-W1a): the programs
-  `p_det`, `p_fault`, `p_share`, `p_secret` (head at line `1`, send label `0` on channel `0`)
-  and `p_blind` (head at line `2`, send label `1` on channel `1`) share the body
-  `[send 0 0 ℓ ch; jump head]`.  The lemmas here are the `p0` classification of
-  `Proofs/K3/RunsA.lean` parametrised by the head address `K`, the send label `Ls`, the send
-  channel `Ch` and the declarations (whose `qlabel` fixes the labels of receipts);
+  `p_det`, `p_fault`, `p_share`, `p_secret` (head at line `1`, send label `0` on channel `0`) and
+  `p_blind` (head at line `2`, label `1` on channel `1`) share the body `[send 0 0 ℓ ch; jump head]`.
+  The lemmas here are the `p0` classification of `Proofs/K3/RunsA.lean` parametrised by the head
+  address `K`, send label `Ls`, send channel `Ch` and the declarations (`qlabel` fixes receipt labels);
   the fault-free hardware assumption of the `p0` version is dropped and an environment fault
   step is classified instead, so the same classification serves the fault-declaring program.
   Word and durable contents are unconstrained (a fault may rewrite them; no instruction of the
