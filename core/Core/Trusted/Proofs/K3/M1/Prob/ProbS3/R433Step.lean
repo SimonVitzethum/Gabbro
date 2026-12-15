@@ -363,8 +363,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · have hc : (M.simage r433).code t.rip = some (.movRI .rdi 0) := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
-            injection hcodei with h1
-            injection h1
+            injection hcodei
           · have hc : (M.simage r433).code t.rip = some (.movRI .rax 0) := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
@@ -413,6 +412,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
             rw [hrip', hrip4]
           · intro _
             rw [hdone', hrax4]
+            decide
           · intro _
             rw [hregq .rdi (by intro hh; cases hh) (by intro hh; cases hh) (by intro hh; cases hh),
               hrdi (by rw [hrip4]; decide)]
@@ -428,14 +428,14 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rcases hcases with h | h | h | h | h | h <;>
             rw [r433_code_table hf ht, h] at hcodei
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei
+            cases hcodei
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei
+            cases hcodei
           · exact h
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei
+            cases hcodei
           · exact absurd (hrax0step.symm.trans (hrax4c h)) (by decide)
-          · injection hcodei
+          · cases hcodei
         refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rw [hentry'']; exact hentry
         · rw [hrip', hrip2]; decide
