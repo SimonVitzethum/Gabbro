@@ -16,6 +16,23 @@ open Gabbro.Core.Axiomatic
   list of `38` events (its loads of value `1` read from the store at index `10`).
 -/
 
+/-- In a crash-free execution every event is in start `0`. -/
+theorem startOf_eq_zero_of_crashFree {evs : List Ev} {dom : Ctx → Nat}
+    (hfree : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e ≠ Ev.crash) (i : Nat) :
+    (Execution.ofList evs dom).startOf i = 0 := by
+  have hev : ∀ k, (Execution.ofList evs dom).event k ≠ some Ev.crash := by
+    intro k hk
+    have h1 : (Execution.ofList evs dom).event k = evs[k]? := rfl
+    rw [h1] at hk
+    cases hke : evs[k]? with
+    | none => rw [hke] at hk; cases hk
+    | some e =>
+      rw [hke] at hk
+      exact hfree k e hke (Option.some.inj hk)
+  simp only [Execution.startOf, decide_eq_true_eq, List.filter_eq_nil_iff,
+    List.length_eq_zero_iff, not_and]
+  exact fun k _ h1 _hb => hev k h1
+
 /-- The events of trace A, read concretely. -/
 def r286raceRunEvsA : List Ev :=
   [.tick 0 1 false, .touch 0 0 0,
