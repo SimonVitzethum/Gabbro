@@ -194,3 +194,4 @@ public import Core.Trusted.Proofs.K3.M1.Session3.SystemWalksA
 public import Core.Trusted.Proofs.K3.M1.Session3.SystemStuckA
 public import Core.Trusted.Proofs.K3.M1.Session3.SystemExtA
 public import Core.Trusted.Proofs.K3.M1.Session3.RunsB
+public import Core.Trusted.Proofs.K3.M1.Session3.LegsB
