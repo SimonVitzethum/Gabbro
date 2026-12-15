@@ -98,70 +98,70 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     obtain ⟨hpc3, hpc112, -⟩ := hu.pcRange
     by_cases h1 : (u.ctl 0).pc ≤ 6
     · obtain ⟨hinv, hform⟩ := act_branch hM hu rfl ⟨hpc3, h1⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h2 : (u.ctl 0).pc ≤ 15
     · obtain ⟨hinv, hform⟩ := act_cryptoWrap hM hu rfl ⟨by omega, h2⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h3 : (u.ctl 0).pc ≤ 18
     · obtain ⟨hinv, hform⟩ := act_allocFree1 hM hu rfl ⟨by omega, h3⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h4 : (u.ctl 0).pc ≤ 20
     · obtain ⟨hinv, hform⟩ := act_allocFailSeg hM hu rfl ⟨by omega, h4⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h5 : (u.ctl 0).pc ≤ 27
     · obtain ⟨hinv, hform⟩ := act_access hM hu rfl ⟨by omega, h5⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h6 : (u.ctl 0).pc ≤ 34
     · obtain ⟨hinv, hform⟩ := act_swap hM hu rfl ⟨by omega, h6⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h7 : (u.ctl 0).pc ≤ 37
     · obtain ⟨hinv, hform⟩ := act_allocFree2 hM hu rfl ⟨by omega, h7⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h8 : (u.ctl 0).pc ≤ 43
     · obtain ⟨hinv, hform⟩ := act_quarantine hM hu rfl ⟨by omega, h8⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h9 : (u.ctl 0).pc ≤ 50
     · obtain ⟨hinv, hform⟩ := act_erase hM hu rfl ⟨by omega, h9⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h10 : (u.ctl 0).pc ≤ 57
     · obtain ⟨hinv, hform⟩ := act_persist hM hu rfl ⟨by omega, h10⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h11 : (u.ctl 0).pc ≤ 63
     · obtain ⟨hinv, hform⟩ := act_protect hM hu rfl ⟨by omega, h11⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h12 : (u.ctl 0).pc ≤ 69
     · obtain ⟨hinv, hform⟩ := act_revoke hM hu rfl ⟨by omega, h12⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h13 : (u.ctl 0).pc ≤ 73
     · obtain ⟨hinv, hform⟩ := act_grant hM hu rfl ⟨by omega, h13⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h14 : (u.ctl 0).pc ≤ 78
     · obtain ⟨hinv, hform⟩ := act_share hM hu rfl ⟨by omega, h14⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h15 : (u.ctl 0).pc ≤ 88
     · obtain ⟨hinv, hform⟩ := act_ctEq hM hu rfl ⟨by omega, h15⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h16 : (u.ctl 0).pc ≤ 89
     · have hpc89 : (u.ctl 0).pc = 89 := by omega
       have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := hinstr
       obtain ⟨hinv, hform⟩ := act_released89 hM hu rfl hpc89 hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h17 : (u.ctl 0).pc ≤ 92
     · have h1 : 90 ≤ (u.ctl 0).pc := by omega
       have h2 : (u.ctl 0).pc ≤ 92 := h17
@@ -169,55 +169,55 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := by
           rw [hpcE]; exact hinstr
         obtain ⟨hinv, hform⟩ := act_hash90 hM hu rfl hpcE hinstr' hexec
-        have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-        exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+        exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+          pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
       · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := by
           rw [hpcE]; exact hinstr
         obtain ⟨hinv, hform⟩ := act_hash91 hM hu rfl hpcE hinstr' hexec
-        have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-        exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+        exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+          pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
       · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := by
           rw [hpcE]; exact hinstr
         obtain ⟨hinv, hform⟩ := act_hash92 hM hu rfl hpcE hinstr' hexec
-        have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-        exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+        exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+          pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h18 : (u.ctl 0).pc ≤ 97
     · obtain ⟨hinv, hform⟩ := act_mac hM hu rfl ⟨by omega, h18⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h19 : (u.ctl 0).pc ≤ 98
     · have hpc98 : (u.ctl 0).pc = 98 := by omega
       obtain ⟨hinv, hform⟩ := act_fence98 hM hu rfl hpc98 hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h20 : (u.ctl 0).pc ≤ 101
     · obtain ⟨hinv, hform⟩ := act_lock hM hu rfl ⟨by omega, h20⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h21 : (u.ctl 0).pc ≤ 103
     · obtain ⟨hinv, hform⟩ := act_mark hM hu rfl ⟨by omega, h21⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h22 : (u.ctl 0).pc ≤ 105
     · obtain ⟨hinv, hform⟩ := act_assert hM hu rfl ⟨by omega, h22⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h23 : (u.ctl 0).pc ≤ 107
     · obtain ⟨hinv, hform⟩ := act_switch hM hu rfl ⟨by omega, h23⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h24 : (u.ctl 0).pc ≤ 109
     · obtain ⟨hinv, hform⟩ := act_ask hM hu rfl ⟨by omega, h24⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h25 : (u.ctl 0).pc ≤ 111
     · obtain ⟨hinv, hform⟩ := act_msgSend hM hu rfl ⟨by omega, h25⟩ hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     · have hpc112 : (u.ctl 0).pc = 112 := by omega
       obtain ⟨hinv, hform⟩ := act_stop112 hM hu rfl hpc112 hinstr hexec
-      have hev : PBigEvForm u _ := Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩
-      exact ⟨hinv, hev, pBig_allowed_emit hev⟩
+      exact ⟨hinv, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
+        pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
   | env hfin houtStep =>
     rcases outsideStep_pBig_class hf hu.started houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
@@ -256,13 +256,14 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
-    have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨pcS, nS, _, wS, scS, dsS, rfl⟩))))
     exact ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
+      hu.msgFacts⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))),
+      pBig_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))))⟩
   | noise hfin htouches =>
     rename_i cellS wS
     have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
