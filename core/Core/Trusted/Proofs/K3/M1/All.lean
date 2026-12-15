@@ -300,3 +300,7 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.RunsBEndsClass2
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.RunsBEndsPot
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.RunsBEndsInd
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.ExecEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.AskOnceEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.LabEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.GuaranteesEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs2.SecureEndsB
