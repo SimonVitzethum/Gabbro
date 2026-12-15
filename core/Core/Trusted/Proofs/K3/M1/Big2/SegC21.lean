@@ -315,10 +315,18 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           refine ⟨⟨?_, cell1u, ?_, hstate1, hgen1⟩, hwrite1, cell1u, ?_, hkind1, hpurp1,
             hsize1⟩
           · exact List.mem_cons_of_mem _ husable1.1
-          · rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
-            exact hcell1
-          · rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
-            exact hcell1
+          · have hb' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+                (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+                ((u.ctl 0).cap 1).loc = some cell1u := by
+              rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
+              exact hcell1
+            exact hb'
+          · have hb' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+                (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+                ((u.ctl 0).cap 1).loc = some cell1u := by
+              rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
+              exact hcell1
+            exact hb'
         · intro _
           obtain ⟨cell81, hcell81⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
               (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
@@ -344,21 +352,21 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       · exact fun h => absurd h (by omega)
       · intro x hx cell hcell
         exact strict_upd_transfer
-          (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
+          (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
             (82 = 12 ∨ 82 = 13))
           (fun b => hcells81 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
-          (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
+          (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
             (82 = 12 ∨ 82 = 13 ∨ 82 = 97))
           (fun b => hcells81 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
-          (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
+          (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
             82 = 97)
           (fun b => hcells81 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by omega))
