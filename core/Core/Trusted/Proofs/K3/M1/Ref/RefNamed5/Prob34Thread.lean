@@ -475,7 +475,9 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
         rw [Nat.add_comm s 5]
         exact Nat.add_sub_assoc hs8 5
       rw [h1, Nat.add_mod, hm]
-    rw [show 5 * (k + 1) + r = 5 + (5 * k + r) by omega, suffix34_append5,
+    rw [show 5 * (k + 1) + r = 5 + (5 * k + r) by
+      rw [Nat.mul_succ, Nat.add_right_comm (5 * k) 5 r, Nat.add_comm 5 (5 * k + r)],
+      suffix34_append5,
       show suffix34 v s 5 =
         [(s, ev34val v s), (s + 1, ev34val v (s + 1)), (s + 2, ev34val v (s + 2)),
           (s + 3, ev34val v (s + 3)), (s + 4, ev34val v (s + 4))] from rfl,
