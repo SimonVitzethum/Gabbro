@@ -395,3 +395,9 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmHoldsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.ReadRunIdx
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.Nv488B
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenRunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenThreadB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenClassB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenAskB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenGuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenLegsB
