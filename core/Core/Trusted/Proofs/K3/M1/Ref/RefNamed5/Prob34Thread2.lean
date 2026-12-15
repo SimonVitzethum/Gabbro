@@ -306,9 +306,9 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
     · refine Hb.po ⟨by decide, recvEv34 v, tickTEv34, ?_, ?_, ?_, ?_, ?_⟩
       · exact x34_event_lt (Nat.lt_of_lt_of_le (by decide) hM)
       · exact x34_event_lt (Nat.lt_of_lt_of_le (by decide) hM)
-      · simp only [recvEv34, tickTEv34]
-      · simp only [recvEv34]
-      · simp only [tickTEv34]
+      · rfl
+      · rfl
+      · rfl
     · rintro ⟨k, hk, -, -⟩
       exact (no34_crash hk).elim
     · intro j' msg' hev _ hhb _
@@ -337,7 +337,6 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
           (s34_3_pc hentry v) (s34_3_owed v)
           (s34_3_reg0 v) ?_ (s34_3_lab0 v) (s34_3_lab2 v) (s34_3_ctlLab v)
         · rw [Nat.add_assoc, ← e]
-          exact Nat.le_refl _
         · rw [s34_3_reg2, Nat.mod_eq_of_lt hv]
       rwa [← e] at hcycle0
     have hmpPair : Thread (x34 v (8 + (N - 8))) code hw 0 (s34_2 (code := code) v)
