@@ -44,7 +44,7 @@ theorem rawLines_length_p_inout : (rawLines p_inout).length = 5 := by
 
 /-- The line count of `p_mem` is nine. -/
 theorem rawLines_length_p_mem : (rawLines p_mem).length = 9 := by
-  show (rawLines (printTextOf pMemD pMemS)).length = 8
+  show (rawLines (printTextOf pMemD pMemS)).length = 9
   rw [rawLines_length_printTextOf pMem_textOk pMem_ne]
   simp only [pMemD, pMemS, List.length_cons, List.length_nil]
 
