@@ -201,7 +201,7 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
       subst hb
       simp only [sessViewStep, hev, hend] at hz
       split at hz <;> (try split at hz) <;> (try split at hz) <;>
-        (try split at hz) <;> (try split at hz) <;>
+        (try split at hz) <;> (try split at hz) <;> (try split at hz) <;>
         first
           | exact hacc z hz
           | (have hz2 : z ∈ out ++ [none, some (b, 0)] := hz
@@ -241,6 +241,7 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
         simp only [sessViewStep, hev, hend] at hz
         split at hz <;> (try split at hz) <;> (try split at hz) <;>
           (try split at hz) <;> (try split at hz) <;> (try split at hz) <;>
+          (try split at hz) <;>
           first
             | exact hacc z hz
             | (have hz2 : z ∈ out ++ [none, some (b, 0)] := hz
@@ -290,7 +291,8 @@ theorem endViewSeg_sess_mem {xs : Nat → Execution}
     ∀ z ∈ endViewSeg sessLink xs dlv k,
       z = none ∨ z = some (false, 0) ∨ z = some (true, 0) := by
   rw [endViewSeg_eq_sessViewStep]
-  exact sessViewStep_foldl_mem (fun i => endStep_sess_form hform hk dlv i) _
+  exact sessViewStep_foldl_mem (fun i => endStep_sess_form hform hk dlv i)
+    (List.range (xs k).size) ([], false, none, false)
     (fun z hz => (List.not_mem_nil z hz).elim)
 
 /-- The classification of the pair's executions under a system execution over B. -/
@@ -329,11 +331,13 @@ theorem k3m1_sess_sysWalksB {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact h2.2.2.symm
   subst hts
   have hform := sess_pair_b_class hE hrows hsys.1
+  have ha2 : sessLink.a < 2 := (by omega : (0 : Nat) < 2)
+  have hb2 : sessLink.b < 2 := (by omega : (1 : Nat) < 2)
   refine ⟨?_, ?_⟩
   · exact walksSessionStarts_sess_steps
-      (endViewSeg_sess_mem hform (by omega) dlv)
+      (endViewSeg_sess_mem hform ha2 dlv)
   · exact walksSessionStarts_sess_steps
-      (endViewSeg_sess_mem hform (by omega) dlv)
+      (endViewSeg_sess_mem hform hb2 dlv)
 
 /-- The flows clause of `SystemKeptB` for the session pair over B: every delivered
     label is `0` and flows into the receiver's declared label. -/
@@ -346,14 +350,12 @@ theorem k3m1_sess_sysFlowsB {M : CodeModel} (hE : M.elaborate = elaborateText)
       Flows m.label (((fun k => M.decl (sessPair.getD k "")) x.prog).qlabel x.qid) := by
   intro xs dlv hsys k i j c m ch r a x hdlv hev _
   obtain ⟨hk2, c', m', ch', r', a', x', hev', -, -⟩ := hsys.2.1 k i j hdlv
-  have hform := sess_pair_b_class hE hrows hsys.1 k hk2 i _
-    (hev' ▸ hev)
+  have hform := sess_pair_b_class hE hrows hsys.1 k hk2 i _ hev
   rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m2, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
     ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩
   · cases hcase
   · have hm : m = ⟨0, 0, v⟩ := by
-      rw [hev'] at hcase
       simp only [Ev.send.injEq, Option.some.injEq] at hcase
       exact hcase.2.1.symm
     rw [hm]
@@ -390,10 +392,10 @@ theorem sess_waitsOnB_char {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨x, hx, hprog, hdst, hqid⟩ := hfeeds
   have hk2 : k < 2 ∧ k' < 2 ∧ ((k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0)) := by
     rcases sessWiring_out k' x hx with ⟨hkx, rfl⟩ | ⟨hkx, rfl⟩
-    · refine ⟨?_, by omega, Or.inl ⟨hprog.symm, hkx⟩⟩
-      omega
-    · refine ⟨?_, by omega, Or.inr ⟨hprog.symm, hkx⟩⟩
-      omega
+    · have hk1 : k = 1 := hprog.symm
+      exact ⟨by omega, by omega, Or.inr ⟨hk1, hkx⟩⟩
+    · have hk0 : k = 0 := hprog.symm
+      exact ⟨by omega, by omega, Or.inl ⟨hk0, hkx⟩⟩
   obtain ⟨FA, FB⟩ := sessPair_facts hE
   have hFk : SessFacts M (sessPair.getD k "") := by
     rcases hk2.2.2 with ⟨hh, -⟩ | ⟨hh, -⟩
@@ -403,33 +405,14 @@ theorem sess_waitsOnB_char {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hregq : u.reg q = 0 := hqid.symm
   obtain (⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩) :=
     hFk.instrCases _ _ hinstr
-  · cases hins
-  · subst hpc
-    cases hins
-    refine ⟨hk2.1, hk2.2.1, ?_, hc0, evs, u, ?_, hvisits, howed, rfl, ?_, hstarted,
-      hnotended, ?_⟩
-    · rcases hk2.2.2 with ⟨hh, hh'⟩ | ⟨hh, hh'⟩ <;> omega
-    · exact hevof
-    · have hqr : q = 0 := rfl
-      rw [hqr] at hregq
-      exact hregq
-    · intro j msg hj hq
-      have hq0 : msg.qid = u.reg 0 := by
-        have hqr : q = 0 := rfl
-        rw [hqr] at hq
-        exact hq
-      have hreg0 : u.reg 0 = 0 := by
-        have hqr : q = 0 := rfl
-        rw [hqr] at hregq
-        exact hregq
-      rcases hmsgs j msg hj hq0 with h | ⟨j', msg', hmsg, hjj⟩
-      · exact Or.inl h
-      · exact Or.inr ⟨j', msg', by
-          have hmr : m = 1 := rfl
-          rw [hmr] at hmsg
-          exact hmsg, hjj⟩
-  · cases hins
-  · cases hins
-  · cases hins
+  · simp only [reduceCtorEq] at hins
+  · simp only [Instr.take.injEq] at hins
+    obtain ⟨rfl, rfl⟩ := hins
+    refine ⟨hk2.1, hk2.2.1, ?_, hc0, evs, u, hevof, hvisits, howed, hpc, hregq,
+      hstarted, hnotended, hmsgs⟩
+    rcases hk2.2.2 with ⟨hh, hh'⟩ | ⟨hh, hh'⟩ <;> omega
+  · simp only [reduceCtorEq] at hins
+  · simp only [reduceCtorEq] at hins
+  · simp only [reduceCtorEq] at hins
 
 end Gabbro.Core.Goal.M1.Session
