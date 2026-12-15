@@ -191,7 +191,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       refine ⟨[(0, Ev.crash)], hevents c, ?_, ?_⟩
       · intro _
         refine ⟨Thread.crash (Thread.done _), ?_, ?_, ?_⟩
-        · intro p hp hpne
+        · intro _ p hp hpne
           have hpeq : p = (0, Ev.crash) := List.mem_singleton.mp hp
           subst hpeq
           exact (hpne rfl).elim
