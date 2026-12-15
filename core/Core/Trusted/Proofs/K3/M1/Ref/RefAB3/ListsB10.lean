@@ -118,7 +118,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rB1_wellFormed, hrowsH, xCtEqB1, hexecs, ?_⟩
   intro hg
   have h1 : Spatial xCtEqB1 := hg
-  obtain ⟨n, size, owner, label, hcreated, -⟩ :=
+  obtain ⟨n, size, owner, label, kind, purpose, hcreated, -, -⟩ :=
     h1.2 0 0 noHandle noHandle 1 none none rfl noHandle (Or.inl rfl)
   exact not_created_three hclass hcreated
 
