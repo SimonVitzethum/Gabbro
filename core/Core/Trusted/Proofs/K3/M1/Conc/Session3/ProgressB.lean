@@ -156,11 +156,14 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
       intro t ht
       obtain ⟨tu, tail, hrel, hth, hforms, hsend⟩ :=
         sess_thread_done_append_send F hL (Or.inr (Or.inr trivial)) ht
+      have hsend' := hsend
       obtain ⟨k, v, hk, -⟩ := hsend
-      exact ⟨tu, tail, hrel, hth, hforms, fun hnil : tail = [] => by
+      have hne : tail ≠ [] := by
+        intro hnil
         subst hnil
         simp only [List.getElem?_nil] at hk
-        cases hk, hsend⟩
+        cases hk
+      exact ⟨tu, tail, hrel, hth, hforms, hne, hsend'⟩
     obtain ⟨tu, tail, hrel, hth, hforms, -, hsend⟩ :=
       sess_thread_transfer_append F hc hyE hdone hth0 (sessBInv_init F 0)
         (fun p hp => (hEvOf0.2.1 p hp).1)
