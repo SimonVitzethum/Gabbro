@@ -82,48 +82,47 @@ def MemRel10 (s t : S.SState) : Prop :=
 
 /-- The hardware and image facts of the two-load gadget text. -/
 theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    {n : Nat} (hn : n < 2 ^ 64)
-    (hforms : M.srules.forms (rText [.outside 1 0, .switch n n]) =
-      [rText [.outside 1 0, .switch n n]])
-    (hT : M.srules.template (rText [.outside 1 0, .switch n n]) = ref10Template) :
-    ∃ hw, M.hwOkS (rText [.outside 1 0, .switch n n]) hw ∧ hw.splitDetect = false ∧
+    (hforms : M.srules.forms (rText [.outside 1 0, .switch 20010 20010]) =
+      [rText [.outside 1 0, .switch 20010 20010]])
+    (hT : M.srules.template (rText [.outside 1 0, .switch 20010 20010]) = ref10Template) :
+    ∃ hw, M.hwOkS (rText [.outside 1 0, .switch 20010 20010]) hw ∧ hw.splitDetect = false ∧
       hw.confined = (fun _ => false) ∧
-      (M.simage (rText [.outside 1 0, .switch n n])).code 0 = some (.movRI .rbx 60) ∧
-      (M.simage (rText [.outside 1 0, .switch n n])).code 1 = some (.load .rdx ⟨.rbx, 0⟩) ∧
-      (M.simage (rText [.outside 1 0, .switch n n])).code 2 = some (.load .rcx ⟨.rbx, 0⟩) ∧
-      (M.simage (rText [.outside 1 0, .switch n n])).code 3 = some (.xchg ⟨.rbx, 0⟩ .rax) ∧
-      (M.simage (rText [.outside 1 0, .switch n n])).code 4 = some (.jmp 4) ∧
-      (∀ a, 5 ≤ a → (M.simage (rText [.outside 1 0, .switch n n])).code a = none) ∧
-      (∀ a, (M.simage (rText [.outside 1 0, .switch n n])).ann a = none) ∧
-      (M.simage (rText [.outside 1 0, .switch n n])).decl.outside 1 = true ∧
-      (M.simage (rText [.outside 1 0, .switch n n])).decl.ctxOf 0 = some 0 := by
-  have hprint : ∀ d ∈ ([.outside 1 0, .switch n n] : List DeclLine), DeclPrintable d := by
+      (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 0 = some (.movRI .rbx 60) ∧
+      (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 1 = some (.load .rdx ⟨.rbx, 0⟩) ∧
+      (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 2 = some (.load .rcx ⟨.rbx, 0⟩) ∧
+      (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 3 = some (.xchg ⟨.rbx, 0⟩ .rax) ∧
+      (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 4 = some (.jmp 4) ∧
+      (∀ a, 5 ≤ a → (M.simage (rText [.outside 1 0, .switch 20010 20010])).code a = none) ∧
+      (∀ a, (M.simage (rText [.outside 1 0, .switch 20010 20010])).ann a = none) ∧
+      (M.simage (rText [.outside 1 0, .switch 20010 20010])).decl.outside 1 = true ∧
+      (M.simage (rText [.outside 1 0, .switch 20010 20010])).decl.ctxOf 0 = some 0 := by
+  have hprint : ∀ d ∈ ([.outside 1 0, .switch 20010 20010] : List DeclLine), DeclPrintable d := by
     intro d hd
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> exact True.intro
-  have hdev : ∀ d ∈ ([.outside 1 0, .switch n n] : List DeclLine), ∀ dv c ps,
+  have hdev : ∀ d ∈ ([.outside 1 0, .switch 20010 20010] : List DeclLine), ∀ dv c ps,
       d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
-  have hos : ∀ d ∈ ([.outside 1 0, .switch n n] : List DeclLine), ∀ m, d ≠ DeclLine.os m := by
+  have hos : ∀ d ∈ ([.outside 1 0, .switch 20010 20010] : List DeclLine), ∀ m, d ≠ DeclLine.os m := by
     intro d hd m h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
-  have hentry : ∀ d ∈ ([.outside 1 0, .switch n n] : List DeclLine), ∀ c l,
+  have hentry : ∀ d ∈ ([.outside 1 0, .switch 20010 20010] : List DeclLine), ∀ c l,
       d ≠ DeclLine.entry c l := by
     intro d hd c l h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
-  have hrowsText : rowsOfText (rText [.outside 1 0, .switch n n]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch n n] [p0Send]) = []
+  have hrowsText : rowsOfText (rText [.outside 1 0, .switch 20010 20010]) = [] := by
+    show rowsOfText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
-  have hfaults : (Decl.ofText (rText [.outside 1 0, .switch n n])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch n n] [p0Send])).faults = none
+  have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 20010 20010])).faults = none := by
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.outside 1 0, .switch n n]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [7, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -, -, -, -, -, hconf, -, -⟩ :=
@@ -138,39 +137,39 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
       (image_code_lt hforms hT)
       (by simp only [ref10Template, List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
-  have hhwF : M.hwOkS (rText [.outside 1 0, .switch n n]) { hw with splitDetect := false } := by
+  have hhwF : M.hwOkS (rText [.outside 1 0, .switch 20010 20010]) { hw with splitDetect := false } := by
     obtain ⟨h, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17,
       c18, c19, c20⟩ := hhw
     exact ⟨h, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17,
       c18, c19, c20⟩
-  have hcodeOf : ∀ a, (M.simage (rText [.outside 1 0, .switch n n])).code a =
+  have hcodeOf : ∀ a, (M.simage (rText [.outside 1 0, .switch 20010 20010])).code a =
       (ref10Template[a]?).map Prod.fst := fun a => (image_code_of hforms hT a).1
-  have hcode0 : (M.simage (rText [.outside 1 0, .switch n n])).code 0 =
+  have hcode0 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 0 =
       some (.movRI .rbx 60) := by
     rw [hcodeOf]
     simp only [ref10Template, List.getElem?_cons_zero, Option.map_some]
-  have hcode1 : (M.simage (rText [.outside 1 0, .switch n n])).code 1 =
+  have hcode1 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 1 =
       some (.load .rdx ⟨.rbx, 0⟩) := by
     rw [hcodeOf]
     simp only [ref10Template, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode2 : (M.simage (rText [.outside 1 0, .switch n n])).code 2 =
+  have hcode2 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 2 =
       some (.load .rcx ⟨.rbx, 0⟩) := by
     rw [hcodeOf]
     simp only [ref10Template, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode3 : (M.simage (rText [.outside 1 0, .switch n n])).code 3 =
+  have hcode3 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 3 =
       some (.xchg ⟨.rbx, 0⟩ .rax) := by
     rw [hcodeOf]
     simp only [ref10Template, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode4 : (M.simage (rText [.outside 1 0, .switch n n])).code 4 =
+  have hcode4 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).code 4 =
       some (.jmp 4) := by
     rw [hcodeOf]
     simp only [ref10Template, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode5 : ∀ a, 5 ≤ a → (M.simage (rText [.outside 1 0, .switch n n])).code a = none := by
+  have hcode5 : ∀ a, 5 ≤ a → (M.simage (rText [.outside 1 0, .switch 20010 20010])).code a = none := by
     intro a ha
     rw [hcodeOf, List.getElem?_eq_none_iff.mpr (by
       simp only [ref10Template, List.length_cons, List.length_nil]; omega)]
     simp only [Option.map_none]
-  have hann : ∀ a, (M.simage (rText [.outside 1 0, .switch n n])).ann a = none := by
+  have hann : ∀ a, (M.simage (rText [.outside 1 0, .switch 20010 20010])).ann a = none := by
     have hmem2 : ∀ q ∈ ref10Template, q.2 = none := by
       intro q hq
       simp only [ref10Template, List.mem_cons, List.mem_singleton, List.not_mem_nil,
@@ -183,15 +182,15 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
     | some q =>
         have hq : q ∈ ref10Template := List.mem_of_getElem? h
         simp only [h, Option.bind_some, hmem2 q hq]
-  have houtside1 : (M.simage (rText [.outside 1 0, .switch n n])).decl.outside 1 = true := by
-    have h1 : (Decl.ofText (rText [.outside 1 0, .switch n n])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch n n] [p0Send])).outside 1 = true
+  have houtside1 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).decl.outside 1 = true := by
+    have h1 : (Decl.ofText (rText [.outside 1 0, .switch 20010 20010])).outside 1 = true := by
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
-  have hentries : entriesOfText (rText [.outside 1 0, .switch n n]) = [] :=
+  have hentries : entriesOfText (rText [.outside 1 0, .switch 20010 20010]) = [] :=
     rText_entries hprint hentry
-  have hctx0 : (M.simage (rText [.outside 1 0, .switch n n])).decl.ctxOf 0 = some 0 := by
+  have hctx0 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).decl.ctxOf 0 = some 0 := by
     rw [image_ctxOf_of hentries 0]
     exact if_pos rfl
   exact ⟨{ hw with splitDetect := false }, hhwF, rfl, hconf, hcode0, hcode1, hcode2, hcode3,
@@ -384,8 +383,7 @@ theorem ref10_concrete {img : S.SImage}
   have hmemfin60 : sfin.mem 60 = 2 := by
     show su.mem 60 = 2
     rw [hmemsu]
-    simp only [S.setByte, ↓reduceIte]
-    exact Nat.mod_eq_of_lt (show (2 : Nat) < 256 by omega)
+    simp only [S.setByte, ↓reduceIte, Nat.mod_eq_of_lt (show (2 : Nat) < 256 by omega)]
   have hmemfin : ∀ a, a ≠ 60 → sfin.mem a = 0 := by
     intro a ha
     show su.mem a = 0
