@@ -39,32 +39,32 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
   constructor
   · intro hHb
     induction hHb with
-    | po hpo =>
+    | @po a b hpo =>
       exact Hb.po ((po_append_iff_term hWF tail hi hj).mpr hpo)
-    | sw hsw =>
+    | @sw a b hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, hjEv, hw1, hr1, ha1, hrf,
           hloc, hlt⟩ | hh | ⟨c, c', d, e, hlt, hsp, hjEv, hctx, hof⟩ |
         ⟨c, c', hEnd, hJoin, hlt⟩ | ⟨hlt, ⟨c, c', hs, e, hjEv, hiEv, hcase⟩ |
           ⟨c, c', hs, c'', hpreI, hpreJ⟩⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
-        · rw [hevZ i hi]; exact hiEv
-        · rw [hevZ j hj]; exact hjEv
+        · rw [hevZ a hi]; exact hiEv
+        · rw [hevZ b hj]; exact hjEv
       · exact Hb.sw (Or.inr (Or.inl ((hhoZ hi hj).mpr hh)))
       · refine Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, e, hlt, ?_, ?_, hctx, hof⟩)))
-        · rw [hevZ i hi]; exact hsp
-        · rw [hevZ j hj]; exact hjEv
+        · rw [hevZ a hi]; exact hsp
+        · rw [hevZ b hj]; exact hjEv
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ?_, ?_, hlt⟩))))
-        · rw [hevZ i hi]; exact hEnd
-        · rw [hevZ j hj]; exact hJoin
+        · rw [hevZ a hi]; exact hEnd
+        · rw [hevZ b hj]; exact hJoin
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, e, ?_, ?_,
           hcase⟩⟩))))
-        · rw [hevZ j hj]; exact hjEv
-        · rw [hevZ i hi]; exact hiEv
+        · rw [hevZ b hj]; exact hjEv
+        · rw [hevZ a hi]; exact hiEv
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c, c', hs, c'', ?_, ?_⟩⟩))))
-        · rw [hevZ i hi]; exact hpreI
-        · rw [hevZ j hj]; exact hpreJ
-    | trans h1 h2 ih1 ih2 =>
+        · rw [hevZ a hi]; exact hpreI
+        · rw [hevZ b hj]; exact hpreJ
+    | @trans a b c h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
         omega
@@ -72,32 +72,32 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         omega
   · intro hHb
     induction hHb with
-    | po hpo =>
+    | @po a b hpo =>
       exact Hb.po ((po_append_iff_term hWF tail hi hj).mp hpo)
-    | sw hsw =>
+    | @sw a b hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, hjEv, hw1, hr1, ha1, hrf,
           hloc, hlt⟩ | hh | ⟨c, c', d, e, hlt, hsp, hjEv, hctx, hof⟩ |
         ⟨c, c', hEnd, hJoin, hlt⟩ | ⟨hlt, ⟨c, c', hs, e, hjEv, hiEv, hcase⟩ |
           ⟨c, c', hs, c'', hpreI, hpreJ⟩⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
-        · rw [← hevZ i hi]; exact hiEv
-        · rw [← hevZ j hj]; exact hjEv
+        · rw [← hevZ a hi]; exact hiEv
+        · rw [← hevZ b hj]; exact hjEv
       · exact Hb.sw (Or.inr (Or.inl ((hhoZ hi hj).mp hh)))
       · refine Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, e, hlt, ?_, ?_, hctx, hof⟩)))
-        · rw [← hevZ i hi]; exact hsp
-        · rw [← hevZ j hj]; exact hjEv
+        · rw [← hevZ a hi]; exact hsp
+        · rw [← hevZ b hj]; exact hjEv
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ?_, ?_, hlt⟩))))
-        · rw [← hevZ i hi]; exact hEnd
-        · rw [← hevZ j hj]; exact hJoin
+        · rw [← hevZ a hi]; exact hEnd
+        · rw [← hevZ b hj]; exact hJoin
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, e, ?_, ?_,
           hcase⟩⟩))))
-        · rw [← hevZ j hj]; exact hjEv
-        · rw [← hevZ i hi]; exact hiEv
+        · rw [← hevZ b hj]; exact hjEv
+        · rw [← hevZ a hi]; exact hiEv
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c, c', hs, c'', ?_, ?_⟩⟩))))
-        · rw [← hevZ i hi]; exact hpreI
-        · rw [← hevZ j hj]; exact hpreJ
-    | trans h1 h2 ih1 ih2 =>
+        · rw [← hevZ a hi]; exact hpreI
+        · rw [← hevZ b hj]; exact hpreJ
+    | @trans a b c h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2
       exact Hb.trans (ih1 hi (by omega)) (ih2 (by omega) hj)
