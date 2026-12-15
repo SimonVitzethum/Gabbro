@@ -636,7 +636,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · rw [hrip, hcode0] at hi
           cases hi
           simp only [S.SInstr.encodable] at henc
-          have hlt : (0 : Nat) < 2 ^ 64 := Nat.pow_pos (by omega) 64
+          have hlt : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
           simp only [hlt] at henc
           cases henc
       · rcases hcode with h | ⟨i, hi, henc⟩
@@ -666,9 +666,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · rw [hrip, hcode3] at hi
           cases hi
           simp only [S.SInstr.encodable] at henc
-          have hlt : (1 : Nat) < 2 ^ 64 := by
-            calc (1 : Nat) < 2 ^ 1 := by omega
-              _ ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
+          have hlt : (1 : Nat) < 2 ^ 64 :=
+            Nat.lt_of_lt_of_le (show (1 : Nat) < 2 ^ 1 by omega)
+              (Nat.pow_le_pow_right (show (0 : Nat) < 2 by omega) (show (1 : Nat) ≤ 64 by omega))
           simp only [hlt] at henc
           cases henc
       · rcases hcode with h | ⟨i, hi, henc⟩
