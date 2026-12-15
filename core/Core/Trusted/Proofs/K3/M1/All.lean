@@ -272,3 +272,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Bridge
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.RunsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThreadB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThread1B
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjRunsB
