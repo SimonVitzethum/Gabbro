@@ -52,7 +52,7 @@ theorem k3m1_nv309 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (.store 0 5 4 .rlx 0 8 none)
         (fun r => ((preState (M.init r309stale) (r309staleTr (M := M)) 7).ctl 0).msg r
           |>.toList)) = [r309staleAnsA] := by
-    obtain ⟨h4, h5, hctl, -⟩ := r309stale_shadow7 hE
+    obtain ⟨h4, h5, hctl, -, hcap⟩ := r309stale_shadow7 hE
     show (((shadowOf (M.code r309stale) (r309staleU0 (M := M))
         (r309staleTr (M := M)) 7 0).at
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 7).ctl 0).pc).deps
@@ -60,15 +60,15 @@ theorem k3m1_nv309 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (fun r => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 7).ctl 0).msg r
           |>.toList)) = [r309staleAnsA]
     simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at,
-      Shadow.ctlAns, h4, h5, hctl, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      Shadow.ctlAns, h4, h5, hctl, hcap, if_true, List.flatMap_cons, List.flatMap_nil, List.append_nil,
       List.nil_append, List.filter_nil, List.foldl_nil, List.filterMap_nil, Option.toList_none]
   have htaken := hcur (r309staleTr (M := M)) htr 7 0
     (some (r309staleStoreStep M (r309staleU7 (M := M)) 0)) true 1 0 0 false
     (.store 0 5 4 .rlx 0 8 none) r309stale_tr7_label hinstr r309staleAnsA
-    (by rw [hdeps]; exact List.mem_cons_self _ _)
+    (by rw [hdeps]; exact List.mem_cons_self)
   have htaken7 : ((shadowOf (M.code r309stale) (r309staleU0 (M := M))
       (r309staleTr (M := M)) 7 0).taken 7) = some r309staleAnsA := htaken
-  obtain ⟨-, -, -, htakenB⟩ := r309stale_shadow7 hE
+  obtain ⟨-, -, -, htakenB, -⟩ := r309stale_shadow7 hE
   rw [htakenB] at htaken7
   have hpay := congrArg Msg.payload (Option.some.inj htaken7)
   simp only [r309staleAnsA, r309staleAnsB] at hpay

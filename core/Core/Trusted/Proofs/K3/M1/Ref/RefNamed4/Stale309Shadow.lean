@@ -217,7 +217,8 @@ theorem r309stale_shadow1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 1 0).ans 5) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 1 0).ctl) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 1 0).taken 7) =
-      none := by
+      none ∧
+    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 1 0).capAns 0) = [] := by
   have hlab : ((r309staleTr (M := M))[0]?).map Prod.fst =
       some (some (.act 0 none false 1 0 0 false)) := rfl
   have e1 : shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 1 0 =
@@ -244,7 +245,7 @@ theorem r309stale_shadow1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte,
     show ¬ ((4 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 3) by omega,
     show ((3 : Nat) = 3) by rfl]
-  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the ask: unchanged in the tracked components. -/
 theorem r309stale_shadow2 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -252,7 +253,8 @@ theorem r309stale_shadow2 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 2 0).ans 5) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 2 0).ctl) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 2 0).taken 7) =
-      none := by
+      none ∧
+    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 2 0).capAns 0) = [] := by
   have hlab : ((r309staleTr (M := M))[1]?).map Prod.fst =
       some (some (.act 0 (some (r309staleAskStep M (r309staleU1 (M := M)) 0))
         true 1 0 0 false)) := rfl
@@ -271,14 +273,14 @@ theorem r309stale_shadow2 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 1).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_ask hlab (r309stale_instr1 hE)
-  obtain ⟨h4, h5, hctl, htaken⟩ := r309stale_shadow1 hE
+  obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow1 hE
   rw [e2]
   simp only [Shadow.step, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
-    List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte, h4, h5, hctl, htaken,
+    List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte, h4, h5, hctl, htaken, hcap,
     show ¬ ((4 : Nat) = 3) by omega]
-  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the first receive: unchanged. -/
 theorem r309stale_shadow3 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -286,7 +288,8 @@ theorem r309stale_shadow3 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 3 0).ans 5) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 3 0).ctl) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 3 0).taken 7) =
-      none := by
+      none ∧
+    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 3 0).capAns 0) = [] := by
   have hlab : ((r309staleTr (M := M))[2]?).map Prod.fst =
       some (some (.env (.recv 0 r309staleAnsA))) := rfl
   have e3 : shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 3 0 =
@@ -301,7 +304,8 @@ theorem r309stale_shadow4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 4 0).ans 5) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 4 0).ctl) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 4 0).taken 7) =
-      some r309staleAnsA := by
+      some r309staleAnsA ∧
+    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 4 0).capAns 0) = [] := by
   have hlab : ((r309staleTr (M := M))[3]?).map Prod.fst =
       some (some (.act 0 none false 1 0 0 true)) := rfl
   have e4 : shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 4 0 =
@@ -321,13 +325,13 @@ theorem r309stale_shadow4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 3).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_take hlab (r309stale_instr3 hE)
-  obtain ⟨h4, h5, hctl, htaken⟩ := r309stale_shadow3 hE
+  obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow3 hE
   rw [e4]
   simp only [Shadow.step, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
-    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, h4, h5, hctl, htaken,
+    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, h4, h5, hctl, htaken, hcap,
     r309stale_pre3, r309staleU3_reg3, r309staleU3_newest, ↓reduceIte]
-  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the payload read: register `4` depends on answer `A`. -/
 theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -336,7 +340,8 @@ theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 5 0).ans 5) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 5 0).ctl) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 5 0).taken 7) =
-      some r309staleAnsA := by
+      some r309staleAnsA ∧
+    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 5 0).capAns 0) = [] := by
   have hlab : ((r309staleTr (M := M))[4]?).map Prod.fst =
       some (some (.act 0 none false 1 0 0 false)) := rfl
   have e5 : shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 5 0 =
@@ -354,15 +359,15 @@ theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 4).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_payload hlab (r309stale_instr4 hE)
-  obtain ⟨h4, h5, hctl, htaken⟩ := r309stale_shadow4 hE
+  obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow4 hE
   rw [e5]
   simp only [Shadow.step, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
-    List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte, h4, h5, hctl, htaken,
+    List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte, h4, h5, hctl, htaken, hcap,
     r309stale_pre4, r309staleU4_msg9', Option.toList_some,
     show ¬ ((5 : Nat) = 4) by omega]
-  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the second receive: unchanged. -/
 theorem r309stale_shadow6 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -371,7 +376,8 @@ theorem r309stale_shadow6 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 6 0).ans 5) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 6 0).ctl) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 6 0).taken 7) =
-      some r309staleAnsA := by
+      some r309staleAnsA ∧
+    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 6 0).capAns 0) = [] := by
   have hlab : ((r309staleTr (M := M))[5]?).map Prod.fst =
       some (some (.env (.recv 0 r309staleAnsB))) := rfl
   have e6 : shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 6 0 =
@@ -387,7 +393,8 @@ theorem r309stale_shadow7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).ans 5) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).ctl) = [] ∧
     ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).taken 7) =
-      some r309staleAnsB := by
+      some r309staleAnsB ∧
+    ((shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0).capAns 0) = [] := by
   have hlab : ((r309staleTr (M := M))[6]?).map Prod.fst =
       some (some (.act 0 none false 1 0 0 true)) := rfl
   have e7 : shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 7 0 =
@@ -407,12 +414,12 @@ theorem r309stale_shadow7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 6).ctl 0).addr)
         ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_take hlab (r309stale_instr6 hE)
-  obtain ⟨h4, h5, hctl, htaken⟩ := r309stale_shadow6 hE
+  obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow6 hE
   rw [e7]
   simp only [Shadow.step, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
-    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, h4, h5, hctl, htaken,
+    List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, h4, h5, hctl, htaken, hcap,
     r309stale_pre6, r309staleU6_reg3, r309staleU6_newest, ↓reduceIte]
-  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 end Gabbro.Core.Goal.M1.RefNamed
