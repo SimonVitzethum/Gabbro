@@ -33,7 +33,7 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
   unfold CodeModel.rowsOf at hi
   rw [pBig_text.2.1] at hi
   simp only [List.mem_append] at hi
-  rcases hi with ((((hi | hi) | hi) | hi) | hi)
+  rcases hi with (((((hi | hi) | hi) | hi) | hi) | hi)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
     tauto
   · by_cases hc : (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
@@ -99,6 +99,6 @@ theorem pBig_rowsHold_witness {M : CodeModel} :
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
   · exact hrows0 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self))))
+        (List.mem_cons_of_mem _ List.mem_cons_self)))))
 
 end Gabbro.Core.Goal.M1
