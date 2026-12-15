@@ -111,7 +111,8 @@ theorem ticket_convert {s : State} {old new : Nat}
       (pBigBase + 98 ≤ old → s.ticket 0 0 = none) ∧
       (old = pBigBase + 98 → s.locks 0 = some (0, 0)) ∧
       (old ≠ pBigBase + 98 ∧ old ≠ pBigBase + 97 → s.locks 0 = none)))
-    (h98 : new ≤ pBigBase + 95 ↔ old ≤ pBigBase + 95) (h99c : (new = pBigBase + 96 ∨ new = pBigBase + 97) ↔ (old = pBigBase + 96 ∨ old = pBigBase + 97))
+    (h98 : new ≤ pBigBase + 95 ↔ old ≤ pBigBase + 95) (h99c : (new = pBigBase + 96 ∨
+    new = pBigBase + 97) ↔ (old = pBigBase + 96 ∨ old = pBigBase + 97))
     (h99 : new = pBigBase + 96 ↔ old = pBigBase + 96) (h100 : new = pBigBase + 97 ↔ old = pBigBase + 97)
     (h101 : pBigBase + 98 ≤ new ↔ pBigBase + 98 ≤ old) (h101' : new = pBigBase + 98 ↔ old = pBigBase + 98) :
     ((new ≤ pBigBase + 95 → s.ticket 0 0 = none) ∧
@@ -173,20 +174,30 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
     (hreg0 : ((q ≤ pBigBase + 4 ∨ q = pBigBase + 17 ∨ q = pBigBase + 18) → (v.ctl 0).reg 0 = 0) ∧
       (((pBigBase + 5 ≤ q ∧ q ≤ pBigBase + 16) ∨ (pBigBase + 19 ≤ q ∧ q ≤ pBigBase + 103)) → (v.ctl 0).reg 0 = 512) ∧
       (pBigBase + 104 ≤ q → (v.ctl 0).reg 0 = 0))
-    (hregVals : ((pBigBase + 21 ≤ q ∧ q ≤ pBigBase + 24) ∨ (pBigBase + 28 ≤ q ∧ q ≤ pBigBase + 31) ∨ (pBigBase + 38 ≤ q ∧ q ≤ pBigBase + 40) ∨
-        (pBigBase + 44 ≤ q ∧ q ≤ pBigBase + 47) ∨ (pBigBase + 51 ≤ q ∧ q ≤ pBigBase + 54) ∨ (pBigBase + 58 ≤ q ∧ q ≤ pBigBase + 60) ∨
-        (pBigBase + 64 ≤ q ∧ q ≤ pBigBase + 66) ∨ (pBigBase + 80 ≤ q ∧ q ≤ pBigBase + 85) ∨ (pBigBase + 93 ≤ q ∧ q ≤ pBigBase + 94) →
+    (hregVals : ((pBigBase + 21 ≤ q ∧ q ≤ pBigBase + 24) ∨ (pBigBase + 28 ≤ q ∧ q ≤ pBigBase + 31) ∨
+    (pBigBase + 38 ≤ q ∧ q ≤ pBigBase + 40) ∨
+        (pBigBase + 44 ≤ q ∧ q ≤ pBigBase + 47) ∨ (pBigBase + 51 ≤ q ∧ q ≤ pBigBase + 54) ∨
+        (pBigBase + 58 ≤ q ∧ q ≤ pBigBase + 60) ∨
+        (pBigBase + 64 ≤ q ∧ q ≤ pBigBase + 66) ∨ (pBigBase + 80 ≤ q ∧ q ≤ pBigBase + 85) ∨
+        (pBigBase + 93 ≤ q ∧ q ≤ pBigBase + 94) →
         (v.ctl 0).reg 2 = 7) ∧
-      (((pBigBase + 22 ≤ q ∧ q ≤ pBigBase + 23) ∨ (pBigBase + 29 ≤ q ∧ q ≤ pBigBase + 30) ∨ q = pBigBase + 39 ∨ (pBigBase + 45 ≤ q ∧ q ≤ pBigBase + 46) ∨
-        (pBigBase + 52 ≤ q ∧ q ≤ pBigBase + 53) ∨ q = pBigBase + 59 ∨ q = pBigBase + 65 ∨ (pBigBase + 81 ≤ q ∧ q ≤ pBigBase + 83)) →
+      (((pBigBase + 22 ≤ q ∧ q ≤ pBigBase + 23) ∨ (pBigBase + 29 ≤ q ∧ q ≤ pBigBase + 30) ∨ q = pBigBase + 39 ∨
+      (pBigBase + 45 ≤ q ∧ q ≤ pBigBase + 46) ∨
+        (pBigBase + 52 ≤ q ∧ q ≤ pBigBase + 53) ∨ q = pBigBase + 59 ∨ q = pBigBase + 65 ∨
+        (pBigBase + 81 ≤ q ∧ q ≤ pBigBase + 83)) →
         (v.ctl 0).reg 3 = 0) ∧
       ((q = pBigBase + 70 ∨ q = pBigBase + 74) → (v.ctl 0).reg 3 = 1))
     (hreg5 : (q = pBigBase + 1 ∨ q = pBigBase + 102) → (v.ctl 0).reg 5 = 1)
-    (hcapLive : ((q = pBigBase + 15 ∨ (pBigBase + 20 ≤ q ∧ q ≤ pBigBase + 24) ∨ (pBigBase + 27 ≤ q ∧ q ≤ pBigBase + 31) ∨ q = pBigBase + 34 ∨
-        (pBigBase + 37 ≤ q ∧ q ≤ pBigBase + 40) ∨ (pBigBase + 43 ≤ q ∧ q ≤ pBigBase + 47) ∨ (pBigBase + 50 ≤ q ∧ q ≤ pBigBase + 54) ∨
-        (pBigBase + 57 ≤ q ∧ q ≤ pBigBase + 60) ∨ (pBigBase + 63 ≤ q ∧ q ≤ pBigBase + 66) ∨ (pBigBase + 69 ≤ q ∧ q ≤ pBigBase + 70) ∨
-        (pBigBase + 73 ≤ q ∧ q ≤ pBigBase + 75) ∨ (pBigBase + 78 ≤ q ∧ q ≤ pBigBase + 84)) → CapLive v.ref ((v.ctl 0).cap 1) .data 0) ∧
-      (((pBigBase + 6 ≤ q ∧ q ≤ pBigBase + 10) ∨ (pBigBase + 92 ≤ q ∧ q ≤ pBigBase + 94)) → CapLive v.ref ((v.ctl 0).cap 1) .key 3) ∧
+    (hcapLive : ((q = pBigBase + 15 ∨ (pBigBase + 20 ≤ q ∧ q ≤ pBigBase + 24) ∨
+    (pBigBase + 27 ≤ q ∧ q ≤ pBigBase + 31) ∨ q = pBigBase + 34 ∨
+        (pBigBase + 37 ≤ q ∧ q ≤ pBigBase + 40) ∨ (pBigBase + 43 ≤ q ∧ q ≤ pBigBase + 47) ∨
+        (pBigBase + 50 ≤ q ∧ q ≤ pBigBase + 54) ∨
+        (pBigBase + 57 ≤ q ∧ q ≤ pBigBase + 60) ∨ (pBigBase + 63 ≤ q ∧ q ≤ pBigBase + 66) ∨
+        (pBigBase + 69 ≤ q ∧ q ≤ pBigBase + 70) ∨
+        (pBigBase + 73 ≤ q ∧ q ≤ pBigBase + 75) ∨
+        (pBigBase + 78 ≤ q ∧ q ≤ pBigBase + 84)) → CapLive v.ref ((v.ctl 0).cap 1) .data 0) ∧
+      (((pBigBase + 6 ≤ q ∧ q ≤ pBigBase + 10) ∨
+      (pBigBase + 92 ≤ q ∧ q ≤ pBigBase + 94)) → CapLive v.ref ((v.ctl 0).cap 1) .key 3) ∧
       (pBigBase + 79 ≤ q ∧ q ≤ pBigBase + 85 → CapLive v.ref ((v.ctl 0).cap 4) .data 0) ∧
       (pBigBase + 7 ≤ q ∧ q ≤ pBigBase + 11 → CapLive v.ref ((v.ctl 0).cap 2) .nonce 0) ∧
       (pBigBase + 8 ≤ q ∧ q ≤ pBigBase + 12 → CapLive v.ref ((v.ctl 0).cap 3) .data 0))

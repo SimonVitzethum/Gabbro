@@ -307,6 +307,7 @@ public import Core.Trusted.Proofs.K3.M1.Big.SegHelp6
 public import Core.Trusted.Proofs.K3.M1.Big.SegHelp5
 public import Core.Trusted.Proofs.K3.M1.Big.SegHelp7
 public import Core.Trusted.Proofs.K3.M1.Big2.SegA1
+public import Core.Trusted.Proofs.K3.M1.Big2.SegA6
 public import Core.Trusted.Proofs.K3.M1.Big2.SegA2
 public import Core.Trusted.Proofs.K3.M1.Big2.SegA4
 public import Core.Trusted.Proofs.K3.M1.Big2.SegA5

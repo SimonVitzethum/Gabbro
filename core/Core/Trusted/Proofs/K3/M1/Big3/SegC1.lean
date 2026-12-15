@@ -98,7 +98,8 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-    refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge, hpc.le.trans (Nat.le_add_right (pBigBase + 14) 2)⟩)
+    refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
+      hpc.le.trans (Nat.le_add_right (pBigBase + 14) 2)⟩)
   cases hexec with
   | allocFail k sizeR label kind purpose layout exec hfail =>
     exfalso
@@ -194,14 +195,16 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             (pBigBase + 15 = pBigBase + 9 ∨ pBigBase + 15 = pBigBase + 10))
           (fun b => hcells17 b) hu.noncesWeak hu.noncesStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;>
+            exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             (pBigBase + 15 = pBigBase + 9 ∨ pBigBase + 15 = pBigBase + 10 ∨ pBigBase + 15 = pBigBase + 94))
           (fun b => hcells17 b) hu.keysUsedWeak hu.keysUsedStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h | h <;>
+            exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer

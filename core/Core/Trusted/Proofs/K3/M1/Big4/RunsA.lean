@@ -67,7 +67,8 @@ theorem pBig_allowed_emit {u : CSys} {e : Option CEv} (he : PBigEvForm u e) :
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, a, rfl, hd, ha, husable⟩)))))))))))))))))))))))))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inl ⟨dd, cap, a, rfl, hd, ha, husable⟩)))))))))))))))))))))))))))))))))))
   · simp only [CEv.emit, List.mem_singleton] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr

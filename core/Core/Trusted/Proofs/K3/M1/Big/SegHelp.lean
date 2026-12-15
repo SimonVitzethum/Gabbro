@@ -26,28 +26,39 @@ def PBigPhase (u : CSys) : Prop :=
     if c = 0 then (if (u.ctl 0).pc ≤ pBigBase + 103 then 0 else if (u.ctl 0).pc ≤ pBigBase + 104 then 1 else 0)
     else 0) ∧
   (((u.ctl 0).pc ≤ pBigBase + 4 ∨ (u.ctl 0).pc = pBigBase + 17 ∨ (u.ctl 0).pc = pBigBase + 18) → (u.ctl 0).reg 0 = 0) ∧
-  (((pBigBase + 5 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 16) ∨ (pBigBase + 19 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 103)) →
+  (((pBigBase + 5 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 16) ∨
+  (pBigBase + 19 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 103)) →
     (u.ctl 0).reg 0 = 512) ∧
   (pBigBase + 104 ≤ (u.ctl 0).pc → (u.ctl 0).reg 0 = 0) ∧
-  (((pBigBase + 21 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 24) ∨ (pBigBase + 28 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 40) ∨ (pBigBase + 44 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 54) ∨ (pBigBase + 58 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 66) ∨ (pBigBase + 80 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 85) ∨
+  (((pBigBase + 21 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 24) ∨
+  (pBigBase + 28 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 31) ∨
+      (pBigBase + 38 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 40) ∨
+      (pBigBase + 44 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 47) ∨
+      (pBigBase + 51 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 54) ∨
+      (pBigBase + 58 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 60) ∨
+      (pBigBase + 64 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 66) ∨
+      (pBigBase + 80 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 85) ∨
       (pBigBase + 93 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 94) → (u.ctl 0).reg 2 = 7) ∧
-    (((pBigBase + 22 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 23) ∨ (pBigBase + 29 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 30) ∨
+    (((pBigBase + 22 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 23) ∨
+    (pBigBase + 29 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 30) ∨
       (u.ctl 0).pc = pBigBase + 39 ∨ (pBigBase + 45 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 53) ∨ (u.ctl 0).pc = pBigBase + 59 ∨ (u.ctl 0).pc = pBigBase + 65 ∨
+      (pBigBase + 52 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 53) ∨ (u.ctl 0).pc = pBigBase + 59 ∨
+      (u.ctl 0).pc = pBigBase + 65 ∨
       (pBigBase + 81 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 83)) → (u.ctl 0).reg 3 = 0) ∧
     ((u.ctl 0).pc = pBigBase + 70 ∨ (u.ctl 0).pc = pBigBase + 74 → (u.ctl 0).reg 3 = 1)) ∧
   ((u.ctl 0).pc = pBigBase + 1 ∨ (u.ctl 0).pc = pBigBase + 102 → (u.ctl 0).reg 5 = 1) ∧
   ((u.ctl 0).pc = pBigBase + 15 ∨ (pBigBase + 20 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 24) ∨
       (pBigBase + 27 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 31) ∨ (u.ctl 0).pc = pBigBase + 34 ∨
-      (pBigBase + 37 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 40) ∨ (pBigBase + 43 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 47) ∨
-      (pBigBase + 50 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 54) ∨ (pBigBase + 57 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 60) ∨
-      (pBigBase + 63 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 66) ∨ (pBigBase + 69 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 70) ∨
+      (pBigBase + 37 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 40) ∨
+      (pBigBase + 43 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 47) ∨
+      (pBigBase + 50 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 54) ∨
+      (pBigBase + 57 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 60) ∨
+      (pBigBase + 63 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 66) ∨
+      (pBigBase + 69 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 70) ∨
       (pBigBase + 73 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 75) ∨
       (pBigBase + 78 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 84) → CapLive u.ref ((u.ctl 0).cap 1) .data 0) ∧
-  ((pBigBase + 6 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 10) ∨ (pBigBase + 92 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 94) →
+  ((pBigBase + 6 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 10) ∨
+  (pBigBase + 92 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 94) →
     CapLive u.ref ((u.ctl 0).cap 1) .key 3) ∧
   (pBigBase + 79 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 85 → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
   (pBigBase + 7 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 11 → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧

@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.Big2.SegA1
+public import Core.Trusted.Proofs.K3.M1.Big2.SegA6
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
