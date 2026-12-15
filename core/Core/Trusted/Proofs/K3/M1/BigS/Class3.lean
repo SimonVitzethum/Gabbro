@@ -229,7 +229,10 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         have hrip0 : (S.Thread.start (os.restartRegs (s.starts + 1))
             (os.restartFlags (s.starts + 1))).rip = 0 := rfl
         refine ⟨rfl, Nat.zero_le 386,
-          fun h => absurd (hrip0.symm.trans h) (by decide), ?_, ?_, ?_⟩
+          fun h => absurd (hrip0.symm.trans h)
+            (fun h0 => absurd (Nat.succ.inj (Nat.succ.inj (Nat.succ.inj (Nat.succ.inj
+              (Nat.succ.inj (Nat.succ.inj (Nat.succ.inj (Nat.succ.inj h0))))))))
+              (Nat.succ_ne_zero 0)), ?_, ?_, ?_⟩
         · intro _ p hp hrip'
           have hpos : 0 < p.1 := bigCallTable_fst_pos (a := p.1) (n := p.2) (by
             rw [Prod.eta]
@@ -429,5 +432,3 @@ theorem big_run_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   big_run_class_aux hS hT hos hhw (big_inv_start os) hrun
 
 end Gabbro.Core.Goal.M1
-
-#print Gabbro.Core.Goal.M1.big_step_class._proof_1_2
