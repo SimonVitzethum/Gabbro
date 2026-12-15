@@ -94,7 +94,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
             fun hz => hCrash1
               ((crashBetween_append_iff_inout hWFx hcls hHoffX dom tail hjlt hi).mp hz)
           refine Silent.take (t := t2) 1 0 j msg hEvZ ?_ hHbZ hCrashZ ?_
-          · rw [← hreg 0]
+          · rw [hreg 0]
             exact hqid
           · intro j' msg' hj'Ev hj'qid hj'Hb hj'Crash
             have hj'lt : j' < x.size := lt_trans (hzWF.hbForward _ _ hj'Hb) hi
