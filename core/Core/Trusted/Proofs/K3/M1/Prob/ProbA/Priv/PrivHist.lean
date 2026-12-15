@@ -56,17 +56,29 @@ theorem priv_actChoice_form {hw : Hw} {u : CSys} {i : Instr}
     i.readsArrival, ?_⟩
   simp only [actChoice, hi]
 
-/-- The ended flag after an acting choice: true exactly after the stop. -/
-theorem priv_actChoice_ended {hw : Hw} {u : CSys} {i : Instr}
-    (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some i) :
-    (actChoice (elaborateText p_priv) hw u 0).2.ref.ended 0 =
-      if i = .stop then true else u.ref.ended 0 := by
+/-- The ended flag after the stop acting choice is true. -/
+theorem priv_actChoice_ended_stop {hw : Hw} {u : CSys} {i : Instr}
+    (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some i) (hstop : i = .stop) :
+    (actChoice (elaborateText p_priv) hw u 0).2.ref.ended 0 = true := by
+  subst hstop
+  have htick : (actChoice (elaborateText p_priv) hw u 0).2.ref.ended 0 =
+      (applyOpt u.ref (execStepOf 0 u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) .stop)).ended 0 := by
+    simp only [actChoice, hi]
+    exact ended_tick_apply _ _ _ _ _
+  rw [htick]
+  simp only [execStepOf, applyOpt, Step.apply, upd, ↓reduceIte]
+
+/-- The ended flag after an acting choice at a non-stop instruction is unchanged. -/
+theorem priv_actChoice_ended_ne {hw : Hw} {u : CSys} {i : Instr}
+    (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some i) (hstop : i ≠ .stop) :
+    (actChoice (elaborateText p_priv) hw u 0).2.ref.ended 0 = u.ref.ended 0 := by
   have htick : (actChoice (elaborateText p_priv) hw u 0).2.ref.ended 0 =
       (applyOpt u.ref (execStepOf 0 u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) i)).ended 0 := by
     simp only [actChoice, hi]
     exact ended_tick_apply _ _ _ _ _
   rw [htick]
-  cases i <;> simp only [execStepOf, applyOpt, Step.apply, upd, ↓reduceIte]
+  cases i <;> simp only [execStepOf, applyOpt, Step.apply, upd, ↓reduceIte] <;>
+    try (exact absurd rfl hstop)
 
 /-- An acting choice does not change the received answers. -/
 theorem priv_actChoice_received {hw : Hw} {u : CSys} {i : Instr}
