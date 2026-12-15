@@ -186,23 +186,29 @@ theorem findLabel_append_eq {l la lb : List (Nat × Nat)}
       cases h2 : lb.find? p with
       | none => rfl
       | some e' =>
-        have he' : e'.1 = 0 := hlb e' (List.find?_mem h2)
+        have he' : e'.1 = 0 := hlb e' (List.mem_of_find?_eq_some h2)
         simp only [h1, h2, Option.map_some, Option.getD_some, Option.map_none,
           Option.getD_none, he']
     | some e =>
-      have he : e.1 = 0 := hla e (List.find?_mem h1)
+      have he : e.1 = 0 := hla e (List.mem_of_find?_eq_some h1)
       cases h2 : lb.find? p with
       | none =>
         simp only [h1, h2, Option.map_some, Option.getD_some, Option.map_none,
           Option.getD_none, he]
       | some e' =>
-        have he' : e'.1 = 0 := hlb e' (List.find?_mem h2)
+        have he' : e'.1 = 0 := hlb e' (List.mem_of_find?_eq_some h2)
         simp only [h1, h2, Option.map_some, Option.getD_some, Option.map_none,
           Option.getD_none, he, he']
   | cons a l ih =>
-    by_cases ha : p a <;> simp only [List.cons_append, List.find?_cons, ha, ↓reduceIte]
-    · rfl
-    · exact ih (fun e he => hla e (List.mem_cons_of_mem _ he))
+    by_cases ha : p a = true
+    · simp only [List.cons_append, List.find?_cons, ha, ↓reduceIte, Option.map_some,
+        Option.getD_some]
+    · have hpa : p a = false := by
+        cases h : p a with
+        | false => rfl
+        | true => exact absurd h ha
+      simp only [List.cons_append, List.find?_cons, hpa, ↓reduceIte]
+      exact ih (fun e he => hla e (List.mem_cons_of_mem _ he))
         (fun e he => hlb e (List.mem_cons_of_mem _ he))
 
 /-- A silent step from a control is a silent step from any `CtlRelT`-related control,
@@ -218,8 +224,8 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     ⟨⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, howned⟩, hlabEq, hmsgLabEq,
       l, la, lb, hctlA, hctlB, hla0, hlb0⟩
   have hfindEq : ∀ {r : Reg},
-      (((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0 =
-        ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0 := by
+      (((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0) =
+        (((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0) := by
     intro r
     rw [hctlA, hctlB]
     have hpred : (fun e : Nat × Nat => e.2 == t0.pc) = (fun e => e.2 == t.pc) := by
