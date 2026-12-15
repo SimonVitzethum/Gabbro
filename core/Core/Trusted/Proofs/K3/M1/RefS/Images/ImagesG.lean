@@ -52,8 +52,9 @@ theorem callState_thread {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat} {t : 
         buf := (match os.maps (t.reg .rax) t.args r with
           | some _ => [] | none => t.buf ++ ps),
         done := os.exits (t.reg .rax), blocked := false } := by
-  simp only [S.callState]
-  rw [if_pos rfl]
+  unfold S.callState
+  simp only [↓reduceIte]
+  rfl
 
 /-- One step of the input-to-output gadget preserves the phase, records an input
     call's answer as the new seen value and an output call's payload as the seen
