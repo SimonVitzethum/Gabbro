@@ -34,10 +34,7 @@ theorem runtime_of_classified_access {x : Execution} (hx : x.WellFormed)
     (hacc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       x.event k = some (.access hh e a d) → e.rf = none ∧ e.kind = .write) :
     Runtime x := by
-  refine { disjoint := ?_, freshGen := ?_, readsFrom := ?_, coherent := ?_,
-    lockExclusive := ?_, fresh := ?_, crashTotal := ?_, waitsOrdered := ?_,
-    lockFifo := ?_, scOrder := ?_, joinEnded := ?_, waitBeforeAcquire := ?_,
-    waitOnce := ?_ }
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro a b s g o l k p hc
       obtain ⟨c, du, ly, ha⟩ := hc
