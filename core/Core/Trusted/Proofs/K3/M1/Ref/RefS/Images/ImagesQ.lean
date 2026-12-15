@@ -22,7 +22,7 @@ open Gabbro.Core.S
 /-- The address of a gadget thread is at most `4`. -/
 theorem phase10_rip_le {s : S.SState} (hs : Phase10 s) {t : S.Thread}
     (ht : s.threads 0 = some t) : t.rip ≤ 4 := by
-  obtain ⟨t0, -, hthreads, -, -, -, -, -, -, -, hphase⟩ := hs
+  obtain ⟨t0, b0, hthreads, hbuf0, hdone0, hblocked0, hentry0, hflushing0, -, -, hphase⟩ := hs
   have ht0 : t = t0 := Option.some.inj (ht.symm.trans ((hthreads 0).trans (by simp)))
   subst ht0
   rcases hphase with ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ <;> omega
@@ -47,7 +47,7 @@ theorem view_nil10 {t : S.Thread} (hbuf : t.buf = []) (m : S.Bytes) : t.view m =
 /-- The register relation is reflexive. -/
 theorem regRel10_refl {s : S.SState} (hs : Phase10 s) : RegRel10 s s := by
   intro ts tt h1 h2
-  have htt : tt = ts := Option.some.inj (h2.symm.trans h1).symm
+  have htt : tt = ts := Option.some.inj (h2.symm.trans h1)
   subst htt
   refine ⟨Nat.le_refl _, ?_, ?_⟩ <;>
     simp only [show ¬ (ts.rip ≤ 1 ∧ 2 ≤ ts.rip) by omega,
@@ -56,7 +56,7 @@ theorem regRel10_refl {s : S.SState} (hs : Phase10 s) : RegRel10 s s := by
 /-- The memory relation is reflexive. -/
 theorem memRel10_refl {s : S.SState} : MemRel10 s s := by
   intro ts tt h1 h2
-  have htt : tt = ts := Option.some.inj (h2.symm.trans h1).symm
+  have htt : tt = ts := Option.some.inj (h2.symm.trans h1)
   subst htt
   refine ⟨fun _ => rfl, fun _ => ⟨fun _ => rfl, fun hle => by omega⟩⟩
 
@@ -64,12 +64,13 @@ theorem memRel10_refl {s : S.SState} : MemRel10 s s := by
 theorem rel10_trans {s u t : S.SState} (hs : Phase10 s) (hu : Phase10 u) (ht : Phase10 t)
     (h1 : RegRel10 s u) (h2 : RegRel10 u t) (hm1 : MemRel10 s u) (hm2 : MemRel10 u t) :
     RegRel10 s t ∧ MemRel10 s t := by
+  have hu2 := hu
   obtain ⟨tu, -, huthreads, -, -, -, -, -, -, -, -⟩ := hu
   have htu : u.threads 0 = some tu := by
     have h := huthreads 0
     simp only [↓reduceIte] at h
     exact h
-  have htu4 : tu.rip ≤ 4 := phase10_rip_le hu htu
+  have htu4 : tu.rip ≤ 4 := phase10_rip_le hu2 htu
   intro ts tt hts htt
   obtain ⟨hmono1, hrdx1, hrcx1⟩ := h1 ts tu hts htu
   obtain ⟨hmono2, hrdx2, hrcx2⟩ := h2 tu tt htu htt
@@ -137,6 +138,33 @@ theorem rel10_trans {s u t : S.SState} (hs : Phase10 s) (hu : Phase10 u) (ht : P
         · rw [(hmem2b h4).1 htu4', (hmem1b htu4').2 hle]
         · exact (hmem2b h4).2 (by omega)
 
+/-- The actor of an execution label is its thread. -/
+theorem actor_exec10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k rip : Nat} :
+    (S.implS img os hw).actor s
+      (some (S.SEv.exec k rip, S.touchedWords img os s (S.SEv.exec k rip))) = some k := rfl
+
+/-- The actor of a call label is its thread. -/
+theorem actor_call10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+    {k n r : Nat} {args : List Nat} {ps : List S.Pending} :
+    (S.implS img os hw).actor s
+      (some (S.SEv.call k n args r ps, S.touchedWords img os s (S.SEv.call k n args r ps))) =
+      some k := rfl
+
+/-- The actor of a flush label is its thread. -/
+theorem actor_flush10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k a : Nat} :
+    (S.implS img os hw).actor s
+      (some (S.SEv.flush k a, S.touchedWords img os s (S.SEv.flush k a))) = some k := rfl
+
+/-- The actor of a trap label is its thread. -/
+theorem actor_trap10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat} :
+    (S.implS img os hw).actor s
+      (some (S.SEv.trap k, S.touchedWords img os s (S.SEv.trap k))) = some k := rfl
+
+/-- The actor of a wait label is its thread. -/
+theorem actor_wait10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat} :
+    (S.implS img os hw).actor s
+      (some (S.SEv.wait k, S.touchedWords img os s (S.SEv.wait k))) = some k := rfl
+
 /-- The environment steps of S from a weak gadget state, with the hardware
     faults off and no buffer sampling: a transient run, an outside write, an
     eviction, an outside read, or an offer. -/
@@ -162,10 +190,7 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
       exact hflushing
   cases hstep with
   | exec hk _ _ _ _ _ _ _ _ =>
-      have hax : (S.implS img os hw).actor s
-          (some (S.SEv.exec ‹_› ‹_›, S.touchedWords img os s (S.SEv.exec ‹_› ‹_›))) =
-          some ‹_› := rfl
-      rw [hax] at hactor
+      rw [actor_exec10] at hactor
       cases hactor
   | drain hk hbufd =>
       rename_i k tpd pd rest
@@ -173,7 +198,7 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
       · subst hk0
         rw [hthreads 0] at hk
         simp only [↓reduceIte] at hk
-        have hteq : tpd = t := Option.some.inj hk
+        have hteq : t = tpd := Option.some.inj hk
         subst hteq
         rw [hbuf] at hbufd
         cases hbufd
@@ -182,16 +207,10 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
         rw [hkn] at hk
         cases hk
   | call _ _ _ _ _ _ _ _ _ _ =>
-      have hax : (S.implS img os hw).actor s
-          (some (S.SEv.call ‹_› ‹_› ‹_› ‹_› ‹_›, S.touchedWords img os s
-            (S.SEv.call ‹_› ‹_› ‹_› ‹_› ‹_›))) = some ‹_› := rfl
-      rw [hax] at hactor
+      rw [actor_call10] at hactor
       cases hactor
   | flush _ _ _ _ _ =>
-      have hax : (S.implS img os hw).actor s
-          (some (S.SEv.flush ‹_› ‹_›, S.touchedWords img os s (S.SEv.flush ‹_› ‹_›))) =
-          some ‹_› := rfl
-      rw [hax] at hactor
+      rw [actor_flush10] at hactor
       cases hactor
   | evict =>
       exact ⟨hweak rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)), Or.inl rfl⟩
@@ -216,34 +235,22 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
       rw [hsamp, hspecf] at h1
       simp only [Bool.false_eq_true, false_and, or_false] at h1
   | trap _ _ _ _ _ =>
-      have hax : (S.implS img os hw).actor s
-          (some (S.SEv.trap ‹_›, S.touchedWords img os s (S.SEv.trap ‹_›))) =
-          some ‹_› := rfl
-      rw [hax] at hactor
+      rw [actor_trap10] at hactor
       cases hactor
   | flushDone hmem =>
       rw [hflushing] at hmem
       cases hmem
   | wait _ _ _ _ _ =>
-      have hax : (S.implS img os hw).actor s
-          (some (S.SEv.wait ‹_›, S.touchedWords img os s (S.SEv.wait ‹_›))) =
-          some ‹_› := rfl
-      rw [hax] at hactor
+      rw [actor_wait10] at hactor
       cases hactor
   | splitTrap _ _ _ _ _ _ _ =>
-      have hax : (S.implS img os hw).actor s
-          (some (S.SEv.trap ‹_›, S.touchedWords img os s (S.SEv.trap ‹_›))) =
-          some ‹_› := rfl
-      rw [hax] at hactor
+      rw [actor_trap10] at hactor
       cases hactor
   | outsideOffer _ _ _ _ =>
       exact ⟨hweak rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))),
         Or.inl rfl⟩
   | udTrap _ _ _ _ =>
-      have hax : (S.implS img os hw).actor s
-          (some (S.SEv.trap ‹_›, S.touchedWords img os s (S.SEv.trap ‹_›))) =
-          some ‹_› := rfl
-      rw [hax] at hactor
+      rw [actor_trap10] at hactor
       cases hactor
 
 end Gabbro.Core.Goal.M1.RefS
