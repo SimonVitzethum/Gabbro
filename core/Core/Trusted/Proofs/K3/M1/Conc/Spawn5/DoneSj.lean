@@ -480,7 +480,7 @@ theorem sj_instr4 {C : Code} (hF : SjInstrTableF C) :
     C.instr 4 = some (.send 0 0 0 0 false none) := by
   have hh := hF 4
   simpa only [↓reduceIte, ite_false, show ¬((4 : Nat) = 1) by omega,
-    show ¬((4 : Nat) = 2) by omega] using hh
+    show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega] using hh
 
 /-- The instruction at address `6` of the spawnjoin table. -/
 theorem sj_instr6 {C : Code} (hF : SjInstrTableF C) :
@@ -597,7 +597,7 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
         (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
         (.send 0 0 0 0 false none)
-        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))] dom0 dur).uarchAt
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur).uarchAt
       (L.length + 1) (hw.timingCell 0) = cellFold (hw.timingCell 0) L := by
     have h1 := uarchAt_append_add_term (dom0 := dom0) (dur := dur) (L := L)
       (tail := [.send 0 ⟨1, 0, 1⟩ 0 false none,
