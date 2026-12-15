@@ -50,7 +50,9 @@ theorem threadInstrTick {x : Execution} {code : Code} {h : Hw} {t t' : TCtl}
     rw [hdur, hreads]
   refine Thread.silent 0 0 htowed hinstr hsil hdom ?_
   rw [← hteq]
-  refine Thread.tick rfl rfl huarch ?_
+  refine @Thread.tick x code h 0
+    { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell 0, 0, false⟩ }
+    ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell 0, 0, false⟩ b evs rfl rfl huarch ?_
   exact hcont
 
 /-- One silent instruction with its tick and touch, then a continuation whose
@@ -73,7 +75,9 @@ theorem threadInstrPair {x : Execution} {code : Code} {h : Hw} {t t' : TCtl}
     rw [htouch, hcell]
   refine threadInstrTick hdur hinstr hreads hsil hdom huarch htowed ?_
   rw [← hteq2]
-  refine Thread.touch rfl rfl ?_
+  refine @Thread.touch x code h 0
+    { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell 0, 0, true⟩ }
+    ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell 0, 0, true⟩ (b + 1) evs rfl rfl ?_
   exact hcont _ rfl rfl
 
 theorem suffixPairs_succ_succ (b n : Nat) :
