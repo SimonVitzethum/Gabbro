@@ -88,29 +88,29 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
   have hcode3 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 3 = some (.movRI .r8 0) := by
     rw [(image_code_of hforms hT 3).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_zero,
       Option.map_some]
   have hcode4 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 4 = some (.movRI .rax 1) := by
     rw [(image_code_of hforms hT 4).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_zero, Option.map_some]
   have hcode5 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 5 = some (.syscall) := by
     rw [(image_code_of hforms hT 5).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_zero,
       Option.map_some]
   have hcode6 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 6 = some (.movRI .rax 1) := by
     rw [(image_code_of hforms hT 6).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_zero, Option.map_some]
   have hcode7 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 7 = some (.syscall) := by
     rw [(image_code_of hforms hT 7).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_succ,
       List.getElem?_cons_succ, List.getElem?_cons_zero,
