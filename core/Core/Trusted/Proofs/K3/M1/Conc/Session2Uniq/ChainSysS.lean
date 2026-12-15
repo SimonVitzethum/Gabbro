@@ -271,8 +271,8 @@ theorem chainB_to_chainC {t s : Nat} (hB : 13 * s + 5 ≤ chainB t) :
         exact Nat.add_le_add_iff_left.mp h3
       exact Nat.not_succ_le_zero 4 h4
     rw [chainC_eq ht6', hdq, hmq]
-    calc 13 * s + 6 ≤ 6 + 13 * s :=
-          Nat.add_le_add_left (by omega) (13 * s)
+    calc 13 * s + 6 ≤ 6 + 13 * s := by
+          rw [Nat.add_comm 6 (13 * s)]
       _ ≤ 6 + 13 * q := Nat.add_le_add_left (Nat.mul_le_mul_left 13 hq) _
       _ ≤ 6 + 13 * q + (m - 13) := Nat.le_add_right _ _
 
@@ -311,13 +311,14 @@ theorem chainC_to_chainB {t r : Nat} (hC : 11 + 13 * r ≤ chainC t) :
       calc 12 + 13 * r ≤ 13 + 13 * r := Nat.add_le_add_right (by omega) _
         _ = 13 * (r + 1) := by
               rw [Nat.mul_add, Nat.mul_one, Nat.add_comm]
-        _ ≤ 13 * q := Nat.mul_le_mul_left 13 h
+        _ ≤ 13 * q := Nat.mul_le_mul_left 13 hle
         _ ≤ 13 * q + min 13 m := Nat.le_add_right _ _
     · have h : q < r + 1 := Nat.not_le.mp hle
       have hqr : q = r := le_antisymm (Nat.le_of_lt_succ h) hq
       rw [hqr] at hC ⊢
       have hC2 : (6 + 13 * r) + 5 ≤ (6 + 13 * r) + (m - 13) := by
-        have e : 11 + 13 * r = (6 + 13 * r) + 5 := by ac_rfl
+        have e : 11 + 13 * r = (6 + 13 * r) + 5 := by
+          rw [Nat.add_assoc, Nat.add_comm (13 * r) 5, ← Nat.add_assoc]
         rwa [e] at hC
       have h5 : 5 ≤ m - 13 := Nat.add_le_add_iff_left.mp hC2
       have hm13 : 13 ≤ m := by
