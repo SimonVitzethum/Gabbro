@@ -250,8 +250,8 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   exact ⟨k, hevK,
                     hb_crash_right_pg hjk ⟨.recv 0 msg'', hevLZ⟩ hevK,
                     hb_crash_left_pg (by omega) hevK ⟨e0, hevN⟩⟩
-                  rcases (by omega : j'' = j' ∨ j'' < j') with rfl | hj''lt2
-                · exact Or.inl rfl
+                  rcases (by omega : j'' = j' ∨ j'' < j') with hjj | hj''lt2
+                · exact Or.inl hjj
                 · have hevL2 : (evList y ++ e0 :: tail0)[j'']? =
                       some (.recv 0 msg'') := by
                     rw [List.getElem?_append_left hj''lt]
@@ -575,7 +575,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
-              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
               exact htkEq.symm
           rw [htuEq, hp2] at hth'
           exact ⟨t, tail', Or.inl rfl,
@@ -610,7 +610,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
-              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
               exact htkEq.symm
           rw [htuEq, hp2] at hth'
           exact ⟨t, tail', Or.inl rfl,
@@ -664,7 +664,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
-              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
               exact htkEq.symm
           rw [htuEq, hp2] at hth'
           exact Thread.emit 0 p2.w hown hinstr (hemZ p2.w) (hdomZ _ hY' _) hth'
@@ -708,7 +708,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]
-              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, rfl, ?_⟩
+              refine ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, True.intro, ?_⟩
               exact htkEq.symm
           rw [htuEq, hp2] at hth'
           refine ⟨t, tail', Or.inl rfl, ?_, hY', htailne, hP'⟩
