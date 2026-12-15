@@ -101,19 +101,15 @@ theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : 
     {t : TCtl} {ins : Instr} {e : Ev} {t' : TCtl}
     (hs : Emits x hw dur c i t ins e t') :
     PcNext ins t.pc t'.pc := by
-  cases hs with
-  | alloc k size label kind purpose layout exec base gen owner _ _ _ _ _ _ =>
-    refine Or.inl ⟨?_, ?_, ?_⟩ <;> first
-      | exact rfl
-      | (intro x hx
-         simp only [reduceCtorEq] at hx)
-  | free k =>
-    refine Or.inl ⟨?_, ?_, ?_⟩ <;> first
-      | exact rfl
-      | (intro x hx
-         simp only [reduceCtorEq] at hx)
-  | lockWait l rank =>
-    refine Or.inr (Or.inr (Or.inr ?_))
-    exact ⟨l, rank, rfl, rfl⟩
+  cases hs <;> first
+    | (refine Or.inl ⟨?_, ?_, ?_⟩ <;> first
+        | exact rfl
+        | (intro x
+           first
+             | (intro hx
+                simp only [reduceCtorEq] at hx)
+             | simp only [reduceCtorEq] at x))
+    | (refine Or.inr (Or.inr (Or.inr ?_))
+       exact ⟨_, _, rfl, rfl⟩)
 
 end Gabbro.Core.Goal.M1
