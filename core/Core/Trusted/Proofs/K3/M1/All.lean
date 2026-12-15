@@ -287,3 +287,5 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeNTB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeExB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneAskJumpB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DonePrefixB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneMainB
