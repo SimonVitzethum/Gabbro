@@ -128,7 +128,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], msg.payload⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], msg.payload⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
-        rw [htouch]
+        rw [htouch, hview]
         apply ih
         · show t2.pc + 1 = t.pc + 1
           rw [hpc]
@@ -194,7 +194,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], 0⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
-        rw [htouch]
+        rw [htouch, hview]
         apply ih
         · show t2.pc + 1 = t.pc + 1
           rw [hpc]
