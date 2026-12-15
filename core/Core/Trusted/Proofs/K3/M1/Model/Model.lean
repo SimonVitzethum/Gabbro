@@ -200,44 +200,45 @@ theorem printTextOf_append_newline {ds ss ts : List Stmt} {dss : List DeclLine}
   have hB : ts.map (fun s => joinWords (printStmt s)) ≠ [] := by
     cases ts with
     | nil => exact absurd rfl hts
-    | cons t ts => simp only [List.map_cons, List.cons_ne_nil]
+    | cons t ts => exact List.cons_ne_nil _ _
   have h := joinLines_append_ne hne1 hB
   simp only [printTextOf, String.toList_append, String.toList_ofList,
-    show ("\n" : String).toList = ['\n'] from rfl, List.map_append]
-  rw [List.map_append, List.append_assoc] at h
-  rw [← h]
-  simp only [List.append_assoc]
+    show ("\n" : String).toList = ['\n'] from rfl, List.map_append, List.map_nil,
+    List.nil_append, ← List.append_assoc]
+  exact h.symm
 
 /-- The segments of `p_spawnjoin` join to its text. -/
 theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = p_spawnjoin := by
   have hne1 : pSpawnJoinD.map (fun d => joinWords (printDeclWords d)) ++
         (pSpawnJoinS.take 7).map (fun s => joinWords (printStmt s)) ≠ [] :=
-    List.append_ne_left_of_ne_nil (by simp only [pSpawnJoinD, List.map_cons, List.cons_ne_nil])
+    List.append_ne_nil_of_left_ne_nil (by simp only [pSpawnJoinD, List.map_cons, List.cons_ne_nil])
   have hts : pSpawnJoinS.drop 7 ≠ [] := by
-    simp only [pSpawnJoinS, List.drop_cons, List.drop_succ_cons, List.drop_nil,
-      List.drop_eq_nil_iff]
-    simp only [List.length_cons, List.length_nil]
-    omega
+    have hlen : (pSpawnJoinS.drop 7).length = 3 := rfl
+    intro hcontra
+    rw [hcontra] at hlen
+    simp only [List.length_nil] at hlen
+    cases hlen
   have h := printTextOf_append_newline (ss := pSpawnJoinS.take 7)
     (ts := pSpawnJoinS.drop 7) hne1 hts
   rw [List.take_append_drop] at h
-  simp only [String.join_cons, String.join_nil, List.append_nil, spawnJoinSegHead,
+  simp only [String.join_cons, String.join_nil, spawnJoinSegHead,
     spawnJoinSegTail, ← h, p_spawnjoin]
 
 /-- The segments of `p_preempt` join to its text. -/
 theorem preemptSegs_join : String.join [preemptSegHead, preemptSegTail] = p_preempt := by
   have hne1 : pPreemptD.map (fun d => joinWords (printDeclWords d)) ++
         (pPreemptS.take 6).map (fun s => joinWords (printStmt s)) ≠ [] :=
-    List.append_ne_left_of_ne_nil (by simp only [pPreemptD, List.map_cons, List.cons_ne_nil])
+    List.append_ne_nil_of_left_ne_nil (by simp only [pPreemptD, List.map_cons, List.cons_ne_nil])
   have hts : pPreemptS.drop 6 ≠ [] := by
-    simp only [pPreemptS, List.drop_cons, List.drop_succ_cons, List.drop_nil,
-      List.drop_eq_nil_iff]
-    simp only [List.length_cons, List.length_nil]
-    omega
+    have hlen : (pPreemptS.drop 6).length = 2 := rfl
+    intro hcontra
+    rw [hcontra] at hlen
+    simp only [List.length_nil] at hlen
+    cases hlen
   have h := printTextOf_append_newline (ss := pPreemptS.take 6)
     (ts := pPreemptS.drop 6) hne1 hts
   rw [List.take_append_drop] at h
-  simp only [String.join_cons, String.join_nil, List.append_nil, preemptSegHead,
+  simp only [String.join_cons, String.join_nil, preemptSegHead,
     preemptSegTail, ← h, p_preempt]
 
 /-- The split of `M1` is total: one form a text, two segments an entry program. -/
@@ -260,7 +261,8 @@ theorem srules1_splits : ∀ p, srules1.Splits p := by
     · show String.join (srules1.forms p) = p
       have hf : srules1.forms p = [p] := by
         simp only [srules1, h1, h2, ↓reduceIte]
-      rw [hf, String.join_cons, String.join_nil, String.append_nil]
+      rw [hf, String.join_cons, String.join_nil]
+      exact String.append_eq_left_iff.mpr rfl
 
 /-- The `Splits` conjunct of `GabbroGoal` for `M1`. -/
 theorem m1_splits : ∀ p, M1.srules.Splits p := srules1_splits
@@ -271,7 +273,7 @@ theorem srules1_forms_spawnjoin :
   simp only [srules1, eq_self_iff_true, ↓reduceIte]
 
 /-- The forms of `p_preempt` under `srules1`: its two entry segments. -/
-theorem srules1_forms_preempt_ne (h : p_spawnjoin ≠ p_preempt) :
+theorem srules1_forms_preempt_ne (h : p_preempt ≠ p_spawnjoin) :
     srules1.forms p_preempt = [preemptSegHead, preemptSegTail] := by
   simp only [srules1, h, ↓reduceIte, eq_self_iff_true]
 
@@ -297,7 +299,7 @@ theorem p_sessB_ne_p_sessA : p_sessB ≠ p_sessA := by
   have hd := congrArg declLines h
   rw [pSessB_text.1, pSessA_text.1] at hd
   simp only [pSessBD, pSessAD, List.cons.injEq, DeclLine.session.injEq] at hd
-  cases hd.2.1
+  cases hd.1.2.2.1
 
 /-- `p0` is neither entry program: the headers differ. -/
 theorem p0_ne_spawnjoin : p0 ≠ p_spawnjoin := by
@@ -354,11 +356,13 @@ theorem m1_sessA_srules : M1.srules.forms p_sessA = [p_sessA] ∧
     have hd := congrArg declLines h
     rw [pSessA_text.1, pSpawnJoin_text.1] at hd
     simp only [pSessAD, pSpawnJoinD, List.cons.injEq, reduceCtorEq] at hd
+    cases hd.1
   have h2 : p_sessA ≠ p_preempt := by
     intro h
     have hd := congrArg declLines h
     rw [pSessA_text.1, pPreempt_text.1] at hd
     simp only [pSessAD, pPreemptD, List.cons.injEq, reduceCtorEq] at hd
+    cases hd.1
   exact ⟨srules1_forms_of_ne h1 h2, srules1_template_sessA⟩
 
 /-- The forms of `p_sessB` under `M1` and its session template: the hypotheses of the
@@ -370,11 +374,13 @@ theorem m1_sessB_srules : M1.srules.forms p_sessB = [p_sessB] ∧
     have hd := congrArg declLines h
     rw [pSessB_text.1, pSpawnJoin_text.1] at hd
     simp only [pSessBD, pSpawnJoinD, List.cons.injEq, reduceCtorEq] at hd
+    cases hd.1
   have h2 : p_sessB ≠ p_preempt := by
     intro h
     have hd := congrArg declLines h
     rw [pSessB_text.1, pPreempt_text.1] at hd
     simp only [pSessBD, pPreemptD, List.cons.injEq, reduceCtorEq] at hd
+    cases hd.1
   exact ⟨srules1_forms_of_ne h1 h2, srules1_template_sessB⟩
 
 /-- The forms of `p_preempt` under `M1`: its two entry segments. -/
