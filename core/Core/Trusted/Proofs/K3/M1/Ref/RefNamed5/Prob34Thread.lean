@@ -364,7 +364,7 @@ theorem threadEmitOnly {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
   Thread.emit 0 0 htowed hinstr hemit hdom (Thread.done _)
 
 /-- The emission of the send of the shared body from a sending state. -/
-theorem thread34_sendEmit {code : Code} {hw : Hw} {b v s : Nat} {t : TCtl}
+theorem thread34_sendEmit {code : Code} {hw : Hw} {v s : Nat} {t : TCtl}
     {N : Nat}
     (hreg0 : t.reg 0 = 0) (hreg2 : t.reg 2 = v) (hlab0 : t.lab 0 = 0)
     (hlab2 : t.lab 2 = 1) (hctl : t.ctlLab = 0) :
