@@ -31,7 +31,10 @@ open Gabbro.Core.S
 theorem k3m1_big_persistent {M : CodeModel} (x : Nat) :
     (M.scontract p_big).persistent x = S.Taint.inDurable (M.simage p_big) x := by
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  simp only [CodeModel.scontract, hdur]
-  simp only [S.Taint.inDurable, CodeModel.simage, CodeModel.sdeclOf, hdur]
+  have hpers : (M.scontract p_big).persistent x = false := by
+    simp only [CodeModel.scontract, hdur]
+  have hdecl : (M.simage p_big).decl.durable = none := hdur
+  rw [hpers]
+  simp only [S.Taint.inDurable, hdecl]
 
 end Gabbro.Core.Goal.M1
