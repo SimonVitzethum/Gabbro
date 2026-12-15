@@ -13,7 +13,7 @@ open Gabbro.Core.Goal
 theorem act_swap32 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 32)
+    (hpc : (u.ctl 0).pc = pBigBase + 29)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -25,7 +25,7 @@ theorem act_swap32 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hs : pBigS[29]? = some (.store (.num 1) (.num 3) (.num 2) .sc 0 1 none) := by
     rw [pBigS_swap (show (4 : Nat) < 7 by omega)]
     simp only [pBigSwapSeg, allocPairBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 32 = some (.store 1 3 2 .sc 0 1 none) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 29) = some (.store 1 3 2 .sc 0 1 none) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -62,7 +62,7 @@ theorem act_swap32 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))⟩ none d)) (.tick 0 d rd),
       upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := 33) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 30) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -115,7 +115,7 @@ theorem act_swap32 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
 theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 33)
+    (hpc : (u.ctl 0).pc = pBigBase + 30)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -127,7 +127,7 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hs : pBigS[30]? = some (.swap (.num 4) (.num 1) (.num 3) (.num 2) .sc 0 1) := by
     rw [pBigS_swap (show (5 : Nat) < 7 by omega)]
     simp only [pBigSwapSeg, allocPairBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 33 = some (.swap 4 1 3 2 .sc 0 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 30) = some (.swap 4 1 3 2 .sc 0 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -187,7 +187,7 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := 34) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 31) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -242,7 +242,7 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
 theorem act_swap34 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 34)
+    (hpc : (u.ctl 0).pc = pBigBase + 31)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -254,7 +254,7 @@ theorem act_swap34 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hs : pBigS[31]? = some (.free (.num 1)) := by
     rw [pBigS_swap (show (6 : Nat) < 7 by omega)]
     simp only [pBigSwapSeg, allocPairBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 34 = some (.free 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 31) = some (.free 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -293,7 +293,7 @@ theorem act_swap34 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       p_big)).cap 1) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := 35) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 32) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -369,7 +369,7 @@ theorem act_swap34 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
 theorem act_swap {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : 28 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 34)
+    (hpc : pBigBase + 25 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 31)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,

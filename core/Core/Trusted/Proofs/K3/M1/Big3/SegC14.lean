@@ -13,7 +13,7 @@ open Gabbro.Core.Goal
 theorem act_protect58 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 58)
+    (hpc : (u.ctl 0).pc = pBigBase + 55)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -25,7 +25,7 @@ theorem act_protect58 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   have hs : pBigS[55]? = some (.const (.num 0) 512) := by
     rw [pBigS_protect (show (0 : Nat) < 6 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr 58 = some (.const 0 512) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 55) = some (.const 0 512) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -42,7 +42,7 @@ theorem act_protect58 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := 59) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 56) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -77,7 +77,7 @@ theorem act_protect58 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
 theorem act_protect59 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 59)
+    (hpc : (u.ctl 0).pc = pBigBase + 56)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -89,7 +89,7 @@ theorem act_protect59 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   have hs : pBigS[56]? = some (.alloc (.num 1) (.num 0) 0 0 0 false) := by
     rw [pBigS_protect (show (1 : Nat) < 6 by omega)]
     simp only [pBigProtectSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 59 =
+  have hi : (elaborateText p_big).instr (pBigBase + 56) =
       some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
@@ -155,7 +155,7 @@ theorem act_protect59 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := 60) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine pBigPhase_intro (q := pBigBase + 57) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
@@ -225,7 +225,7 @@ theorem act_protect59 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
 theorem act_protect60 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 60)
+    (hpc : (u.ctl 0).pc = pBigBase + 57)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -237,7 +237,7 @@ theorem act_protect60 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   have hs : pBigS[57]? = some (.const (.num 2) 7) := by
     rw [pBigS_protect (show (2 : Nat) < 6 by omega)]
     simp only [pBigProtectSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 60 = some (.const 2 7) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 57) = some (.const 2 7) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -254,7 +254,7 @@ theorem act_protect60 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 2 7 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := 61) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 58) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -289,7 +289,7 @@ theorem act_protect60 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
 theorem act_protect61 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 61)
+    (hpc : (u.ctl 0).pc = pBigBase + 58)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -301,7 +301,7 @@ theorem act_protect61 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   have hs : pBigS[58]? = some (.const (.num 3) 0) := by
     rw [pBigS_protect (show (3 : Nat) < 6 by omega)]
     simp only [pBigProtectSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 61 = some (.const 3 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 58) = some (.const 3 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -318,7 +318,7 @@ theorem act_protect61 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 0 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := 62) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 59) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩

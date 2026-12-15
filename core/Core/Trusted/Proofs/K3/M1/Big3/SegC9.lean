@@ -13,7 +13,7 @@ open Gabbro.Core.Goal
 theorem act_quarantine42 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 42)
+    (hpc : (u.ctl 0).pc = pBigBase + 39)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -25,7 +25,7 @@ theorem act_quarantine42 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   have hs : pBigS[39]? = some (.store (.num 1) (.num 3) (.num 2) .sc 0 1 none) := by
     rw [pBigS_quarantine (show (4 : Nat) < 6 by omega)]
     simp only [pBigQuarantineSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 42 = some (.store 1 3 2 .sc 0 1 none) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 39) = some (.store 1 3 2 .sc 0 1 none) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -62,7 +62,7 @@ theorem act_quarantine42 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))⟩ none d)) (.tick 0 d rd),
       upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := 43) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 40) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -115,7 +115,7 @@ theorem act_quarantine42 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
 theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 43)
+    (hpc : (u.ctl 0).pc = pBigBase + 40)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -127,7 +127,7 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   have hs : pBigS[40]? = some (.quarantine (.num 1)) := by
     rw [pBigS_quarantine (show (5 : Nat) < 6 by omega)]
     simp only [pBigQuarantineSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 43 = some (.quarantine 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 40) = some (.quarantine 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -144,7 +144,7 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       (elaborateText p_big)).cap 1))) (.tick 0 d rd),
       upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := 44) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 41) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -197,7 +197,7 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
 theorem act_quarantine {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : 38 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 43)
+    (hpc : pBigBase + 35 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 40)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,

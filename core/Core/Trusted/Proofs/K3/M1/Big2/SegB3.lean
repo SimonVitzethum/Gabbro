@@ -8,7 +8,7 @@ open Gabbro.Core.Goal
 theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = 10)
+    (hpc : (u.ctl 0).pc = pBigBase + 7)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -20,7 +20,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hs : pBigS[7]? = some (.alloc (.num 3) (.num 0) 0 0 0 false) := by
     rw [pBigS_cryptoWrap (show (3 : Nat) < 9 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr 10 = some (.alloc 3 0 0 0 0 (fun _ => some (0, 1)) false) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 7) = some (.alloc 3 0 0 0 0 (fun _ => some (0, 1)) false) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -125,7 +125,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
         0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := 11) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine pBigPhase_intro (q := pBigBase + 8) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
@@ -134,7 +134,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-            ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))) c').pc = 3
+            ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))) c').pc = pBigBase
         rw [updAtOther _ _ hc']
         exact hu.pcRange.2.2 c' hc'
       · exact dom_convert hu.dom (by omega) (by omega)
