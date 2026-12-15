@@ -16,7 +16,7 @@ theorem test_div_lemma {r j : Nat} (hj : j < 13) : (6 + 13 * r + j - 6) / 13 = r
 
 /-- Probe: mod by lemma, bound by omega. -/
 theorem test_mod_lemma {r j : Nat} (hj : j < 13) : (6 + 13 * r + j - 6) % 13 = j := by
-  have h1 : 6 + 13 * r + j - 6 = j + r * 13 := by omega
+  have h1 : 6 + 13 * r + j - 6 = j + 13 * r := by omega
   rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
 
 end Gabbro.Core.Goal.M1.Session2
