@@ -30,12 +30,12 @@ def InstrFormSpawn (ins : Instr) : Prop :=
   (∃ k, ins = .jump k) ∨ ins = .stop
 
 /-- A silent `const` or `jump` step of `y` is one of the appended execution. -/
-theorem silent_append_gen {y : Execution} {hashf : Nat → Nat → Nat} {c n : Nat}
+theorem silent_append_gen {y : Execution} {hashf : Nat → Nat → Nat} {c n n' : Nat}
     {t t' : TCtl} {ins : Instr}
     (hins : (∃ r v, ins = .const r v) ∨ (∃ k, ins = .jump k))
     (hs : Silent y hashf c n t ins t')
     {dom0 : Ctx → Nat} {dur : Option (Nat × Nat)} (tail : List Ev) :
-    Silent (Execution.ofList (evList y ++ tail) dom0 dur) hashf c n t ins t' := by
+    Silent (Execution.ofList (evList y ++ tail) dom0 dur) hashf c n' t ins t' := by
   rcases hins with ⟨r, v, rfl⟩ | ⟨k, rfl⟩
   · cases hs with
     | const r v => exact Silent.const r v
@@ -84,7 +84,7 @@ theorem emits_append_gen {y : Execution} (hWF : y.WellFormed)
         have ha2 : a < y.size := by omega
         have hcaseY : y.event a = some (.endCtx (t.reg r)) ∨
             ∃ c0 hs, y.event a = some (.preempt c0 (t.reg r) hs) := by
-          rw [← hevZ a ha2] at hcase
+          rw [hevZ a ha2] at hcase
           exact hcase
         obtain ⟨k, hk1, hk2, hk3⟩ := hend a ha hcaseY
         refine ⟨k, hk1, hk2, ?_⟩
@@ -97,11 +97,11 @@ theorem emits_append_gen {y : Execution} (hWF : y.WellFormed)
           rw [h2]
         rw [hlk] at hcontra
         exact hlocks1 l rk hcontra
-      · intro l hcontra
+      · intro l
         have htk : (Execution.ofList (evList y ++ tail) dom0 dur).ticketsAt i =
             y.ticketsAt i := (hfold (t.reg r)).2.2.1
-        rw [htk] at hcontra
-        exact htickets1 l hcontra
+        rw [htk]
+        exact htickets1 l
 
 /-- A stop tail of `y` at prefix indices is one of the appended execution. -/
 theorem stopTail_append_gen {y : Execution} (hWF : y.WellFormed) {hw : Hw} {c dm : Nat}
@@ -265,8 +265,8 @@ theorem domainAt_append_at_size {y : Execution} (hWF : y.WellFormed)
     (hswitchZ : ∀ s d',
       (Execution.ofList (evList y ++ tail) dom0 dur).event s =
         some (.switchDomain c d') → False)
-    (hd : y.DomainAt c y.size d) :
-    (Execution.ofList (evList y ++ tail) dom0 dur).DomainAt c y.size d := by
+    (hd : y.DomainAt c y.size d) {j : Nat} (hj : y.size ≤ j) :
+    (Execution.ofList (evList y ++ tail) dom0 dur).DomainAt c j d := by
   have hWFZ : (Execution.ofList (evList y ++ tail) dom0 dur).WellFormed :=
     ofList_wellFormed_any
   have hd0 : d = 0 := by
@@ -283,25 +283,25 @@ theorem domainAt_append_at_size {y : Execution} (hWF : y.WellFormed)
   · by_cases hex : ∃ s c0,
         (Execution.ofList (evList y ++ tail) dom0 dur).event s =
           some (.spawn c0 c 0) ∧
-        Hb (Execution.ofList (evList y ++ tail) dom0 dur) s y.size
+        Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j
     · classical
       obtain ⟨s0, c00, hs0, hHb0⟩ := hex
-      have hs0le : s0 ≤ y.size := by
-        have hlt := hWFZ.hbForward s0 y.size hHb0
+      have hs0le : s0 ≤ j := by
+        have hlt := hWFZ.hbForward s0 j hHb0
         omega
       set sstar := Nat.findGreatest (fun s =>
         ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s =
           some (.spawn c0 c 0) ∧
-        Hb (Execution.ofList (evList y ++ tail) dom0 dur) s y.size) y.size with hsdef
-      obtain ⟨c0s, hss, hHbs⟩ := Nat.findGreatest_spec (P := fun s => ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧ Hb (Execution.ofList (evList y ++ tail) dom0 dur) s y.size) hs0le ⟨c00, hs0, hHb0⟩
+        Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) j with hsdef
+      obtain ⟨c0s, hss, hHbs⟩ := Nat.findGreatest_spec (P := fun s => ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧ Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) hs0le ⟨c00, hs0, hHb0⟩
       refine Or.inl ⟨sstar, c0s, hss, hHbs, ?_⟩
       intro t c1 d' ht h1 h2'
       have hd' : d' = 0 := hspawnZ0 t c1 d' ht
       subst hd'
-      have ht_le : t ≤ y.size := by
-        have hlt := hWFZ.hbForward t y.size h2'
+      have ht_le : t ≤ j := by
+        have hlt := hWFZ.hbForward t j h2'
         omega
-      have hle : t ≤ sstar := Nat.le_findGreatest (P := fun s => ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧ Hb (Execution.ofList (evList y ++ tail) dom0 dur) s y.size) ht_le ⟨c1, ht, h2'⟩
+      have hle : t ≤ sstar := Nat.le_findGreatest (P := fun s => ∃ c0, (Execution.ofList (evList y ++ tail) dom0 dur).event s = some (.spawn c0 c 0) ∧ Hb (Execution.ofList (evList y ++ tail) dom0 dur) s j) ht_le ⟨c1, ht, h2'⟩
       have hlt := hWFZ.hbForward sstar t h1
       omega
     · refine Or.inr ⟨?_, ?_⟩
@@ -339,6 +339,7 @@ theorem thread_append_gen {C : Code}
       subst hieq
       exact domainAt_append_at_size hWF hHoffY hdom tail hdomc0 hspawnY0 hspawnZ0
         hswitchY hswitchZ hd
+  have hdomEq : y.domain0 = dom0 := hdom
   intro t evs hth
   induction hth with
   | @done t =>
@@ -347,25 +348,31 @@ theorem thread_append_gen {C : Code}
   | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
     intro hlt
     have hlt' : ∀ p ∈ evs, p.1 < y.size := hlt
-    have hni : nextIndex y evs ≤ y.size := by
+    have hdmZ : (Execution.ofList (evList y ++ tail) dom0 dur).DomainAt c
+        (nextIndex (Execution.ofList (evList y ++ tail) dom0 dur) evs) dm := by
       cases evs with
       | nil =>
-        show y.size ≤ y.size
-        exact Nat.le_refl _
+        have hsizeZ : (Execution.ofList (evList y ++ tail) dom0 dur).size =
+            y.size + tail.length := by
+          rw [ofList_size, List.length_append, length_evList hWF]
+        have hj : y.size ≤ (Execution.ofList (evList y ++ tail) dom0 dur).size := by
+          rw [hsizeZ]
+          exact Nat.le_add_right _ _
+        exact domainAt_append_at_size hWF hHoffY hdomEq tail hdomc0 hspawnY0 hspawnZ0
+          hswitchY hswitchZ hdm hj
       | cons p es =>
-        show p.1 ≤ y.size
-        have := hlt' p List.mem_cons_self
-        omega
+        have hp1 : p.1 < y.size := hlt' p List.mem_cons_self
+        exact (domainAt_append_iff_gen hWF hHoffY hdomEq tail hp1).mp hdm
     rcases hTable t.pc ins hins with ⟨r, v, rfl⟩ | ⟨q, p, lb, ch, rel, rfl⟩ |
       ⟨r, d, rfl⟩ | ⟨r, rfl⟩ | ⟨r, rfl⟩ | ⟨k, rfl⟩ | rfl
     · exact Thread.silent dm w hown hins
-        (silent_append_gen (Or.inl ⟨r, v, rfl⟩) hs tail) (hdomAt hni hdm) (ih hlt')
+        (silent_append_gen (Or.inl ⟨r, v, rfl⟩) hs tail) hdmZ (ih hlt')
     · cases hs
     · cases hs
     · cases hs
     · cases hs
     · exact Thread.silent dm w hown hins
-        (silent_append_gen (Or.inr ⟨k, rfl⟩) hs tail) (hdomAt hni hdm) (ih hlt')
+        (silent_append_gen (Or.inr ⟨k, rfl⟩) hs tail) hdmZ (ih hlt')
     · cases hs
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro hlt
@@ -384,7 +391,7 @@ theorem thread_append_gen {C : Code}
         (emits_append_gen hWF hHoffY (Or.inr (Or.inr (Or.inl ⟨r, rfl⟩))) hem hi tail)
         ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdm) (ih hlt')
     · exact Thread.emit dm w hown hins
-        (emits_append_gen hWF hHoffY (Or.inr (Or.inr (Or.inr (Or.inl ⟨r, rfl⟩)))) hem hi tail)
+        (emits_append_gen hWF hHoffY (Or.inr (Or.inr (Or.inr ⟨r, rfl⟩))) hem hi tail)
         ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdm) (ih hlt')
     · cases hem
     · cases hem
@@ -406,7 +413,7 @@ theorem thread_append_gen {C : Code}
     intro hlt
     have hlt' : ∀ p ∈ evs, p.1 < y.size := fun p hp => hlt p (List.mem_cons_of_mem _ hp)
     have hi : i < y.size := hlt _ List.mem_cons_self
-    have htrZ := transientB_append_gen hTable hWF hHoffY hdom tail hi htr
+    have htrZ := transientB_append_gen hTable hWF hHoffY hdomEq tail hi htr
     rw [← uarchAt_append_eq hWF tail hi.le (hw.timingCell dm)] at htrZ
     exact Thread.spec dm hown
       ((domainAt_append_iff_gen hWF hHoffY hdom tail hi).mp hdom) hpcEq hn htrZ (ih hlt')
