@@ -207,8 +207,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rcases hx with hx | hx
         · exact hinv_flushing x hx
         · obtain ⟨w, _, rfl⟩ := List.mem_map.mp hx
-          refine ⟨rfl, ?_⟩
-          omega
+          refine ⟨rfl, Nat.mod_eq_zero_of_dvd ⟨8 * (t.addr o / 64) + w, ?_⟩⟩
+          rw [Nat.mul_add, ← Nat.mul_assoc]
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
