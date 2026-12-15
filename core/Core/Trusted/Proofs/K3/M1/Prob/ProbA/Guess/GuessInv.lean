@@ -258,7 +258,7 @@ theorem invGuess_of_ctl_received {u v : CSys} (hu : InvGuess u) (hctl : v.ctl = 
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by rw [hctl0]; exact hpc,
         by rw [hctl0]; exact h2, by rw [hctl0]; exact h3, hreg6T h6,
         by rw [hctl0]; exact h7, by rw [hctl0]; exact h8, hmsgT 1 hm,
-        by rw [hended]; exact hend, True.intro⟩))))))))))))))))))
+        by rw [hended]; exact hend, True.intro⟩)))))))))))))))))
 
 /-- The invariant after a crash: the start phase. -/
 theorem invGuess_crash {u : CSys} (hu : InvGuess u) :
