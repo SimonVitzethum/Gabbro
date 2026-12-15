@@ -22,7 +22,8 @@ open Gabbro.Core.Goal
 -/
 
 /-- The ask/tick/touch filter predicate of the phase bound. -/
-def isTTAsk (e : Ev) : Bool := isTTB e || decide (e = .ask 0 0)
+def isTTAsk (e : Ev) : Bool :=
+  isTTB e || (match e with | .ask 0 0 => true | _ => false)
 
 /-- The remaining number of the context's own ask, tick, touch and send events
     before the next send, by the owed instruction's address and tick state. -/
@@ -99,7 +100,7 @@ theorem remInout_bounds {base : Nat} {t : TCtl} (ht : InoutBInv base t) :
           show ¬ (base + 1 = base + 4) by omega,
           show ¬ (base + 2 = base + 4) by omega,
           show ¬ (base + 3 = base + 4) by omega, ↓reduceIte,
-          Bool.false_eq_true, ite_false, Bool.true_eq_true, ite_true]
+          Bool.false_eq_true, ite_false, ite_true]
         omega
 
 /-- The tick or touch filter length of a thread with no send and no crash is below
@@ -137,8 +138,13 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         have hpc' : ({ t' with owed := some ⟨.take 1 0, t.view (.take 1 0),
             t.touchOf t' (.take 1 0), hw.timingCell dm, w, false⟩ } : TCtl).pc =
             base + 2 := by
-          show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
-          rw [hpc1]
+          cases hs with
+          | @take _ _ _ _ _ _ _ _ _ =>
+            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
+            rw [hpc1]
+          | @takeNone _ _ _ =>
+            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
+            rw [hpc1]
         simp only [remInout, hpc', show ¬ (base + 2 = base + 1) by omega,
           show ¬ (base + 2 = base) by omega, Bool.false_eq_true, ↓reduceIte, ite_false]
       rw [hrt]
@@ -152,8 +158,10 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         have hpc' : ({ t' with owed := some ⟨.msgPayload 2 1,
             t.view (.msgPayload 2 1), t.touchOf t' (.msgPayload 2 1), hw.timingCell dm,
             w, false⟩ } : TCtl).pc = base + 3 := by
-          show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3
-          rw [hpc1]
+          cases hs with
+          | @msgPayload _ _ =>
+            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3
+            rw [hpc1]
         simp only [remInout, hpc', show ¬ (base + 3 = base + 1) by omega,
           show ¬ (base + 3 = base + 2) by omega, Bool.false_eq_true, ↓reduceIte,
           ite_false]
@@ -171,22 +179,24 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         have hpc' : ({ t' with owed := some ⟨.jump (base + 1),
             t.view (.jump (base + 1)), t.touchOf t' (.jump (base + 1)),
             hw.timingCell dm, w, false⟩ } : TCtl).pc = base + 1 := by
-          show base + 1 = base + 1
-          rfl
+          cases hs with
+          | @jump _ =>
+            show base + 1 = base + 1
+            rfl
         simp only [remInout, hpc', Bool.false_eq_true, ↓reduceIte, ite_false]
       rw [hrt]
       exact le_trans hbound (le_of_eq hrs)
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hnosend hnocrash
+    have hsucc_ht : InoutBInv base { t' with owed := some ⟨ins, t.view ins,
+        t.touchOf t' ins, hw.timingCell dm, w, false⟩ } :=
+      bInv_emit_inout F hown hins hem ht
+    have hbound := ih hsucc_ht (fun p hp => hnosend p (List.mem_cons_of_mem _ hp))
+      (fun p hp => hnocrash p (List.mem_cons_of_mem _ hp))
     obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) :=
       F.instrCases _ _ hins
     · cases hem with
       | @ask _ =>
-        have hsucc_ht : InoutBInv base { t' with owed := some ⟨.ask 0, t.view (.ask 0),
-            t.touchOf t' (.ask 0), hw.timingCell dm, w, false⟩ } :=
-          bInv_emit_inout F hown hins hem ht
-        have hbound := ih hsucc_ht (fun p hp => hnosend p (List.mem_cons_of_mem _ hp))
-          (fun p hp => hnocrash p (List.mem_cons_of_mem _ hp))
         have htA := bInv_atJoin_inout ht (M.code txt).joinAt
         obtain ⟨⟨hregA, -, -, -, -, -, -, -, -, -⟩, -, -⟩ := htA
         have hregA0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 :=
@@ -200,10 +210,14 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
           simp only [List.filter_cons, hf, ↓reduceIte, List.length_cons]
         have hrt : remInout base t = 8 := by
           simp only [remInout, hown, hpc1, ↓reduceIte]
-        have hrs : remInout base { t' with owed := some ⟨.ask 0, t.view (.ask 0),
-            t.touchOf t' (.ask 0), hw.timingCell dm, w, false⟩ } = 7 := by
-          have hpc' : ({ t' with owed := some ⟨.ask 0, t.view (.ask 0),
-              t.touchOf t' (.ask 0), hw.timingCell dm, w, false⟩ } : TCtl).pc =
+        have hrs : remInout base { (t.atJoin (M.code txt).joinAt).next with
+            owed := some ⟨.ask 0, t.view (.ask 0),
+              t.touchOf ((t.atJoin (M.code txt).joinAt).next) (.ask 0),
+              hw.timingCell dm, w, false⟩ } = 7 := by
+          have hpc' : ({ (t.atJoin (M.code txt).joinAt).next with
+              owed := some ⟨.ask 0, t.view (.ask 0),
+                t.touchOf ((t.atJoin (M.code txt).joinAt).next) (.ask 0),
+                hw.timingCell dm, w, false⟩ } : TCtl).pc =
               base + 1 := by
             show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 1
             rw [hpc1]
@@ -248,19 +262,19 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
       · have hrt : remInout base t = 7 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 1 = base) by omega,
             ↓reduceIte, Bool.false_eq_true, ite_false]
-        have hrs : remInout base { t with owed := some { qd with ticked := true } } =
+        have hrs : remInout base { t with owed := some { pd with ticked := true } } =
             6 := by
-          simp only [remInout, hpc, ↓reduceIte, Bool.true_eq_true, ite_true]
+          simp only [remInout, hpc, ↓reduceIte, ite_true]
         rw [hrs] at hbound
         rw [hfilter, hrt]
         omega
       · have hrt : remInout base t = 5 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 2 = base + 1) by omega,
             ↓reduceIte, Bool.false_eq_true, ite_false]
-        have hrs : remInout base { t with owed := some { qd with ticked := true } } =
+        have hrs : remInout base { t with owed := some { pd with ticked := true } } =
             4 := by
           simp only [remInout, hpc, show ¬ (base + 2 = base + 1) by omega,
-            ↓reduceIte, Bool.true_eq_true, ite_true]
+            ↓reduceIte, ite_true]
         rw [hrs] at hbound
         rw [hfilter, hrt]
         omega
@@ -268,7 +282,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
           simp only [remInout, h0, hpc, htk, show ¬ (base + 3 = base + 1) by omega,
             show ¬ (base + 3 = base + 2) by omega, ↓reduceIte, Bool.false_eq_true,
             ite_false]
-        have hrs : remInout base { t with owed := some { qd with ticked := true } } =
+        have hrs : remInout base { t with owed := some { pd with ticked := true } } =
             2 := by
           simp only [remInout, hpc, show ¬ (base + 3 = base + 1) by omega,
             show ¬ (base + 3 = base + 2) by omega, ↓reduceIte, Bool.true_eq_true,
@@ -281,7 +295,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
             show ¬ (base + 4 = base + 2) by omega,
             show ¬ (base + 4 = base + 3) by omega, ↓reduceIte, Bool.false_eq_true,
             ite_false]
-        have hrs : remInout base { t with owed := some { qd with ticked := true } } =
+        have hrs : remInout base { t with owed := some { pd with ticked := true } } =
             8 := by
           simp only [remInout, hpc, show ¬ (base + 4 = base + 1) by omega,
             show ¬ (base + 4 = base + 2) by omega,
@@ -293,9 +307,9 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
       · have hrt : remInout base t = 7 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 1 = base) by omega,
             ↓reduceIte, Bool.false_eq_true, ite_false]
-        have hrs : remInout base { t with owed := some { qd with ticked := true } } =
+        have hrs : remInout base { t with owed := some { pd with ticked := true } } =
             6 := by
-          simp only [remInout, hpc, ↓reduceIte, Bool.true_eq_true, ite_true]
+          simp only [remInout, hpc, ↓reduceIte, ite_true]
         rw [hrs] at hbound
         rw [hfilter, hrt]
         omega
@@ -320,7 +334,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
       rcases hcorr with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩
       · have hrt : remInout base t = 6 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 1 = base) by omega,
-            ↓reduceIte, Bool.true_eq_true, ite_true]
+            ↓reduceIte, ite_true]
         have hrs : remInout base { t with owed := none } = 5 := by
           simp only [remInout, hpc, show ¬ (base + 1 = base) by omega, ↓reduceIte]
         rw [hrs] at hbound
@@ -328,7 +342,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         omega
       · have hrt : remInout base t = 4 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 2 = base + 1) by omega,
-            ↓reduceIte, Bool.true_eq_true, ite_true]
+            ↓reduceIte, ite_true]
         have hrs : remInout base { t with owed := none } = 3 := by
           simp only [remInout, hpc, show ¬ (base + 2 = base) by omega,
             show ¬ (base + 2 = base + 1) by omega, ↓reduceIte]
@@ -361,7 +375,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
         omega
       · have hrt : remInout base t = 6 := by
           simp only [remInout, h0, hpc, htk, show ¬ (base + 1 = base) by omega,
-            ↓reduceIte, Bool.true_eq_true, ite_true]
+            ↓reduceIte, ite_true]
         have hrs : remInout base { t with owed := none } = 5 := by
           simp only [remInout, hpc, show ¬ (base + 1 = base) by omega, ↓reduceIte]
         rw [hrs] at hbound
