@@ -189,3 +189,5 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbGoal
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsProgA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbSharesA
+
+public import Core.Trusted.Proofs.K3.M1.Session3.SystemWalksA
