@@ -71,7 +71,7 @@ structure PBigInv (u : CSys) : Prop where
       (66 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 69) ∨ (72 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 73) ∨
       (76 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 78) ∨
       (81 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 87) → CapLive u.ref ((u.ctl 0).cap 1) .data 0) ∧
-    ((9 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 13) ∨ (94 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 97) →
+    ((9 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 13) ∨ (95 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 97) →
       CapLive u.ref ((u.ctl 0).cap 1) .key 3) ∧
     (82 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 88 → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
     (10 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 14 → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧

@@ -46,7 +46,7 @@ def PBigPhase (u : CSys) : Prop :=
       (66 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 69) ∨ (72 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 73) ∨
       (76 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 78) ∨
       (81 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 87) → CapLive u.ref ((u.ctl 0).cap 1) .data 0) ∧
-  ((9 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 13) ∨ (94 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 97) →
+  ((9 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 13) ∨ (95 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 97) →
     CapLive u.ref ((u.ctl 0).cap 1) .key 3) ∧
   (82 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 88 → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
   (10 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 14 → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧
@@ -411,7 +411,7 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
         (40 ≤ q ∧ q ≤ 43) ∨ (46 ≤ q ∧ q ≤ 50) ∨ (53 ≤ q ∧ q ≤ 57) ∨
         (60 ≤ q ∧ q ≤ 63) ∨ (66 ≤ q ∧ q ≤ 69) ∨ (72 ≤ q ∧ q ≤ 73) ∨
         (76 ≤ q ∧ q ≤ 78) ∨ (81 ≤ q ∧ q ≤ 87)) → CapLive v.ref ((v.ctl 0).cap 1) .data 0) ∧
-      (((9 ≤ q ∧ q ≤ 13) ∨ (94 ≤ q ∧ q ≤ 97)) → CapLive v.ref ((v.ctl 0).cap 1) .key 3) ∧
+      (((9 ≤ q ∧ q ≤ 13) ∨ (95 ≤ q ∧ q ≤ 97)) → CapLive v.ref ((v.ctl 0).cap 1) .key 3) ∧
       (82 ≤ q ∧ q ≤ 88 → CapLive v.ref ((v.ctl 0).cap 4) .data 0) ∧
       (10 ≤ q ∧ q ≤ 14 → CapLive v.ref ((v.ctl 0).cap 2) .nonce 0) ∧
       (11 ≤ q ∧ q ≤ 15 → CapLive v.ref ((v.ctl 0).cap 3) .data 0))
