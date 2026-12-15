@@ -170,12 +170,12 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hdel
       · rw [hev] at hdel
         rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-        · have hdel2 : (some (1, 0, ({⟨0, 0, v⟩ with qid := 0} : Msg)) :
+        · have hdel2 : (some (1, 0, ({ qid := 0, label := 0, payload := v } : Msg)) :
               Option (Nat × Ctx × Msg)) = some (j, c, m) := hdel
           simp only [Option.some.injEq, Prod.mk.injEq] at hdel2
           obtain ⟨hj, hc0, hm⟩ := hdel2
           exact ⟨rfl, by omega⟩
-        · have hdel2 : (some (0, 0, ({⟨0, 0, v⟩ with qid := 0} : Msg)) :
+        · have hdel2 : (some (0, 0, ({ qid := 0, label := 0, payload := v } : Msg)) :
               Option (Nat × Ctx × Msg)) = some (j, c, m) := hdel
           simp only [Option.some.injEq, Prod.mk.injEq] at hdel2
           obtain ⟨hj, hc0, hm⟩ := hdel2
