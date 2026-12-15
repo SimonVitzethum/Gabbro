@@ -401,7 +401,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · have hrax4 : t.reg .rax = 4 := hrax4c hrip4
           refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · rw [hentry'']; exact hentry
-          · rw [hrip', hrip4]; decide
+          · rw [hrip', hrip4]
           · intro hb
             rw [hblocked'] at hb
             cases hb
@@ -424,14 +424,14 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rcases hcases with h | h | h | h | h | h <;>
             rw [r433_code_table hf ht, h] at hcodei
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei
+            cases hcodei
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei
+            cases hcodei
           · exact h
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei
+            cases hcodei
           · exact absurd (hrax0step.symm.trans (hrax4c h)) (by decide)
-          · injection hcodei
+          · cases hcodei
         refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rw [hentry'']; exact hentry
         · rw [hrip', hrip2]; decide
