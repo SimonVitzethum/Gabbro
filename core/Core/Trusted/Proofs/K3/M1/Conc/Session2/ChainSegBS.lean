@@ -230,10 +230,10 @@ theorem bSeg_threads {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
   intro j hj
   have hrax4 : (bSegThreadAt hw t0 4).reg .rax = 0 := by
     have h := (bSegThreadAt_regs (hw := hw) h0 4 (by omega)).1
-    simpa only using h
+    split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide)
   have hrax11 : (bSegThreadAt hw t0 11).reg .rax = 1 := by
     have h := (bSegThreadAt_regs (hw := hw) h0 11 (by omega)).1
-    simpa only using h
+    split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide)
   interval_cases j
   · exact hth
   · rfl
@@ -282,11 +282,11 @@ theorem bSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
       (hreg 2 (by omega)).1
   · exact step_offer (hthj 3 (by omega)) (hdonebuf 3 (by omega)).1
       (by rw [hrip 3 (by omega)]; exact hc2)
-      (by have h := (hreg 3 (by omega)).1; simpa only using h)
+      (by have h := (hreg 3 (by omega)).1; split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
   · refine step_call_in hbuf (hthj 4 (by omega)) (hdonebuf 4 (by omega)).1
       bSegThreadAt_blocked_true.2 ?_
       (by rw [hrip 4 (by omega)]; exact hc2)
-      (by have h := (hreg 4 (by omega)).1; simpa only using h)
+      (by have h := (hreg 4 (by omega)).1; split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
       (hdonebuf 4 (by omega)).2
     simp only [bSegStateAt, bSegS4offer, List.mem_cons, List.mem_singleton, or_true]
     exact Or.inl True.intro
@@ -310,7 +310,8 @@ theorem bSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
       (by rw [hrip 10 (by omega)]; exact hc8)
   · exact step_call_out hbuf (hthj 11 (by omega)) (hdonebuf 11 (by omega)).1
       (by rw [hrip 11 (by omega)]; exact hc9)
-      (by have h := (hreg 11 (by omega)).1; simpa only using h)
+      (by have h := (hreg 11 (by omega)).1;
+          split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
       (hreg 11 (by omega)).2.1 (hreg 11 (by omega)).2.2.1 (hreg 11 (by omega)).2.2.2.2
       (hdonebuf 11 (by omega)).2
   · exact step_exec_jmp hbuf (hthj 12 (by omega)) (hdonebuf 12 (by omega)).1
