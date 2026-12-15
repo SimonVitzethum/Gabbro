@@ -401,12 +401,15 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro k hk
     obtain ⟨k', hk', -, -⟩ := hk
     exact evsAsk8_no_crash hk'
-  have hdec : ∀ k, @decide (xAsk8.CrashBetween k 3) (Classical.propDecidable _) = false :=
-    fun k => @decide_eq_false _ (Classical.propDecidable _) (hnc k)
+  classical
+  have hdec0 : decide (xAsk8.CrashBetween 0 3) = false := decide_eq_false (hnc 0)
+  have hcond : ((0 : Nat) == 0 && (0 : Nat) == 0 &&
+      !decide (xAsk8.CrashBetween 0 3)) = true := by
+    rw [hdec0]
   have hr : List.range 3 = [0, 1, 2] := rfl
   simp only [Execution.askCount, Execution.recvCount, hr, List.countP_cons, List.countP_nil,
     xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN, touchEvN, List.getElem?_cons_zero,
-    List.getElem?_cons_succ, hdec, beq_iff_eq, eq_self_iff_true, Bool.and_true,
+    List.getElem?_cons_succ, hdec0, hcond, beq_iff_eq, eq_self_iff_true, Bool.and_true,
     Bool.and_false, Bool.not_false, ↓reduceIte] at hle
   try omega
 
