@@ -464,6 +464,11 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (hw.dur (.const 3 7) 0 ((tB0 (M := M)).view (.const 3 7))) false from by
       simp only [tickEv310, hdur]]
     exact @ShadowVisits.tick x310 (M.code r309stale) hw 0 { tB1 (M := M) with owed := some ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, false⟩ } (tB6 (M := M)) (shB1 (M := M)) (shB6 (M := M)) ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, false⟩ 0 [(1, touchEv310), (2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] [] rfl rfl (by rw [tcell 0]; exact x310_uarch0 0 (by omega)) v1
+  show ShadowVisits x310 (M.code r309stale) hw 0 (tB0 (M := M)) Shadow.empty
+      [(0, tickEv310), (1, touchEv310), (2, askEv310), (3, tickEv310), (4, touchEv310),
+        (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310),
+        (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
+        (14, tickEv310), (15, touchEv310)] (tB6 (M := M)) (shB6 (M := M)) []
   exact ShadowVisits.silent 0 0 tB0_owed hinstr0 (Silent.const 3 7) (hdom 0) v0
 
 /-- NV:310: a refused well-formed text breaking current answers over B. -/
@@ -496,7 +501,7 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       fun i l hi => (no310_writeBack hi).elim, ?_, rfl⟩,
       r309stale_durable_none.symm, ?_, ?_,
       fun i l v hi => (no310_fault hi).elim,
-      fun i c b s g o l p du ly hi => (no310_alloc hi).elim⟩
+      fun i c b s g o l kk p du ly hi => (no310_alloc hi).elim⟩
     · funext c
       exact (r309stale_domains (M := M) c).symm
     · intro c
@@ -505,15 +510,13 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
         refine ⟨pairs310, eventsOf310_zero, fun _ => ⟨?_, fun hne => (hne rfl).elim,
           fun j c₀ hs hj => (no310_preempt hj).elim,
           fun j c₀ hs hj => (no310_preempt hj).elim⟩,
-          fun ht => absurd ht (by rw [r309stale_outside (M := M) 0];
-            exact Bool.false_ne_true)⟩
+          fun ht => absurd ht (by rw [r309stale_outside (M := M) 0]; exact Bool.false_ne_true)⟩
         exact thread310 hE hdur htouch htcell
       · refine ⟨[], eventsOf310_ne hc, fun _ => ⟨Thread.done _,
           fun _ p hp => absurd hp List.not_mem_nil,
           fun j c₀ hs hj => (no310_preempt hj).elim,
           fun j c₀ hs hj => (no310_preempt hj).elim⟩,
-          fun ht => absurd ht (by rw [r309stale_outside (M := M) c];
-            exact Bool.false_ne_true)⟩
+          fun ht => absurd ht (by rw [r309stale_outside (M := M) c]; exact Bool.false_ne_true)⟩
     · intro i c m hi
       have hlab : labelOfText r309stale 7 = 0 := r309stale_qlabel (M := M)
       have hc16 := evs310_cases hi
