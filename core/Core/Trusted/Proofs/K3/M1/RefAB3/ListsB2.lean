@@ -414,9 +414,12 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [Execution.askCount, hr, List.countP_cons, List.countP_nil, hev0, hev1, hev2,
       askEv8, tickEvN, touchEvN, hdec0, hcond, Bool.and_true, Bool.and_false, Bool.not_false,
       ↓reduceIte]
+    simp only [show ((0 : Nat) == 0) = true from rfl, Bool.and_true, reduceCtorEq,
+      eq_self_iff_true, if_true, if_false]
   have hceq0 : xAsk8.recvCount 3 0 0 = 0 := by
     simp only [Execution.recvCount, hr, List.countP_cons, List.countP_nil, hev0, hev1, hev2,
       askEv8, tickEvN, touchEvN]
+    simp only [reduceCtorEq, if_true, if_false]
   rw [hceq1, hceq0] at hle
   omega
 
