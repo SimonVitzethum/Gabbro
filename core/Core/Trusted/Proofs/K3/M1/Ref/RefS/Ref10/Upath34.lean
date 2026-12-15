@@ -91,11 +91,23 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
                         · rw [if_neg hj, if_neg hj, hthreads j, if_neg hj],
                       hbuf, hdone0, hblocked0, hentry, by show t0.rip + 1 ≤ 4; omega,
                       hflushing⟩
-                    ⟨(t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next, if_pos rfl,
+                    ⟨(t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next,
+                      by
+                        show (if (0 : Nat) = 0 then
+                            some ((t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next)
+                          else s.threads 0) =
+                          some ((t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next)
+                        exact if_pos rfl,
                       by show 3 ≤ t0.rip + 1; omega⟩
                   refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
                   · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
-                    obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 (if_pos rfl) h2
+                    obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1
+                      (by
+                        show (if (0 : Nat) = 0 then
+                            some ((t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next)
+                          else s.threads 0) =
+                          some ((t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next)
+                        exact if_pos rfl) h2
                     refine ⟨le_trans (by show t0.rip ≤ t0.rip + 1; omega) hmono2, ?_, ?_⟩
                     · rw [hrdx2]
                       show (t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).reg .rdx =
@@ -123,10 +135,19 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
                           rw [if_pos rfl, if_pos rfl]
                         · rw [if_neg hj, if_neg hj, hthreads j, if_neg hj],
                       hbuf, hdone0, hblocked0, hentry, Nat.le_refl 4, hflushing⟩
-                    ⟨{ t0 with rip := 4 }, if_pos rfl, by show 3 ≤ 4; omega⟩
+                    ⟨{ t0 with rip := 4 },
+                      by
+                        show (if (0 : Nat) = 0 then some { t0 with rip := 4 } else s.threads 0) =
+                          some { t0 with rip := 4 }
+                        exact if_pos rfl,
+                      by show 3 ≤ 4; omega⟩
                   refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
                   · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
-                    obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 (if_pos rfl) h2
+                    obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1
+                      (by
+                        show (if (0 : Nat) = 0 then some { t0 with rip := 4 } else s.threads 0) =
+                          some { t0 with rip := 4 }
+                        exact if_pos rfl) h2
                     refine ⟨le_trans (by omega) hmono2, ?_, ?_⟩
                     · rw [hrdx2]
                     · rw [hrcx2]
@@ -139,25 +160,29 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             subst hthread
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
-              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
+              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
+                simp only [Option.some.injEq, reduceCtorEq] at hcode
         | flush hk _ _ hcode _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
-              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
+              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
+                simp only [Option.some.injEq, reduceCtorEq] at hcode
         | trap hk _ _ hcode _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
-              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
+              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
+                simp only [Option.some.injEq, reduceCtorEq] at hcode
         | wait hk _ hcode _ _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
             obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
-              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
+              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
+                simp only [Option.some.injEq, reduceCtorEq] at hcode
         | splitTrap _ _ _ _ hsd _ _ =>
             rw [hsd] at hspd
             cases hspd
@@ -168,7 +193,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             rcases hcode with hnocode | ⟨i, hcodei, hencbad⟩
             · rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
                 first | rw [hrr, hcode3] at hnocode | rw [hrr, hcode4] at hnocode <;>
-                cases hnocode
+                simp only [Option.some.injEq, reduceCtorEq] at hnocode
             · rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr
               · rw [hrr, hcode3] at hcodei
                 cases hcodei
@@ -294,7 +319,8 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | outsideOffer hk _ hcode _ =>
             obtain ⟨rfl, rfl⟩ := hphasek hk
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
-              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
+              first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;>
+                simp only [Option.some.injEq, reduceCtorEq] at hcode
 
 end Gabbro.Core.Goal.M1.RefS
 
