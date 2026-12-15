@@ -359,8 +359,8 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
   | .alloc _ => (∃ k size label kind purpose layout exec,
       code.instr t.pc = some (.alloc k size label kind purpose layout exec)) ∨
-      ∃ k st size label kind purpose layout exec,
-      code.instr t.pc = some (.allocS k st size label kind purpose layout exec) ∨
+      (∃ k st size label kind purpose layout exec,
+        code.instr t.pc = some (.allocS k st size label kind purpose layout exec)) ∨
       ∃ k st pages label purpose, code.instr t.pc = some (.allocP k st pages label purpose)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)

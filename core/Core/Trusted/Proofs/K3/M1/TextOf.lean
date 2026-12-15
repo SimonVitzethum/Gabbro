@@ -196,7 +196,7 @@ theorem headerLine_printStmt_line {s : Stmt} (hs : StmtTextOk s) :
     beq_lock_declare, beq_unlock_declare, beq_ctEq_declare, beq_mark_declare,
     beq_require_declare, beq_assert_declare, beq_msgPayload_declare,
     beq_msgPresent_declare, beq_share_declare, beq_hash_declare, beq_mac_declare,
-    beq_flushTiming_declare, beq_preempt_declare, Bool.false_and,
+    beq_flushTiming_declare, beq_preempt_declare, beq_allocP_declare, Bool.false_and,
     Bool.false_eq_true, ↓reduceIte]
 
 /-- A printed form has words, so its printed line is nonempty. -/

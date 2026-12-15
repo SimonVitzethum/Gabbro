@@ -179,6 +179,8 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
       obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr _ =>
       obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+  | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr _ =>
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @squash done fw t w ch sc hnotfits =>
       intro n2 t2 w2 ds2 h2 hpc hreg1 hreg2 hctl1 hctl2
       cases h2 with
@@ -221,6 +223,10 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
           obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @allocS done2 fw2 n2 t2 w2 w2' ds2 k st size label kind purpose layout exec sc2
+          base hinstr2 _ =>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+            cases rins2
+      | @allocP done2 fw2 n2 t2 w2 w2' ds2 k st pages label purpose sc2
           base hinstr2 _ =>
           obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2

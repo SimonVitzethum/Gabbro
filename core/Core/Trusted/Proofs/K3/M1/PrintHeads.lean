@@ -248,4 +248,9 @@ theorem beq_preempt_declare : ("preempt".toList == "declare".toList) = false :=
     intro h
     simp only [String.reduceToList, List.head?_cons, Option.some.injEq] at h
     exact absurd h (char_ne_of_toNat_ne (by decide)))
+
+/-- The head word `allocP` differs from `declare`. -/
+theorem beq_allocP_declare : ("allocP".toList == "declare".toList) = false :=
+  beq_declare_false_of_length_ne (by simp only [String.reduceToList,
+    List.length_cons, List.length_nil]; omega)
 end Gabbro.Core.Goal.M1
