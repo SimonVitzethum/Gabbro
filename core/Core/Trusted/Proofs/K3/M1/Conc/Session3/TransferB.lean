@@ -243,14 +243,14 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   have hevK : (evList y ++ e0 :: tail0)[k]? = some .crash := by
                     rw [List.getElem?_append_left hklt]
                     exact hk
-                have hevLZ : (evList y ++ e0 :: tail0)[j'']? =
-                    some (.recv 0 msg'') := by
-                  rw [List.getElem?_append_left hj''lt]
-                  exact hevL
-                exact ⟨k, hevK,
-                  hb_crash_right_pg hjk ⟨.recv 0 msg'', hevLZ⟩ hevK,
-                  hb_crash_left_pg (by omega) hevK ⟨e0, hevN⟩⟩
-                rcases (by omega : j'' = j' ∨ j'' < j') with rfl | hj''lt2
+                  have hevLZ : (evList y ++ e0 :: tail0)[j'']? =
+                      some (.recv 0 msg'') := by
+                    rw [List.getElem?_append_left hj''lt]
+                    exact hevL
+                  exact ⟨k, hevK,
+                    hb_crash_right_pg hjk ⟨.recv 0 msg'', hevLZ⟩ hevK,
+                    hb_crash_left_pg (by omega) hevK ⟨e0, hevN⟩⟩
+                  rcases (by omega : j'' = j' ∨ j'' < j') with rfl | hj''lt2
                 · exact Or.inl rfl
                 · have hevL2 : (evList y ++ e0 :: tail0)[j'']? =
                       some (.recv 0 msg'') := by
