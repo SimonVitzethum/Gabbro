@@ -149,8 +149,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, ?_, h6, h7, h8, h9, hm, hend,
-            True.intro⟩))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
+          (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, ?_, h6, h7, h8, h9, hm, hend,
+            True.intro⟩)))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5
             ((Nat.land (((u.ctl 0).atJoin (elaborateText p_priv)).reg 2)
@@ -179,8 +179,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, ?_, h6, h7, h8, h9, hm, hend,
-            True.intro⟩)))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, ?_, h6, h7, h8, h9, hm, hend,
+            True.intro⟩))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5
             ((Nat.lor (((u.ctl 0).atJoin (elaborateText p_priv)).reg 5)
@@ -215,8 +215,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, ?_, h7, h8, h9, hm,
-            hend, True.intro⟩))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, ?_, h7, h8, h9, hm,
+            hend, True.intro⟩)))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 6
@@ -366,8 +366,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, hreg0, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6,
-            h7, h8, h9, hm, hend, True.intro⟩))))))))))))))))⟩, rfl, rfl, rfl, hend,
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6,
+            h7, h8, h9, hm, hend, True.intro⟩)))))))))))))))))⟩, rfl, rfl, rfl, hend,
         Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 1 (0 % 2 ^ 64) 1 = 0
@@ -390,8 +390,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4,
-            ?_, h6, h7, h8, h9, hm, hend, True.intro⟩)))))))))))))))))⟩, rfl, rfl, rfl,
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4,
+            ?_, h6, h7, h8, h9, hm, hend, True.intro⟩))))))))))))))))))⟩, rfl, rfl, rfl,
         hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 (0 % 2 ^ 64) 0 = 0
@@ -421,8 +421,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_,
-            h3, h4, h5, h6, h7, h8, h9, hm, hend, True.intro⟩))))))))))))))))))⟩, rfl,
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_,
+            h3, h4, h5, h6, h7, h8, h9, hm, hend, True.intro⟩)))))))))))))))))))⟩, rfl,
         rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2 (0 % 2 ^ 64) 0 = 0
@@ -452,7 +452,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨?_, h2, ?_, h4, h5, h6, h7, h8, h9, hm, hend, True.intro⟩)))))))))))))))))))⟩,
+            ⟨?_, h2, ?_, h4, h5, h6, h7, h8, h9, hm, hend, True.intro⟩))))))))))))))))))))⟩,
         rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 (0 % 2 ^ 64) 0 = 0
@@ -484,8 +484,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl ⟨?_, h2, h3, ?_, h5, h6, h7, h8, h9, hm, hend,
-            True.intro⟩))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
+          (Or.inr (Or.inl ⟨?_, h2, h3, ?_, h5, h6, h7, h8, h9, hm, hend,
+            True.intro⟩)))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 (0 % 2 ^ 64) 0 = 0
@@ -517,8 +517,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, ?_, h8, h9, hm, hend,
-            True.intro⟩)))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
+          (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, ?_, h8, h9, hm, hend,
+            True.intro⟩))))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 0 = 0
@@ -551,8 +551,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, h7, ?_, h9, hm, hend,
-            True.intro⟩))))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
+          (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, h7, ?_, h9, hm, hend,
+            True.intro⟩)))))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (0 % 2 ^ 64) 0 = 0
@@ -585,8 +585,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => hendedOther c hc2, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, h7, h8, ?_, hm, hend,
-            True.intro⟩)))))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, h7, h8, ?_, hm, hend,
+            True.intro⟩))))))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (0 % 2 ^ 64) 0 = 0
@@ -620,8 +620,8 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc2 => hendedOther c hc2, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, h7, h8, h9, hm,
-            hend, True.intro⟩))))))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, h2, h3, h4, h5, h6, h7, h8, h9, hm,
+            hend, True.intro⟩)))))))))))))))))))))))))⟩, rfl, rfl, rfl, hend, Or.inl rfl,
         Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ false
       · exact congrArg (· + 1) hpc
