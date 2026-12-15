@@ -1,22 +1,16 @@
 module
-
 public import Core.Trusted.Proofs.K3.M1.FamA.ChoiceA
 public import Core.Trusted.Proofs.K3.M1.FamA.PairHistA
 public import Core.Trusted.Proofs.Axiomatic.ReachRefutable
-
 @[expose] public section
-
 namespace Gabbro.Core.Goal.M1.FamA
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 /-!
   Probabilistic noninterference over machine A for the F1 family (assignment K3-W1a):
   paired adversaries pick alike up to secret payloads at every history, nothing draws,
   so their expectations over the low observations agree at every depth.
 -/
-
 /-- Probabilistic noninterference over A for an F1 program. -/
 theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls : Nat}
     (hF : F1Facts (M.code p) (M.decl p) K Ls)
@@ -105,7 +99,6 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls : Nat}
         exact hih
   exact key k [] [] ReachedG.nil ReachedG.nil
     (F1PairHistProb.nil (f1Pair_self (f1Inv_init hF.entry hdom hdur)))
-
 /-- The ProbNoninterferent leg for `p_det`. -/
 theorem k3m1_p_det_probNoninterferent {M : CodeModel}
     (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -114,7 +107,6 @@ theorem k3m1_p_det_probNoninterferent {M : CodeModel}
     ProbNoninterferent (M.code p_det) (M.decl p_det) h (M.init p_det) ℓ (M.lowObs p_det h ℓ) :=
   f1_probNoninterferent (f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1)
     pDet_domains pDet_text.2.2.2.2 pDet_declFacts.2.2.2.2.2.2.2.2.2.1 hf hc ℓ
-
 /-- The ProbNoninterferent leg for `p_fault`. -/
 theorem k3m1_p_fault_probNoninterferent {M : CodeModel}
     (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -125,7 +117,6 @@ theorem k3m1_p_fault_probNoninterferent {M : CodeModel}
   f1_probNoninterferent (f1Facts_mk hE pFault_devices pFault_instr pFault_entry
     pFault_declFacts.1) pFault_domains pFault_text.2.2.2.2
     pFault_declFacts.2.2.2.2.2.2.2.2.2.1 hf hc ℓ
-
 /-- The ProbNoninterferent leg for `p_share`. -/
 theorem k3m1_p_share_probNoninterferent {M : CodeModel}
     (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -136,7 +127,6 @@ theorem k3m1_p_share_probNoninterferent {M : CodeModel}
   f1_probNoninterferent (f1Facts_mk hE pShare_devices pShare_instr pShare_entry
     pShare_declFacts.1) pShare_domains pShare_text.2.2.2.2
     pShare_declFacts.2.2.2.2.2.2.2.2.2.1 hf hc ℓ
-
 /-- The ProbNoninterferent leg for `p_secret`. -/
 theorem k3m1_p_secret_probNoninterferent {M : CodeModel}
     (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -147,7 +137,6 @@ theorem k3m1_p_secret_probNoninterferent {M : CodeModel}
   f1_probNoninterferent (f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry
     pSecret_declFacts.1) pSecret_domains pSecret_text.2.2.2.2
     pSecret_declFacts.2.2.2.2.2.2.2.2.2.1 hf hc ℓ
-
 /-- The ProbNoninterferent leg for `p_blind`. -/
 theorem k3m1_p_blind_probNoninterferent {M : CodeModel}
     (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -158,16 +147,12 @@ theorem k3m1_p_blind_probNoninterferent {M : CodeModel}
   f1_probNoninterferent (f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry
     pBlind_declFacts.1) pBlind_domains pBlind_text.2.2.2.2
     pBlind_declFacts.2.2.2.2.2.2.2.2.2.1 hf hc ℓ
-
-
-
 /-!
   Masked faults over machine A for the F1 family (assignment K3-W1a): deleting the memory
   fault steps of a run of `p_fault` leaves a fault-free run whose read events are the
   faulty run's with the fault events deleted, hence with the same environment choices
   and the same context threads.
 -/
-
 /-- A trace and its fault-free mate: paired states at every step, fault steps of the
     faulty trace deleted, every other step kept with the same event. -/
 inductive F1FaultPairTrace (code : Code) (decl : Decl) (h : Hw) (K Ls : Nat) :
@@ -185,7 +170,6 @@ inductive F1FaultPairTrace (code : Code) (decl : Decl) (h : Hw) (K Ls : Nat) :
       (hNF : ∀ st ∈ CEv.emit e, F1AllowedNF decl Ls st)
       (ht : F1FaultPairTrace code decl h K Ls w w' tr tr') :
       F1FaultPairTrace code decl h K Ls u v ((e, w) :: tr) ((e', w') :: tr')
-
 /-- The right trace of a fault-paired trace is a trace. -/
 theorem F1FaultPairTrace.trace_right {code : Code} {decl : Decl} {h : Hw} {K Ls : Nat}
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
@@ -194,7 +178,6 @@ theorem F1FaultPairTrace.trace_right {code : Code} {decl : Decl} {h : Hw} {K Ls 
   | nil => exact Trace.nil _
   | fault _ _ _ _ _ ih => exact ih
   | step _ _ hs' _ _ _ _ ih => exact Trace.cons hs' ih
-
 /-- Every trace transforms to a fault-free mate trace. -/
 theorem f1_fault_trace {code : Code} {decl : Decl} {K Ls : Nat}
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false) :
@@ -210,13 +193,11 @@ theorem f1_fault_trace {code : Code} {decl : Decl} {K Ls : Nat}
       exact ⟨tr', F1FaultPairTrace.fault hpair hs ⟨l, vv, he⟩ hpw ht⟩
     · obtain ⟨tr', ht⟩ := ih hpw
       exact ⟨(e', w') :: tr', F1FaultPairTrace.step hpair hs hs' he hpw hNF ht⟩
-
 /-- A fault-free allowed step is not a memory fault. -/
 theorem f1NotFaultStep_of_allowedNF {decl : Decl} {Ls : Nat} {r : Step}
     (hr : F1AllowedNF decl Ls r) : f1NotFaultStep r = true := by
   rcases hr with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
-
 /-- The emitted steps of a fault-free mate trace are the fault-free emitted steps of the
     faulty trace. -/
 theorem F1FaultPairTrace.emitted_filter {code : Code} {decl : Decl} {h : Hw} {K Ls : Nat}
@@ -237,7 +218,6 @@ theorem F1FaultPairTrace.emitted_filter {code : Code} {decl : Decl} {h : Hw} {K 
       f1_filter_eq_self (fun st hst => f1NotFaultStep_of_allowedNF (hNF st hst))
     simp only [emitted] at ih
     simp only [List.map_cons, emitted, List.flatMap_cons, he, List.filter_append, hfil, ih]
-
 /-- The emitted steps of a fault-free mate trace are fault-free allowed. -/
 theorem F1FaultPairTrace.emittedNF {code : Code} {decl : Decl} {h : Hw} {K Ls : Nat}
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
@@ -376,3 +356,191 @@ theorem k3m1_p_fault_faultsMasked {M : CodeModel}
       exact ⟨List.prefix_refl _, fun _ => rfl⟩
 
 end Gabbro.Core.Goal.M1.FamA
+
+/-- Determinism over A for `p_det`: two runs whose inputs agree up to renaming have
+    prefix-related courses in every start (their courses are read off their input
+    views by the forced send/tick pattern), and equal courses when both runs are
+    complete without a crash (then neither run acted, as none ends). -/
+theorem k3m1_p_det_deterministic {M : CodeModel}
+    (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (hrows : M.rowsHold p_det h) (hc : h.cpuFaults = false) :
+    DeterministicRuns (M.execsA p_det h) (M.decl p_det).outside := by
+  have hf : h.faults = false :=
+    (f1_rowsHold_faultfree hrows.1 (by rw [pDet_rowsOf hE];
+      exact List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl))
+      (by rw [pDet_rowsOf hE]; exact List.mem_cons_self)).1
+  have hF : F1Facts (M.code p_det) (M.decl p_det) 1 0 :=
+    f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1
+  have hu0 : F1Inv (M.decl p_det) 1 (M.init p_det) :=
+    f1Inv_init hF.entry pDet_domains pDet_text.2.2.2.2
+  have hout : ∀ c, (M.decl p_det).outside c = false := pDet_declFacts.1
+  have hpcinit : ((M.init p_det).ctl 0).pc = 1 := by
+    show (Ctl.init (M.code p_det) 0).pc = 1
+    simp only [Ctl.init, hF.entry]
+  have hnoend_of_forms : ∀ {evs : List Ev}, (∀ e ∈ evs, F1EvForm2' (M.decl p_det) 0 e) →
+      ∀ e ∈ evs, ∀ c, e ≠ .endCtx c := by
+    intro evs hforms e he c hcontra
+    subst hcontra
+    rcases hforms _ he with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h | ⟨l, h⟩ |
+      ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
+  have hview_of_incourse : ∀ {x : Execution} {evsy : List Ev} {isy : List Nat}
+      (hpwy : isy.Pairwise (· < ·))
+      (hmemy : ∀ i, i ∈ isy ↔ x.InCourse (M.decl p_det).outside 0 n i)
+      (hxev : ∀ i e, x.event i = some e → e ∈ evsy)
+      (hnoendy : ∀ e ∈ evsy, ∀ c, e ≠ .endCtx c),
+      x.InputViewIn (M.decl p_det).outside 0 n
+        (isy.map (fun i => if x.InputAt (M.decl p_det).outside i then
+          (x.event i).map Ev.untimed else none)) := by
+    intro x evsy isy hpwy hmemy hxev hnoendy
+    refine ⟨isy, hpwy, ?_, rfl⟩
+    intro i
+    constructor
+    · intro hi
+      have h1 := (hmemy i).mp hi
+      exact ⟨h1.1, Or.inl h1⟩
+    · intro hi
+      obtain ⟨h1, h2 | h2⟩ := hi
+      · exact (hmemy i).mpr h2
+      · exact (hmemy i).mpr ⟨h1, fun j _ _ hje => by
+          have hmem2 : Ev.endCtx 0 ∈ evsy := hxev j _ hje
+          exact hnoendy _ hmem2 0 rfl⟩
+  have hempty_of_complete : ∀ {x : Execution} {evsy : List Ev} {isy esy : List Nat},
+      x.Complete (M.decl p_det).outside →
+      (∀ i, i ∈ isy ↔ x.InCourse (M.decl p_det).outside 0 n i) →
+      (∀ e ∈ evsy, F1EvForm2' (M.decl p_det) 0 e) →
+      (∀ i e, x.event i = some e → e ∈ evsy) →
+      esy = isy.map (fun i => ((x.event i).map Ev.untimed).getD .crash) → esy = [] := by
+    intro x evsy isy esy hcompl hmem hforms hxev hesy
+    by_contra hne
+    obtain ⟨i, hi⟩ : ∃ i, i ∈ isy := by
+      cases isy with
+      | nil =>
+        rw [List.map_nil] at hesy
+        exact absurd hesy hne
+      | cons i is' => exact ⟨i, List.mem_cons_self⟩
+    obtain ⟨⟨e, hev, hctx, hof, -, -⟩, -⟩ := (hmem i).mp hi
+    have hctx0 : e.ctx = 0 := by
+      rcases hctx with h1 | h1
+      · exact h1
+      · rw [hout] at h1
+        cases h1.1
+    have hcomplete := hcompl 0 (hout 0) ⟨i, e, hev, hctx0, hof⟩
+    rcases hcomplete with ⟨i2, hi2⟩
+    rcases hi2 with h2 | ⟨c0, hs, h2⟩
+    · have hmem2 : Ev.endCtx 0 ∈ evsy := hxev i2 _ h2
+      exact (hnoend_of_forms hforms) _ hmem2 0 rfl
+    · have hmem2 : Ev.preempt c0 0 hs ∈ evsy := hxev i2 _ h2
+      rcases hforms _ hmem2 with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
+        ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
+  have hempty_of_ctx : ∀ {x : Execution} {evsy : List Ev} {c : Nat} {esy : List Ev}
+      {is : List Nat}, c ≠ 0 →
+      (∀ i, i ∈ is ↔ x.InCourse (M.decl p_det).outside c n i) →
+      (∀ e ∈ evsy, F1EvForm2' (M.decl p_det) 0 e) →
+      (∀ i e, x.event i = some e → e ∈ evsy) →
+      is.map (fun i => (x.event i).map Ev.untimed) = esy.map some → esy = [] := by
+    intro x evsy c esy is hc0 hmem hforms hxev hmap
+    cases is with
+    | nil =>
+      rw [List.map_nil] at hmap
+      exact List.map_eq_nil_iff.mp hmap.symm
+    | cons i is' =>
+      obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := (hmem i).mp List.mem_cons_self
+      have hctx0 : e.ctx = 0 := by
+        rcases hctx with h1 | h1
+        · exact h1
+        · rw [hout] at h1
+          cases h1.1
+      have hmemE : e ∈ evsy := hxev i e hev
+      rcases hforms e hmemE with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
+        ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;>
+        rw [h] at hctx0 <;> simp only [Ev.ctx] at hctx0 <;> exact absurd hctx0.symm hc0
+  have hes_of_map : ∀ {evsy : List Ev} {isy : List Nat} {esy : List Ev},
+      isy.map (fun i => (evsy[i]?).map Ev.untimed) = esy.map some →
+      esy = isy.map (fun i => ((evsy[i]?).map Ev.untimed).getD .crash) := by
+    intro evsy isy esy hmap
+    have h2 : isy.map (fun i => ((evsy[i]?).map Ev.untimed).getD .crash) =
+        (isy.map (fun i => (evsy[i]?).map Ev.untimed)).map (fun o => o.getD .crash) := by
+      rw [List.map_map]
+      rfl
+    rw [h2, hmap]
+    simp only [List.map_map, Function.comp_def, Option.getD_some, List.map_id']
+  intro x y hx hy n hInput
+  obtain ⟨θ, hinj, hagree⟩ := hInput
+  obtain ⟨esx, ux, hreachx, rfl⟩ := hx
+  obtain ⟨esy, uy, hreachy, rfl⟩ := hy
+  obtain ⟨trx, htrx, hmapx⟩ := f1_reachesBy_trace hreachx
+  obtain ⟨try_, htry, hmapy⟩ := f1_reachesBy_trace hreachy
+  obtain ⟨-, hformsx, hpatx⟩ := f1_evs_forms_pat hF hc hf (M.start p_det) hu0 htrx
+  obtain ⟨-, hformy, hpaty⟩ := f1_evs_forms_pat hF hc hf (M.start p_det) hu0 htry
+  rw [hmapx] at hformsx hpatx
+  rw [hmapy] at hformy hpaty
+  rw [hpcinit] at hpatx hpaty
+  simp only [↓reduceIte] at hpatx hpaty
+  have hnoendx := hnoend_of_forms hformsx
+  have hnoendy := hnoend_of_forms hformy
+  refine ⟨θ, ⟨hinj, hagree⟩, ?_⟩
+  intro c es es' hcx hcy
+  obtain ⟨isx, hpwx, hmemx, hmapx2⟩ := hcx
+  obtain ⟨isy, hpwy, hmemy, hmapy2⟩ := hcy
+  by_cases hc0 : c = 0
+  · subst hc0
+    have hesx : es = f1SegCourse 0 n
+        (AB.readRun (M.start p_det) [] (emitted CEv.emit esx)) :=
+      (f1_courseIn_iff hout hnoendx).mp ⟨isx, hpwx, hmemx, hmapx2⟩
+    have hesy : es' = f1SegCourse 0 n
+        (AB.readRun (M.start p_det) [] (emitted CEv.emit esy)) :=
+      (f1_courseIn_iff hout hnoendy).mp ⟨isy, hpwy, hmemy, hmapy2⟩
+    have hxevx : ∀ i e, (Execution.ofList (AB.readRun (M.start p_det) []
+        (emitted CEv.emit esx)) (M.initDom p_det) (durableOfText p_det)).event i =
+        some e → e ∈ AB.readRun (M.start p_det) [] (emitted CEv.emit esx) :=
+      fun i e hev => List.mem_of_getElem? hev
+    have hxevy : ∀ i e, (Execution.ofList (AB.readRun (M.start p_det) []
+        (emitted CEv.emit esy)) (M.initDom p_det) (durableOfText p_det)).event i =
+        some e → e ∈ AB.readRun (M.start p_det) [] (emitted CEv.emit esy) :=
+      fun i e hev => List.mem_of_getElem? hev
+    have hviewx := hview_of_incourse (x := Execution.ofList
+      (AB.readRun (M.start p_det) [] (emitted CEv.emit esx)) (M.initDom p_det)
+      (durableOfText p_det)) hpwx hmemx hxevx hnoendx
+    have hviewy := hview_of_incourse (x := Execution.ofList
+      (AB.readRun (M.start p_det) [] (emitted CEv.emit esy)) (M.initDom p_det)
+      (durableOfText p_det)) hpwy hmemy hxevy hnoendy
+    have hviewx_eq := f1_course_view hout hnoendx hformsx ⟨isx, hpwx, hmemx, hmapx2⟩ hviewx
+    have hviewy_eq := f1_course_view hout hnoendy hformy ⟨isy, hpwy, hmemy, hmapy2⟩ hviewy
+    have hpref := hagree 0 _ _ hviewx hviewy
+    rw [hviewx_eq, hviewy_eq] at hpref
+    have hsegx := f1_segCourse_patpref (phase := 0) (seg := n) hformsx hpatx
+    have hsegy := f1_segCourse_patpref (phase := 0) (seg := n) hformy hpaty
+    rw [← hesx] at hsegx
+    rw [← hesy] at hsegy
+    have hes_eq := f1_course_eq hsegx.1 hsegx.2 rfl
+    have hes'_eq := f1_course_eq hsegy.1 hsegy.2 rfl
+    have hrenVs : ∀ o ∈ es.map f1Inp, Option.map (Ev.renamed θ) o = o := by
+      intro o ho
+      obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
+      rcases hsegx.2 e he with rfl | rfl | ⟨c, m, rfl⟩ <;> rfl
+    have hrenVs' : ∀ o ∈ es'.map f1Inp, Option.map (Ev.renamed θ) o = o := by
+      intro o ho
+      obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
+      rcases hsegy.2 e he with rfl | rfl | ⟨c, m, rfl⟩ <;> rfl
+    have hrenmap : es.map (Ev.renamed θ) = es :=
+      (List.map_congr_left (fun e he => by
+        rcases hsegx.2 e he with rfl | rfl | ⟨c, m, rfl⟩ <;> rfl)).trans (List.map_id' es)
+    have hrenmap' : es'.map (Ev.renamed θ) = es' :=
+      (List.map_congr_left (fun e he => by
+        rcases hsegy.2 e he with rfl | rfl | ⟨c, m, rfl⟩ <;> rfl)).trans (List.map_id' es')
+    rw [List.map_id'' hrenVs, List.map_id'' hrenVs'] at hpref
+    refine ⟨?_, ?_⟩
+    · rw [hrenmap, hrenmap', hes_eq, hes'_eq]
+      rcases hpref with h | h
+      · exact f1CourseOfView_prefix _ h
+      · exact List.IsPrefix.symm (f1CourseOfView_prefix _ h)
+    · intro hcomplx hcomply _ _
+      have hes0 : es = [] :=
+        hempty_of_complete hcomplx hmemx hformsx hxevx (hes_of_map hmapx2)
+      have hes'0 : es' = [] :=
+        hempty_of_complete hcomply hmemy hformy hxevy (hes_of_map hmapy2)
+      rw [hrenmap, hrenmap', hes0, hes'0]
+  · have hes0 : es = [] := hempty_of_ctx hc0 hmemx hformsx hxevx hmapx2
+    have hes'0 : es' = [] := hempty_of_ctx hc0 hmemy hformy hxevy hmapy2
+    rw [hes0, hes'0]
+    exact ⟨List.prefix_refl _, fun _ _ _ _ => rfl⟩
