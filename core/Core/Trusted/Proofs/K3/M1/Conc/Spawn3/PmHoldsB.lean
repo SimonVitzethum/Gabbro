@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmRunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.SpawnPc
 
 @[expose] public section
 
