@@ -224,4 +224,25 @@ theorem k3m1_pTerm_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
     rw [h1] at hguess
     cases hguess
 
+
+/-- The determinism leg over B at `p_term`: the premise is contradictory, since
+    the text does not declare determinism. -/
+theorem k3m1_pTerm_deterministicB {M : CodeModel} (_hE : M.elaborate = elaborateText)
+    {h : Hw} (_hrows : M.rowsHold p_term h)
+    (hdet : (M.decl p_term).deterministic = true) (_hc : h.cpuFaults = false) :
+    DeterministicRuns (M.execsB p_term h) (M.decl p_term).outside := by
+  have hdet' : (M.decl p_term).deterministic = (Decl.ofText p_term).deterministic := rfl
+  rw [hdet', pTerm_declB.2.2.2.2.1] at hdet
+  cases hdet
+
+/-- The determinism leg over B at `p_ends`: the premise is contradictory, since
+    the text does not declare determinism. -/
+theorem k3m1_pEnds_deterministicB {M : CodeModel} (_hE : M.elaborate = elaborateText)
+    {h : Hw} (_hrows : M.rowsHold p_ends h)
+    (hdet : (M.decl p_ends).deterministic = true) (_hc : h.cpuFaults = false) :
+    DeterministicRuns (M.execsB p_ends h) (M.decl p_ends).outside := by
+  have hdet' : (M.decl p_ends).deterministic = (Decl.ofText p_ends).deterministic := rfl
+  rw [hdet', pEnds_declB.2.2.2.2.1] at hdet
+  cases hdet
+
 end Gabbro.Core.Goal.M1.ProbB
