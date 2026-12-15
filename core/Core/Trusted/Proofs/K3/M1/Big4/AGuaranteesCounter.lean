@@ -21,26 +21,17 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
     i ∈ ([3, 5, 7, 10, 12, 15] : List Nat) := by
   unfold CodeModel.rowsOf at hi
   rw [pBig_text.2.1] at hi
-  simp only [List.nil_append, List.mem_append] at hi
-  rcases hi with hi | hi | hi | hi | hi
-  · by_cases hc : (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
-        (∃ pc k n pu al, (M.code p_big).instr pc = some (.crypto k n pu al)) ∨
-        (∃ pc k d, (M.code p_big).instr pc = some (.wrap k d)) ∨
-        (∃ pc k sz lb pu ly ex, (M.code p_big).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
-        ∃ pc k st sz lb pu ly ex, (M.code p_big).instr pc = some (.allocS k st sz lb 1 pu ly ex) <;>
-      simp only [hc, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hi ⊢ <;>
-      tauto
-  · by_cases hc : ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b) <;>
-      simp only [hc, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hi ⊢ <;>
-      tauto
-  · by_cases hc : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = true <;>
-      simp only [hc, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hi ⊢ <;>
-      tauto
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
-    tauto
-  · by_cases hc : (M.decl p_big).faults = none <;>
-      simp only [hc, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hi ⊢ <;>
-      tauto
+  by_cases h1 : (∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p_big).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p_big).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p_big).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p_big).instr pc = some (.allocS k st sz lb 1 pu ly ex) <;>
+    by_cases h2 : ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b) <;>
+    by_cases h3 : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = true <;>
+    by_cases h4 : (M.decl p_big).faults = none <;>
+    simp only [h1, h2, h3, h4, ↓reduceIte, List.mem_append, List.mem_cons, List.not_mem_nil,
+      or_false] at hi ⊢ <;>
+    omega
 
 /-- The A-guarantees leg for `p_big` fails: there is a hardware choice satisfying the
     selected rows, fault-free and cpu-fault-free, and a one-step outside run from the
