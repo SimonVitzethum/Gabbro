@@ -132,7 +132,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       cases hk
   cases hstep with
   | exec hk hdone hblocked hcode henc hexec _ _ _ =>
-      exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl
+      exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl rfl
   | drain hk hbuf =>
       rename_i k t p rest
       have hk0 : k = 0 := hk_of_thread hk
@@ -148,9 +148,14 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           some t'' at ht''
         simp only [↓reduceIte, Option.some.injEq] at ht''
         subst ht''
-        exact ⟨hentry, hrip_le, hrip8,
+        refine ⟨hentry, hrip_le, hrip8,
           fun hdF p hp hrip' => hraxtab hdF p hp hrip',
-          fun hb => hblockedrip hb, fun hd => hdoneclause hd⟩
+          fun hb => hblockedrip hb, ?_⟩
+        intro hd
+        rcases hdoneclause hd with h | ⟨-, hbuf0⟩
+        · exact Or.inl h
+        · rw [hbuf] at hbuf0
+          cases hbuf0
   | call hk hdone hcode _ _ _ _ _ _ _ =>
       exact big_step_call hS hT hos hhw hinv_all hk hdone hcode rfl
   | flush hk hdone hblocked hcode henc =>
@@ -242,10 +247,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       rw [hcpuF] at hcpu1
       cases hcpu1
   | spec hk _ _ _ =>
-      rename_i k t sc obs
-      have hk0 : k = 0 := hk_of_thread hk
-      subst hk0
-      exact ⟨hinv_all, rfl⟩
+      exact ⟨hinv_all, hk_of_thread hk⟩
   | outside _ =>
       exact ⟨hinv_all, True.intro⟩
   | outsideRead =>
