@@ -425,7 +425,8 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
           show Thread (x34 v N) code hw 0 t [(s, ev34val v s), (s + 1, ev34val v (s + 1))]
           rw [ev34val_send hs8 hm, ev34val_tick1 hs8 hm]
           refine threadEmitTick hdur hinstr rfl hemits (domainAt34 v N s) ?_ htowed
-          rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
+          rw [hcell]
+          exact x34_uarch0 v N (s + 1) (Nat.le_trans (Nat.le_succ (s + 1)) hsN)
         | succ r =>
           cases r with
           | zero =>
@@ -434,7 +435,9 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
             rw [ev34val_send hs8 hm, ev34val_tick1 hs8 hm, ev34val_touch2 hs8 hm]
             refine threadEmitTriple hdur htouch htc hinstr rfl hemits
               (domainAt34 v N s) ?_ htowed ht1owed (Thread.done _)
-            rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
+            rw [hcell]
+            exact x34_uarch0 v N (s + 1)
+              (Nat.le_trans (Nat.le_trans (Nat.le_succ (s + 1)) (Nat.le_succ (s + 2))) hsN)
           | succ r =>
             cases r with
             | zero =>
@@ -445,14 +448,18 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
                 ev34val_tick3 hs8 hm]
               refine threadEmitTriple hdur htouch htc hinstr rfl hemits
                 (domainAt34 v N s) ?_ htowed ht1owed ?_
-              · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
+              · rw [hcell]
+                exact x34_uarch0 v N (s + 1)
+                  (Nat.le_trans (Nat.le_trans (Nat.le_trans (Nat.le_succ (s + 1))
+                    (Nat.le_succ (s + 2))) (Nat.le_succ (s + 3))) hsN)
               · refine threadSilentTick (t := ((t.atJoin code.joinAt).next))
                   (ins := .jump (b + 3))
                   (t' := ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 }))
                   hdur ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ht1owed
                 · rw [ht1pc]; exact hjump
                 · exact Silent.jump (b + 3)
-                · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
+                · rw [hcell]
+                  exact x34_uarch0 v N (s + 3) (Nat.le_trans (Nat.le_succ (s + 3)) hsN)
             | succ r =>
               exact absurd
                 (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
