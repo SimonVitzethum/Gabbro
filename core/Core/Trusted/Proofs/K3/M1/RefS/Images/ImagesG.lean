@@ -644,11 +644,15 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           cases heq
         · intro args r ps heq
           cases heq
+        · intro r'' h
+          cases h
       · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩))⟩, ?_, ?_, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
           cases heq
+        · intro r'' h
+          cases h
       · rw [hrip, hcode2] at hcode
         cases hcode
       · rw [hrip, hcode3] at hcode
