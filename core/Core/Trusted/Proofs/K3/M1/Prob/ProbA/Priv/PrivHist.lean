@@ -247,7 +247,8 @@ theorem priv_ended_false_of_pc_le28 {u : CSys} (hu : InvPriv u)
     ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ | ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ | ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ | ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ |
-    ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ | ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩
+    ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ | ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ |
+    ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩
   <;> first | exact hend | omega
 
 /-- Register `7` of `p_priv` always holds `0` in invariant states. -/
@@ -266,7 +267,8 @@ theorem priv_reg7_zero {u : CSys} (hu : InvPriv u) : (u.ctl 0).reg 7 = 0 := by
     ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ | ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ |
     ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ | ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ |
     ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ | ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ |
-    ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ | ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ <;> exact hreg
+    ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ | ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ |
+    ⟨-, -, -, -, -, -, hreg, -, -, -, -, -⟩ <;> exact hreg
 
 /-- Register `8` of `p_priv` holds `1` from the second const to the clearing. -/
 theorem priv_reg8_one_of_pc {u : CSys} (hu : InvPriv u)
@@ -285,7 +287,8 @@ theorem priv_reg8_one_of_pc {u : CSys} (hu : InvPriv u)
     ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ |
-    ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ <;> omega
+    ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ |
+    ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ <;> omega
 
 /-- Register `9` of `p_priv` holds `2` from the third const to the clearing. -/
 theorem priv_reg9_two_of_pc {u : CSys} (hu : InvPriv u)
@@ -304,7 +307,8 @@ theorem priv_reg9_two_of_pc {u : CSys} (hu : InvPriv u)
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
-    ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ <;> omega
+    ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
+    ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ <;> omega
 
 theorem priv_instr_at14 : (elaborateText p_priv).instr 14 = some (.take 1 9) := by
   rw [priv_instr_elab]
