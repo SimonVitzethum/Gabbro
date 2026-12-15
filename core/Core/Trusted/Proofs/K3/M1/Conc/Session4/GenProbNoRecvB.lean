@@ -79,22 +79,24 @@ theorem no_recv_lastExec_sessGen {M : CodeModel} {txt : String}
             | some _ => fillB (M.initDom txt) hs (A hs) d | none => A hs]) = A hs := by
         simp only [rndB_none_f1 hrandom, lastExec, List.getLast?_append,
           List.getLast?_singleton, Option.some_or, Option.getD_some]
-      rw [hlast] at hi
+      have hi2 : (A hs).event i = some (.recv c m) := by
+        rw [← hlast]
+        exact hi
       obtain ⟨hExt, hsize, hxE⟩ := valid_pick_execsB_f1 hrandom hvalid hpre
       by_cases hlt : i < (lastExec (M.initDom txt) hs).size
-      · rw [hExt.2.2.1 i hlt] at hi
-        exact ih i c m hi
+      · rw [hExt.2.2.1 i hlt] at hi2
+        exact ih i c m hi2
       · by_cases heq : i = (lastExec (M.initDom txt) hs).size
         · subst heq
           have hlt' : (lastExec (M.initDom txt) hs).size < (A hs).size := by omega
           have hne : newEvent (M.initDom txt) hs (A hs) = some (.recv c m) := by
             simp only [newEvent, hlt', ↓reduceIte, show (A hs).size - 1 =
               (lastExec (M.initDom txt) hs).size by omega]
-            exact hi
+            exact hi2
           exact valid_newEvent_no_recv_sessGen F hc hrandom hvalid hpre c m hne
         · have hbig : (A hs).size ≤ i := by omega
-          rw [event_none_of_le_size hxE.1.1 hbig] at hi
-          cases hi
+          rw [event_none_of_le_size hxE.1.1 hbig] at hi2
+          cases hi2
 
 /-- A valid pick of a session adversary contains no answer at any index. -/
 theorem valid_pick_no_recv_sessGen {M : CodeModel} {txt : String}
