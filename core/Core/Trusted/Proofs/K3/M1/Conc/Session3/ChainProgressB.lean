@@ -22,6 +22,29 @@ open Gabbro.Core.Goal
   or the send, which is an advance of context `0`.
   -/
 
+/-- A fair chain event at or after `a` that is neither the send nor the ask
+    (when no advance exists from `a` on). -/
+theorem sess_event_ne_of_chain {xs : Nat → Execution} {a tk : Nat} {ek : Ev}
+    (hneAdv : ∀ m, a ≤ m → ¬((∃ v, chainEvent xs m =
+        some (.send 0 ⟨0, 0, v⟩ 0 false none)) ∨ chainEvent xs m = some (.ask 0 0)))
+    (htka : a ≤ tk) (hevk : chainEvent xs tk = some ek) :
+    (∀ v, ek ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ ek ≠ .ask 0 0 :=
+  ⟨fun v hv => hneAdv tk htka (Or.inl ⟨v, by rw [hevk, hv]⟩),
+    fun hv => hneAdv tk htka (Or.inr (by rw [hevk, hv]))⟩
+
+/-- A fair event that is neither the send nor the ask is a tick or a touch of
+    context `0`. -/
+theorem sess_tt_ctx_of_fair {ek : Ev}
+    (hne : (∀ v, ek ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ ek ≠ .ask 0 0)
+    (hform : (∃ v, ek = .send 0 ⟨0, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨ ek = .ask 0 0 ∨
+      (∃ d rd, ek = .tick 0 d rd) ∨ (∃ cell w, ek = .touch 0 cell w)) :
+    isTTB ek = true ∧ ek.ctx = 0 ∧ ek.ofHw = false := by
+  rcases hform with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
+  · exact (hne.1 v heq).elim
+  · exact (hne.2 heq).elim
+  · exact ⟨rfl, rfl, rfl⟩
+  · exact ⟨rfl, rfl, rfl⟩
+
 /-- The chain part of progress over B at a session text, in the form of the
     second conjunct of `ProgressesB`. -/
 theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M txt)
@@ -75,12 +98,55 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       have ht7a : a ≤ t7 := by omega
       have ht8a : a ≤ t8 := by omega
       have ht9a : a ≤ t9 := by omega
+      have hlt12 : t1 < t2 := Nat.lt_of_succ_le ht2
+      have hlt23 : t2 < t3 := Nat.lt_of_succ_le ht3
+      have hlt34 : t3 < t4 := Nat.lt_of_succ_le ht4
+      have hlt45 : t4 < t5 := Nat.lt_of_succ_le ht5
+      have hlt56 : t5 < t6 := Nat.lt_of_succ_le ht6
+      have hlt67 : t6 < t7 := Nat.lt_of_succ_le ht7
+      have hlt78 : t7 < t8 := Nat.lt_of_succ_le ht8
+      have hlt89 : t8 < t9 := Nat.lt_of_succ_le ht9
+      have hlt19 : t1 < t9 := Nat.lt_of_succ_le (le_trans ht2 (le_trans ht3
+        (le_trans ht4 (le_trans ht5 (le_trans ht6 (le_trans ht7 (le_trans ht8 ht9)))))))
+      have ha9 : a ≤ t9 + 1 := Nat.le_succ_of_le (le_trans ht1a hlt19.le)
+      have hlt1 : t1 < t9 + 1 := Nat.lt_succ_of_le hlt19.le
+      have hlt2 : t2 < t9 + 1 := Nat.lt_succ_of_le (le_trans (Nat.le_of_succ_le ht3)
+        (le_trans (Nat.le_of_succ_le ht4) (le_trans (Nat.le_of_succ_le ht5)
+        (le_trans (Nat.le_of_succ_le ht6) (le_trans (Nat.le_of_succ_le ht7)
+        (le_trans (Nat.le_of_succ_le ht8) (Nat.le_of_succ_le ht9)))))))
+      have hlt3 : t3 < t9 + 1 := Nat.lt_succ_of_le (le_trans (Nat.le_of_succ_le ht4)
+        (le_trans (Nat.le_of_succ_le ht5) (le_trans (Nat.le_of_succ_le ht6)
+        (le_trans (Nat.le_of_succ_le ht7) (le_trans (Nat.le_of_succ_le ht8)
+        (Nat.le_of_succ_le ht9))))))
+      have hlt4 : t4 < t9 + 1 := Nat.lt_succ_of_le (le_trans (Nat.le_of_succ_le ht5)
+        (le_trans (Nat.le_of_succ_le ht6) (le_trans (Nat.le_of_succ_le ht7)
+        (le_trans (Nat.le_of_succ_le ht8) (Nat.le_of_succ_le ht9)))))
+      have hlt5 : t5 < t9 + 1 := Nat.lt_succ_of_le (le_trans (Nat.le_of_succ_le ht6)
+        (le_trans (Nat.le_of_succ_le ht7) (le_trans (Nat.le_of_succ_le ht8)
+        (Nat.le_of_succ_le ht9))))
+      have hlt6 : t6 < t9 + 1 := Nat.lt_succ_of_le (le_trans (Nat.le_of_succ_le ht7)
+        (le_trans (Nat.le_of_succ_le ht8) (Nat.le_of_succ_le ht9)))
+      have hlt7 : t7 < t9 + 1 := Nat.lt_succ_of_le (le_trans (Nat.le_of_succ_le ht8)
+        (Nat.le_of_succ_le ht9))
+      have hlt8 : t8 < t9 + 1 := Nat.lt_succ_of_le (Nat.le_of_succ_le ht9)
+      have hlt9 : t9 < t9 + 1 := Nat.lt_succ_self t9
       have hsize : ∀ {m}, a ≤ m → (xs m).size = (xs a).size + (m - a) := by
         intro m hm
         have hsz := chain_size_add_pg hchain a (m - a)
         have heq : a + (m - a) = m := by omega
         rw [heq] at hsz
         exact hsz
+      have hsub : ∀ {i j : Nat}, a ≤ i → i < j → i - a < j - a := by
+        intro i j hi hij
+        omega
+      have hszlt : ∀ {i j : Nat}, a ≤ i → i < j → (xs i).size < (xs j).size := by
+        intro i j hi hij
+        rw [hsize hi, hsize (le_trans hi hij.le)]
+        exact Nat.add_lt_add_left (hsub hi hij) _
+      have hszle : ∀ {i j : Nat}, a ≤ i → i ≤ j → (xs i).size ≤ (xs j).size := by
+        intro i j hi hij
+        rw [hsize hi, hsize (le_trans hi hij)]
+        exact Nat.add_le_add_left (Nat.sub_le_sub_right hij a) _
       have hs1 := hsize ht1a
       have hs2 := hsize ht2a
       have hs3 := hsize ht3a
@@ -90,33 +156,15 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       have hs7 := hsize ht7a
       have hs8 := hsize ht8a
       have hs9 := hsize ht9a
-      have hne1 : (∀ v, e1 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e1 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t1 ht1a (Or.inl ⟨v, by rw [hev1, hv]⟩),
-          fun hv => hneAdv t1 ht1a (Or.inr (by rw [hev1, hv]))⟩
-      have hne2 : (∀ v, e2 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e2 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t2 ht2a (Or.inl ⟨v, by rw [hev2, hv]⟩),
-          fun hv => hneAdv t2 ht2a (Or.inr (by rw [hev2, hv]))⟩
-      have hne3 : (∀ v, e3 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e3 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t3 ht3a (Or.inl ⟨v, by rw [hev3, hv]⟩),
-          fun hv => hneAdv t3 ht3a (Or.inr (by rw [hev3, hv]))⟩
-      have hne4 : (∀ v, e4 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e4 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t4 ht4a (Or.inl ⟨v, by rw [hev4, hv]⟩),
-          fun hv => hneAdv t4 ht4a (Or.inr (by rw [hev4, hv]))⟩
-      have hne5 : (∀ v, e5 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e5 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t5 ht5a (Or.inl ⟨v, by rw [hev5, hv]⟩),
-          fun hv => hneAdv t5 ht5a (Or.inr (by rw [hev5, hv]))⟩
-      have hne6 : (∀ v, e6 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e6 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t6 ht6a (Or.inl ⟨v, by rw [hev6, hv]⟩),
-          fun hv => hneAdv t6 ht6a (Or.inr (by rw [hev6, hv]))⟩
-      have hne7 : (∀ v, e7 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e7 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t7 ht7a (Or.inl ⟨v, by rw [hev7, hv]⟩),
-          fun hv => hneAdv t7 ht7a (Or.inr (by rw [hev7, hv]))⟩
-      have hne8 : (∀ v, e8 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e8 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t8 ht8a (Or.inl ⟨v, by rw [hev8, hv]⟩),
-          fun hv => hneAdv t8 ht8a (Or.inr (by rw [hev8, hv]))⟩
-      have hne9 : (∀ v, e9 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧ e9 ≠ .ask 0 0 :=
-        ⟨fun v hv => hneAdv t9 ht9a (Or.inl ⟨v, by rw [hev9, hv]⟩),
-          fun hv => hneAdv t9 ht9a (Or.inr (by rw [hev9, hv]))⟩
+      have hne1 := sess_event_ne_of_chain hneAdv ht1a hev1
+      have hne2 := sess_event_ne_of_chain hneAdv ht2a hev2
+      have hne3 := sess_event_ne_of_chain hneAdv ht3a hev3
+      have hne4 := sess_event_ne_of_chain hneAdv ht4a hev4
+      have hne5 := sess_event_ne_of_chain hneAdv ht5a hev5
+      have hne6 := sess_event_ne_of_chain hneAdv ht6a hev6
+      have hne7 := sess_event_ne_of_chain hneAdv ht7a hev7
+      have hne8 := sess_event_ne_of_chain hneAdv ht8a hev8
+      have hne9 := sess_event_ne_of_chain hneAdv ht9a hev9
       have hform1 := sess_fair_event_form F hc (hchain (t1 + 1)).1 hev1 hact1
       have hform2 := sess_fair_event_form F hc (hchain (t2 + 1)).1 hev2 hact2
       have hform3 := sess_fair_event_form F hc (hchain (t3 + 1)).1 hev3 hact3
@@ -126,114 +174,15 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       have hform7 := sess_fair_event_form F hc (hchain (t7 + 1)).1 hev7 hact7
       have hform8 := sess_fair_event_form F hc (hchain (t8 + 1)).1 hev8 hact8
       have hform9 := sess_fair_event_form F hc (hchain (t9 + 1)).1 hev9 hact9
-      have htt1 : isTTB e1 = true := by
-        rcases hform1 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne1.1 v heq).elim
-        · exact (hne1.2 heq).elim
-        · rfl
-        · rfl
-      have htt2 : isTTB e2 = true := by
-        rcases hform2 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne2.1 v heq).elim
-        · exact (hne2.2 heq).elim
-        · rfl
-        · rfl
-      have htt3 : isTTB e3 = true := by
-        rcases hform3 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne3.1 v heq).elim
-        · exact (hne3.2 heq).elim
-        · rfl
-        · rfl
-      have htt4 : isTTB e4 = true := by
-        rcases hform4 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne4.1 v heq).elim
-        · exact (hne4.2 heq).elim
-        · rfl
-        · rfl
-      have htt5 : isTTB e5 = true := by
-        rcases hform5 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne5.1 v heq).elim
-        · exact (hne5.2 heq).elim
-        · rfl
-        · rfl
-      have htt6 : isTTB e6 = true := by
-        rcases hform6 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne6.1 v heq).elim
-        · exact (hne6.2 heq).elim
-        · rfl
-        · rfl
-      have htt7 : isTTB e7 = true := by
-        rcases hform7 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne7.1 v heq).elim
-        · exact (hne7.2 heq).elim
-        · rfl
-        · rfl
-      have htt8 : isTTB e8 = true := by
-        rcases hform8 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne8.1 v heq).elim
-        · exact (hne8.2 heq).elim
-        · rfl
-        · rfl
-      have htt9 : isTTB e9 = true := by
-        rcases hform9 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne9.1 v heq).elim
-        · exact (hne9.2 heq).elim
-        · rfl
-        · rfl
-      have hctxof1 : e1.ctx = 0 ∧ e1.ofHw = false := by
-        rcases hform1 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne1.1 v heq).elim
-        · exact (hne1.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof2 : e2.ctx = 0 ∧ e2.ofHw = false := by
-        rcases hform2 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne2.1 v heq).elim
-        · exact (hne2.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof3 : e3.ctx = 0 ∧ e3.ofHw = false := by
-        rcases hform3 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne3.1 v heq).elim
-        · exact (hne3.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof4 : e4.ctx = 0 ∧ e4.ofHw = false := by
-        rcases hform4 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne4.1 v heq).elim
-        · exact (hne4.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof5 : e5.ctx = 0 ∧ e5.ofHw = false := by
-        rcases hform5 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne5.1 v heq).elim
-        · exact (hne5.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof6 : e6.ctx = 0 ∧ e6.ofHw = false := by
-        rcases hform6 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne6.1 v heq).elim
-        · exact (hne6.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof7 : e7.ctx = 0 ∧ e7.ofHw = false := by
-        rcases hform7 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne7.1 v heq).elim
-        · exact (hne7.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof8 : e8.ctx = 0 ∧ e8.ofHw = false := by
-        rcases hform8 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne8.1 v heq).elim
-        · exact (hne8.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
-      have hctxof9 : e9.ctx = 0 ∧ e9.ofHw = false := by
-        rcases hform9 with ⟨v, heq, -⟩ | heq | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩
-        · exact (hne9.1 v heq).elim
-        · exact (hne9.2 heq).elim
-        · exact ⟨rfl, rfl⟩
-        · exact ⟨rfl, rfl⟩
+      obtain ⟨htt1, hctxof1⟩ := sess_tt_ctx_of_fair hne1 hform1
+      obtain ⟨htt2, hctxof2⟩ := sess_tt_ctx_of_fair hne2 hform2
+      obtain ⟨htt3, hctxof3⟩ := sess_tt_ctx_of_fair hne3 hform3
+      obtain ⟨htt4, hctxof4⟩ := sess_tt_ctx_of_fair hne4 hform4
+      obtain ⟨htt5, hctxof5⟩ := sess_tt_ctx_of_fair hne5 hform5
+      obtain ⟨htt6, hctxof6⟩ := sess_tt_ctx_of_fair hne6 hform6
+      obtain ⟨htt7, hctxof7⟩ := sess_tt_ctx_of_fair hne7 hform7
+      obtain ⟨htt8, hctxof8⟩ := sess_tt_ctx_of_fair hne8 hform8
+      obtain ⟨htt9, hctxof9⟩ := sess_tt_ctx_of_fair hne9 hform9
       have hyE := (hchain (t9 + 1)).1
       have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
       obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
@@ -251,31 +200,31 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
         sess_afterCtl_exists F hc (sess_domainAt_zero F hc hyE) hnow (xs a).size hth0
           (sessBInv_init F 0) hpair0
       have hyEv1 : (xs (t9 + 1)).event (xs t1).size = some e1 := by
-        rw [chain_event_in_final_pg hchain (show t1 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt1]
         exact hev1
       have hyEv2 : (xs (t9 + 1)).event (xs t2).size = some e2 := by
-        rw [chain_event_in_final_pg hchain (show t2 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt2]
         exact hev2
       have hyEv3 : (xs (t9 + 1)).event (xs t3).size = some e3 := by
-        rw [chain_event_in_final_pg hchain (show t3 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt3]
         exact hev3
       have hyEv4 : (xs (t9 + 1)).event (xs t4).size = some e4 := by
-        rw [chain_event_in_final_pg hchain (show t4 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt4]
         exact hev4
       have hyEv5 : (xs (t9 + 1)).event (xs t5).size = some e5 := by
-        rw [chain_event_in_final_pg hchain (show t5 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt5]
         exact hev5
       have hyEv6 : (xs (t9 + 1)).event (xs t6).size = some e6 := by
-        rw [chain_event_in_final_pg hchain (show t6 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt6]
         exact hev6
       have hyEv7 : (xs (t9 + 1)).event (xs t7).size = some e7 := by
-        rw [chain_event_in_final_pg hchain (show t7 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt7]
         exact hev7
       have hyEv8 : (xs (t9 + 1)).event (xs t8).size = some e8 := by
-        rw [chain_event_in_final_pg hchain (show t8 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt8]
         exact hev8
       have hyEv9 : (xs (t9 + 1)).event (xs t9).size = some e9 := by
-        rw [chain_event_in_final_pg hchain (show t9 < t9 + 1 by omega)]
+        rw [chain_event_in_final_pg hchain hlt9]
         exact hev9
       have hmemEv : ∀ {tk : Nat} {ek : Ev}, (xs (t9 + 1)).event (xs tk).size = some ek →
           ek.ctx = 0 → ek.ofHw = false → ((xs tk).size, ek) ∈ evs0 :=
@@ -283,39 +232,39 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       have hpGe1 : (xs a).size ≤ ((xs t1).size, e1).1 := by
         show (xs a).size ≤ (xs t1).size
         rw [hs1]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe2 : (xs a).size ≤ ((xs t2).size, e2).1 := by
         show (xs a).size ≤ (xs t2).size
         rw [hs2]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe3 : (xs a).size ≤ ((xs t3).size, e3).1 := by
         show (xs a).size ≤ (xs t3).size
         rw [hs3]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe4 : (xs a).size ≤ ((xs t4).size, e4).1 := by
         show (xs a).size ≤ (xs t4).size
         rw [hs4]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe5 : (xs a).size ≤ ((xs t5).size, e5).1 := by
         show (xs a).size ≤ (xs t5).size
         rw [hs5]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe6 : (xs a).size ≤ ((xs t6).size, e6).1 := by
         show (xs a).size ≤ (xs t6).size
         rw [hs6]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe7 : (xs a).size ≤ ((xs t7).size, e7).1 := by
         show (xs a).size ≤ (xs t7).size
         rw [hs7]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe8 : (xs a).size ≤ ((xs t8).size, e8).1 := by
         show (xs a).size ≤ (xs t8).size
         rw [hs8]
-        omega
+        exact Nat.le_add_right _ _
       have hpGe9 : (xs a).size ≤ ((xs t9).size, e9).1 := by
         show (xs a).size ≤ (xs t9).size
         rw [hs9]
-        omega
+        exact Nat.le_add_right _ _
       have hpk1 : ((xs t1).size, e1) ∈ eh :=
         (hchar _).mpr ⟨hmemEv hyEv1 hctxof1.1 hctxof1.2, hpGe1⟩
       have hpk2 : ((xs t2).size, e2) ∈ eh :=
@@ -346,9 +295,9 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
           rw [hsize (Nat.le_add_right a (p.1 - (xs a).size))]
           omega
         have hmLt : a + (p.1 - (xs a).size) < t9 + 1 := by
-          have hsizeM := hsize (Nat.le_add_right a (p.1 - (xs a).size))
-          have hsizeTop := hsize (show a ≤ t9 + 1 by omega)
-          omega
+          by_contra hcon
+          push_neg at hcon
+          exact (not_le_of_gt hltSize) (le_trans (hszle ha9 hcon) hmSize.le)
         have hEvM := chain_event_in_final_pg hchain hmLt
         rw [hmSize] at hEvM
         refine ⟨fun v hsend => hneAdv (a + (p.1 - (xs a).size)) (Nat.le_add_right a _) (Or.inl ⟨v, ?_⟩),
@@ -367,70 +316,79 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | hq
-          · show (xs t1).size < (xs t2).size; omega
-          · show (xs t1).size < (xs t3).size; omega
-          · show (xs t1).size < (xs t4).size; omega
-          · show (xs t1).size < (xs t5).size; omega
-          · show (xs t1).size < (xs t6).size; omega
-          · show (xs t1).size < (xs t7).size; omega
-          · show (xs t1).size < (xs t8).size; omega
-          · show (xs t1).size < (xs t9).size; omega
+          · exact hszlt ht1a (Nat.lt_of_succ_le ht2)
+          · exact hszlt ht1a (lt_trans hlt12 (hlt23))
+          · exact hszlt ht1a (lt_trans hlt12 (lt_trans hlt23 (hlt34)))
+          · exact hszlt ht1a (lt_trans hlt12 (lt_trans hlt23 (lt_trans hlt34 (hlt45))))
+          · exact hszlt ht1a (lt_trans hlt12 (lt_trans hlt23 (lt_trans hlt34 (lt_trans hlt45 (hlt56)))))
+          · exact hszlt ht1a
+              (lt_trans hlt12 (lt_trans hlt23 (lt_trans hlt34 (lt_trans hlt45 (lt_trans hlt56 (hlt67))))))
+          · exact hszlt ht1a
+              (lt_trans hlt12 (lt_trans hlt23 (lt_trans hlt34
+                (lt_trans hlt45 (lt_trans hlt56 (lt_trans hlt67 (hlt78)))))))
+          · exact hszlt ht1a
+              (lt_trans hlt12 (lt_trans hlt23 (lt_trans hlt34
+                (lt_trans hlt45 (lt_trans hlt56 (lt_trans hlt67 (lt_trans hlt78 (hlt89))))))))
           · cases hq
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | hq
-          · show (xs t2).size < (xs t3).size; omega
-          · show (xs t2).size < (xs t4).size; omega
-          · show (xs t2).size < (xs t5).size; omega
-          · show (xs t2).size < (xs t6).size; omega
-          · show (xs t2).size < (xs t7).size; omega
-          · show (xs t2).size < (xs t8).size; omega
-          · show (xs t2).size < (xs t9).size; omega
+          · exact hszlt ht2a (Nat.lt_of_succ_le ht3)
+          · exact hszlt ht2a (lt_trans hlt23 (hlt34))
+          · exact hszlt ht2a (lt_trans hlt23 (lt_trans hlt34 (hlt45)))
+          · exact hszlt ht2a (lt_trans hlt23 (lt_trans hlt34 (lt_trans hlt45 (hlt56))))
+          · exact hszlt ht2a (lt_trans hlt23 (lt_trans hlt34 (lt_trans hlt45 (lt_trans hlt56 (hlt67)))))
+          · exact hszlt ht2a
+              (lt_trans hlt23 (lt_trans hlt34 (lt_trans hlt45 (lt_trans hlt56 (lt_trans hlt67 (hlt78))))))
+          · exact hszlt ht2a
+              (lt_trans hlt23 (lt_trans hlt34 (lt_trans hlt45
+                (lt_trans hlt56 (lt_trans hlt67 (lt_trans hlt78 (hlt89)))))))
           · cases hq
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | hq
-          · show (xs t3).size < (xs t4).size; omega
-          · show (xs t3).size < (xs t5).size; omega
-          · show (xs t3).size < (xs t6).size; omega
-          · show (xs t3).size < (xs t7).size; omega
-          · show (xs t3).size < (xs t8).size; omega
-          · show (xs t3).size < (xs t9).size; omega
+          · exact hszlt ht3a (Nat.lt_of_succ_le ht4)
+          · exact hszlt ht3a (lt_trans hlt34 (hlt45))
+          · exact hszlt ht3a (lt_trans hlt34 (lt_trans hlt45 (hlt56)))
+          · exact hszlt ht3a (lt_trans hlt34 (lt_trans hlt45 (lt_trans hlt56 (hlt67))))
+          · exact hszlt ht3a (lt_trans hlt34 (lt_trans hlt45 (lt_trans hlt56 (lt_trans hlt67 (hlt78)))))
+          · exact hszlt ht3a
+              (lt_trans hlt34 (lt_trans hlt45 (lt_trans hlt56 (lt_trans hlt67 (lt_trans hlt78 (hlt89))))))
           · cases hq
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | rfl | rfl | rfl | hq
-          · show (xs t4).size < (xs t5).size; omega
-          · show (xs t4).size < (xs t6).size; omega
-          · show (xs t4).size < (xs t7).size; omega
-          · show (xs t4).size < (xs t8).size; omega
-          · show (xs t4).size < (xs t9).size; omega
+          · exact hszlt ht4a (Nat.lt_of_succ_le ht5)
+          · exact hszlt ht4a (lt_trans hlt45 (hlt56))
+          · exact hszlt ht4a (lt_trans hlt45 (lt_trans hlt56 (hlt67)))
+          · exact hszlt ht4a (lt_trans hlt45 (lt_trans hlt56 (lt_trans hlt67 (hlt78))))
+          · exact hszlt ht4a (lt_trans hlt45 (lt_trans hlt56 (lt_trans hlt67 (lt_trans hlt78 (hlt89)))))
           · cases hq
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | rfl | rfl | hq
-          · show (xs t5).size < (xs t6).size; omega
-          · show (xs t5).size < (xs t7).size; omega
-          · show (xs t5).size < (xs t8).size; omega
-          · show (xs t5).size < (xs t9).size; omega
+          · exact hszlt ht5a (Nat.lt_of_succ_le ht6)
+          · exact hszlt ht5a (lt_trans hlt56 (hlt67))
+          · exact hszlt ht5a (lt_trans hlt56 (lt_trans hlt67 (hlt78)))
+          · exact hszlt ht5a (lt_trans hlt56 (lt_trans hlt67 (lt_trans hlt78 (hlt89))))
           · cases hq
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | rfl | hq
-          · show (xs t6).size < (xs t7).size; omega
-          · show (xs t6).size < (xs t8).size; omega
-          · show (xs t6).size < (xs t9).size; omega
+          · exact hszlt ht6a (Nat.lt_of_succ_le ht7)
+          · exact hszlt ht6a (lt_trans hlt67 (hlt78))
+          · exact hszlt ht6a (lt_trans hlt67 (lt_trans hlt78 (hlt89)))
           · cases hq
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | rfl | hq
-          · show (xs t7).size < (xs t8).size; omega
-          · show (xs t7).size < (xs t9).size; omega
+          · exact hszlt ht7a (Nat.lt_of_succ_le ht8)
+          · exact hszlt ht7a (lt_trans hlt78 (hlt89))
           · cases hq
         · intro q hq
           simp only [List.mem_cons] at hq
           rcases hq with rfl | hq
-          · show (xs t8).size < (xs t9).size; omega
+          · exact hszlt ht8a (Nat.lt_of_succ_le ht9)
           · cases hq
         · intro q hq
           cases hq
@@ -475,7 +433,7 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       rw [hlen9] at hge9
       have hle := sess_ttCount_add_one_le F hc hnow hThU hBu hNoEvEh
       have hremle := (sessRemB_bounds hBu).2
-      exact False.elim (by omega)
+      exact Nat.not_succ_le_self _ (le_trans (le_trans hle hremle) hge9)
   · have hform := sess_b_class F hc (hchain n).1 i (.spawn c0 c d) hi
     rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d2, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
       ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n2, cell, w, sc, ds, hcase, -⟩ |
