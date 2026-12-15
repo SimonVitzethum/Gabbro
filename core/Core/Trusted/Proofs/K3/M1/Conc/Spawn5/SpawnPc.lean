@@ -103,10 +103,9 @@ theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : 
     PcNext ins t.pc t'.pc := by
   cases hs <;> first
     | (refine Or.inl ⟨?_, ?_, ?_⟩ <;> first
-        | rfl
+        | exact rfl
         | (intro x hx
-           cases hx)
-        | simp only [TCtl.put, TCtl.next])
+           cases hx))
     | (refine Or.inr (Or.inr (Or.inr ?_))
        exact ⟨_, _, rfl, rfl⟩)
 
