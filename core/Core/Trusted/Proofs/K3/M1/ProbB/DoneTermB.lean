@@ -117,15 +117,15 @@ theorem thread_append_tick_touch_term {M : CodeModel} {L : List Ev}
           (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view) p.ins.readsArrival,
             .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
           (M.initDom p_term) none) (M.code p_term) hw 0
-          {t with owed := some {p with w := cellFold p.cell L, ticked := true}}
+          {t with owed := some ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩}
           (((L.length + 1, .touch 0 p.cell (hw.touch
             ((Execution.ofList (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
                 p.ins.readsArrival,
               .touch 0 p.cell (hw.touch (cellFold p.cell L) p.ins p.touch)])
               (M.initDom p_term) none).uarchAt (L.length + 1) p.cell) p.ins p.touch)) ::
             idxList (L.length + 2) []) :=
-      Thread.touch (t := {t with owed := some {p with w := cellFold p.cell L, ticked := true}})
-        (p := {p with w := cellFold p.cell L, ticked := true}) rfl rfl (Thread.done _)
+      Thread.touch (t := {t with owed := some ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩})
+        (p := ⟨p.ins, p.view, p.touch, p.cell, cellFold p.cell L, true⟩) rfl rfl (Thread.done _)
     have hevEqTouch : (((L.length + 1, .touch 0 p.cell (hw.touch
             ((Execution.ofList (L ++ [.tick 0 (hw.dur p.ins (cellFold p.cell L) p.view)
                 p.ins.readsArrival,
