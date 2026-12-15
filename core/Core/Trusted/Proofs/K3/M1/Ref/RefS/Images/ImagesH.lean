@@ -144,6 +144,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
   simp only [S.observations, List.mem_flatMap, List.mem_range] at h
   obtain ⟨i, -, hobs⟩ := h
   simp only [List.mem_append] at hobs
+  simp only [or_assoc] at hobs
   rcases hobs with h | h | h | h | h | h | h
   · cases htr : tr[i]? with
     | none =>
