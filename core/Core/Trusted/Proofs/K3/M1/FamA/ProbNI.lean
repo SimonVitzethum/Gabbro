@@ -247,7 +247,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
         · intro hmem
           obtain ⟨e', hev, hcand, hcount⟩ :=
             (hstep (f1_idxFrom_ge c m (bias + 1) l hmem)).mp hmem
-          refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
+          refine ⟨e', hev, hcand, ?_⟩
+          simp only [List.singleton_append] at hcount
           rw [hk'] at hcount
           omega
         · rintro ⟨e', hev, hcand, hcount⟩
@@ -257,8 +258,9 @@ theorem f1_mem_idxFrom (c : Ctx) :
             subst hib
             rw [happ0] at hcount
             omega
-          refine (hstep hge).mpr ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
-          rw [List.append_assoc, hk']
+          refine (hstep hge).mpr ⟨e', hev, hcand, ?_⟩
+          simp only [List.singleton_append]
+          rw [hk']
           omega
     | false =>
       cases seg with
@@ -266,13 +268,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
         cases hcand : f1CandEv c e with
         | true =>
           simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
-          have hstep : ∀ {i : Nat}, bias + 1 ≤ i →
-              (i ∈ f1IdxFrom c 0 (bias + 1) l ↔
-                ∃ e, (pre ++ [e] ++ l)[i]? = some e ∧ f1CandEv c e = true ∧
-                  f1CrashesBefore (pre ++ [e] ++ l) i =
-                    f1CrashesBefore (pre ++ [e]) (bias + 1) + 0) :=
-            ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e])
-              (by simp only [List.length_append, List.length_singleton, ← hbias])
+          have hstep := ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e]) (i := i)
+            (by simp only [List.length_append, List.length_singleton, ← hbias])
           rw [List.append_assoc] at hstep
           have hk' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
               f1CrashesBefore pre bias := by
@@ -289,7 +286,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
               · rw [happ0]
             · obtain ⟨e', hev, hcand', hcount⟩ :=
                 (hstep (f1_idxFrom_ge c 0 (bias + 1) l hmem)).mp hmem
-              refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩
+              refine ⟨e', hev, hcand', ?_⟩
+              simp only [List.singleton_append] at hcount
               rw [hk'] at hcount
               omega
           · rintro ⟨e', hev, hcand', hcount⟩
@@ -305,14 +303,13 @@ theorem f1_mem_idxFrom (c : Ctx) :
               simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
               exact List.mem_cons_self _ _
             · have hlt : bias + 1 ≤ i := by omega
-              refine List.mem_append_right _ ((hstep hlt).mpr ⟨e',
-                by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩)
-              rw [List.append_assoc, hk']
-              omega
+              refine List.mem_append_right _ ((hstep hlt).mpr ⟨e', hev, hcand', ?_⟩)
+              rw [List.append_assoc, List.singleton_append, hk']
+              exact hcount
         | false =>
           simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
             List.nil_append]
-          have hstep := ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e])
+          have hstep := ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e]) (i := i)
             (by simp only [List.length_append, List.length_singleton, ← hbias])
           rw [List.append_assoc] at hstep
           have hk' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
@@ -323,7 +320,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
           · intro hmem
             obtain ⟨e', hev, hcand', hcount⟩ :=
               (hstep (f1_idxFrom_ge c 0 (bias + 1) l hmem)).mp hmem
-            refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩
+            refine ⟨e', hev, hcand', ?_⟩
+            simp only [List.singleton_append] at hcount
             rw [hk'] at hcount
             omega
           · rintro ⟨e', hev, hcand', hcount⟩
@@ -340,13 +338,13 @@ theorem f1_mem_idxFrom (c : Ctx) :
               subst hev'
               rw [hcand] at hcand'
               cases hcand'
-            refine (hstep hlt).mpr ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩
-            rw [List.append_assoc, hk']
-            omega
+            refine (hstep hlt).mpr ⟨e', hev, hcand', ?_⟩
+            rw [List.append_assoc, List.singleton_append, hk']
+            exact hcount
       | succ m =>
         simp only [f1IdxFrom, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
           show ¬ (m + 1 = 0) by omega, List.nil_append]
-        have hstep := ih (seg := m + 1) (bias := bias + 1) (pre := pre ++ [e])
+        have hstep := ih (seg := m + 1) (bias := bias + 1) (pre := pre ++ [e]) (i := i)
           (by simp only [List.length_append, List.length_singleton, ← hbias])
         rw [List.append_assoc] at hstep
         have hk' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
@@ -357,7 +355,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
         · intro hmem
           obtain ⟨e', hev, hcand, hcount⟩ :=
             (hstep (f1_idxFrom_ge c (m + 1) (bias + 1) l hmem)).mp hmem
-          refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
+          refine ⟨e', hev, hcand, ?_⟩
+          simp only [List.singleton_append] at hcount
           rw [hk'] at hcount
           omega
         · rintro ⟨e', hev, hcand, hcount⟩
@@ -367,8 +366,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
             subst hib
             rw [happ0] at hcount
             omega
-          refine (hstep hge).mpr ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
-          rw [List.append_assoc, hk']
+          refine (hstep hge).mpr ⟨e', hev, hcand, ?_⟩
+          rw [List.append_assoc, List.singleton_append, hk']
           omega
 
 /-- The course of a segment of a list execution. -/
