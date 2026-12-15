@@ -164,13 +164,14 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
       have hrip_lt : t.rip < 386 := by
-        by_contra hc
-        have hnone : bigTemplate[t.rip]? = none :=
-          List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
-        have hcode' := hcode
-        rw [k3m1_big_image_code hS hT, hnone] at hcode'
-        simp only [Option.map_none] at hcode'
-        cases hcode'
+        rcases Nat.lt_or_ge t.rip 386 with h | h
+        · exact h
+        · have hnone : bigTemplate[t.rip]? = none :=
+            List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
+          have hcode' := hcode
+          rw [k3m1_big_image_code hS hT, hnone] at hcode'
+          simp only [Option.map_none] at hcode'
+          cases hcode'
       refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some t.next else s.threads j) = none
@@ -298,8 +299,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hn0 : t.reg .rax = 0 := by
         have h1 := hblocks
         rw [hos.blocksAgree, hio_eq] at h1
-        simp only [S.genericContract, beq_iff_eq, decide_eq_true_eq] at h1
-        exact h1
+        exact Nat.eq_of_beq_eq_true h1
       have hcode' := hcode
       rw [k3m1_big_image_code hS hT] at hcode'
       obtain ⟨m, hm⟩ := big_syscall_at hcode'
