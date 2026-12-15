@@ -278,7 +278,8 @@ theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
         have hEvM := chain_event_in_final_pg hchain hmLt
         rw [hmSize] at hEvM
         obtain ⟨v, hp2⟩ := hsend
-        exact hneSend _ (Nat.le_add_right a _) v (by rw [← hEvM, hyEvP, hp2])
+        exact hneSend _ (Nat.le_add_right a _) v
+          (hEvM.symm.trans (hyEvP.trans (congrArg some hp2)))
       have hNoCrashEh : ∀ p ∈ eh, p.2 ≠ .crash := by
         intro p hp hcr
         obtain ⟨hpEv, hpGe⟩ := (hchar p).mp hp
@@ -296,7 +297,8 @@ theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
         have hEvM := chain_event_in_final_pg hchain hmLt
         rw [hmSize] at hEvM
         have hmge : Nfin ≤ a + (p.1 - (xs a).size) := by omega
-        exact (hfinall _ hmge).2.2 (by rw [← hEvM, hyEvP, hcr])
+        exact (hfinall _ hmge).2.2
+          (hEvM.symm.trans (hyEvP.trans (congrArg some hcr)))
       have hSpair : [((xs t1).size, e1), ((xs t2).size, e2), ((xs t3).size, e3),
           ((xs t4).size, e4), ((xs t5).size, e5), ((xs t6).size, e6),
           ((xs t7).size, e7), ((xs t8).size, e8), ((xs t9).size, e9)].Pairwise
