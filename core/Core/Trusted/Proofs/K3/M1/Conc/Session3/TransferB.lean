@@ -393,8 +393,6 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
         have hnp0 : nextIndex y (p0 :: evs1) < y.size := by
           have hmem : p0 ∈ p0 :: evs1 := List.mem_cons_self
           exact hlt_of_event (hev p0 hmem)
-        have hsucc := sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj) hs
-          (dm := 0) (w := w)
         cases hs with
         | take m q j msg hevJ hqidJ hHbJ hncJ hmaxJ =>
           set t'take : TCtl := { t.atJoin (M.code txt).joinAt with
@@ -405,6 +403,11 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r),
             pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'takedef
+          have hsucc : SessBInv { t'take with owed := some ⟨Instr.take 1 0,
+              t.view (Instr.take 1 0), t.touchOf t'take (Instr.take 1 0), h.timingCell 0,
+              w, false⟩ } :=
+            sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj)
+              (Silent.take 1 0 j msg hevJ hqidJ hHbJ hncJ hmaxJ) (dm := 0) (w := w)
           obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
           have hj : j < y.size := hlt_of_event hevJ
           have hevZ : (evList y ++ tail')[j]? = some (.recv 0 msg) := by
@@ -498,6 +501,11 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r),
             pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'none2def
+          have hsucc : SessBInv { t'none2 with owed := some ⟨Instr.take 1 0,
+              t.view (Instr.take 1 0), t.touchOf t'none2 (Instr.take 1 0), h.timingCell 0,
+              w, false⟩ } :=
+            sessBInv_silent_take ht' hpc1 (fun j msg hj => hnowY 0 j msg hj)
+              (Silent.takeNone 1 0 hcond) (dm := 0) (w := w) (j := 0) (msg := ⟨0, 0, 0⟩)
           obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex y (p0 :: evs1)) (t.atJoin (M.code txt).joinAt)
