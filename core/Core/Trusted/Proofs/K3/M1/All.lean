@@ -430,3 +430,5 @@ public import Core.Trusted.Proofs.K3.M1.Inout4.PhaseB
 public import Core.Trusted.Proofs.K3.M1.Inout4.AfterB
 
 public import Core.Trusted.Proofs.K3.M1.Inout4.ChainB
+
+public import Core.Trusted.Proofs.K3.M1.Inout4.ProgressB
