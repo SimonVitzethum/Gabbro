@@ -189,10 +189,11 @@ theorem joinLines_append_ne {A B : List (List Char)} (hA : A ≠ []) (hB : B ≠
             (a ++ '\n' :: joinLines (a' :: A)) ++ '\n' :: joinLines (b :: B)
         rw [ih']
         simp only [List.append_assoc]
+        rfl
 
 /-- A printed text over a body split at a nonempty tail is the head text, a newline,
     and the tail text. -/
-theorem printTextOf_append_newline {ds ss ts : List Stmt} {dss : List DeclLine}
+theorem printTextOf_append_newline {ss ts : List Stmt} {dss : List DeclLine}
     (hne1 : dss.map (fun d => joinWords (printDeclWords d)) ++
         ss.map (fun s => joinWords (printStmt s)) ≠ [])
     (hts : ts ≠ []) :
@@ -208,8 +209,8 @@ theorem printTextOf_append_newline {ds ss ts : List Stmt} {dss : List DeclLine}
     List.nil_append]
   rw [← List.append_assoc (dss.map fun d => joinWords (printDeclWords d))
     (ss.map fun s => joinWords (printStmt s)) (ts.map fun s => joinWords (printStmt s)),
-    List.append_assoc (joinLines (dss.map fun d => joinWords (printDeclWords d)) ++
-        ss.map (fun s => joinWords (printStmt s))) ['\n']
+    List.append_assoc (joinLines ((dss.map fun d => joinWords (printDeclWords d)) ++
+        ss.map (fun s => joinWords (printStmt s)))) ['\n']
       (joinLines (ts.map fun s => joinWords (printStmt s)))]
   exact h.symm
 
