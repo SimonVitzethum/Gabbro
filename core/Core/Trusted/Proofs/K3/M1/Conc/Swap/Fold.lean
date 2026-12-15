@@ -169,7 +169,7 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
         rw [List.append_assoc, List.take_append_of_le_length (le_refl _),
           List.take_of_length_le (le_refl _)]
       rw [h1, h2]
-      simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht]
+      simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht, ht2]
     · have higt : pre.length + 1 < i := by omega
       have hsw : swapIdx pre.length i = i := by
         simp only [swapIdx]
@@ -196,38 +196,6 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
         rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
         simp only [List.append_assoc]
       rw [h1, h2]
-      simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht]
-    · have higt : pre.length + 1 < i := by omega
-      have hsw : swapIdx pre.length i = i := by
-        simp only [swapIdx]
-        rw [if_neg (by omega), if_neg (by omega)]
-      rw [hsw]
-      have h1 : (pre ++ [t', f] ++ suf).take i =
-          pre ++ [t', f] ++ suf.take (i - (pre.length + 2)) := by
-        rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i + 0)]
-        simp only [List.length_append, List.length_cons, List.length_nil]
-        have e1 : i - pre.length = (i - (pre.length + 2)) + 2 := by omega
-        rw [show ([t', f] ++ suf).take (i - pre.length) = [t', f] ++ suf.take (i - (pre.length + 2)) from by
-          rw [List.take_append]
-          simp only [List.length_cons, List.length_nil]
-          rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
-          simp only [show 2 - 0 = 2 from rfl]
-          have ht2take : [t', f].take 2 = [t', f] := List.take_of_length_le (by omega)
-          rw [ht2take]
-          rfl]
-      have h2 : (pre ++ [f, t] ++ suf).take i =
-          pre ++ [f, t] ++ suf.take (i - (pre.length + 2)) := by
-        rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega : pre.length ≤ i + 0)]
-        simp only [List.length_append, List.length_cons, List.length_nil]
-        rw [show ([f, t] ++ suf).take (i - pre.length) = [f, t] ++ suf.take (i - (pre.length + 2)) from by
-          rw [List.take_append]
-          simp only [List.length_cons, List.length_nil]
-          rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
-          simp only [show 2 - 0 = 2 from rfl]
-          have ht2take : [f, t].take 2 = [f, t] := List.take_of_length_le (by omega)
-          rw [ht2take]
-          rfl]
-      rw [h1, h2]
-      exact (foldl_swap_tick ht ht2 init).symm
+      simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht, ht2]
 
 end Gabbro.Core.Goal.M1
