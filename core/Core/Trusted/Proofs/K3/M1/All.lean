@@ -296,3 +296,14 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepCallWait
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedSyscall0
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedSyscall14
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedExec
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresBase
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresExec
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresCallDraw
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresCallNoDraw
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresWait
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresBad
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresSpecOutside
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresSample
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresOffer
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresTail1
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresTail2
