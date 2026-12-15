@@ -132,3 +132,4 @@ public import Core.Trusted.Proofs.K3.M1.Session.BridgeB
 public import Core.Trusted.Proofs.K3.M1.Session.SecureProbA
 public import Core.Trusted.Proofs.K3.M1.Session.ContinuesA
 public import Core.Trusted.Proofs.K3.M1.Session.ProgressA
+public import Core.Trusted.Proofs.K3.M1.Session.WaitsB
