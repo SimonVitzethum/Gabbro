@@ -280,10 +280,11 @@ theorem k3m1_nv230_j9 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i l hi => hnoWriteBack hi)
       (fun i c c' hs hi => hnoPreempt hi)
       (fun i c m hi => by
-        obtain ⟨-, hc, rfl⟩ := hnoRecvEv hi
-        refine ⟨?_, by have h512 := pow64_ge_512; omega⟩
-        rw [hc]
-        exact hlabel0.symm)
+        obtain ⟨-, -, rfl⟩ := hnoRecvEv hi
+        exact ⟨hlabel0.symm, by
+          show (0 : Nat) < 2 ^ 64
+          have h512 := pow64_ge_512
+          omega⟩)
       (fun i hh e a d hi hout => by
         have hctx : e.ctx = 0 := (hnoAccessEv hi).2.2
         rw [hctx, hout0] at hout
