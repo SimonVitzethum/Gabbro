@@ -54,7 +54,7 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
   have hdevice : (M.decl p_preempt).device 2 = false := by
     show (Decl.ofText p_preempt).device 2 = false
     rw [p_preempt, decl_device_printTextOf pPreempt_declPrintable pPreempt_textOk pPreempt_ne]
-    simp only [pPreemptD, List.any_cons, List.any_nil]
+    simp only [pPreemptD, List.any_cons, List.any_nil, Bool.or_false]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact pm_allSteps_allowed hallowed (by
