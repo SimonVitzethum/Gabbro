@@ -141,9 +141,12 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
     omega
   · rw [show x310.event 5 = some recvAEv310 from rfl] at hev
     simp only [recvAEv310, Ev.recv.injEq, Option.some.injEq] at hev
-    obtain ⟨rfl, rfl⟩ := hev
+    obtain ⟨-, hmsg⟩ := hev
+    rw [← hmsg] at htaken
+    dsimp only at htaken
     obtain ⟨-, -, -, -, htaken10⟩ := shB5_facts (M := M)
-    have hcontra : (some 10 : Option Nat) = some 5 := htaken10.symm.trans htaken
-    exact absurd hcontra (by simp only [Option.some.injEq]; omega)
+    rw [htaken10] at htaken
+    simp only [Option.some.injEq] at htaken
+    omega
 
 end Gabbro.Core.Goal.M1.RefNamed
