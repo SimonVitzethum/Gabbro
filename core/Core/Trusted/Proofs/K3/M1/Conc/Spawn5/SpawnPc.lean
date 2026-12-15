@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 
 /-- The addresses one silent or emitting step of instruction `i` from `pc` can reach. -/
 def PcNext (i : Instr) (pc pc' : Nat) : Prop :=
-  (pc' = pc + 1 ∧ ∀ k, i ≠ .jump k) ∨ (∃ k, i = .jump k ∧ pc' = k) ∨
+  (pc' = pc + 1 ∧ (∀ k, i ≠ .jump k) ∧ i ≠ .stop) ∨ (∃ k, i = .jump k ∧ pc' = k) ∨
   (∃ r k, i = .branch r k ∧ pc' = k) ∨ (∃ l rk, i = .lock l rk ∧ pc' = pc)
 
 /-- A silent step reaches the successor address of its instruction. -/
@@ -29,9 +29,7 @@ theorem silent_pc {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : N
     {ins : Instr} {t' : TCtl} (hs : Silent x hashf c n t ins t') :
     PcNext ins t.pc t'.pc := by
   cases hs <;> first
-    | (refine Or.inl ⟨rfl, ?_⟩
-       intro k hk
-       cases hk)
+    | (refine Or.inl ⟨rfl, ?_, ?_⟩ <;> intro x hx <;> cases hx)
     | exact Or.inr (Or.inl ⟨_, rfl, rfl⟩)
     | exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl, rfl⟩))
 
@@ -41,9 +39,7 @@ theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : 
     (hs : Emits x hw dur c i t ins e t') :
     PcNext ins t.pc t'.pc := by
   cases hs <;> first
-    | (refine Or.inl ⟨rfl, ?_⟩
-       intro k hk
-       cases hk)
+    | (refine Or.inl ⟨rfl, ?_, ?_⟩ <;> intro x hx <;> cases hx)
     | exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, rfl⟩))
 
 end Gabbro.Core.Goal.M1
