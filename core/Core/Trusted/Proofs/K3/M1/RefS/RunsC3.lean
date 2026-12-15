@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF3
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -17,50 +18,50 @@ open Gabbro.Core.S
 
 /-- NV:232 index `20` (`ReachKept`): an output with empty declared reach. -/
 theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText [.sends 0 [], .asks 0 []]) = false)
-    (hforms : M.srules.forms (rText [.sends 0 [], .asks 0 []]) =
-      [rText [.sends 0 [], .asks 0 []]])
-    (hT : M.srules.template (rText [.sends 0 [], .asks 0 []]) =
+    (hacc : M.accepts (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = false)
+    (hforms : M.srules.forms (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) =
+      [rText [.sends 0 [], .asks 0 [], .switch 10020 10020]])
+    (hT : M.srules.template (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) =
       [(S.SInstr.movRI .rdi 0, none), (S.SInstr.movRI .rsi 0, none),
         (S.SInstr.movRI .rdx 0, none), (S.SInstr.movRI .r8 0, none),
         (S.SInstr.movRI .rax 1, none), (S.SInstr.syscall, none)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.sends 0 [], .asks 0 []]) ∧
-      WellFormedText (rText [.sends 0 [], .asks 0 []]) ∧
-      M.hwOkS (rText [.sends 0 [], .asks 0 []]) hw ∧
-      S.OsOk (M.scontract (rText [.sends 0 [], .asks 0 []])) os ∧
-      S.Runs (M.simage (rText [.sends 0 [], .asks 0 []])) os hw tr ∧
-      S.SRun (M.simage (rText [.sends 0 [], .asks 0 []])) os hw (S.SState.start os) tr s ∧
-      ¬ (sRunList tr (M.simage (rText [.sends 0 [], .asks 0 []])) hw s).getD 20 True := by
-  have hprint : ∀ d ∈ ([.sends 0 [], .asks 0 []] : List DeclLine), DeclPrintable d := by
+    ∃ os hw tr s, ¬ M.accepts (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) ∧
+      WellFormedText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) ∧
+      M.hwOkS (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) hw ∧
+      S.OsOk (M.scontract (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) os ∧
+      S.Runs (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) os hw tr ∧
+      S.SRun (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) os hw (S.SState.start os) tr s ∧
+      ¬ (sRunList tr (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) hw s).getD 20 True := by
+  have hprint : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine), DeclPrintable d := by
     intro d hd
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
-    rcases hd with h | h <;> rw [h] <;> exact True.intro
-  have hdev : ∀ d ∈ ([.sends 0 [], .asks 0 []] : List DeclLine),
+    rcases hd with rfl | rfl | rfl <;> exact True.intro
+  have hdev : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine),
       ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
-    rcases hd with h2 | h2 <;> rw [h2] at h <;> cases h
-  have hos : ∀ d ∈ ([.sends 0 [], .asks 0 []] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
+    rcases hd with rfl | rfl | rfl <;> cases h
+  have hos : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
     intro d hd n h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
-    rcases hd with h2 | h2 <;> rw [h2] at h <;> cases h
-  have hdur : ∀ d ∈ ([.sends 0 [], .asks 0 []] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
+    rcases hd with rfl | rfl | rfl <;> cases h
+  have hdur : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
     intro d hd b n h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
-    rcases hd with h2 | h2 <;> rw [h2] at h <;> cases h
-  have hentry : ∀ d ∈ ([.sends 0 [], .asks 0 []] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
+    rcases hd with rfl | rfl | rfl <;> cases h
+  have hentry : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
     intro d hd c l h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
-    rcases hd with h2 | h2 <;> rw [h2] at h <;> cases h
-  have hrowsText : rowsOfText (rText [.sends 0 [], .asks 0 []]) = [] := by
-    show rowsOfText (printTextOf [.sends 0 [], .asks 0 []] [p0Send]) = []
+    rcases hd with rfl | rfl | rfl <;> cases h
+  have hrowsText : rowsOfText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [] := by
+    show rowsOfText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
-  have hfaults : (Decl.ofText (rText [.sends 0 [], .asks 0 []])).faults = none := by
-    show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 []] [p0Send])).faults = none
+  have hfaults : (Decl.ofText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).faults = none := by
+    show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.sends 0 [], .asks 0 []]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [7, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_of_rows hrows
@@ -72,22 +73,22 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> omega)
     hforms hT (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcode0 : (M.simage (rText [.sends 0 [], .asks 0 []])).code 0 = some (.movRI .rdi 0) := by
+  have hcode0 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).code 0 = some (.movRI .rdi 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hcode1 : (M.simage (rText [.sends 0 [], .asks 0 []])).code 1 = some (.movRI .rsi 0) := by
+  have hcode1 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).code 1 = some (.movRI .rsi 0) := by
     rw [(image_code_of hforms hT 1).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode2 : (M.simage (rText [.sends 0 [], .asks 0 []])).code 2 = some (.movRI .rdx 0) := by
+  have hcode2 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).code 2 = some (.movRI .rdx 0) := by
     rw [(image_code_of hforms hT 2).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode3 : (M.simage (rText [.sends 0 [], .asks 0 []])).code 3 = some (.movRI .r8 0) := by
+  have hcode3 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).code 3 = some (.movRI .r8 0) := by
     rw [(image_code_of hforms hT 3).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode4 : (M.simage (rText [.sends 0 [], .asks 0 []])).code 4 = some (.movRI .rax 1) := by
+  have hcode4 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).code 4 = some (.movRI .rax 1) := by
     rw [(image_code_of hforms hT 4).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode5 : (M.simage (rText [.sends 0 [], .asks 0 []])).code 5 = some .syscall := by
+  have hcode5 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).code 5 = some .syscall := by
     rw [(image_code_of hforms hT 5).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -195,7 +196,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [hrax5]
       exact generic_answer_output_zero (args := t5.args) rfl rfl rfl)
   set s6 := S.callState S.genericOs hw s5 0 t5 0 [] with hs6def
-  have hrun : S.SRun (M.simage (rText [.sends 0 [], .asks 0 []])) S.genericOs hw
+  have hrun : S.SRun (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) S.genericOs hw
       (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .exec 0 3), (s4, .exec 0 4),
@@ -206,7 +207,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .exec 0 3), (s4, .exec 0 4),
         (s5, .call 0 (t5.reg .rax) t5.args 0 [])]
-      (M.simage (rText [.sends 0 [], .asks 0 []])) hw hw.confined :=
+      (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -217,39 +218,39 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])], s6,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint declsWF_reach (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint (declsWF_switch_append (ds := [.sends 0 [], .asks 0 []]) (n := 10020) hprint hentry (by omega) declsWF_reach) (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.ReachKept [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
-      (s5, .call 0 (t5.reg .rax) t5.args 0 [])] (M.simage (rText [.sends 0 [], .asks 0 []])) at hget
+      (s5, .call 0 (t5.reg .rax) t5.args 0 [])] (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) at hget
   have htr5 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .exec 0 3), (s4, .exec 0 4), (s5, .call 0 (t5.reg .rax) t5.args 0 [])][5]? =
       some (s5, .call 0 (t5.reg .rax) t5.args 0 []) := rfl
-  have hio : (M.simage (rText [.sends 0 [], .asks 0 []])).io = S.genericContract.io := by
-    show (M.scontract (rText [.sends 0 [], .asks 0 []])).io = S.genericContract.io
+  have hio : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).io = S.genericContract.io := by
+    show (M.scontract (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).io = S.genericContract.io
     simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])]
-      (M.simage (rText [.sends 0 [], .asks 0 []])) 5 0 0 0 0 :=
+      (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) 5 0 0 0 0 :=
     ⟨s5, 1, t5.args, 0, [], htr5, by rw [hio, hargs5]; rfl⟩
   have hthread5 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])] 5 = some 0 := by
     simp only [S.STrace.thread, htr5, Option.bind_some]
-  have hctxOf0 : (M.simage (rText [.sends 0 [], .asks 0 []])).decl.ctxOf 0 = some 0 := by
+  have hctxOf0 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).decl.ctxOf 0 = some 0 := by
     rw [image_ctxOf_of (rText_entries hprint hentry)]
     simp only [↓reduceIte]
   have hctx5 : S.STrace.ctx [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])]
-      (M.simage (rText [.sends 0 [], .asks 0 []])) 5 0 = some 0 := by
+      (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) 5 0 = some 0 := by
     simp only [S.STrace.ctx, S.STrace.threadAt, htr5, ht5, Option.bind_some,
       ht5facts.2.2.2.2, hctxOf0]
-  have hreach0 : (M.simage (rText [.sends 0 [], .asks 0 []])).decl.reach 0 = some ([], []) := by
-    have h1 : (Decl.ofText (rText [.sends 0 [], .asks 0 []])).reach 0 = some ([], []) := by
-      show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 []] [p0Send])).reach 0 = some ([], [])
+  have hreach0 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).decl.reach 0 = some ([], []) := by
+    have h1 : (Decl.ofText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).reach 0 = some ([], []) := by
+      show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send])).reach 0 = some ([], [])
       rw [decl_reach_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
