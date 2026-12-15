@@ -265,6 +265,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
     show (Execution.ofList (l ++ [Ev.recv c m']) dom dur).po i j =
       (Execution.ofList (l ++ [Ev.recv c m]) dom dur).po i j
     simp only [ofList_po]
+    apply propext
     constructor <;> rintro ⟨hlt, a, b, ha, hb, hctx, hfa, hfb⟩
     · by_cases hi : i = l.length
       · subst hi
