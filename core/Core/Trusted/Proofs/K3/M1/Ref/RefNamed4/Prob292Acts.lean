@@ -16,8 +16,9 @@ open Gabbro.Core.Axiomatic
 -/
 
 theorem two_mul_mod_two (n : Nat) : (2 * n) % 2 = 0 :=
-  Nat.mul_mod_left 2 n
+  Nat.mul_mod_right 2 n
 
+open Classical in
 theorem prefix_tick_decide {N i : Nat} (hi : i < N) :
     decide (∃ d rd, (prefixExec N).event i = some (.tick 0 d rd)) = decide (i % 2 = 0) := by
   rw [prefixExec_event hi]
@@ -49,9 +50,9 @@ theorem evenFilter_length (n : Nat) :
   | succ n ih =>
     have hrange : List.range (2 * (n + 1)) = List.range (2 * n) ++ [2 * n, 2 * n + 1] := by
       have e1 : List.range (2 * (n + 1)) = List.range (2 * n + 1) ++ [2 * n + 1] :=
-        List.range_succ _ _
+        List.range_succ (n := 2 * n + 1)
       have e2 : List.range (2 * n + 1) = List.range (2 * n) ++ [2 * n] :=
-        List.range_succ _ _
+        List.range_succ (n := 2 * n)
       rw [e1, e2, List.append_assoc]
     have hd1 : decide ((2 * n) % 2 = 0) = true := by
       simp only [decide_eq_true_eq]
