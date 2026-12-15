@@ -66,9 +66,9 @@ theorem firstAnswer_beforeHwS_append_fill {M : CodeModel} {os : S.Os} {hw : S.SH
   rw [firstAnswer_beforeHwS_append_of_not_bad hh hc, hfa]
   simp only [Option.none_or, hfill1, hin, ↓reduceIte]
 
+open Classical in
 /-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
     valid adversary. -/
-open Classical in
 theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
@@ -141,7 +141,9 @@ theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
                   exact drawable_of_pos (show d < [1, 1].length from hd) hwpos) hreach
             simp only [hdraw] at hs
             exact hs
-          refine le_trans (sum_le_sum_range fun d hd => ?_) ?_
+          refine le_trans (sum_le_sum_range (g := fun d =>
+            (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+              endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) fun d hd => ?_) ?_
           · exact mul_le_mul_of_nonneg_left
               (ih _ (hreach_fill d (show d < 2 from List.mem_range.mp hd)))
               (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
