@@ -48,7 +48,8 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) = _
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
-  have hdist : ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 4).loc := hu.capDistinct.2.2.2 (by omega)
+  have hdist : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc ≠
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc := hu.capDistinct.2.2.2 (by omega)
   have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1
   have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 := (hu.labs 0 3).1
   have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 := (hu.labs 0 4).2.1
@@ -84,11 +85,11 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     · refine ⟨?_, fun h => absurd h (by omega)⟩
       intro _
       refine ⟨?_, ?_⟩
-      · show upd u.ref.word _ _ ((u.ctl 0).cap 1).loc = 7
+      · show upd u.ref.word _ _ (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = 7
         rw [haddr, updAtOther _ _ (Ne.symm hdist)]
         exact (hu.content.1 (by omega)).1
       · intro _
-        show upd u.ref.word _ _ ((u.ctl 0).cap 4).loc = 7
+        show upd u.ref.word _ _ (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc = 7
         rw [haddr, updAtSelf]
         exact hreg2
     · exact fun h => absurd h (by omega)
@@ -209,7 +210,8 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
     · exact fun _ => hu.askedCount (by omega)
-    · refine ⟨rfl, ?_⟩
+    · intro _
+      refine ⟨rfl, ?_⟩
       show upd (((u.ctl 0).atJoin (elaborateText p_big))).reg 6 _ 6 < 2 ^ 64
       rw [updAtSelf]
       split
@@ -226,7 +228,7 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inl ?_))))))))))))))))))))
+      (Or.inr (Or.inl ?_))))))))))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1,
       (((u.ctl 0).atJoin (elaborateText p_big))).cap 4, d, rfl,
       ⟨cell1, hcell1, hkind1, hsize1⟩, ⟨cell4, hcell4, hkind4, hsize4⟩,
