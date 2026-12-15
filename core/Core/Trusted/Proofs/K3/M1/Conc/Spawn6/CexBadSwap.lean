@@ -211,6 +211,35 @@ theorem sjBad_not_continuesUntimed_touchSwap {M : CodeModel}
   rw [huarch10] at hw_eq
   omega
 
+/-- The literal touch-swapped execution is not an execution of B either: at
+    its last event the timing state is `4`, so context `1`'s touch there
+    would have to leave `5`, not the `3` the swapped list carries. -/
+theorem sjBadSwap_not_execsB {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {hw : Hw} (htouch : ∀ w ins t, hw.touch w ins t = w + 1)
+    (tcell : ∀ d, hw.timingCell d = 0) (hcpu : hw.cpuFaults = false) :
+    ¬ M.execsB p_spawnjoin hw (Execution.ofList evsSjBadSwap (domainsOfText p_spawnjoin)
+      (durableOfText p_spawnjoin)) := by
+  intro hy
+  obtain ⟨hexecY, -, -, -, -, -⟩ := hy
+  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexecY
+  obtain ⟨evs1, hevOf, hcInfo⟩ := hctxs 1
+  have hout : ∀ c, (M.decl p_spawnjoin).outside c = false := fun c => pSpawnJoin_declAt.1 c
+  have hyEv10 : (Execution.ofList evsSjBadSwap (domainsOfText p_spawnjoin)
+      (durableOfText p_spawnjoin)).event 10 = some (.touch 1 0 3) := rfl
+  have hmem : (10, .touch 1 0 3) ∈ evs1 :=
+    hevOf.1 10 (.touch 1 0 3) hyEv10 (Or.inl ⟨rfl, rfl⟩)
+  have hth1 : Thread (Execution.ofList evsSjBadSwap (domainsOfText p_spawnjoin)
+        (durableOfText p_spawnjoin)) (M.code p_spawnjoin) hw 1
+      (TCtl.init (M.code p_spawnjoin) 1) evs1 := (hcInfo.1 (hout 1)).1
+  obtain ⟨-, hw_eq⟩ := sj_thread1_touch_eq (sjInstrTable_spawnjoin hE) (sjEntry_spawnjoin hE).2
+    hcpu htouch tcell hth1 (sjBInv1_init_gen (sjEntry_spawnjoin hE).2) hmem rfl
+  have huarch10 : (Execution.ofList evsSjBadSwap (domainsOfText p_spawnjoin)
+      (durableOfText p_spawnjoin)).uarchAt 10 0 = 4 :=
+    (swap_uarchAt_eq_take_fold (cell := 0) (l := evsSjBadSwap) (fun i _ => rfl) 10
+      (by show (10 : Nat) ≤ 11; omega)).trans rfl
+  rw [huarch10] at hw_eq
+  omega
+
 /-- Hence the touch-order prefix and its touch-swapped prefix are not
     equivalent states of `implB` at `p_spawnjoin`: the `ContinuesUntimed`
     component of `equiv` fails. -/
