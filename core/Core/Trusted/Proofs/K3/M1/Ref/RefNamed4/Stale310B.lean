@@ -182,7 +182,11 @@ theorem access310_cases {j : Nat} {h : Handle} {e : Event} {a : Option Nat} {d :
     forward index inequality. -/
 theorem x310_hb_lt {a b : Nat} (h : Hb x310 a b) : a < b := by
   induction h with
-  | po h => exact (ofList_po evs310 (fun _ => 0) a b).mp h |>.1
+  | po h =>
+    rename_i i j
+    have h2 : (Execution.ofList evs310 (fun _ => 0) none).po i j := h
+    rw [ofList_po] at h2
+    exact h2.1
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, hj, -, -, -, -, _, hlt⟩ |
       h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, hlt⟩ |
@@ -196,9 +200,10 @@ theorem x310_hb_lt {a b : Nat} (h : Hb x310 a b) : a < b := by
 
 /-- The stale execution is well formed. -/
 theorem x310_wellFormed : x310.WellFormed := by
+  show (Execution.ofList evs310 (fun _ => 0) none).WellFormed
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
-    show ((evs310[i]?).isSome = true ↔ i < evs310.length)
+    simp only [ofList_event, ofList_size]
     constructor
     · intro h
       by_contra hc
@@ -214,40 +219,41 @@ theorem x310_wellFormed : x310.WellFormed := by
       | none => exact absurd h' hne
       | some _ => rfl
   · intro i j e1 e2 h he1 he2
-    have hb := (ofList_po evs310 (fun _ => 0) i j).mp h
-    obtain ⟨_, a, b, ha, hb2, hctx, _, _⟩ := hb
-    have ha' : e1 = a := Option.some_inj.mp (he1 ▸ ha)
-    have hb' : e2 = b := Option.some_inj.mp (he2 ▸ hb2)
+    simp only [ofList_po, ofList_event] at h he1 he2
+    obtain ⟨_, a, b, ha, hb2, hctx, _, _⟩ := h
+    rw [he1] at ha
+    rw [he2] at hb2
+    have ha' : e1 = a := Option.some_inj.mp ha
+    have hb' : e2 = b := Option.some_inj.mp hb2
     rw [ha', hb']
     exact hctx
   · intro i h
-    exact absurd ((ofList_po evs310 (fun _ => 0) i i).mp h).1 (Nat.lt_irrefl i)
+    rw [ofList_po] at h
+    exact absurd h.1 (Nat.lt_irrefl i)
   · intro i j k h1 h2
-    have hb1 := (ofList_po evs310 (fun _ => 0) i j).mp h1
-    have hb2 := (ofList_po evs310 (fun _ => 0) j k).mp h2
-    obtain ⟨lt1, a, b, ha, hb, hctx, hfa, _⟩ := hb1
-    obtain ⟨lt2, c, d, hc, hd, hctx2, _, hfd⟩ := hb2
+    simp only [ofList_po] at h1 h2 ⊢
+    obtain ⟨lt1, a, b, ha, hb, hctx, hfa, _⟩ := h1
+    obtain ⟨lt2, c, d, hc, hd, hctx2, _, hfd⟩ := h2
     rw [hc] at hb
     have hbc : c = b := Option.some_inj.mp hb
     subst hbc
-    exact (ofList_po evs310 (fun _ => 0) i k).mpr
-      ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2, hfa, hfd⟩
+    exact ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2, hfa, hfd⟩
   · intro i j e1 e2 hne he1 he2 hctx hf1 hf2
+    simp only [ofList_po, ofList_event] at he1 he2 ⊢
     by_cases h : i < j
-    · exact Or.inl ((ofList_po evs310 (fun _ => 0) i j).mpr ⟨h, e1, e2, he1, he2, hctx, hf1, hf2⟩)
+    · exact Or.inl ⟨h, e1, e2, he1, he2, hctx, hf1, hf2⟩
     · have h' : j < i := lt_of_le_of_ne (not_lt.mp h) (Ne.symm hne)
-      exact Or.inr ((ofList_po evs310 (fun _ => 0) j i).mpr ⟨h', e2, e1, he2, he1, hctx.symm, hf2, hf1⟩)
+      exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm, hf2, hf1⟩
   · intro i j e1 e2 h he1 he2
-    have hb := (ofList_po evs310 (fun _ => 0) i j).mp h
-    obtain ⟨_, a, b, ha, hb2, _, hfa, hfb⟩ := hb
-    have ha' : e1 = a := Option.some_inj.mp (he1 ▸ ha)
-    have hb' : e2 = b := Option.some_inj.mp (he2 ▸ hb2)
-    rw [ha', hb']
+    simp only [ofList_po, ofList_event] at h he1 he2
+    obtain ⟨_, a, b, ha, hb2, _, hfa, hfb⟩ := h
+    rw [he1] at ha
+    rw [he2] at hb2
     cases ha
     cases hb2
     exact ⟨hfa, hfb⟩
   · intro i j h
-    simp only [x310, ofList_event] at h ⊢
+    simp only [ofList_event] at h ⊢
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, hh, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, hh, e, hi, hj, he⟩ |
       ⟨c, hh, d, sz, aa, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
@@ -291,34 +297,44 @@ theorem runtime310 : Runtime x310 := by
   have hnoAcq : ∀ {k : Nat} {c l r : Nat},
       x310.event k = some (.lockAcquire c l r) → False :=
     fun hk => no310_lockAcquire hk
+  have hrfNone : ∀ {j : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d w : Nat},
+      x310.event j = some (.access hh e a d) → e.rf = some w → False := by
+    intro j hh e a d w hj hrf
+    obtain ⟨-, hrfl, -, -, -, -⟩ := access310_cases hj
+    rw [hrfl] at hrf
+    cases hrf
+  have hkindW : ∀ {j : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
+      x310.event j = some (.access hh e a d) → e.kind ≠ .write → False := by
+    intro j hh e a d hj hwk
+    obtain ⟨-, -, hkind, -, -, -⟩ := access310_cases hj
+    exact hwk hkind
+  have hordSc : ∀ {j : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
+      x310.event j = some (.access hh e a d) → e.order = .sc → False := by
+    intro j hh e a d hj ho
+    obtain ⟨-, -, -, hord, -, -⟩ := access310_cases hj
+    rw [hord] at ho
+    cases ho
   refine ⟨⟨fun a b s g o l k p hc => by
       obtain ⟨c, du, ly, ha⟩ := hc
       exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
     by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
     fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
       (hnoAlloc ha).elim,
-    fun j hh e a d i hj hrf => by
-      obtain ⟨-, hrfl, -, -, -, -⟩ := access310_cases hj
-      rw [hrfl] at hrf; cases hrf,
-    fun j hh e a d w hj hrf => by
-      obtain ⟨-, hrfl, -, -, -, -⟩ := access310_cases hj
-      rw [hrfl] at hrf; cases hrf,
+    ?_, fun j hh e a d w hj hrf => (hrfNone hj hrf).elim,
     fun i j c c' l r r' _ hi => (hnoAcq hi).elim,
-    fun j hh e a d hj hwk _ => by
-      obtain ⟨-, -, hkind, -, -, -⟩ := access310_cases hj
-      exact (hwk hkind).elim,
+    fun j hh e a d hj hwk => (hkindW hj hwk).elim,
     fun k i hk => (hnoCrash hk).elim,
     fun i j c c' l hi => (hnoWait hi).elim,
     fun w₁ w₂ a₂ c₁ c₂ l r₂ hw1 => (hnoWait hw1).elim,
     ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun i j k h1 h2 => Nat.lt_trans h1 h2,
       fun i j hi _ _ => (no310_sc hi).elim,
       fun i j hi _ _ => (no310_sc hi).elim,
-      fun j hh e a d w v hj ho => by
-        obtain ⟨-, -, -, hord, -, -⟩ := access310_cases hj
-        rw [hord] at ho; cases ho⟩,
+      fun j hh e a d w v hj ho => (hordSc hj ho).elim⟩,
     fun j c c' hj => (hnoJoin hj).elim,
     fun a c l r ha => (hnoAcq ha).elim,
     fun w₁ w₂ c l hw1 => (hnoWait hw1).elim⟩
+  intro j hh e a d i hj hrf
+  exact (hrfNone hj hrf).elim
 
 /-- With no outside context, the stale execution is multi-copy atomic: no event
     is sequentially consistent or an outside write. -/
@@ -421,91 +437,9 @@ theorem eventsOf310_zero : x310.EventsOf 0 pairs310 := by
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi _
     have hi16 : i < 16 := (List.getElem_of_getElem? hi).1
-    interval_cases i
-    · rw [show x310.event 0 = some tickEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_self
-    · rw [show x310.event 1 = some touchEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ List.mem_cons_self
-    · rw [show x310.event 2 = some askEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-    · rw [show x310.event 3 = some tickEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self))
-    · rw [show x310.event 4 = some touchEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
-    · rw [show x310.event 5 = some recvAEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self))))
-    · rw [show x310.event 6 = some tickTEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))
-    · rw [show x310.event 7 = some touchEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ List.mem_cons_self))))))
-    · rw [show x310.event 8 = some tickEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))))
-    · rw [show x310.event 9 = some touchEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-              (List.mem_cons_of_mem _ List.mem_cons_self))))))))
-    · rw [show x310.event 10 = some recvBEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))))))
-    · rw [show x310.event 11 = some tickTEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                (List.mem_cons_of_mem _ List.mem_cons_self))))))))))
-    · rw [show x310.event 12 = some touchEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                  List.mem_cons_self))))))))))
-    · rw [show x310.event 13 = some accessEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                  (List.mem_cons_of_mem _ List.mem_cons_self)))))))))))
-    · rw [show x310.event 14 = some tickEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                  (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                    List.mem_cons_self))))))))))))
-    · rw [show x310.event 15 = some touchEv310 from rfl] at hi; cases hi
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                  (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                      List.mem_cons_self)))))))))))))
+    have hmem : pairs310[i]? = some (i, e) := by
+      interval_cases i <;> cases hi <;> rfl
+    exact List.mem_of_getElem? hmem
   · intro p hp
     simp only [pairs310, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
@@ -517,7 +451,7 @@ theorem eventsOf310_zero : x310.EventsOf 0 pairs310 := by
     have hj16 : j < 16 := by simpa [pairs310] using hj
     interval_cases i <;> interval_cases j <;>
       first
-        | (exfalso; omega)
+        | omega
         | exact hpo (by omega) rfl rfl rfl rfl rfl
 
 end Gabbro.Core.Goal.M1.RefNamed
