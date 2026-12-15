@@ -384,7 +384,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     subst hcontra
     rcases hforms _ he with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h | ⟨l, h⟩ |
       ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
-  have hview_of_incourse : ∀ {x : Execution} {evsy : List Ev} {isy : List Nat}
+  have hview_of_incourse : ∀ {n : Nat} {x : Execution} {evsy : List Ev} {isy : List Nat}
       (hpwy : isy.Pairwise (· < ·))
       (hmemy : ∀ i, i ∈ isy ↔ x.InCourse (M.decl p_det).outside 0 n i)
       (hxev : ∀ i e, x.event i = some e → e ∈ evsy)
@@ -405,7 +405,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
       · exact (hmemy i).mpr ⟨h1, fun j _ _ hje => by
           have hmem2 : Ev.endCtx 0 ∈ evsy := hxev j _ hje
           exact hnoendy _ hmem2 0 rfl⟩
-  have hempty_of_complete : ∀ {x : Execution} {evsy : List Ev} {isy esy : List Nat},
+  have hempty_of_complete : ∀ {n : Nat} {x : Execution} {evsy : List Ev} {isy esy : List Nat},
       x.Complete (M.decl p_det).outside →
       (∀ i, i ∈ isy ↔ x.InCourse (M.decl p_det).outside 0 n i) →
       (∀ e ∈ evsy, F1EvForm2' (M.decl p_det) 0 e) →
@@ -433,7 +433,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     · have hmem2 : Ev.preempt c0 0 hs ∈ evsy := hxev i2 _ h2
       rcases hforms _ hmem2 with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
         ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
-  have hempty_of_ctx : ∀ {x : Execution} {evsy : List Ev} {c : Nat} {esy : List Ev}
+  have hempty_of_ctx : ∀ {n : Nat} {x : Execution} {evsy : List Ev} {c : Nat} {esy : List Ev}
       {is : List Nat}, c ≠ 0 →
       (∀ i, i ∈ is ↔ x.InCourse (M.decl p_det).outside c n i) →
       (∀ e ∈ evsy, F1EvForm2' (M.decl p_det) 0 e) →
@@ -454,7 +454,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
       have hmemE : e ∈ evsy := hxev i e hev
       rcases hforms e hmemE with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
         ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;>
-        rw [h] at hctx0 <;> simp only [Ev.ctx] at hctx0 <;> exact absurd hctx0.symm hc0
+        rw [h] at hctx0 <;> exact absurd hctx0.symm hc0
   have hes_of_map : ∀ {evsy : List Ev} {isy : List Nat} {esy : List Ev},
       isy.map (fun i => (evsy[i]?).map Ev.untimed) = esy.map some →
       esy = isy.map (fun i => ((evsy[i]?).map Ev.untimed).getD .crash) := by
@@ -483,14 +483,6 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
   intro c es es' hcx hcy
   obtain ⟨isx, hpwx, hmemx, hmapx2⟩ := hcx
   obtain ⟨isy, hpwy, hmemy, hmapy2⟩ := hcy
-  by_cases hc0 : c = 0
-  · subst hc0
-    have hesx : es = f1SegCourse 0 n
-        (AB.readRun (M.start p_det) [] (emitted CEv.emit esx)) :=
-      (f1_courseIn_iff hout hnoendx).mp ⟨isx, hpwx, hmemx, hmapx2⟩
-    have hesy : es' = f1SegCourse 0 n
-        (AB.readRun (M.start p_det) [] (emitted CEv.emit esy)) :=
-      (f1_courseIn_iff hout hnoendy).mp ⟨isy, hpwy, hmemy, hmapy2⟩
     have hxevx : ∀ i e, (Execution.ofList (AB.readRun (M.start p_det) []
         (emitted CEv.emit esx)) (M.initDom p_det) (durableOfText p_det)).event i =
         some e → e ∈ AB.readRun (M.start p_det) [] (emitted CEv.emit esx) :=
@@ -499,6 +491,14 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
         (emitted CEv.emit esy)) (M.initDom p_det) (durableOfText p_det)).event i =
         some e → e ∈ AB.readRun (M.start p_det) [] (emitted CEv.emit esy) :=
       fun i e hev => List.mem_of_getElem? hev
+  by_cases hc0 : c = 0
+  · subst hc0
+    have hesx : es = f1SegCourse 0 n
+        (AB.readRun (M.start p_det) [] (emitted CEv.emit esx)) :=
+      (f1_courseIn_iff hout hnoendx).mp ⟨isx, hpwx, hmemx, hmapx2⟩
+    have hesy : es' = f1SegCourse 0 n
+        (AB.readRun (M.start p_det) [] (emitted CEv.emit esy)) :=
+      (f1_courseIn_iff hout hnoendy).mp ⟨isy, hpwy, hmemy, hmapy2⟩
     have hviewx := hview_of_incourse (x := Execution.ofList
       (AB.readRun (M.start p_det) [] (emitted CEv.emit esx)) (M.initDom p_det)
       (durableOfText p_det)) hpwx hmemx hxevx hnoendx
