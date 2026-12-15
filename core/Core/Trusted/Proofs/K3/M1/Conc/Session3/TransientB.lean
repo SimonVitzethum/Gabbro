@@ -125,8 +125,9 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else
                 t.msgLab r),
               pc := t.pc + 1} (Instr.take 1 0) := by
-          simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, TCtl.takenPayload, hpc,
-            show t2.reg = t.reg from funext hreg, show t2.cap = t.cap from funext hcap]
+          show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], msg.payload⟩ : Touch) =
+            ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], msg.payload⟩
+          rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
         refine ih ?_ ?_ ?_ ?_ ?_ ?_ howed ?_ ?_
         · show t2.pc + 1 = t.pc + 1
@@ -189,8 +190,9 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else
                 t.msgLab r),
               pc := t.pc + 1} (Instr.take 1 0) := by
-          simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, TCtl.takenPayload, hpc,
-            show t2.reg = t.reg from funext hreg, show t2.cap = t.cap from funext hcap]
+          show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], 0⟩ : Touch) =
+            ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], 0⟩
+          rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
         refine ih (by rw [hpc]) (fun r => hreg r) (fun r => hlab r) (fun r => hrel r)
           (fun r => hcap r) hctl howed
