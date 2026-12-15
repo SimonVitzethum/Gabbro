@@ -54,8 +54,9 @@ theorem expOfG_le_of_potential {X : Type} {rnd : List X → X → Option (List N
           expOfG rnd fill A f n (h ++ [A h]) := by
         simp only [expOfG, hrnd]
       rw [h1]
-      exact (ih _ (ReachedG.step 0 (by rw [hrnd]; exact drawable_none 0) hr)).trans
-        (hstepNone hrnd)
+      have h2 := ih _ (ReachedG.step 0 (by rw [hrnd]; exact drawable_none 0) hr)
+      simp only [hrnd] at h2
+      exact h2.trans (hstepNone hrnd)
     | some ws =>
       have h1 : expOfG rnd fill A f (n + 1) h =
           ((List.range ws.length).map fun d =>
@@ -72,6 +73,7 @@ theorem expOfG_le_of_potential {X : Type} {rnd : List X → X → Option (List N
             rw [hrnd]
             exact drawable_some hdlen hwpos
           have h2 := ih _ (ReachedG.step d hd2 hr)
+          simp only [hrnd] at h2
           apply mul_le_mul_of_nonneg_left h2
           positivity
         · have h0w : ws.getD d 0 = 0 := by omega
@@ -123,7 +125,7 @@ theorem endsVal_nonneg (x : Execution) : 0 ≤ endsVal x := by
   by_cases h1 : ∃ i, x.event i = some (.endCtx 0)
   · rw [endsVal_of_ended h1]
   · by_cases h2 : endsBadRecv x
-    · rw [endsVal_of_bad h1 h2]; norm_num
+    · rw [endsVal_of_bad h1 h2]; exact le_rfl; norm_num
     · by_cases h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0
       · rw [endsVal_of_recv0 h1 h2 h3]
       · rw [endsVal_of_none h1 h2 h3]; norm_num
@@ -132,7 +134,7 @@ theorem endsVal_le_one (x : Execution) : endsVal x ≤ 1 := by
   by_cases h1 : ∃ i, x.event i = some (.endCtx 0)
   · rw [endsVal_of_ended h1]; norm_num
   · by_cases h2 : endsBadRecv x
-    · rw [endsVal_of_bad h1 h2]
+    · rw [endsVal_of_bad h1 h2]; exact le_rfl
     · by_cases h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0
       · rw [endsVal_of_recv0 h1 h2 h3]; norm_num
       · rw [endsVal_of_none h1 h2 h3]; norm_num
@@ -154,13 +156,7 @@ theorem beforeHwB_append_cases {dom0 : Ctx → Nat} :
       simp only [beforeHwB, List.takeWhile_cons, hz, ↓reduceIte, List.takeWhile_nil,
         List.nil_append]
     · refine Or.inl ?_
-      have hz' : decide (∀ i, z.event i ≠ some .crash ∧
-          ∀ l v, z.event i ≠ some (.fault l v)) = false := by
-        cases h2 : decide (∀ i, z.event i ≠ some .crash ∧
-            ∀ l v, z.event i ≠ some (.fault l v)) with
-        | false => rfl
-        | true => exact absurd h2 hz
-      simp only [beforeHwB, List.takeWhile_cons, hz', ↓reduceIte, List.takeWhile_nil,
+      simp only [beforeHwB, List.takeWhile_cons, hz, ↓reduceIte, List.takeWhile_nil,
         List.nil_append, List.takeWhile_nil]
   | cons a h ih =>
     intro z
