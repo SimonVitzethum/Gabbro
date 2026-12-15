@@ -95,7 +95,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
         · exact le_of_eq hgenk
       · exact hu.keysOnceWeak x hxold
     · refine pBigPhase_intro (q := pBigBase + 94) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · show (u.ctl 0).pc + 1 = 97
+      · show (u.ctl 0).pc + 1 = pBigBase + 94
         omega
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
