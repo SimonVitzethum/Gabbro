@@ -123,83 +123,83 @@ theorem no34_alloc {v n i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
     (hi : (x34 v n).event i = some (.alloc c b s g o l k p du ly)) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_crash {v n i : Nat} (hi : (x34 v n).event i = some .crash) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_fault {v n i l val : Nat} (hi : (x34 v n).event i = some (.fault l val)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_noise {v n i cell w : Nat} (hi : (x34 v n).event i = some (.noise cell w)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_writeBack {v n i l : Nat} (hi : (x34 v n).event i = some (.writeBack l)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_lockWait {v n i c l : Nat} (hi : (x34 v n).event i = some (.lockWait c l)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_lockAcquire {v n i c l r : Nat}
     (hi : (x34 v n).event i = some (.lockAcquire c l r)) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_join {v n i c c' : Nat} (hi : (x34 v n).event i = some (.join c c')) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_spawn {v n i c c' d : Nat} (hi : (x34 v n).event i = some (.spawn c c' d)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_preempt {v n i c c' : Nat} {hs : List Handle}
     (hi : (x34 v n).event i = some (.preempt c c' hs)) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_switch {v n i c d : Nat} (hi : (x34 v n).event i = some (.switchDomain c d)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
 theorem no34_access {v n i : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat}
     (hi : (x34 v n).event i = some (.access hh e a d)) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
-  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [← h] at he <;>
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
