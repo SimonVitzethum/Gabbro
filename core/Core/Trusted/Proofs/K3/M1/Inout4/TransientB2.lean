@@ -51,7 +51,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         have hview : t2.view (.take 1 0) = t.view (.take 1 0) := by
           have h1 : t2.view (.take 1 0) = ⟨t2.pc, t2.reg, 0, [t2.reg 0]⟩ := rfl
           have h2 : t.view (.take 1 0) = ⟨t.pc, t.reg, 0, [t.reg 0]⟩ := rfl
-          rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg, hreg 0]
+          rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         have htouch : t2.touchOf { t2.atJoin (M.code txt).joinAt with
               msg := fun r => if r = 1 then some (j, msg) else
                 (t2.atJoin (M.code txt).joinAt).msg r,
@@ -72,7 +72,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
               ((some (j, msg)).map fun p => p.2.payload).getD 0⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0],
               ((some (j, msg)).map fun p => p.2.payload).getD 0⟩
-          rw [hpc, show t2.reg = t.reg from funext hreg, hreg 0]
+          rw [hpc, show t2.reg = t.reg from funext hreg]
         have hsilZ : Silent (Execution.ofList (evList x ++ tail) dom none) hw.hash c i
             t2 (.take 1 0) { t2.atJoin (M.code txt).joinAt with
               msg := fun r => if r = 1 then some (j, msg) else
@@ -159,7 +159,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         have hview : t2.view (.take 1 0) = t.view (.take 1 0) := by
           have h1 : t2.view (.take 1 0) = ⟨t2.pc, t2.reg, 0, [t2.reg 0]⟩ := rfl
           have h2 : t.view (.take 1 0) = ⟨t.pc, t.reg, 0, [t.reg 0]⟩ := rfl
-          rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg, hreg 0]
+          rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         have htouch : t2.touchOf { t2.atJoin (M.code txt).joinAt with
               msg := fun r => if r = 1 then none else
                 (t2.atJoin (M.code txt).joinAt).msg r,
@@ -180,7 +180,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
               ((none).map fun p => p.2.payload).getD 0⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0],
               ((none).map fun p => p.2.payload).getD 0⟩
-          rw [hpc, show t2.reg = t.reg from funext hreg, hreg 0]
+          rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [← hview]
         refine TransientB.silent lab hinstr htrans hpass hsilZ ?_
         rw [hview, htouch]
@@ -205,11 +205,11 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         have hregput : ∀ r, ((t2.put 2
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                (((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
                 t2.ctlLab)).next).reg r =
             ((t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                (((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
                 t.ctlLab)).next).reg r := by
           intro r
           by_cases hr2 : r = 2
@@ -228,30 +228,30 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         have htouch : t2.touchOf (t2.put 2
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                (((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
                 t2.ctlLab)).next (.msgPayload 2 1) =
             t.touchOf (t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                (((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
                 t.ctlLab)).next (.msgPayload 2 1) := by
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, (t2.put 2
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                (((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
                 t2.ctlLab)).next.reg, [], 0⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, (t.put 2
               (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                (((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
                 t.ctlLab)).next.reg, [], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg,
             show (t2.put 2 (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                (((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
                 t2.ctlLab)).next.reg =
               (t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
                 (joinLabel (joinLabel
-                  (((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
+                  ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
                   t.ctlLab)).next.reg from funext hregput]
         rw [← hview]
         refine TransientB.silent lab hinstr htrans hpass (Silent.msgPayload 2 1) ?_
@@ -271,22 +271,18 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         · intro r
           by_cases hr2 : r = 2
           · subst hr2
-            show (if 2 = 2 then joinLabel (joinLabel (joinLabel
-                (((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)) t2.ctlLab)
-                t2.ctlLab)
+            show (if 2 = 2 then joinLabel (joinLabel
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)) t2.ctlLab)
               else t2.lab 2) =
-              (if 2 = 2 then joinLabel (joinLabel (joinLabel
-                (((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)) t.ctlLab)
-                t.ctlLab)
+              (if 2 = 2 then joinLabel (joinLabel
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)) t.ctlLab)
               else t.lab 2)
             rw [hmsg 1, hmsgLab 1, hctlLab]
-          · show (if r = 2 then joinLabel (joinLabel (joinLabel
-                (((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)) t2.ctlLab)
-                t2.ctlLab)
+          · show (if r = 2 then joinLabel (joinLabel
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)) t2.ctlLab)
               else t2.lab r) =
-              (if r = 2 then joinLabel (joinLabel (joinLabel
-                (((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)) t.ctlLab)
-                t.ctlLab)
+              (if r = 2 then joinLabel (joinLabel
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)) t.ctlLab)
               else t.lab r)
             rw [if_neg hr2, if_neg hr2]
             exact hlab r
@@ -320,11 +316,11 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         have hview : t2.view (.ask 0) = t.view (.ask 0) := by
           have h1 : t2.view (.ask 0) = ⟨t2.pc, t2.reg, 0, [t2.reg 0]⟩ := rfl
           have h2 : t.view (.ask 0) = ⟨t.pc, t.reg, 0, [t.reg 0]⟩ := rfl
-          rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg, hreg 0]
+          rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         have htouch : t2.touchOf t2.next (.ask 0) = t.touchOf t.next (.ask 0) := by
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], 0⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], 0⟩
-          rw [hpc, show t2.reg = t.reg from funext hreg, hreg 0]
+          rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [← hview]
         refine TransientB.emit lab hinstr htrans hpass hne hem2 ?_ ?_ ?_
         · intro w' hw'
