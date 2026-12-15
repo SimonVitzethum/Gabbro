@@ -252,52 +252,47 @@ theorem declsWF_faultsSome : DeclsWellFormed (rText [.faults 1 (some 0)]) := by
 /-- NV:235 index `12` (`FaultsMasked`): the first clause forbids the detection
 mark in every fault-free run, but the gadget marks step `0` unconditionally. -/
 theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText [.faults 1 (some 0)]) = false)
-    (hforms : M.srules.forms (rText [.faults 1 (some 0)]) = [rText [.faults 1 (some 0)]])
-    (hT : M.srules.template (rText [.faults 1 (some 0)]) =
+    (hacc : M.accepts (rText [.faults 1 (some 0), .switch 20012 20012]) = false)
+    (hforms : M.srules.forms (rText [.faults 1 (some 0), .switch 20012 20012]) = [rText [.faults 1 (some 0), .switch 20012 20012]])
+    (hT : M.srules.template (rText [.faults 1 (some 0), .switch 20012 20012]) =
       [(S.SInstr.movRI .rax 0, some (.mark 0))]) :
-    ∃ os hw, ¬ M.accepts (rText [.faults 1 (some 0)]) ∧
-      WellFormedText (rText [.faults 1 (some 0)]) ∧
-      M.hwOkS (rText [.faults 1 (some 0)]) hw ∧
-      S.OsOk (M.scontract (rText [.faults 1 (some 0)])) os ∧
-      ¬ (sImageList (M.simage (rText [.faults 1 (some 0)])) os hw).getD 12 True := by
-  have hprint : ∀ d ∈ ([.faults 1 (some 0)] : List DeclLine), DeclPrintable d := by
+    ∃ os hw, ¬ M.accepts (rText [.faults 1 (some 0), .switch 20012 20012]) ∧
+      WellFormedText (rText [.faults 1 (some 0), .switch 20012 20012]) ∧
+      M.hwOkS (rText [.faults 1 (some 0), .switch 20012 20012]) hw ∧
+      S.OsOk (M.scontract (rText [.faults 1 (some 0), .switch 20012 20012])) os ∧
+      ¬ (sImageList (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])) os hw).getD 12 True := by
+  have hprint : ∀ d ∈ ([.faults 1 (some 0), .switch 20012 20012] : List DeclLine), DeclPrintable d := by
     intro d hd
-    simp only [List.mem_singleton] at hd
-    subst hd
-    exact True.intro
-  have hdev : ∀ d ∈ ([.faults 1 (some 0)] : List DeclLine), ∀ dv c ps,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> exact True.intro
+  have hdev : ∀ d ∈ ([.faults 1 (some 0), .switch 20012 20012] : List DeclLine), ∀ dv c ps,
       d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hos : ∀ d ∈ ([.faults 1 (some 0)] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hos : ∀ d ∈ ([.faults 1 (some 0), .switch 20012 20012] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
     intro d hd n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hdur : ∀ d ∈ ([.faults 1 (some 0)] : List DeclLine), ∀ b n,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hdur : ∀ d ∈ ([.faults 1 (some 0), .switch 20012 20012] : List DeclLine), ∀ b n,
       d ≠ DeclLine.durable b n := by
     intro d hd b n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hentry : ∀ d ∈ ([.faults 1 (some 0)] : List DeclLine), ∀ c l,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hentry : ∀ d ∈ ([.faults 1 (some 0), .switch 20012 20012] : List DeclLine), ∀ c l,
       d ≠ DeclLine.entry c l := by
     intro d hd c l h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hrowsText : rowsOfText (rText [.faults 1 (some 0)]) = [] := by
-    show rowsOfText (printTextOf [.faults 1 (some 0)] [p0Send]) = []
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hrowsText : rowsOfText (rText [.faults 1 (some 0), .switch 20012 20012]) = [] := by
+    show rowsOfText (printTextOf [.faults 1 (some 0), .switch 20012 20012] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
-  have hfaultsDecl : (Decl.ofText (rText [.faults 1 (some 0)])).faults = some (1, some 0) := by
-    show (Decl.ofText (printTextOf [.faults 1 (some 0)] [p0Send])).faults = some (1, some 0)
+  have hfaultsDecl : (Decl.ofText (rText [.faults 1 (some 0), .switch 20012 20012])).faults = some (1, some 0) := by
+    show (Decl.ofText (printTextOf [.faults 1 (some 0), .switch 20012 20012] [p0Send])).faults = some (1, some 0)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.faults 1 (some 0)]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 (some 0), .switch 20012 20012]) = [7, 7] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaultsDecl, ↓reduceIte, List.nil_append, List.cons_append]
     rfl
@@ -315,10 +310,10 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         intro hm
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
         rcases hm with h | h <;> exact absurd h (show ¬ ((3 : Nat) = 7) by omega))
-  have hcode0 : (M.simage (rText [.faults 1 (some 0)])).code 0 = some (.movRI .rax 0) := by
+  have hcode0 : (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])).code 0 = some (.movRI .rax 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hann0 : (M.simage (rText [.faults 1 (some 0)])).ann 0 = some (.mark 0) := by
+  have hann0 : (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])).ann 0 = some (.mark 0) := by
     rw [(image_code_of hforms hT 0).2]
     simp only [List.getElem?_cons_zero, Option.bind_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -332,27 +327,27 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       omega)
   set s1 := execSucc (S.SState.start S.genericOs) 0 (t0.set .rax 0).next
     (S.SState.start S.genericOs).mem with hs1def
-  have hrun : S.SRun (M.simage (rText [.faults 1 (some 0)])) S.genericOs hw
+  have hrun : S.SRun (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])) S.genericOs hw
       (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0)] s1 :=
     S.SRun.cons hstep0 (S.SRun.nil _)
   have hkeep : S.OutsideKeeps [(S.SState.start S.genericOs, S.SEv.exec 0 0)]
-      (M.simage (rText [.faults 1 (some 0)])) hw hw.confined :=
+      (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_singleton] at hp
       subst hp
       exact ⟨fun party a v hv => S.SEv.noConfusion hv,
         fun party a hv => S.SEv.noConfusion hv⟩)
-  have hruns : S.Runs (M.simage (rText [.faults 1 (some 0)])) S.genericOs hw
+  have hruns : S.Runs (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])) S.genericOs hw
       [(S.SState.start S.genericOs, S.SEv.exec 0 0)] :=
     ⟨⟨s1, hrun⟩, hkeep⟩
-  have hfaultsImg : (M.simage (rText [.faults 1 (some 0)])).decl.faults =
+  have hfaultsImg : (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])).decl.faults =
       some (1, some 0) := hfaultsDecl
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint declsWF_faultsSome (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint (declsWF_switch_append (ds := [.faults 1 (some 0)]) (n := 20012) hprint hentry (by omega) declsWF_faultsSome) (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
-  change S.FaultsMasked (M.simage (rText [.faults 1 (some 0)])) S.genericOs hw at hget
+  change S.FaultsMasked (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])) S.genericOs hw at hget
   have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0)][0]? =
       some (S.SState.start S.genericOs, .exec 0 0) := rfl
   have hfaultsIn : S.faultsIn [(S.SState.start S.genericOs, S.SEv.exec 0 0)] = 0 := rfl
