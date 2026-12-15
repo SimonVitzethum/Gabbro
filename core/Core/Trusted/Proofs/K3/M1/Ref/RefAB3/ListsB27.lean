@@ -254,9 +254,20 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
         have hevm : e ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
         refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-        · show evsCrashB11[0 + j]? = some e
-          rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
-          exact hj
+        · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+              spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash] ++
+            [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+              spawnEvB11, tickEvN, touchEvN])[0 + j]? = some e
+          have hbound1 : 0 + j < ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
+              tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length := by
+            show 0 + j < 11
+            omega
+          have hbound2 : 0 + j < [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
+              tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN].length := by
+            show 0 + j < 10
+            omega
+          rw [List.getElem?_append_left hbound1, List.getElem?_append_left hbound2]
+          simpa only [Nat.zero_add] using hj
         · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
           rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
         · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
@@ -268,9 +279,16 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
         have hevm : e ∈ [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN,
             touchEvN, spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
         refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-        · show evsCrashB11[11 + j]? = some e
-          rw [List.getElem?_append_right (by omega)]
-          exact hj
+        · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+              spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash] ++
+            [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+              spawnEvB11, tickEvN, touchEvN])[11 + j]? = some e
+          have hbound : ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN,
+              touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length ≤ 11 + j := by
+            show 11 ≤ 11 + j
+            omega
+          rw [List.getElem?_append_right hbound]
+          simpa only [Nat.add_sub_cancel_left] using hj
         · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
           rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
         · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
