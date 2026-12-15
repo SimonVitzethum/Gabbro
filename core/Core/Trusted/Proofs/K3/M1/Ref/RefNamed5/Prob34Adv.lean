@@ -279,7 +279,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
         intro k
         by_cases hk : k = l.length
         · subst hk
-          simp only [h1, h2, Option.bind_some]
+          simp only [h1, h2, Option.bind_some, Ev.ctx, Ev.ofHw]
         · rw [hne k hk]
       refine ⟨hlt, ((l ++ [Ev.recv c m₂])[i]?).getD a,
         ((l ++ [Ev.recv c m₂])[j]?).getD b, ?_, ?_, ?_, ?_, ?_⟩
@@ -290,7 +290,6 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
           simp only [Option.bind_none, Option.bind_some] at hk
           cases hk
         | some a' =>
-          rw [hg]
           simp only [Option.getD_some]
       · cases hg : (l ++ [Ev.recv c m₂])[j]? with
         | none =>
@@ -299,7 +298,6 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
           simp only [Option.bind_none, Option.bind_some] at hk
           cases hk
         | some b' =>
-          rw [hg]
           simp only [Option.getD_some]
       · cases hg1 : (l ++ [Ev.recv c m₂])[i]? with
         | none =>
