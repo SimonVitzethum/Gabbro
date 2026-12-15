@@ -275,7 +275,6 @@ theorem crashPairs_pairwise_ends {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
         · rfl
         · rfl
         · rfl
-        · rfl
       have ih' := ih (pre := pre ++ [e]) (fun e' he' => hforms e' (by
         rwa [List.append_assoc] at he'))
       rw [List.append_assoc, List.length_append, List.length_singleton] at ih'
@@ -350,7 +349,6 @@ theorem thread_crashPairs_ends {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {
         · rfl
         · rfl
         · exact absurd rfl hcrash
-        · rfl
         · rfl
         · rfl
         · rfl
