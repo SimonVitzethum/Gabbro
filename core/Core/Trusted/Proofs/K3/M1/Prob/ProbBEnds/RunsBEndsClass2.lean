@@ -34,25 +34,33 @@ theorem endsInvX_ticked {x : Execution} {t : TCtl} {p : Pending} (ht : endsInvX 
     ⟨q, ho, hinsq, hpc, hreg, hmsg1, hbad⟩ | ⟨ho, hpc⟩ |
     ⟨q, ho, hinsq, hpc, hreg, hmsg1, hbad⟩)
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -60,9 +68,11 @@ theorem endsInvX_ticked {x : Execution} {t : TCtl} {p : Pending} (ht : endsInvX 
     apply Or.inr
     apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hregpay, hmsg1, hbad⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hregpay, hmsg1, hbad⟩
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -72,9 +82,11 @@ theorem endsInvX_ticked {x : Execution} {t : TCtl} {p : Pending} (ht : endsInvX 
     apply Or.inr
     apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1⟩
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -86,9 +98,11 @@ theorem endsInvX_ticked {x : Execution} {t : TCtl} {p : Pending} (ht : endsInvX 
     apply Or.inr
     apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1, hbad⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1, hbad⟩
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -102,9 +116,11 @@ theorem endsInvX_ticked {x : Execution} {t : TCtl} {p : Pending} (ht : endsInvX 
     apply Or.inr
     apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1, hbad⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1, hbad⟩
   · exact (Option.some_ne_none p (hown.symm.trans ho)).elim
-  · apply Or.inr
+  · have hqp : q = p := Option.some.inj (ho.symm.trans hown)
+    subst hqp
+    apply Or.inr
     apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -120,7 +136,7 @@ theorem endsInvX_ticked {x : Execution} {t : TCtl} {p : Pending} (ht : endsInvX 
     apply Or.inr
     apply Or.inr
     apply Or.inl
-    exact ⟨{ q with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1, hbad⟩
+    exact ⟨{ p with ticked := true }, rfl, hinsq, hpc, hreg, hmsg1, hbad⟩
 
 /-- Touching a pending instruction of a `p_ends` thread keeps the invariant, in the
     idle phase after the instruction. -/
