@@ -234,13 +234,13 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
         (.jump 9) (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))) ∧
       tick2Ev = .tick 0 (hw.dur (.send 0 0 0 0 false none)
         (cellFold (hw.timingCell 0) (L ++ [tickEv, touchEv]))
-        (({ t.atJoin C.joinAt with pc := 9 } with owed := none).view
+        (({ ({ t.atJoin C.joinAt with pc := 9 }) with owed := none }).view
           (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival ∧
       touch2Ev = .touch 0 (hw.timingCell 0)
         (hw.touch (cellFold (hw.timingCell 0) (L ++ [tickEv, touchEv]))
           (.send 0 0 0 0 false none)
-          (({ t.atJoin C.joinAt with pc := 9 } with owed := none).touchOf
-            (({ t.atJoin C.joinAt with pc := 9 } with owed := none).atJoin C.joinAt).next
+          (({ ({ t.atJoin C.joinAt with pc := 9 }) with owed := none }).touchOf
+            (({ ({ t.atJoin C.joinAt with pc := 9 }) with owed := none }).atJoin C.joinAt).next
             (.send 0 0 0 0 false none))) := by
   have hins : C.instr t.pc = some (.jump 9) := by
     rcases hpc with h | h <;> rw [h]
