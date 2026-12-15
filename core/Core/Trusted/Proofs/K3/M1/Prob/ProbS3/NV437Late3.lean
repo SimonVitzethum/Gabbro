@@ -42,10 +42,23 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hk4le : 4 ≤ k := Nat.le_trans (by decide) hk17
   have hk4le1 : 4 ≤ k + 1 := Nat.le_succ_of_le hk4le
   have hk4lt : 4 < k := Nat.le_trans (by decide) hk17
-  have hkne4 : ¬ k = 4 := fun hh => absurd (hh ▸ hk17) (by decide)
-  have hk1ne2 : ¬ k + 1 = 2 := fun hh => absurd (hh ▸ Nat.le_succ_of_le hk17) (by decide)
-  have hk1ne3 : ¬ k + 1 = 3 := fun hh => absurd (hh ▸ Nat.le_succ_of_le hk17) (by decide)
-  have hk1ne4 : ¬ k + 1 = 4 := fun hh => absurd (hh ▸ Nat.le_succ_of_le hk17) (by decide)
+  have hkne4 : ¬ k = 4 := by
+    intro hh
+    rw [hh] at hk17
+    exact absurd hk17 (by decide)
+  have hk17le1 : 17 ≤ k + 1 := Nat.le_succ_of_le hk17
+  have hk1ne2 : ¬ k + 1 = 2 := by
+    intro hh
+    rw [hh] at hk17le1
+    exact absurd hk17le1 (by decide)
+  have hk1ne3 : ¬ k + 1 = 3 := by
+    intro hh
+    rw [hh] at hk17le1
+    exact absurd hk17le1 (by decide)
+  have hk1ne4 : ¬ k + 1 = 4 := by
+    intro hh
+    rw [hh] at hk17le1
+    exact absurd hk17le1 (by decide)
   have hk1nle4 : ¬ k + 1 ≤ 4 :=
     fun hh => absurd (Nat.le_trans (Nat.le_succ_of_le hk17) hh) (by decide)
   have hmodlt : (k - 17) % 8 < 8 := Nat.mod_lt _ (by decide)
