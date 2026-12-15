@@ -302,6 +302,8 @@ theorem couple_crash_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                 cases hown3
             | @crash t2s i3 evs3 htail3 =>
+                have hev3 : evs3 = rest' := congrArg List.tail hev'
+                subst hev3
                 obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
                   hs1, hs2⟩ :=
                   ih htail3 htinit htinit (Or.inl rfl)
@@ -326,6 +328,8 @@ theorem couple_crash_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                 cases hown3
             | @crash t2s i3 evs3 htail3 =>
+                have hev3 : evs3 = rest' := congrArg List.tail hev'
+                subst hev3
                 obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
                   hs1, hs2⟩ :=
                   ih htail3 htinit htinit (Or.inl rfl)
@@ -352,6 +356,8 @@ theorem couple_crash_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                 cases hown3
             | @crash t2s i3 evs3 htail3 =>
+                have hev3 : evs3 = rest' := congrArg List.tail hev'
+                subst hev3
                 obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
                   hs1, hs2⟩ :=
                   ih htail3 htinit htinit (Or.inl rfl)
@@ -375,6 +381,8 @@ theorem couple_crash_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
       cases hem2
   | @crash t2 i2 evs2 htail2 =>
+      have hev3 : evs2 = rest' := congrArg List.tail hev'
+      subst hev3
       obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2, hs1, hs2⟩ :=
         ih htail2 htinit htinit (Or.inl rfl)
           (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
