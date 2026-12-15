@@ -20,8 +20,8 @@ public import Core.MemoryModel.DRF
 public import Core.MemoryModel.DRFSc
 public import Core.MemoryModel.Arch
 public import Core.Trusted.Platform.IdealA
-public import Core.Trusted.Platform.BaseImpl.Base
-public import Core.Trusted.Platform.BaseImpl.ImplA
+public import Core.Trusted.Proofs.Platform.BaseImpl.Base
+public import Core.Trusted.Proofs.Platform.BaseImpl.ImplA
 public import Core.MemoryModel.Exhibits
 public import Core.MemoryModel.Exhibits2
 public import Core.MemoryModel.Exhibits3
@@ -163,7 +163,7 @@ public import Core.Trusted.Proofs.Ideal.Equiv
 public import Core.Trusted.Proofs.Ideal.Lawful
 public import Core.Trusted.Proofs.Ideal.UsableCap
 public import Core.Trusted.Proofs.Ideal.ImplA
-public import Core.Trusted.Proofs.Platform.BaseExpr
+public import Core.Trusted.Proofs.Platform.BaseImpl.BaseExpr
 public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Trusted.Proofs.Goal.Lengths
