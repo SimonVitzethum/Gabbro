@@ -10,6 +10,7 @@ namespace Gabbro.Core.Goal.M1
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.IdealRun
 
 /-!
   The independence relation for swapping a tick leftwards over a foreign event
