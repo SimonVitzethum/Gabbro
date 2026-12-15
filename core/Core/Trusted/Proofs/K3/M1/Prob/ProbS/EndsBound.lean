@@ -175,7 +175,7 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
           obtain ⟨s', hs'⟩ : ∃ s', (A h).2 = s' := ⟨_, rfl⟩
           rw [hs'] at hstep'
           cases hstep' with
-          | @call _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
+          | @call _ _ _ _ hth _ _ _ _ _ _ _ _ _ =>
               rw [ht] at hth
               cases hth
 
@@ -187,7 +187,15 @@ theorem endsB_sum_const {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversa
     ((List.range [1, 1].length).map fun d =>
       (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
         endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum ≤ endsB (M := M) h := by
-  simp only [hnext]
+  have hmap : ((List.range [1, 1].length).map fun d =>
+        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) =
+      ((List.range [1, 1].length).map fun d =>
+        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) * B) := by
+    apply List.map_congr_left
+    intro d _
+    rw [hnext d]
+  rw [hmap]
   exact le_of_eq ((weighted_sum_const hW B).trans hBh.symm)
 
 /-- The weighted sum of the bound along the filled picks of `p_ends` before the first
@@ -215,12 +223,38 @@ theorem endsB_sum_none_not_bad {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.S
         (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
           endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
     simp only [List.range_succ, List.map_append, List.map_singleton,
-      List.sum_append, List.map_nil, List.sum_nil, List.range_zero,
-      hnext0, hnext1, show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
+      List.sum_append, List.map_nil, List.sum_nil, List.sum_cons, List.range_zero,
+      hnext0, hnext1, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil,
+      show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
       show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
       show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
-      mul_zero, mul_one, zero_add]
+      mul_zero, mul_one, add_zero, zero_add]
   exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
+
+open Classical in
+/-- The weighted sum bound along the filled picks of `p_ends`, from the step bound at every
+    filled pick. -/
+theorem ends_sum_le_endsB {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
+    {n : Nat} {h : List S.SChoice}
+    (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
+      Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
+        (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
+          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h)
+    (hreach_fill : ∀ d, d < 2 →
+      S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d])) :
+    ((List.range [1, 1].length).map fun d =>
+      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+        Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
+          (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
+            then (1 : ℚ) else 0) n (h ++ [S.fillS os hw h (A h) d])).sum ≤
+    ((List.range [1, 1].length).map fun d =>
+      (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+        endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum := by
+  apply sum_le_sum_range
+  intro d hd
+  exact mul_le_mul_of_nonneg_left
+    (ih _ (hreach_fill d (show d < 2 from List.mem_range.mp hd)))
+    (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
 
 open Classical in
 /-- One step of the ending bound of `p_ends` when the pick draws: the bound along the filled
@@ -246,13 +280,8 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hreach_fill : ∀ d, d < 2 →
       S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) :=
     fun d hd => ends_reached_fill hreach hd hdraw
-  refine le_trans (sum_le_sum_range (g := fun d =>
-    (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
-      endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) fun d hd => ?_) ?_
-  · exact mul_le_mul_of_nonneg_left
-      (ih _ (hreach_fill d (show d < 2 from List.mem_range.mp hd)))
-      (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-  · cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
+  refine le_trans (ends_sum_le_endsB ih hreach_fill) ?_
+  cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
     | some v =>
         by_cases hv : v = 1
         · subst hv
