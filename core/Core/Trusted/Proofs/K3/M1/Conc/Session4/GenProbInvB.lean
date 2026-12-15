@@ -153,14 +153,14 @@ theorem sessGenBInvD_phase {outFirst : Bool} {hw : Hw} {t : TCtl}
         by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
     · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
       subst hf
-      simp only [↓reduceIte] at hins
+      have hins' : p.ins = .ask 0 := hins
       apply Or.inr
       apply Or.inr
       apply Or.inr
       apply Or.inr
       apply Or.inr
-      exact Or.inl ⟨p, h0, by simp only [↓reduceIte]; exact hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+      exact Or.inl ⟨p, h0, hins, htk, hpc,
+        by simp only [sessGenPhase, h0, hpc, hins', htk]⟩
   · by_cases ho : outFirst = true
     · subst ho
       simp only [↓reduceIte] at hins
@@ -174,15 +174,15 @@ theorem sessGenBInvD_phase {outFirst : Bool} {hw : Hw} {t : TCtl}
         by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
     · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
       subst hf
-      simp only [↓reduceIte] at hins
+      have hins' : p.ins = .ask 0 := hins
       apply Or.inr
       apply Or.inr
       apply Or.inr
       apply Or.inr
       apply Or.inr
       apply Or.inr
-      exact Or.inl ⟨p, h0, by simp only [↓reduceIte]; exact hins, htk, hpc,
-        by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+      exact Or.inl ⟨p, h0, hins, htk, hpc,
+        by simp only [sessGenPhase, h0, hpc, hins', htk]⟩
   · apply Or.inr
     apply Or.inr
     apply Or.inr
