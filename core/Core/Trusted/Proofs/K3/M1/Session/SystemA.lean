@@ -63,82 +63,52 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     rename_i kk e0 v0
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
-      · subst hkk
-        show SessInv (upd u kk v0 kk)
-        simp only [upd, ↓reduceIte]
+      · simp only [upd, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
-      · show SessInv (upd u kk v0 k)
-        simp only [upd, hkk, ↓reduceIte]
+      · simp only [upd, hkk, ↓reduceIte]
         exact hu k hk2
     · by_cases hkk : k = kk
-      · subst hkk
-        right
-        show SessEvForm (u kk) (only kk e0 kk)
-        simp only [only, ↓reduceIte]
+      · right
+        simp only [only, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
-        show only kk e0 k = none
         simp only [only, hkk, ↓reduceIte]
   | send hk hj hne hC _ _ hC2 =>
     rename_i kk jj e0 v0 v1 c m
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
-      · subst hkk
-        show SessInv (upd (upd u kk v0) jj v1 kk)
-        have h1 : kk ≠ jj := fun hh => hne hh.symm
-        simp only [upd, h1, ↓reduceIte]
+      · have h1 : kk ≠ jj := fun hh => hne hh.symm
+        simp only [upd, hkk, h1, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
       · by_cases hkj : k = jj
-        · subst hkj
-          show SessInv (upd (upd u kk v0) jj v1 jj)
-          simp only [upd, ↓reduceIte]
+        · simp only [upd, hkj, ↓reduceIte]
           exact (sessStep_inv hE hrows hj (hu jj hj) hC2).1
-        · show SessInv (upd (upd u kk v0) jj v1 k)
-          simp only [upd, hkk, hkj, ↓reduceIte]
+        · simp only [upd, hkk, hkj, ↓reduceIte]
           exact hu k hk2
     · by_cases hkk : k = kk
-      · subst hkk
-        right
-        show SessEvForm (u kk)
-          ((fun k' => if k' = kk then e0 else if k' = jj then
-            some (.env (.recv c { m with label := (M.decl (sessPair.getD jj "")).qlabel m.qid }))
-            else none) kk)
-        simp only [↓reduceIte]
+      · right
+        simp only [hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · by_cases hkj : k = jj
-        · subst hkj
-          right
-          show SessEvForm (u jj)
-            ((fun k' => if k' = kk then e0 else if k' = jj then
-              some (.env (.recv c { m with label := (M.decl (sessPair.getD jj "")).qlabel m.qid }))
-              else none) jj)
+        · right
           have h1 : jj ≠ kk := fun hh => hne hh.symm
-          simp only [h1, ↓reduceIte]
+          simp only [hkj, h1, ↓reduceIte]
           exact (sessStep_inv hE hrows hj (hu jj hj) hC2).2
         · left
-          show (fun k' => if k' = kk then e0 else if k' = jj then
-              some (.env (.recv c { m with label := (M.decl (sessPair.getD jj "")).qlabel m.qid }))
-              else none) k = none
           simp only [hkk, hkj, ↓reduceIte]
   | drop hk hC _ _ =>
     rename_i kk jj e0 v0 c m
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
-      · subst hkk
-        show SessInv (upd u kk v0 kk)
-        simp only [upd, ↓reduceIte]
+      · simp only [upd, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
-      · show SessInv (upd u kk v0 k)
-        simp only [upd, hkk, ↓reduceIte]
+      · simp only [upd, hkk, ↓reduceIte]
         exact hu k hk2
     · by_cases hkk : k = kk
-      · subst hkk
-        right
-        show SessEvForm (u kk) (only kk e0 kk)
-        simp only [only, ↓reduceIte]
+      · right
+        simp only [only, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
-        show only kk e0 k = none
         simp only [only, hkk, ↓reduceIte]
   | wait =>
     exact ⟨hu, fun k _ => Or.inl rfl⟩
@@ -187,18 +157,16 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · have ho : sessWiring.out 0 = [⟨0, 1, 0, 0⟩] := rfl
       rw [ho] at hdel
-      simp only [deliver, List.find?_cons, List.find?_nil] at hdel
-      rcases hdel with hdel | hdel
-      · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hdel
-        omega
-      · cases hdel
+      simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
+        Option.some.injEq, Prod.mk.injEq] at hdel
+      obtain ⟨hj, -, -⟩ := hdel
+      omega
     · have ho : sessWiring.out 1 = [⟨0, 0, 0, 0⟩] := rfl
       rw [ho] at hdel
-      simp only [deliver, List.find?_cons, List.find?_nil] at hdel
-      rcases hdel with hdel | hdel
-      · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hdel
-        omega
-      · cases hdel
+      simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
+        Option.some.injEq, Prod.mk.injEq] at hdel
+      obtain ⟨hj, -, -⟩ := hdel
+      omega
   have hmlab : m.label = 0 := by
     rcases hforms t k hk with hnone | hform
     · rw [hnone] at hdel
@@ -219,8 +187,8 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hdel
       · rw [hev] at hdel
         simp only [deliver, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hdel
-        obtain ⟨h1, h2, h3⟩ := hdel
-        rw [← h2]
+        obtain ⟨-, -, h3⟩ := hdel
+        rw [← h3]
         rfl
       · rw [hev] at hdel
         simp only [deliver] at hdel
