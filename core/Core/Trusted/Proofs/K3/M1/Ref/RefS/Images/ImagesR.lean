@@ -37,6 +37,7 @@ theorem midCan_evict10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
     S.midSCan img os hw s (some (S.SEv.evict w, ws)) c =
       decide (S.openUnitS img os hw s c) := rfl
 
+open Classical in
 /-- No nonempty counted path of a context other than `0` starts in a weak
     gadget state. -/
 theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -61,7 +62,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
   rcases hP with ⟨hactor, -⟩ | ⟨-, h2⟩
   · have hax : (S.implS img os hw).actor s (some (e, S.touchedWords img os s e)) =
         e.thread := actor_thread10
-    rw [hax] at hactor
+    simp only [hax] at hactor
     cases hss with
     | exec hk _ _ _ _ _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at hactor
@@ -166,7 +167,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           simp only [S.implS, reduceCtorEq] at herr
     · cases hss with
       | spec hk _ _ _ =>
-          rw [probe_spec10] at hprobe
+          simp only [probe_spec10] at hprobe
           simp only [Option.some.injEq] at hprobe
           rw [hprobe, hnone] at hk
           cases hk
@@ -263,7 +264,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           rw [midCan_evict10] at hmid2
           obtain ⟨rip, v, hex, -⟩ := decide_eq_true_eq.mp hmid2
           cases hex with
-          | exec hk _ _ _ _ _ _ _ _ _ =>
+          | exec hk _ _ _ _ _ _ _ _ =>
               rw [hnone] at hk
               cases hk
       | exec _ _ _ _ _ _ _ _ _ =>
