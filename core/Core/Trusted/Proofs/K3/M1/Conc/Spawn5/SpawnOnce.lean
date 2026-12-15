@@ -171,14 +171,14 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
       · obtain ⟨d, hd⟩ := hpSp
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
-        rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
+        rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
           simp only [hm, reduceCtorEq] at hd
     · simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
       · obtain ⟨d, hd⟩ := hpSp
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
-        rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
+        rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
           simp only [hm, reduceCtorEq] at hd
   | @stopCrash t i k evs rest dm hown hins hdom htail hcont ih =>
     intro _
@@ -189,7 +189,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
       · obtain ⟨d, hd⟩ := hpSp
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
-        rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
+        rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
           simp only [hm, reduceCtorEq] at hd
       · rcases hp with rfl | hp
         · obtain ⟨d, hd⟩ := hpSp
@@ -200,7 +200,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
       · obtain ⟨d, hd⟩ := hpSp
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
-        rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
+        rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
           simp only [hm, reduceCtorEq] at hd
       · rcases hp with rfl | hp
         · obtain ⟨d, hd⟩ := hpSp
@@ -292,8 +292,7 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
         have hpairP := hpair
         rw [hdecomp] at hpairP
         have hbpq : Hb x p.1 q.1 := (List.pairwise_cons.mp
-          (List.pairwise_append.mp hpairP).2.1).1 q
-          (List.mem_cons.mpr (Or.inr hqmem))
+          (List.pairwise_append.mp hpairP).2.1).1 q hqmem
         have h1 := hwf.hbForward q.1 p.1 hbqp
         have h2 := hwf.hbForward p.1 q.1 hbpq
         omega
@@ -316,7 +315,7 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
         (List.pairwise_cons.mp hpairPE).2
       rw [hdecomp2] at hpair2
       have hbqqq : Hb x qq.1 q.1 := (List.pairwise_cons.mp
-        (List.pairwise_append.mp hpair2).2.1).1 q (List.mem_cons.mpr (Or.inr hqmem2))
+        (List.pairwise_append.mp hpair2).2.1).1 q hqmem2
       refine ⟨qq.1, ?_, hbpqq, hbqqq⟩
       rw [hev qq (by
         rw [hdecompB]
@@ -325,7 +324,7 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
   intro i j d1 d2 hi hj hij
   have hpmem := hmem i d1 hi
   have hqmem := hmem j d2 hj
-  have hne : (i, .spawn c tgt d1) ≠ (j, .spawn c tgt d2) := by
+  have hne : (i, Ev.spawn c tgt d1) ≠ (j, Ev.spawn c tgt d2) := by
     intro h
     exact hij (congrArg Prod.fst h)
   rcases mem_split_order hpmem hqmem hne with hdecomp | hdecomp
@@ -395,14 +394,14 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
-    · rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
+    · rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
         simp only [hm, reduceCtorEq] at hpp
   | @stopCrash t i k evs rest dm hown hins hdom htail hcont ih =>
     intro p hp hs2 hpp
     simp only [List.mem_cons, List.mem_append] at hp
     rcases hp with rfl | hp | hp
     · cases hpp
-    · rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
+    · rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
         simp only [hm, reduceCtorEq] at hpp
     · simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
