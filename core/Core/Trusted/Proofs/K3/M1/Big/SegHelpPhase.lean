@@ -18,35 +18,35 @@ open Gabbro.Core.Goal
 /-- The ended clause converts along a program-counter step that does not reach or
     leave the stop address. -/
 theorem ended_convert {s : State} {old new : Nat}
-    (hs : (∀ c, c ≠ 0 → s.ended c = false) ∧ (old ≠ 112 → s.ended 0 = false) ∧
-      (s.ended 0 = true → old = 112))
-    (h112 : old ≠ 112) (h112' : new ≠ 112) :
-    (∀ c, c ≠ 0 → s.ended c = false) ∧ (new ≠ 112 → s.ended 0 = false) ∧
-      (s.ended 0 = true → new = 112) :=
+    (hs : (∀ c, c ≠ 0 → s.ended c = false) ∧ (old ≠ pBigBase + 109 → s.ended 0 = false) ∧
+      (s.ended 0 = true → old = pBigBase + 109))
+    (h112 : old ≠ pBigBase + 109) (h112' : new ≠ pBigBase + 109) :
+    (∀ c, c ≠ 0 → s.ended c = false) ∧ (new ≠ pBigBase + 109 → s.ended 0 = false) ∧
+      (s.ended 0 = true → new = pBigBase + 109) :=
   ⟨hs.1, fun _ => hs.2.1 h112, fun h => (h112 (hs.2.2 h)).elim⟩
 
 /-- The domain clause converts along a program-counter step that crosses neither
     switch boundary. -/
 theorem dom_convert {s : State} {old new : Nat}
-    (hs : ∀ c, s.dom c = if c = 0 then (if old ≤ 106 then 0 else if old ≤ 107 then 1 else 0)
+    (hs : ∀ c, s.dom c = if c = 0 then (if old ≤ pBigBase + 103 then 0 else if old ≤ pBigBase + 104 then 1 else 0)
       else 0)
-    (h106 : new ≤ 106 ↔ old ≤ 106) (h107 : new ≤ 107 ↔ old ≤ 107) :
-    ∀ c, s.dom c = if c = 0 then (if new ≤ 106 then 0 else if new ≤ 107 then 1 else 0)
+    (h106 : new ≤ pBigBase + 103 ↔ old ≤ pBigBase + 103) (h107 : new ≤ pBigBase + 104 ↔ old ≤ pBigBase + 104) :
+    ∀ c, s.dom c = if c = 0 then (if new ≤ pBigBase + 103 then 0 else if new ≤ pBigBase + 104 then 1 else 0)
       else 0 := by
   intro c'
   rw [hs c']
   by_cases hc' : c' = 0
   · subst hc'
     simp only [↓reduceIte]
-    by_cases h1 : new ≤ 106
-    · have h2 : old ≤ 106 := h106.mp h1
+    by_cases h1 : new ≤ pBigBase + 103
+    · have h2 : old ≤ pBigBase + 103 := h106.mp h1
       simp only [h1, h2, ↓reduceIte]
-    · by_cases h2 : new ≤ 107
-      · have hold2 : ¬old ≤ 106 := fun h => h1 (h106.mpr h)
-        have hold3 : old ≤ 107 := h107.mp h2
+    · by_cases h2 : new ≤ pBigBase + 104
+      · have hold2 : ¬old ≤ pBigBase + 103 := fun h => h1 (h106.mpr h)
+        have hold3 : old ≤ pBigBase + 104 := h107.mp h2
         simp only [h1, h2, hold2, hold3, ↓reduceIte]
-      · have hold2 : ¬old ≤ 106 := fun h => h1 (h106.mpr h)
-        have hold3 : ¬old ≤ 107 := fun h => h2 (h107.mpr h)
+      · have hold2 : ¬old ≤ pBigBase + 103 := fun h => h1 (h106.mpr h)
+        have hold3 : ¬old ≤ pBigBase + 104 := fun h => h2 (h107.mpr h)
         simp only [h1, h2, hold2, hold3, ↓reduceIte]
   · simp only [hc', ↓reduceIte]
 
@@ -54,10 +54,10 @@ theorem dom_convert {s : State} {old new : Nat}
 /-- The nonce strictness clause converts along a step that stays outside its window. -/
 theorem noncesStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat × Nat}
     (hold : ∀ x ∈ s.noncesSeen, ∀ cell, s.cells x.1.1 = some cell →
-      x.1.2 < cell.gen ∨ cell.state ≠ .live ∨ (x.1 = capOld ∧ (old = 12 ∨ old = 13)))
-    (holdwin : ¬(old = 12 ∨ old = 13)) (hnewin : ¬(new = 12 ∨ new = 13)) :
+      x.1.2 < cell.gen ∨ cell.state ≠ .live ∨ (x.1 = capOld ∧ (old = pBigBase + 9 ∨ old = pBigBase + 10)))
+    (holdwin : ¬(old = pBigBase + 9 ∨ old = pBigBase + 10)) (hnewin : ¬(new = pBigBase + 9 ∨ new = pBigBase + 10)) :
     ∀ x ∈ s.noncesSeen, ∀ cell, s.cells x.1.1 = some cell →
-      x.1.2 < cell.gen ∨ cell.state ≠ .live ∨ (x.1 = capNew ∧ (new = 12 ∨ new = 13)) := by
+      x.1.2 < cell.gen ∨ cell.state ≠ .live ∨ (x.1 = capNew ∧ (new = pBigBase + 9 ∨ new = pBigBase + 10)) := by
   intro x hx cell hcell
   rcases hold x hx cell hcell with h | h | ⟨-, hpc⟩
   · exact Or.inl h
@@ -68,12 +68,12 @@ theorem noncesStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat ×
 theorem keysUsedStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat × Nat}
     (hold : ∀ x ∈ s.keysUsed, ∀ cell, s.cells x.1 = some cell →
       x.2 < cell.gen ∨ cell.state ≠ .live ∨
-        (x = capOld ∧ (old = 12 ∨ old = 13 ∨ old = 97)))
-    (holdwin : ¬(old = 12 ∨ old = 13 ∨ old = 97))
-    (hnewin : ¬(new = 12 ∨ new = 13 ∨ new = 97)) :
+        (x = capOld ∧ (old = pBigBase + 9 ∨ old = pBigBase + 10 ∨ old = pBigBase + 94)))
+    (holdwin : ¬(old = pBigBase + 9 ∨ old = pBigBase + 10 ∨ old = pBigBase + 94))
+    (hnewin : ¬(new = pBigBase + 9 ∨ new = pBigBase + 10 ∨ new = pBigBase + 94)) :
     ∀ x ∈ s.keysUsed, ∀ cell, s.cells x.1 = some cell →
       x.2 < cell.gen ∨ cell.state ≠ .live ∨
-        (x = capNew ∧ (new = 12 ∨ new = 13 ∨ new = 97)) := by
+        (x = capNew ∧ (new = pBigBase + 9 ∨ new = pBigBase + 10 ∨ new = pBigBase + 94)) := by
   intro x hx cell hcell
   rcases hold x hx cell hcell with h | h | ⟨-, hpc⟩
   · exact Or.inl h
@@ -83,10 +83,10 @@ theorem keysUsedStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat 
 /-- The keys-once strictness clause converts along a step outside its window. -/
 theorem keysOnceStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat × Nat}
     (hold : ∀ x ∈ s.keysOnce, ∀ cell, s.cells x.1 = some cell →
-      x.2 < cell.gen ∨ cell.state ≠ .live ∨ (x = capOld ∧ old = 97))
-    (holdwin : ¬old = 97) (hnewin : ¬new = 97) :
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨ (x = capOld ∧ old = pBigBase + 94))
+    (holdwin : ¬old = pBigBase + 94) (hnewin : ¬new = pBigBase + 94) :
     ∀ x ∈ s.keysOnce, ∀ cell, s.cells x.1 = some cell →
-      x.2 < cell.gen ∨ cell.state ≠ .live ∨ (x = capNew ∧ new = 97) := by
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨ (x = capNew ∧ new = pBigBase + 94) := by
   intro x hx cell hcell
   rcases hold x hx cell hcell with h | h | ⟨-, hpc⟩
   · exact Or.inl h
@@ -95,41 +95,41 @@ theorem keysOnceStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat 
 
 /-- The ticket and lock clauses convert along a step that crosses no lock boundary. -/
 theorem ticket_convert {s : State} {old new : Nat}
-    (hold : ((old ≤ 98 → s.ticket 0 0 = none) ∧
-      (old ≤ 98 → s.nextTicket 0 = s.serving 0) ∧
-      ((old = 99 ∨ old = 100) →
-        ((old = 99 ∧
+    (hold : ((old ≤ pBigBase + 95 → s.ticket 0 0 = none) ∧
+      (old ≤ pBigBase + 95 → s.nextTicket 0 = s.serving 0) ∧
+      ((old = pBigBase + 96 ∨ old = pBigBase + 97) →
+        ((old = pBigBase + 96 ∧
           ((s.ticket 0 0 = none ∧ s.nextTicket 0 = s.serving 0 ∧
             s.locks 0 = none) ∨
           (s.ticket 0 0 = some (s.serving 0) ∧
             s.nextTicket 0 = s.serving 0 + 1 ∧ s.locks 0 = none))) ∨
-        (old = 100 ∧
+        (old = pBigBase + 97 ∧
           ((s.ticket 0 0 = none ∧ s.nextTicket 0 = s.serving 0 ∧
             s.locks 0 = some (0, 0)) ∨
           (s.ticket 0 0 = some (s.serving 0) ∧
             s.nextTicket 0 = s.serving 0 + 1 ∧ s.locks 0 = some (0, 0)))))) ∧
-      (101 ≤ old → s.ticket 0 0 = none) ∧
-      (old = 101 → s.locks 0 = some (0, 0)) ∧
-      (old ≠ 101 ∧ old ≠ 100 → s.locks 0 = none)))
-    (h98 : new ≤ 98 ↔ old ≤ 98) (h99c : (new = 99 ∨ new = 100) ↔ (old = 99 ∨ old = 100))
-    (h99 : new = 99 ↔ old = 99) (h100 : new = 100 ↔ old = 100)
-    (h101 : 101 ≤ new ↔ 101 ≤ old) (h101' : new = 101 ↔ old = 101) :
-    ((new ≤ 98 → s.ticket 0 0 = none) ∧
-      (new ≤ 98 → s.nextTicket 0 = s.serving 0) ∧
-      ((new = 99 ∨ new = 100) →
-        ((new = 99 ∧
+      (pBigBase + 98 ≤ old → s.ticket 0 0 = none) ∧
+      (old = pBigBase + 98 → s.locks 0 = some (0, 0)) ∧
+      (old ≠ pBigBase + 98 ∧ old ≠ pBigBase + 97 → s.locks 0 = none)))
+    (h98 : new ≤ pBigBase + 95 ↔ old ≤ pBigBase + 95) (h99c : (new = pBigBase + 96 ∨ new = pBigBase + 97) ↔ (old = pBigBase + 96 ∨ old = pBigBase + 97))
+    (h99 : new = pBigBase + 96 ↔ old = pBigBase + 96) (h100 : new = pBigBase + 97 ↔ old = pBigBase + 97)
+    (h101 : pBigBase + 98 ≤ new ↔ pBigBase + 98 ≤ old) (h101' : new = pBigBase + 98 ↔ old = pBigBase + 98) :
+    ((new ≤ pBigBase + 95 → s.ticket 0 0 = none) ∧
+      (new ≤ pBigBase + 95 → s.nextTicket 0 = s.serving 0) ∧
+      ((new = pBigBase + 96 ∨ new = pBigBase + 97) →
+        ((new = pBigBase + 96 ∧
           ((s.ticket 0 0 = none ∧ s.nextTicket 0 = s.serving 0 ∧
             s.locks 0 = none) ∨
           (s.ticket 0 0 = some (s.serving 0) ∧
             s.nextTicket 0 = s.serving 0 + 1 ∧ s.locks 0 = none))) ∨
-        (new = 100 ∧
+        (new = pBigBase + 97 ∧
           ((s.ticket 0 0 = none ∧ s.nextTicket 0 = s.serving 0 ∧
             s.locks 0 = some (0, 0)) ∨
           (s.ticket 0 0 = some (s.serving 0) ∧
             s.nextTicket 0 = s.serving 0 + 1 ∧ s.locks 0 = some (0, 0)))))) ∧
-      (101 ≤ new → s.ticket 0 0 = none) ∧
-      (new = 101 → s.locks 0 = some (0, 0)) ∧
-      (new ≠ 101 ∧ new ≠ 100 → s.locks 0 = none)) :=
+      (pBigBase + 98 ≤ new → s.ticket 0 0 = none) ∧
+      (new = pBigBase + 98 → s.locks 0 = some (0, 0)) ∧
+      (new ≠ pBigBase + 98 ∧ new ≠ pBigBase + 97 → s.locks 0 = none)) :=
   ⟨fun h => hold.1 (h98.mp h), fun h => hold.2.1 (h98.mp h),
     fun h => (hold.2.2.1 (h99c.mp h)).elim
       (fun hh => Or.inl ⟨h99.mpr hh.1, hh.2⟩) (fun hh => Or.inr ⟨h100.mpr hh.1, hh.2⟩),
