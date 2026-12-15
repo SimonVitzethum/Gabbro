@@ -133,7 +133,9 @@ theorem recv34_cases {v n j : Nat} {m : Message}
       · by_cases hj3 : j = 3
         · subst hj3
           refine ⟨rfl, ?_⟩
-          simp only [ev34val, ↓reduceIte, recvEv34, Ev.recv.injEq] at he
+          simp only [ev34val, ↓reduceIte, recvEv34, Ev.recv.injEq,
+            show ¬ ((3 : Nat) = 0) by omega, show ¬ ((3 : Nat) = 1) by omega,
+            show ¬ ((3 : Nat) = 2) by omega] at he
           exact he.2
         · by_cases hj4 : j = 4
           · subst hj4
