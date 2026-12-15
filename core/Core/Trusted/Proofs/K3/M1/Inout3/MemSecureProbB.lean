@@ -11,24 +11,20 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Secrecy and the vacuous probabilistic legs over machine B for `p_mem` (assignment
-  K3-W2b), under the same hypothesis as the B guarantees: no 512-word allocation
-  at label `0` fails in any execution of `p_mem` over B. Every such execution
+  K3-W2b): every execution of `p_mem` over B is allocation-failure-free. Every such execution
   carries only accesses by context `0`, which is not outside, and answers at label
   `0`, so it is secret-free at every level and the identity execution matches it;
   the family declares no probabilistic bound, determinism, share or fault
   envelope, so the remaining probabilistic legs over B are vacuous as over A.
 -/
 
-/-- Every allocation-failure-free execution of `p_mem` over B is secret-free at
-    every level. -/
+/-- Every execution of `p_mem` over B is secret-free at every level. -/
 theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat)
     {x : Execution}
-    (hallocFail : ∀ ci i d, x.event i ≠
-      some (.allocFail ci 512 0 .data 0 d (fun _ => some (0, 1)) false))
     (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
   have hform : ∀ i e, x.event i = some e → BEventFormMem base e :=
-    b_class_mem F hrows hallocFail hx
+    b_class_mem F hrows hx
   refine ⟨?_, ?_⟩
   · intro i c m hev hnot
     rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
@@ -70,30 +66,21 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
 
-/-- Secrecy over machine B for `p_mem`, by the identity pairing, under the
-    hypothesis that no 512-word allocation at label `0` fails in any execution. -/
+/-- Secrecy over machine B for `p_mem`, by the identity pairing. -/
 theorem k3m1_memFam_secureB {M : CodeModel} {txt : String} {base : Nat}
-    (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat)
-    (hfree : ∀ x, M.execsB txt h x → ∀ ci i d, x.event i ≠
-      some (.allocFail ci 512 0 .data 0 d (fun _ => some (0, 1)) false)) :
+    (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat) :
     M.Secure txt h ℓ (M.execsB txt h) := by
   intro x hx
-  refine ⟨x, hx, execsB_secretsZero_mem F hrows ℓ (hfree x hx) hx, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨x, hx, execsB_secretsZero_mem F hrows ℓ hx, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
-    exact ⟨z, hz, hext, execsB_secretsZero_mem F hrows ℓ (hfree z hz) hz, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z, hz, hext, execsB_secretsZero_mem F hrows ℓ hz, rfl, rfl, rfl, rfl, rfl⟩
   · intro z' hz' hext
     exact ⟨z', hz', hext, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Secrecy over machine B at `p_mem`, for a model elaborating by `elaborateText`,
-    under the hypothesis that no 512-word allocation at label `0` fails in any
-    execution. -/
+/-- Secrecy over machine B at `p_mem`, for a model elaborating by `elaborateText`. -/
 theorem k3m1_mem_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ h, M.rowsHold p_mem h → ∀ ℓ,
-    (∀ x, M.execsB p_mem h x → ∀ ci i d, x.event i ≠
-      some (.allocFail ci 512 0 .data 0 d (fun _ => some (0, 1)) false)) →
-    M.Secure p_mem h ℓ (M.execsB p_mem h) :=
-  fun h hrows ℓ hfree =>
-    k3m1_memFam_secureB (memFacts_p_mem hE) hrows ℓ hfree
+    ∀ h, M.rowsHold p_mem h → ∀ ℓ, M.Secure p_mem h ℓ (M.execsB p_mem h) :=
+  fun h hrows ℓ => k3m1_memFam_secureB (memFacts_p_mem hE) hrows ℓ
 
 /-- The probabilistic guarantees over B for `p_mem` are vacuous. -/
 theorem k3m1_memFam_probGuaranteesB {M : CodeModel} {txt : String} {base : Nat}
