@@ -170,3 +170,4 @@ public import Core.Trusted.Proofs.K3.M1.Session2.PairS
 public import Core.Trusted.Proofs.K3.M1.Session2.GenRunsA
 public import Core.Trusted.Proofs.K3.M1.Session2.GenActA
 public import Core.Trusted.Proofs.K3.M1.Session2.GenStepsExistA
+public import Core.Trusted.Proofs.K3.M1.Session2.GenGuaranteesA
