@@ -126,8 +126,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
     have hsucc_ht : InoutBInv base { t' with owed := some ⟨ins, t.view ins,
         t.touchOf t' ins, hw.timingCell dm, w, false⟩ } :=
       bInv_silent_inout F hrecv hown hins hs ht
-    have hbound := ih hsucc_ht (fun p hp => hnosend p (List.mem_cons_of_mem _ hp))
-      (fun p hp => hnocrash p (List.mem_cons_of_mem _ hp))
+    have hbound := ih hsucc_ht hnosend hnocrash
     obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) :=
       F.instrCases _ _ hins
     · cases hs
@@ -140,10 +139,10 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
             base + 2 := by
           cases hs with
           | @take _ _ _ _ _ _ _ _ _ =>
-            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
+            show t.pc + 1 = base + 2
             rw [hpc1]
           | @takeNone _ _ _ =>
-            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
+            show t.pc + 1 = base + 2
             rw [hpc1]
         simp only [remInout, hpc', show ¬ (base + 2 = base + 1) by omega,
           show ¬ (base + 2 = base) by omega, Bool.false_eq_true, ↓reduceIte, ite_false]
@@ -160,7 +159,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
             w, false⟩ } : TCtl).pc = base + 3 := by
           cases hs with
           | @msgPayload _ _ =>
-            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3
+            show t.pc + 1 = base + 3
             rw [hpc1]
         simp only [remInout, hpc', show ¬ (base + 3 = base + 1) by omega,
           show ¬ (base + 3 = base + 2) by omega, Bool.false_eq_true, ↓reduceIte,
@@ -219,7 +218,7 @@ theorem inout_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat}
                 t.touchOf ((t.atJoin (M.code txt).joinAt).next) (.ask 0),
                 hw.timingCell dm, w, false⟩ } : TCtl).pc =
               base + 1 := by
-            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 1
+            show t.pc + 1 = base + 1
             rw [hpc1]
           simp only [remInout, hpc', Bool.false_eq_true, ↓reduceIte, ite_false]
         rw [hfilter, hrt, hrs] at hbound ⊢
