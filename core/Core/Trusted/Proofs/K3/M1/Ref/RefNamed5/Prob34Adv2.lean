@@ -144,7 +144,9 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
           ⟨c, q, mt, ?_, ?_, ?_⟩))))))
         · by_cases hi : i = l.length
           · subst hi; rw [hls] at e1; simp only [Option.some.injEq, reduceCtorEq] at e1
-          · rw [← hne i hi]; rw [e2.1]; exact e1
+          · rw [← hne i hi]
+            rw [show Ev.ask c q = Ev.ask c1 q from by rw [e2.1]]
+            exact e1
         · exact hlt
         · rw [hqid, e2.2]; exact hq2
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
