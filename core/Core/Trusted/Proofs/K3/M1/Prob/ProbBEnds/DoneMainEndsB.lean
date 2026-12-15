@@ -66,7 +66,7 @@ theorem pEnds_instr_take7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem pEnds_instr_send {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_ends).instr 8 = some (.send 0 0 0 0 false none) :=
   pEnds_instr_at (k := 6) (s := .send (.num 0) (.num 0) 0 0 false none) hE rfl
-    (by simp only [elaborateStmt, elaborateOperand])
+    (by simp only [elaborateStmt, elaborateOperand, Option.map_none])
 
 /-- The loop jump at address `9` of `p_ends`. -/
 theorem pEnds_instr_jump {M : CodeModel} (hE : M.elaborate = elaborateText) :
