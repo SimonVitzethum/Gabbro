@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB28
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB30
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -148,220 +149,6 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [rB11, elaborateStmt, elaborateOperand,
       show rB11D.length + 4 = 5 from rfl] using h0
-  have hno : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
-      {ly : Nat → Option (Nat × Nat)},
-      evsCrashB11[i]? = some (.alloc c b s g o l kd p du ly) →
-        ((i = 2 ∧ g = 0) ∨ (i = 13 ∧ g = 1)) ∧ s = 512 ∧ b = 0 := by
-    intro i c b s g o l p du kd ly hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [allocEv16, Ev.alloc.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
-      exact ⟨Or.inl ⟨rfl, rfl⟩, rfl, rfl⟩
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [spawnEvB11, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [allocEvB11, Ev.alloc.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
-      exact ⟨Or.inr ⟨rfl, rfl⟩, rfl, rfl⟩
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [spawnEvB11, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [freeEvB11, reduceCtorEq] at hcase
-    · simp only [tickEvB11, reduceCtorEq] at hcase
-    · simp only [touchEvB11, reduceCtorEq] at hcase
-  have hnoAccess : ∀ {i : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
-      evsCrashB11[i]? = some (.access hh e a d) → False := by
-    intro i hh e a d hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoFault : ∀ {i l v : Nat}, evsCrashB11[i]? = some (.fault l v) → False := by
-    intro i l v hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoNoise : ∀ {i cell w : Nat}, evsCrashB11[i]? = some (.noise cell w) → False := by
-    intro i cell w hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoWriteBack : ∀ {i l : Nat}, evsCrashB11[i]? = some (.writeBack l) → False := by
-    intro i l hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle},
-      evsCrashB11[i]? = some (.preempt c c' hs) → False := by
-    intro i c c' hs hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoLockWait : ∀ {i c l : Nat}, evsCrashB11[i]? = some (.lockWait c l) → False := by
-    intro i c l hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoJoin : ∀ {i c c' : Nat}, evsCrashB11[i]? = some (.join c c') → False := by
-    intro i c c' hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoLockAcquire : ∀ {i c l r : Nat},
-      evsCrashB11[i]? = some (.lockAcquire c l r) → False := by
-    intro i c l r hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoRecv : ∀ {i c : Nat} {m : Message},
-      evsCrashB11[i]? = some (.recv c m) → False := by
-    intro i c m hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoSwitch : ∀ {i c d : Nat}, evsCrashB11[i]? ≠ some (Ev.switchDomain c d) := by
-    intro i c d hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
-      simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
-        tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoSpawn : ∀ {i c₀ c d : Nat}, evsCrashB11[i]? ≠ some (Ev.spawn c₀ c d) → False := by
-    intro i c₀ c d hi
-    have hc := evsCrashB11_cases hi
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [allocEv16, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [spawnEvB11, Ev.spawn.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl⟩ := hcase
-      exact hi rfl
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [allocEvB11, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [spawnEvB11, Ev.spawn.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl⟩ := hcase
-      exact hi rfl
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [freeEvB11, reduceCtorEq] at hcase
-    · simp only [tickEvB11, reduceCtorEq] at hcase
-    · simp only [touchEvB11, reduceCtorEq] at hcase
-  have hdom : ∀ i, xCrashB11.DomainAt 0 i 0 :=
-    fun i => domainAt_zero_ofList (fun j c d hi => hnoSwitch hi)
-      (fun j c₀ c d hi => hnoSpawn hi) i
-  have hdom1 : ∀ i, xCrashB11.DomainAt 1 i 0 := by
-    intro i
-    refine Or.inr ⟨fun s d' _ hs => (hnoSwitch hs).elim, Or.inr ⟨?_, rfl⟩⟩
-    intro s c₀ d' hs
-    exact (hnoSpawn hs).elim
-  have hu1 : xCrashB11.uarchAt 1 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu3 : xCrashB11.uarchAt 3 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu6 : xCrashB11.uarchAt 6 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu8 : xCrashB11.uarchAt 8 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu12 : xCrashB11.uarchAt 12 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu14 : xCrashB11.uarchAt 14 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu17 : xCrashB11.uarchAt 17 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu19 : xCrashB11.uarchAt 19 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
-  have hu22 : xCrashB11.uarchAt 22 (h'.timingCell 0) = 0 := by
-    rw [tcell 0]
-    rfl
   have hreg0 : (t1.atJoin (M.code rB11).joinAt).reg 0 = 512 := by
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
@@ -372,7 +159,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     convert Emits.alloc (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
       (t := (t1.atJoin (M.code rB11).joinAt))
-      1 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (hdom 2)
+      1 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (crashB11_dom 2)
       (by rw [hreg0]; omega) (fun _ _ => rfl)
       (by rw [hreg0]; have h512 := pow64_ge_512; omega)
       (by
@@ -425,7 +212,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     convert Emits.alloc (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 (t1.view ins')) (c := 0) (i := 13)
       (t := (t1.atJoin (M.code rB11).joinAt))
-      1 0 0 0 0 (fun _ => some (0, 1)) false 0 1 0 (hdom 13)
+      1 0 0 0 0 (fun _ => some (0, 1)) false 0 1 0 (crashB11_dom 13)
       (by rw [hreg0]; omega) (fun _ _ => rfl)
       (by rw [hreg0]; have h512 := pow64_ge_512; omega)
       (by
@@ -451,26 +238,26 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
           spawnEvB11, tickEvN, touchEvN]) ++ [(10, Ev.crash)] ++
         (idxFrom 11 [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN])) :=
-    thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (hdom 0) rfl (hdur _ _ _) rfl
+    thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (crashB11_dom 0) rfl (hdur _ _ _) rfl
       (htouch _ _ _) (tcell 0)
-      (thread_emit_tick_touch0 rfl hinstr1 hemits1 (hdom 2) hu3 (hdur _ _ _) rfl
+      (thread_emit_tick_touch0 rfl hinstr1 hemits1 (crashB11_dom 2) crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_self)) (hdur _ _ _) rfl
         (htouch _ _ _) (tcell 0)
-        (thread_silent_tick_touch0 rfl hinstr2 (Silent.const 2 1) (hdom 5) hu6 (hdur _ _ _) rfl
+        (thread_silent_tick_touch0 rfl hinstr2 (Silent.const 2 1) (crashB11_dom 5) crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))) (hdur _ _ _) rfl
           (htouch _ _ _) (tcell 0)
-          (thread_emit_tick_touch0 rfl hinstr3 hemitsSpawn (hdom 7) hu8 (hdur _ _ _) rfl
+          (thread_emit_tick_touch0 rfl hinstr3 hemitsSpawn (crashB11_dom 7) crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))) (hdur _ _ _) rfl
             (htouch _ _ _) (tcell 0)
             (Thread.crash
-              (thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (hdom 11) hu12
+              (thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (crashB11_dom 11) crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))
                 (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
-                (thread_emit_tick_touch0 rfl hinstr1 hemits1post (hdom 13) hu14 (hdur _ _ _) rfl
+                (thread_emit_tick_touch0 rfl hinstr1 hemits1post (crashB11_dom 13) crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))) (hdur _ _ _) rfl
                   (htouch _ _ _) (tcell 0)
-                  (thread_silent_tick_touch0 rfl hinstr2post (Silent.const 2 1) (hdom 16) hu17
+                  (thread_silent_tick_touch0 rfl hinstr2post (Silent.const 2 1) (crashB11_dom 16) crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))
                     (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
-                    (thread_emit_tick_touch0 rfl hinstr3post hemitsSpawnPost (hdom 18) hu19
+                    (thread_emit_tick_touch0 rfl hinstr3post hemitsSpawnPost (crashB11_dom 18) crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))
                       (hdur _ _ _) rfl (htouch _ _ _) (tcell 0) (Thread.done _))))))))
   have hthread1 : Thread xCrashB11 (M.code rB11) h' 1 (TCtl.init (M.code rB11) 1)
       ([(10, Ev.crash)] ++ (idxFrom 21 [freeEvB11, tickEvB11, touchEvB11])) :=
-    Thread.crash (thread_emit_tick_touch1 rfl hinstrFree hemitsFree (hdom1 21) hu22
+    Thread.crash (thread_emit_tick_touch1 rfl hinstrFree hemitsFree crashB11_dom1_21 crashB11_uarch tcell (by exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))
       (hdur _ _ _) rfl (htouch _ _ _) (tcell 0) (Thread.done _))
   have houtall : ∀ c, (M.decl rB11).outside c = false := by
     intro c
@@ -493,13 +280,13 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · intro a b s g o l kd p hc
         obtain ⟨c, du, ly, ha⟩ := hc
         have h2 := pow64_ge_512
-        obtain ⟨-, hs, hb⟩ := hno ha
+        obtain ⟨-, hs, hb⟩ := crashB11_allocEv ha
         omega
       · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 hc2 hne
         obtain ⟨c, du, ly, ha1⟩ := hc1
         obtain ⟨c', du', ly', ha2⟩ := hc2
-        obtain ⟨ha1i, -, -⟩ := hno ha1
-        obtain ⟨ha2i, -, -⟩ := hno ha2
+        obtain ⟨ha1i, -, -⟩ := crashB11_allocEv ha1
+        obtain ⟨ha2i, -, -⟩ := crashB11_allocEv ha2
         rcases ha1i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rcases ha2i with ⟨rfl, -⟩ | ⟨rfl, -⟩
         · exact absurd rfl hne
         · exact Or.inr (Or.inr (Or.inl ⟨10, rfl,
@@ -510,21 +297,21 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
             ofList_wellFormed_any.crashOut 10 13 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩))
         · exact absurd rfl hne
     · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ hne ha hb
-      obtain ⟨ha1, -, -⟩ := hno ha
-      obtain ⟨ha2, -, -⟩ := hno hb
+      obtain ⟨ha1, -, -⟩ := crashB11_allocEv ha
+      obtain ⟨ha2, -, -⟩ := crashB11_allocEv hb
       rcases ha1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases ha2 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩
       · exact absurd rfl hne
       · omega
       · omega
       · exact absurd rfl hne
     · intro j hh e a d w hj
-      exact (hnoAccess hj).elim
+      exact (crashB11_no_access hj).elim
     · intro j hh e a d w hj
-      exact (hnoAccess hj).elim
+      exact (crashB11_no_access hj).elim
     · intro i j c c' l r r' hi
-      exact (hnoLockAcquire hi).elim
+      exact (crashB11_no_lockAcquire hi).elim
     · intro j hh e a d hj
-      exact (hnoAccess hj).elim
+      exact (crashB11_no_access hj).elim
     · intro k i hk hi1 hik
       obtain ⟨rfl, -⟩ := evsCrashB11_cases hk
       by_cases hlt : i < 10
@@ -536,9 +323,9 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [ofList_event]
         exact List.getElem?_eq_getElem hi24
     · intro i j c c' l hi
-      exact (hnoLockWait hi).elim
+      exact (crashB11_no_lockWait hi).elim
     · intro w₁ w₂ a₂ c₁ c₂ l r₂ hw1
-      exact (hnoLockWait hw1).elim
+      exact (crashB11_no_lockWait hw1).elim
     · refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h,
         fun i j k h1 h2 => Nat.lt_trans h1 h2, ?_,
         fun i j _ _ hb => ofList_wellFormed_any.hbForward i j hb, ?_⟩
@@ -548,13 +335,13 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         · exact absurd h hij
         · exact Or.inr h
       · intro j hh e a d w v hj
-        exact (hnoAccess hj).elim
+        exact (crashB11_no_access hj).elim
     · intro j c c' hj
-      exact (hnoJoin hj).elim
+      exact (crashB11_no_join hj).elim
     · intro a c l r ha
-      exact (hnoLockAcquire ha).elim
+      exact (crashB11_no_lockAcquire ha).elim
     · intro w₁ w₂ c l hw1
-      exact (hnoLockWait hw1).elim
+      exact (crashB11_no_lockWait hw1).elim
   have hexecs : M.execsB rB11 h' xCrashB11 := by
     refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
     · exact ofList_wellFormed_any
@@ -562,7 +349,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       show (0 : Nat) = M.initDom rB11 c
       exact (hdoms c).symm
     · intro i l v hi
-      exact (hnoFault hi).elim
+      exact (crashB11_no_fault hi).elim
     · intro i _
       rfl
     · intro hm
@@ -570,7 +357,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hmca'] at hm
       cases hm
     · intro i cell w hi
-      exact (hnoNoise hi).elim
+      exact (crashB11_no_noise hi).elim
     · intro i l hi
       have hce := by
         have hc := evsCrashB11_cases hi
@@ -631,9 +418,9 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   obtain ⟨rfl, -⟩ := evsCrashB11_cases hk
                   exact absurd (ofList_wellFormed_any.hbForward 18 10 hk.1) (by omega)
             · intro j c₀ hs hj
-              exact (hnoPreempt hj).elim
+              exact (crashB11_no_preempt hj).elim
             · intro j c₀ hs hj
-              exact (hnoPreempt hj).elim
+              exact (crashB11_no_preempt hj).elim
           · intro hout
             rw [houtall 1] at hout
             cases hout
@@ -645,20 +432,20 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
               subst hpeq
               exact (hpne rfl).elim
             · intro j c₀ hs hj
-              exact (hnoPreempt hj).elim
+              exact (crashB11_no_preempt hj).elim
             · intro j c₀ hs hj
-              exact (hnoPreempt hj).elim
+              exact (crashB11_no_preempt hj).elim
           · intro hout
             rw [houtall c] at hout
             cases hout
     · show (none : Option (Nat × Nat)) = durableOfText rB11
       exact hdurable.symm
     · intro i c m hi
-      exact (hnoRecv hi).elim
+      exact (crashB11_no_recv hi).elim
     · intro i hh e a d hi hout
-      exact (hnoAccess hi).elim
+      exact (crashB11_no_access hi).elim
     · intro i l v hi
-      exact (hnoFault hi).elim
+      exact (crashB11_no_fault hi).elim
     · intro i c base size gen owner label kind purpose du ly hi hout
       have hc0 : c = 0 := by
         have hc := evsCrashB11_cases hi
