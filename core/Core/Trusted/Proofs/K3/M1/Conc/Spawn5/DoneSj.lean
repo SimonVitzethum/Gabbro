@@ -657,8 +657,11 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
             (.send 0 0 0 0 false none)
             (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur).uarchAt
           (L.length + 2) (hw.timingCell 0)) (.send 0 0 0 0 false none)
-        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))))] :=
-    Thread.touch rfl rfl (Thread.done _)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))))] := by
+    refine Thread.touch (p := Pending.mk (.send 0 0 0 0 false none)
+      (t.view (.send 0 0 0 0 false none))
+      (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))
+      (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) rfl rfl (Thread.done _)
   have heqTouch : hw.touch ((Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
       .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
         (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
