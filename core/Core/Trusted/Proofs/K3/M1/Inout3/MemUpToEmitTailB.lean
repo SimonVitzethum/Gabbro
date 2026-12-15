@@ -134,7 +134,6 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
           cases (Option.some.inj (hx1.symm.trans ha))
           rfl
         · exfalso
-          have hmi : memHeadIdx x ((i, e) :: evs) = i := rfl
           rcases hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩) with hmem | hle2
           · simp only [List.mem_cons] at hmem
             rcases hmem with hmem | hmem
@@ -150,7 +149,8 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
                 · have hpair2 := List.pairwise_cons.mp hpairTail
                   have h5 : q2.1 < a := hbf (hpair2.1 _ h1)
                   omega
-          · omega
+          · have hle2' : a ≤ i := hle2
+            omega
       · intro b g hcap _
         have hcap1 : (⟨ba, gen, true⟩ : Handle) = ⟨b, g, true⟩ := hcap
         have hba : ba = b := congrArg Handle.base hcap1
@@ -168,7 +168,7 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
           | cons q2 _ =>
             exact hbf (hheadPair q2 List.mem_cons_self)
         · intro k hk
-          exact hcrashConv k i hk (Or.inr (Nat.le_refl i))
+          exact hcrashConv k i hk (Nat.le_total k i)
     | @allocFail _ _ _ _ _ _ _ hfail =>
       exfalso
       have hreg0A0 : (t.atJoin (M.code txt).joinAt).reg 0 = 512 :=
