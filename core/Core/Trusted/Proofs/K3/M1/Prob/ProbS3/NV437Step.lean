@@ -150,7 +150,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 1; rw [hrip0]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · simp only [hoff, hofferk, ↓reduceIte]
+    rw [hoff, hofferk, if_neg (by decide : ¬ (0 : Nat) = 4),
+      if_neg (by decide : ¬ (1 : Nat) = 4)]
   · subst hk
     have hrip1 : t.rip = 1 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRI .rax 0) := by
@@ -196,7 +197,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 2; rw [hrip1]; rfl
       · intro _; exact hblocked1false
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · simp only [hoff, hofferk, ↓reduceIte]
+    rw [hoff, hofferk, if_neg (by decide : ¬ (1 : Nat) = 4),
+      if_neg (by decide : ¬ (2 : Nat) = 4)]
   · subst hk
     have hrip2 : t.rip = 2 := hripk
     have hcode : (M.simage p_ends).code t.rip = some .syscall := by
@@ -257,7 +259,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip = stageRip 3; rw [hrip2]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro _; rfl
-    · simp only [hoff, hofferk, ↓reduceIte]
+    rw [hoff, hofferk, if_neg (by decide : ¬ (2 : Nat) = 4),
+      if_neg (by decide : ¬ (3 : Nat) = 4)]
   · subst hk
     have hrip2 : t.rip = 2 := hripk
     have hcode : (M.simage p_ends).code t.rip = some .syscall := by
@@ -324,7 +327,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rw [hofferk]; exact if_pos rfl
     have hoffer : (0, t.reg .rax) ∈ (S.lastS os (endsSchedPath M os hw hos 4)).offer := by
       rw [hofferk4, hrax0]; exact List.mem_cons_self
-    have hpickA := schedPick_call_input (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hrax0 hblockedf hoffer
+    have hpickA := schedPick_call_input (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hrax0 hblockedf
+        hoffer
     have hinput0 : (M.simage p_ends).io.input 0 t.args = some 0 := by
       rw [hio]
       exact congrArg some (show t.args.getD 0 0 = 0 from
@@ -426,7 +430,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 6; rw [hrip3]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · simp only [hoff, hofferk, ↓reduceIte]
+    rw [hoff, hofferk, if_neg (by decide : ¬ (5 : Nat) = 4),
+      if_neg (by decide : ¬ (6 : Nat) = 4)]
   · subst hk
     have hrip4 : t.rip = 4 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRI .rbx 1) := by
@@ -468,7 +473,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 7; rw [hrip4]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · simp only [hoff, hofferk, ↓reduceIte]
+    rw [hoff, hofferk, if_neg (by decide : ¬ (6 : Nat) = 4),
+      if_neg (by decide : ¬ (7 : Nat) = 4)]
   · subst hk
     have hrip5 : t.rip = 5 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.cmp .rax .rbx) := by
@@ -511,7 +517,8 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 8; rw [hrip5]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · simp only [hoff, hofferk, ↓reduceIte]
+    rw [hoff, hofferk, if_neg (by decide : ¬ (7 : Nat) = 4),
+      if_neg (by decide : ¬ (8 : Nat) = 4)]
   · subst hk
     have hrip6 : t.rip = 6 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.jcc .e 9) := by
@@ -559,6 +566,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show (9 : Nat) = stageRip 9; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · simp only [hoff, hofferk, ↓reduceIte]
+    rw [hoff, hofferk, if_neg (by decide : ¬ (8 : Nat) = 4),
+      if_neg (by decide : ¬ (9 : Nat) = 4)]
 
 end Gabbro.Core.Goal.M1
