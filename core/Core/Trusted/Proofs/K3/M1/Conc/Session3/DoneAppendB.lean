@@ -183,7 +183,12 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
         idxList (L.length + 2)
           [.send 0 ⟨0, 0, (u1.atJoin
             (M.code txt).joinAt).reg 2⟩ 0 false none]) :=
-    Thread.tick rfl rfl huarch0 hderTouch
+    Thread.tick (t := { t' with owed := some ⟨Instr.msgPayload 2 1,
+      u.view (Instr.msgPayload 2 1), u.touchOf t' (Instr.msgPayload 2 1), hw.timingCell 0,
+      cellFold (hw.timingCell 0) L, false⟩ })
+      (p := ⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1),
+        u.touchOf t' (Instr.msgPayload 2 1), hw.timingCell 0,
+        cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch0 hderTouch
   refine ⟨t', tickEv, touchEv,
     (u1.atJoin (M.code txt).joinAt).reg 2,
     rfl, rfl, rfl, htouch.2.1, ?_⟩
