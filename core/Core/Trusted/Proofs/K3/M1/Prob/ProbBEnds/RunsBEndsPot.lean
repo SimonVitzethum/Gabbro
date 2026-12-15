@@ -68,7 +68,7 @@ theorem endsPot_silent {C : Code}
     cases hs with
     | msgPayload r m =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, Bool.false_eq_true, ↓reduceIte]; omega
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, TCtl.put, Bool.false_eq_true, ↓reduceIte]; omega
   · rw [ho] at hown; cases hown
   · have hie : ins = .branch 2 7 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
