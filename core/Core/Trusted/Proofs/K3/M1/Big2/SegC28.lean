@@ -338,7 +338,7 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
           show (Step.apply u.ref (.lockRelease 0 0)).locks 0 = none
           show (if (0 : Nat) = 0 ∧ (u.ref.locks 0).map Prod.fst = some 0 then none
             else u.ref.locks 0) = none
-          have hf : (u.ref.locks 0).map Prod.fst = some 0 := congrArg (some ∘ Prod.fst) hlocks101
+          have hf : (u.ref.locks 0).map Prod.fst = some 0 := congrArg (Option.map Prod.fst) hlocks101
           rw [if_pos ⟨rfl, hf⟩]⟩
   · intro st hst
     simp only [Option.some.injEq] at hst
