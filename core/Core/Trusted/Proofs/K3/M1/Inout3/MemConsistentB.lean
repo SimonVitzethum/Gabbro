@@ -60,40 +60,34 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
   have hno_quarantine := mem_no_quarantine hform
   have hno_revoke := mem_no_revoke hform
   have hno_protect := mem_no_protect hform
-  exact {
-      wellFormed := hexec0.1
-      spatial := ⟨?_, fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
-      temporal := ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
-        fun i c key nl v purpose algo dur nf hi =>
-          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
-      disjoint := hexec0.2.2.1.disjoint
-      raceFree := ?_
-      current := ⟨?_, ?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
-      noLeak := ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
-        fun i c l r hi => (hno_endCtx i c hi).elim,
-        fun i c0 c hs l r hi => (hno_preempt i c0 c hs hi).elim⟩
-      confined := fun i c d hh a hi => (hno_grant i c d hh a hi).elim
-      lockDiscipline := ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
-        fun i c l hi => (hno_lockRelease i c l hi).elim⟩
-      askProvenance := ?_
-      constTime := fun i c a b dur fa fb n hi =>
-        (hno_ctEq i c a b dur fa fb hi).elim
-      noDownFlow := ?_
-      cryptoHygiene := ⟨?_,
-        fun i c key nonce purpose algo dur nf hi =>
-          (hno_crypto i c key nonce purpose algo dur nf hi).elim,
-        fun i c key dest hi => (hno_wrap i c key dest hi).elim,
-        fun i c a b dur fa fb hi => (hno_ctEq i c a b dur fa fb hi).elim,
-        fun i c key dest j hh e a d hi => (hno_wrap i c key dest hi).elim,
-        fun i c key dest j c' a b dur fa fb hi => (hno_wrap i c key dest hi).elim,
-        fun i c key dest j c' hh hi => (hno_wrap i c key dest hi).elim⟩
-      erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
-        fun i c d' hi => (hno_switch i c d' hi).elim⟩
-      budgetsMet := ?_
-      required := fun i c p hi => (hno_require i c p hi).elim
-      crashConsistent := fun k _ img _ => hrecover img
-      lockExclusive := hexec0.2.2.1.lockExclusive
-      readsFrom := hexec0.2.2.1.readsFrom }
+  refine ⟨hexec0.1, ⟨?_, fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩,
+    ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
+      fun i c key nl v purpose algo dur nf hi =>
+        (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩,
+    hexec0.2.2.1.disjoint, ?_,
+    ⟨?_, ?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩,
+    ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
+      fun i c l r hi => (hno_endCtx i c hi).elim,
+      fun i c0 c hs l r hi => (hno_preempt i c0 c hs hi).elim⟩,
+    fun i c d hh a hi => (hno_grant i c d hh a hi).elim,
+    ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
+      fun i c l hi => (hno_lockRelease i c l hi).elim⟩,
+    ?_,
+    fun i c a b dur fa fb n hi => (hno_ctEq i c a b dur fa fb hi).elim,
+    ?_,
+    ⟨?_, fun i c key nonce purpose algo dur nf hi =>
+        (hno_crypto i c key nonce purpose algo dur nf hi).elim,
+      fun i c key dest hi => (hno_wrap i c key dest hi).elim,
+      fun i c a b dur fa fb hi => (hno_ctEq i c a b dur fa fb hi).elim,
+      fun i c key dest j hh e a d hi => (hno_wrap i c key dest hi).elim,
+      fun i c key dest j c' a b dur fa fb hi => (hno_wrap i c key dest hi).elim,
+      fun i c key dest j c' hh hi => (hno_wrap i c key dest hi).elim⟩,
+    ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
+      fun i c d' hi => (hno_switch i c d' hi).elim⟩,
+    ?_,
+    fun i c p hi => (hno_require i c p hi).elim,
+    fun k _ img _ => hrecover img,
+    hexec0.2.2.1.lockExclusive, hexec0.2.2.1.readsFrom⟩
     · intro i hh e a d hi
       rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
