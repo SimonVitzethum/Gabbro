@@ -63,7 +63,7 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
       | @take m q j msg hEv hqid hHb1 hCrash hMax =>
         have hjlt : j < bound := lt_trans (hWFx.hbForward _ _ hHb1) hi
         refine TransientB.silent lab hinstr htrans hpass ?_ ih
-        refine Silent.take m q j msg ?_ hqid ((hHb hjlt hi).mp hHb1) ?_ ?_
+        refine Silent.take 1 0 j msg ?_ hqid ((hHb hjlt hi).mp hHb1) ?_ ?_
         · rw [hEvEq j hjlt]
           exact hEv
         · rintro ⟨k, hkcr, -, hki⟩
@@ -83,7 +83,7 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
           · exact Or.inr ((hHb hjlt' hjlt).mp hHb2)
       | @takeNone m q hMaxNone =>
         refine TransientB.silent lab hinstr htrans hpass ?_ ih
-        refine Silent.takeNone m q ?_
+        refine Silent.takeNone 1 0 ?_
         intro j msg hEvZ hqid hHbZ
         have hjlt : j < bound := lt_trans (hWFz.hbForward _ _ hHbZ) hi
         have hxEv : x.event j = some (.recv c msg) := by
@@ -123,8 +123,8 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
       ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc ins hinstr
     · subst rins
       cases hem with
-      | ask q =>
-        refine TransientB.emit lab hinstr htrans hpass hne (Emits.ask q) ?_ ?_ ih
+      | ask _ =>
+        refine TransientB.emit lab hinstr htrans hpass hne (Emits.ask 0) ?_ ?_ ih
         · intro w' hw'
           exact False.elim hw'
         · exact True.intro
@@ -230,7 +230,7 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
       rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
         ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
       · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
-          ⟨-, rins⟩) := hInstr t.pc (.allocS k st size label kind purpose layout exec) hins <;>
+          ⟨-, rins⟩) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
           simp only [reduceCtorEq] at rins
       · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
           ⟨-, rins⟩) := hInstr t.pc (.allocS k st size label kind purpose layout exec) hins <;>
