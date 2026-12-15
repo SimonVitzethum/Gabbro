@@ -423,6 +423,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
               exact hx
             have hx2' : x ∈ hh.takeWhile (fun x => decide (∀ i, x.event i ≠ some .crash ∧
                 ∀ l v, x.event i ≠ some (.fault l v))) := hx2
+            show decide (∀ i, x.event i ≠ some .crash ∧
+              ∀ l v, x.event i ≠ some (.fault l v)) = true
             exact pos_of_mem_takeWhile_ends hx2'
           · simp only [List.mem_singleton] at hx
             subst hx
@@ -517,9 +519,10 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   have hlt2 : j < (fillB (M.initDom p_ends) hh (A hh) d).size :=
                     (hEF.1.1.domain j).mp (Option.isSome_iff_ne_none.mpr hj)
                   omega
-                rcases htrd hd hpre hzbound ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
-                · obtain ⟨i, e, hi2, rfl⟩ := h1
-                  exact hend ⟨i, hi2⟩
+                rcases htrd (P := fun e => e = .endCtx 0) hd hpre hzbound ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
+                · obtain ⟨i, e, hi2, heq⟩ := h1
+                    subst heq
+                    exact hend ⟨i, hi2⟩
                 · rw [hfillEv d] at he
                   cases he
               · obtain ⟨j, m, hj, hqid, hpay⟩ := hbad
@@ -570,6 +573,10 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 rw [hqid0, hrand0]
                 exact List.cons_ne_nil _ _)
               rw [hqid0] at hltOnce
+              have hltOnce' : (lastExec (M.initDom p_ends) hh).countEv
+                  (fun e => match e with | .recv c' m' => c' == 0 && m'.qid == 0 | _ => false) <
+                  (lastExec (M.initDom p_ends) hh).countEv
+                    (fun e => match e with | .ask c' q => c' == 0 && q == 0 | _ => false) := hltOnce
               omega
             · have hΦ00 : endsVal (fillB (M.initDom p_ends) hh (A hh) 0) = 0 := by
                 obtain ⟨hExtF0, -, hEF0⟩ := hfill 0 (by omega)
@@ -588,13 +595,14 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   omega
                 refine endsVal_of_recv0 ?_ ?_ ?_
                 · rintro ⟨i, hi⟩
-                  rcases htrd (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
-                  · obtain ⟨i, e, hi2, rfl⟩ := h1
-                  exact hend ⟨i, hi2⟩
+                  rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
+                  · obtain ⟨i, e, hi2, heq⟩ := h1
+                    subst heq
+                    exact hend ⟨i, hi2⟩
                   · rw [hfillEv 0] at he
                     cases he
                 · rintro ⟨j, m2, hj, hqid2, hpay2⟩
-                  rcases htrd (by omega) hpre0 hzbound0 ⟨j, .recv 0 m2, hj, m2, rfl, hqid2, hpay2⟩ with h1 | ⟨e, he, m3, he3, hqid3, hpay3⟩
+                  rcases htrd (P := fun e => ∃ m', e = .recv 0 m' ∧ m'.qid = 0 ∧ m'.payload ≠ 0) (by omega) hpre0 hzbound0 ⟨j, .recv 0 m2, hj, m2, rfl, hqid2, hpay2⟩ with h1 | ⟨e, he, m3, he3, hqid3, hpay3⟩
                   · obtain ⟨i, e2, hi2, m4, he4, hqid4, hpay4⟩ := h1
                     rw [he4] at hi2
                     exact hbad ⟨i, m4, hi2, hqid4, hpay4⟩
@@ -602,7 +610,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     simp only [Ev.recv.injEq] at he
                     obtain ⟨-, rfl⟩ := he
                     simp only [Message.mk.injEq] at hpay3
-                    exact absurd hpay3 (by decide)
+                    simp at hpay3
                 · exact ⟨(lastExec (M.initDom p_ends) hh).size, {m with payload := 0},
                     by rw [hfillEv 0, hc0], hqid0⟩
               have hΦ11 : endsVal (fillB (M.initDom p_ends) hh (A hh) 1) = 1 := by
@@ -622,13 +630,14 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   omega
                 refine endsVal_of_bad ?_ ?_
                 · rintro ⟨i, hi⟩
-                  rcases htrd (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
-                  · obtain ⟨i, e, hi2, rfl⟩ := h1
-                  exact hend ⟨i, hi2⟩
+                  rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
+                  · obtain ⟨i, e, hi2, heq⟩ := h1
+                    subst heq
+                    exact hend ⟨i, hi2⟩
                   · rw [hfillEv 1] at he
                     cases he
                 · exact ⟨(lastExec (M.initDom p_ends) hh).size, {m with payload := 1},
-                    by rw [hfillEv 1, hc0], hqid0, by decide⟩
+                    by rw [hfillEv 1, hc0], hqid0, by show (1 : ℕ) ≠ 0; exact one_ne_zero⟩
               rw [endsVal_of_none hend hbad hrecv, hws]
               have hget : ∀ d, d < 2 → ([1, 1].getD d 0 : ℚ) = 1 := by
                 intro d hd
@@ -638,8 +647,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 · rfl
               simp only [List.range_succ, List.map_append, List.map_cons, List.map_nil,
                 List.sum_append, List.sum_cons, List.sum_nil, hΦ00, hΦ11]
-              rw [hget 0 (by omega), hget 1 (by omega)]
-              norm_num
+              norm_num [List.getD]
       · have hΦconst : ∀ d, endsVal (lastExec (M.initDom p_ends)
             (beforeHwB (hh ++ [fillB (M.initDom p_ends) hh (A hh) d]))) =
             endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) := by
