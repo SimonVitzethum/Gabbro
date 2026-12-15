@@ -30,7 +30,7 @@ theorem actsOf_prefixExec (N : Nat) :
   by_cases he : i % 2 = 0
   · rw [loopEv_even he]
     have hbeq : (i % 2 == 0) = true := by
-      simp only [Nat.beq_eq]
+      simp only [beq_iff_eq]
       exact he
     rw [hbeq]
     simp only [decide_eq_true_eq]
@@ -41,7 +41,7 @@ theorem actsOf_prefixExec (N : Nat) :
       | false => rfl
       | true =>
         have heq : i % 2 = 0 := by
-          simpa only [Nat.beq_eq] using hb
+          simpa only [beq_iff_eq] using hb
         exact absurd heq he
     rw [hbeq]
     simp only [decide_eq_false_iff_not]
@@ -61,10 +61,10 @@ theorem evenFilter_length (n : Nat) :
       rw [e1, e2, List.append_assoc]
       rfl
     have hd1 : ((2 * n) % 2 == 0) = true := by
-      simp only [Nat.beq_eq]
+      simp only [beq_iff_eq]
       exact two_mul_mod_two n
     have hd2' : ¬ ((2 * n + 1) % 2 == 0) = true := by
-      simp only [Nat.beq_eq]
+      simp only [beq_iff_eq]
       exact mod2_succ (two_mul_mod_two n)
     have hf : List.filter (fun i => i % 2 == 0) [2 * n, 2 * n + 1] = [2 * n] := by
       rw [List.filter_cons_of_pos (p := fun i => i % 2 == 0) hd1,
