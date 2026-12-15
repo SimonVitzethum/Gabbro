@@ -160,7 +160,7 @@ theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
       { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.spawn 0 0) (t.view (.spawn 0 0))
             (t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0))
             (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) }
-      [(L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
+      (L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
         ((Execution.ofList (L ++ [.spawn 0 1 0,
           .tick 0 (hw.dur (.spawn 0 0) (cellFold (hw.timingCell 0) L)
             (t.view (.spawn 0 0))) (Instr.spawn 0 0).readsArrival,
@@ -169,7 +169,7 @@ theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
           .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur).uarchAt
           (L.length + 2) (hw.timingCell 0)) (.spawn 0 0)
         (t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0)))) ::
-        idxList (L.length + 3) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]] := by
+        idxList (L.length + 3) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2] := by
     refine Thread.touch (p := Pending.mk (.spawn 0 0) (t.view (.spawn 0 0))
       (t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0))
       (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) rfl rfl ?_
@@ -367,7 +367,7 @@ theorem sj0_thread_append_join {C : Code} (hF : SjInstrTableF C)
       { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.join 0) (t.view (.join 0))
             (t.touchOf (t.atJoin C.joinAt).next (.join 0))
             (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) }
-      [(L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
+      (L.length + 2, .touch 0 (hw.timingCell 0) (hw.touch
         ((Execution.ofList (L ++ [.join 0 1,
           .tick 0 (hw.dur (.join 0) (cellFold (hw.timingCell 0) L)
             (t.view (.join 0))) (Instr.join 0).readsArrival,
@@ -376,7 +376,7 @@ theorem sj0_thread_append_join {C : Code} (hF : SjInstrTableF C)
           .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur).uarchAt
           (L.length + 2) (hw.timingCell 0)) (.join 0)
         (t.touchOf (t.atJoin C.joinAt).next (.join 0)))) ::
-        idxList (L.length + 3) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]] := by
+        idxList (L.length + 3) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2] := by
     refine Thread.touch (p := Pending.mk (.join 0) (t.view (.join 0))
       (t.touchOf (t.atJoin C.joinAt).next (.join 0))
       (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) rfl rfl ?_
