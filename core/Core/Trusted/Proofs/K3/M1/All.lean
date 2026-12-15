@@ -275,3 +275,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.SjLabels
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.SjClass
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.SjDone
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.SjSeg
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.SjRefinesA
