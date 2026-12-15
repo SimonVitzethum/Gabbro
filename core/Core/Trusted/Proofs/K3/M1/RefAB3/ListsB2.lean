@@ -407,10 +407,12 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
       !decide (xAsk8.CrashBetween 0 3)) = true := by
     simp only [hdec0, show ((0 : Nat) == 0) = true from rfl, Bool.and_true, Bool.not_false]
   have hr : List.range 3 = [0, 1, 2] := rfl
+  have hev0 : xAsk8.event 0 = some askEv8 := rfl
+  have hev1 : xAsk8.event 1 = some tickEvN := rfl
+  have hev2 : xAsk8.event 2 = some touchEvN := rfl
   simp only [Execution.askCount, Execution.recvCount, hr, List.countP_cons, List.countP_nil,
-    xAsk8, Execution.ofList, evsAsk8, askEv8, tickEvN, touchEvN, List.getElem?_cons_zero,
-    List.getElem?_cons_succ, hdec0, hcond, Bool.and_true, Bool.and_false, Bool.not_false,
-    ↓reduceIte] at hle
+    hev0, hev1, hev2, askEv8, tickEvN, touchEvN, hdec0, hcond, Bool.and_true, Bool.and_false,
+    Bool.not_false, ↓reduceIte] at hle
   try omega
 
 /-- NV:230 index `30` (`SpawnsConfined`): the spawn of `r6` spawns context
