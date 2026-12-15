@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainSegBS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Arith13
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -205,10 +206,9 @@ theorem cEvAt_form (hw : S.SHw) : ∀ i,
         | exact Or.inl ⟨_, rfl⟩
         | exact Or.inr (Or.inl ⟨_, _, _, _, rfl⟩)
   · obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 6 + 13 * r + j :=
-      ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega), by omega⟩
-    have hd : (6 + 13 * r + j - 6) / 13 = r := by omega
-    have hm : (6 + 13 * r + j - 6) % 13 = j := by omega
-    simp only [cEvAt, show ¬ (6 + 13 * r + j < 6) by omega, ↓reduceIte, hd, hm]
+      ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega),
+        eq6_add_div_mod (not_lt.mp hi)⟩
+    simp only [cEvAt, not_lt6_add, ↓reduceIte, div13_sub6 hj, mod13_sub6 hj]
     interval_cases j <;>
       first
         | exact Or.inl ⟨_, rfl⟩
@@ -224,10 +224,8 @@ theorem bEvAt_form (hw : S.SHw) : ∀ i,
     bEvAt hw i = .wait 0 ∨ (∃ nn, bEvAt hw i = .offer 0 nn) := by
   intro i
   obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 13 * r + j :=
-    ⟨i / 13, i % 13, Nat.mod_lt _ (by omega), by omega⟩
-  have hd : (13 * r + j) / 13 = r := by omega
-  have hm : (13 * r + j) % 13 = j := by omega
-  simp only [bEvAt, hd, hm]
+    ⟨i / 13, i % 13, Nat.mod_lt _ (by omega), (Nat.div_add_mod i 13).symm⟩
+  simp only [bEvAt, div13_add hj, mod13_add hj]
   interval_cases j <;>
     first
       | exact Or.inl ⟨_, rfl⟩
@@ -306,7 +304,7 @@ theorem cPref_no_crash (hw : S.SHw) : ∀ (n i : Nat) (s : S.SState),
   have hin : i < n := by
     by_contra hc
     have hnone : (cPref hw n)[i]? = none :=
-      List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; omega)
+      List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact hc)
     rw [hnone] at hi
     cases hi
   rw [cPref_getElem hin] at hi
@@ -321,7 +319,7 @@ theorem bPref_no_crash (hw : S.SHw) : ∀ (n i : Nat) (s : S.SState),
   have hin : i < n := by
     by_contra hc
     have hnone : (bPref hw n)[i]? = none :=
-      List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; omega)
+      List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact hc)
     rw [hnone] at hi
     cases hi
   rw [bPref_getElem hin] at hi
@@ -335,7 +333,7 @@ theorem cPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (cPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; omega)
+        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact hc)
       rw [hnone] at hi
       cases hi
     rw [cPref_getElem hin] at hi
@@ -343,7 +341,7 @@ theorem cPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (cPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; omega)
+        List.getElem?_eq_none_iff.mpr (by rw [cPref_length]; exact hc)
       rw [hnone] at hi
       cases hi
     rw [cPref_getElem hin] at hi
@@ -356,7 +354,7 @@ theorem bPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (bPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; omega)
+        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact hc)
       rw [hnone] at hi
       cases hi
     rw [bPref_getElem hin] at hi
@@ -364,7 +362,7 @@ theorem bPref_outsideKeeps {img : S.SImage} {hw : S.SHw} (n : Nat) :
   · have hin : i < n := by
       by_contra hc
       have hnone : (bPref hw n)[i]? = none :=
-        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; omega)
+        List.getElem?_eq_none_iff.mpr (by rw [bPref_length]; exact hc)
       rw [hnone] at hi
       cases hi
     rw [bPref_getElem hin] at hi
@@ -402,22 +400,18 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         (by rw [cT5_facts.1]; exact hc5) cT5_facts.2.2.2.2.1 cT5_facts.2.2.2.2.2.1
         cT5_facts.2.2.2.2.2.2.1 cT5_facts.2.2.2.2.2.2.2.1 cT5_facts.2.2.2.1
   · obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 6 + 13 * r + j :=
-      ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega), by omega⟩
-    have hd : (6 + 13 * r + j - 6) / 13 = r := by omega
-    have hm : (6 + 13 * r + j - 6) % 13 = j := by omega
+      ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega),
+        eq6_add_div_mod (not_lt.mp hi)⟩
     have hseg := cSeg_step hbuf hfC htC (cRoundState_threads hw r) (cRoundThread_inv hw r) j hj
     by_cases hj12 : j < 12
-    · have hd1 : (6 + 13 * r + j + 1 - 6) / 13 = r := by omega
-      have hm1 : (6 + 13 * r + j + 1 - 6) % 13 = j + 1 := by omega
-      simp only [cStateAt, cEvAt, show ¬ (6 + 13 * r + j < 6) by omega,
-        show ¬ (6 + 13 * r + j + 1 < 6) by omega, ↓reduceIte, hd, hm, hd1, hm1]
+    · simp only [cStateAt, cEvAt, not_lt6_add, not_lt6_add1, ↓reduceIte,
+        div13_sub6 hj, mod13_sub6 hj, div13_sub6_add1 hj12, mod13_sub6_add1 hj12]
       exact hseg
-    · have hj12' : j = 12 := by omega
+    · have hj12' : j = 12 :=
+        le_antisymm (Nat.le_of_lt_succ hj) (not_lt.mp hj12)
       subst hj12'
-      have hd1 : (6 + 13 * r + 12 + 1 - 6) / 13 = r + 1 := by omega
-      have hm1 : (6 + 13 * r + 12 + 1 - 6) % 13 = 0 := by omega
-      simp only [cStateAt, cEvAt, show ¬ (6 + 13 * r + 12 < 6) by omega,
-        show ¬ (6 + 13 * r + 12 + 1 < 6) by omega, ↓reduceIte, hd, hm, hd1, hm1]
+      simp only [cStateAt, cEvAt, not_lt6_add, not_lt6_add1, ↓reduceIte,
+        div13_sub6 hj, mod13_sub6 hj, div13_sub6_12, mod13_sub6_12]
       exact hseg
 
 /-- Each step of `p_sessB`'s infinite trace is a step on S. -/
@@ -428,20 +422,16 @@ theorem bStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
       (bStateAt hw i) (bEvAt hw i) (bStateAt hw (i + 1)) := by
   intro i
   obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 13 ∧ i = 13 * r + j :=
-    ⟨i / 13, i % 13, Nat.mod_lt _ (by omega), by omega⟩
-  have hd : (13 * r + j) / 13 = r := by omega
-  have hm : (13 * r + j) % 13 = j := by omega
+    ⟨i / 13, i % 13, Nat.mod_lt _ (by omega), (Nat.div_add_mod i 13).symm⟩
   have hseg := bSeg_step hbuf hfB htB (bRoundState_threads hw r) (bRoundThread_inv hw r) j hj
   by_cases hj12 : j < 12
-  · have hd1 : (13 * r + j + 1) / 13 = r := by omega
-    have hm1 : (13 * r + j + 1) % 13 = j + 1 := by omega
-    simp only [bStateAt, bEvAt, hd, hm, hd1, hm1]
+  · simp only [bStateAt, bEvAt, div13_add hj, mod13_add hj, div13_add1 hj12,
+      mod13_add1 hj12]
     exact hseg
-  · have hj12' : j = 12 := by omega
+  · have hj12' : j = 12 :=
+      le_antisymm (Nat.le_of_lt_succ hj) (not_lt.mp hj12)
     subst hj12'
-    have hd1 : (13 * r + 12 + 1) / 13 = r + 1 := by omega
-    have hm1 : (13 * r + 12 + 1) % 13 = 0 := by omega
-    simp only [bStateAt, bEvAt, hd, hm, hd1, hm1]
+    simp only [bStateAt, bEvAt, div13_add hj, mod13_add hj, div13_12, mod13_12]
     exact hseg
 
 /-- Every prefix of `p_sessC`'s infinite trace is a run to the state there. -/
