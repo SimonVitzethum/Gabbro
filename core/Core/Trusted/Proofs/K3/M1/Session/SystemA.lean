@@ -58,8 +58,8 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring u e v) :
     (∀ k, k < 2 → SessInv (v k)) ∧
     (∀ k, k < 2 → e k = none ∨ SessEvForm (u k) (e k)) := by
-  rcases hstep with (⟨kk, e0, v0, hk, hC, hnl, hdel⟩ | ⟨kk, jj, e0, v0, v1, c, m, hk, hj, hne, hC, hdel, hended, hC2⟩ | ⟨kk, jj, e0, v0, c, m, hk, hC, hdel, hcond⟩ | ⟨⟩)
-  ·    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+  cases hstep
+  case solo kk e0 v0 hk hC hnl hdel =>    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
@@ -71,7 +71,8 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  ·    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+  case send kk jj e0 v0 v1 c m hk hj hne hC hdel hended hC2 =>
+    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · have h1 : kk ≠ jj := fun hh => hne hh.symm
         simp only [upd, hkk, h1, ↓reduceIte]
@@ -92,7 +93,8 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
           exact (sessStep_inv hE hrows hj (hu jj hj) hC2).2
         · left
           simp only [hkk, hkj, ↓reduceIte]
-  ·    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+  case drop kk jj e0 v0 c m hk hC hdel hcond =>
+    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
@@ -104,7 +106,8 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  ·    exact ⟨hu, fun k _ => Or.inl rfl⟩
+  case wait =>
+    exact ⟨hu, fun k _ => Or.inl rfl⟩
 
 /-- Every component of every state of a system run of the pair keeps the session
     invariant, and every label is nothing or a classified session event. -/
@@ -170,7 +173,8 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
           rw [ho] at hdel
           simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
             Option.some.injEq, Prod.mk.injEq] at hdel
-          obtain ⟨hj, -, hm⟩ := hdel
+          obtain ⟨hj, hc0, hm⟩ := hdel
+          have hj' : j = 1 := hj.symm
           refine ⟨?_, by omega⟩
           rw [← hm]
           rfl
@@ -178,7 +182,8 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
           rw [ho] at hdel
           simp only [deliver, List.find?_cons, List.find?_nil, ↓reduceIte, Option.map_some,
             Option.some.injEq, Prod.mk.injEq] at hdel
-          obtain ⟨hj, -, hm⟩ := hdel
+          obtain ⟨hj, hc0, hm⟩ := hdel
+          have hj' : j = 0 := hj.symm
           refine ⟨?_, by omega⟩
           rw [← hm]
           rfl
