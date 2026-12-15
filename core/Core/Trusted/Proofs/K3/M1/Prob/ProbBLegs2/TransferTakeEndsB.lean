@@ -21,7 +21,7 @@ open Gabbro.Core.Goal
 theorem thread_transfer_take_cons_ends {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_ends h) {y : Execution} (hyE : M.execsB p_ends h y)
     (hcrashfree : ∀ i, y.event i ≠ some .crash)
-    {t t' : TCtl} {w : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    {t t' : TCtl} {w : Nat} {e : Nat × Ev} {evs : List (Nat × Ev)}
     (ht : endsInvX y t) (hown : t.owed = none)
     (hinstr : (M.code p_ends).instr t.pc = some (.take 1 0))
     (hs : Silent y h.hash 0 (nextIndex y (e :: evs)) (t.atJoin (M.code p_ends).joinAt)
