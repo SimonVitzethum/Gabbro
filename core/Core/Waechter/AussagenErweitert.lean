@@ -37,7 +37,9 @@ private meta def istAussagenTypSyn : Expr → Bool
 private meta def istPropTyp (type : Expr) : MetaM (Option Bool) := do
   if istAussagenTypSyn type then return some true
   if type.approxDepth.toNat > 200 then return none
-  tryCatchRuntimeEx (some <$> isProp type) fun _ => return none
+  -- Each test runs on its own heartbeat budget: the verdict must not depend on how much of the
+  -- command's budget the phases before it spent, which grows with the package.
+  Core.withCurrHeartbeats <| tryCatchRuntimeEx (some <$> isProp type) fun _ => return none
 
 /-- Every constant any Core proof (`theorem`) refers to. A Prop-valued field or an unnamed
     proposition that a proof mentions carries statement content, even when no pin or goal closure
