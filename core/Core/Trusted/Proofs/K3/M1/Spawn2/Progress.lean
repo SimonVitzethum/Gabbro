@@ -43,7 +43,7 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     ⟨cell', w', h1⟩)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inl ⟨hc0, Or.inl ⟨Or.inl hpc, hr, hvv⟩⟩
+    exact Or.inl ⟨hc0, Or.inl ⟨hpc, hr, hvv⟩⟩
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inl ⟨hc0, Or.inr (Or.inl ⟨hpc, hr, hvv⟩)⟩
@@ -181,7 +181,12 @@ theorem pm_act_preempt_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     · cases hexec
     · cases hexec
     · cases hexec
-    · cases hexec
+    · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
+        rw [haj.2.1 0]
+        have hreg := (hctlInv 0 0).1
+        rwa [if_pos (Or.inr (Or.inr hpc'))] at hreg
+      rw [← hregA] at hexec
+      cases hexec
       simp only [upd, ↓reduceIte]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
       rw [haj.1, hpc']
@@ -249,12 +254,25 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
       refine Or.inr ⟨[], u, .spawn 0 2 0, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-    · obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
+    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, -⟩ :=
         preempt_step_pm hf hcpu hinv hpc (hinv.2.2.2.2.2.1 (Or.inl hpc))
-          (hinv.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
-      refine Or.inr ⟨[], u, .preempt 0 2, true, d, cell, w, false, v,
-        ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
-        fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
+          (hinv.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
+      obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2⟩ := const5_step_pm hf hcpu hinv1 hpc1
+      obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv2 hpc2
+      refine Or.inr ⟨[some (.act 0 (some (.preempt 0 2)) true d1 cell1 w1 false),
+            some (.act 0 none false d2 cell2 w2 false)], v2,
+          .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
+          ReachesBy.cons _ hs1 (ReachesBy.cons _ hs2 (ReachesBy.refl v2)), ?_, ?_, ?_, hstep,
+          rfl, True.intro⟩
+      · intro hh
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hh
+        rcases hh with hh | hh <;> cases hh
+      · intro l vv hh
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hh
+        rcases hh with hh | hh <;> cases hh
+      · intro c' pc r' vv cap hh
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hh
+        rcases hh with hh | hh <;> cases hh
     · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1⟩ := const5_step_pm hf hcpu hinv hpc
       obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv1 hpc1
       refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false)], v1,
@@ -281,16 +299,19 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
       rcases hinv.2.2.2.2.2.2.1 with h | h
       · exact h
       · exfalso
-        exact absurd (hinv.2.2.2.1 (Or.inr (Or.inr h))) hended
+        have h2 := hinv.2.2.2.1 (Or.inr (Or.inr h))
+        rw [hended] at h2
+        cases h2
     rcases hinv.2.2.2.2.2.2.2.1 with hpc | hpc
     · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send8_step_pm hf hcpu hinv hpc hstarted hended hend0
       refine Or.inr ⟨[], u, .send 2 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1⟩ :=
+    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, hst2v1, hend2v1, hend0v1⟩ :=
         jump2_step_pm hf hcpu hinv hpc hstarted hended hend0
       obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
-        send8_step_pm hf hcpu hinv1 hpc1 hstarted hended hend0
+        send8_step_pm hf hcpu hinv1 hpc1 (hst2v1.trans hstarted) (hend2v1.trans hended)
+          (hend0v1.trans hend0)
       refine Or.inr ⟨[some (.act 2 none false d1 cell1 w1 false)], v1,
         .send 2 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.cons _ hs1 (ReachesBy.refl v1), ?_, ?_, ?_, hstep, rfl, True.intro⟩

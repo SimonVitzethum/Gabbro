@@ -408,7 +408,8 @@ theorem jump2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     (hend0 : u.ref.ended 0 = false) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 none false d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 2).pc = 8 := by
+      PmInv v ∧ (v.ctl 2).pc = 8 ∧ v.ref.started 2 = u.ref.started 2 ∧
+      v.ref.ended 2 = u.ref.ended 2 ∧ v.ref.ended 0 = u.ref.ended 0 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc = some (.jump 8) := by
@@ -426,7 +427,7 @@ theorem jump2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     (pm_not_outside 2) hst2 hend2 hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1
