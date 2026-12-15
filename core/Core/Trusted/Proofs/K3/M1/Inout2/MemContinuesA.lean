@@ -24,8 +24,7 @@ theorem mem_act_not_env_crash {es : List (Option CEv)}
     some (.env .crash) ∉ es := by
   intro hh
   obtain ⟨c, r, v, d, cell, w, rd, he⟩ := h _ hh
-  rw [← he] at hh
-  cases hh
+  cases he
 
 /-- An all-acting event list contains no fault. -/
 theorem mem_act_not_env_fault {es : List (Option CEv)}
@@ -33,8 +32,7 @@ theorem mem_act_not_env_fault {es : List (Option CEv)}
     ∀ l v, some (.env (.fault l v)) ∉ es := by
   intro l v hh
   obtain ⟨c, r, v', d, cell, w, rd, he⟩ := h _ hh
-  rw [← he] at hh
-  cases hh
+  cases he
 
 /-- An all-acting event list contains no glitch. -/
 theorem mem_act_not_glitch {es : List (Option CEv)}
@@ -42,8 +40,7 @@ theorem mem_act_not_glitch {es : List (Option CEv)}
     ∀ c pc r v cap, some (.glitch c pc r v cap) ∉ es := by
   intro c pc r v cap hh
   obtain ⟨c', r', v', d, cell, w, rd, he⟩ := h _ hh
-  rw [← he] at hh
-  cases hh
+  cases he
 
 /-- Continuation over A for `p_mem`. -/
 theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
