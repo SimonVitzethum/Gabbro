@@ -224,7 +224,8 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
     the message register is cleared, the taken label is the join label, and
     the next address is `3`. -/
 def sessPostTake (t : TCtl) : TCtl :=
-  { t with msg := fun r => if r = 1 then none else t.msg r,
+  { t with
+      msg := fun r => if r = 1 then none else t.msg r,
       msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
       pc := t.pc + 1 }
 
