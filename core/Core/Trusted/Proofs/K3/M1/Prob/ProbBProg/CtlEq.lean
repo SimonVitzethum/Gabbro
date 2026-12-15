@@ -232,7 +232,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     refine ⟨(t0.put r v t0.ctlLab).next, Silent.const r v, ?_⟩
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
-    · simp only [TCtl.put, TCtl.next, hreg]
+    · simp only [TCtl.put, TCtl.next, hreg, hmsg]
     · simp only [TCtl.put, TCtl.next, hcap]
     · simp only [TCtl.put, TCtl.next, hmsg]
     · simp only [TCtl.put, TCtl.next, hcapLab]
@@ -249,7 +249,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
       (joinLabel (joinLabel (t0.lab a) (t0.lab b)) t0.ctlLab)).next, Silent.arith o r a b, ?_⟩
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
-    · simp only [TCtl.put, TCtl.next, hreg]
+    · simp only [TCtl.put, TCtl.next, hreg, hmsg]
     · simp only [TCtl.put, TCtl.next, hcap]
     · simp only [TCtl.put, TCtl.next, hmsg]
     · simp only [TCtl.put, TCtl.next, hcapLab]
@@ -302,7 +302,10 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
         show (t0.branched r k).ctl = _
         simp only [TCtl.branched, hctlA, List.filter_append, hpred, List.cons_append]
       · show (t.branched r k).ctl = _
-        simp only [TCtl.branched, hctlB, List.filter_append, List.cons_append, ← hentry]
+        have hctl1 : (t.branched r k).ctl =
+            (t.lab r ||| ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0, t.pc) ::
+              t.ctl.filter (fun e => e.2 != t.pc) := rfl
+        rw [hctl1, ← hentry, hctlB, List.filter_append, List.cons_append]
   | branchNext r k hr =>
     have hentry : (t0.lab r ||| ((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0,
         t0.pc) =
@@ -332,7 +335,10 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
         show (t0.branched r (t0.pc + 1)).ctl = _
         simp only [TCtl.branched, hctlA, List.filter_append, hpred, List.cons_append]
       · show (t.branched r (t.pc + 1)).ctl = _
-        simp only [TCtl.branched, hctlB, List.filter_append, List.cons_append, ← hentry]
+        have hctl1 : (t.branched r (t.pc + 1)).ctl =
+            (t.lab r ||| ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0, t.pc) ::
+              t.ctl.filter (fun e => e.2 != t.pc) := rfl
+        rw [hctl1, ← hentry, hctlB, List.filter_append, List.cons_append]
   | take m q j msg hEv hqid hHb hCrash hMax =>
     refine ⟨{ t0 with
         msg := fun r => if r = m then some (j, msg) else t0.msg r,
@@ -380,7 +386,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
       (joinLabel (joinLabel (t0.lab a) (t0.lab b)) t0.ctlLab)).next, Silent.hash r a b, ?_⟩
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
-    · simp only [TCtl.put, TCtl.next, hreg]
+    · simp only [TCtl.put, TCtl.next, hreg, hmsg]
     · simp only [TCtl.put, TCtl.next, hcap]
     · simp only [TCtl.put, TCtl.next, hmsg]
     · simp only [TCtl.put, TCtl.next, hcapLab]
@@ -397,7 +403,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
       (joinLabel (t0.msgLab m) t0.ctlLab)).next, Silent.msgPresent r m, ?_⟩
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
-    · simp only [TCtl.put, TCtl.next, hreg]
+    · simp only [TCtl.put, TCtl.next, hreg, hmsg]
     · simp only [TCtl.put, TCtl.next, hcap]
     · simp only [TCtl.put, TCtl.next, hmsg]
     · simp only [TCtl.put, TCtl.next, hcapLab]
@@ -416,7 +422,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
       Silent.msgPayload r m, ?_⟩
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
-    · simp only [TCtl.put, TCtl.next, hreg]
+    · simp only [TCtl.put, TCtl.next, hreg, hmsg]
     · simp only [TCtl.put, TCtl.next, hcap]
     · simp only [TCtl.put, TCtl.next, hmsg]
     · simp only [TCtl.put, TCtl.next, hcapLab]
