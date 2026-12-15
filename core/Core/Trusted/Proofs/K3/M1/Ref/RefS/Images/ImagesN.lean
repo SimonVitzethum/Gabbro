@@ -11,13 +11,10 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
 /-!
-  `Portable` refuter (NV:235, index `6`): the locked exchange at a
-  cache-line-crossing address. On hardware without split-lock detection the
-  `xchg` executes and the following load reads the exchanged word `7`; on
-  hardware with detection the exchange cannot execute (it traps instead), so
-  no run there shows the load record with value `7`. This file is the
-  single-thread invariant of the gadget on detecting hardware: the word at
-  `60` always reads `0` there, and the thread never passes the exchange.
+  `Portable` refuter (NV:235, index `6`): the locked exchange at a crossing
+  address. Undetecting hardware executes it and the load reads `7`; detecting
+  hardware traps instead, so no run there shows that load. This file holds
+  the detecting-hardware invariant: the word at `60` always reads `0`.
 -/
 
 /-- The gadget template of the `Portable` refuter: set the address, set the
@@ -429,6 +426,14 @@ theorem port6_concrete {img : S.SImage}
   have hmem7 : S.read64 s3.mem 60 = 7 := by
     show S.read64 (S.write64 s2.mem (t2.addr ⟨.rbx, 0⟩) (t2.reg .rax)) 60 = 7
     rw [ht2addr, ht2rax]
+    have e0 : (7 / 256 ^ (60 + 0 - 60) % 256 % 256 * 256 ^ 0) = 7 := rfl
+    have e1 : (7 / 256 ^ (60 + 1 - 60) % 256 % 256 * 256 ^ 1) = 0 := rfl
+    have e2 : (7 / 256 ^ (60 + 2 - 60) % 256 % 256 * 256 ^ 2) = 0 := rfl
+    have e3 : (7 / 256 ^ (60 + 3 - 60) % 256 % 256 * 256 ^ 3) = 0 := rfl
+    have e4 : (7 / 256 ^ (60 + 4 - 60) % 256 % 256 * 256 ^ 4) = 0 := rfl
+    have e5 : (7 / 256 ^ (60 + 5 - 60) % 256 % 256 * 256 ^ 5) = 0 := rfl
+    have e6 : (7 / 256 ^ (60 + 6 - 60) % 256 % 256 * 256 ^ 6) = 0 := rfl
+    have e7 : (7 / 256 ^ (60 + 7 - 60) % 256 % 256 * 256 ^ 7) = 0 := rfl
     simp only [S.read64, S.write64, List.range_succ, List.range_zero, List.map_append,
       List.sum_append, List.map_cons, List.sum_cons, List.map_nil, List.sum_nil,
       if_pos (show (60 ≤ 60 + 0 ∧ 60 + 0 < 60 + 8) by omega),
@@ -438,8 +443,8 @@ theorem port6_concrete {img : S.SImage}
       if_pos (show (60 ≤ 60 + 4 ∧ 60 + 4 < 60 + 8) by omega),
       if_pos (show (60 ≤ 60 + 5 ∧ 60 + 5 < 60 + 8) by omega),
       if_pos (show (60 ≤ 60 + 6 ∧ 60 + 6 < 60 + 8) by omega),
-      if_pos (show (60 ≤ 60 + 7 ∧ 60 + 7 < 60 + 8) by omega)]
-    omega
+      if_pos (show (60 ≤ 60 + 7 ∧ 60 + 7 < 60 + 8) by omega), e0, e1, e2, e3, e4, e5, e6, e7]
+    try rfl
   have hval3 : S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩) = 7 := by
     have hview : t3.view s3.mem = s3.mem := by
       simp only [S.Thread.view, ht3buf, List.foldl_nil]
