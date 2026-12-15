@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout4.SuccB
+public import Core.Trusted.Proofs.K3.M1.Inout.BridgeB
+public import Core.Trusted.Proofs.K3.M1.Inout.RunsBClass
 public import Core.Trusted.Proofs.K3.PG.FormsB
 public import Core.Trusted.Proofs.K3.M1.F1.FamB4.PortableSimB
 public import Core.Trusted.Proofs.K3.PG.PrefixB
@@ -97,9 +99,9 @@ theorem domainAt_zero_inout {M : CodeModel} {txt : String} {base : Nat}
     b_class_inout F hrows hyE
   intro i d hd
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
-  · exact (bformInout_ne (hform s _ hs)).1 0 d rfl
+  · exact ((bformInout_ne (hform s _ hs)).1 0 d rfl).elim
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
-    · exact (bformInout_ne (hform s _ hs)).2 c0 0 d rfl
+    · exact ((bformInout_ne (hform s _ hs)).2 c0 0 d rfl).elim
     · rw [hyE.1.2.1, F.domainsF 0] at hdom
       exact hdom.symm
 
@@ -135,9 +137,9 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
   constructor
   · intro hHb
     induction hHb with
-    | po hpo =>
+    | @po i j hpo =>
       exact Hb.po ((po_append_iff hWF tail hi hj).mp hpo)
-    | sw hsw =>
+    | @sw i j hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩
       · have hiy : y.event i = some (.access hh1 e1 a1 d1) := by
@@ -163,17 +165,17 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
             rw [← ofList_append_event hWF tail hi]
             exact hpreI
           exact (bformInout_not_preempt (hcls _ _ hiy) rfl).elim
-    | trans h1 h2 ih1 ih2 =>
+    | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
-      have hki : i < _ := hzWF.hbForward _ _ h1
-      have hkj : _ < j := hzWF.hbForward _ _ h2
+      have hki : i < m := hzWF.hbForward _ _ h1
+      have hkj : m < j := hzWF.hbForward _ _ h2
       exact Hb.trans (ih1 hi (by omega)) (ih2 (by omega) hj)
   · intro hHb
     induction hHb with
-    | po hpo =>
+    | @po i j hpo =>
       exact Hb.po ((po_append_iff hWF tail hi hj).mpr hpo)
-    | sw hsw =>
+    | @sw i j hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩
       · exact (bformInout_not_access (hcls _ _ hiEv) rfl).elim
@@ -184,9 +186,9 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
       · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
         · exact (bformInout_not_preempt (hcls _ _ hpreJ) rfl).elim
         · exact (bformInout_not_preempt (hcls _ _ hpreI) rfl).elim
-    | trans h1 h2 ih1 ih2 =>
-      have hki : i < _ := hWF.hbForward _ _ h1
-      have hkj : _ < j := hWF.hbForward _ _ h2
+    | @trans i m j h1 h2 ih1 ih2 =>
+      have hki : i < m := hWF.hbForward _ _ h1
+      have hkj : m < j := hWF.hbForward _ _ h2
       exact Hb.trans (ih1 hi (by omega)) (ih2 (by omega) hj)
 
 /-- A crash lies between two prefix indices of an appended execution exactly when it
