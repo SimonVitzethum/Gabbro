@@ -33,22 +33,66 @@ theorem pTerm_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       pTerm_declB
     exact hdur
   have hout : ∀ c, (M.decl p_term).outside c = false := pTerm_declB.1
+  have hFault : ∀ i l v, (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+      some (.fault l v) → h.faults = true := by
+    intro i l v hi
+    rw [hevnone i] at hi
+    cases hi
+  have hCrash : ∀ i, (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+      some .crash → h.crashes = true := by
+    intro i hi
+    rw [hevnone i] at hi
+    cases hi
+  have hNoise : ∀ i cell w, (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+      some (.noise cell w) → h.outsideTouches cell = true := by
+    intro i cell w hi
+    rw [hevnone i] at hi
+    cases hi
+  have hWb : ∀ i l, (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+      some (.writeBack l) → h.crashes = true := by
+    intro i l hi
+    rw [hevnone i] at hi
+    cases hi
+  have hRecv : ∀ i c m, (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+      some (.recv c m) → m.label = labelOfText p_term m.qid ∧ m.payload < 2 ^ 64 := by
+    intro i c m hi
+    rw [hevnone i] at hi
+    cases hi
+  have hAcc : ∀ i (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
+      (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+        some (.access hh e a d) → (M.decl p_term).outside e.ctx = true →
+        e.value < 2 ^ 64 := by
+    intro i hh e a d hi _
+    rw [hevnone i] at hi
+    cases hi
+  have hFaultVal : ∀ i l v, (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+      some (.fault l v) → v < 2 ^ 64 := by
+    intro i l v hi
+    rw [hevnone i] at hi
+    cases hi
+  have hAlloc : ∀ i c base size gen owner label kind purpose du ly,
+      (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
+        some (.alloc c base size gen owner label kind purpose du ly) →
+      (M.decl p_term).outside c = true → label = (M.decl p_term).clearance c ∧
+        owner = M.initDom p_term c := by
+    intro i c base size gen owner label kind purpose du ly hi _
+    rw [hevnone i] at hi
+    cases hi
   refine ⟨⟨ofList_wellFormed_any, rfl, termForms_runtime (fun e he => by cases he),
-    fun i l v hi => by rw [hevnone i] at hi; cases hi,
-    fun i hi => by rw [hevnone i] at hi; cases hi,
-    fun _ => termForms_mca (fun e he => by cases he),
-    fun i cell w hi => by rw [hevnone i] at hi; cases hi,
-    fun i l hi => by rw [hevnone i] at hi; cases hi, ?_, rfl⟩, hdur.symm,
-    fun i c m hi => by rw [hevnone i] at hi; cases hi,
-    fun i hh e a d hi _ => by rw [hevnone i] at hi; cases hi,
-    fun i l v hi => by rw [hevnone i] at hi; cases hi,
-    fun i c base size gen owner label kind purpose du ly hi => by
-      rw [hevnone i] at hi; cases hi⟩
+    hFault, hCrash, fun _ => termForms_mca (fun e he => by cases he), hNoise, hWb, ?_,
+    rfl⟩, hdur.symm, hRecv, hAcc, hFaultVal, hAlloc⟩
   intro c
-  refine ⟨[], ⟨fun i e hi _ => by rw [hevnone i] at hi; cases hi,
-    fun p hp => by cases hp, List.Pairwise.nil⟩, fun _ => ⟨Thread.done _, fun p hp => by cases hp,
-    fun j c₀ hs hj => by rw [hevnone j] at hj; cases hj,
-    fun j c₀ hs hj => by rw [hevnone j] at hj; cases hj⟩, fun _ p hp => by cases hp⟩
+  refine ⟨[], ⟨?_, fun p hp => by cases hp, List.Pairwise.nil⟩,
+    fun _ => ⟨Thread.done _, fun p hp => by cases hp, ?_, ?_⟩, fun _ p hp => by cases hp⟩
+  · intro i e hi _
+    rw [hevnone i] at hi
+    cases hi
+  · intro j c₀ hs hj
+    rw [hevnone j] at hj
+    cases hj
+  · intro j c₀ hs hj
+    rw [hevnone j] at hj
+    cases hj
 
 /-- A crash-free, not-ended execution of `p_term` is progress enabled over B. -/
 theorem pTerm_progressEnabledB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -122,7 +166,7 @@ theorem k3m1_pTerm_terminatesB {M : CodeModel} (hE : M.elaborate = elaborateText
         rfl
       have hacts : (lastExec (M.initDom p_term) (beforeHwB hh)).actsOf 0 = 0 := by
         rw [hne]
-        simp only [lastExec, Execution.actsOf, Execution.ofList, List.length_nil,
+        simp only [lastExec, Execution.actsOf, ofList_size, List.length_nil,
           List.range_zero, List.filter_nil, List.length_nil]
       have hcrashfree0 : ∀ i, (lastExec (M.initDom p_term) (beforeHwB hh)).event i ≠
           some .crash := by
@@ -171,11 +215,11 @@ theorem k3m1_pTerm_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
   · intro c b hb k
     exact k3m1_pTerm_expectedB hE hrows hvalid hb k
   · intro q p r A' hpriv
-    have h1 := k3m1_pTerm_probVacuousB.2.1 q
+    have h1 := (k3m1_pTerm_probVacuousB (M := M)).2.1 q
     rw [h1] at hpriv
     cases hpriv
   · intro q p r b hguess
-    have h1 := k3m1_pTerm_probVacuousB.2.2 q
+    have h1 := (k3m1_pTerm_probVacuousB (M := M)).2.2 q
     rw [h1] at hguess
     cases hguess
 
