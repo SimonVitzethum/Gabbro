@@ -221,7 +221,7 @@ Bindings that are part of the definitions:
 - `GoalLegs` is defined and proved in `core/` as the whole guarantee of every accepted program, not a
   list of leg names, with every leg for every accepted program: contracts, invariants, deadlock freedom, race
   freedom, ownership, authority, time and call logs. It is stated directly over `core/` and proved from `core/`
-  alone: there is no transport from the frozen model, and no premise, case or quantifier of the frozen `GabbroZiel`
+  alone: there is no transport from the frozen model, and no premise, case or quantifier of the frozen `GabbroGoal`
   (checker, oracle, budget, `Laufzeit`, `lebt0`, order assignments of `SchwachX`, address layout, `spawnSicht`,
   `SchwachX`, `ZeitAbX`) has a counterpart in the proof.
 - Clauses: the written clauses (`requires`, `ensures`, type, module, lock and loop invariants, `decreases`) are
@@ -605,7 +605,7 @@ without flags has one configuration.
   the clause language cannot be written; what can be written is decided. A program whose clauses are true but
   whose written invariants or measures are too weak for its verification conditions is refused with the failing
   condition, and is accepted once the invariant is strong enough.
-- `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never G, GX, W, the image, runs or the
+- `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never the machines A, B or S, the image, runs or the
   error notion. `I` never mentions `Accepted`. The real checker is a separate algorithm that decides `Local`
   exactly: `checker_correct : C.accepts E = true ↔ Local E` (a phase B obligation beside the goal), and
   `checker_explains : C.accepts E = false → Explains E (C.reason E)`: EVERY refusal carries a concrete witness of the
@@ -691,7 +691,7 @@ Handlers and NMIs are cut by the same rule and are movers against the steps
   is staged the same way: its first step narrows the table and records a pending narrowing token without
   touching any cache, the completion step (`flush` of the token) is enabled only when no cell of the range is
   wider than the table, and the invariant `TlbRightsCovered` says a cached cell grants more than the table
-  only inside a pending narrowing (THEOREM-MAP §219). `map` maps only
+  only inside a pending narrowing. `map` maps only
   pages with no table entry and no pending release token, and `tlbCovered_reachable` proves that no cached cell of
   such a range exists, so `map` needs no clearing of the range.
 - `Impl` (and so `I`) states carry lock owners, the ticket queue and hand-off, so a lock section with several units
@@ -848,7 +848,7 @@ storage of live secrets (§2.1).
 
 ## 5. What the model never contains
 
-`core/` is built without these; they exist only in the frozen `grammatik/`: `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
+`core/` has none of these: `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
 `HaltArt.budget`, `HaltArt.hardware` (an answer outside its declared type or promise takes the `else` channel of its
 question), `flagge` as a stop (it becomes a wait with a named condition), `nieZurueck` as a stop (a catalogue row with an
 explicit catalogue-bound wait state or a written exit), the `passes`
@@ -863,8 +863,7 @@ computed stack bound and allocation without a failure channel are refused.
 Lean modules in `core/Core/Waechter/`, part of the package root, that fail the build of `core/` — strict from its
 first semantic commit (M0; the scaffolding commit before it holds only the shape), with NO allow-list and no
 ratchet:
-1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else; it never imports
-   `grammatik/`, `stage0/` or `programmlogik/`); every module is reached from `Core.lean`; every file has fewer
+1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else); every module is reached from `Core.lean`; every file has fewer
    than 500 lines.
 2. `Accepted` whitelist (syntax, `I`, catalogue) and the reverse guard (`I` does not mention `Accepted`).
 3. Hash pins: the shape (`Frame`, `NonEmpty`, `Refines`, `NI`, `NINonEmpty`, `GabbroGoalForm`, `GabbroNIForm`, `Erasure`, `BudgetsMet`,
@@ -980,17 +979,14 @@ order of the work.
 
 ## 8. Building `core/` — the plan
 
-The model is built FRESH in the package `core/`, not by migrating `grammatik/`. Rules:
-- `grammatik/` is frozen: no new features; only repairs that keep the `master` gate green. Its `gabbro_ziel` stays
-  green and is the interim promise until M12. There is no transport from `grammatik/` to `core/`: `core/` is proved
-  from its own definitions alone, and no package imports both.
-- Porting, never importing: a piece of `grammatik/` (or of an unmerged branch) enters `core/` as a copy rewritten
-  onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
+The model is built in the package `core/`, the only Lean package of the repository. Rules:
+- `core/` is proved from its own definitions alone.
+- Porting, never importing: a piece of older work or of an unmerged branch enters `core/` as a copy rewritten onto
+  `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
 - `core/` is green at every commit: the guards of §6 hold from the first semantic commit (M0), so a constructor enters only with
   its complete registry entry, and no step leaves a red build behind.
-- Stage 0 and GabbroV stay on `grammatik/` and are not moved onto `core/`: once `core/` is complete they fall away
-  and the seed chain of [PLAN-SEED.md](PLAN-SEED.md) (Z0/V0 → Z1 → end compiler) takes their place
-  (PLAN-COMPILER-READY, phase B).
+- The compiler path is the seed chain (Z0/V0 → Z1 → end compiler; PLAN-COMPILER-READY, phase B), built on
+  `core/`.
 - Each step is merged on its own after a green build of `core/`; sizes are new Lean lines (ranges); no other plan
   text restates them.
 
@@ -1233,8 +1229,7 @@ nothing and projects nothing.
 
 8. **Nothing else changes state.** `core/` contains no state and no step of the language outside
    `Core/Trusted` and libAB; the package guard refuses a declaration that names a state or a step anywhere
-   else. The earlier model layer (its machine, side machines, safety and observation definitions and goal
-   shapes) is removed; its forms are ported into `M₀` one by one, each as elaboration into code.
+   else. Forms enter `M₀` one by one, each as elaboration into code.
 
 Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, the removal of every
 other state machine and the guard of item 8; the devices of libAB and the driver kit for any device;
@@ -1315,8 +1310,7 @@ machine code are not part of the model.
 
 Critical path and order: the table of §8. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
-B7–B22, B25–B46, C11); Stage 0, GabbroV, the compiler and the kernel are not — Stage 0 and GabbroV stay on
-`grammatik/` and fall away once `core/` is complete, replaced by the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
+B7–B22, B25–B46, C11); the compiler and the kernel are not: the compiler path is the seed chain
 (Z0/V0 → Z1 → end compiler); the compiler and the kernel are built on `core/` directly and get easier
 through it.
 
