@@ -52,6 +52,7 @@ theorem callState_thread {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat} {t : 
         buf := (match os.maps (t.reg .rax) t.args r with
           | some _ => [] | none => t.buf ++ ps),
         done := os.exits (t.reg .rax), blocked := false } := by
-  simp only [S.callState, ↓reduceIte]
+  unfold S.callState
+  simp only [↓reduceIte]
 
 end Gabbro.Core.Goal.M1.RefS
