@@ -36,8 +36,8 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       (h.timingCell (u.ref.dom 2))
       (h.touch (u.uarch (h.timingCell (u.ref.dom 2))) i (touchOf (u.ctl 2) l i)) i.readsArrival)),
       PmAllowedStep st) := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hctlLabA2 : ((u.ctl 2).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj2.2.2.2.2.2.2, List.foldl_nil]
@@ -80,7 +80,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
         (u.ctl 0).pc := by
       rw [updAtOther _ _ (show (0 : Ctx) ≠ 2 from by decide)]
     refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      pmRegs_next2 hu'⟩, ?_, ?_⟩
+      pmRegs_next2 hu', ?_⟩, ?_, ?_⟩
     · rwa [hpc0eq]
     · intro h
       exact hstF (hpc0eq ▸ h)
@@ -97,6 +97,8 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       have hc2 : c ≠ 2 := hc.2
       simp only [upd, hc2, ↓reduceIte]
       exact hpcOther c hc
+    · intro h
+      exact hspw (hpc0eq ▸ h)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.send 0 0 0 0 false none)
         (u.uarch (h.timingCell (u.ref.dom 2)))
         (ctlView (u.ctl 2) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 2),
@@ -124,7 +126,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
         with pc := 8 }) 0).pc = (u.ctl 0).pc := by
       rw [updAtOther _ _ (show (0 : Ctx) ≠ 2 from by decide)]
     refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      pmRegs_jump2 hu'⟩, ?_, ?_⟩
+      pmRegs_jump2 hu', ?_⟩, ?_, ?_⟩
     · rwa [hpc0eq]
     · intro h
       exact hstF (hpc0eq ▸ h)
@@ -141,6 +143,8 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       have hc2 : c ≠ 2 := hc.2
       simp only [upd, hc2, ↓reduceIte]
       exact hpcOther c hc
+    · intro h
+      exact hspw (hpc0eq ▸ h)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 8)
         (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 8)),
         h.timingCell (u.ref.dom 2),
@@ -162,12 +166,12 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
     (houtStep : OutsideStep (Decl.ofText p_preempt) h h.confined h.faults h.crashes u.ref r) :
     PmInv ⟨r.apply u.ref, afterOutside (elaborateText p_preempt) r u.ctl, u.uarch, u.timeline⟩ ∧
     PmEvForm u (some (.env r)) ∧ (∀ st ∈ CEv.emit (some (.env r)), PmAllowedStep st) := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   rcases pm_outside_class hf hu' houtStep
     with (⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩)
   · refine ⟨⟨pmRefInv_recv href hc hl hp, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
-      hpcOther, hctlInv⟩, ?_, ?_⟩
+      hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩))))))))
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩)))))))))
@@ -176,7 +180,7 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
   · refine ⟨⟨pmRefInv_writeBack href l, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
-      hpcOther, hctlInv⟩, ?_, ?_⟩
+      hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
@@ -190,11 +194,11 @@ theorem pm_spec2_class {h : Hw} {u : CSys} (hu : PmInv u) {pc n w ds : Nat} {sc 
     PmEvForm u (some (.spec 2 pc n (h.timingCell (u.ref.dom 2)) w sc ds)) ∧
     (∀ st ∈ CEv.emit (some (.spec 2 pc n (h.timingCell (u.ref.dom 2)) w sc ds)),
       PmAllowedStep st) := by
-  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
-  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
+  obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
+  have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have hc02 : (2 : Ctx) = 0 ∨ (2 : Ctx) = 2 := Or.inr rfl
   refine ⟨⟨pmRefInv_spec href 2 pc n (h.timingCell (u.ref.dom 2)) w sc ds, hpcDisj,
-    hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
+    hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
       Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩)))))))))))

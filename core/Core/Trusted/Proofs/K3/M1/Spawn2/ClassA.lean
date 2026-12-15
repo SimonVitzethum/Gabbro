@@ -64,7 +64,7 @@ theorem pmRegs_next0 {u : CSys} (hu : PmInv u)
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).msgLab r = 0 ∧
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).taken r = 0 ∧
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpcnext : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
       (u.ctl 0).pc + 1 := by
@@ -191,7 +191,7 @@ theorem pmRegs_next2 {u : CSys} (hu : PmInv u) :
     ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).msgLab r = 0 ∧
     ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).taken r = 0 ∧
     ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0eq : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc =
       (u.ctl 0).pc := by
@@ -277,7 +277,7 @@ theorem pmRegs_jump2 {u : CSys} (hu : PmInv u) :
     (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).msgLab r = 0 ∧
     (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).taken r = 0 ∧
     (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0eq : (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 }) 0).pc =
       (u.ctl 0).pc := by
@@ -363,7 +363,7 @@ theorem pmRegs_stop0 {u : CSys} (hu : PmInv u) :
     (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).msgLab r = 0 ∧
     (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).taken r = 0 ∧
     (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0eq : (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc =
       (u.ctl 0).pc := by
