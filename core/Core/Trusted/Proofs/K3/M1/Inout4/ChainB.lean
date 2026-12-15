@@ -112,23 +112,23 @@ theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
       have hnek9 : ¬ ∃ v, e9 = Ev.send 0 ⟨0, 0, v⟩ 0 false none := by
         rintro ⟨v, hv⟩
         exact hneSend t9 ht9a v (by rw [hev9, hv])
-      have hform1 := inout_fair_event_tt F hrows hcpu (hchain (t1 + 1)).1 hev1 hnek1
+      have hform1 := inout_fair_event_tt F hrows (hchain (t1 + 1)).1 hev1 hnek1
         hact1
-      have hform2 := inout_fair_event_tt F hrows hcpu (hchain (t2 + 1)).1 hev2 hnek2
+      have hform2 := inout_fair_event_tt F hrows (hchain (t2 + 1)).1 hev2 hnek2
         hact2
-      have hform3 := inout_fair_event_tt F hrows hcpu (hchain (t3 + 1)).1 hev3 hnek3
+      have hform3 := inout_fair_event_tt F hrows (hchain (t3 + 1)).1 hev3 hnek3
         hact3
-      have hform4 := inout_fair_event_tt F hrows hcpu (hchain (t4 + 1)).1 hev4 hnek4
+      have hform4 := inout_fair_event_tt F hrows (hchain (t4 + 1)).1 hev4 hnek4
         hact4
-      have hform5 := inout_fair_event_tt F hrows hcpu (hchain (t5 + 1)).1 hev5 hnek5
+      have hform5 := inout_fair_event_tt F hrows (hchain (t5 + 1)).1 hev5 hnek5
         hact5
-      have hform6 := inout_fair_event_tt F hrows hcpu (hchain (t6 + 1)).1 hev6 hnek6
+      have hform6 := inout_fair_event_tt F hrows (hchain (t6 + 1)).1 hev6 hnek6
         hact6
-      have hform7 := inout_fair_event_tt F hrows hcpu (hchain (t7 + 1)).1 hev7 hnek7
+      have hform7 := inout_fair_event_tt F hrows (hchain (t7 + 1)).1 hev7 hnek7
         hact7
-      have hform8 := inout_fair_event_tt F hrows hcpu (hchain (t8 + 1)).1 hev8 hnek8
+      have hform8 := inout_fair_event_tt F hrows (hchain (t8 + 1)).1 hev8 hnek8
         hact8
-      have hform9 := inout_fair_event_tt F hrows hcpu (hchain (t9 + 1)).1 hev9 hnek9
+      have hform9 := inout_fair_event_tt F hrows (hchain (t9 + 1)).1 hev9 hnek9
         hact9
       have htt1 : isTTAsk e1 = true := by
         rcases hform1 with ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;> rfl
