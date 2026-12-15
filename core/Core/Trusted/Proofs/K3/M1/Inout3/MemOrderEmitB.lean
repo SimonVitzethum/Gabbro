@@ -176,7 +176,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
         simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
       | @allocFail _ _ _ _ _ _ _ hfail =>
         exfalso
@@ -268,7 +268,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
             obtain ⟨a, owner, d, ha, halt, hbound3, hcrash3⟩ :=
               hsince b g hcap1t (by omega)
             exact ⟨a, owner, d, ha, halt, hbound3, hcrash3⟩
-        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
     · cases hem with
       | @load _ _ _ _ _ _ _ v lb hRead _ _ =>
@@ -358,7 +358,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
               congrArg (fun ev : Ev => match ev with
                 | .access _ e _ _ => e.kind | _ => .read) heq
             cases hkind
-        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
     · cases hem
     · cases hem with
@@ -427,7 +427,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
         simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
     · cases hem
 
