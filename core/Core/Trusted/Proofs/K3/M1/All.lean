@@ -161,3 +161,4 @@ public import Core.Trusted.Proofs.K3.M1.Session2.Program
 public import Core.Trusted.Proofs.K3.M1.Session2.Code
 public import Core.Trusted.Proofs.K3.M1.Session2.Decl
 public import Core.Trusted.Proofs.K3.M1.Session2.Rows
+public import Core.Trusted.Proofs.K3.M1.Session2.SessionS2

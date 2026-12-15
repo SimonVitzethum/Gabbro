@@ -15,19 +15,22 @@ open Gabbro.Core.Axiomatic
 /-!
   The S image of the session pair (assignment K3-W5): both texts are one form whose
   template asks once (`rax=0` input call at `2`, answer into `rdx`), then loops the
-  output segment (`rdi/rsi/rcx/r8=0`, `rax=1` output call at `9`, jump to `4`). Under
+  take-and-send segment (`rdi/rsi/rcx/r8=0`, `rax=1` output call at `9`, jump to `0`,
+  the input segment). Under
   the form/template hypotheses on a model, the image code, the hardware choice the
   rows `[7,7,3]` admit, the generic host, and the two-move prefix trace on which both
   threads stand at the input call are proved here (the waiting group over S, NV:171).
 -/
 
-/-- The S template of `p_sessA` and of `p_sessB`: ask once, then send in a loop. -/
+/-- The S template of `p_sessA` and of `p_sessB`: the ask segment, then the
+    take-and-send loop (input segment, payload move, output segment, jump back
+    to the input segment), so each loop round takes as it sends. -/
 def sessTemplate : List (S.SInstr × Option S.SOp) :=
   [(S.SInstr.movRI .rax 0, none), (S.SInstr.movRI .rdi 0, none), (S.SInstr.syscall, none),
    (S.SInstr.movRR .rdx .rax, none), (S.SInstr.movRI .rdi 0, none),
    (S.SInstr.movRI .rsi 0, none), (S.SInstr.movRI .rcx 0, none),
    (S.SInstr.movRI .r8 0, none), (S.SInstr.movRI .rax 1, none), (S.SInstr.syscall, none),
-   (S.SInstr.jmp 4, none)]
+   (S.SInstr.jmp 0, none)]
 
 /-- The one S link of the session pair: channel `0` of program `0` to channel `0` of
     program `1`. -/
