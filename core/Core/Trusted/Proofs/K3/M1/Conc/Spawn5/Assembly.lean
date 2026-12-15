@@ -41,16 +41,16 @@ theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
   obtain ⟨hnoAlloc, hnoAcc, hnoAcq, hnoWait⟩ := hprops
   have hna : ∀ {k : Nat} {c b s g o l kk p du ly},
       (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly) → False :=
-    fun hk => hnoAlloc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ _ _ _ _ _ rfl
+    fun hk => hnoAlloc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ _ _ _ _ _ _ rfl
   have hnc : ∀ {k : Nat} {hh : Handle} {ea : Event} {a : Option Nat} {d : Nat},
       (Execution.ofList evs dom dur).event k = some (.access hh ea a d) → False :=
-    fun hk => hnoAcc _ (hforms _ (List.mem_of_getElem? hk)) hh ea a d rfl
+    fun hk => hnoAcc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ rfl
   have hnq : ∀ {k : Nat} {c l r : Nat},
       (Execution.ofList evs dom dur).event k = some (.lockAcquire c l r) → False :=
-    fun hk => hnoAcq _ (hforms _ (List.mem_of_getElem? hk)) c l r rfl
+    fun hk => hnoAcq _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ rfl
   have hnw : ∀ {k : Nat} {c l : Nat},
       (Execution.ofList evs dom dur).event k = some (.lockWait c l) → False :=
-    fun hk => hnoWait _ (hforms _ (List.mem_of_getElem? hk)) c l rfl
+    fun hk => hnoWait _ (hforms _ (List.mem_of_getElem? hk)) _ _ rfl
   have hwf := ofList_wellFormed_any (evs := evs) (dom := dom) (dur := dur)
   refine ⟨⟨fun a b s g o l k p hc => by
       obtain ⟨c, du, ly, ha⟩ := hc
@@ -172,11 +172,7 @@ theorem eventsOf_append_gen {y : Execution} (hWF : y.WellFormed)
           rw [hkq, List.getElem?_append_right (Nat.le_add_right _ _),
             Nat.add_sub_cancel_left]
           exact hkqe
-        exact Hb.po ⟨hlt, p.2, q.2, by
-          rw [ofList_event]
-          exact hevp, by
-          rw [ofList_event]
-          exact hevq, by
+        exact Hb.po ⟨hlt, p.2, q.2, hevp, hevq, by
           rw [(htailctx p.2 (List.mem_of_getElem? hkpe)).1,
             (htailctx q.2 (List.mem_of_getElem? hkqe)).1],
           (htailctx p.2 (List.mem_of_getElem? hkpe)).2,
@@ -200,11 +196,8 @@ theorem eventsOf_append_gen {y : Execution} (hWF : y.WellFormed)
         exact hb_crash_right_pg hlt ⟨p.2, hevp⟩ hevq
       · have hcondp := (hEvOf.2.1 p hp).2
         rcases hcondp with ⟨hctxp, hofp⟩ | hcrp2
-        · exact Hb.po ⟨hlt, p.2, q.2, by
-            rw [ofList_event]
-            exact hevp, by
-            rw [ofList_event]
-            exact hevq, by rw [hctxp, (htailctx q.2 hformq).1], hofp,
+        · exact Hb.po ⟨hlt, p.2, q.2, hevp, hevq, by
+            rw [hctxp, (htailctx q.2 hformq).1], hofp,
             (htailctx q.2 hformq).2⟩
         · exact (hcrp hcrp2).elim
 
