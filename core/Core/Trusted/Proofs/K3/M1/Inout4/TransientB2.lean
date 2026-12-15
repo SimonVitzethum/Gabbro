@@ -85,8 +85,8 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
           have hEvZ : (Execution.ofList (evList x ++ tail) dom none).event j =
               some (.recv c msg) := by
             have h := ofList_append_event hWFx tail hjlt
-            rw [h]
-            exact hEv
+            rw [hEv] at h
+            exact h
           have hHbZ : Hb (Execution.ofList (evList x ++ tail) dom none) j i :=
             (hb_append_iff_inout hWFx hcls hHoffX dom tail hjlt hi).mpr hHb1
           have hCrashZ : ¬ (Execution.ofList (evList x ++ tail) dom none).CrashBetween
