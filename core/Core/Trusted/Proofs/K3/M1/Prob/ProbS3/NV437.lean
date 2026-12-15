@@ -204,4 +204,223 @@ theorem schedPick_call_other {img : S.SImage} {os : S.Os} {hw : S.SHw}
           (S.lastS os h).mapped) []) := by
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, ↓reduceIte]
 
+/-- The `rip` of the schedule thread after `k` filled picks of `p_ends` on the draw
+    path that draws `1` at the fourth pick. -/
+def stageRip : Nat → Nat
+  | 0 => 0
+  | 1 => 1
+  | 2 => 2
+  | 3 => 2
+  | 4 => 2
+  | 5 => 3
+  | 6 => 4
+  | 7 => 5
+  | 8 => 6
+  | 9 => 9
+  | 10 => 10
+  | 11 => 11
+  | 12 => 12
+  | 13 => 13
+  | 14 => 14
+  | 15 => 15
+  | 16 => 16
+  | k + 17 => 9 + k % 8
+
+/-- The filled history of the schedule adversary for `p_ends` along the draws that
+    answer `1` at the input call (the fourth pick) and `0` elsewhere. -/
+def endsSchedPath {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    (hos : S.OsOk S.genericContract os) (k : Nat) : List S.SChoice :=
+  fillPath (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw)
+    (schedPick (M.simage p_ends) os hw hos 999 0) (fun j => if j = 4 then 1 else 0) k
+
+/-- One undrawn filled pick of the schedule for `p_ends` preserves reachability and the
+    invariant, counts one step of context `0`, does not change the first answer, and
+    leaves the offer unchanged. -/
+theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    (hE : M.elaborate = elaborateText)
+    (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
+    (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
+    (hhw : M.hwOkS p_ends hw) {k : Nat} {t t'' : S.Thread} {ev : S.SEv} {st' : S.SState}
+    (hreached : S.ReachedS (M.simage p_ends) os hw
+      (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath hos k))
+    (hinv : endsInv (S.lastS os (endsSchedPath hos k)))
+    (ht0 : (S.lastS os (endsSchedPath hos k)).threads 0 = some t) (hentryt : t.entry = 0)
+    (hnotbadk : ∀ ch ∈ endsSchedPath hos k, ch.1 ≠ some .crash ∧
+      ∀ a v, ch.1 ≠ some (.fault a v))
+    (hpick : schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath hos k) = (some ev, st'))
+    (hdraw : S.drawS (M.simage p_ends)
+      (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath hos k)) = none)
+    (hevthread : (some ev).bind S.SEv.thread = some 0)
+    (hfa_match : (match ev with
+      | .call _ n args r _ => if (M.simage p_ends).io.input n args = some 0 then some r else none
+      | _ => none) = none)
+    (hevnotbad : ev ≠ .crash ∧ ∀ a v, ev ≠ .fault a v)
+    (hofferst' : st'.offer = (S.lastS os (endsSchedPath hos k)).offer)
+    (htnext : st'.threads 0 = some t'') :
+    S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+        (endsSchedPath hos (k + 1)) ∧
+      endsInv (S.lastS os (endsSchedPath hos (k + 1))) ∧
+      S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath hos (k + 1)) =
+        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath hos k) + 1 ∧
+      S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath hos (k + 1)) =
+        S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath hos k) ∧
+      (∀ ch ∈ endsSchedPath hos (k + 1), ch.1 ≠ some .crash ∧
+        ∀ a v, ch.1 ≠ some (.fault a v)) ∧
+      (S.lastS os (endsSchedPath hos (k + 1))).offer =
+        (S.lastS os (endsSchedPath hos k)).offer ∧
+      (∀ t', (S.lastS os (endsSchedPath hos (k + 1))).threads 0 = some t' → t' = t'') := by
+  have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
+    rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
+    simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
+  have hpriv0 : (0 : Nat) < 2 ^ 64 := by
+    have h22 := Gabbro.Core.Goal.M1.RefNamed.pow64_ge_22
+    omega
+  have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
+      (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath hos k)))
+      ((fun j => if j = 4 then 1 else 0) k) := by
+    rw [hdraw]
+    intro ws hws
+    cases hws
+  have hpick_eq : S.pickS (M.simage p_ends) os hw
+        (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath hos k)
+        ((fun j => if j = 4 then 1 else 0) k) = (some ev, st') := by
+    simp only [S.pickS, hdraw]
+    exact hpick
+  have hpath_pick : endsSchedPath hos (k + 1) = endsSchedPath hos k ++
+      [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+        (endsSchedPath hos k) ((fun j => if j = 4 then 1 else 0) k)] := rfl
+  have hlaststate : S.lastS os (endsSchedPath hos (k + 1)) = st' := by
+    rw [hpath_pick, hpick_eq]
+    simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
+      Option.getD_some]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hpath_pick, hpick_eq]
+    have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
+    simp only [hdraw, hpick] at hs
+    exact hs
+  · rw [hlaststate]
+    rcases sched_pick_step hE hf ht hos hhw 0 hpriv0 hinv
+        ((fun j => if j = 4 then 1 else 0) k) hdrawable with ⟨h1none, -⟩ | ⟨e, -, hstepk, -⟩
+    · rw [hpick_eq] at h1none
+      cases h1none
+    · rw [hpick_eq] at hstepk
+      exact endsInv_step hE hf ht hos0 hhw hinv hstepk
+  · rw [hpath_pick, hpick_eq, stepsOfS_append]
+    simp only [hevthread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
+      ↓reduceIte]
+  · rw [hpath_pick, hpick_eq, firstAnswerS_append]
+    simp only [hfa_match, Option.or_none]
+    cases hfa0 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath hos k) with
+    | none => rfl
+    | some a => rfl
+  · intro ch hch
+    rw [hpath_pick, hpick_eq] at hch
+    rw [List.mem_append] at hch
+    rcases hch with hch | hch
+    · exact hnotbadk ch hch
+    · simp only [List.mem_singleton] at hch
+      subst hch
+      exact ⟨fun hh => hevnotbad.1 (Option.some.inj hh),
+        fun a v hh => hevnotbad.2 a v (Option.some.inj hh)⟩
+  · rw [hlaststate, hofferst']
+  · intro t' ht'
+    rw [hlaststate, htnext] at ht'
+    exact (Option.some.inj ht').symm
+
+/-- The drawn input call of the schedule for `p_ends` (the fourth filled pick, drawn `1`)
+    preserves reachability and the invariant, counts one step, makes the first answer
+    `some 1`, and clears the offer. -/
+theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    (hE : M.elaborate = elaborateText)
+    (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
+    (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
+    (hhw : M.hwOkS p_ends hw) {k : Nat} {t t'' : S.Thread} {r0 : Nat}
+    (hreached : S.ReachedS (M.simage p_ends) os hw
+      (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath hos k))
+    (hinv : endsInv (S.lastS os (endsSchedPath hos k)))
+    (ht0 : (S.lastS os (endsSchedPath hos k)).threads 0 = some t) (hentryt : t.entry = 0)
+    (hnotbadk : ∀ ch ∈ endsSchedPath hos k, ch.1 ≠ some .crash ∧
+      ∀ a v, ch.1 ≠ some (.fault a v))
+    (hpick : schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath hos k) =
+      (some (.call 0 0 t.args r0 []), S.callState os hw (S.lastS os (endsSchedPath hos k)) 0 t r0 []))
+    (hdraw : S.drawS (M.simage p_ends)
+      (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath hos k)) = some [1, 1])
+    (hds : (fun j => if j = 4 then 1 else 0) k = 1)
+    (hinput0 : (M.simage p_ends).io.input 0 t.args = some 0)
+    (hfa_none : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath hos k) = none)
+    (hofferk : (S.lastS os (endsSchedPath hos k)).offer = [(0, 0)])
+    (hrax0t : t.reg .rax = 0)
+    (htnext : (S.callState os hw (S.lastS os (endsSchedPath hos k)) 0 t 1 []).threads 0 =
+      some t'') :
+    S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+        (endsSchedPath hos (k + 1)) ∧
+      endsInv (S.lastS os (endsSchedPath hos (k + 1))) ∧
+      S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath hos (k + 1)) =
+        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath hos k) + 1 ∧
+      S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath hos (k + 1)) = some 1 ∧
+      (∀ ch ∈ endsSchedPath hos (k + 1), ch.1 ≠ some .crash ∧
+        ∀ a v, ch.1 ≠ some (.fault a v)) ∧
+      (S.lastS os (endsSchedPath hos (k + 1))).offer = [] ∧
+      (∀ t', (S.lastS os (endsSchedPath hos (k + 1))).threads 0 = some t' → t' = t'') := by
+  have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
+    rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
+    simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
+  have hpriv0 : (0 : Nat) < 2 ^ 64 := by
+    have h22 := Gabbro.Core.Goal.M1.RefNamed.pow64_ge_22
+    omega
+  have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
+      (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath hos k)))
+      ((fun j => if j = 4 then 1 else 0) k) := by
+    rw [hdraw, hds]
+    intro ws hws
+    injection hws with hws'
+    subst hws'
+    exact ⟨by decide, by decide⟩
+  have hpick_eq : S.pickS (M.simage p_ends) os hw
+        (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath hos k)
+        ((fun j => if j = 4 then 1 else 0) k) =
+      (some (.call 0 0 t.args 1 []),
+        S.callState os hw (S.lastS os (endsSchedPath hos k)) 0 t 1 []) := by
+    simp only [S.pickS, hdraw, hds, S.fillS, hpick, ht0]
+  have hpath_pick : endsSchedPath hos (k + 1) = endsSchedPath hos k ++
+      [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+        (endsSchedPath hos k) ((fun j => if j = 4 then 1 else 0) k)] := rfl
+  have hlaststate : S.lastS os (endsSchedPath hos (k + 1)) =
+      S.callState os hw (S.lastS os (endsSchedPath hos k)) 0 t 1 [] := by
+    rw [hpath_pick, hpick_eq]
+    simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
+      Option.getD_some]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hpath_pick, hpick_eq]
+    have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
+    simp only [hdraw, hds, hpick, S.fillS, ht0] at hs
+    exact hs
+  · rw [hlaststate]
+    rcases sched_pick_step hE hf ht hos hhw 0 hpriv0 hinv
+        ((fun j => if j = 4 then 1 else 0) k) hdrawable with ⟨h1none, -⟩ | ⟨e, -, hstepk, -⟩
+    · rw [hpick_eq] at h1none
+      cases h1none
+    · rw [hpick_eq] at hstepk
+      exact endsInv_step hE hf ht hos0 hhw hinv hstepk
+  · rw [hpath_pick, hpick_eq, stepsOfS_append]
+    simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
+      ↓reduceIte]
+  · rw [hpath_pick, hpick_eq, firstAnswerS_append]
+    simp only [hinput0, hfa_none, ↓reduceIte]
+  · intro ch hch
+    rw [hpath_pick, hpick_eq] at hch
+    rw [List.mem_append] at hch
+    rcases hch with hch | hch
+    · exact hnotbadk ch hch
+    · simp only [List.mem_singleton] at hch
+      subst hch
+      exact ⟨fun hh => by cases Option.some.inj hh, fun a v hh => by cases Option.some.inj hh⟩
+  · rw [hlaststate]
+    have hoff : (S.callState os hw (S.lastS os (endsSchedPath hos k)) 0 t 1 []).offer =
+        (S.lastS os (endsSchedPath hos k)).offer.erase (0, t.reg .rax) := rfl
+    rw [hoff, hofferk, hrax0t]
+  · intro t' ht'
+    rw [hlaststate, htnext] at ht'
+    exact (Option.some.inj ht').symm
+
 end Gabbro.Core.Goal.M1
