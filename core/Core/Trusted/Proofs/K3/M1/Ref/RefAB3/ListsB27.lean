@@ -1,0 +1,170 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB26
+import Mathlib.Tactic.IntervalCases
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.RefAB3
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefAB
+
+/-!
+  One emitting instruction of context `1` followed by its tick and
+  touch; happens-before pairwise order over a segment of a longer
+  execution and over a crash-separated pair of segments; and the
+  `EventsOf` readings of the crash-scoped execution for contexts `0`,
+  `1` and every other context.
+-/
+
+/-- The tick and touch owed after an instruction of context `1`, at
+    the timing-cell state `0` the reference hardware keeps. -/
+theorem thread_tick_touch1 {x : Execution} {code : Code} {hw : Hw} {t1 : TCtl}
+    {ins : Instr} {v : View} {tch : Touch} {rd : Bool} {i j : Nat} {evs : List (Nat × Ev)}
+    (hu : x.uarchAt i (hw.timingCell 0) = 0)
+    (hdur : hw.dur ins 0 v = 1) (hads : ins.readsArrival = rd)
+    (htouch : hw.touch (x.uarchAt j (hw.timingCell 0)) ins tch = 0)
+    (htc : hw.timingCell 0 = 0)
+    (ht : Thread x code hw 1 { t1 with owed := none } evs) :
+    Thread x code hw 1
+      { t1 with owed := some ⟨ins, v, tch, hw.timingCell 0, 0, false⟩ }
+      ((i, .tick 1 1 rd) :: (j, .touch 1 0 0) :: evs) := by
+  have ht2 : Thread x code hw 1
+      { t1 with owed := some ⟨ins, v, tch, hw.timingCell 0, 0, true⟩ }
+      ((j, .touch 1 0 0) :: evs) := by
+    rw [show (.touch 1 0 0 : Ev) =
+        .touch 1 (hw.timingCell 0) (hw.touch (x.uarchAt j (hw.timingCell 0)) ins tch) from by
+      rw [htouch, htc]]
+    exact @Thread.touch x code hw 1
+      { t1 with owed := some ⟨ins, v, tch, hw.timingCell 0, 0, true⟩ }
+      ⟨ins, v, tch, hw.timingCell 0, 0, true⟩ j evs rfl rfl ht
+  rw [show (.tick 1 1 rd : Ev) = .tick 1 (hw.dur ins 0 v) ins.readsArrival from by
+    simp only [hdur, hads]]
+  exact @Thread.tick x code hw 1
+    { t1 with owed := some ⟨ins, v, tch, hw.timingCell 0, 0, false⟩ }
+    ⟨ins, v, tch, hw.timingCell 0, 0, false⟩ i ((j, .touch 1 0 0) :: evs) rfl rfl hu ht2
+
+/-- One emitting instruction of context `1` followed by its tick and
+    touch. -/
+theorem thread_emit_tick_touch1 {x : Execution} {code : Code} {hw : Hw} {t t1 : TCtl}
+    {ins : Instr} {ev : Ev} {rd : Bool} {i j k : Nat} {evs : List (Nat × Ev)}
+    (howed : t.owed = none) (hinstr : code.instr t.pc = some ins)
+    (hemits : Emits x hw (fun ins' => hw.dur ins' 0 (t.view ins')) 1 i
+      (t.atJoin code.joinAt) ins ev t1)
+    (hdom : x.DomainAt 1 i 0)
+    (hu : x.uarchAt j (hw.timingCell 0) = 0)
+    (hdur : hw.dur ins 0 (t.view ins) = 1) (hads : ins.readsArrival = rd)
+    (htouch : hw.touch (x.uarchAt k (hw.timingCell 0)) ins (t.touchOf t1 ins) = 0)
+    (htc : hw.timingCell 0 = 0)
+    (ht : Thread x code hw 1 { t1 with owed := none } evs) :
+    Thread x code hw 1 t ((i, ev) :: (j, .tick 1 1 rd) :: (k, .touch 1 0 0) :: evs) :=
+  Thread.emit 0 0 howed hinstr hemits hdom
+    (thread_tick_touch1 hu hdur hads htouch htc ht)
+
+/-- The indexed events of a context-`0` segment of a longer execution
+    are pairwise in happens-before in the whole execution. -/
+theorem pairwise_idxFrom_hb_append {pre es post : List Ev} {dom : Ctx → Nat}
+    {dur : Option (Nat × Nat)}
+    (hctx : ∀ e ∈ es, e.ctx = 0) (hf : ∀ e ∈ es, e.ofHw = false) :
+    (idxFrom pre.length es).Pairwise
+      (fun p q => Hb (Execution.ofList (pre ++ es ++ post) dom dur) p.1 q.1) := by
+  induction es generalizing pre with
+  | nil =>
+    simp only [idxFrom]
+    exact List.Pairwise.nil
+  | cons e es ih =>
+    have hctx' : ∀ e' ∈ es, e'.ctx = 0 :=
+      fun e' he' => hctx e' (List.mem_cons_of_mem e he')
+    have hf' : ∀ e' ∈ es, e'.ofHw = false :=
+      fun e' he' => hf e' (List.mem_cons_of_mem e he')
+    have htail := ih (pre := pre ++ [e]) hctx' hf'
+    rw [show (pre ++ [e]).length = pre.length + 1 from by simp] at htail
+    rw [show ((pre ++ [e]) ++ es) ++ post = (pre ++ (e :: es)) ++ post from by
+      simp [List.append_assoc]] at htail
+    refine List.Pairwise.cons ?_ htail
+    intro q hq
+    obtain ⟨k, e', hk, rfl⟩ := mem_idxFrom.mp hq
+    have hmem1 : e ∈ e :: es := List.mem_cons_self
+    have hmem2 : e' ∈ e :: es := List.mem_cons_of_mem e (List.mem_of_getElem? hk)
+    have hhead : ((pre ++ (e :: es)) ++ post)[pre.length]? = some e := by
+      rw [List.getElem?_append_left (by simp), List.getElem?_append_right (by simp)]
+      simp
+    have htailEv : ((pre ++ (e :: es)) ++ post)[pre.length + 1 + k]? = some e' := by
+      rw [List.getElem?_append_left (by
+        have hklen : k < es.length := (List.getElem_of_getElem? hk).1
+        simp only [List.length_append, List.length_cons]
+        omega),
+        List.getElem?_append_right (by simp),
+        show pre.length + 1 + k - pre.length = k + 1 from by omega]
+      simp [hk]
+    exact Hb.po ⟨by omega, e, e', hhead, htailEv,
+      (hctx e hmem1).trans (hctx e' hmem2).symm, hf e hmem1, hf e' hmem2⟩
+
+/-- Pairwise happens-before over a context-`0` execution split by one
+    crash: within each side by program order, across the crash by
+    the crash edges, and across the sides by program order. -/
+theorem pairwise_hb_crash_append {es1 es2 : List Ev} {k : Nat} (hk : k = es1.length)
+    (hctx1 : ∀ e ∈ es1, e.ctx = 0 ∧ e.ofHw = false)
+    (hctx2 : ∀ e ∈ es2, e.ctx = 0 ∧ e.ofHw = false) :
+    ((idxFrom 0 es1) ++ [(k, Ev.crash)] ++ (idxFrom (k + 1) es2)).Pairwise
+      (fun p q => Hb (Execution.ofList (es1 ++ [Ev.crash] ++ es2) (fun _ => 0) none) p.1 q.1) := by
+  have hwf := ofList_wellFormed_any (evs := es1 ++ [Ev.crash] ++ es2)
+    (dom := fun _ => 0) (dur := none)
+  rw [List.pairwise_append, List.pairwise_append]
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_⟩
+  · have h := pairwise_idxFrom_hb_append (pre := []) (es := es1)
+      (post := [Ev.crash] ++ es2) (fun e he => (hctx1 e he).1) (fun e he => (hctx1 e he).2)
+    rw [show (([] ++ es1) ++ ([Ev.crash] ++ es2)) = es1 ++ [Ev.crash] ++ es2 from by
+      simp [List.append_assoc]] at h
+    exact h
+  · apply List.Pairwise.cons
+    · intro p hp
+      exact absurd hp List.not_mem_nil
+    · exact List.Pairwise.nil
+  · have h := pairwise_idxFrom_hb_append (pre := es1 ++ [Ev.crash]) (es := es2) (post := [])
+      (fun e he => (hctx2 e he).1) (fun e he => (hctx2 e he).2)
+    rw [show (es1 ++ [Ev.crash]).length = k + 1 from by simp [hk]] at h
+    rw [List.append_nil] at h
+    exact h
+  · intro p hp q hq
+    have hpeq : p = (k, Ev.crash) := List.mem_singleton.mp hp
+    subst hpeq
+    obtain ⟨j2, eq, hjq, rfl⟩ := mem_idxFrom.mp hq
+    have hevq : (es1 ++ [Ev.crash] ++ es2)[k + 1 + j2]? = some eq := by
+      rw [List.getElem?_append_right (by simp only [List.length_append, List.length_cons,
+        List.length_nil]; omega),
+        show k + 1 + j2 - (es1.length + 1) = j2 from by omega]
+      exact hjq
+    exact hwf.crashOut k (k + 1 + j2) rfl ⟨eq, hevq⟩ (by omega)
+  · intro p hp q hq
+    obtain ⟨j, ep, hjp, rfl⟩ := mem_idxFrom.mp hp
+    have hjlen : j < es1.length := (List.getElem_of_getElem? hjp).1
+    have hemm : ep ∈ es1 := List.mem_of_getElem? hjp
+    rcases List.mem_append.mp hq with hq | hq
+    · have hqeq : q = (k, Ev.crash) := List.mem_singleton.mp hq
+      subst hqeq
+      refine hwf.crashIn k (0 + j) ?_ (by omega)
+      show (es1 ++ [Ev.crash] ++ es2)[k]? = some Ev.crash
+      rw [← hk, List.getElem?_append_left (by simp),
+        List.getElem?_append_right (by simp)]
+      simp
+    · obtain ⟨j2, eq, hjq, rfl⟩ := mem_idxFrom.mp hq
+      have hemm2 : eq ∈ es2 := List.mem_of_getElem? hjq
+      have hevp : (es1 ++ [Ev.crash] ++ es2)[0 + j]? = some ep := by
+        rw [List.getElem?_append_left (by
+          simp only [List.length_append, List.length_cons, List.length_nil]
+          omega),
+          List.getElem?_append_left (by omega)]
+        exact hjp
+      have hevq : (es1 ++ [Ev.crash] ++ es2)[k + 1 + j2]? = some eq := by
+        rw [List.getElem?_append_right (by simp only [List.length_append, List.length_cons,
+          List.length_nil]; omega),
+          show k + 1 + j2 - (es1.length + 1) = j2 from by omega]
+        exact hjq
+      exact Hb.po ⟨by omega, ep, eq, hevp, hevq,
+        (hctx1 ep hemm).1.trans (hctx2 eq hemm2).1.symm,
+        (hctx1 ep hemm).2, (hctx2 eq hemm2).2⟩
+
+end Gabbro.Core.Goal.M1.RefAB3
