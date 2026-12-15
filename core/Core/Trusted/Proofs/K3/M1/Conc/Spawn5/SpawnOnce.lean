@@ -61,7 +61,9 @@ theorem emits_spawn {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i : N
   obtain ⟨d, rfl⟩ := he
   cases hs with
   | spawn r d0 =>
-    exact ⟨r, d, rfl, Or.inl ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩⟩
+    refine ⟨r, d, rfl, ?_⟩
+    simp only [PcNext]
+    exact Or.inl ⟨rfl, fun k hk => by cases hk, fun h => by cases h⟩
 
 /-- The spawn properties of a thread over an instruction table whose program counters
     split into pre-spawn `Pre` and post-spawn `Post` as in the module note. -/
