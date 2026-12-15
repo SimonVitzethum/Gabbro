@@ -303,3 +303,5 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Acts
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Main
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.GuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34TextP
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34TextG
