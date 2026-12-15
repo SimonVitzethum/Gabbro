@@ -61,12 +61,13 @@ theorem endsSchedPath_succ_execState {M : CodeModel} {os : S.Os} {hw : S.SHw}
   refine ⟨hr, hi, hst, hfa, hnotb, ?_, hth⟩
   exact hoff
 
+/-- One filled pick on the schedule path of `p_ends` at stages `0` to `4` preserves the path invariant. -/
 /-- One filled pick before the sending loop preserves the schedule path invariant. -/
-theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
+theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
-    (hhw : M.hwOkS p_ends hw) {k : Nat} (hk8 : k ≤ 8)
+    (hhw : M.hwOkS p_ends hw) {k : Nat} (hk4 : k ≤ 4)
     (ih : endsSchedPathInv M os hw hos k) : endsSchedPathInv M os hw hos (k + 1) := by
   obtain ⟨hreached, hinv, hstepsk, hfale, hfagt, hnotbadk, hthreadk, hofferk⟩ := ih
   have hinv0 : endsInv (S.lastS os (endsSchedPath M os hw hos k)) := hinv
@@ -106,9 +107,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
     | some e =>
         have h1 := (hos.spawns n args e.1 e.2 (by rw [hsp])).1
         exact absurd h1 hn
-  have hkstage : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 := by
+  have hkstage : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by
     omega
-  rcases hkstage with hk | hk | hk | hk | hk | hk | hk | hk | hk
+  rcases hkstage with hk | hk | hk | hk | hk
   · subst hk
     have hrip0 : t.rip = 0 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRI .rdi 0) := by
@@ -389,184 +390,5 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
     · rw [hoff, if_neg (by decide : ¬ (5 : Nat) = 4)]
-  · subst hk
-    have hrip3 : t.rip = 3 := hripk
-    have hcode : (M.simage p_ends).code t.rip = some (.movRR .r12 .rax) := by
-      rw [ends_code_table hf ht, hrip3]; rfl
-    have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
-      rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_movRR (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
-    have hdraw : S.drawS (M.simage p_ends)
-        (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 5)) = none := by
-      rw [hpickA]; rfl
-    have hsteps_inc : S.stepsOfS (M.simage p_ends) os 0
-        (endsSchedPath M os hw hos 5 ++
-          [(some (.exec 0 t.rip), execState (S.lastS os (endsSchedPath M os hw hos 5))
-            ((t.set .r12 (t.reg .rax)).next))]) =
-        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos 5) + 1 := by
-      rw [stepsOfS_append]
-      simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
-        ↓reduceIte]
-    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
-        | some (.call _ n args r _) =>
-          if (M.simage p_ends).io.input n args = some 0 then some r else none
-        | _ => none) = none := rfl
-    have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by
-        constructor
-        · intro hh; cases hh
-        · intro a v hh; cases hh
-    obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
-    refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk]; decide
-    · intro hh; exact absurd hh (by decide)
-    · intro _
-      rw [hfa]; exact hfagt (by decide)
-    · intro t' ht'
-      have htt' : t' = (t.set .r12 (t.reg .rax)).next := hth t' ht'
-      subst htt'
-      refine ⟨hdonef, ?_, ?_, ?_⟩
-      · show t.rip + 1 = stageRip 6; rw [hrip3]; rfl
-      · intro hh; exact absurd hh (by decide)
-      · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    rw [hoff, hofferk, if_neg (by decide : ¬ (5 : Nat) = 4),
-      if_neg (by decide : ¬ (6 : Nat) = 4)]
-  · subst hk
-    have hrip4 : t.rip = 4 := hripk
-    have hcode : (M.simage p_ends).code t.rip = some (.movRI .rbx 1) := by
-      rw [ends_code_table hf ht, hrip4]; rfl
-    have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
-      rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_movRI (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
-    have hdraw : S.drawS (M.simage p_ends)
-        (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 6)) = none := by
-      rw [hpickA]; rfl
-    have hsteps_inc : S.stepsOfS (M.simage p_ends) os 0
-        (endsSchedPath M os hw hos 6 ++
-          [(some (.exec 0 t.rip), execState (S.lastS os (endsSchedPath M os hw hos 6))
-            ((t.set .rbx 1).next))]) =
-        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos 6) + 1 := by
-      rw [stepsOfS_append]
-      simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
-        ↓reduceIte]
-    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
-        | some (.call _ n args r _) =>
-          if (M.simage p_ends).io.input n args = some 0 then some r else none
-        | _ => none) = none := rfl
-    have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by
-        constructor
-        · intro hh; cases hh
-        · intro a v hh; cases hh
-    obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
-    refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk]; decide
-    · intro hh; exact absurd hh (by decide)
-    · intro _
-      rw [hfa]; exact hfagt (by decide)
-    · intro t' ht'
-      have htt' : t' = (t.set .rbx 1).next := hth t' ht'
-      subst htt'
-      refine ⟨hdonef, ?_, ?_, ?_⟩
-      · show t.rip + 1 = stageRip 7; rw [hrip4]; rfl
-      · intro hh; exact absurd hh (by decide)
-      · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    rw [hoff, hofferk, if_neg (by decide : ¬ (6 : Nat) = 4),
-      if_neg (by decide : ¬ (7 : Nat) = 4)]
-  · subst hk
-    have hrip5 : t.rip = 5 := hripk
-    have hcode : (M.simage p_ends).code t.rip = some (.cmp .rax .rbx) := by
-      rw [ends_code_table hf ht, hrip5]; rfl
-    have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
-      rw [hcode]; intro hh; cases Option.some.inj hh
-    have hpickA := schedPick_exec_cmp (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcode_ne
-    have hdraw : S.drawS (M.simage p_ends)
-        (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 7)) = none := by
-      rw [hpickA]; rfl
-    have hsteps_inc : S.stepsOfS (M.simage p_ends) os 0
-        (endsSchedPath M os hw hos 7 ++
-          [(some (.exec 0 t.rip), execState (S.lastS os (endsSchedPath M os hw hos 7))
-            ({ t.next with flags := S.cmpFlags (t.reg .rax) (t.reg .rbx) }))]) =
-        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos 7) + 1 := by
-      rw [stepsOfS_append]
-      simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
-        ↓reduceIte]
-    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
-        | some (.call _ n args r _) =>
-          if (M.simage p_ends).io.input n args = some 0 then some r else none
-        | _ => none) = none := rfl
-    have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by
-        constructor
-        · intro hh; cases hh
-        · intro a v hh; cases hh
-    obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
-    refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk]; decide
-    · intro hh; exact absurd hh (by decide)
-    · intro _
-      rw [hfa]; exact hfagt (by decide)
-    · intro t' ht'
-      have htt' : t' = { t.next with flags := S.cmpFlags (t.reg .rax) (t.reg .rbx) } :=
-        hth t' ht'
-      subst htt'
-      refine ⟨hdonef, ?_, ?_, ?_⟩
-      · show t.rip + 1 = stageRip 8; rw [hrip5]; rfl
-      · intro hh; exact absurd hh (by decide)
-      · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    rw [hoff, hofferk, if_neg (by decide : ¬ (7 : Nat) = 4),
-      if_neg (by decide : ¬ (8 : Nat) = 4)]
-  · subst hk
-    have hrip6 : t.rip = 6 := hripk
-    have hcode : (M.simage p_ends).code t.rip = some (.jcc .e 9) := by
-      rw [ends_code_table hf ht, hrip6]; rfl
-    have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
-      rw [hcode]; intro hh; cases Option.some.inj hh
-    have hrax1 : t.reg .rax = 1 :=
-      (hr12c (by rw [hrip6]; decide) (by rw [hrip6]; decide)).symm.trans
-        (har12 1 (hfagt (by decide)) (by rw [hrip6]; decide))
-    have hrbx1 : t.reg .rbx = 1 := hrbxc (by rw [hrip6]; decide)
-    have hcc : S.Cond.e.holds t.flags = true := by
-      rw [hflags6c hrip6, hrax1, hrbx1]; rfl
-    have hpickA := schedPick_exec_jcc_taken (privQ := 999) (privA := 0) (hw := hw) hos ht0 hdonef hcode hcc hcode_ne
-    have hdraw : S.drawS (M.simage p_ends)
-        (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 8)) = none := by
-      rw [hpickA]; rfl
-    have hsteps_inc : S.stepsOfS (M.simage p_ends) os 0
-        (endsSchedPath M os hw hos 8 ++
-          [(some (.exec 0 t.rip), execState (S.lastS os (endsSchedPath M os hw hos 8))
-            ({ t with rip := 9 }))]) =
-        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos 8) + 1 := by
-      rw [stepsOfS_append]
-      simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
-        ↓reduceIte]
-    have hfa_match : (match some (S.SEv.exec 0 t.rip) with
-        | some (.call _ n args r _) =>
-          if (M.simage p_ends).io.input n args = some 0 then some r else none
-        | _ => none) = none := rfl
-    have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by
-        constructor
-        · intro hh; cases hh
-        · intro a v hh; cases hh
-    obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
-      hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
-    refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk]; decide
-    · intro hh; exact absurd hh (by decide)
-    · intro _
-      rw [hfa]; exact hfagt (by decide)
-    · intro t' ht'
-      have htt' : t' = { t with rip := 9 } := hth t' ht'
-      subst htt'
-      refine ⟨hdonef, ?_, ?_, ?_⟩
-      · show (9 : Nat) = stageRip 9; rfl
-      · intro hh; exact absurd hh (by decide)
-      · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    rw [hoff, hofferk, if_neg (by decide : ¬ (8 : Nat) = 4),
-      if_neg (by decide : ¬ (9 : Nat) = 4)]
 
 end Gabbro.Core.Goal.M1
