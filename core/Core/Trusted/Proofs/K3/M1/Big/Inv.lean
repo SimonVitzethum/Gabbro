@@ -119,10 +119,10 @@ structure PBigInv (u : CSys) : Prop where
         ((u.ref.ticket 0 0 = none ∧ u.ref.nextTicket 0 = u.ref.serving 0 ∧
           u.ref.locks 0 = some (0, 0)) ∨
         (u.ref.ticket 0 0 = some (u.ref.serving 0) ∧
-          u.ref.nextTicket 0 = u.ref.serving 0 + 1 ∧ u.ref.locks 0 = some (0, 0))))) ∧
+          u.ref.nextTicket 0 = u.ref.serving 0 + 1 ∧ u.ref.locks 0 = some (0, 0)))))) ∧
     (101 ≤ (u.ctl 0).pc → u.ref.ticket 0 0 = none) ∧
     ((u.ctl 0).pc = 101 → u.ref.locks 0 = some (0, 0)) ∧
-    ((u.ctl 0).pc ≠ 101 ∧ (u.ctl 0).pc ≠ 100 → u.ref.locks 0 = none)))
+    ((u.ctl 0).pc ≠ 101 ∧ (u.ctl 0).pc ≠ 100 → u.ref.locks 0 = none))
   received : ∀ p ∈ u.ref.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
   msgFacts : ∀ m, (u.ctl 0).msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64
 
