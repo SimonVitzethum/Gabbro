@@ -67,7 +67,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         rw [← hview]
         have hsilZ : Silent (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
             h.hash c i t2 (Instr.take 1 0)
-            { t2 with msg := (fun r => if r = 1 then some (j, msg) else t2.msg r),
+            { t2 with
+              msg :=  (fun r => if r = 1 then some (j, msg) else t2.msg r),
               msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), 
               pc := t2.pc + 1 } :=
           Silent.take 1 0 j msg hevZ hqid
@@ -151,7 +152,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         rw [← hview]
         have hsilZ : Silent (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
             h.hash c i t2 (Instr.take 1 0)
-            { t2 with msg := (fun r => if r = 1 then none else t2.msg r),
+            { t2 with
+              msg :=  (fun r => if r = 1 then none else t2.msg r),
               msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), 
               pc := t2.pc + 1 } :=
           Silent.takeNone 1 0 (fun j' msg' hev' hqid' hHb' => by
