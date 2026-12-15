@@ -37,12 +37,12 @@ def spawnJoinSegHead : String := printTextOf pSpawnJoinD (pSpawnJoinS.take 7) ++
 /-- The tail segment of `p_spawnjoin`: the spawned context from the entry line on. -/
 def spawnJoinSegTail : String := printTextOf [] (pSpawnJoinS.drop 7)
 
-/-- The head segment of `p_preempt`: header and body up to the entry line `7`, with the
+/-- The head segment of `p_preempt`: header and body up to the entry line `8`, with the
     joining newline. -/
-def preemptSegHead : String := printTextOf pPreemptD (pPreemptS.take 6) ++ "\n"
+def preemptSegHead : String := printTextOf pPreemptD (pPreemptS.take 7) ++ "\n"
 
 /-- The tail segment of `p_preempt`: the spawned context from the entry line on. -/
-def preemptSegTail : String := printTextOf [] (pPreemptS.drop 6)
+def preemptSegTail : String := printTextOf [] (pPreemptS.drop 7)
 
 /-- The rules of `M1`: every text is one form, except the two entry programs, which cut
     at their entry line; the template of a form is by text, the merged cases first and
@@ -247,16 +247,16 @@ theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = 
 /-- The segments of `p_preempt` join to its text. -/
 theorem preemptSegs_join : String.join [preemptSegHead, preemptSegTail] = p_preempt := by
   have hne1 : pPreemptD.map (fun d => joinWords (printDeclWords d)) ++
-        (pPreemptS.take 6).map (fun s => joinWords (printStmt s)) ≠ [] :=
+        (pPreemptS.take 7).map (fun s => joinWords (printStmt s)) ≠ [] :=
     List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _
-  have hts : pPreemptS.drop 6 ≠ [] := by
-    have hlen : (pPreemptS.drop 6).length = 2 := rfl
+  have hts : pPreemptS.drop 7 ≠ [] := by
+    have hlen : (pPreemptS.drop 7).length = 2 := rfl
     intro hcontra
     rw [hcontra] at hlen
     simp only [List.length_nil] at hlen
     cases hlen
-  have h := printTextOf_append_newline (ss := pPreemptS.take 6)
-    (ts := pPreemptS.drop 6) hne1 hts
+  have h := printTextOf_append_newline (ss := pPreemptS.take 7)
+    (ts := pPreemptS.drop 7) hne1 hts
   rw [List.take_append_drop] at h
   have hjoin : String.join [preemptSegHead, preemptSegTail] =
       preemptSegHead ++ preemptSegTail := by
