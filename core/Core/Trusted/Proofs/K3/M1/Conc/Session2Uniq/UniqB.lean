@@ -55,7 +55,8 @@ theorem bStepAt_result_unique {M : CodeModel} {hw : S.SHw}
         (.offer 0 ((bSegThreadAt hw (bRoundThread hw r) 3).reg .rax)) s' := hstep
     have hrax3 : (bSegThreadAt hw (bRoundThread hw r) 3).reg .rax = 0 := by
       have h := (bSegThreadAt_regs (hw := hw) (bRoundThread_inv hw r) 3 (by omega)).1
-      simpa using h
+      rw [if_neg (by omega : ¬ ((3 : Nat) = 11))] at h
+      exact h
     rw [sstep_offer_unique (hthj 3 (by omega)) hstep']
     simp only [bStateAt, div13_add1 r 3 (by omega), mod13_add1 r 3 (by omega),
       bSegStateAt, bSegThreadAt, bSegS4offer, hrax3, bSegT2w]

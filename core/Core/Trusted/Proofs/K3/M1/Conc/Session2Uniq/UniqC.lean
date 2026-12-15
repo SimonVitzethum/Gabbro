@@ -105,7 +105,8 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
           (.offer 0 ((cSegThreadAt hw (cRoundThread hw r) 3).reg .rax)) s' := hstep
       have hrax3 : (cSegThreadAt hw (cRoundThread hw r) 3).reg .rax = 0 := by
         have h := (cSegThreadAt_regs (hw := hw) (cRoundThread_inv hw r) 3 (by omega)).1
-        simpa using h
+        rw [if_neg (by omega : ¬ ((3 : Nat) = 11))] at h
+        exact h
       rw [sstep_offer_unique (hthj 3 (by omega)) hstep']
       simp only [cStateAt, not_lt6_add1, ↓reduceIte,
         div13_sub6_add1 r 3 (by omega),
