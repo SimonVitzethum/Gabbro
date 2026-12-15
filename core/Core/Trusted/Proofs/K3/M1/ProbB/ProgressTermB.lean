@@ -82,8 +82,9 @@ theorem pTerm_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     hFault, hCrash, fun _ => termForms_mca (fun e he => by cases he), hNoise, hWb, ?_,
     rfl⟩, hdur.symm, hRecv, hAcc, hFaultVal, hAlloc⟩
   intro c
-  refine ⟨[], ⟨?_, fun p hp => by cases hp, List.Pairwise.nil⟩,
-    fun _ => ⟨Thread.done _, fun p hp => by cases hp, ?_, ?_⟩, fun _ p hp => by cases hp⟩
+  refine ⟨[], ⟨?_, fun p hp => (List.not_mem_nil hp).elim, List.Pairwise.nil⟩,
+    fun _ => ⟨Thread.done _, fun _ p hp _ => (List.not_mem_nil hp).elim, ?_, ?_⟩,
+    fun _ p hp => (List.not_mem_nil hp).elim⟩
   · intro i e hi _
     rw [hevnone i] at hi
     cases hi
@@ -166,7 +167,7 @@ theorem k3m1_pTerm_terminatesB {M : CodeModel} (hE : M.elaborate = elaborateText
         rfl
       have hacts : (lastExec (M.initDom p_term) (beforeHwB hh)).actsOf 0 = 0 := by
         rw [hne]
-        simp only [lastExec, Execution.actsOf, ofList_size, List.length_nil,
+        simp only [lastExec, Execution.actsOf, Execution.ofList, List.length_nil,
           List.range_zero, List.filter_nil, List.length_nil]
       have hcrashfree0 : ∀ i, (lastExec (M.initDom p_term) (beforeHwB hh)).event i ≠
           some .crash := by
