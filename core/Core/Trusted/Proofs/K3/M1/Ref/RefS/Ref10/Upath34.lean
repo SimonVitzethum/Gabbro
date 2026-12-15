@@ -24,7 +24,8 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hcrash : hw.crashes = false) (hfault : hw.faults = false) (hcpu : hw.cpuFaults = false)
     (hsamp : hw.sampling = false) (hspecf : hw.specFollowsCode = true)
     (hspd : hw.splitDetect = false)
-    {s : S.SState} {ls : List (Option (S.implS img os hw).Label)} {t : S.SState} {n : Nat}
+    {s : (S.implS img os hw).State} {ls : List (Option (S.implS img os hw).Label)}
+    {t : (S.implS img os hw).State} {n : Nat}
     (h : IdealRun.UnitPath (S.implS img os hw) 0
       (fun s l => (S.implS img os hw).actor s l = some 0 ∧
           (S.implS img os hw).error l = false ∨
