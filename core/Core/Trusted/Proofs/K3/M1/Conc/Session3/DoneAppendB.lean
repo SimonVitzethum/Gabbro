@@ -107,7 +107,7 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
         exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
       · rw [htouchdef]
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
-  have hcont := sess_thread_append_send F hL' htouch rfl hpc1
+  have hcont := sess_thread_append_send (hw := hw) F hL' htouch rfl hpc1
   have hList : (L ++ [tickEv, touchEv]) ++
       [.send 0 ⟨0, 0, (u1.atJoin
         (M.code txt).joinAt).reg 2⟩ 0 false none] =
