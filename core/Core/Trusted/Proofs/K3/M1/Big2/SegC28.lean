@@ -110,7 +110,7 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           Nat.le_refl _
         refine ⟨?_, ?_⟩
         · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-          refine pBigPhase_intro (q := 99) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+          refine pBigPhase_intro (q := 99) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
           · exact hpc
           · exact ended_convert hu.ended (by omega) (by omega)
           · refine ⟨by omega, by omega, ?_⟩
@@ -214,7 +214,7 @@ theorem act_lock100 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         Nat.le_refl _
       refine ⟨?_, ?_⟩
       · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-        refine pBigPhase_intro (q := 100) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        refine pBigPhase_intro (q := 100) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
         · exact hpc
         · exact ended_convert hu.ended (by omega) (by omega)
         · refine ⟨by omega, by omega, ?_⟩
@@ -333,7 +333,9 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.1 (by omega),
         fun h => absurd h (by omega), ?_⟩
-      · show (Step.apply u.ref (.lockRelease 0 0)).locks 0 = none
+      · intro _
+        show (Step.apply (Step.apply u.ref (.lockRelease 0 0)) (.tick 0 d rd)).locks 0 = none
+        show (Step.apply u.ref (.lockRelease 0 0)).locks 0 = none
         show (if (0 : Nat) = 0 ∧ (u.ref.locks 0).map Prod.fst = some 0 then none
           else u.ref.locks 0) = none
         rw [if_pos ⟨rfl, by rw [hlocks101]⟩]
