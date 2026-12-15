@@ -38,12 +38,15 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
     (htail : Thread x (M.code txt) h c
       { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell dm, w, false⟩ }
       evs)
-    (ih : ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) h c t evs →
-      MemBInv base t → (∀ p ∈ evs, x.event p.1 = some p.2) →
+    (ih : MemBInv base
+        { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell dm, w, false⟩ } →
+      (∀ p ∈ evs, x.event p.1 = some p.2) →
       evs.Pairwise (fun p q => Hb x p.1 q.1) →
       (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
         (i, e) ∈ evs ∨ i ≤ memHeadIdx x evs) →
-      (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
+      (∀ b g, ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, h.timingCell dm, w, false⟩ }).cap 1 =
+        ⟨b, g, true⟩ → base + 2 ≤ ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+          h.timingCell dm, w, false⟩ }).pc → ∃ a owner d,
         x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
         a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
@@ -176,7 +179,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
         simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
       | @allocFail _ _ _ _ _ _ _ hfail =>
         exfalso
@@ -268,7 +271,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
             obtain ⟨a, owner, d, ha, halt, hbound3, hcrash3⟩ :=
               hsince b g hcap1t (by omega)
             exact ⟨a, owner, d, ha, halt, hbound3, hcrash3⟩
-        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
     · cases hem with
       | @load _ _ _ _ _ _ _ v lb hRead _ _ =>
@@ -358,7 +361,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
               congrArg (fun ev : Ev => match ev with
                 | .access _ e _ _ => e.kind | _ => .read) heq
             cases hkind
-        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
     · cases hem
     · cases hem with
@@ -427,7 +430,7 @@ theorem thread_mem_alloc_before_emit {M : CodeModel} {txt : String} {base : Nat}
         simp only [List.mem_cons] at hp
         rcases hp with rfl | hp
         · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-        · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+        · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
             hcomplete' hsince' q hp b g hform
     · cases hem
 

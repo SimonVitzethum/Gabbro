@@ -28,12 +28,13 @@ theorem thread_mem_alloc_before_tick {M : CodeModel} {txt : String} {base : Nat}
     {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)}
     (hown : t.owed = some p) (htk : p.ticked = false) (hu : x.uarchAt i p.cell = p.w)
     (htail : Thread x (M.code txt) h c { t with owed := some { p with ticked := true } } evs)
-    (ih : ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) h c t evs →
-      MemBInv base t → (∀ p ∈ evs, x.event p.1 = some p.2) →
+    (ih : MemBInv base { t with owed := some { p with ticked := true } } →
+      (∀ p ∈ evs, x.event p.1 = some p.2) →
       evs.Pairwise (fun p q => Hb x p.1 q.1) →
       (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
         (i, e) ∈ evs ∨ i ≤ memHeadIdx x evs) →
-      (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
+      (∀ b g, ({ t with owed := some { p with ticked := true } }).cap 1 = ⟨b, g, true⟩ →
+        base + 2 ≤ ({ t with owed := some { p with ticked := true } }).pc → ∃ a owner d,
         x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
         a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
@@ -156,7 +157,7 @@ theorem thread_mem_alloc_before_tick {M : CodeModel} {txt : String} {base : Nat}
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-    · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+    · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
         hcomplete' hsince' q hp b g hform
 
 /-- Touch case of allocation before access in a `p_mem` thread. -/
@@ -170,12 +171,13 @@ theorem thread_mem_alloc_before_touch {M : CodeModel} {txt : String} {base : Nat
     {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)}
     (hown : t.owed = some p) (htk : p.ticked = true)
     (htail : Thread x (M.code txt) h c { t with owed := none } evs)
-    (ih : ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) h c t evs →
-      MemBInv base t → (∀ p ∈ evs, x.event p.1 = some p.2) →
+    (ih : MemBInv base { t with owed := none } →
+      (∀ p ∈ evs, x.event p.1 = some p.2) →
       evs.Pairwise (fun p q => Hb x p.1 q.1) →
       (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
         (i, e) ∈ evs ∨ i ≤ memHeadIdx x evs) →
-      (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
+      (∀ b g, ({ t with owed := none }).cap 1 = ⟨b, g, true⟩ →
+        base + 2 ≤ ({ t with owed := none }).pc → ∃ a owner d,
         x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
         a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
@@ -309,7 +311,7 @@ theorem thread_mem_alloc_before_touch {M : CodeModel} {txt : String} {base : Nat
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
-    · exact ih htail hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
+    · exact ih hsucc (fun p hp2 => hxev p (List.mem_cons_of_mem _ hp2)) hpairtail
         hcomplete' hsince' q hp b g hform
 
 end Gabbro.Core.Goal.M1.Inout
