@@ -317,3 +317,5 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemProbSecureA
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemSecureProbB
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsExistA
+
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemContinuesA
