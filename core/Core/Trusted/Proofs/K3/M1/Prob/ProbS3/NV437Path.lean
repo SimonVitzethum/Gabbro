@@ -166,18 +166,7 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hpickA := schedPick_exec_cmp (privQ := 999) (privA := 0) (hw := hw) hos ht0
         hdonef hcode hcode_ne
       rw [hpickA]; rfl
-    · have hstagek : stageRip k = 9 + (k - 17) % 8 ∨ stageRip k = k := by
-        by_cases hk16 : k ≤ 16
-        · right
-          have hkcases : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨
-              k = 15 ∨ k = 16 := by omega
-          rcases hkcases with hk | hk | hk | hk | hk | hk | hk | hk <;> subst hk <;> rfl
-        · left
-          have hk17eq : k = (k - 17) + 17 :=
-            (Nat.sub_add_cancel (show 17 ≤ k from Nat.le_of_not_le hk16)).symm
-          have htmp : stageRip ((k - 17) + 17) = 9 + (k - 17) % 8 := rfl
-          rwa [← hk17eq] at htmp
-      have hk8 : k = 8 := by
+    · have hk8 : k = 8 := by
         have hkgt : 4 < k := by
           by_contra hle
           push_neg at hle
@@ -195,6 +184,17 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hripL (by decide)
         · exact hk
         · exfalso
+          have hstagek : stageRip k = 9 + (k - 17) % 8 ∨ stageRip k = k := by
+            by_cases hk16 : k ≤ 16
+            · right
+              have hkcases : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨
+                  k = 15 ∨ k = 16 := by omega
+              rcases hkcases with hk | hk | hk | hk | hk | hk | hk | hk <;> subst hk <;> rfl
+            · left
+              have hk17eq : k = (k - 17) + 17 :=
+                (Nat.sub_add_cancel (show 17 ≤ k from Nat.le_of_not_le hk16)).symm
+              have htmp : stageRip ((k - 17) + 17) = 9 + (k - 17) % 8 := rfl
+              rwa [← hk17eq] at htmp
           rw [hripk] at hripL
           rcases hstagek with hstagek | hstagek <;> rw [hstagek] at hripL
           · exact absurd (Nat.le_trans (Nat.le_add_right 9 ((k - 17) % 8))
@@ -338,7 +338,8 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
     hacc, hhw, hos0, ?_, Nat.one_pos, ?_, hvalid, 120, ?_, ?_⟩
   · rw [hends]; exact List.mem_cons_self
   · simp only [Nat.cast_ofNat]; exact one_lt_two
-  · have hpath := endsSchedPath_inv hE hf ht hos hos0 hhw 120
+  · classical
+    have hpath := endsSchedPath_inv hE hf ht hos hos0 hhw 120
     obtain ⟨hreached, hinv120, hsteps120, -, -, hnotbad120, hthread120, -⟩ := hpath
     have hbefore120 : S.beforeHwS (endsSchedPath M S.genericOs hw hos 120) =
         endsSchedPath M S.genericOs hw hos 120 :=
@@ -369,19 +370,30 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
         0 < (ws.sum : ℚ) := by
       intro h ws hdraw
       cases hA1 : (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h).1 with
-      | none => simp only [S.drawS, hA1] at hdraw
+      | none =>
+          have hdraw0 : S.drawS (M.simage p_ends)
+              (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h) = none := by
+            show (match (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h).1 with
+              | some (.call _ n args _ _) => match (M.simage p_ends).io.input n args with
+                | some q => if (M.simage p_ends).decl.random q = [] then none
+                  else some ((M.simage p_ends).decl.random q)
+                | none => none
+              | _ => none) = none
+            rw [hA1]
+          rw [hdraw0] at hdraw
+          cases hdraw
       | some ev =>
           cases ev with
           | call k0 n0 args0 r0 ps0 =>
               by_cases hq : (M.simage p_ends).io.input n0 args0 = some 0
               · have hinput : (M.simage p_ends).io.input n0 args0 = some 0 := hq
                 have hrq : (M.simage p_ends).decl.random 0 = [1, 1] := pEnds_decl.2
-                simp only [S.drawS, hA1, hinput, hrq] at hdraw
+                simp only [S.drawS, hA1, hinput, hrq, ↓reduceIte] at hdraw
                 injection hdraw with hws'
                 subst hws'
                 exact_mod_cast (show (0 : Nat) < 2 by decide)
               · by_cases hinput : (M.simage p_ends).io.input n0 args0 = none
-                · simp only [S.drawS, hA1, hinput] at hdraw
+                · simp only [S.drawS, hA1, hinput, ↓reduceIte] at hdraw
                 · have hinput' : ∃ q, (M.simage p_ends).io.input n0 args0 = some q := by
                     cases hio2 : (M.simage p_ends).io.input n0 args0 with
                     | none => exact absurd hio2 hinput
@@ -391,7 +403,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
                     ends_random_decl hf q
                   by_cases hq0 : q = 0
                   · subst hq0
-                    simp only [S.drawS, hA1, hq2, pEnds_decl.2] at hdraw
+                    simp only [S.drawS, hA1, hq2, pEnds_decl.2, ↓reduceIte] at hdraw
                     injection hdraw with hws'
                     subst hws'
                     exact_mod_cast (show (0 : Nat) < 2 by decide)
