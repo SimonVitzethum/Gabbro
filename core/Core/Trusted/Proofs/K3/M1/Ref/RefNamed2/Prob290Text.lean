@@ -348,44 +348,4 @@ theorem r290t_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     r290t_declPrintable r290_textOk r290t_ne 0 (by rfl)
   simpa only [r290tD, List.length_cons, List.length_nil] using h
 
-/-- Every context of `r290e` starts in domain `0`. -/
-theorem r290e_domains {M : CodeModel} : ∀ c, M.initDom r290e c = 0 := by
-  intro c
-  show domainsOfText (printTextOf r290eD r290S) c = 0
-  rw [domainsOfText_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-  simp only [r290eD, List.foldl_cons, List.foldl_nil]
-
-/-- `r290e` declares no durable region. -/
-theorem r290e_durable_none : durableOfText r290e = none := by
-  show durableOfText (printTextOf r290eD r290S) = none
-  rw [durableOfText_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-  simp only [r290eD, List.foldl_cons, List.foldl_nil]
-
-/-- No context is a device in `r290e`. -/
-theorem r290e_device {M : CodeModel} : ∀ c, (M.decl r290e).device c = false := by
-  intro c
-  show (Decl.ofText (printTextOf r290eD r290S)).device c = false
-  rw [decl_device_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-  rfl
-
-/-- Every context of `r290t` starts in domain `0`. -/
-theorem r290t_domains {M : CodeModel} : ∀ c, M.initDom r290t c = 0 := by
-  intro c
-  show domainsOfText (printTextOf r290tD r290S) c = 0
-  rw [domainsOfText_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-  simp only [r290tD, List.foldl_cons, List.foldl_nil]
-
-/-- `r290t` declares no durable region. -/
-theorem r290t_durable_none : durableOfText r290t = none := by
-  show durableOfText (printTextOf r290tD r290S) = none
-  rw [durableOfText_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-  simp only [r290tD, List.foldl_cons, List.foldl_nil]
-
-/-- No context is a device in `r290t`. -/
-theorem r290t_device {M : CodeModel} : ∀ c, (M.decl r290t).device c = false := by
-  intro c
-  show (Decl.ofText (printTextOf r290tD r290S)).device c = false
-  rw [decl_device_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-  rfl
-
 end Gabbro.Core.Goal.M1.RefNamed
