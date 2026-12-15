@@ -174,3 +174,4 @@ public import Core.Trusted.Proofs.K3.M1.Session2.GenGuaranteesA
 public import Core.Trusted.Proofs.K3.M1.Session2.GenSecureProbA
 public import Core.Trusted.Proofs.K3.M1.Session2.GenContinuesA
 public import Core.Trusted.Proofs.K3.M1.Session2.GenProgressA
+public import Core.Trusted.Proofs.K3.M1.Session2.ChainSegS
