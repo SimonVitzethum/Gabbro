@@ -73,7 +73,7 @@ theorem untimed_preempt_swap {e : Ev} {c c' : Nat} {hs : List Handle}
 theorem getElem?_swap_left {pre suf : List Ev} {a b : Ev} :
     (pre ++ [a, b] ++ suf)[pre.length]? = some a := by
   rw [List.append_assoc, List.getElem?_append_right (l₁ := pre) (i := pre.length) (le_refl _)]
-  simp only [Nat.sub_self, List.getElem?_cons_zero]
+  simp only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero]
 
 /-- The list lookup at the right of an adjacent pair. -/
 theorem getElem?_swap_right {pre suf : List Ev} {a b : Ev} :
@@ -88,8 +88,8 @@ theorem getElem?_swap_right {pre suf : List Ev} {a b : Ev} :
 theorem swapIdx_swapIdx (p i : Nat) : swapIdx p (swapIdx p i) = i := by
   have e1 : swapIdx p p = p + 1 := by simp only [swapIdx, ↓reduceIte]
   have e2 : swapIdx p (p + 1) = p := by
-    simp only [swapIdx]
-    rw [if_neg (by omega : ¬ (p + 1 = p)), if_pos rfl]
+    have hne : ¬ (p + 1 = p) := by omega
+    simp only [swapIdx, hne, ↓reduceIte]
   by_cases h1 : i = p
   · rw [h1, e1, e2]
   · by_cases h2 : i = p + 1
