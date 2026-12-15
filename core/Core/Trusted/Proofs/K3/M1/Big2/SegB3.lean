@@ -204,16 +204,16 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
             (pBigBase + 8 = pBigBase + 9 ∨ pBigBase + 8 = pBigBase + 10))
           (fun b => hcells10 b) hu.noncesWeak hu.noncesStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;>
-            exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by
+            rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
             (pBigBase + 8 = pBigBase + 9 ∨ pBigBase + 8 = pBigBase + 10 ∨ pBigBase + 8 = pBigBase + 94))
           (fun b => hcells10 b) hu.keysUsedWeak hu.keysUsedStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h | h <;>
-            exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by
+            rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer

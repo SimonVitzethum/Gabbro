@@ -195,16 +195,16 @@ theorem act_erase45 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             (pBigBase + 43 = pBigBase + 9 ∨ pBigBase + 43 = pBigBase + 10))
           (fun b => hcells45 b) hu.noncesWeak hu.noncesStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;>
-            exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by
+            rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             (pBigBase + 43 = pBigBase + 9 ∨ pBigBase + 43 = pBigBase + 10 ∨ pBigBase + 43 = pBigBase + 94))
           (fun b => hcells45 b) hu.keysUsedWeak hu.keysUsedStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h | h <;>
-            exact absurd (Nat.add_left_cancel h) (by decide))
+          (fun x _ hPx => by
+            rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
