@@ -109,7 +109,6 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
       (have hctx := ofList_wellFormed_any.poSameCtx _ _ _ _ hpo rfl rfl;
         exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx))
   | sw hsw =>
-    rename_i ii
     rcases hsw with hacc | hhandoff | hspawn | hend | hpreempt
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha1, hb1, -, -, -, hrf, -, -⟩ := hacc
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
@@ -300,8 +299,8 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
           show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
           spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
     · rcases hpreempt with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-      · have hb13 : _ = 13 ∨ _ = 14 ∨ _ = 15 := by
-          simpa only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] using hb
+      · have hb13 := hb
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb13
         rcases hb13 with hb13 | hb13 | hb13
         · rw [hb13] at hbv
           simp only [show xEraseB12.event 13 = some eraseEvB12 from rfl, eraseEvB12,
@@ -312,9 +311,8 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
         · rw [hb13] at hbv
           simp only [show xEraseB12.event 15 = some touchEvB11 from rfl, touchEvB11,
             Option.some.injEq, reduceCtorEq] at hbv
-      · have ha13 : ii = 0 ∨ ii = 1 ∨ ii = 2 ∨ ii = 3 ∨ ii = 4 ∨ ii = 5 ∨ ii = 6 ∨ ii = 7 ∨
-            ii = 8 ∨ ii = 9 ∨ ii = 10 ∨ ii = 11 ∨ ii = 12 := by
-          simpa only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] using ha
+      · have ha13 := ha
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha13
         rcases ha13 with ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 |
           ha13 | ha13 | ha13
         · rw [ha13] at haev
