@@ -185,18 +185,47 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
     ∀ z ∈ (sessViewStep l xs dlv k mine peer peerCh acc i).1,
       z = none ∨ z = some (false, 0) ∨ z = some (true, 0) := by
   obtain ⟨out, stopped, lastReset, ownCrash⟩ := acc
-  have hchar : (sessViewStep l xs dlv k mine peer peerCh
-        (out, stopped, lastReset, ownCrash) i).1 = out ∨
-      (∃ b, (sessViewStep l xs dlv k mine peer peerCh
-        (out, stopped, lastReset, ownCrash) i).1 = out ++ [none, some (b, 0)]) ∨
-      (∃ b, (sessViewStep l xs dlv k mine peer peerCh
-        (out, stopped, lastReset, ownCrash) i).1 = out ++ [some (b, 0)]) := by
-    cases hev : (xs k).event i with
+  intro z hz
+  cases hev : (xs k).event i with
+  | none =>
+    cases hend : endStep l xs dlv k i with
     | none =>
-      cases hend : endStep l xs dlv k i with
+      simp only [sessViewStep, hev, hend] at hz
+      exact hacc z hz
+    | some step =>
+      obtain ⟨b, hb⟩ : ∃ b, step = (b, 0) := by
+        rcases hstep with h | ⟨b, hb⟩
+        · rw [hend] at h
+          cases h
+        · exact ⟨b, by rw [hend] at hb; exact Option.some.inj hb⟩
+      subst hb
+      simp only [sessViewStep, hev, hend] at hz
+      split at hz <;> try split at hz <;> try split at hz <;> try split at hz <;>
+        try split at hz <;>
+        simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at hz <;>
+        first
+          | exact hacc z hz
+          | (rcases hz with hz | hz | hz
+             · exact hacc z hz
+             · exact Or.inl hz
+             · cases b
+               · exact Or.inr (Or.inl hz)
+               · exact Or.inr (Or.inr hz))
+          | (rcases hz with hz | hz
+             · exact hacc z hz
+             · cases b
+               · exact Or.inr (Or.inl hz)
+               · exact Or.inr (Or.inr hz))
+  | some e =>
+    by_cases hcrash : e = .crash
+    · subst hcrash
+      simp only [sessViewStep, hev] at hz
+      exact hacc z hz
+    · cases hend : endStep l xs dlv k i with
       | none =>
-        simp only [sessViewStep, hev, hend]
-        exact Or.inl rfl
+        simp only [sessViewStep, hev, hend] at hz
+        split at hz <;> exact hacc z hz
       | some step =>
         obtain ⟨b, hb⟩ : ∃ b, step = (b, 0) := by
           rcases hstep with h | ⟨b, hb⟩
@@ -204,57 +233,24 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
             cases h
           · exact ⟨b, by rw [hend] at hb; exact Option.some.inj hb⟩
         subst hb
-        simp only [sessViewStep, hev, hend]
-        split <;> try split <;> try split <;> try split <;> try split <;>
-          try split <;>
+        simp only [sessViewStep, hev, hend] at hz
+        split at hz <;> try split at hz <;> try split at hz <;> try split at hz <;>
+          try split at hz <;> try split at hz <;>
+          simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+            or_false] at hz <;>
           first
-            | exact Or.inl rfl
-            | exact Or.inr (Or.inl ⟨b, rfl⟩)
-            | exact Or.inr (Or.inr ⟨b, rfl⟩)
-    | some e =>
-      by_cases hcrash : e = .crash
-      · subst hcrash
-        simp only [sessViewStep, hev]
-        exact Or.inl rfl
-      · cases hend : endStep l xs dlv k i with
-        | none =>
-          simp only [sessViewStep, hev, hend]
-          split <;> exact Or.inl rfl
-        | some step =>
-          obtain ⟨b, hb⟩ : ∃ b, step = (b, 0) := by
-            rcases hstep with h | ⟨b, hb⟩
-            · rw [hend] at h
-              cases h
-            · exact ⟨b, by rw [hend] at hb; exact Option.some.inj hb⟩
-          subst hb
-          simp only [sessViewStep, hev, hend]
-          split <;> try split <;> try split <;> try split <;> try split <;>
-            try split <;>
-            first
-              | exact Or.inl rfl
-              | exact Or.inr (Or.inl ⟨b, rfl⟩)
-              | exact Or.inr (Or.inr ⟨b, rfl⟩)
-  intro z hz
-  rcases hchar with h1 | ⟨b, h1⟩ | ⟨b, h1⟩
-  · rw [h1] at hz
-    exact hacc z hz
-  · rw [h1] at hz
-    rcases List.mem_append.mp hz with hz | hz
-    · exact hacc z hz
-    · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hz
-      rcases hz with rfl | rfl
-      · exact Or.inl rfl
-      · cases b
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr rfl)
-  · rw [h1] at hz
-    rcases List.mem_append.mp hz with hz | hz
-    · exact hacc z hz
-    · simp only [List.mem_singleton] at hz
-      subst hz
-      cases b
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr rfl)
+            | exact hacc z hz
+            | (rcases hz with hz | hz | hz
+               · exact hacc z hz
+               · exact Or.inl hz
+               · cases b
+                 · exact Or.inr (Or.inl hz)
+                 · exact Or.inr (Or.inr hz))
+            | (rcases hz with hz | hz
+               · exact hacc z hz
+               · cases b
+                 · exact Or.inr (Or.inl hz)
+                 · exact Or.inr (Or.inr hz))
 
 /-- The fold of `endViewSeg` keeps the session-step form. -/
 theorem sessViewStep_foldl_mem {l : Link} {xs : Nat → Execution}
