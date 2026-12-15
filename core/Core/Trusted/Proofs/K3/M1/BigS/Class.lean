@@ -107,7 +107,7 @@ theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
   have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue]
+  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD]
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/
@@ -175,6 +175,7 @@ theorem big_code_pred {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hT : M.srules.template p_big = bigTemplate) {p : Nat × Nat} (hp : p ∈ bigCallTable) :
     (M.simage p_big).code (p.1 - 1) = some (S.SInstr.movRI .rax p.2) := by
   rw [k3m1_big_image_code hS hT, (big_call_facts p hp).1]
+  rfl
 
 /-- The start state satisfies the invariant. -/
 theorem big_inv_start (os : S.Os) : bigInv (S.SState.start os) := by
@@ -188,6 +189,7 @@ theorem big_inv_start (os : S.Os) : bigInv (S.SState.start os) := by
       cases ht
       rfl
     subst ht0
+    have hrip0 : (S.Thread.start os.startRegs os.startFlags).rip = 0 := rfl
     refine ⟨rfl, Nat.zero_le 386, by omega, ?_, ?_, ?_⟩
     · intro _ p hp hrip
       have hpos := bigCallTable_fst_pos (a := p.1) (n := p.2) (by
