@@ -205,22 +205,23 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
         first
           | exact hacc z hz
           | (have hz2 : z ∈ out ++ [none, some (b, 0)] := hz
-             rcases List.mem_append.mp hz2 with hz2 | hz2
-             · exact hacc z hz2
-             · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
-                 or_false] at hz2
-               rcases hz2 with hz2 | hz2
-               · exact Or.inl hz2
-               · cases b
-                 · exact Or.inr (Or.inl hz2)
-                 · exact Or.inr (Or.inr hz2))
+             simp only [List.mem_append, List.mem_cons, List.mem_singleton,
+               List.not_mem_nil, or_false] at hz2
+             rcases hz2 with hz2 | hz2 | hz2 <;>
+             first
+               | exact hacc z hz2
+               | exact Or.inl hz2
+               | (cases b <;> first
+                   | exact Or.inr (Or.inl hz2)
+                   | exact Or.inr (Or.inr hz2)))
           | (have hz2 : z ∈ out ++ [some (b, 0)] := hz
-             rcases List.mem_append.mp hz2 with hz2 | hz2
-             · exact hacc z hz2
-             · simp only [List.mem_singleton] at hz2
-               cases b
-               · exact Or.inr (Or.inl hz2)
-               · exact Or.inr (Or.inr hz2))
+             simp only [List.mem_append, List.mem_singleton, or_false] at hz2
+             rcases hz2 with hz2 | hz2 <;>
+             first
+               | exact hacc z hz2
+               | (cases b <;> first
+                   | exact Or.inr (Or.inl hz2)
+                   | exact Or.inr (Or.inr hz2)))
   | some e =>
     by_cases hcrash : e = .crash
     · subst hcrash
@@ -243,22 +244,23 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
           first
             | exact hacc z hz
             | (have hz2 : z ∈ out ++ [none, some (b, 0)] := hz
-               rcases List.mem_append.mp hz2 with hz2 | hz2
-               · exact hacc z hz2
-               · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
-                   or_false] at hz2
-                 rcases hz2 with hz2 | hz2
-                 · exact Or.inl hz2
-                 · cases b
-                   · exact Or.inr (Or.inl hz2)
-                   · exact Or.inr (Or.inr hz2))
+               simp only [List.mem_append, List.mem_cons, List.mem_singleton,
+                 List.not_mem_nil, or_false] at hz2
+               rcases hz2 with hz2 | hz2 | hz2 <;>
+               first
+                 | exact hacc z hz2
+                 | exact Or.inl hz2
+                 | (cases b <;> first
+                     | exact Or.inr (Or.inl hz2)
+                     | exact Or.inr (Or.inr hz2)))
             | (have hz2 : z ∈ out ++ [some (b, 0)] := hz
-               rcases List.mem_append.mp hz2 with hz2 | hz2
-               · exact hacc z hz2
-               · simp only [List.mem_singleton] at hz2
-                 cases b
-                 · exact Or.inr (Or.inl hz2)
-                 · exact Or.inr (Or.inr hz2))
+               simp only [List.mem_append, List.mem_singleton, or_false] at hz2
+               rcases hz2 with hz2 | hz2 <;>
+               first
+                 | exact hacc z hz2
+                 | (cases b <;> first
+                     | exact Or.inr (Or.inl hz2)
+                     | exact Or.inr (Or.inr hz2)))
 
 /-- The fold of `endViewSeg` keeps the session-step form. -/
 theorem sessViewStep_foldl_mem {l : Link} {xs : Nat → Execution}
