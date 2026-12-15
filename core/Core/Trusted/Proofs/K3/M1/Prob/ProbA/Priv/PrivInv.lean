@@ -369,11 +369,11 @@ theorem invPriv_of_ctl_received {u v : CSys} (hu : InvPriv u) (hctl : v.ctl = u.
         by rw [hctl0]; exact h8, by rw [hctl0]; exact h9, hmsgT 2 hm,
         by rw [hended]; exact hend, True.intro⟩)))))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact h2, hregT 1 3 h3,
         hregT 2 4 h4, by rw [hctl0]; exact h5, hreg6T h6, by rw [hctl0]; exact h7,
         by rw [hctl0]; exact h8, by rw [hctl0]; exact h9, hmsgT 2 hm,
-        by rw [hended]; exact hend, True.intro⟩))))))))))))))))
+        by rw [hended]; exact hend, True.intro⟩)))))))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inl ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact h2,
