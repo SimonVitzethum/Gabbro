@@ -92,12 +92,12 @@ theorem mod13_12 {r : Nat} : (13 * r + 12 + 1) % 13 = 0 := by
 
 /-- A segment index of `p_sessC`'s infinite trace is not below the initial six. -/
 theorem not_lt6_add {r j : Nat} : ¬ (6 + 13 * r + j < 6) :=
-  Nat.not_lt_of_ge (le_trans (Nat.le_add_right 6 (13 * r)) (Nat.le_add_right _ _))
+  Nat.not_lt_of_ge (Nat.le_trans (Nat.le_add_right 6 (13 * r)) (Nat.le_add_right _ _))
 
 /-- A successor segment index of `p_sessC`'s infinite trace is not below six. -/
 theorem not_lt6_add1 {r j : Nat} : ¬ (6 + 13 * r + j + 1 < 6) :=
-  Nat.not_lt_of_ge (le_trans (Nat.le_add_right 6 (13 * r))
-    (le_trans (Nat.le_add_right _ j) (Nat.le_add_right _ _)))
+  Nat.not_lt_of_ge (Nat.le_trans (Nat.le_add_right 6 (13 * r))
+    (Nat.le_trans (Nat.le_add_right _ j) (Nat.le_add_right _ _)))
 
 /-- Writing an index past the initial six by its segment quotient and remainder. -/
 theorem eq6_add_div_mod {i : Nat} (hi : 6 ≤ i) :
