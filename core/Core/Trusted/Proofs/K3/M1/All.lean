@@ -303,3 +303,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session3.ChainProgressB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.ProgressLegsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeRecvB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferEmitEndB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferEndB
