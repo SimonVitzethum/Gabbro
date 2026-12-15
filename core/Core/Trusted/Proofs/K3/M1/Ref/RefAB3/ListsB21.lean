@@ -318,17 +318,17 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro j hh e a d w hj
       exact (hnoAccess hj).elim
     · intro i j c c' l r r' hi hj hij
-      obtain ⟨hi3, -, -⟩ := hacq hi
-      obtain ⟨hj3, -, -⟩ := hacq hj
+      obtain ⟨hi3, rfl, rfl⟩ := hacq hi
+      obtain ⟨hj3, rfl, -⟩ := hacq hj
       rcases hi3 with ⟨h3, -⟩ | ⟨h12, -⟩ <;> rcases hj3 with ⟨h3', -⟩ | ⟨h12', -⟩
-      · exact absurd (h3.symm.trans h3') hij
+      · exact absurd (h3.trans h3'.symm) hij
       · subst h3
         subst h12'
         exact Or.inl ⟨6, rfl, hHb36, hHb612⟩
       · subst h12
         subst h3'
-        exact Or.inr ⟨6, rfl, hHb36, hHb612⟩
-      · exact absurd (h12.symm.trans h12') hij
+        exact Or.inr (Or.inl ⟨6, rfl, hHb36, hHb612⟩)
+      · exact absurd (h12.trans h12'.symm) hij
     · intro j hh e a d hj
       exact (hnoAccess hj).elim
     · intro k i hk
@@ -358,7 +358,7 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro j c c' hj
       exact (hnoJoin hj).elim
     · intro a c l r ha
-      obtain ⟨ha3, -, -⟩ := hacq ha
+      obtain ⟨ha3, rfl, rfl⟩ := hacq ha
       rcases ha3 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · refine ⟨0, rfl, hHb03, ?_, ?_⟩
         · rintro ⟨k, hk, -, -⟩
@@ -378,13 +378,13 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
               (by omega)
           · exact absurd (ofList_wellFormed_any.hbForward 12 12 h2) (Nat.lt_irrefl 12)
     · intro w₁ w₂ c l hw1 hw2 hb
-      obtain ⟨hw09, -, -⟩ := hwait hw1
+      obtain ⟨hw09, rfl, rfl⟩ := hwait hw1
       obtain ⟨hw09', -, -⟩ := hwait hw2
       rcases hw09 with rfl | rfl <;> rcases hw09' with rfl | rfl
       · exact absurd (ofList_wellFormed_any.hbForward 0 0 hb) (Nat.lt_irrefl 0)
       · exact Or.inr ⟨3, 1, rfl, hHb03, hHb39⟩
       · exact absurd (ofList_wellFormed_any.hbForward 9 0 hb) (by omega)
-      · exact absurd (ofList_wellFormed_any.hbForward 0 0 hb) (Nat.lt_irrefl 0)
+      · exact absurd (ofList_wellFormed_any.hbForward 9 9 hb) (Nat.lt_irrefl 9)
   have hexecs : M.execsB rB9 h xLockB9 :=
     execsB_of_classified_ctx0_out0 hmcaE hdoms hdurable hout0 hctx0
       (eventsOf_idxFrom_zero (fun e he => (hctxOf e he).1) (fun e he => (hctxOf e he).2))
