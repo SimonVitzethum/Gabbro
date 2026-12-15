@@ -216,7 +216,15 @@ theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
         ((Instr.ask r).readsArrival)) := by
     simp only [actChoice, hi, execStepOf]
   rw [hfask, hreg]
-  simp only [CEv.emit, Option.toList_some, List.append_cons, List.append_nil]
+  show asksBy 0 q h0 + ([Step.ask 0 q,
+      Step.tick 0 (actDur hw u 0 (.ask r)) (Instr.ask r).readsArrival,
+      Step.touch 0 (hw.timingCell (u.ref.dom 0))
+        (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.ask r)
+          (touchOf (u.ctl 0)
+            (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) (.ask r)) (.ask r)))].
+    countP (fun st => match st with
+      | .ask c' q' => c' == 0 && q' == q
+      | _ => false)) = asksBy 0 q h0 + 1
   simp only [List.countP_cons, List.countP_nil, beq_self_eq_true, Bool.true_and, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1
