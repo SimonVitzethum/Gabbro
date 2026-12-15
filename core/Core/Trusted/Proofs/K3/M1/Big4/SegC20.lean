@@ -7,7 +7,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-!
   Act classification of the share segment of `p_big` (addresses `77` and `78`): the
-  share of the data cell and its free, and the segment dispatch.
+  share of the data cell and its revocation, and the segment dispatch.
 -/
 /-- Act classification at program counter `77` of `p_big`: the share. -/
 theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
@@ -85,7 +85,8 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 3,
       (((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, hreg3, husable⟩
-/-- Act classification at program counter `78` of `p_big`: freeing the data cell. -/
+/-- Act classification at program counter `78` of `p_big`: revoking the shared
+    data cell, which takes the outside party's mapping away. -/
 theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
@@ -98,10 +99,10 @@ theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[75]? = some (.free (.num 1)) := by
+  have hs : pBigS[75]? = some (.revoke (.num 1)) := by
     rw [pBigS_share (show (4 : Nat) < 5 by omega)]
     simp only [pBigShareSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 75) = some (.free 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 75) = some (.revoke 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -110,34 +111,12 @@ theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hinstr
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
-  have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d))).cells
-      b = upd u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc ((u.ref.cells (((((u.ctl
-      0).atJoin (elaborateText p_big))).cap 1)).loc).map fun cell => { cell with state := .freed }) b := fun
-      b => rfl
-  have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)
-      d))).cells loc = some cell →
-      ∃ c0, u.ref.cells loc = some c0 ∧ cell.gen = c0.gen ∧
-        (loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc → cell.state = .freed) ∧ (loc ≠
-            (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc → cell = c0) := by
-    intro loc cell hcell
-    rw [hcellsF] at hcell
-    by_cases h1 : loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc
-    · subst h1
-      rw [updAtSelf] at hcell
-      cases hcv : u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc with
-      | none => rw [hcv] at hcell; cases hcell
-      | some c0 =>
-        rw [hcv] at hcell
-        simp only [Option.map_some, Option.some.injEq] at hcell
-        subst hcell
-        exact ⟨c0, rfl, rfl, fun _ => rfl, fun hne => (hne rfl).elim⟩
-    · rw [updAtOther _ _ h1] at hcell
-      exact ⟨cell, hcell, rfl, fun heq => (h1 heq).elim, fun _ => rfl⟩
   have hcapdata := hu.capLive1.1 (by omega)
   obtain ⟨husable1, hwrite1, cell1, hcell1, hkind1, hpurp1, hsize1⟩ := hcapdata
+  obtain ⟨cq0, hc0q, hliveq, -⟩ := husable1.2
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
-  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
-      p_big)).cap 1) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
+  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.revoke 0 (((u.ctl 0).atJoin (elaborateText
+      p_big)).cap 1))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     refine pBigPhase_intro (q := pBigBase + 76) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -162,56 +141,34 @@ theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact fun _ => hu.askedCount (by omega)
     · exact fun h => absurd h (by omega)
     · intro x hx cell hcell
-      obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1.1) cell hcell
-      rcases hu.noncesStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
-      · exact Or.inl (hgen.symm ▸ h)
-      · refine Or.inr (Or.inl ?_)
-        by_cases hx1 : (x.1.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc
-        · intro hliv
-          have hf := hfed hx1
-          rw [hliv] at hf
-          cases hf
-        · intro hliv
-          exact h (by rw [← hne hx1]; exact hliv)
-      · exact absurd hwin (by omega)
+      exact strict_map_transfer (ns := .quarantined)
+        (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (pBigBase + 76 = pBigBase + 9 ∨
+        pBigBase + 76 = pBigBase + 10))
+        (fun b => rfl) (fun h => by cases h) hu.noncesStrict
+        (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · intro x hx cell hcell
-      obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1) cell hcell
-      rcases hu.keysUsedStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
-      · exact Or.inl (hgen.symm ▸ h)
-      · refine Or.inr (Or.inl ?_)
-        by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc
-        · intro hliv
-          have hf := hfed hx1
-          rw [hliv] at hf
-          cases hf
-        · intro hliv
-          exact h (by rw [← hne hx1]; exact hliv)
-      · exact absurd hwin (by omega)
+      exact strict_map_transfer (ns := .quarantined)
+        (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
+          (pBigBase + 76 = pBigBase + 9 ∨ pBigBase + 76 = pBigBase + 10 ∨ pBigBase + 76 = pBigBase + 94))
+        (fun b => rfl) (fun h => by cases h) hu.keysUsedStrict
+        (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · intro x hx cell hcell
-      obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1) cell hcell
-      rcases hu.keysOnceStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
-      · exact Or.inl (hgen.symm ▸ h)
-      · refine Or.inr (Or.inl ?_)
-        by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc
-        · intro hliv
-          have hf := hfed hx1
-          rw [hliv] at hf
-          cases hf
-        · intro hliv
-          exact h (by rw [← hne hx1]; exact hliv)
-      · exact absurd hwin (by omega)
+      exact strict_map_transfer (ns := .quarantined)
+        (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ pBigBase + 76 = pBigBase + 94)
+        (fun b => rfl) (fun h => by cases h) hu.keysOnceStrict
+        (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   refine ⟨?_, ?_⟩
-  · exact inv_freeStep hu rfl rfl hpcge hphase
+  · exact inv_stateStep (k := 1) hu rfl rfl hpcge (fun b => rfl) rfl rfl rfl rfl rfl rfl rfl
+      ⟨cq0, hc0q, hliveq⟩ hphase
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
-    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, rfl, ?_, ?_⟩
-    · exact husable1
-    · exact hwrite1
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))
+    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, husable1⟩
 /-- Act classification at the share segment of `p_big`. -/
 theorem act_share {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}

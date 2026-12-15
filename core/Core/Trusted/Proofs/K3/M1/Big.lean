@@ -20,18 +20,19 @@ open Gabbro.Core.Ref
   since the prologue has no backward jump.
 -/
 
-/-- The header of `p_big`: both domain switches, channel `0` released, and context `1`
+/-- The header of `p_big`: both domain switches, channel `0` released, context `1`
     declared an outside party with clearance `0`, so the grant and the share of the
-    prologue pass their handle to a declared outside party. -/
-def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0]
+    prologue pass their handle to a declared outside party, and catalogue row `16`,
+    which confines that outside party to the pages of the cells it holds. -/
+def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0, .row 16]
 
 /-- The base address of the body of `p_big`: the length of its header. Every phase window
     and every segment lemma of `p_big` is stated relative to this address, so a change of
     the header shifts nothing else. -/
 def pBigBase : Nat := pBigD.length
 
-/-- The base address of `p_big` is `4`. -/
-theorem pBigBase_eq : pBigBase = 4 := by
+/-- The base address of `p_big` is `5`. -/
+theorem pBigBase_eq : pBigBase = 5 := by
   simp only [pBigBase, pBigD, List.length_cons, List.length_nil]
 
 /-- An allocation pair around one operation on its handle: allocate a 512-word cell,
@@ -144,9 +145,12 @@ theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
   · exact stmtTextOk_const
   · exact stmtTextOk_grant_none
 
-/-- The `Share` segment of `p_big`. -/
+/-- The `Share` segment of `p_big`: the cell is shared with context `1` and then revoked
+    by context `0`, which takes the outside party's mapping away. A free would end the
+    cell while the outside party still holds its handle, and a confined write after the
+    free would name a cell that is no longer live. -/
 def pBigShareSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
-    .share (.num 1) (.num 3), .free (.num 1)]
+    .share (.num 1) (.num 3), .revoke (.num 1)]
 
 theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
   intro s hs
@@ -156,7 +160,7 @@ theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
   · exact stmtTextOk_alloc
   · exact stmtTextOk_const
   · exact stmtTextOk_share
-  · exact stmtTextOk_free
+  · exact stmtTextOk_revoke
 
 /-- The `CtEq` segment of `p_big`. -/
 def pBigCtEqSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false,
@@ -384,14 +388,14 @@ theorem pBig_textOk : ∀ s ∈ pBigS, StmtTextOk s := by
 theorem pBig_declPrintable : ∀ d ∈ pBigD, DeclPrintable d := by
   intro d hd
   simp only [pBigD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pBig_code : ∀ i s, pBigS[i]? = some s →
     (elaborateText p_big).instr (pBigD.length + i) =
       some (elaborateStmt (namedRegs p_big) s) :=
   fun i s hs => elaborateText_printTextOf_instr pBig_textOk pBig_ne hs
 
-theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [] ∧
+theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [16] ∧
     osOfText p_big = 0 ∧ entriesOfText p_big = [] ∧ durableOfText p_big = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_big, declLines_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
