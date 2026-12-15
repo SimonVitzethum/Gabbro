@@ -217,7 +217,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
         cases hem with
         | send q p label channel released auth ai hAuth =>
             have hph : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
-            exact absurd hph (by omega)
+            exact False.elim ((by omega : ¬ sessGenPhase t = 1) hph)
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
             joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
