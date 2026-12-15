@@ -82,7 +82,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg' (fun r => hcap r) hctl hlab'
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.const 0 512) = ctlView l2 (.const 0 512) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
             rw [hview, hd]⟩
         · exact (Bool.false_ne_true htrans).elim
         · cases hexec <;> cases hexec2
@@ -118,7 +119,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg' (fun r => hcap r) hctl hlab'
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.const 2 7) = ctlView l2 (.const 2 7) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
             rw [hview, hd]⟩
         · cases hexec <;> cases hexec2
           have hpc' : ((l.set 4 0 l.ctlLab).next).pc =
@@ -153,7 +155,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg' (fun r => hcap r) hctl hlab'
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.const 4 0) = ctlView l2 (.const 4 0) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
             rw [hview, hd]⟩
         · cases hexec <;> cases hexec2
           have hpc' : (l.next).pc = (l2.next).pc := by
@@ -167,7 +170,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
               (touchOf l2 l2.next (.store 1 4 2 .sc 0 1 none)) :=
             congrArg (hw.touch w (.store 1 4 2 .sc 0 1 none)) (by
               have htaddr : touchAddr l (.store 1 4 2 .sc 0 1 none) = touchAddr l2 (.store 1 4 2 .sc 0 1 none) := haddr
-              have hbases : cellBases l (.store 1 4 2 .sc 0 1 none) = cellBases l2 (.store 1 4 2 .sc 0 1 none) := by simp only [cellBases, hcap]
+              have hbases : cellBases l (.store 1 4 2 .sc 0 1 none) = cellBases l2 (.store 1 4 2 .sc 0 1 none) 
+                := by simp only [cellBases, hcap]
               simp only [touchOf, Touch.mk.injEq]
               exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg, hbases, rfl⟩)
           rw [← htouch] at htail2
@@ -177,7 +181,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.store 1 4 2 .sc 0 1 none) =
                 ctlView l2 (.store 1 4 2 .sc 0 1 none) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
             rw [hview, hd]⟩
         · cases hexec <;> cases hexec2
           have haddr : l.addr 1 4 = l2.addr 1 4 := by
@@ -222,7 +227,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
                   (joinLabel (l2.capLab 1) l2.ctlLab))).next) (.load 3 1 4 .sc 0 1)) :=
             congrArg (hw.touch w (.load 3 1 4 .sc 0 1)) (by
               have htaddr : touchAddr l (.load 3 1 4 .sc 0 1) = touchAddr l2 (.load 3 1 4 .sc 0 1) := haddr
-              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) := by simp only [cellBases, hcap]
+              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) 
+                := by simp only [cellBases, hcap]
               simp only [touchOf, Touch.mk.injEq]
               exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg', hbases, rfl⟩)
           rw [← htouch] at htail2
@@ -230,7 +236,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.load 3 1 4 .sc 0 1) =
                 ctlView l2 (.load 3 1 4 .sc 0 1) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
             rw [hview, hd]⟩
         · cases hexec <;> cases hexec2
           have hpc' : (((l.set 3 (ArithOp.eval .add (l.reg 3) (l.reg 2))
@@ -275,7 +282,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.arith .add 3 3 2) =
                 ctlView l2 (.arith .add 3 3 2) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
             rw [hview, hd]⟩
         · cases hexec <;> cases hexec2
           have hpc' : (l.next).pc = (l2.next).pc := by
@@ -295,7 +303,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.send 0 0 0 0 false none) =
                 ctlView l2 (.send 0 0 0 0 false none) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
             rw [hview, hd]⟩
         · cases hexec <;> cases hexec2
           have htouch : hw.touch w (.jump (base + 7))
@@ -314,7 +323,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.jump (base + 7)) =
                 ctlView l2 (.jump (base + 7)) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
             rw [hview, hd]⟩
     | clock hinstr2 _ _ _ _ =>
         rw [← hpc] at hinstr2

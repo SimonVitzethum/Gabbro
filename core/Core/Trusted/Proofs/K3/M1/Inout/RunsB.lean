@@ -326,7 +326,8 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
           have hsucc : InoutBInv base
               { { (t.atJoin (M.code txt).joinAt) with pc := base + 1 } with
                 owed := some ⟨.jump (base + 1), t.view (.jump (base + 1)),
-                  t.touchOf ({ (t.atJoin (M.code txt).joinAt) with pc := base + 1 }) (.jump (base + 1)), hw.timingCell dm, w, false⟩ } := by
+                  t.touchOf ({ (t.atJoin (M.code txt).joinAt) with pc := base + 1 }) (.jump (base + 1)),
+                    hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, hmsgLab, hctlA,
               hmsg, hmsg1⟩, Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
