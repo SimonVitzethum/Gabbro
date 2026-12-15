@@ -317,7 +317,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
             have hk2 := key j
             rw [hg1, ha] at hk1
             rw [hg2, hb] at hk2
-            simp only [Option.bind_some, Prod.mk.injEq] at hk1 hk2
+            simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at hk1 hk2
             simp only [hg1, hg2, Option.getD_some]
             rw [← hk1.1, ← hk2.1]
             exact hctx
@@ -330,7 +330,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
         | some a' =>
           have hk1 := key i
           rw [hg, ha] at hk1
-          simp only [Option.bind_some, Prod.mk.injEq] at hk1
+          simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at hk1
           simp only [hg, Option.getD_some]
           rw [← hk1.2]
           exact hfa
@@ -343,7 +343,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
         | some b' =>
           have hk2 := key j
           rw [hg, hb] at hk2
-          simp only [Option.bind_some, Prod.mk.injEq] at hk2
+          simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at hk2
           simp only [hg, Option.getD_some]
           rw [← hk2.2]
           exact hfb
@@ -363,7 +363,8 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
         (∀ k, k ≠ l.length → b k = a k) →
         b l.length = some (.recv c m) → a l.length = some (.recv c m') →
         canonicalHandoff a i j ↔ canonicalHandoff b i j := by
-      intro a b hkey ha hb hkey2 hb2 ha2
+      intro a b
+      intro hkey ha hb hkey2 hb2 ha2
       constructor <;> intro hh
       · obtain ⟨hlt, hdisj⟩ := hh
         refine ⟨hlt, ?_⟩
