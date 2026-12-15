@@ -13,11 +13,12 @@ open Gabbro.Core.Ref
   Code and declaration facts of `p_big` under a model whose elaboration is pinned to
   `elaborateText` (assignment K3-W3): no devices, entry at the first body address, no
   instruction at a header address or past the body, and the declaration fields read off
-  the concrete header (switches and the release of channel `0`, everything else empty).
+  the concrete header (switches, the release of channel `0`, and context `1` outside
+  with clearance `0`).
 -/
 
-/-- The header of `p_big` has three lines. -/
-theorem pBigD_length : pBigD.length = 3 := by
+/-- The header of `p_big` has four lines. -/
+theorem pBigD_length : pBigD.length = 4 := by
   simp only [pBigD, List.length_cons, List.length_nil]
 
 /-- The body of `p_big` has 110 forms. -/
@@ -40,31 +41,31 @@ theorem pBig_code_eq {M : CodeModel} (hM : M.elaborate = elaborateText) :
     M.code p_big = elaborateText p_big := by
   simp only [CodeModel.code, hM, pBig_devices, Gabbro.Core.LibAB.withDevices]
 
-/-- Every context enters `p_big` at the first body address `3`. -/
+/-- Every context enters `p_big` at the first body address, the base address. -/
 theorem pBig_entry {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
-    (M.code p_big).entry c = 3 := by
+    (M.code p_big).entry c = pBigBase := by
   rw [pBig_code_eq hM]
   have hfind : (pBigD.filterMap fun d => match d with | .entry c l => some (c, l) | _ => none).find?
       (fun e => e.1 == c) = none := by
     simp only [pBigD]
     rfl
   simp only [p_big, entry_printTextOf_default pBig_declPrintable pBig_textOk pBig_ne c hfind,
-    pBigD_length]
+    pBigBase, pBigD_length]
 
 /-- No header address of `p_big` holds an instruction. -/
 theorem pBig_instr_header {M : CodeModel} (hM : M.elaborate = elaborateText) {j : Nat}
-    (hj : j < 3) : (M.code p_big).instr j = none := by
+    (hj : j < pBigBase) : (M.code p_big).instr j = none := by
   rw [pBig_code_eq hM]
-  have hj' : j < pBigD.length := by rw [pBigD_length]; exact hj
+  have hj' : j < pBigD.length := hj
   simp only [p_big, elaborateText_printTextOf_instr_header pBig_textOk pBig_ne hj']
 
 /-- No address past the body of `p_big` holds an instruction. -/
 theorem pBig_instr_beyond {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
-    (hpc : 113 ≤ pc) : (M.code p_big).instr pc = none := by
+    (hpc : pBigBase + 110 ≤ pc) : (M.code p_big).instr pc = none := by
   rw [pBig_code_eq hM]
-  have hlen : (placed p_big).length = 113 := by
+  have hlen : (placed p_big).length = pBigBase + 110 := by
     simp only [p_big, placed_printTextOf pBig_textOk pBig_ne, List.length_map, List.length_range,
-      pBigD_length, pBigS_length]
+      pBigBase, pBigD_length, pBigS_length]
   simp only [elaborateText]
   rw [List.getElem?_eq_none_iff.mpr (by omega : (placed p_big).length ≤ pc)]
   simp only [Option.bind_none]
@@ -72,25 +73,27 @@ theorem pBig_instr_beyond {M : CodeModel} (hM : M.elaborate = elaborateText) {pc
 /-- The instruction of `p_big` at a body address is the elaboration of its form there. -/
 theorem pBig_instr_at {M : CodeModel} (hM : M.elaborate = elaborateText) {i : Nat} {s : Stmt}
     (hs : pBigS[i]? = some s) :
-    (M.code p_big).instr (3 + i) = some (elaborateStmt (namedRegs p_big) s) := by
+    (M.code p_big).instr (pBigBase + i) = some (elaborateStmt (namedRegs p_big) s) := by
   rw [pBig_code_eq hM]
-  have h := pBig_code i s hs
-  rwa [pBigD_length] at h
+  exact pBig_code i s hs
 
 /-- An instruction of `p_big` stands at a body address. -/
 theorem pBig_instr_range {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
-    {ins : Instr} (h : (M.code p_big).instr pc = some ins) : 3 ≤ pc ∧ pc ≤ 112 := by
-  by_cases h3 : pc < 3
+    {ins : Instr} (h : (M.code p_big).instr pc = some ins) :
+    pBigBase ≤ pc ∧ pc ≤ pBigBase + 109 := by
+  by_cases h3 : pc < pBigBase
   · rw [pBig_instr_header hM h3] at h
     cases h
-  · by_cases h113 : 113 ≤ pc
+  · by_cases h113 : pBigBase + 110 ≤ pc
     · rw [pBig_instr_beyond hM h113] at h
       cases h
     · omega
 
-/-- The declarations of `p_big` outside, at label `0`, with no protocol, reach, budget or
-    limit, recovery everywhere, no constant duration, no faults and no determinism flag. -/
-theorem pBig_declAt : (∀ c, (Decl.ofText p_big).outside c = false) ∧
+/-- The declarations of `p_big`: context `1` outside, every other context not, at label
+    `0`, with no protocol, reach, budget or limit, recovery everywhere, no constant
+    duration, no faults and no determinism flag. -/
+theorem pBig_declAt : ((Decl.ofText p_big).outside 1 = true ∧
+    (∀ c, c ≠ 1 → (Decl.ofText p_big).outside c = false)) ∧
     (∀ q, (Decl.ofText p_big).qlabel q = 0) ∧ (∀ ch, (Decl.ofText p_big).protocol ch = none) ∧
     (∀ c, (Decl.ofText p_big).reach c = none) ∧ (∀ d, (Decl.ofText p_big).budget d = none) ∧
     (∀ d, (Decl.ofText p_big).memLimit d = none) ∧
@@ -102,10 +105,19 @@ theorem pBig_declAt : (∀ c, (Decl.ofText p_big).outside c = false) ∧
     (∀ c, domainsOfText p_big c = 0) ∧ durableOfText p_big = none ∧
     (∀ c, deviceCtx p_big c = false) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro c
-    simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-    simp only [pBigD]
-    rfl
+  · refine ⟨?_, ?_⟩
+    · simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+      simp only [pBigD]
+      rfl
+    · intro c hc
+      have hbeq : ((1 : Nat) == c) = false := by
+        cases hcb : (1 : Nat) == c with
+        | false => rfl
+        | true =>
+          have heq := beq_iff_eq.mp hcb
+          exact absurd heq.symm hc
+      simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+      simp only [pBigD, List.any_cons, List.any_nil, hbeq, Bool.false_or]
   · intro q
     simp only [p_big, decl_qlabel_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     simp only [pBigD]
@@ -153,8 +165,10 @@ theorem pBig_declAt : (∀ c, (Decl.ofText p_big).outside c = false) ∧
     rfl
   · intro c
     simp only [p_big, decl_clearance_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-    simp only [pBigD]
-    rfl
+    simp only [pBigD, List.foldl_cons, List.foldl_nil]
+    by_cases hc : (1 : Nat) = c
+    · rw [if_pos hc]
+    · rw [if_neg hc]
   · intro ch
     simp only [p_big, decl_session_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     simp only [pBigD]
