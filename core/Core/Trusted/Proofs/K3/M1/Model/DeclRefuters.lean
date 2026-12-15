@@ -1,13 +1,13 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Model.Model
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2b
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares294
-public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290Text
-public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290TextX
-public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic286Text
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Easy1
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Easy2a
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Easy2b
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Shares294
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed2.Prob290Text
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed2.Prob290TextX
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed2.Deterministic286Text
 
 @[expose] public section
 
