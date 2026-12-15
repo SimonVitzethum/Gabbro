@@ -405,12 +405,16 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
           (i, Ev.spawn 0 1 d) ∈ evs0 := by
         intro i d hi2
         exact hevOf.1 i _ hi2 (Or.inl ⟨rfl, rfl⟩)
+      have hentryPre0 : (M.code p).entry 0 = 1 ∨ (M.code p).entry 0 = 2 ∨
+          (M.code p).entry 0 = 3 := by
+        rw [hentry0 0 (by omega)]
+        exact Or.inl rfl
       exact spawnOnce_execution (sj_table_spawn hInstr) (sj_table_step hInstr)
         (Or.inr (Or.inr rfl)) (by
           intro pc hpre hpost
           rcases hpre with rfl | rfl | rfl <;>
             rcases hpost with h | h | h | h | h | h <;> omega)
-        (by rw [hentry0 0 (by omega)]; exact Or.inl rfl) hx.1.1 hth hevOf.2.2 hevOf.2.1
+        hentryPre0 hx.1.1 hth hevOf.2.2 (fun p hp => (hevOf.2.1 p hp).1)
         hmem i j 0 0 hi hj hij
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
