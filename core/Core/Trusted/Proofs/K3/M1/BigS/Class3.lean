@@ -208,8 +208,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · exact hinv_flushing x hx
         · obtain ⟨w, _, rfl⟩ := List.mem_map.mp hx
           refine ⟨rfl, Nat.mod_eq_zero_of_dvd ⟨8 * (t.addr o / 64) + w, ?_⟩⟩
-          rw [Nat.mul_add, ← Nat.mul_assoc]
-          rfl
+          rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm (t.addr o / 64) 64]
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
