@@ -120,7 +120,8 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         rw [← hview]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         rw [hview, htouch]
-        refine ih rfl (fun r => hreg r) (fun r => rfl) (fun r => hrel r) hctl
+        refine ih (by show t2.pc + 1 = t.pc + 1; rw [hpc]) (fun r => hreg r)
+          (fun r => rfl) (fun r => hrel r) hctl
           hctlLab howed (fun r => by
             by_cases hr1 : r = 1
             · subst hr1
@@ -178,14 +179,15 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
                 else t.msgLab r,
               pc := t.pc + 1 } (.take 1 0) := by
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0],
-              ((none).map fun p => p.2.payload).getD 0⟩ : Touch) =
+              ((none : Option (Nat × Message)).map fun p => p.2.payload).getD 0⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0],
-              ((none).map fun p => p.2.payload).getD 0⟩
+              ((none : Option (Nat × Message)).map fun p => p.2.payload).getD 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [← hview]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         rw [hview, htouch]
-        refine ih rfl (fun r => hreg r) (fun r => rfl) (fun r => hrel r) hctl
+        refine ih (by show t2.pc + 1 = t.pc + 1; rw [hpc]) (fun r => hreg r)
+          (fun r => rfl) (fun r => hrel r) hctl
           hctlLab howed (fun r => by
             by_cases hr1 : r = 1
             · subst hr1
@@ -207,11 +209,11 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
                 ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
-                t2.ctlLab).next).reg r) =
+                t2.ctlLab)).next.reg r) =
             ((t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
                 ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-                t.ctlLab).next).reg r) := by
+                t.ctlLab)).next.reg r) := by
           intro r
           by_cases hr2 : r = 2
           · subst hr2
@@ -219,7 +221,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
                 else t2.reg 2) =
               (if 2 = 2 then ((t.msg 1).elim 0 fun p => p.2.payload) % 2 ^ 64
                 else t.reg 2)
-            rw [hmsg 1]
+            rw [if_pos rfl, if_pos rfl, hmsg 1]
           · show (if r = 2 then ((t2.msg 1).elim 0 fun p => p.2.payload) % 2 ^ 64
                 else t2.reg r) =
               (if r = 2 then ((t.msg 1).elim 0 fun p => p.2.payload) % 2 ^ 64
@@ -284,7 +286,8 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         rw [← hview]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass (Silent.jump (base + 1)) ?_
         rw [hview, htouch]
-        refine ih rfl (fun r => hreg r) (fun r => rfl) (fun r => hrel r) hctl
+        refine ih (by show t2.pc + 1 = t.pc + 1; rw [hpc]) (fun r => hreg r)
+          (fun r => rfl) (fun r => hrel r) hctl
           hctlLab howed (fun r => hmsg r) (fun r => hmsgLab r)
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
     intro t2 hpc hreg hlab hrel hctl hctlLab howed hmsg hmsgLab
