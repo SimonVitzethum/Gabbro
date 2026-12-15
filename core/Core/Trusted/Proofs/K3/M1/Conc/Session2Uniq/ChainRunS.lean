@@ -65,7 +65,7 @@ theorem chainDlvC_recvs {M : CodeModel} {hwC hwB : S.SHw} {t i j v : Nat}
     have hi5 : ¬ (6 + 13 * rr + 11 = 5) := by
       intro h5
       rw [h5] at h17le
-      exact (by omega : ¬ (17 : Nat) ≤ 5) h17le
+      exact (by decide : ¬ (17 : Nat) ≤ 5) h17le
     have hmod : (6 + 13 * rr + 11 - 17) % 13 = 0 := by
       have e : 6 + 13 * rr + 11 - 17 = 13 * rr := by
         rw [form17, Nat.add_sub_cancel_left]
@@ -100,7 +100,7 @@ theorem chainDlvC_inorder {M : CodeModel} {hwC hwB : S.SHw} {t i i' j' v v' : Na
     have hi5 : ¬ (6 + 13 * b + 11 = 5) := by
       intro h5
       rw [h5] at h17le
-      exact (by omega : ¬ (17 : Nat) ≤ 5) h17le
+      exact (by decide : ¬ (17 : Nat) ≤ 5) h17le
     have hmod : (6 + 13 * b + 11 - 17) % 13 = 0 := by
       have e : 6 + 13 * b + 11 - 17 = 13 * b := by
         rw [form17, Nat.add_sub_cancel_left]
@@ -111,23 +111,23 @@ theorem chainDlvC_inorder {M : CodeModel} {hwC hwB : S.SHw} {t i i' j' v v' : Na
       injection hd with hj
       subst hj
       have hb5 : 5 ≤ chainB t :=
-        le_trans (le_trans (le_trans (by omega) h17le) (Nat.le_succ _)) hb
+        le_trans (le_trans (le_trans (show (5 : Nat) ≤ 17 by decide) h17le) (Nat.le_succ _)) hb
       refine ⟨4, by simp only [chainDlvC, hb5, ↓reduceIte], ?_⟩
-      exact Nat.lt_of_lt_of_le (by omega) h17le
+      exact Nat.lt_of_lt_of_le (show (4 : Nat) < 17 by decide) h17le
     · simp only [chainDlvC, hi5, h17le, hmod, hb, and_true, true_and,
         ↓reduceIte] at hd
       cases hd
   · have h17le : 17 ≤ 6 + 13 * a + 11 := by
       rw [form17]
       exact Nat.le_add_right _ _
-    exact absurd (le_trans h17le (Nat.le_of_lt hii')) (by omega)
+    exact absurd (le_trans h17le (Nat.le_of_lt hii')) (by decide)
   · have h17le : 17 ≤ 6 + 13 * a + 11 := by
       rw [form17]
       exact Nat.le_add_right _ _
     have hi5 : ¬ (6 + 13 * a + 11 = 5) := by
       intro h5
       rw [h5] at h17le
-      exact (by omega : ¬ (17 : Nat) ≤ 5) h17le
+      exact (by decide : ¬ (17 : Nat) ≤ 5) h17le
     have hmod : (6 + 13 * a + 11 - 17) % 13 = 0 := by
       have e : 6 + 13 * a + 11 - 17 = 13 * a := by
         rw [form17, Nat.add_sub_cancel_left]
@@ -138,7 +138,7 @@ theorem chainDlvC_inorder {M : CodeModel} {hwC hwB : S.SHw} {t i i' j' v v' : Na
     have hi5' : ¬ (6 + 13 * b + 11 = 5) := by
       intro h5
       rw [h5] at h17le'
-      exact (by omega : ¬ (17 : Nat) ≤ 5) h17le'
+      exact (by decide : ¬ (17 : Nat) ≤ 5) h17le'
     have hmod' : (6 + 13 * b + 11 - 17) % 13 = 0 := by
       have e : 6 + 13 * b + 11 - 17 = 13 * b := by
         rw [form17, Nat.add_sub_cancel_left]
@@ -186,7 +186,7 @@ theorem chainDlvC_receipts {M : CodeModel} {hwC hwB : S.SHw} {t j v : Nat}
     have hi5 : ¬ (6 + 13 * rr + 11 = 5) := by
       intro h5
       rw [h5] at h17le
-      exact (by omega : ¬ (17 : Nat) ≤ 5) h17le
+      exact (by decide : ¬ (17 : Nat) ≤ 5) h17le
     have hmod : (6 + 13 * rr + 11 - 17) % 13 = 0 := by
       have e : 6 + 13 * rr + 11 - 17 = 13 * rr := by
         rw [form17, Nat.add_sub_cancel_left]
