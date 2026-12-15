@@ -264,6 +264,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
             · subst hr2
               show (if 2 = 2 then false else t2.rel 2) =
                 (if 2 = 2 then false else t.rel 2)
+              rw [if_pos rfl, if_pos rfl]
             · show (if r = 2 then false else t2.rel r) =
                 (if r = 2 then false else t.rel r)
               rw [if_neg hr2, if_neg hr2]
