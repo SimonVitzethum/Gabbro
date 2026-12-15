@@ -293,3 +293,6 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepExecEarly
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepExecMid
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepExecLate
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepCallWait
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedSyscall0
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedSyscall14
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedExec
