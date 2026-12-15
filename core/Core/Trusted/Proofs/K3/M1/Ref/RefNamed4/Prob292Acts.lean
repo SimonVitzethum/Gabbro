@@ -37,8 +37,13 @@ theorem actsOf_prefixExec (N : Nat) :
   apply List.filter_congr
   intro i hi
   have hiN : i < N := List.mem_range.mp hi
-  simp only [Bool.eq_iff_iff, decide_eq_true_eq, beq_iff_eq]
-  exact tick_pred hiN
+  rw [Bool.eq_iff_iff]
+  constructor
+  · intro h
+    exact beq_iff_eq.mpr ((tick_pred hiN).mp (of_decide_eq_true h))
+  · intro h
+    simp only [decide_eq_true_eq]
+    exact (tick_pred hiN).mpr (beq_iff_eq.mp h)
 
 theorem evenFilter_length (n : Nat) :
     ((List.range (2 * n)).filter (fun i => i % 2 == 0)).length = n := by
