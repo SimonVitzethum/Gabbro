@@ -340,4 +340,147 @@ theorem port6_inv {img : S.SImage} {hw : S.SHw}
     Port6State s :=
   port6_preserve hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hspd hrun henv port6_start
 
+/-- The concrete run on undetecting hardware: the exchange executes, and the
+    load that follows reads the exchanged word `7` at `60`, recorded in the
+    behaviour at context `0`. -/
+theorem port6_concrete {img : S.SImage}
+    (hcode0 : img.code 0 = some (.movRI .rbx 60))
+    (hcode1 : img.code 1 = some (.movRI .rax 7))
+    (hcode2 : img.code 2 = some (.xchg ⟨.rbx, 0⟩ .rax))
+    (hcode3 : img.code 3 = some (.load .rdx ⟨.rbx, 0⟩))
+    (hann : ∀ a, img.ann a = none)
+    (hctx0 : img.decl.ctxOf 0 = some 0)
+    {hw : S.SHw} (hspd : hw.splitDetect = false) :
+    ∃ tr, S.Runs img S.genericOs hw tr ∧ S.envSeq tr = [] ∧
+      (none, 60, [], 7, []) ∈ S.behaviour img tr 0 := by
+  set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
+  have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
+  have hstep0 : S.SStep img.code S.genericOs hw (S.SState.start S.genericOs) (.exec 0 0)
+      (execSucc (S.SState.start S.genericOs) 0 (t0.set .rbx 60).next
+        (S.SState.start S.genericOs).mem) :=
+    step_movRI ht0 thread_start_facts.2.1 thread_start_facts.2.2.1 (by
+      show img.code t0.rip = some (.movRI .rbx 60)
+      rw [show t0.rip = 0 from rfl]
+      exact hcode0) (by omega)
+      (fun m hm => by
+        have hb : ((t0.set .rbx 60).next).buf = [] := rfl
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+  set t1 : S.Thread := (t0.set .rbx 60).next with ht1def
+  set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
+    with hs1def
+  have ht1 : s1.threads 0 = some t1 := by
+    rw [hs1def, execSucc_threads]
+    simp only [↓reduceIte]
+  have ht1rip : t1.rip = 1 := rfl
+  have ht1rbx : t1.reg .rbx = 60 := rfl
+  have ht1done : t1.done = false := thread_start_facts.2.1
+  have ht1blocked : t1.blocked = false := thread_start_facts.2.2.1
+  have ht1buf : t1.buf = [] := rfl
+  have hstep1 : S.SStep img.code S.genericOs hw s1 (.exec 0 1)
+      (execSucc s1 0 (t1.set .rax 7).next s1.mem) :=
+    step_movRI ht1 ht1done ht1blocked (by rw [ht1rip]; exact hcode1) (by omega)
+      (fun m hm => by
+        have hb : ((t1.set .rax 7).next).buf = [] := rfl
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+  set t2 : S.Thread := (t1.set .rax 7).next with ht2def
+  set s2 := execSucc s1 0 t2 s1.mem with hs2def
+  have ht2 : s2.threads 0 = some t2 := by
+    rw [hs2def, execSucc_threads]
+    simp only [↓reduceIte]
+  have ht2rip : t2.rip = 2 := rfl
+  have ht2rbx : t2.reg .rbx = 60 := rfl
+  have ht2rax : t2.reg .rax = 7 := rfl
+  have ht2done : t2.done = false := ht1done
+  have ht2blocked : t2.blocked = false := ht1blocked
+  have ht2buf : t2.buf = [] := rfl
+  have ht2addr : t2.addr ⟨.rbx, 0⟩ = 60 := rfl
+  set t3 : S.Thread := (t2.set .rax (S.read64 s2.mem (t2.addr ⟨.rbx, 0⟩))).next with ht3def
+  set s3 : S.SState := ⟨fun j => if j = 0 then some t3 else s2.threads j,
+    S.write64 s2.mem (t2.addr ⟨.rbx, 0⟩) (t2.reg .rax), s2.durable,
+    (S.wordsOf (t2.addr ⟨.rbx, 0⟩) 8).map (fun w => (some 0, w, S.read64 s2.mem w, [])) ++
+      s2.stale, s2.starts, s2.quot, s2.flushing, s2.mapped, s2.offer⟩ with hs3def
+  have ht3 : s3.threads 0 = some t3 := by
+    rw [hs3def]
+    simp only [↓reduceIte]
+  have ht3rip : t3.rip = 3 := rfl
+  have ht3rbx : t3.reg .rbx = 60 := rfl
+  have ht3addr : t3.addr ⟨.rbx, 0⟩ = 60 := rfl
+  have ht3done : t3.done = false := ht2done
+  have ht3blocked : t3.blocked = false := ht2blocked
+  have ht3buf : t3.buf = [] := rfl
+  have ht3entry : t3.entry = 0 := thread_start_facts.2.2.2.2
+  have hstep2 : S.SStep img.code S.genericOs hw s2 (.exec 0 2) s3 :=
+    S.SStep.exec ht2 ht2done ht2blocked (by rw [ht2rip]; exact hcode2) rfl
+      (S.Exec.xchg ⟨.rbx, 0⟩ .rax ht2buf)
+      (fun m hm => by
+        have hb : ((t2.set .rax (S.read64 s2.mem (t2.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+      (fun h => by cases h)
+      (fun o r _ => Or.inl hspd)
+  have hmem7 : S.read64 s3.mem 60 = 7 := by
+    show S.read64 (S.write64 s2.mem (t2.addr ⟨.rbx, 0⟩) (t2.reg .rax)) 60 = 7
+    rw [ht2addr, ht2rax]
+    rfl
+  have hval3 : S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩) = 7 := by
+    have hview : t3.view s3.mem = s3.mem := by
+      show t3.buf.foldl (fun m p => p.apply m) s3.mem = s3.mem
+      rw [show t3.buf = [] from rfl]
+    rw [hview, ht3addr]
+    exact hmem7
+  have hstep3 : S.SStep img.code S.genericOs hw s3 (.exec 0 3)
+      (execSucc s3 0 (t3.set .rdx (S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩))).next
+        s3.mem) :=
+    step_load ht3 ht3done ht3blocked (by rw [ht3rip]; exact hcode3) rfl
+      (fun m hm => by
+        have hb : ((t3.set .rdx (S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩))).next).buf =
+            [] := rfl
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+  set t4 : S.Thread :=
+    (t3.set .rdx (S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩))).next with ht4def
+  set s4 := execSucc s3 0 t4 s3.mem with hs4def
+  set tr : S.STrace := [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
+    (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3)] with htrdef
+  have hrun : S.SRun img S.genericOs hw (S.SState.start S.genericOs) tr s4 :=
+    S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
+      (S.SRun.cons hstep3 (S.SRun.nil _))))
+  have hruns : S.Runs img S.genericOs hw tr :=
+    ⟨⟨s4, hrun⟩, outsideKeeps_none (fun p hp => by
+      rw [htrdef] at hp
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl | rfl <;>
+        exact ⟨fun party a v hv => S.SEv.noConfusion hv,
+          fun party a hv => S.SEv.noConfusion hv⟩)⟩
+  have henv : S.envSeq tr = [] := by
+    rw [htrdef]
+    rfl
+  have htr3 : tr[3]? = some (s3, S.SEv.exec 0 3) := rfl
+  have hop3 : tr.op img 3 = none := by
+    have hann3 : img.ann 3 = none := hann 3
+    simp only [S.STrace.op, htr3, ht3, ht3rip, hann3, Option.bind_some, Option.map_none]
+  have hthread3 : tr.thread 3 = some 0 := by
+    simp only [S.STrace.thread, htr3]
+  have hctx3 : tr.ctx img 3 0 = some 0 := by
+    have hta : tr.threadAt 3 0 = some t3 := by
+      show (tr[3]?).bind (fun p => p.1.threads 0) = some t3
+      rw [htr3]
+      exact ht3
+    show (tr.threadAt 3 0).bind (fun t => img.decl.ctxOf t.entry) = some 0
+    rw [hta]
+    simp only [Option.bind_some, ht3entry, hctx0]
+  have hrec : (none, 60, [], 7, []) ∈ S.behaviour img tr 0 := by
+    simp only [S.behaviour, List.mem_filterMap, List.mem_range]
+    refine ⟨3, List.mem_range.mpr (by rw [htrdef]; simp only [List.length_cons,
+      List.length_nil]; omega), ?_⟩
+    simp only [hthread3, hctx3, ↓reduceIte]
+    simp only [S.stepRecord, htr3, ht3, hcode3, hop3, ht3addr, hval3]
+  exact ⟨tr, hruns, henv, hrec⟩
+
 end Gabbro.Core.Goal.M1.RefS
