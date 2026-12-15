@@ -214,11 +214,11 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         · subst ho
           simp only [↓reduceIte] at hins
           have hv := ((hpin.2.2.2.2.1 hins).1 hpc).1
-          exact Or.inr (Or.inl ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph, rfl⟩)
+          exact Or.inr (Or.inl ⟨by rw [hins, ← hu, hpin.1, hv], by simp only [hins, Instr.readsArrival], hph, rfl⟩)
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           subst hf
           have hins' : p0.ins = .ask 0 := hins
-          exact Or.inl ⟨by rw [hins', ← hu, hpin.1, (hpin.2.1 hins').1], by rw [hins'], hph, hf⟩
+          exact Or.inl ⟨by rw [hins', ← hu, hpin.1, (hpin.2.1 hins').1], by simp only [hins', Instr.readsArrival], hph, rfl⟩
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -227,7 +227,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
         exact Or.inr (Or.inr (Or.inl ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.1 hins).1],
-          by rw [hins], Or.inl hph⟩))
+          by simp only [hins, Instr.readsArrival], Or.inl hph⟩))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -236,7 +236,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.2.1 hins).1],
-          by rw [hins], Or.inl hph⟩)))
+          by simp only [hins, Instr.readsArrival], Or.inl hph⟩)))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -246,7 +246,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         subst hpp
         have hv := ((hpin.2.2.2.2.1 hins).2 hpc).1
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨by rw [hins, ← hu, hpin.1, hv], by rw [hins], hph⟩))))
+          ⟨by rw [hins, ← hu, hpin.1, hv], by simp only [hins, Instr.readsArrival], hph⟩))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -255,7 +255,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.2.2.2 hins).1], by rw [hins], Or.inl hph⟩))))
+          ⟨by rw [hins, ← hu, hpin.1, (hpin.2.2.2.2.2 hins).1], by simp only [hins, Instr.readsArrival], Or.inl hph⟩))))
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
@@ -380,7 +380,7 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           subst hf
           have hins' : p0.ins = .ask 0 := hins
-          exact Or.inl ⟨hpin.1, by rw [hins', hpin.1, (hpin.2.1 hins').2], hph, hf⟩
+          exact Or.inl ⟨hpin.1, by rw [hins', hpin.1, (hpin.2.1 hins').2], hph, rfl⟩
       · obtain ⟨p', h0', -, htk', -, -⟩ := h
         have hpp : p' = p := Option.some.inj (h0'.symm.trans hown)
         rw [hpp, htk] at htk'
