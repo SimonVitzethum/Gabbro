@@ -379,6 +379,8 @@ theorem couple_crash_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   | @touch _ _ _ _ _ _ _ => cases hev'
   | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => cases hev'
   | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+      simp only [List.cons.injEq, Prod.mk.injEq] at hev'
+      obtain ⟨⟨rfl, rfl⟩, -⟩ := hev'
       cases hem2
   | @crash t2 i2 evs2 htail2 =>
       simp only [List.cons.injEq, Prod.mk.injEq] at hev'
