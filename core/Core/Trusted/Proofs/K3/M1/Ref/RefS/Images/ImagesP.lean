@@ -61,17 +61,14 @@ theorem phase10_weak {s : S.SState} (hs : Phase10 s) : Weak10 s := by
   rcases hphase with ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ <;> omega
 
 /-- Relations between the starting and ending thread of a counted path or an
-    ideal run of the gadget: which registers the two loads and the exchange
-    have set, by the ending address. -/
+    ideal run of the gadget: the first load sets `rdx` to the word at `60` of
+    the start state when the path reaches its address, the second sets `rcx`
+    likewise; every other register keeps its start value. -/
 def RegRel10 (s t : S.SState) : Prop :=
   ∀ ts tt, s.threads 0 = some ts → t.threads 0 = some tt →
     ts.rip ≤ tt.rip ∧
-    (tt.rip ≤ 1 → tt.reg .rdx = ts.reg .rdx ∧ tt.reg .rcx = ts.reg .rcx) ∧
-    (tt.rip = 2 → tt.reg .rcx = ts.reg .rcx ∧ (2 ≤ ts.rip → tt.reg .rdx = ts.reg .rdx) ∧
-      (ts.rip ≤ 1 → tt.reg .rdx = s.mem 60)) ∧
-    (3 ≤ tt.rip → (2 ≤ ts.rip → tt.reg .rdx = ts.reg .rdx) ∧
-      (ts.rip ≤ 1 → tt.reg .rdx = s.mem 60) ∧ (3 ≤ ts.rip → tt.reg .rcx = ts.reg .rcx) ∧
-      (ts.rip ≤ 2 → tt.reg .rcx = s.mem 60))
+    tt.reg .rdx = (if ts.rip ≤ 1 ∧ 2 ≤ tt.rip then s.mem 60 else ts.reg .rdx) ∧
+    tt.reg .rcx = (if ts.rip ≤ 2 ∧ 3 ≤ tt.rip then s.mem 60 else ts.reg .rcx)
 
 /-- The word at `60` across a counted path or an ideal run of the gadget: it
     changes only at the exchange, which writes `0` over it. -/
