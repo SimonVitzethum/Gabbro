@@ -133,4 +133,33 @@ theorem sessGenB_class_pSessB {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∀ i e, x.event i = some e → SessBEventForm e :=
   sessGen_b_class (sessGenFacts_p_sessB hE) (pSessB_rowsHold_faultfree hE hr).2 hx
 
+/-- Prepending a non-ask event to a thread list preserves the ask properties,
+    provided the left (segment-start) case transfers. -/
+theorem askPropsGen_cons {M : CodeModel} {txt : String} {outFirst : Bool}
+    {x : Execution} {hw : Hw} {c : Ctx}
+    {hd : Nat × Ev} {evs : List (Nat × Ev)} {L L' : Prop}
+    (hne : hd.2 ≠ .ask c 0) (hL : L → L')
+    (h : (∀ p ∈ evs, p.2 = .ask c 0 → L ∨
+        ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
+      (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
+        Thread x (M.code txt) hw c t2 evs2 ∧ SessGenBInv outFirst t2 ∧ t2.owed ≠ none)) :
+    (∀ p ∈ hd :: evs, p.2 = .ask c 0 → L' ∨
+      ∃ pre suf qq, hd :: evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
+    (∀ p ∈ hd :: evs, p.2 = .ask c 0 → ∃ pre t2 evs2, hd :: evs = pre ++ p :: evs2 ∧
+      Thread x (M.code txt) hw c t2 evs2 ∧ SessGenBInv outFirst t2 ∧ t2.owed ≠ none) := by
+  obtain ⟨hA, hD⟩ := h
+  refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
+  · simp only [List.mem_cons] at hp
+    rcases hp with rfl | hp
+    · exact (hne hpask).elim
+    · rcases hA p hp hpask with hl | hr
+      · exact Or.inl (hL hl)
+      · obtain ⟨pre, suf, qq, hdecomp, hqq, hpmem⟩ := hr
+        exact Or.inr ⟨hd :: pre, suf, qq, by rw [hdecomp, List.cons_append], hqq, hpmem⟩
+  · simp only [List.mem_cons] at hp
+    rcases hp with rfl | hp
+    · exact (hne hpask).elim
+    · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2, howed2⟩ := hD p hp hpask
+      exact ⟨hd :: pre, t2, evs2, by rw [hdecomp, List.cons_append], hth2, hinv2, howed2⟩
+
 end Gabbro.Core.Goal.M1.Session4
