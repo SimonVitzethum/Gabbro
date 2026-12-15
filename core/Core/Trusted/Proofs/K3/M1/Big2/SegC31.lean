@@ -195,7 +195,7 @@ theorem act_send111 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (if false && (((u.ctl 0).atJoin (elaborateText p_big))).rel 2 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 2))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
-      (((u.ctl 0).atJoin (elaborateText p_big))).reg 2⟩ ⟨?_, hreg0, ?_⟩
+      (((u.ctl 0).atJoin (elaborateText p_big))).reg 2⟩ (Exists.intro 0 ⟨?_, rfl, hreg0, ?_⟩)
     · rfl
     · simp only [hl0, hctlLab0, joinLabel_zero_zero, hif]
 /-- Act classification at the payload and send of the auth segment of `p_big`. -/
