@@ -84,8 +84,7 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
   · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨hpc, hr, hvv⟩))))))))⟩
+    exact ⟨hc0, (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩))))))))⟩
   · obtain ⟨m, h1, -, -⟩ := hcase
     simp only [Option.some.injEq, reduceCtorEq] at h1
   · simp only [Option.some.injEq, reduceCtorEq] at hcase
@@ -374,20 +373,20 @@ theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
           rw [hpc2]
           exact hpcnext1.2.2.2.2.2.2.2.2 hpcA1
         rw [hpcB] at hform2
-          rcases hform2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
-            ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
-            ⟨-, hr2, hvv2⟩ | ⟨hbad, -, -⟩
-          · omega
-          · omega
-          · omega
-          · omega
-          · omega
-          · omega
-          · omega
-          · subst hr2
+        rcases hform2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
+          ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
+          ⟨-, hr2, hvv2⟩ | ⟨hbad, -, -⟩
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · subst hr2
             subst hvv2
             exact ⟨m2, d2, cell2, w2, rd2, by omega, hlab2⟩
-          · omega
+        · omega
   intro a ha
   exact key _ a ha rfl
 
