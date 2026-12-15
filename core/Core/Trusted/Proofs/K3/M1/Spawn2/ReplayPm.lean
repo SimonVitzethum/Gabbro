@@ -112,8 +112,8 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         subst he
         obtain ⟨hpcval, hpc2v, hspwv, hend0v⟩ := pm_act_send2_pc hf hc hu hstep
         have hpc'0 : (u'.ctl 0).pc = 2 := by rw [← hpcEq]; exact hpc
-        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1', hend01'⟩ :=
-          send2_step_pm hf' hc' hu' hpc'0
+        have htmp2 := send2_step_pm hf' hc' hu' hpc'0
+        obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1', hend01'⟩ := htmp2
         obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
           hspwEq', hcorr⟩ :=
           ih hinvv hinv1' (hpcval.trans hpc1'.symm)
@@ -571,5 +571,3 @@ theorem k3m1_preempt_portableA {M : CodeModel} (hE : M.elaborate = elaborateText
       (pm_a_class_of hE hrows' hr').2.2]
 
 end Gabbro.Core.Goal.M1
-EOF
-awk 'length>120{print NR}' core/Core/Trusted/Proofs/K3/M1/Spawn2/ReplayPm.lean | head -3; wc -l core/Core/Trusted/Proofs/K3/M1/Spawn2/ReplayPm.lean
