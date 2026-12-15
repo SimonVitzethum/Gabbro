@@ -29,6 +29,7 @@ theorem test_exec {M : CodeModel} {hw : S.SHw}
     subst hi
     cases hexec
     rw [← hs]
+    rfl
   | _ => cases he
 
 theorem test_call {M : CodeModel} {hw : S.SHw}
@@ -49,6 +50,7 @@ theorem test_call {M : CodeModel} {hw : S.SHw}
     have ht : _ = cT5 := Option.some.inj (((cS_threads0 hw).2.2.2.2.1).symm.trans hth).symm
     subst ht
     rw [← hs]
+    rfl
   | _ => cases he
 
 end Gabbro.Core.Goal.M1.Session2
