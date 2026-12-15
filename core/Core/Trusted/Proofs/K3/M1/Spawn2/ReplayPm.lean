@@ -92,8 +92,8 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             (pm_ended2_eq_of_pc_eq hinvv hinv1' (by rw [hpcval, hpc1']))
             (by rw [pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega),
               pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)])
-            (by rw [pm_spawner_of_pc_ge4 hinvv (Or.inr (Or.inl hpcval)),
-              pm_spawner_of_pc_ge4 hinv1' (Or.inr (Or.inl hpc1'))])
+            (by rw [pm_spawner_of_pc_ge4 hinvv (Or.inr (Or.inr (Or.inl hpcval))),
+              pm_spawner_of_pc_ge4 hinv1' (Or.inr (Or.inr (Or.inl hpc1')))])
         refine ⟨some (.act 0 none false d' cell' w' false) :: es'', v',
           ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
           hended0Eq', hspwEq', ?_⟩
@@ -175,7 +175,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           · -- spawn of context 0
             obtain ⟨d, cell, w, he, hpc3, -⟩ := h4
             subst he
-            obtain ⟨hpcval, hpc2v, hspwv⟩ := pm_act_spawn_pc hf hc hu hstep
+            obtain ⟨hpcval, hpc2v, hspwv⟩ := pm_act_spawn_pc hu hstep
             have hpc'0 : (u'.ctl 0).pc = 3 := by rw [← hpcEq]; exact hpc3
             obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', -, hpc21', hspw1'⟩ :=
               spawn_step_pm hf' hc' hu' hpc'0
@@ -224,8 +224,8 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   (pm_ended2_eq_of_pc_eq hinvv hinv1' (by rw [hpcval, hpc1']))
                   (by rw [pm_ended0_of_pc_ne hinvv (by rw [hpcval]; omega),
                     pm_ended0_of_pc_ne hinv1' (by rw [hpc1']; omega)])
-                  (by rw [pm_spawner_of_pc_ge4 hinvv (Or.inr (Or.inl hpcval)),
-                    pm_spawner_of_pc_ge4 hinv1' (Or.inr (Or.inl hpc1'))])
+                  (by rw [pm_spawner_of_pc_ge4 hinvv (Or.inr (Or.inr (Or.inl hpcval))),
+                    pm_spawner_of_pc_ge4 hinv1' (Or.inr (Or.inr (Or.inl hpc1')))])
               refine ⟨some (.act 0 (some (.preempt 0 2)) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                 hended0Eq', hspwEq', ?_⟩
@@ -249,7 +249,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 have hend0 : s0.ref.ended 0 = false := (pm_stop0_started_ended hstep).2
                 have hend0' : u'.ref.ended 0 = false := by
                   rw [← hended0Eq]; exact hend0
-                have hpcval : (v0.ctl 0).pc = 7 := by rw [hpcval0, hpcEq]; exact hpc7
+                have hpcval : (v0.ctl 0).pc = 7 := by rw [hpcval0]; exact hpc7
                 obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hend1', hpc21'⟩ :=
                   stop0_step_pm hf' hc' hu' (by rw [← hpcEq]; exact hpc7) hend0'
                 obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
@@ -316,25 +316,15 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   · -- jump of context 2
                     obtain ⟨d, cell, w, he, hpc9⟩ := h8
                     subst he
-                    obtain ⟨hpc2val, hpc0v, hspwv⟩ := pm_act_jump2_pc hf hc hu hstep hpc9
+                    obtain ⟨hpc2val, hpc0v, hspwv, hend0v⟩ := pm_act_jump2_pc hf hc hu hstep hpc9
                     have hst2 : s0.ref.started 2 = true := (pm_act2_started_ended hstep).1
                     have hend2 : s0.ref.ended 2 = false := (pm_act2_started_ended hstep).2
                     have hst2' : u'.ref.started 2 = true := by
                       rw [← hstartedEq]; exact hst2
                     have hend2' : u'.ref.ended 2 = false := by
                       rw [← hended2Eq]; exact hend2
-                    obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc21', -, -, -, hpc01', hspw1'⟩ :=
+                    obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc21', -, -, hend01', hpc01', hspw1'⟩ :=
                       jump2_step_pm hf' hc' hu' (by rw [← hpc2Eq]; exact hpc9) hst2' hend2'
-                    have hend0v : v0.ref.ended 0 = s0.ref.ended 0 := by
-                      cases hstep with
-                      | act _ _ _ _ _ hexec =>
-                        cases hexec
-                        rfl
-                    have hend01' : v1'.ref.ended 0 = u'.ref.ended 0 := by
-                      cases hstep1' with
-                      | act _ _ _ _ _ hexec =>
-                        cases hexec
-                        rfl
                     obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                       hended0Eq', hspwEq', hcorr⟩ :=
                       ih hinvv hinv1' (by rw [hpc0v, hpc01', hpcEq])
