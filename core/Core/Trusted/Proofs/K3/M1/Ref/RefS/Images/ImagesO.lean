@@ -236,19 +236,80 @@ theorem port6_record_step {img : S.SImage}
                   · rw [hcode3] at hr; cases hr
                   · rw [hcode4] at hr; cases hr
                   · rw [hcode5 r h5ge] at hr; cases hr
-                simp only [S.stepRecord, htr, hk, hcodestep] at hi
-                split at hi <;>
-                  first
-                    | exact Or.inl ⟨i, s, k', _, htr, hk, (hload3 _ _ _ hcodestep).1⟩
-                    | (refine Or.inr (Or.inl ⟨i, s, k', _, htr, hk, (hxchg2 _ _ _ hcodestep).1, ?_⟩);
-                       simp only [Option.some.injEq, Prod.mk.injEq] at hi;
-                       obtain ⟨-, haddr, -, hval, -⟩ := hi;
-                       rw [(hxchg2 _ _ _ hcodestep).2.1] at hval;
-                       rw [haddr] at hval;
-                       exact hval)
-                    | exact (hcmpx _ _ _ hcodestep).elim
-                    | (simp only [Option.some.injEq, Prod.mk.injEq] at hi;
-                       obtain ⟨-, h60, -, -, -⟩ := hi; cases h60)
+                obtain ⟨ins, hcodeins⟩ : ∃ ins, img.code _ = some ins := ⟨_, hcodestep⟩
+                cases ins with
+                | load d o =>
+                    exact Or.inl ⟨i, s, k', _, htr, hk, (hload3 _ _ _ hcodeins).1⟩
+                | xchg o r =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, haddr, -, hval, -⟩ := hi
+                    refine Or.inr (Or.inl ⟨i, s, k', _, htr, hk, (hxchg2 _ _ _ hcodeins).1, ?_⟩)
+                    rw [(hxchg2 _ _ _ hcodeins).2.1] at hval
+                    rw [haddr] at hval
+                    exact hval
+                | cmpxchg o r =>
+                    exact (hcmpx _ _ _ hcodeins).elim
+                | movRI d imm =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | movRR d src =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | store o r =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | alu o d r =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | div r =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | cmp a b =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | jmp kk =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | jcc cc kk =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | hash d a b =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | setcc d cc =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | mac d kk a =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | lfence =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | mfence =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | clflush o =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
+                | syscall =>
+                    simp only [S.stepRecord, htr, hk, hcodeins, Option.some.injEq,
+                      Prod.mk.injEq] at hi
+                    obtain ⟨-, h60, -, -, -⟩ := hi; cases h60
         | call k' n args r ps =>
             have hk' : k' = k := by
               have hh := hthr
@@ -257,7 +318,7 @@ theorem port6_record_step {img : S.SImage}
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
             | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
-                exact Or.inr (Or.inr ⟨i, s, k', _, n, args, r, ps, htr, hk⟩)
+                exact Or.inr (Or.inr ⟨i, s, k', _, _, _, _, _, htr, hk⟩)
         | drain k' p =>
             simp only [S.stepRecord, htr] at hi; cases hi
         | flush k' a =>
