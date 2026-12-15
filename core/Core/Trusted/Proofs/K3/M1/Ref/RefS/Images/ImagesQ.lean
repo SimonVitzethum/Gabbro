@@ -259,4 +259,222 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
       rw [actor_trap10] at hactor
       cases hactor
 
+/-- The actor of an S label is the thread of its event. -/
+theorem actor_thread10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+    {e : S.SEv} {ws : List (Nat × Nat × Nat)} :
+    (S.implS img os hw).actor s (some (e, ws)) = e.thread := rfl
+
+/-- Only fault and glitch labels are errors. -/
+theorem error10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+    {e : S.SEv} {ws : List (Nat × Nat × Nat)}
+    (h1 : ∀ a v, e ≠ S.SEv.fault a v) (h2 : ∀ k r v, e ≠ S.SEv.glitch k r v) :
+    (S.implS img os hw).error (some (e, ws)) = false := by
+  cases e with
+  | fault a v => exact absurd rfl (h1 a v)
+  | glitch k r v => exact absurd rfl (h2 k r v)
+  | exec k rip => rfl
+  | call k n args r ps => rfl
+  | drain k p => rfl
+  | flush k a => rfl
+  | evict w => rfl
+  | crash => rfl
+  | spec k sc obs => rfl
+  | outside party a v => rfl
+  | outsideRead party a => rfl
+  | sampled src v => rfl
+  | trap k => rfl
+  | flushDone k a => rfl
+  | wait k => rfl
+  | offer k n => rfl
+
+/-- Only spec and buffer/register/flags sample labels are probes. -/
+theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+    {e : S.SEv} {ws : List (Nat × Nat × Nat)}
+    (h1 : ∀ k sc obs, e ≠ S.SEv.spec k sc obs)
+    (h2 : ∀ j r v, e ≠ S.SEv.sampled (S.Src.reg j r) v)
+    (h3 : ∀ j p o v, e ≠ S.SEv.sampled (S.Src.buf j p o) v)
+    (h4 : ∀ j v, e ≠ S.SEv.sampled (S.Src.flags j) v) :
+    (S.implS img os hw).probe (some (e, ws)) = none := by
+  cases e with
+  | spec k sc obs => exact absurd rfl (h1 k sc obs)
+  | sampled src v =>
+      cases src with
+      | reg j r => exact absurd rfl (h2 j r v)
+      | buf j p o => exact absurd rfl (h3 j p o v)
+      | flags j => exact absurd rfl (h4 j v)
+      | stale i => rfl
+      | key a st => rfl
+      | zero => rfl
+      | env v => rfl
+      | quot => rfl
+      | rem => rfl
+      | mem a => rfl
+  | exec k rip => rfl
+  | call k n args r ps => rfl
+  | drain k p => rfl
+  | flush k a => rfl
+  | evict w => rfl
+  | crash => rfl
+  | fault a v => rfl
+  | glitch k r v => rfl
+  | outside party a v => rfl
+  | outsideRead party a => rfl
+  | trap k => rfl
+  | flushDone k a => rfl
+  | wait k => rfl
+  | offer k n => rfl
+
+/-- Only memory and stale sample labels are peeks. -/
+theorem peek10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+    {e : S.SEv} {ws : List (Nat × Nat × Nat)}
+    (h1 : ∀ a v, e ≠ S.SEv.sampled (S.Src.mem a) v)
+    (h2 : ∀ i v, e ≠ S.SEv.sampled (S.Src.stale i) v) :
+    (S.implS img os hw).peek (some (e, ws)) = false := by
+  cases e with
+  | sampled src v =>
+      cases src with
+      | mem a => exact absurd rfl (h1 a v)
+      | stale i => exact absurd rfl (h2 i v)
+      | buf j p o => rfl
+      | reg j r => rfl
+      | key a st => rfl
+      | zero => rfl
+      | env v => rfl
+      | quot => rfl
+      | rem => rfl
+      | flags j => rfl
+  | exec k rip => rfl
+  | call k n args r ps => rfl
+  | drain k p => rfl
+  | flush k a => rfl
+  | evict w => rfl
+  | crash => rfl
+  | fault a v => rfl
+  | glitch k r v => rfl
+  | spec k sc obs => rfl
+  | outside party a v => rfl
+  | outsideRead party a => rfl
+  | trap k => rfl
+  | flushDone k a => rfl
+  | wait k => rfl
+  | offer k n => rfl
+
+/-- The mid-run test of S is false outside drains, samples and evictions. -/
+theorem midCan10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
+    {e : S.SEv} {ws : List (Nat × Nat × Nat)} {c : Nat}
+    (h1 : ∀ k p, e ≠ S.SEv.drain k p) (h2 : ∀ src v, e ≠ S.SEv.sampled src v)
+    (h3 : ∀ w, e ≠ S.SEv.evict w) :
+    S.midSCan img os hw s (some (e, ws)) c = false := by
+  cases e with
+  | drain k p => exact absurd rfl (h1 k p)
+  | sampled src v => exact absurd rfl (h2 src v)
+  | evict w => exact absurd rfl (h3 w)
+  | exec k rip => rfl
+  | call k n args r ps => rfl
+  | flush k a => rfl
+  | crash => rfl
+  | fault a v => rfl
+  | glitch k r v => rfl
+  | spec k sc obs => rfl
+  | outside party a v => rfl
+  | outsideRead party a => rfl
+  | trap k => rfl
+  | flushDone k a => rfl
+  | wait k => rfl
+  | offer k n => rfl
+
+/-- `Done` for the gadget thread characterizes address `3`: at every other
+    gadget address its next step is silent. -/
+theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    (hcode0 : img.code 0 = some (.movRI .rbx 60))
+    (hcode1 : img.code 1 = some (.load .rdx ⟨.rbx, 0⟩))
+    (hcode2 : img.code 2 = some (.load .rcx ⟨.rbx, 0⟩))
+    (hcode4 : img.code 4 = some (.jmp 4))
+    (hann : ∀ a, img.ann a = none)
+    {s : S.SState} (hs : Weak10 s)
+    (hdone : IdealRun.Done (S.implS img os hw) 0 s) :
+    ∃ t, s.threads 0 = some t ∧ t.rip = 3 := by
+  obtain ⟨t, hthreads, hbuf, hdone_t, hblocked, hentry, hrip4, -⟩ := hs
+  have ht0 : s.threads 0 = some t := by
+    have h := hthreads 0
+    simp only [↓reduceIte] at h
+    exact h
+  rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 by omega) with
+    hrip | hrip | hrip | hrip | hrip
+  · exfalso
+    have hstep := step_movRI (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode0) (by omega)
+      (fun m hm => by
+        have hb : ((t.set .rbx 60).next).buf = [] := rfl
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 (t.set .rbx 60).next s.mem) ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 0, S.touchedWords img os s (S.SEv.exec 0 0))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 0) = false
+      simp only [S.SEv.visibleB, hcode0]
+    rw [hvf] at hvis
+    cases hvis
+  · exfalso
+    have hstep := step_load (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode1)
+      (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+      (fun m hm => by
+        have hb : ((t.set .rdx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
+            [] := rfl
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 (t.set .rdx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next s.mem)
+      ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 1, S.touchedWords img os s (S.SEv.exec 0 1))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 1) = false
+      simp only [S.SEv.visibleB, hcode1, hann, S.isAtomicMark, S.isSharedMark]
+    rw [hvf] at hvis
+    cases hvis
+  · exfalso
+    have hstep := step_load (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode2)
+      (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+      (fun m hm => by
+        have hb : ((t.set .rcx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
+            [] := rfl
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 (t.set .rcx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next s.mem)
+      ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 2, S.touchedWords img os s (S.SEv.exec 0 2))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 2) = false
+      simp only [S.SEv.visibleB, hcode2, hann, S.isAtomicMark, S.isSharedMark]
+    rw [hvf] at hvis
+    cases hvis
+  · exact ⟨t, ht0, hrip⟩
+  · exfalso
+    have hstep := step_jmp (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode4)
+      (fun m hm => by
+        have hb : ({ t with rip := 4 } : S.Thread).buf = [] := hbuf
+        rw [hb]
+        simp only [List.length_nil]
+        omega)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 { t with rip := 4 } s.mem) ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 4, S.touchedWords img os s (S.SEv.exec 0 4))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 4) = false
+      simp only [S.SEv.visibleB, hcode4]
+    rw [hvf] at hvis
+    cases hvis
+
 end Gabbro.Core.Goal.M1.RefS
