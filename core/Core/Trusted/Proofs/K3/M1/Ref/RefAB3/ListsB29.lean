@@ -255,7 +255,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
                     (crashB11_uarch17 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
                     (thread_emit_tick_touch0 rfl hinstr3post hemitsSpawnPost (crashB11_dom 18)
                       (crashB11_uarch19 (hw := h') tcell) (hdur _ _ _) rfl (htouch _ _ _)
-                      (tcell 0) (Thread.done _))))))))
+                      (tcell 0) (Thread.done _)))))))))
   have hthread1 : Thread xCrashB11 (M.code rB11) h' 1 (TCtl.init (M.code rB11) 1)
       ([(10, Ev.crash)] ++ (idxFrom 21 [freeEvB11, tickEvB11, touchEvB11])) :=
     Thread.crash (thread_emit_tick_touch1 rfl hinstrFree hemitsFree crashB11_dom1_21
