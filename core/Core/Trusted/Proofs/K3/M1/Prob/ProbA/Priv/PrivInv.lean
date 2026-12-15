@@ -269,6 +269,7 @@ theorem invPriv_of_ctl_received {u v : CSys} (hu : InvPriv u) (hctl : v.ctl = u.
       ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩ |
+      ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩
     · exact Or.inl ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact h2,
         by rw [hctl0]; exact h3, by rw [hctl0]; exact h4, by rw [hctl0]; exact h5,
