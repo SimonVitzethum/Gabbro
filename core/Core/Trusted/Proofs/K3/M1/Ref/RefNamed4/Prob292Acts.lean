@@ -20,7 +20,7 @@ theorem two_mul_mod_two (n : Nat) : (2 * n) % 2 = 0 :=
 
 theorem actsOf_prefixExec (N : Nat) :
     (prefixExec N).actsOf 0 =
-      ((List.range N).filter (fun i => decide (i % 2 = 0))).length := by
+      ((List.range N).filter (fun i => i % 2 == 0)).length := by
   simp only [Execution.actsOf, prefixExec_size]
   congr 1
   apply List.filter_congr
@@ -29,18 +29,27 @@ theorem actsOf_prefixExec (N : Nat) :
   rw [prefixExec_event hiN]
   by_cases he : i % 2 = 0
   · rw [loopEv_even he]
-    have hiff : (∃ d rd, some (Ev.tick 0 1 false) = some (Ev.tick 0 d rd)) ↔ i % 2 = 0 :=
-      ⟨fun _ => he, fun _ => ⟨1, false, rfl⟩⟩
-    simp only [hiff]
+    have hbeq : (i % 2 == 0) = true := by
+      simp only [Nat.beq_eq]
+      exact he
+    rw [hbeq]
+    simp only [decide_eq_true_eq]
+    exact ⟨1, false, rfl⟩
   · rw [loopEv_odd he]
-    have hiff : (∃ d rd, some (Ev.touch 0 0 0) = some (Ev.tick 0 d rd)) ↔ i % 2 = 0 :=
-      ⟨fun h => by
-        obtain ⟨d, rd, hh⟩ := h
-        simp only [Option.some.injEq, reduceCtorEq] at hh, fun hh => absurd hh he⟩
-    simp only [hiff]
+    have hbeq : (i % 2 == 0) = false := by
+      cases hb : (i % 2 == 0) with
+      | false => rfl
+      | true =>
+        have heq : i % 2 = 0 := by
+          simpa only [Nat.beq_eq] using hb
+        exact absurd heq he
+    rw [hbeq]
+    simp only [decide_eq_false_iff_not]
+    rintro ⟨d, rd, hh⟩
+    simp only [Option.some.injEq, reduceCtorEq] at hh
 
 theorem evenFilter_length (n : Nat) :
-    ((List.range (2 * n)).filter (fun i => decide (i % 2 = 0))).length = n := by
+    ((List.range (2 * n)).filter (fun i => i % 2 == 0)).length = n := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -51,19 +60,15 @@ theorem evenFilter_length (n : Nat) :
         List.range_succ (n := 2 * n)
       rw [e1, e2, List.append_assoc]
       rfl
-    have hd1 : decide ((2 * n) % 2 = 0) = true := by
-      simp only [decide_eq_true_eq]
+    have hd1 : ((2 * n) % 2 == 0) = true := by
+      simp only [Nat.beq_eq]
       exact two_mul_mod_two n
-    have hd2 : decide ((2 * n + 1) % 2 = 0) = false := by
-      simp only [decide_eq_false_iff_not]
+    have hd2' : ¬ ((2 * n + 1) % 2 == 0) = true := by
+      simp only [Nat.beq_eq]
       exact mod2_succ (two_mul_mod_two n)
-    have hd2' : ¬ decide ((2 * n + 1) % 2 = 0) = true := by
-      intro hh
-      rw [hd2] at hh
-      cases hh
-    have hf : List.filter (fun i => decide (i % 2 = 0)) [2 * n, 2 * n + 1] = [2 * n] := by
-      rw [List.filter_cons_of_pos (p := fun i => decide (i % 2 = 0)) hd1,
-        List.filter_cons_of_neg (p := fun i => decide (i % 2 = 0)) hd2', List.filter_nil]
+    have hf : List.filter (fun i => i % 2 == 0) [2 * n, 2 * n + 1] = [2 * n] := by
+      rw [List.filter_cons_of_pos (p := fun i => i % 2 == 0) hd1,
+        List.filter_cons_of_neg (p := fun i => i % 2 == 0) hd2', List.filter_nil]
     rw [hrange, List.filter_append, hf, List.length_append]
     simp only [List.length_cons, List.length_nil, Nat.zero_add, ih]
 
