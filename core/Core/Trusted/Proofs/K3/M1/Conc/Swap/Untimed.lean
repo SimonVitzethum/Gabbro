@@ -35,7 +35,7 @@ theorem swap_untimed_tick_setsCell {e : Ev} {c d : Nat} {rd : Bool}
   rfl
 
 /-- An event whose untimed image is a send sets no timing cell. -/
-theorem swap_untimed_send_setsCell {e : Ev} {c ch r : Nat} {m : Message}
+theorem swap_untimed_send_setsCell {e : Ev} {c ch : Nat} {m : Message} {r : Bool}
     (h : e.untimed = .send c m ch r none) : e.setsCell = none := by
   cases e <;> simp only [Ev.untimed, reduceCtorEq] at h
   rfl
@@ -61,6 +61,7 @@ theorem swap_bind_setsCell_touch {o : Option Ev} {c cell w : Nat}
   | none => cases h
   | some e =>
     simp only [Option.map_some, Option.some.injEq] at h
+    show e.setsCell = some (cell, w)
     rw [swap_untimed_touch h]
     rfl
 
@@ -73,20 +74,20 @@ theorem swap_bind_setsCell_tick {o : Option Ev} {c d : Nat} {rd : Bool}
   | none => cases h
   | some e =>
     simp only [Option.map_some, Option.some.injEq] at h
+    show e.setsCell = none
     rw [swap_untimed_tick_setsCell h]
-    rfl
 
 /-- The cell-setting effect at an optional position whose untimed image is a
     send is none. -/
-theorem swap_bind_setsCell_send {o : Option Ev} {c ch r : Nat} {m : Message}
+theorem swap_bind_setsCell_send {o : Option Ev} {c ch : Nat} {m : Message} {r : Bool}
     (h : o.map Ev.untimed = some (.send c m ch r none)) :
     o.bind Ev.setsCell = none := by
   cases o with
   | none => cases h
   | some e =>
     simp only [Option.map_some, Option.some.injEq] at h
+    show e.setsCell = none
     rw [swap_untimed_send_setsCell h]
-    rfl
 
 /-- The cell-setting effect at an optional position whose untimed image is a
     spawn is none. -/
@@ -97,8 +98,8 @@ theorem swap_bind_setsCell_spawn {o : Option Ev} {c c' d : Nat}
   | none => cases h
   | some e =>
     simp only [Option.map_some, Option.some.injEq] at h
+    show e.setsCell = none
     rw [swap_untimed_spawn_setsCell h]
-    rfl
 
 /-- The cell-setting effect at an optional position whose untimed image is an
     end of context is none. -/
@@ -109,8 +110,8 @@ theorem swap_bind_setsCell_endCtx {o : Option Ev} {c : Nat}
   | none => cases h
   | some e =>
     simp only [Option.map_some, Option.some.injEq] at h
+    show e.setsCell = none
     rw [swap_untimed_endCtx_setsCell h]
-    rfl
 
 /-- Taking `k` elements and appending the next one gives the take of `k + 1`. -/
 theorem swap_take_snoc {α : Type} (l : List α) (k : Nat) (hk : k < l.length) :
@@ -121,15 +122,13 @@ theorem swap_take_snoc {α : Type} (l : List α) (k : Nat) (hk : k < l.length) :
     intro hk
     cases l with
     | nil =>
-      simp only [List.length_nil] at hk
-      exact ((by omega : ¬ (0 : Nat) < 0) hk).elim
+      simp only [List.length_nil, Nat.not_lt_zero] at hk
     | cons a l' => rfl
   | succ n ih =>
     intro hk
     cases l with
     | nil =>
-      simp only [List.length_nil] at hk
-      exact ((by omega : ¬ (0 : Nat) < 0) hk).elim
+      simp only [List.length_nil, Nat.not_lt_zero] at hk
     | cons a l' =>
       have hk' : n < l'.length := by
         simp only [List.length_cons] at hk
