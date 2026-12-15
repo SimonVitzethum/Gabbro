@@ -109,7 +109,7 @@ theorem chainRankC_mono {i j : Nat} (h : i < j) : chainRank 0 i < chainRank 0 j 
             exact heq (le_antisymm hbale (Nat.not_lt.mp hc)).symm
           have h1 : 13 * b + 13 ≤ 13 * a := by
             have hh := Nat.mul_le_mul_left 13 (Nat.succ_le_of_lt hba)
-            rwa [Nat.mul_add, Nat.mul_one] at hh
+            rwa [Nat.mul_succ] at hh
           have hle1 : 6 + 13 * b + v ≤ 6 + 13 * b + 12 :=
             Nat.add_le_add_left (Nat.le_of_lt_succ hv) _
           have hlt1 : 6 + 13 * b + 12 < 6 + 13 * a := by
@@ -155,7 +155,7 @@ theorem chainRankB_mono {i j : Nat} (h : i < j) : chainRank 1 i < chainRank 1 j 
           exact heq (le_antisymm hbale (Nat.not_lt.mp hc)).symm
         have h1 : 13 * b + 13 ≤ 13 * a := by
           have hh := Nat.mul_le_mul_left 13 (Nat.succ_le_of_lt hba)
-          rwa [Nat.mul_add, Nat.mul_one] at hh
+          rwa [Nat.mul_succ] at hh
         have hle1 : 13 * b + v ≤ 13 * b + 12 :=
           Nat.add_le_add_left (Nat.le_of_lt_succ hv) _
         have hlt1 : 13 * b + 12 < 13 * a := Nat.lt_of_succ_le h1
