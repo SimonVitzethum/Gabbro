@@ -177,14 +177,14 @@ theorem pmTailForm_class {qlab : Nat → Nat} {e : Ev} (h : PmTailForm e) :
     ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨cell, w, rfl⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hs, rfl⟩))))
   · exact Or.inr (Or.inr (Or.inl rfl))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩)))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
+      rfl⟩))))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cell, w,
       rfl⟩))))))))
 
