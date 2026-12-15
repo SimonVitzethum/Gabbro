@@ -282,11 +282,14 @@ theorem eventsOfPrefix_zero (n : Nat) :
         (List.getElem_of_getElem? hi).1
     rw [prefixExec_event hin] at hi
     cases hi
-    exact List.mem_map.mpr ⟨i, List.mem_range'.mpr ⟨i, hin, Nat.zero_add i⟩, rfl⟩
+    exact List.mem_map.mpr ⟨i, List.mem_range'.mpr
+      ⟨i, hin, by simp only [Nat.one_mul, Nat.zero_add]⟩, rfl⟩
   · intro p hp
     simp only [loopPairs, suffixPairs, List.mem_map, List.mem_range'] at hp
-    obtain ⟨j, hjlt, rfl⟩ := hp
-    refine ⟨prefixExec_event hjlt, Or.inl ⟨?_, ?_⟩⟩
+    obtain ⟨j, ⟨i, hi, hji⟩, rfl⟩ := hp
+    simp only [Nat.one_mul, Nat.zero_add] at hji
+    subst hji
+    refine ⟨prefixExec_event hi, Or.inl ⟨?_, ?_⟩⟩
     · unfold loopEv
       split <;> rfl
     · unfold loopEv
