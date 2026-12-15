@@ -151,6 +151,7 @@ theorem thread_ends_send_label {C : Code}
               simp only [Option.map_some, Option.getD_some]
               exact hctl e0 (List.mem_filter.mp he0).1
           rw [show (t.atJoin C.joinAt).lab 2 = 0 from hlab 2, hfind]
+          rfl
         · exact hctl e (List.mem_filter.mp (List.mem_filter.mp he).1).1
       | branchNext br k hr0 =>
         refine ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, ?_⟩
@@ -165,6 +166,7 @@ theorem thread_ends_send_label {C : Code}
               simp only [Option.map_some, Option.getD_some]
               exact hctl e0 (List.mem_filter.mp he0).1
           rw [show (t.atJoin C.joinAt).lab 2 = 0 from hlab 2, hfind]
+          rfl
         · exact hctl e (List.mem_filter.mp (List.mem_filter.mp he).1).1
     · rw [ho] at hown; cases hown
     · have hie : ins = .take 1 0 := by
