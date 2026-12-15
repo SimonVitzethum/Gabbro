@@ -57,8 +57,8 @@ theorem sj_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
                 Hoist (impl M p_spawnjoin h) obs
                   (ls''.filter (impl M p_spawnjoin h).shown) ∧ SjInv t' :=
             fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hp''
-          rcases hpcfact with ⟨hlab, hpc1⟩ | ⟨hlab, hpc1⟩ | ⟨hlab, hpc1, -⟩ |
-            ⟨hlab, hpc1, -⟩ | ⟨hlab, -, -, -, -⟩ | ⟨c, m, hlab, -⟩ | ⟨hlab, -, -⟩ |
+          rcases hpcfact with ⟨hlab, hpc1⟩ | ⟨hlab, hpc1⟩ | ⟨hlab, -, hpc1⟩ |
+            ⟨hlab, -, hpc1⟩ | ⟨hlab, -, -, -, -⟩ | ⟨c, m, hlab, -⟩ | ⟨hlab, -, -⟩ |
             ⟨x, hlab, -⟩ | ⟨c, pc, n, sc, ds, hlab, -⟩ | ⟨cell, wt, hlab, -⟩
           · -- silent instruction (const or jump) alone is a unit
             subst hlab
@@ -70,9 +70,14 @@ theorem sj_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
                   exact hpcv
                 · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
                   exact hpcv)
-            have hup2 := UnitPath.cons hstep
-              (show FamB.f1UnitPred M p_spawnjoin h 0 s (some FamB.f1JumpLabel) from
-                Or.inl ⟨FamB.impl_actor_jump, FamB.impl_error_jump⟩) (UnitPath.nil u)
+            have hup2 : UnitPath (impl M p_spawnjoin h) 0
+                (FamB.f1UnitPred M p_spawnjoin h 0) s [some FamB.f1JumpLabel] u
+                (0 + (if (impl M p_spawnjoin h).visible (some FamB.f1JumpLabel) &&
+                  !((impl M p_spawnjoin h).midCan s (some FamB.f1JumpLabel) 0) then 1
+                  else 0)) :=
+              UnitPath.cons hstep
+                (show FamB.f1UnitPred M p_spawnjoin h 0 s (some FamB.f1JumpLabel) from
+                  Or.inl ⟨FamB.impl_actor_jump, FamB.impl_error_jump⟩) (UnitPath.nil u)
             have hcontrib : (if (impl M p_spawnjoin h).visible (some FamB.f1JumpLabel) &&
                 !((impl M p_spawnjoin h).midCan s (some FamB.f1JumpLabel) 0) then 1
                 else 0) = 0 := rfl
@@ -115,16 +120,20 @@ theorem sj_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
                 hequiv', ?_, hinv'⟩
               exact FamB.hoist_append_left hhoist'
             · obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
-                sj_seg_tail_aux hE hf hc ihmain ls' hup (OmRun4.nil [0] u) rfl rfl hu'
+                sj_seg_tail_aux (omObs := []) (omLabels := []) hE hf hc ihmain ls' hup
+                  (OmRun4.nil [0] u) rfl rfl hu'
                   (Or.inl hpcv) (by
-                    simp only [List.length_nil, List.length_cons] at hlen ⊢
+                    have h2 : (some sjSendLabel :: ls').length = ls'.length + 1 := rfl
+                    simp only [List.length_nil, Nat.zero_add]
                     omega) hpathrest
               refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
               exact hhoist'
             · obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
-                sj_seg_tail_aux hE hf hc ihmain ls' hup (OmRun4.nil [0] u) rfl rfl hu'
+                sj_seg_tail_aux (omObs := []) (omLabels := []) hE hf hc ihmain ls' hup
+                  (OmRun4.nil [0] u) rfl rfl hu'
                   (Or.inr hpcv) (by
-                    simp only [List.length_nil, List.length_cons] at hlen ⊢
+                    have h2 : (some sjSendLabel :: ls').length = ls'.length + 1 := rfl
+                    simp only [List.length_nil, Nat.zero_add]
                     omega) hpathrest
               refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
               exact hhoist'
@@ -132,7 +141,7 @@ theorem sj_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
             subst hlab
             have hDone : Done (impl M p_spawnjoin h) 0 u :=
               sj_done0 hE hf hc hu' (by
-                apply Or.inr; apply Or.inr; apply Or.inl; exact hpc1.2)
+                apply Or.inr; apply Or.inr; apply Or.inl; exact hpc1)
             have hup : UnitPath (impl M p_spawnjoin h) 0
                 (FamB.f1UnitPred M p_spawnjoin h 0) s [some sjSpawnLabel] u 1 :=
               UnitPath.cons hstep
@@ -150,7 +159,7 @@ theorem sj_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
             have hDone : Done (impl M p_spawnjoin h) 0 u :=
               sj_done0 hE hf hc hu' (by
                 apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
-                exact hpc1.2)
+                exact hpc1)
             have hup : UnitPath (impl M p_spawnjoin h) 0
                 (FamB.f1UnitPred M p_spawnjoin h 0) s [some sjJoinLabel] u 1 :=
               UnitPath.cons hstep
