@@ -181,34 +181,57 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
     refine Silent.take 1 0 j0 msg0 ?_ hqid0 ?_ ?_ ?_
     · exact hEvZ
     · refine Hb.po ⟨?_, .recv 0 msg0,
-          .tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
-            (t.view (.take 1 0))) (Instr.take 1 0).readsArrival, hEvZ, ?_, rfl, rfl, rfl⟩
-        · show j0 < (evList y).length
-          rw [hlen]
-          exact hj0lt
-        · simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
-            List.getElem?_cons_zero]
+        .tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
+          (t.view (.take 1 0))) (Instr.take 1 0).readsArrival, hEvZ, ?_, rfl, rfl, rfl⟩
+      · show j0 < (evList y).length
+        rw [hlen]
+        exact hj0lt
+      · simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+          List.getElem?_cons_zero]
     · rintro ⟨k, hkcr, -, hki⟩
-        have hklt : k < y.size := by
-          have h2 := (ofList_wellFormed_any (evs := evList y ++
-            [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
-                (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
-              .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
-                (.take 1 0) (t.touchOf {t.atJoin (M.code p_term).joinAt with
-                  msg := fun r => if r = 1 then some (j0, msg0)
-                    else (t.atJoin (M.code p_term).joinAt).msg r,
-                  msgLab := fun r => if r = 1 then
-                    joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
-                      ((t.atJoin (M.code p_term).joinAt).ctlLab)
-                    else (t.atJoin (M.code p_term).joinAt).msgLab r,
-                  pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
-            (dom := M.initDom p_term) (dur := none)).hbForward _ _ hki
-          have h2' : k < (evList y).length := h2
-          rwa [hlen] at h2'
-        exact hcrashfree k (by rw [← ofList_append_event_term hWF _ hklt]; exact hkcr)
+      have hklt : k < y.size := by
+        have h2 := (ofList_wellFormed_any (evs := evList y ++
+          [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
+              (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
+            .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
+              (.take 1 0) (t.touchOf {t.atJoin (M.code p_term).joinAt with
+                msg := fun r => if r = 1 then some (j0, msg0)
+                  else (t.atJoin (M.code p_term).joinAt).msg r,
+                msgLab := fun r => if r = 1 then
+                  joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
+                    ((t.atJoin (M.code p_term).joinAt).ctlLab)
+                  else (t.atJoin (M.code p_term).joinAt).msgLab r,
+                pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
+          (dom := M.initDom p_term) (dur := none)).hbForward _ _ hki
+        have h2' : k < (evList y).length := h2
+        rwa [hlen] at h2'
+      exact hcrashfree k (by rw [← ofList_append_event_term hWF _ hklt]; exact hkcr)
     · intro j' msg' hj'Ev hj'qid hj'Hb _
-        have hjlt' : j' < y.size := by
-          have h2 := (ofList_wellFormed_any (evs := evList y ++
+      have hjlt' : j' < y.size := by
+        have h2 := (ofList_wellFormed_any (evs := evList y ++
+          [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
+              (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
+            .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
+              (.take 1 0) (t.touchOf {t.atJoin (M.code p_term).joinAt with
+                msg := fun r => if r = 1 then some (j0, msg0)
+                  else (t.atJoin (M.code p_term).joinAt).msg r,
+                msgLab := fun r => if r = 1 then
+                  joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
+                    ((t.atJoin (M.code p_term).joinAt).ctlLab)
+                  else (t.atJoin (M.code p_term).joinAt).msgLab r,
+                pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
+          (dom := M.initDom p_term) (dur := none)).hbForward _ _ hj'Hb
+        have h2' : j' < (evList y).length := h2
+        rwa [hlen] at h2'
+      have hxEv : y.event j' = some (.recv 0 msg') := by
+        rw [← ofList_append_event_term hWF _ hjlt']
+        exact hj'Ev
+      have hjle : j' ≤ j0 := hmax0 j' hjlt' ⟨msg', hxEv, hj'qid⟩
+      by_cases hjj : j' = j0
+      · exact Or.inl hjj
+      · have hjlt2 : j' < j0 := by omega
+        refine Or.inr (Hb.po ⟨hjlt2, .recv 0 msg', .recv 0 msg0, ?_, ?_, rfl, rfl, rfl⟩)
+        · show (Execution.ofList (evList y ++
             [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
                 (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
               .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
@@ -220,33 +243,10 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
                       ((t.atJoin (M.code p_term).joinAt).ctlLab)
                     else (t.atJoin (M.code p_term).joinAt).msgLab r,
                   pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
-            (dom := M.initDom p_term) (dur := none)).hbForward _ _ hj'Hb
-          have h2' : j' < (evList y).length := h2
-          rwa [hlen] at h2'
-        have hxEv : y.event j' = some (.recv 0 msg') := by
-          rw [← ofList_append_event_term hWF _ hjlt']
-          exact hj'Ev
-        have hjle : j' ≤ j0 := hmax0 j' hjlt' ⟨msg', hxEv, hj'qid⟩
-        by_cases hjj : j' = j0
-        · exact Or.inl hjj
-        · have hjlt2 : j' < j0 := by omega
-          refine Or.inr (Hb.po ⟨hjlt2, .recv 0 msg', .recv 0 msg0, ?_, ?_, rfl, rfl, rfl⟩)
-          · show (Execution.ofList (evList y ++
-              [.tick 0 (h.dur (.take 1 0) (cellFold (h.timingCell 0) (evList y))
-                  (t.view (.take 1 0))) (Instr.take 1 0).readsArrival,
-                .touch 0 (h.timingCell 0) (h.touch (cellFold (h.timingCell 0) (evList y))
-                  (.take 1 0) (t.touchOf {t.atJoin (M.code p_term).joinAt with
-                    msg := fun r => if r = 1 then some (j0, msg0)
-                      else (t.atJoin (M.code p_term).joinAt).msg r,
-                    msgLab := fun r => if r = 1 then
-                      joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
-                        ((t.atJoin (M.code p_term).joinAt).ctlLab)
-                      else (t.atJoin (M.code p_term).joinAt).msgLab r,
-                    pc := (t.atJoin (M.code p_term).joinAt).pc + 1} (.take 1 0)))])
-            (M.initDom p_term) none).event j' = some (.recv 0 msg')
-            rw [ofList_append_event_term hWF _ hjlt']
-            exact hxEv
-          · exact hEvZ
+          (M.initDom p_term) none).event j' = some (.recv 0 msg')
+          rw [ofList_append_event_term hWF _ hjlt']
+          exact hxEv
+        · exact hEvZ
   · refine hdirect (t'0 := {t.atJoin (M.code p_term).joinAt with
         msg := fun r => if r = 1 then none else (t.atJoin (M.code p_term).joinAt).msg r,
         msgLab := fun r => if r = 1 then
