@@ -31,7 +31,7 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
     ∀ {s0 : S.SState} {tr : S.STrace} {s : S.SState} {seen : Option Nat},
       S.SRun img S.genericOs hw s0 tr s → InOutState s0 seen →
       ∃ seen', InOutState s seen' ∧
-        (∀ i st args r ps, tr[i]? = some (st, S.SEv.call 0 1 args r ps) →
+        (∀ (i : Nat) st args r ps, tr[i]? = some (st, S.SEv.call 0 1 args r ps) →
           ∃ r', args.getD 2 0 = S.word r' ∧
             (seen = some r' ∨ ∃ i' st' args', i' < i ∧
               tr[i']? = some (st', S.SEv.call 0 0 args' r' []) ∧ args'.getD 0 0 = 0)) ∧
