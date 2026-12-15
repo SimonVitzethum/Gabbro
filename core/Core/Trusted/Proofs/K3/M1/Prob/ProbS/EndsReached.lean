@@ -37,7 +37,8 @@ theorem endsHistInv_nil {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversa
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · constructor
       · intro _
-        omega
+        rw [hrip0]
+        exact Nat.zero_le 2
       · intro _
         rfl
     · intro v hv
@@ -46,12 +47,13 @@ theorem endsHistInv_nil {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversa
       cases hv
     · intro v hv
       cases hv
-    · intro h9
-      omega
+    · intro h9 _
+      rw [hrip0] at h9
+      exact (Nat.not_succ_le_zero 8 h9).elim
     · intro _
       simp only [S.stepsOfS, S.beforeHwS, List.takeWhile_nil, List.range_zero, List.filter_nil,
         List.length_nil]
-      omega
+      exact Nat.zero_le _
   · intro hstop
     obtain ⟨j, t, -, -, i, ch, hi, -, -⟩ := hstop
     cases hi
@@ -88,17 +90,19 @@ theorem ends_not_withoutEnd_of_not_one {M : CodeModel} {os : S.Os} {hw : S.SHw}
   obtain ⟨t, ht0⟩ := hinv0.2.1
   have hrip16 : t.rip ≤ 16 := (hinv0.2.2 t ht0).2.2.1
   have hsteps := (hcomp t ht0).2.2.2.2.2 hane
-  have hlt : S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) < 100 := by
-    have hle : S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) ≤ 2 * t.rip + 4 + 2 := by
-      refine le_trans hsteps ?_
-      split
-      · exact Nat.le_refl _
-      · omega
-    omega
+  have hle : S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) ≤ 2 * t.rip + 4 + 2 := by
+    refine le_trans hsteps ?_
+    split
+    · exact Nat.le_refl _
+    · exact Nat.le_add_right _ _
+  have h38 : 2 * t.rip + 4 + 2 ≤ 38 :=
+    Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hrip16) 4) 2
+  have hlt : S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) < 100 :=
+    Nat.lt_of_succ_le (le_trans (Nat.succ_le_succ (le_trans hle h38)) (Nat.le.intro rfl))
   intro hwe
   rcases hwe with ⟨h100, -⟩
   rcases h100 with h100 | h100
-  · exact absurd h100 (by omega)
+  · exact absurd hlt (Nat.not_lt.mpr h100)
   · exact hstop h100
 
 end Gabbro.Core.Goal.M1
