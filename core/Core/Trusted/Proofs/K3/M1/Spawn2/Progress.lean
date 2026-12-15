@@ -232,7 +232,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
   rcases pm_ctx_started hinv hstarted with rfl | rfl
   · rcases hinv.2.1 with hpc | hpc | hpc | hpc | hpc | hpc | hpc
     · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1⟩ := const1_step_pm hf hcpu hinv hpc
-      obtain ⟨d, cell, w, v, hstep, -, -⟩ := send2_step_pm hf hcpu hinv1 hpc1
+      obtain ⟨d, cell, w, v, hstep, -, -⟩ := send2_step_pm hf hcpu hinv1 hpc1.1
       refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false)], v1,
         .send 0 ⟨2, 0, 2⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.cons _ hs1 (ReachesBy.refl v1), ?_, ?_, ?_, hstep, rfl, True.intro⟩
@@ -257,7 +257,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
         preempt_step_pm hf hcpu hinv hpc (hinv.2.2.2.2.2.1 (Or.inl hpc))
           (hinv.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
       obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2⟩ := const5_step_pm hf hcpu hinv1 hpc1
-      obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv2 hpc2
+      obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv2 hpc2.1
       refine Or.inr ⟨[some (.act 0 (some (.preempt 0 2)) true d1 cell1 w1 false),
             some (.act 0 none false d2 cell2 w2 false)], v2,
           .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
@@ -273,7 +273,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hh
         rcases hh with hh | hh <;> cases hh
     · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1⟩ := const5_step_pm hf hcpu hinv hpc
-      obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv1 hpc1
+      obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv1 hpc1.1
       refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false)], v1,
         .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.cons _ hs1 (ReachesBy.refl v1), ?_, ?_, ?_, hstep, rfl, True.intro⟩
