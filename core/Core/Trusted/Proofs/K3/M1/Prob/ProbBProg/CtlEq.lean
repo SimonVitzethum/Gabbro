@@ -208,8 +208,7 @@ theorem findLabel_append_eq {l la lb : List (Nat × Nat)}
         | false => rfl
         | true => exact absurd h ha
       simp only [List.cons_append, List.find?_cons, hpa, ↓reduceIte]
-      exact ih (fun e he => hla e (List.mem_cons_of_mem _ he))
-        (fun e he => hlb e (List.mem_cons_of_mem _ he))
+      exact ih
 
 /-- A silent step from a control is a silent step from any `CtlRelT`-related control,
     to a `CtlRelT`-related successor, except for a pick. -/
@@ -220,13 +219,8 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
   have hctlLabEq : t0.ctlLab = t.ctlLab := ctlLab_eq_of_ctlRelT heq
   obtain ⟨hcore, hlabEq, hmsgLabEq, l, la, lb, hctlA, hctlB, hla0, hlb0⟩ := heq
   obtain ⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, howned⟩ := hcore
-  have hctlSucc : CtlRelT t0 t :=
-    ⟨⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, howned⟩, hlabEq, hmsgLabEq,
-      l, la, lb, hctlA, hctlB, hla0, hlb0⟩
-  have hfindEq : ∀ {r : Reg},
-      (((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0) =
-        (((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0) := by
-    intro r
+  have hfindEq : ((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0 =
+      ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0 := by
     rw [hctlA, hctlB]
     have hpred : (fun e : Nat × Nat => e.2 == t0.pc) = (fun e => e.2 == t.pc) := by
       funext e
@@ -236,7 +230,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
   cases hs with
   | const r v =>
     refine ⟨(t0.put r v t0.ctlLab).next, Silent.const r v, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
     · simp only [TCtl.put, TCtl.next, hreg]
     · simp only [TCtl.put, TCtl.next, hcap]
@@ -253,7 +247,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
   | arith o r a b =>
     refine ⟨(t0.put r (o.eval (t0.reg a) (t0.reg b))
       (joinLabel (joinLabel (t0.lab a) (t0.lab b)) t0.ctlLab)).next, Silent.arith o r a b, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
     · simp only [TCtl.put, TCtl.next, hreg]
     · simp only [TCtl.put, TCtl.next, hcap]
@@ -269,8 +263,16 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     · exact ⟨l, la, lb, hctlA, hctlB, hla0, hlb0⟩
   | jump k =>
     refine ⟨{ t0 with pc := k }, Silent.jump k, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [hpc, hreg, hcap, hmsg, hcapLab, hrel, howned, hlabEq, hmsgLabEq]
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+    · rfl
+    · simp only [hreg]
+    · simp only [hcap]
+    · simp only [hmsg]
+    · simp only [hcapLab]
+    · simp only [hrel]
+    · simp only [howned]
+    · exact hlabEq
+    · exact hmsgLabEq
     · exact ⟨l, la, lb, hctlA, hctlB, hla0, hlb0⟩
   | branchTaken r k hr =>
     have hentry : (t0.lab r ||| ((t0.ctl.find? fun e => e.2 == t0.pc).map Prod.fst).getD 0,
@@ -279,7 +281,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
       simp only [Prod.mk.injEq]
       exact ⟨by rw [congrFun hlabEq r, hfindEq], hpc⟩
     refine ⟨t0.branched r k, Silent.branchTaken r k (by rw [hreg]; exact hr), ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.branched, hpc]
     · simp only [TCtl.branched, hreg]
     · simp only [TCtl.branched, hcap]
@@ -309,7 +311,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
       exact ⟨by rw [congrFun hlabEq r, hfindEq], hpc⟩
     refine ⟨t0.branched r (t0.pc + 1),
       Silent.branchNext r k (by rw [hreg]; exact hr), ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.branched, hpc]
     · simp only [TCtl.branched, hreg]
     · simp only [TCtl.branched, hcap]
@@ -338,7 +340,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
         pc := t0.pc + 1 },
       Silent.take m q j msg hEv (by rw [hreg]; exact hqid) hHb hCrash
         (fun j' msg' h1 h2 h3 h4 => hMax j' msg' h1 (by rw [hreg] at h2; exact h2) h3 h4), ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [hpc]
     · simp only [hreg]
     · simp only [hcap]
@@ -347,6 +349,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     · simp only [hcapLab]
     · simp only [hrel]
     · simp only [howned]
+    · exact hlabEq
     · funext q'
       by_cases hq : q' = m <;> simp only [hq, hlabEq, hctlLabEq, hmsgLabEq, joinLabel,
         ↓reduceIte]
@@ -358,7 +361,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
         pc := t0.pc + 1 },
       Silent.takeNone m q
         (fun j msg h1 h2 h3 => hMaxNone j msg h1 (by rw [hreg] at h2; exact h2) h3), ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [hpc]
     · simp only [hreg]
     · simp only [hcap]
@@ -367,6 +370,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     · simp only [hcapLab]
     · simp only [hrel]
     · simp only [howned]
+    · exact hlabEq
     · funext q'
       by_cases hq : q' = m <;> simp only [hq, hlabEq, hctlLabEq, hmsgLabEq, joinLabel,
         ↓reduceIte]
@@ -374,7 +378,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
   | hash r a b =>
     refine ⟨(t0.put r (f (t0.reg a) (t0.reg b))
       (joinLabel (joinLabel (t0.lab a) (t0.lab b)) t0.ctlLab)).next, Silent.hash r a b, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
     · simp only [TCtl.put, TCtl.next, hreg]
     · simp only [TCtl.put, TCtl.next, hcap]
@@ -391,7 +395,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
   | msgPresent r m =>
     refine ⟨(t0.put r (if (t0.msg m).isSome then 1 else 0)
       (joinLabel (t0.msgLab m) t0.ctlLab)).next, Silent.msgPresent r m, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
     · simp only [TCtl.put, TCtl.next, hreg]
     · simp only [TCtl.put, TCtl.next, hcap]
@@ -410,7 +414,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
       (joinLabel (joinLabel ((t0.msg m).elim 0 fun p => p.2.label) (t0.msgLab m))
         t0.ctlLab)).next,
       Silent.msgPayload r m, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [TCtl.put, TCtl.next, hpc]
     · simp only [TCtl.put, TCtl.next, hreg]
     · simp only [TCtl.put, TCtl.next, hcap]
@@ -428,9 +432,16 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
     exact (hnotpick k i rfl).elim
   | flushTiming =>
     refine ⟨t0.next, Silent.flushTiming, ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [TCtl.next, hpc, hreg, hcap, hmsg, hcapLab, hrel, howned, hlabEq,
-        hmsgLabEq]
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+    · simp only [TCtl.next, hpc]
+    · simp only [TCtl.next, hreg]
+    · simp only [TCtl.next, hcap]
+    · simp only [TCtl.next, hmsg]
+    · simp only [TCtl.next, hcapLab]
+    · simp only [TCtl.next, hrel]
+    · simp only [TCtl.next, howned]
+    · exact hlabEq
+    · exact hmsgLabEq
     · exact ⟨l, la, lb, hctlA, hctlB, hla0, hlb0⟩
 
 end Gabbro.Core.Goal.M1.ProbB
