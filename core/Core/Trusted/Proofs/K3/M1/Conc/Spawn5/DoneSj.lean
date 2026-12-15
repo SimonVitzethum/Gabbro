@@ -234,6 +234,7 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       have hpc1 : (t.atJoin C.joinAt).pc + 1 = 3 := by
         show t.pc + 1 = 3
         rw [hpc]
+      cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
         sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩,
@@ -251,6 +252,7 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       have hpc1 : (t.atJoin C.joinAt).pc + 1 = 4 := by
         show t.pc + 1 = 4
         rw [hpc]
+      cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
         sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩,
@@ -268,6 +270,7 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       have hpc1 : (t.atJoin C.joinAt).pc + 1 = 5 := by
         show t.pc + 1 = 5
         rw [hpc]
+      cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
         sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩,
@@ -285,6 +288,7 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
         show t.pc + 1 = 6
         rw [hpc]
+      cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
         sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩,
@@ -302,6 +306,7 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
         show t.pc + 1 = 7
         rw [hpc]
+      cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
         sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩,
@@ -325,6 +330,7 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       have hpc1 : (t.atJoin C.joinAt).pc + 1 = 10 := by
         show t.pc + 1 = 10
         rw [hpc]
+      cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
         sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩,
