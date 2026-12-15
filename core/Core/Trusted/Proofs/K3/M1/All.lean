@@ -267,6 +267,6 @@ public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcA
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcB
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcC
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ReplayPm
-public import Core.Trusted.Proofs.K3.M1.Spawn2.PortableMainPm
+public import Core.Trusted.Proofs.K3.M1.Spawn3.PortableMainPm
 public import Core.Trusted.Proofs.K3.M1.Spawn2.Bridge
 public import Core.Trusted.Proofs.K3.M1.Spawn2.RunsB
