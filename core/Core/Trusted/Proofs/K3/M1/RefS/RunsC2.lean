@@ -185,9 +185,27 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have htr5 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .exec 0 3), (s4, .exec 0 4), (s5, .call 0 (t5.reg .rax) t5.args 0 [])][5]? =
       some (s5, .call 0 (t5.reg .rax) t5.args 0 []) := rfl
+  have hprint1 : ∀ d ∈ ([DeclLine.switch 10021 10021] : List DeclLine),
+      DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch 10021
+  have hos1 : ∀ d ∈ ([DeclLine.switch 10021 10021] : List DeclLine), ∀ m,
+      d ≠ DeclLine.os m := by
+    intro d hd m h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
+  have hentry1 : ∀ d ∈ ([DeclLine.switch 10021 10021] : List DeclLine), ∀ c l,
+      d ≠ DeclLine.entry c l := by
+    intro d hd c l h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
   have hio : (M.simage (rText [.switch 10021 10021])).io = S.genericContract.io := by
     show (M.scontract (rText [.switch 10021 10021])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText print_nil no_os_nil, S.osCatalogue,
+    simp only [CodeModel.scontract, rText_osOfText hprint1 hos1, S.osCatalogue,
       Option.getD_some]
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
@@ -201,7 +219,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact hann5)]
     rfl
   have hctxOf0 : (M.simage (rText [.switch 10021 10021])).decl.ctxOf 0 = some 0 := by
-    rw [image_ctxOf_of (rText_entries print_nil no_entry_nil)]
+    rw [image_ctxOf_of (rText_entries hprint1 hentry1)]
     simp only [↓reduceIte]
   have hctx5 : S.STrace.ctx [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
@@ -213,9 +231,10 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   cases hctx
   have hrelfalse : (M.simage (rText [.switch 10021 10021])).decl.release 0 0 = false := by
     have h1 : (Decl.ofText (rText [.switch 10021 10021])).release 0 0 = false := by
-      show (Decl.ofText (printTextOf [] [p0Send])).release 0 0 = false
-      rw [decl_release_printTextOf print_nil rText_textOk (rText_ne [])]
-      simp only [List.any_nil]
+      show (Decl.ofText (printTextOf [DeclLine.switch 10021 10021] [p0Send])).release 0 0 =
+        false
+      rw [decl_release_printTextOf hprint1 rText_textOk (rText_ne _)]
+      simp only [List.any_cons, List.any_nil, Bool.or_false]
     exact h1
   rw [hrelfalse] at hrelc
   cases hrelc

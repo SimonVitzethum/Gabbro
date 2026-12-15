@@ -138,26 +138,39 @@ theorem ref232_24 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (.switchDomain 1) := by
     rw [op_exec htr0 ht0 hann0]
     rfl
+  have hprint1 : ∀ d ∈ ([DeclLine.switch 10024 10024] : List DeclLine),
+      DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch 10024
+  have hentry1 : ∀ d ∈ ([DeclLine.switch 10024 10024] : List DeclLine), ∀ c l,
+      d ≠ DeclLine.entry c l := by
+    intro d hd c l h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
   have hctx : S.STrace.ctx [(S.SState.start S.genericOs, S.SEv.exec 0 0)]
       (M.simage (rText [.switch 10024 10024])) 0 0 = some 0 := by
     have hctxof : (M.simage (rText [.switch 10024 10024])).decl.ctxOf 0 = some 0 := by
-      rw [image_ctxOf_of (rText_entries print_nil no_entry_nil)]
+      rw [image_ctxOf_of (rText_entries hprint1 hentry1)]
       simp only [↓reduceIte]
     have hentry0 : t0.entry = 0 := thread_start_facts.2.2.2.2
     simp only [S.STrace.ctx, S.STrace.threadAt, htr0, ht0, Option.bind_some, hentry0, hctxof]
   have hdom0 : (M.simage (rText [.switch 10024 10024])).decl.domain0 0 = 0 := by
     have h1 : domainsOfText (rText [.switch 10024 10024]) 0 = 0 := by
-      show domainsOfText (printTextOf [] [p0Send]) 0 = 0
-      rw [domainsOfText_printTextOf print_nil rText_textOk (rText_ne [])]
-      simp only [List.foldl_nil]
+      show domainsOfText (printTextOf [DeclLine.switch 10024 10024] [p0Send]) 0 = 0
+      rw [domainsOfText_printTextOf hprint1 rText_textOk (rText_ne _)]
+      simp only [List.foldl_cons, List.foldl_nil]
     exact h1
   have hdom : S.DomainAt [(S.SState.start S.genericOs, S.SEv.exec 0 0)]
       (M.simage (rText [.switch 10024 10024])) 0 0 0 :=
     Or.inr ⟨fun s d' hs => absurd hs (Nat.not_succ_le_zero s), 0, hctx, hdom0⟩
   have hswf : (M.simage (rText [.switch 10024 10024])).decl.switches 0 1 = false := by
     have h1 : (Decl.ofText (rText [.switch 10024 10024])).switches 0 1 = false := by
-      show (Decl.ofText (printTextOf [] [p0Send])).switches 0 1 = false
-      rw [decl_switches_printTextOf print_nil rText_textOk (rText_ne [])]
+      show (Decl.ofText (printTextOf [DeclLine.switch 10024 10024] [p0Send])).switches 0 1 =
+        false
+      rw [decl_switches_printTextOf hprint1 rText_textOk (rText_ne _)]
       rfl
     exact h1
   have hsw := hget 0 0 1 hthread0 hop0 0 hdom
