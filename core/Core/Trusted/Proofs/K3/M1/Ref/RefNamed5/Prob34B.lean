@@ -114,12 +114,8 @@ theorem ev34val_cases5 (v i : Nat) :
                                     | zero => rfl
                                     | succ n =>
                                       rw [h] at hlt
-                                      simp only [Nat.succ_lt_succ] at hlt
-                                      simp only [Nat.succ_lt_succ] at hlt
-                                      simp only [Nat.succ_lt_succ] at hlt
-                                      simp only [Nat.succ_lt_succ] at hlt
-                                      simp only [Nat.succ_lt_succ] at hlt
-                                      exact absurd hlt (Nat.not_lt_zero n)
+                                      exact absurd hlt
+                                        (Nat.not_lt_of_le (Nat.le_add_left 5 n))
                           rw [hm4]
                           exact Or.inr (Or.inr (Or.inl rfl))
 
