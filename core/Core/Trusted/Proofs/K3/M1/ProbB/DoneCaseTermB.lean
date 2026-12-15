@@ -26,9 +26,9 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
     (hAsk : (∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 3 ∧ t.owed = none)) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧ (∀ e ∈ tail, termTailForm e) ∧
-      ((∃ k, tail[k]? = some (.ask 0 0)) ∨ (∃ k, tail[k]? = some (.endCtx 0)) ∨
-        ∃ k cell w, tail[k]? = some (.touch 0 cell w)) ∧
-      ((∃ k cell w, tail[k]? = some (.touch 0 cell w)) → ∃ j, y.event j = some (.ask 0 0)) ∧
+      ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+        ∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∧
+      ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) → ∃ j, y.event j = some (.ask 0 0)) ∧
       (∀ e ∈ tail, e ≠ .crash) ∧
       Thread (Execution.ofList (evList y ++ tail) (M.initDom p_term) none) (M.code p_term) h 0
         tu (idxList (evList y).length tail) := by
@@ -40,9 +40,9 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
   have happ : ∀ {p : Pending}, t.owed = some p →
       ∃ (tu : TCtl) (tail : List Ev),
         CtrlRel t tu ∧ (∀ e ∈ tail, termTailForm e) ∧
-        ((∃ k, tail[k]? = some (.ask 0 0)) ∨ (∃ k, tail[k]? = some (.endCtx 0)) ∨
-          ∃ k cell w, tail[k]? = some (.touch 0 cell w)) ∧
-        ((∃ k cell w, tail[k]? = some (.touch 0 cell w)) → ∃ j, y.event j = some (.ask 0 0)) ∧
+        ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+          ∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∧
+        ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) → ∃ j, y.event j = some (.ask 0 0)) ∧
         (∀ e ∈ tail, e ≠ .crash) ∧
         Thread (Execution.ofList (evList y ++ tail) (M.initDom p_term) none) (M.code p_term) h 0
           tu (idxList (evList y).length tail) := by
