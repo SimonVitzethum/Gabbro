@@ -413,6 +413,8 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
   simp only [Execution.askCount, Execution.recvCount, hr, List.countP_cons, List.countP_nil,
     hev0, hev1, hev2, askEv8, tickEvN, touchEvN, hdec0, hcond, Bool.and_true, Bool.and_false,
     Bool.not_false, ↓reduceIte] at hle
+  simp only [show ((0 : Nat) == 0) = true from rfl, Bool.and_true, reduceCtorEq,
+    eq_self_iff_true, if_true, if_false] at hle
   try omega
 
 /-- NV:230 index `30` (`SpawnsConfined`): the spawn of `r6` spawns context
