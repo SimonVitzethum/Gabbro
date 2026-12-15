@@ -53,57 +53,57 @@ theorem yFormMem_to_bform {base : Nat} {e : Ev} (h : YEvFormMem e) :
 /-- A classified event of `p_mem` is no spawn. -/
 theorem bformMem_not_spawn {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c0 c d : Nat} (heq : e = .spawn c0 c d) : False := by
-  rcases h with ⟨b, gen, owner, dd, heq2, -⟩ | ⟨b, g, dd, heq2⟩ |
-    ⟨b, g, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
-    ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ | ⟨cell, w, heq2⟩ |
-    ⟨l, heq2⟩ <;> cases heq2
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨l, rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no domain switch. -/
 theorem bformMem_not_switch {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c d : Nat} (heq : e = .switchDomain c d) : False := by
-  rcases h with ⟨b, gen, owner, dd, heq2, -⟩ | ⟨b, g, dd, heq2⟩ |
-    ⟨b, g, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
-    ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ | ⟨cell, w, heq2⟩ |
-    ⟨l, heq2⟩ <;> cases heq2
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨l, rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no end of a context. -/
 theorem bformMem_not_endCtx {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c : Nat} (heq : e = .endCtx c) : False := by
-  rcases h with ⟨b, gen, owner, dd, heq2, -⟩ | ⟨b, g, dd, heq2⟩ |
-    ⟨b, g, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
-    ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ | ⟨cell, w, heq2⟩ |
-    ⟨l, heq2⟩ <;> cases heq2
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨l, rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no forced exit. -/
 theorem bformMem_not_preempt {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c0 c : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs) : False := by
-  rcases h with ⟨b, gen, owner, dd, heq2, -⟩ | ⟨b, g, dd, heq2⟩ |
-    ⟨b, g, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
-    ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ | ⟨cell, w, heq2⟩ |
-    ⟨l, heq2⟩ <;> cases heq2
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨l, rfl⟩ <;> cases heq
 
 /-- A built event of `p_mem` is no fault. -/
 theorem yFormMem_not_fault {e : Ev} (h : YEvFormMem e)
     {l v : Nat} (heq : e = .fault l v) : False := by
-  rcases h with ⟨b, gen, owner, d, heq2, -⟩ | ⟨b, g, d, heq2⟩ |
-    ⟨b, g, rf, v, d, heq2⟩ | ⟨d, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 <;> cases heq2
+  rcases h with ⟨b, gen, owner, d, rfl, -⟩ | ⟨b, g, d, rfl⟩ |
+    ⟨b, g, rf, v, d, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;> cases heq
 
 /-- A built event of `p_mem` is no domain switch and no spawn. -/
 theorem yFormMem_ne {e : Ev} (h : YEvFormMem e) :
     (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
-    rcases h with ⟨b, gen, owner, dd, heq2, -⟩ | ⟨b, g, dd, heq2⟩ |
-      ⟨b, g, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 <;>
-    cases heq2
+    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
+      ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;>
+    cases heq
 
 /-- A classified event of `p_mem` is no domain switch and no spawn. -/
 theorem bformMem_ne {base : Nat} {e : Ev} (h : BEventFormMem base e) :
     (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
-    rcases h with ⟨b, gen, owner, dd, heq2, -⟩ | ⟨b, g, dd, heq2⟩ |
-      ⟨b, g, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
-      ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ |
-      ⟨cell, w, heq2⟩ | ⟨l, heq2⟩ <;> cases heq2
+    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
+      ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+      ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
+      ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> cases heq
 
 /-- A built event of `p_mem` that is no crash is a non-hardware event of
     context `0`. -/
