@@ -234,7 +234,7 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
     canonicalHandoff (fun k => (l ++ [Ev.recv c m'])[k]?) i j ↔
       canonicalHandoff (fun k => (l ++ [Ev.recv c m])[k]?) i j := by
   have hne2 : ∀ k, k ≠ l.length → (l ++ [Ev.recv c m])[k]? = (l ++ [Ev.recv c m'])[k]? :=
-    fun k hk => (hne k hk).symm
+    (fun k hk => (hne k hk).symm)
       constructor <;> intro hh
       · obtain ⟨hlt, hdisj⟩ := hh
         refine ⟨hlt, ?_⟩
