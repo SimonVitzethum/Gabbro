@@ -64,13 +64,15 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       refine hu.reg0.2.1 (Or.inl ⟨?_, ?_⟩) <;> omega
     have hcells10 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b =
-        upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
+        upd u.ref.cells base (some {
+          size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           label := 0, kind := kindOf 0, purpose := 0, state := .live,
           layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
     have hnewcell10 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells base =
-        some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
+        some {
+          size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           label := 0, kind := kindOf 0, purpose := 0, state := .live,
           layout := fun _ => some (0, 1), exec := false } := by rw [hcells10, updAtSelf]
