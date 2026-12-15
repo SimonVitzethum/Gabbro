@@ -522,8 +522,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   omega
                 rcases htrd (P := fun e => e = .endCtx 0) hd hpre hzbound ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
                 · obtain ⟨i, e, hi2, heq⟩ := h1
-                    subst heq
-                    exact hend ⟨i, hi2⟩
+                  subst heq
+                  exact hend ⟨i, hi2⟩
                 · rw [hfillEv d] at he
                   cases he
                   cases hP
@@ -599,8 +599,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 · rintro ⟨i, hi⟩
                   rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
                   · obtain ⟨i, e, hi2, heq⟩ := h1
-                    subst heq
-                    exact hend ⟨i, hi2⟩
+                  subst heq
+                  exact hend ⟨i, hi2⟩
                   · rw [hfillEv 0] at he
                     cases he
                     cases hP
@@ -609,7 +609,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   · obtain ⟨i, e2, hi2, m4, he4, hqid4, hpay4⟩ := h1
                     rw [he4] at hi2
                     exact hbad ⟨i, m4, hi2, hqid4, hpay4⟩
-                  · rw [he3] at he
+                  · rw [he3, hfillEv 0] at he
                     simp only [Ev.recv.injEq] at he
                     obtain ⟨-, rfl⟩ := he
                     change (0 : ℕ) ≠ 0 at hpay3
@@ -635,8 +635,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 · rintro ⟨i, hi⟩
                   rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
                   · obtain ⟨i, e, hi2, heq⟩ := h1
-                    subst heq
-                    exact hend ⟨i, hi2⟩
+                  subst heq
+                  exact hend ⟨i, hi2⟩
                   · rw [hfillEv 1] at he
                     cases he
                     cases hP
