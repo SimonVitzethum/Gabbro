@@ -224,7 +224,8 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
             · rename_i haev
               simp only [ha13, show xEraseB12.event 12 = some touchEvN from rfl, touchEvN,
                 Option.some.injEq, reduceCtorEq] at haev
-      | @trans aa bb kk h1 h2 =>
+      | trans h1 h2 =>
+        rename_i aa _ bb _ kk
         have hlt1 := ofList_wellFormed_any.hbForward _ _ h1
         have hlt2 := ofList_wellFormed_any.hbForward _ _ h2
         by_cases hk1 : bb ∈ [13, 14, 15]
