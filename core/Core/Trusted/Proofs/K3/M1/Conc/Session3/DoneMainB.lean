@@ -70,13 +70,13 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- At the ask.
     obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
       sess_thread_append_ask_gen F hL ht' h0 hpc hmode (sess_take_provider F)
-    exact ⟨t, tail', Or.inl rfl, hcont, hY,
-      ⟨3 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+    exact ⟨t, [.ask 0 0, tickEv, touchEv] ++ tail, Or.inl rfl, hcont, hY,
+      ⟨k + 3, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩⟩
   · -- At the take.
     obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
-      (sess_take_provider F) F hL hmode ht' h0 hpc
+      sess_take_provider F hL hmode ht' h0 hpc
     exact ⟨t, tail, Or.inl rfl, hcont, hY, ⟨k, v, hk, hv⟩⟩
   · -- At the payload read.
     obtain ⟨t', tickEv, touchEv, vv2, -, -, -, hvv2, hcont⟩ :=
@@ -100,15 +100,15 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- At the jump.
     obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
       sess_thread_append_jump_gen F hL ht' h0 hpc hmode (sess_take_provider F)
-    exact ⟨t, tail', Or.inl rfl, hcont, hY,
-      ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+    exact ⟨t, [tickEv, touchEv] ++ tail, Or.inl rfl, hcont, hY,
+      ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩⟩
   · -- Owing the ask's tick, standing at the take.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
       have hu1' := sessBInv_touch ht1 rfl rfl
@@ -138,8 +138,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- Owing the ask's touch, standing at the take.
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 1, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -163,8 +163,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- Owing the take's tick, standing at the payload read.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
       have hu1' := sessBInv_touch ht1 rfl rfl
@@ -195,8 +195,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- Owing the take's touch, standing at the payload read.
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 1, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -223,8 +223,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- Owing the payload read's tick, standing at the send.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
       have hu1' := sessBInv_touch ht1 rfl rfl
@@ -250,8 +250,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- Owing the payload read's touch, standing at the send.
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 1, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -273,8 +273,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- Owing the send's tick, standing at the jump.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
       have hu1' := sessBInv_touch ht1 rfl rfl
@@ -300,14 +300,14 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
           · exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tickJ, touchJ, tail', -, -, hY, ⟨tail0, rfl, k, v, hk, hv⟩, hcont⟩ :=
         sess_thread_append_jump_gen F hL' hu1 rfl hpc hmode' (sess_take_provider F)
-      exact ⟨tail', hcont, hY, ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨[tickJ, touchJ] ++ tail0, hcont, hY, ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩⟩
   · -- Owing the send's touch, standing at the jump.
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 1, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
@@ -327,14 +327,14 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
           exact ⟨fun msg heq => by simp only [reduceCtorEq] at heq, by intro hh; cases hh⟩)
       obtain ⟨tickJ, touchJ, tail', -, -, hY, ⟨tail0, rfl, k, v, hk, hv⟩, hcont⟩ :=
         sess_thread_append_jump_gen F hL' hu1 rfl hpc hmode' (sess_take_provider F)
-      exact ⟨tail', hcont, hY, ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨[tickJ, touchJ] ++ tail0, hcont, hY, ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩⟩
   · -- Owing the jump's tick, standing at the take.
     refine sess_thread_done_prefix_tick F hL ht' h0 htkf (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨2 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 2, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have ht1 := sessBInv_tick ht' h0 htkf
       have hu1' := sessBInv_touch ht1 rfl rfl
@@ -364,8 +364,8 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
   · -- Owing the jump's touch, standing at the take.
     refine sess_thread_done_prefix_touch F hL ht' h0 htk0 (fun {tail} hPtail => ?_) ?_
     · obtain ⟨k, v, hk, hv⟩ := hPtail
-      exact ⟨1 + k, v, by
-        rw [List.getElem?_append_right (by exact Nat.le_add_right _ _)]
+      exact ⟨k + 1, v, by
+        rw [List.getElem?_append_right (by exact Nat.le_add_left _ _)]
         exact hk, hv⟩
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
