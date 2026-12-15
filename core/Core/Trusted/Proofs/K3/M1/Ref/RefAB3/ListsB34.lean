@@ -204,58 +204,39 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
               touchEvN, Option.some.injEq, reduceCtorEq] at haev
         · rcases hpreempt with ⟨-, hpreempt'⟩
           rcases hpreempt' with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-          · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
-            rcases ha with rfl | rfl | rfl
-            · change xEraseB12.event 12 = some (Ev.preempt c c' hs) at hbv
-              cases hbv
-            · change xEraseB12.event 13 = some (Ev.preempt c c' hs) at hbv
-              cases hbv
-            · change xEraseB12.event 14 = some (Ev.preempt c c' hs) at hbv
-              cases hbv
+          · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha hb
+            rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;> cases hbv
           · have ha13 := ha
             simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha13
             rcases ha13 with ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 | ha13 |
               ha13 | ha13 | ha13
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
             · rename_i haev
-              rw [ha13] at haev
               cases haev
-      | @trans aa bb kk h1 h2 ih1 ih2 =>
+      | @trans aa bb kk h1 h2 =>
         have hlt1 := ofList_wellFormed_any.hbForward _ _ h1
         have hlt2 := ofList_wellFormed_any.hbForward _ _ h2
         by_cases hk1 : bb ∈ [13, 14, 15]
