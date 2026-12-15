@@ -84,7 +84,7 @@ theorem priv_actChoice_ended_ne {hw : Hw} {u : CSys} {i : Instr}
 theorem priv_actChoice_received {hw : Hw} {u : CSys} {i : Instr}
     (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some i) :
     (actChoice (elaborateText p_priv) hw u 0).2.ref.received = u.ref.received := by
-  cases i <;> simp only [actChoice, hi, execStepOf, applyOpt, Step.apply]
+  cases i <;> simp only [actChoice, hi, execStepOf, applyOpt, Step.apply, State.charge]
 
 /-- The address in an invariant state of `p_priv` is at most `29`. -/
 theorem priv_pc_le_29 {u : CSys} (hu : InvPriv u) : (u.ctl 0).pc ≤ 29 := by
@@ -174,6 +174,7 @@ theorem priv_pc_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem recvEvCount_append (decl : Decl) (c q : Nat) (h : List Choice) (ch : Choice) :
     recvEvCount decl c q (h ++ [ch]) =
       recvEvCount decl c q h + ([viewOf decl ch].filter (recvPred c q)).length := by
-  simp only [recvEvCount, List.map_append, List.filter_append, List.length_append]
+  simp only [recvEvCount, List.map_append, List.map_cons, List.map_nil, List.filter_append,
+    List.length_append]
 
 end Gabbro.Core.Goal.M1
