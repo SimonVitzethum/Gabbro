@@ -234,52 +234,35 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
   | sw hsw =>
     rcases hsw with ⟨⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩⟩ |
       hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩
-    · have hevi : y.event _ = some (.access hh1 e1 a1 d1) := by
+    · exact (sessB_not_access (hcls _ _ (by
         have h2 : (evList y ++ tail)[_]? = some (.access hh1 e1 a1 d1) := hiEv
         rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
         obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
-        rw [he, Option.some.inj (hi'.symm.trans h2)]
-      exact (sessB_not_access (hcls _ _ hevi) rfl).elim
+        rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
     · exact Hb.sw (Or.inr (Or.inl (by
         rw [hHoffY]
         exact (sess_canonical_append_iff (dom := dom) hWF tail hi hj).mp hh)))
-    · have hevi : y.event _ = some (.spawn c c' d) := by
-        have h2 : (evList y ++ tail)[_]? = some (.spawn c c' d) := by
-          have h3 : (Execution.ofList (evList y ++ tail) dom none).event _ =
-              some (.spawn c c' d) := hsp
-          exact h3
+    · exact (sessB_not_spawn (hcls _ _ (by
+        have h2 : (evList y ++ tail)[_]? = some (.spawn c c' d) := hsp
         rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
         obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
-        rw [he, Option.some.inj (hi'.symm.trans h2)]
-      exact (sessB_not_spawn (hcls _ _ hevi) rfl).elim
-    · have hevi : y.event _ = some (.endCtx c') := by
-        have h2 : (evList y ++ tail)[_]? = some (.endCtx c') := by
-          have h3 : (Execution.ofList (evList y ++ tail) dom none).event _ =
-              some (.endCtx c') := hEnd
-          exact h3
+        rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
+    · exact (sessB_not_endCtx (hcls _ _ (by
+        have h2 : (evList y ++ tail)[_]? = some (.endCtx c') := hEnd
         rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
         obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
-        rw [he, Option.some.inj (hi'.symm.trans h2)]
-      exact (sessB_not_endCtx (hcls _ _ hevi) rfl).elim
+        rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
     · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
-      · have hevj : y.event _ = some (.preempt c c' hs) := by
-          have h2 : (evList y ++ tail)[_]? = some (.preempt c c' hs) := by
-            have h3 : (Execution.ofList (evList y ++ tail) dom none).event _ =
-                some (.preempt c c' hs) := hpreJ
-            exact h3
+      · exact (sessB_not_preempt (hcls _ _ (by
+          have h2 : (evList y ++ tail)[_]? = some (.preempt c c' hs) := hpreJ
           rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj)] at h2
           obtain ⟨e, he, hi'⟩ := getElem_evList hWF hj
-          rw [he, Option.some.inj (hi'.symm.trans h2)]
-        exact (sessB_not_preempt (hcls _ _ hevj) rfl).elim
-      · have hevi : y.event _ = some (.preempt c c' hs) := by
-          have h2 : (evList y ++ tail)[_]? = some (.preempt c c' hs) := by
-            have h3 : (Execution.ofList (evList y ++ tail) dom none).event _ =
-                some (.preempt c c' hs) := hpreI
-            exact h3
+          rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
+      · exact (sessB_not_preempt (hcls _ _ (by
+          have h2 : (evList y ++ tail)[_]? = some (.preempt c c' hs) := hpreI
           rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
           obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
-          rw [he, Option.some.inj (hi'.symm.trans h2)]
-        exact (sessB_not_preempt (hcls _ _ hevi) rfl).elim
+          rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
   | trans h1 h2 ih1 ih2 =>
     have hk1 : _ < y.size := Nat.lt_trans (hwfZ.hbForward _ _ h2) hj
     exact Hb.trans (ih1 hi hk1) (ih2 hk1 hj)
@@ -377,14 +360,12 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
           obtain ⟨k, hik, hk⟩ := mem_idxList.mp hp
           obtain ⟨k', hik', hk'⟩ := mem_idxList.mp hq
           have hevp : (evList y ++ tail)[p.1]? = some p.2 := by
-            rw [hik, List.getElem?_append_right (by omega)]
-            have hsub : p.1 = (evList y).length + k := by omega
-            rw [hsub, Nat.add_sub_cancel_left]
+            rw [hik, List.getElem?_append_right (Nat.le_add_right _ _),
+              Nat.add_sub_cancel_left]
             exact hk
           have hevq : (evList y ++ tail)[q.1]? = some q.2 := by
-            rw [hik', List.getElem?_append_right (by omega)]
-            have hsub : q.1 = (evList y).length + k' := by omega
-            rw [hsub, Nat.add_sub_cancel_left]
+            rw [hik', List.getElem?_append_right (Nat.le_add_right _ _),
+              Nat.add_sub_cancel_left]
             exact hk'
           have hformp : SessYEvForm p.2 := htail p.2 (List.mem_of_getElem? hk)
           have hformq : SessYEvForm q.2 := htail q.2 (List.mem_of_getElem? hk')
@@ -410,9 +391,8 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
             exact hev
           exact h2
         have hevq : (evList y ++ tail)[q.1]? = some q.2 := by
-          rw [hik', List.getElem?_append_right (by omega)]
-          have hsub : q.1 = (evList y).length + k' := by omega
-          rw [hsub, Nat.add_sub_cancel_left]
+          rw [hik', List.getElem?_append_right (Nat.le_add_right _ _),
+            Nat.add_sub_cancel_left]
           exact hk'
         have hformq : SessYEvForm q.2 := htail q.2 (List.mem_of_getElem? hk')
         by_cases hcrp : p.2 = .crash
