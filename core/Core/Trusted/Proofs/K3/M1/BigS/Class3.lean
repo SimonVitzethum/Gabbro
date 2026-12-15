@@ -211,7 +211,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rcases hx with hx | hx
         · exact hinv_flushing x hx
         · obtain ⟨w, _, rfl⟩ := List.mem_map.mp hx
-          exact ⟨rfl, by omega⟩
+          refine ⟨rfl, ?_⟩
+          omega
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
