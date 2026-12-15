@@ -52,11 +52,11 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
       have hres := inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
         hsamp hspec hstep hstate
       obtain ⟨seen1, hstate1⟩ := hres
+      have hprobe : ∀ k args r ps, e = S.SEv.call k 1 args r ps → k = 0 := hstate1.2.2.2
       have hfact1 : ∀ r args ps, e = S.SEv.call 0 0 args r ps →
           seen1 = some r ∧ seen = none ∧ ps = [] ∧ args.getD 0 0 = 0 := hstate1.2.1
       have hfact2 : ∀ args r ps, e = S.SEv.call 0 1 args r ps →
           ∃ r', seen = some r' ∧ args.getD 2 0 = S.word r' := hstate1.2.2.1
-      have hprobe : True := hstate1.2
       have hfact3 : ∀ k args r ps, e = S.SEv.call k 1 args r ps → k = 0 := hstate1.2.2.2.1
       have hlink : ∀ r', seen1 = some r' → seen = some r' ∨
           (seen = none ∧ ∃ args ps, e = S.SEv.call 0 0 args r' ps ∧ ps = [] ∧
