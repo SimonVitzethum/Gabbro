@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.Heads
+public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
 public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
