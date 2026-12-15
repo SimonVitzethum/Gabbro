@@ -290,10 +290,8 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
         simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
           tickEvN, touchEvN, reduceCtorEq] at hcase
-    · trace_state
-      rcases h with hpre1 | hpre2
-      · obtain ⟨-, hpre⟩ := hpre1
-        rcases hpre with hpre | hpre
+    · obtain ⟨-, hpre⟩ := h
+      rcases hpre with hpre | hpre2
         · obtain ⟨c, c', hs, e, evj, evi, hor⟩ := hpre
           rcases hor with hor | hor | hor
           · have hjc := evsEraseB12_cases evj
