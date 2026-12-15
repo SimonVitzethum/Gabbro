@@ -127,7 +127,9 @@ theorem sj_done_append_tick_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       rw [htick, htouch] at hh
       simp only [reduceCtorEq, or_false] at hh
     · exact hnocP _ hh rfl
-  · refine Thread.tick (p := { p with w := cellFold p.cell L }) ?_ htk ?_ ?_
+  · rw [htick, htouch] at hderTouch
+    rw [htick, htouch]
+    refine Thread.tick (p := { p with w := cellFold p.cell L }) ?_ htk ?_ ?_
     · rfl
     · exact uarchAt_append_take_term
     · exact hderTouch
