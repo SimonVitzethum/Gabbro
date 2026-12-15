@@ -323,3 +323,6 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemContinuesA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProgressA
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemOccursAB
+
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderEmitB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemOrderTickB
