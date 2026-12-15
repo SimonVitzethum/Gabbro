@@ -28,7 +28,10 @@ theorem cellFold_touch_append {cell : Nat} {L : List Ev} {c w : Nat} :
     cellFold cell (L ++ [Ev.touch c cell w]) = w := by
   show (L ++ [Ev.touch c cell w]).foldl _ 0 = w
   rw [List.foldl_append]
-  simp only [List.foldl_cons, List.foldl_nil, Ev.setsCell, if_pos rfl]
+  simp only [List.foldl_cons, List.foldl_nil]
+  show ((Ev.touch c cell w).setsCell).elim _ _ = w
+  rw [show (Ev.touch c cell w).setsCell = some (cell, w) from rfl]
+  exact if_pos rfl
 
 /-- An event the spawnjoin appendage builds at context `0` or `1`. -/
 def SjTailForm (e : Ev) : Prop :=
@@ -55,7 +58,7 @@ theorem sjTailForm_class {qlab : Nat → Nat} {e : Ev} (h : SjTailForm e) :
     of context `0` never stands there while a spawn of context `1` names `0`. -/
 theorem sjForm_props1 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
     (∀ d', e ≠ .switchDomain 1 d') ∧ (∀ c0 d', e = .spawn c0 1 d' → d' = 0) := by
-  rcases h with rfl | h | h | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+  rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
@@ -81,7 +84,7 @@ theorem sjForm_props1 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
     `0`, and no spawn of context `0` stands there. -/
 theorem sjForm_props0 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
     (∀ d', e ≠ .switchDomain 0 d') ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) := by
-  rcases h with rfl | h | h | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+  rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
