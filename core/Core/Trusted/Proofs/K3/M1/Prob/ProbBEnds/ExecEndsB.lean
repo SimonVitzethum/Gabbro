@@ -221,7 +221,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
       fun p hp hc =>
         hcrashfree p.1 ((hevOf0.2.1 p hp).1.trans (congrArg Option.some hc))
     have hask := hask0 hnc
-    have hpc2 : (TCtl.init (M.code p_ends) 0).pc = 2 := pEnds_entry hE 0 0
+    have hpc2 : (TCtl.init (M.code p_ends) 0).pc = 2 := pEnds_entry hE 0
     simp only [hpc2, ↓reduceIte] at hask
     have hle : x.countEv (fun e => match e with | .ask c q => c == 0 && q == 0 | _ => false)
         ≤ askCountOf evs0 := by
@@ -233,58 +233,31 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
           | .ask c q => c == 0 && q == 0 | _ => false)).map Prod.fst := by
         intro i hi
         have hi2 := (List.mem_filter.mp hi).2
-        have hmem : (i, x.event i |>.getD .crash) ∈ evs0 := by
-          have hlt : i < x.size := List.mem_range.mp (List.mem_filter.mp hi).1
-          have hevi : x.event i ≠ none := by
-            intro hh
-            rw [hh] at hi2
+        obtain ⟨e, he, heask⟩ : ∃ e, x.event i = some e ∧
+            (match e with | .ask c q => c == 0 && q == 0 | _ => false) = true := by
+          cases h2 : x.event i with
+          | none =>
+            rw [h2] at hi2
             simp only [Option.any_none, Bool.false_eq_true] at hi2
-          obtain ⟨e, he⟩ : ∃ e, x.event i = some e := by
-            cases h2 : x.event i with
-            | none => exact absurd h2 hevi
-            | some e => exact ⟨e, rfl⟩
-          have hdi : (x.event i).getD Ev.crash = e := by rw [he]; rfl
-          rw [hdi]
-          exact hevOf0.1 i e he (Or.inl ⟨?_, ?_⟩)
-          · cases e with
-            | ask c q =>
-              have hcc : c == 0 && q == 0 = true := by
-                rw [he] at hi2
-                simpa only [Option.any_some] using hi2
-              simp only [Bool.and_eq_true, beq_iff_eq] at hcc
-              exact hcc.1
-            | _ =>
-              rw [he] at hi2
-              simp only [Option.any_some] at hi2
-              cases hi2
-          · cases e with
-            | ask c q =>
-              have hcc : c == 0 && q == 0 = true := by
-                rw [he] at hi2
-                simpa only [Option.any_some] using hi2
-              simp only [Bool.and_eq_true, beq_iff_eq] at hcc
-              have hof : (Ev.ask c q).ofHw = false := rfl
-              exact hof
-            | _ =>
-              rw [he] at hi2
-              simp only [Option.any_some] at hi2
-              cases hi2
-        have hmemf : (i, (x.event i).getD Ev.crash) ∈ evs0.filter (fun p => match p.2 with
-            | .ask c q => c == 0 && q == 0 | _ => false) := by
-          apply List.mem_filter.mpr
-          refine ⟨hmem, ?_⟩
-          have hlt : i < x.size := List.mem_range.mp (List.mem_filter.mp hi).1
-          have hevi : x.event i ≠ none := by
-            intro hh
-            rw [hh] at hi2
-            simp only [Option.any_none, Bool.false_eq_true] at hi2
-          obtain ⟨e, he⟩ : ∃ e, x.event i = some e := by
-            cases h2 : x.event i with
-            | none => exact absurd h2 hevi
-            | some e => exact ⟨e, rfl⟩
-          rw [he] at hi2 ⊢
-          simpa only [Option.any_some, Option.getD_some] using hi2
-        exact List.mem_map.mpr ⟨(i, (x.event i).getD Ev.crash), hmemf, rfl⟩
+          | some e =>
+            refine ⟨e, rfl, ?_⟩
+            rw [h2] at hi2
+            simpa only [Option.any_some] using hi2
+        have hctx : e.ctx = 0 := by
+          cases e with
+          | ask c q =>
+            simp only [Bool.and_eq_true, beq_iff_eq] at heask
+            exact heask.1
+          | _ => cases heask
+        have hofF : e.ofHw = false := by
+          cases e with
+          | ask c q => rfl
+          | _ => cases heask
+        have hmem : (i, e) ∈ evs0 := hevOf0.1 i e he (Or.inl ⟨hctx, hofF⟩)
+        apply List.mem_map.mpr
+        refine ⟨(i, e), List.mem_filter.mpr ⟨hmem, ?_⟩, rfl⟩
+        show (match e with | .ask c q => c == 0 && q == 0 | _ => false) = true
+        exact heask
       have hnodup1 : ((List.range x.size).filter
           (fun i => (x.event i).any (fun e => match e with
             | .ask c q => c == 0 && q == 0 | _ => false))).Nodup :=
