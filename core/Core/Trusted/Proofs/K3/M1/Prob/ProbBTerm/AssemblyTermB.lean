@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.TransferTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.TransferTermB
 public import Core.Trusted.Proofs.K3.PG.AssemblyB
 
 @[expose] public section

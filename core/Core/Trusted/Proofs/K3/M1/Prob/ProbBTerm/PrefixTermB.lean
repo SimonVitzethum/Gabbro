@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.FormsTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.FormsTermB
 public import Core.Trusted.Proofs.K3.BP.DetB
 
 @[expose] public section

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.DoneCaseTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.DoneCaseTermB
 
 @[expose] public section
 
