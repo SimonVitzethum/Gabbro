@@ -292,7 +292,7 @@ theorem act_ctEq88 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
 theorem act_ctEq {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + pBigBase + 73 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 85)
+    (hpc : pBigBase + 76 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 85)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,

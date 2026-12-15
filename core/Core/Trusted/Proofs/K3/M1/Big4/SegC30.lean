@@ -209,7 +209,7 @@ theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
 theorem act_switch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + pBigBase + 100 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 104)
+    (hpc : pBigBase + 103 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 104)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -316,7 +316,7 @@ theorem act_ask108 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    exact Or.inl (by rw [congrFun atJoin_fields.2.1 0, hu.reg0.2.2 (show pBigBase + pBigBase + 101 ≤ (u.ctl 0).pc by omega)])
+    exact Or.inl (by rw [congrFun atJoin_fields.2.1 0, hu.reg0.2.2 (show pBigBase + 104 ≤ (u.ctl 0).pc by omega)])
 /-- Act classification at program counter `109` of `p_big`: the take. -/
 theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -385,7 +385,7 @@ theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_ask {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + pBigBase + 102 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 106)
+    (hpc : pBigBase + 105 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 106)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
