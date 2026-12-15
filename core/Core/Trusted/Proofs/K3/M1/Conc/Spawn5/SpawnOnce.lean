@@ -61,7 +61,7 @@ theorem emits_spawn {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i : N
   obtain ⟨d, rfl⟩ := he
   cases hs with
   | spawn r d0 =>
-    exact ⟨r, d0, rfl, Or.inl ⟨rfl, fun k hk => by cases hk⟩⟩
+    exact ⟨r, d, rfl, Or.inl ⟨rfl, fun k hk => by cases hk⟩⟩
 
 /-- The spawn properties of a thread over an instruction table whose program counters
     split into pre-spawn `Pre` and post-spawn `Post` as in the module note. -/
@@ -85,7 +85,8 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
     refine ⟨fun _ hq _ => ?_, fun _ hq _ => ?_⟩ <;> cases hq
   | @silent t t' ins evs dm w hown hins hs hdm hcont ih =>
     intro hphase
-    have hpcn : PcNext ins t.pc t'.pc := silent_pc hs
+    have hpcn0 := silent_pc hs
+    have hpcn : PcNext ins t.pc t'.pc := hpcn0
     have hstep := hStepPc t.pc ins hins t'.pc hpcn
     have hphase' : Pre ({t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩} : TCtl).pc ∨
@@ -109,7 +110,8 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
     · exact Or.inr hr
   | @emit t t' ins i e evs dm w hown hins hem hdm hcont ih =>
     intro hphase
-    have hpcn : PcNext ins t.pc t'.pc := emits_pc hem
+    have hpcn0 := emits_pc hem
+    have hpcn : PcNext ins t.pc t'.pc := hpcn0
     have hstep := hStepPc t.pc ins hins t'.pc hpcn
     have hphase' : Pre ({t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩} : TCtl).pc ∨
@@ -170,14 +172,14 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
         rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
-          rw [hm] at hd <;> cases hd
+          simp only [hm, reduceCtorEq] at hd
     · simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
       · obtain ⟨d, hd⟩ := hpSp
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
         rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
-          rw [hm] at hd <;> cases hd
+          simp only [hm, reduceCtorEq] at hd
   | @stopCrash t i k evs rest dm hown hins hdom htail hcont ih =>
     intro _
     obtain ⟨ihA, ihB⟩ := ih (Or.inl hEntryPre)
@@ -188,9 +190,8 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
         rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
-          rw [hm] at hd <;> cases hd
-      · simp only [List.mem_cons] at hp
-        rcases hp with rfl | hp
+          simp only [hm, reduceCtorEq] at hd
+      · rcases hp with rfl | hp
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
         · exact Or.inr ⟨(i, .endCtx c) :: evs, rest, (k, .crash), rfl, rfl, hp⟩
@@ -200,9 +201,8 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
         cases hd
       · obtain ⟨d, hd⟩ := hpSp
         rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
-          rw [hm] at hd <;> cases hd
-      · simp only [List.mem_cons] at hp
-        rcases hp with rfl | hp
+          simp only [hm, reduceCtorEq] at hd
+      · rcases hp with rfl | hp
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hpost2⟩ := ihB p hp hpSp
@@ -250,7 +250,7 @@ theorem mem_split_order {α : Type} {l : List α} {p q : α} (hp : p ∈ l) (hq 
       · exact Or.inl ⟨[], l, rfl, hq⟩
     · rcases hq with rfl | hq
       · exact Or.inr ⟨[], l, rfl, hp⟩
-      · rcases ih hp hq (fun h => hne h) with ⟨pre, suf, hl, hq2⟩ | ⟨pre, suf, hl, hq2⟩
+      · rcases ih hp hq with ⟨pre, suf, hl, hq2⟩ | ⟨pre, suf, hl, hq2⟩
         · exact Or.inl ⟨a :: pre, suf, by rw [hl, List.cons_append], hq2⟩
         · exact Or.inr ⟨a :: pre, suf, by rw [hl, List.cons_append], hq2⟩
 
@@ -269,8 +269,8 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
     (hmem : ∀ (i d : Nat), x.event i = some (.spawn c tgt d) → (i, .spawn c tgt d) ∈ evs) :
     ∀ i j d1 d2, x.event i = some (.spawn c tgt d1) → x.event j = some (.spawn c tgt d2) →
       i ≠ j → x.CrashBetween i j ∨ x.CrashBetween j i := by
-  have hprops := thread_spawn_props hTableSpawn hStepPc hSpawnPre hDisj hEntryPre hth
-    (Or.inl hEntryPre)
+  have hprops := thread_spawn_props (tgt := tgt) hTableSpawn hStepPc hSpawnPre hDisj
+    hEntryPre hth (Or.inl hEntryPre)
   have key : ∀ p q : Nat × Ev, (∃ d, p.2 = .spawn c tgt d) → (∃ d, q.2 = .spawn c tgt d) →
       p.1 ≠ q.1 → (∃ pre suf, evs = pre ++ p :: suf ∧ q ∈ suf) →
       x.CrashBetween p.1 q.1 := by
@@ -342,12 +342,13 @@ theorem emits_preempt {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i :
         ∀ k, s < k → k < i → x.event k ≠ some .crash) := by
   obtain ⟨hs0, rfl⟩ := he
   cases hs with
-  | preempt r _ hprem _ _ _ =>
+  | preempt r _ hprem _ _ =>
     exact ⟨r, rfl, rfl, hprem⟩
 
 /-- A forced exit of `tgt` in a thread has a spawn of `tgt` before it with no crash
     between: the step that emits the exit cites it. -/
-theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
+theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
+    (htgt : tgt ≠ 0) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs →
       ∀ p ∈ evs, ∀ hs, p.2 = .preempt c tgt hs → ∃ s c₀ d,
         x.event s = some (.spawn c₀ tgt d) ∧ s < p.1 ∧
@@ -367,7 +368,7 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} 
     · obtain ⟨r, -, hreg, hprem⟩ := emits_preempt hem ⟨hs2, hpp⟩
       rcases hprem with hzero | ⟨s, c₀, d, hsev, hslt, hnc⟩
       · rw [hreg] at hzero
-        cases hzero
+        exact (htgt hzero).elim
       · refine ⟨s, c₀, d, ?_, hslt, hnc⟩
         rwa [hreg] at hsev
     · exact ih p hp hs2 hpp
@@ -395,14 +396,14 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} 
     rcases hp with rfl | hp
     · cases hpp
     · rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
-        rw [hm] at hpp <;> cases hpp
+        simp only [hm, reduceCtorEq] at hpp
   | @stopCrash t i k evs rest dm hown hins hdom htail hcont ih =>
     intro p hp hs2 hpp
     simp only [List.mem_cons, List.mem_append] at hp
     rcases hp with rfl | hp | hp
     · cases hpp
     · rcases htail.1 p hp with ⟨m, hm⟩ | ⟨dd, _rd, hm⟩ | ⟨cell, w2, hm⟩ <;>
-        rw [hm] at hpp <;> cases hpp
+        simp only [hm, reduceCtorEq] at hpp
     · simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
       · cases hpp
