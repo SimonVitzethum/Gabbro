@@ -66,22 +66,32 @@ theorem sentQid_sess_zero {x : Execution}
     (h : sentQid x 0 i = some q) : q = 0 := by
   cases hev : x.event i with
   | none =>
-    simp only [sentQid, hev, Option.noConfusion] at h
+    simp only [sentQid, hev] at h
+    cases h
   | some e =>
     rcases hform i e hev with rfl | ⟨v, rfl, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ |
       ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
-    · simp only [sentQid, hev, Option.noConfusion] at h
+    · simp only [sentQid, hev] at h
+      cases h
     · simp only [sentQid, hev, ↓reduceIte] at h
       exact (Option.some.inj h).symm
-    · simp only [sentQid, hev, Option.noConfusion] at h
-    · simp only [sentQid, hev, Option.noConfusion] at h
-    · simp only [sentQid, hev, Option.noConfusion] at h
-    · simp only [sentQid, hev, Option.noConfusion] at h
-    · simp only [sentQid, hev, Option.noConfusion] at h
-    · simp only [sentQid, hev, Option.noConfusion] at h
-    · simp only [sentQid, hev, Option.noConfusion] at h
-    · simp only [sentQid, hev, Option.noConfusion] at h
+    · simp only [sentQid, hev] at h
+      cases h
+    · simp only [sentQid, hev] at h
+      cases h
+    · simp only [sentQid, hev] at h
+      cases h
+    · simp only [sentQid, hev] at h
+      cases h
+    · simp only [sentQid, hev] at h
+      cases h
+    · simp only [sentQid, hev] at h
+      cases h
+    · simp only [sentQid, hev] at h
+      cases h
+    · simp only [sentQid, hev] at h
+      cases h
 
 /-- One session step of the pair over B is nothing or `(dir, 0)`. -/
 theorem endStep_sess_form {xs : Nat → Execution}
@@ -99,11 +109,12 @@ theorem endStep_sess_form {xs : Nat → Execution}
     cases h1 : sentQid (xs 0) 0 i with
     | some q =>
       have hq0 : q = 0 := sentQid_sess_zero (hform 0 (by omega)) h1
-      exact Or.inr ⟨false, by rw [h1, hq0]⟩
+      subst hq0
+      exact Or.inr ⟨false, rfl⟩
     | none =>
       cases hb : (arrivalFrom xs dlv 1 0 i).bind (sentQid (xs 1) 0) with
       | none =>
-        exact Or.inl (by rw [h1, hb]; rfl)
+        exact Or.inl rfl
       | some q =>
         obtain ⟨i', hi'⟩ : ∃ i', sentQid (xs 1) 0 i' = some q := by
           cases ha : arrivalFrom xs dlv 1 0 i with
@@ -111,9 +122,10 @@ theorem endStep_sess_form {xs : Nat → Execution}
             simp only [ha, Option.bind_none] at hb
             cases hb
           | some i' =>
-            exact ⟨i', by simpa only [ha] using hb⟩
+            exact ⟨i', by simpa only [ha, Option.bind_some] using hb⟩
         have hq0 : q = 0 := sentQid_sess_zero (hform 1 (by omega)) hi'
-        exact Or.inr ⟨true, by rw [h1, hb, hq0]; rfl⟩
+        subst hq0
+        exact Or.inr ⟨true, rfl⟩
   · have hEnd : endStep sessLink xs dlv 1 i =
         (match sentQid (xs 1) 0 i with
         | some q => some (true, q)
@@ -123,11 +135,12 @@ theorem endStep_sess_form {xs : Nat → Execution}
     cases h1 : sentQid (xs 1) 0 i with
     | some q =>
       have hq0 : q = 0 := sentQid_sess_zero (hform 1 (by omega)) h1
-      exact Or.inr ⟨true, by rw [h1, hq0]⟩
+      subst hq0
+      exact Or.inr ⟨true, rfl⟩
     | none =>
       cases hb : (arrivalFrom xs dlv 0 0 i).bind (sentQid (xs 0) 0) with
       | none =>
-        exact Or.inl (by rw [h1, hb]; rfl)
+        exact Or.inl rfl
       | some q =>
         obtain ⟨i', hi'⟩ : ∃ i', sentQid (xs 0) 0 i' = some q := by
           cases ha : arrivalFrom xs dlv 0 0 i with
@@ -135,9 +148,10 @@ theorem endStep_sess_form {xs : Nat → Execution}
             simp only [ha, Option.bind_none] at hb
             cases hb
           | some i' =>
-            exact ⟨i', by simpa only [ha] using hb⟩
+            exact ⟨i', by simpa only [ha, Option.bind_some] using hb⟩
         have hq0 : q = 0 := sentQid_sess_zero (hform 0 (by omega)) hi'
-        exact Or.inr ⟨false, by rw [h1, hb, hq0]; rfl⟩
+        subst hq0
+        exact Or.inr ⟨false, rfl⟩
 
 /-- Steps that are markers or `(false, 0)` or `(true, 0)` walk the session from
     `0` in every segment. -/
@@ -171,40 +185,18 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
     ∀ z ∈ (sessViewStep l xs dlv k mine peer peerCh acc i).1,
       z = none ∨ z = some (false, 0) ∨ z = some (true, 0) := by
   obtain ⟨out, stopped, lastReset, ownCrash⟩ := acc
-  cases hev : (xs k).event i with
-  | none =>
-    cases hend : endStep l xs dlv k i with
+  have hchar : (sessViewStep l xs dlv k mine peer peerCh
+        (out, stopped, lastReset, ownCrash) i).1 = out ∨
+      (∃ b, (sessViewStep l xs dlv k mine peer peerCh
+        (out, stopped, lastReset, ownCrash) i).1 = out ++ [none, some (b, 0)]) ∨
+      (∃ b, (sessViewStep l xs dlv k mine peer peerCh
+        (out, stopped, lastReset, ownCrash) i).1 = out ++ [some (b, 0)]) := by
+    cases hev : (xs k).event i with
     | none =>
-      intro z hz
-      exact hacc z hz
-    | some step =>
-      obtain ⟨b, hb⟩ : ∃ b, step = (b, 0) := by
-        rcases hstep with h | ⟨b, hb⟩
-        · rw [hend] at h
-          cases h
-        · exact ⟨b, by rw [hend] at hb; exact Option.some.inj hb⟩
-      subst hb
-      intro z hz
-      split at hz <;>
-        simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-          or_false] at hz <;>
-        first
-          | exact hacc z hz
-          | exact Or.inl hz
-          | exact Or.inr (Or.inl (by rw [hz]))
-          | exact Or.inr (Or.inr (by rw [hz]))
-          | exact Or.inr (Or.inl hz)
-          | exact Or.inr (Or.inr hz)
-  | some e =>
-    cases e with
-    | crash =>
-      intro z hz
-      exact hacc z hz
-    | _ =>
       cases hend : endStep l xs dlv k i with
       | none =>
-        intro z hz
-        exact hacc z hz
+        simp only [sessViewStep, hev, hend]
+        exact Or.inl rfl
       | some step =>
         obtain ⟨b, hb⟩ : ∃ b, step = (b, 0) := by
           rcases hstep with h | ⟨b, hb⟩
@@ -212,17 +204,57 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
             cases h
           · exact ⟨b, by rw [hend] at hb; exact Option.some.inj hb⟩
         subst hb
-        intro z hz
-        split at hz <;>
-          simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-            or_false] at hz <;>
+        simp only [sessViewStep, hev, hend]
+        split <;> try split <;> try split <;> try split <;> try split <;>
+          try split <;>
           first
-            | exact hacc z hz
-            | exact Or.inl hz
-            | exact Or.inr (Or.inl (by rw [hz]))
-            | exact Or.inr (Or.inr (by rw [hz]))
-            | exact Or.inr (Or.inl hz)
-            | exact Or.inr (Or.inr hz)
+            | exact Or.inl rfl
+            | exact Or.inr (Or.inl ⟨b, rfl⟩)
+            | exact Or.inr (Or.inr ⟨b, rfl⟩)
+    | some e =>
+      by_cases hcrash : e = .crash
+      · subst hcrash
+        simp only [sessViewStep, hev]
+        exact Or.inl rfl
+      · cases hend : endStep l xs dlv k i with
+        | none =>
+          simp only [sessViewStep, hev, hend]
+          split <;> exact Or.inl rfl
+        | some step =>
+          obtain ⟨b, hb⟩ : ∃ b, step = (b, 0) := by
+            rcases hstep with h | ⟨b, hb⟩
+            · rw [hend] at h
+              cases h
+            · exact ⟨b, by rw [hend] at hb; exact Option.some.inj hb⟩
+          subst hb
+          simp only [sessViewStep, hev, hend]
+          split <;> try split <;> try split <;> try split <;> try split <;>
+            try split <;>
+            first
+              | exact Or.inl rfl
+              | exact Or.inr (Or.inl ⟨b, rfl⟩)
+              | exact Or.inr (Or.inr ⟨b, rfl⟩)
+  intro z hz
+  rcases hchar with h1 | ⟨b, h1⟩ | ⟨b, h1⟩
+  · rw [h1] at hz
+    exact hacc z hz
+  · rw [h1] at hz
+    rcases List.mem_append.mp hz with hz | hz
+    · exact hacc z hz
+    · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hz
+      rcases hz with rfl | rfl
+      · exact Or.inl rfl
+      · cases b
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr (Or.inr rfl)
+  · rw [h1] at hz
+    rcases List.mem_append.mp hz with hz | hz
+    · exact hacc z hz
+    · simp only [List.mem_singleton] at hz
+      subst hz
+      cases b
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl)
 
 /-- The fold of `endViewSeg` keeps the session-step form. -/
 theorem sessViewStep_foldl_mem {l : Link} {xs : Nat → Execution}
