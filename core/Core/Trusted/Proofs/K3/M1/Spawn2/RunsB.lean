@@ -60,7 +60,14 @@ theorem sjBInv0_init {M : CodeModel} (hE : M.elaborate = elaborateText) {c : Ctx
   have hentry : (M.code p_spawnjoin).entry c = 1 := by
     rw [pSpawnJoin_code_of hE, pSpawnJoin_entry_all]
     simp only [hc, ↓reduceIte]
-  refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
+  refine ⟨?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, Or.inl ⟨rfl, Or.inl hentry⟩⟩
+  intro r'
+  show (0 : Nat) = if r' = 0 ∧ ((TCtl.init (M.code p_spawnjoin) c).pc = 2 ∨
+      (TCtl.init (M.code p_spawnjoin) c).pc = 3 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 4 ∨
+      (TCtl.init (M.code p_spawnjoin) c).pc = 5 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 6 ∨
+      (TCtl.init (M.code p_spawnjoin) c).pc = 7 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 9 ∨
+      (TCtl.init (M.code p_spawnjoin) c).pc = 10) then 1 else 0
+  rw [if_neg (by intro hh; rw [hentry] at hh; rcases hh.2 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega)]
 
 end Gabbro.Core.Goal.M1
