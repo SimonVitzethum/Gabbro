@@ -413,6 +413,7 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     hev0, hev1, hev2, askEv8, tickEvN, touchEvN, hceq, hdecF, Bool.and_true,
     Bool.and_false,
     Bool.not_false, ↓reduceIte] at hle
+  rw [hdecF] at hle
   simp only [show ((0 : Nat) == 0) = true from rfl, Bool.and_true, reduceCtorEq,
     eq_self_iff_true, if_true, if_false] at hle
   try omega
