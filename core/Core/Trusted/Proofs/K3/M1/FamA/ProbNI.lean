@@ -299,7 +299,7 @@ theorem f1_mem_idxFrom (c : Ctx) :
                 rw [h1] at hev
                 exact Option.some.inj hev.symm
               subst hev'
-              exact List.mem_cons_self _ _
+              exact List.mem_cons_self
             · have hlt : bias + 1 ≤ i := by omega
               refine List.mem_append_right _ ((hstep hlt).mpr ⟨e', hev, hcand', ?_⟩)
               rw [List.singleton_append, hk']
