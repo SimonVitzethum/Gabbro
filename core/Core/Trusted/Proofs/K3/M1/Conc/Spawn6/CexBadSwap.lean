@@ -42,7 +42,7 @@ theorem sj_thread1_touch_eq {C : Code} (hInstr : SjInstrTable C) (hentry : C.ent
   intro t evs hth
   induction hth with
   | @done t =>
-    intro _ p _ hp _
+    intro _ p _ _ hp _
     cases hp
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
     intro ht p cell w hp hpeq
@@ -160,7 +160,7 @@ theorem sjBad_not_continuesUntimed_touchSwap {M : CodeModel}
     | some e =>
       rw [h10ev] at h10
       simp only [Option.map_some, Option.some.injEq] at h10
-      exact h10ev.trans (congrArg Option.some (swap_untimed_touch h10))
+      exact congrArg Option.some (swap_untimed_touch h10)
   have hagree : ∀ i, i < evsSjBadSwap.length →
       ((y.event i).bind Ev.setsCell) = ((evsSjBadSwap[i]?).bind Ev.setsCell) := by
     intro i hi
