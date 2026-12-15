@@ -536,7 +536,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
       (List.map_congr_left hrenVs').trans (List.map_id' _)
     rw [hrenVsMap] at hpref
     refine ⟨?_, ?_⟩
-    · rw [hrenmap, hrenmap', hes_eq, hes'_eq]
+    · rw [hrenmap, hes_eq, hes'_eq]
       rcases hpref with h | h
       · exact f1CourseOfView_prefix _ h
       · exact List.IsPrefix.symm (f1CourseOfView_prefix _ h)
@@ -545,7 +545,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
         hempty_of_complete hcomplx hmemx hformsx hxevx (hes_of_map hmapx2)
       have hes'0 : es' = [] :=
         hempty_of_complete hcomply hmemy hformy hxevy (hes_of_map hmapy2)
-      rw [hrenmap, hrenmap', hes0, hes'0]
+      rw [hrenmap, hes0, hes'0]
   · have hes0 : es = [] := hempty_of_ctx hc0 hmemx hformsx hxevx hmapx2
     have hes'0 : es' = [] := hempty_of_ctx hc0 hmemy hformy hxevy hmapy2
     rw [hes0, hes'0]
