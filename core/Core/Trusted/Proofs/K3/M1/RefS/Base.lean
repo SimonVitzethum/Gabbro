@@ -137,6 +137,92 @@ theorem declPrintable_true {ds : List DeclLine}
   | device dv c ps => exact absurd rfl (h3 _ hd dv c ps)
   | _ => exact True.intro
 
+/-- A same-domain switch tag line is printable. -/
+theorem declPrintable_switch (n : Nat) : DeclPrintable (DeclLine.switch n n) := True.intro
+
+/-- Appending a switch tag preserves printability of a header. -/
+theorem printable_append_switch {ds : List DeclLine} (h : ∀ d ∈ ds, DeclPrintable d) (n : Nat) :
+    ∀ d ∈ ds ++ [DeclLine.switch n n], DeclPrintable d := by
+  intro d hd
+  simp only [List.mem_append, List.mem_singleton] at hd
+  rcases hd with hd | hd
+  · exact h d hd
+  · subst hd
+    exact declPrintable_switch n
+
+/-- Appending a switch tag preserves the absence of `os` lines. -/
+theorem no_os_append_switch {ds : List DeclLine} (h : ∀ d ∈ ds, ∀ m, d ≠ DeclLine.os m)
+    (n : Nat) : ∀ d ∈ ds ++ [DeclLine.switch n n], ∀ m, d ≠ DeclLine.os m := by
+  intro d hd m hdm
+  simp only [List.mem_append, List.mem_singleton] at hd
+  rcases hd with hd | hd
+  · exact h d hd m hdm
+  · subst hd
+    cases hdm
+
+/-- Appending a switch tag preserves the absence of device lines. -/
+theorem no_device_append_switch {ds : List DeclLine}
+    (h : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps) (n : Nat) :
+    ∀ d ∈ ds ++ [DeclLine.switch n n], ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
+  intro d hd dv c ps hdm
+  simp only [List.mem_append, List.mem_singleton] at hd
+  rcases hd with hd | hd
+  · exact h d hd dv c ps hdm
+  · subst hd
+    cases hdm
+
+/-- Appending a switch tag preserves the absence of durable lines. -/
+theorem no_durable_append_switch {ds : List DeclLine}
+    (h : ∀ d ∈ ds, ∀ b m, d ≠ DeclLine.durable b m) (n : Nat) :
+    ∀ d ∈ ds ++ [DeclLine.switch n n], ∀ b m, d ≠ DeclLine.durable b m := by
+  intro d hd b m hdm
+  simp only [List.mem_append, List.mem_singleton] at hd
+  rcases hd with hd | hd
+  · exact h d hd b m hdm
+  · subst hd
+    cases hdm
+
+/-- Appending a switch tag preserves the absence of entry lines. -/
+theorem no_entry_append_switch {ds : List DeclLine}
+    (h : ∀ d ∈ ds, ∀ c l, d ≠ DeclLine.entry c l) (n : Nat) :
+    ∀ d ∈ ds ++ [DeclLine.switch n n], ∀ c l, d ≠ DeclLine.entry c l := by
+  intro d hd c l hdm
+  simp only [List.mem_append, List.mem_singleton] at hd
+  rcases hd with hd | hd
+  · exact h d hd c l hdm
+  · subst hd
+    cases hdm
+
+/-- Appending a switch tag does not change the selected rows of a refuter text. -/
+theorem rowsOfText_append_switch {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (n : Nat) : rowsOfText (rText (ds ++ [DeclLine.switch n n])) = rowsOfText (rText ds) := by
+  show rowsOfText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send]) =
+    rowsOfText (printTextOf ds [p0Send])
+  rw [rowsOfText_printTextOf (printable_append_switch hds n) rText_textOk (rText_ne _),
+    rowsOfText_printTextOf hds rText_textOk (rText_ne _), List.filterMap_append]
+  simp only [List.filterMap_cons, List.filterMap_nil, List.append_nil]
+
+/-- Appending a switch tag does not change the fault envelope of a refuter text. -/
+theorem decl_faults_append_switch {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (n : Nat) :
+    (Decl.ofText (rText (ds ++ [DeclLine.switch n n]))).faults =
+      (Decl.ofText (rText ds)).faults := by
+  show (Decl.ofText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send])).faults =
+    (Decl.ofText (printTextOf ds [p0Send])).faults
+  rw [decl_faults_printTextOf (printable_append_switch hds n) rText_textOk (rText_ne _),
+    decl_faults_printTextOf hds rText_textOk (rText_ne _), List.foldl_append]
+  simp only [List.foldl_cons, List.foldl_nil]
+
+/-- Appending a switch tag does not change the answer labels of a refuter text. -/
+theorem labelOfText_append_switch {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (n q : Nat) :
+    labelOfText (rText (ds ++ [DeclLine.switch n n])) q = labelOfText (rText ds) q := by
+  show labelOfText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send]) q =
+    labelOfText (printTextOf ds [p0Send]) q
+  rw [labelOfText_printTextOf (printable_append_switch hds n) rText_textOk (rText_ne _) q,
+    labelOfText_printTextOf hds rText_textOk (rText_ne _) q, List.foldl_append]
+  simp only [List.foldl_cons, List.foldl_nil]
+
 /-- The sending instruction of a refuter text elaborates to the plain send. -/
 theorem elaborate_p0Send (names : List (List Char)) :
     elaborateStmt names p0Send = .send 0 0 0 0 false none := by
