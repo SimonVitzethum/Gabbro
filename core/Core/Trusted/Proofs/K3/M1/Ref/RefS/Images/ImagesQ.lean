@@ -405,7 +405,7 @@ theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
     have hstep := step_movRI (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
       (by rw [hrip]; exact hcode0) (by omega)
       (fun m hm => by
-        have hb : ((t.set .rbx 60).next).buf = [] := rfl
+        have hb : ((t.set .rbx 60).next).buf = [] := hbuf
         rw [hb]
         simp only [List.length_nil]
         omega)
@@ -424,7 +424,7 @@ theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
       (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
       (fun m hm => by
         have hb : ((t.set .rdx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
-            [] := rfl
+            [] := hbuf
         rw [hb]
         simp only [List.length_nil]
         omega)
@@ -435,7 +435,8 @@ theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
     have hvf : (S.implS img os hw).visible
         (some (S.SEv.exec 0 1, S.touchedWords img os s (S.SEv.exec 0 1))) = false := by
       show S.SEv.visibleB img (S.SEv.exec 0 1) = false
-      simp only [S.SEv.visibleB, hcode1, hann, S.isAtomicMark, S.isSharedMark]
+      simp only [S.SEv.visibleB, hcode1, hann]
+      rfl
     rw [hvf] at hvis
     cases hvis
   · exfalso
@@ -444,7 +445,7 @@ theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
       (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
       (fun m hm => by
         have hb : ((t.set .rcx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
-            [] := rfl
+            [] := hbuf
         rw [hb]
         simp only [List.length_nil]
         omega)
@@ -455,7 +456,8 @@ theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
     have hvf : (S.implS img os hw).visible
         (some (S.SEv.exec 0 2, S.touchedWords img os s (S.SEv.exec 0 2))) = false := by
       show S.SEv.visibleB img (S.SEv.exec 0 2) = false
-      simp only [S.SEv.visibleB, hcode2, hann, S.isAtomicMark, S.isSharedMark]
+      simp only [S.SEv.visibleB, hcode2, hann]
+      rfl
     rw [hvf] at hvis
     cases hvis
   · exact ⟨t, ht0, hrip⟩
