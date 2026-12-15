@@ -347,12 +347,13 @@ theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       rw [congrFun atJoin_fields.2.1 0]
       exact hu.reg0.2.2 (by omega)
     rw [hreg] at hm
-    obtain ⟨hmem, -⟩ := newestReceived_some_mem hm
+    obtain ⟨hmem, -⟩ := Session.newestReceived_some_mem hm
     exact ⟨(hu.received _ hmem).2.1, (hu.received _ hmem).2.2⟩
   · show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1
     omega
   · refine pBigPhase_intro (q := 110) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1) = 110
+      have haj : (((u.ctl 0).atJoin (elaborateText p_big))).pc = 109 := hpc
       omega
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
