@@ -80,16 +80,38 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         · intro st hst
           simp only [Option.some.injEq] at hst
           subst hst
-          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))))
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          exact Or.inl rfl
     | lockWait lk rank hwait =>
       rcases htix with ⟨hticket, htnext, htlocks⟩ | ⟨hticket, -, -⟩
-      · have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc := by omega
+      · have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc :=
+          Nat.le_refl _
         refine ⟨?_, ?_⟩
         · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-          refine pBigPhase_intro (q := 99) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-          · omega
+          refine pBigPhase_intro (q := 99) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+          · exact hpc
           · exact ended_convert hu.ended (by omega) (by omega)
           · refine ⟨by omega, by omega, ?_⟩
             intro c' hc'
@@ -123,9 +145,31 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         · intro st hst
           simp only [Option.some.injEq] at hst
           subst hst
-          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          refine Or.inr ?_
+          exact Or.inl rfl
       · exfalso
         rw [hticket] at hwait
         cases hwait
@@ -166,11 +210,12 @@ theorem act_lock100 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       cases hlocks
   | lockWait lk rank hwait =>
     rcases htix with ⟨hticket, htnext, htlocks⟩ | ⟨hticket, -, -⟩
-    · have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc := by omega
+    · have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc :=
+        Nat.le_refl _
       refine ⟨?_, ?_⟩
       · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-        refine pBigPhase_intro (q := 100) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-        · omega
+        refine pBigPhase_intro (q := 100) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        · exact hpc
         · exact ended_convert hu.ended (by omega) (by omega)
         · refine ⟨by omega, by omega, ?_⟩
           intro c' hc'
@@ -204,9 +249,31 @@ theorem act_lock100 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro st hst
         simp only [Option.some.injEq] at hst
         subst hst
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        refine Or.inr ?_
+        exact Or.inl rfl
     · exfalso
       rw [hticket] at hwait
       cases hwait
@@ -273,9 +340,32 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    refine Or.inr ?_
+    exact Or.inl rfl
 /-- Act classification at the lock segment of `p_big`. -/
 theorem act_lock {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
