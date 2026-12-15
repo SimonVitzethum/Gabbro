@@ -54,6 +54,7 @@ theorem chainB_eq {t : Nat} (h : 6 ≤ t) :
   · have ht6 : t = 6 := le_antisymm hle h
     subst ht6
     rw [chainB_of_le6 (Nat.le_refl 6)]
+    decide
   · simp only [chainB, hle, ↓reduceIte]
 
 /-- The two counts add to the global time. -/
@@ -67,7 +68,7 @@ theorem chainC_add_chainB : ∀ t, chainC t + chainB t = t := by
     have ht_eq : t = 6 + (26 * q + m) := by
       calc t = (t - 6) + 6 := (Nat.sub_add_cancel h6').symm
         _ = 6 + (26 * q + m) := by rw [hs, Nat.add_comm]
-    have h26 : 26 * q = 13 * q + 13 * q := (Nat.add_mul 13 13 q).symm
+    have h26 : 26 * q = 13 * q + 13 * q := Nat.add_mul 13 13 q
     rw [chainC_eq h6', chainB_eq h6', hdq, hmq, ht_eq]
     calc (6 + 13 * q + (m - 13)) + (13 * q + min 13 m)
         = 6 + (13 * q + 13 * q) + (min 13 m + (m - 13)) := by ac_rfl
@@ -85,8 +86,9 @@ theorem chainC_succ (t : Nat) :
   · have ht6' : 6 ≤ t := Nat.not_lt.mp ht6
     obtain ⟨q, m, hm, hs, hdq, hmq⟩ := eq6_add26 ht6'
     have hC1 : (t + 1) - 6 = 26 * q + (m + 1) := by
-      calc (t + 1) - 6 = (t - 6) + 1 := Nat.add_sub_assoc ht6' 1
-        _ = 26 * q + (m + 1) := by rw [hs]
+      calc (t + 1) - 6 = (t - 6) + 1 := by
+              rw [Nat.add_comm t 1, Nat.add_sub_assoc ht6' 1, Nat.add_comm 1 (t - 6)]
+        _ = 26 * q + (m + 1) := by rw [hs, Nat.add_assoc]
     by_cases hm13 : 13 ≤ m
     · have hC : chainStepC t = true := by
         simp only [chainStepC, decide_eq_true_eq]
@@ -98,14 +100,16 @@ theorem chainC_succ (t : Nat) :
         have hm1 : ((t + 1) - 6) % 26 = m + 1 := by
           rw [hC1]
           exact mod26_add (Nat.add_lt_add_right hm25 1)
-        have hsub : (m + 1) - 13 = (m - 13) + 1 := Nat.add_sub_assoc hm13 1
+        have hsub : (m + 1) - 13 = (m - 13) + 1 := by
+          rw [Nat.add_comm m 1, Nat.add_sub_assoc hm13 1, Nat.add_comm 1 (m - 13)]
         rw [chainC_eq ht6', chainC_eq (Nat.le_succ_of_le ht6'), hd1, hm1, hdq, hmq, hC]
         simp only [↓reduceIte]
         rw [hsub, ← Nat.add_assoc]
       · have hm25' : m = 25 := le_antisymm (Nat.le_of_lt_succ hm) (Nat.not_lt.mp hm25)
         subst hm25'
         have hC1' : (t + 1) - 6 = 26 * (q + 1) + 0 := by
-          calc (t + 1) - 6 = (t - 6) + 1 := Nat.add_sub_assoc ht6' 1
+          calc (t + 1) - 6 = (t - 6) + 1 := by
+                  rw [Nat.add_comm t 1, Nat.add_sub_assoc ht6' 1, Nat.add_comm 1 (t - 6)]
             _ = 26 * q + 25 + 1 := by rw [hs]
             _ = 26 * (q + 1) + 0 := by
                   rw [Nat.mul_add, Nat.mul_one, Nat.add_zero]
@@ -137,7 +141,7 @@ theorem chainC_succ (t : Nat) :
         Nat.sub_eq_zero_of_le (Nat.succ_le_of_lt hm13')
       have e2 : m - 13 = 0 := Nat.sub_eq_zero_of_le (Nat.le_of_lt hm13')
       rw [chainC_eq ht6', chainC_eq (Nat.le_succ_of_le ht6'), hd1, hm1, hdq, hmq, hC]
-      simp only [↓reduceIte, e1, e2, Nat.add_zero]
+      simp only [Bool.false_eq_true, ↓reduceIte, e1, e2, Nat.add_zero]
 
 /-- One global step grows `chainB` exactly at `p_sessB` steps. -/
 theorem chainB_succ (t : Nat) :
@@ -151,8 +155,9 @@ theorem chainB_succ (t : Nat) :
   · have ht6' : 6 ≤ t := Nat.not_lt.mp ht6
     obtain ⟨q, m, hm, hs, hdq, hmq⟩ := eq6_add26 ht6'
     have hC1 : (t + 1) - 6 = 26 * q + (m + 1) := by
-      calc (t + 1) - 6 = (t - 6) + 1 := Nat.add_sub_assoc ht6' 1
-        _ = 26 * q + (m + 1) := by rw [hs]
+      calc (t + 1) - 6 = (t - 6) + 1 := by
+              rw [Nat.add_comm t 1, Nat.add_sub_assoc ht6' 1, Nat.add_comm 1 (t - 6)]
+        _ = 26 * q + (m + 1) := by rw [hs, Nat.add_assoc]
     by_cases hm13 : 13 ≤ m
     · have hC : chainStepC t = true := by
         simp only [chainStepC, decide_eq_true_eq]
@@ -168,11 +173,12 @@ theorem chainB_succ (t : Nat) :
           Nat.min_eq_left (Nat.le_trans hm13 (Nat.le_succ m))
         have e2 : min 13 m = 13 := Nat.min_eq_left hm13
         rw [chainB_eq ht6', chainB_eq (Nat.le_succ_of_le ht6'), hd1, hm1, hdq, hmq, hC]
-        simp only [↓reduceIte, e1, e2, Nat.add_zero]
+        simp only [Bool.false_eq_true, ↓reduceIte, e1, e2, Nat.add_zero]
       · have hm25' : m = 25 := le_antisymm (Nat.le_of_lt_succ hm) (Nat.not_lt.mp hm25)
         subst hm25'
         have hC1' : (t + 1) - 6 = 26 * (q + 1) + 0 := by
-          calc (t + 1) - 6 = (t - 6) + 1 := Nat.add_sub_assoc ht6' 1
+          calc (t + 1) - 6 = (t - 6) + 1 := by
+                  rw [Nat.add_comm t 1, Nat.add_sub_assoc ht6' 1, Nat.add_comm 1 (t - 6)]
             _ = 26 * q + 25 + 1 := by rw [hs]
             _ = 26 * (q + 1) + 0 := by
                   rw [Nat.mul_add, Nat.mul_one, Nat.add_zero]
@@ -206,22 +212,26 @@ theorem chainB_succ (t : Nat) :
         Nat.min_eq_right (Nat.succ_le_of_lt hm13')
       have e2 : min 13 m = m := Nat.min_eq_right (Nat.le_of_lt hm13')
       rw [chainB_eq ht6', chainB_eq (Nat.le_succ_of_le ht6'), hd1, hm1, hdq, hmq, hC]
-      simp only [↓reduceIte, e1, e2]
+      simp only [Bool.false_eq_true, ↓reduceIte, e1, e2]
       rw [← Nat.add_assoc]
 
 /-- `chainC` does not decrease in one step. -/
 theorem chainC_mono_step (t : Nat) : chainC t ≤ chainC (t + 1) := by
   rw [chainC_succ]
-  cases h : chainStepC t <;> simp only [h, ↓reduceIte]
-  · exact Nat.le_add_right _ _
-  · exact Nat.le_refl _
+  by_cases h : chainStepC t = true
+  · rw [if_pos h]
+    exact Nat.le_add_right _ _
+  · rw [if_neg h]
+    exact Nat.le_add_right _ _
 
 /-- `chainB` does not decrease in one step. -/
 theorem chainB_mono_step (t : Nat) : chainB t ≤ chainB (t + 1) := by
   rw [chainB_succ]
-  cases h : chainStepC t <;> simp only [h, ↓reduceIte]
-  · exact Nat.le_refl _
-  · exact Nat.le_add_right _ _
+  by_cases h : chainStepC t = true
+  · rw [if_pos h]
+    exact Nat.le_add_right _ _
+  · rw [if_neg h]
+    exact Nat.le_add_right _ _
 
 /-- `chainC` is monotone. -/
 theorem chainC_mono {a b : Nat} (h : a ≤ b) : chainC a ≤ chainC b := by
@@ -261,9 +271,8 @@ theorem chainB_to_chainC {t s : Nat} (hB : 13 * s + 5 ≤ chainB t) :
         exact Nat.add_le_add_iff_left.mp h3
       exact Nat.not_succ_le_zero 4 h4
     rw [chainC_eq ht6', hdq, hmq]
-    calc 13 * s + 6 ≤ 6 + 13 * s := by
-          rw [Nat.add_comm 6 (13 * s)]
-          exact Nat.add_le_add_left (by omega) _
+    calc 13 * s + 6 ≤ 6 + 13 * s :=
+          Nat.add_le_add_left (by omega) (13 * s)
       _ ≤ 6 + 13 * q := Nat.add_le_add_left (Nat.mul_le_mul_left 13 hq) _
       _ ≤ 6 + 13 * q + (m - 13) := Nat.le_add_right _ _
 
@@ -274,7 +283,7 @@ theorem chainC_to_chainB {t r : Nat} (hC : 11 + 13 * r ≤ chainC t) :
   by_cases ht6 : t ≤ 6
   · rw [chainC_of_le6 ht6] at hC
     have h11 : 11 ≤ 6 := le_trans (Nat.le_add_right 11 (13 * r)) (le_trans hC ht6)
-    exact (Nat.lt_irrefl 6 (Nat.lt_of_le_of_lt h11 (by omega))).elim
+    exact (Nat.lt_irrefl 11 (Nat.lt_of_le_of_lt h11 (by omega))).elim
   · have ht6' : 6 ≤ t := Nat.le_of_lt (Nat.not_le.mp ht6)
     obtain ⟨q, m, hm, hs, hdq, hmq⟩ := eq6_add26 ht6'
     rw [chainC_eq ht6', hdq, hmq] at hC
@@ -293,18 +302,18 @@ theorem chainC_to_chainB {t r : Nat} (hC : 11 + 13 * r ≤ chainC t) :
         have e : 6 + 13 * q + 12 = (13 * q + 12) + 6 := by ac_rfl
         have e2 : 11 + 13 * r = 13 * r + 11 := Nat.add_comm 11 _
         rw [e, e2]
-        exact Nat.add_lt_add_right
-          (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) hlt1) _
+        exact Nat.lt_trans (Nat.add_lt_add_right hlt1 6)
+          (Nat.add_lt_add_left (by omega) _)
       exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt (le_trans hC hle1) hlt2)
     rw [chainB_eq ht6', hdq, hmq]
-    cases le_or_lt (r + 1) q with
-    | inl h =>
+    by_cases hle : r + 1 ≤ q
+    ·
       calc 12 + 13 * r ≤ 13 + 13 * r := Nat.add_le_add_right (by omega) _
         _ = 13 * (r + 1) := by
               rw [Nat.mul_add, Nat.mul_one, Nat.add_comm]
         _ ≤ 13 * q := Nat.mul_le_mul_left 13 h
         _ ≤ 13 * q + min 13 m := Nat.le_add_right _ _
-    | inr h =>
+    · have h : q < r + 1 := Nat.not_le.mp hle
       have hqr : q = r := le_antisymm (Nat.le_of_lt_succ h) hq
       rw [hqr] at hC ⊢
       have hC2 : (6 + 13 * r) + 5 ≤ (6 + 13 * r) + (m - 13) := by
@@ -325,7 +334,8 @@ theorem chainC_to_chainB {t r : Nat} (hC : 11 + 13 * r ≤ chainC t) :
 theorem chainC_add26 {t : Nat} (ht : 6 ≤ t) : chainC (t + 26) = chainC t + 13 := by
   obtain ⟨q, m, hm, hs, hdq, hmq⟩ := eq6_add26 ht
   have hC1 : (t + 26) - 6 = 26 * (q + 1) + m := by
-    calc (t + 26) - 6 = (t - 6) + 26 := Nat.add_sub_assoc ht 26
+    calc (t + 26) - 6 = (t - 6) + 26 := by
+            rw [Nat.add_comm t 26, Nat.add_sub_assoc ht 26, Nat.add_comm 26 (t - 6)]
       _ = 26 * q + m + 26 := by rw [hs]
       _ = 26 * (q + 1) + m := add26_form
   have hd1 : ((t + 26) - 6) / 26 = q + 1 := by
@@ -341,7 +351,8 @@ theorem chainC_add26 {t : Nat} (ht : 6 ≤ t) : chainC (t + 26) = chainC t + 13 
 theorem chainB_add26 {t : Nat} (ht : 6 ≤ t) : chainB (t + 26) = chainB t + 13 := by
   obtain ⟨q, m, hm, hs, hdq, hmq⟩ := eq6_add26 ht
   have hC1 : (t + 26) - 6 = 26 * (q + 1) + m := by
-    calc (t + 26) - 6 = (t - 6) + 26 := Nat.add_sub_assoc ht 26
+    calc (t + 26) - 6 = (t - 6) + 26 := by
+            rw [Nat.add_comm t 26, Nat.add_sub_assoc ht 26, Nat.add_comm 26 (t - 6)]
       _ = 26 * q + m + 26 := by rw [hs]
       _ = 26 * (q + 1) + m := add26_form
   have hd1 : ((t + 26) - 6) / 26 = q + 1 := by
@@ -351,7 +362,7 @@ theorem chainB_add26 {t : Nat} (ht : 6 ≤ t) : chainB (t + 26) = chainB t + 13 
     rw [hC1]
     exact mod26_add hm
   rw [chainB_eq ht, chainB_eq (Nat.le_add_right_of_le ht), hd1, hm1, hdq, hmq]
-  simp only [Nat.mul_add, Nat.mul_one, Nat.add_assoc]
+  simp only [Nat.mul_add, Nat.mul_one, Nat.add_assoc, Nat.add_comm (13 : Nat) (min 13 m)]
 
 /-- `chainC` over `m` full `26`-block pairs. -/
 theorem chainC_add26_mul : ∀ (m t : Nat), 6 ≤ t →
