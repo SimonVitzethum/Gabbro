@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale310B
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309Text
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
