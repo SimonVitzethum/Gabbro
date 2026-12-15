@@ -243,16 +243,21 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
                   have hevK : (evList y ++ e0 :: tail0)[k]? = some .crash := by
                     rw [List.getElem?_append_left hklt]
                     exact hk
+                have hevLZ : (evList y ++ e0 :: tail0)[j'']? =
+                    some (.recv 0 msg'') := by
+                  rw [List.getElem?_append_left hj''lt]
+                  exact hevL
                 exact ⟨k, hevK,
-                  hb_crash_right_pg hjk ⟨.recv 0 msg'', by
-                    rw [List.getElem?_append_left hj''lt]
-                    exact hevL⟩ hevK,
+                  hb_crash_right_pg hjk ⟨.recv 0 msg'', hevLZ⟩ hevK,
                   hb_crash_left_pg (by omega) hevK ⟨e0, hevN⟩⟩
                 rcases (by omega : j'' = j' ∨ j'' < j') with rfl | hj''lt2
                 · exact Or.inl rfl
-                · exact Or.inr (Hb.po ⟨hj''lt2, .recv 0 msg'', .recv 0 msg', by
-                      rw [List.getElem?_append_left hj''lt]
-                      exact hevL, hevZ, rfl, rfl, rfl⟩))
+                · have hevL2 : (evList y ++ e0 :: tail0)[j'']? =
+                      some (.recv 0 msg'') := by
+                    rw [List.getElem?_append_left hj''lt]
+                    exact hevL
+                  exact Or.inr (Hb.po ⟨hj''lt2, .recv 0 msg'', .recv 0 msg', hevL2,
+                    hevZ, rfl, rfl, rfl⟩)
           have hinstr : (M.code txt).instr t.pc = some (Instr.take 1 0) := by
             rw [hpc1]
             exact F.instrTake
@@ -311,7 +316,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               cases h2
             · show t.pc + 1 = 3
               rw [hpc1]
-          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hu1none hev
+          obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := hdone hu1none
           obtain ⟨e0, tail0, rfl⟩ := List.exists_cons_of_ne_nil htailne
           have hevN : (evList y ++ e0 :: tail0)[(evList y).length]? = some e0 := by
             rw [List.getElem?_append_right (Nat.le_refl _)]
@@ -348,12 +353,13 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
               have hevK : (evList y ++ e0 :: tail0)[k]? = some .crash := by
                 rw [List.getElem?_append_left hklt]
                 exact hk
+              have hevLZ : (evList y ++ e0 :: tail0)[j'']? =
+                  some (.recv 0 msg'') := by
+                rw [List.getElem?_append_left hj''lt]
+                exact hevL
               exact ⟨k, hevK,
-                Hb.po ⟨hjk, .recv 0 msg'', .crash, by
-                  rw [List.getElem?_append_left hj''lt]
-                  exact hevL, hevK, rfl, rfl, rfl⟩,
-                Hb.po ⟨by omega, .crash, e0, hevK, hevN, he0ctx.1.symm, rfl,
-                  he0ctx.2.1⟩⟩)
+                hb_crash_right_pg hjk ⟨.recv 0 msg'', hevLZ⟩ hevK,
+                hb_crash_left_pg (by omega) hevK ⟨e0, hevN⟩⟩)
           have hinstr : (M.code txt).instr t.pc = some (Instr.take 1 0) := by
             rw [hpc1]
             exact F.instrTake
@@ -547,7 +553,8 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             ((t.atJoin (M.code txt).joinAt).ctlLab))).next with ht'msgdef
         obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
         have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
-            h.hash 0 (nextIndex y evs) (t.atJoin (M.code txt).joinAt)
+            h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
+              (evs ++ idxList (evList y).length tail')) (t.atJoin (M.code txt).joinAt)
             (Instr.msgPayload 2 1) t'msg :=
           Silent.msgPayload 2 1
         have hinstr : (M.code txt).instr t.pc = some (Instr.msgPayload 2 1) := by
@@ -581,7 +588,9 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
         set t'jump : TCtl := { t.atJoin (M.code txt).joinAt with pc := 2 } with ht'jumpdef
         obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
         have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
-            h.hash 0 (nextIndex y evs) (t.atJoin (M.code txt).joinAt) (Instr.jump 2) t'jump :=
+            h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
+              (evs ++ idxList (evList y).length tail')) (t.atJoin (M.code txt).joinAt)
+            (Instr.jump 2) t'jump :=
           Silent.jump 2
         have hinstr : (M.code txt).instr t.pc = some (Instr.jump 2) := by
           rw [hpc1]
