@@ -447,12 +447,15 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
                 (domainAt34 v N s) ?_ htowed ht1owed ?_
               · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
               · refine threadSilentTick (t := ((t.atJoin code.joinAt).next))
-                  (ins := .jump (b + 3)) hdur ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_
-                  ht1owed
+                  (ins := .jump (b + 3))
+                  (t' := ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 }))
+                  hdur ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_ ht1owed
                 · rw [ht1pc]; exact hjump
                 · exact Silent.jump (b + 3)
                 · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
             | succ r =>
+              change Nat.succ (Nat.succ (Nat.succ (Nat.succ (Nat.succ r)))) ≤
+                Nat.succ (Nat.succ (Nat.succ (Nat.succ 0))) at hr
               simp only [Nat.succ_le_succ] at hr
               exact absurd hr (Nat.not_succ_le_zero r)
   | succ k ih =>
@@ -502,7 +505,7 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
       · rw [hcell]; exact x34_uarch0 v N (s + 4) hle4
       · show Thread (x34 v N) code hw 0
           ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 })
-          (suffix34 v (s + 5) (5 * k))
+          (suffix34 v (s + 5) (5 * k + r))
         refine ih (s + 5)
           ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 })
           (by omega) hm5 hr hsN' rfl ht1owed ?_ ?_ ?_ ?_ ?_
