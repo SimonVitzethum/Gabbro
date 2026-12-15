@@ -120,7 +120,7 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
       (∀ c l, e ≠ .lockWait c l))
     (hjoin : ∀ j c c', L[j]? = some (.join c c') →
       ∃ e, (L[e]? = some (.endCtx c') ∨ ∃ c₀ hs, L[e]? = some (.preempt c₀ c' hs)) ∧
-        e < j ∧ ∀ k, e < k → k < j → L[k]? ≠ some .crash) :
+        e < j ∧ ∀ k, e < k → k < j → L[k]? ≠ some Ev.crash) :
     Runtime (Execution.ofList L dom dur) := by
   have hwf := ofList_wellFormed_any (evs := L) (dom := dom) (dur := dur)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -155,10 +155,10 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
         exact Or.inr (hwf.crashOut kk i hcr ⟨e, hevi⟩ hgt)
   · intro i j c c' l hev _
     exact ((hno i _ hev).2.2.2 c l rfl).elim
-  · intro w1 w2 c1 c2 l r1 r2 hev _ _ _
+  · intro w1 w2 a2 c1 c2 l r2 hev
     exact ((hno w1 _ hev).2.2.2 c1 l rfl).elim
   · refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun _ _ _ h1 h2 => Nat.lt_trans h1 h2,
-      ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_⟩
     · intro i j hi _ _
       obtain ⟨h, e, a, d, hev2, -⟩ := hi
       exact ((hno i _ hev2).2.1 h e a d rfl).elim
@@ -166,8 +166,6 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
       obtain ⟨h, e, a, d, hev2, -⟩ := hi
       exact ((hno i _ hev2).2.1 h e a d rfl).elim
     · intro j h e a d w v hev
-      exact ((hno j _ hev).2.1 h e a d rfl).elim
-    · intro j h e a d v hev
       exact ((hno j _ hev).2.1 h e a d rfl).elim
   · intro j c c' hj
     have hjL : L[j]? = some (.join c c') := by
