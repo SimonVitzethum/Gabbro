@@ -361,6 +361,8 @@ public import Core.Trusted.Proofs.K3.M1.Big2.SegC22
 public import Core.Trusted.Proofs.K3.M1.Big2.SegC23
 public import Core.Trusted.Proofs.K3.M1.Big2.SegC24
 public import Core.Trusted.Proofs.K3.M1.Big2.SegC25
+public import Core.Trusted.Proofs.K3.M1.Big2.SegC26
+public import Core.Trusted.Proofs.K3.M1.Big2.SegC27
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
