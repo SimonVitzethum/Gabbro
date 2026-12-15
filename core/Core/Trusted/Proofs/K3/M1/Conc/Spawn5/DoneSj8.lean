@@ -49,7 +49,7 @@ theorem sj_done_append_tick_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
         (cellFold p.cell L) true) })
       (p := Pending.mk p.ins p.view p.touch p.cell (cellFold p.cell L) true) rfl rfl ht1t
   obtain ⟨tickEv, touchEv, hthFin, htick, htouch, hrelFin⟩ :=
-    thread_append_finish_tick (L := L) (dom0 := dom0) (dur := dur) hown htk
+    thread_append_finish_tick (C := C) (L := L) (dom0 := dom0) (dur := dur) hown htk
   have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SjBEventForm qlab e := by
     intro e he
     rcases List.mem_append.mp he with hh | hh
@@ -155,7 +155,7 @@ theorem sj_done_append_touch_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
   have ht1 : SjBInv0 { t with owed := none } :=
     sjBInv0_pres_touch hown htk ht
   obtain ⟨touchEv, hthFin, htouch⟩ :=
-    thread_append_finish_touch (L := L) (dom0 := dom0) (dur := dur) hown htk
+    thread_append_finish_touch (C := C) (L := L) (dom0 := dom0) (dur := dur) hown htk
   have hL' : ∀ e ∈ L ++ [touchEv], SjBEventForm qlab e := by
     intro e he
     rcases List.mem_append.mp he with hh | hh
