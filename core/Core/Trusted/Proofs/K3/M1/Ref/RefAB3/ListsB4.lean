@@ -51,7 +51,8 @@ theorem runtime_of_classified {x : Execution}
         exact (hnoAccess ha).elim,
       fun i j hi _ h => by
         obtain ⟨hh, e, a, d, ha, -⟩ := hi
-        exact (hnoAccess ha).elim⟩,
+        exact (hnoAccess ha).elim,
+      fun j hh e a d w v hj => (hnoAccess hj).elim⟩,
     fun j c c' hj => (hnoJoin hj).elim,
     fun a c l r ha => (hnoAcq ha).elim,
     fun w₁ w₂ c l hw1 => (hnoWait hw1).elim⟩
@@ -77,7 +78,7 @@ theorem evsSw31_cases {i : Nat} {e : Ev} (h : evsSw31[i]? = some e) :
   rcases hm with rfl | rfl | rfl
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr rfl
+  · exact Or.inr (Or.inr rfl)
 
 /-- No allocation stands in the switch list. -/
 theorem evsSw31_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
