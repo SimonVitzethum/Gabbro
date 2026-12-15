@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.CtlEq
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.TransientRel
 
 @[expose] public section
 
@@ -56,7 +57,7 @@ theorem end_property_tail_crash {i : Nat} {evs : List (Nat × Ev)}
 theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     {Inv : Execution → TCtl → Prop} {pot : TCtl → Nat} {Bad : Prop}
     (hc : hw.cpuFaults = false) (hinit : Inv x (TCtl.init code 0))
-    (hInvCtl : ∀ {a b : TCtl}, CtlEqCore a b → Inv x a → Inv x b)
+    (hInvCtl : ∀ {a b : TCtl}, CtlRelT a b → Inv x a → Inv x b)
     (hPotCtl : ∀ {a b : TCtl}, CtlEqCore a b → pot a = pot b)
     (hnotpick : ∀ {pc ins}, code.instr pc = some ins → ∀ k i, ins ≠ .pick k i)
     (hsilentInvPot : ∀ {t t' ins evs dm w}, t.owed = none →
@@ -80,18 +81,23 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
           pot t = pot { t with owed := some { p with ticked := true } } + 1)
     (htouchInvPot : ∀ {t : TCtl} {p : Pending}, t.owed = some p → p.ticked = true →
         Inv x t → Inv x { t with owed := none } ∧ pot { t with owed := none } = pot t)
-    (hemitConv : ∀ {t t0 t' ins i e w}, CtlEqCore t0 t →
+    (hemitConv : ∀ {t t0 t' ins i e w}, CtlRelT t0 t → Inv x t → Inv x t0 →
         Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i t ins e t' →
         code.instr t.pc = some ins →
         ∃ t'', Emits x hw (fun ins' => hw.dur ins' w (t0.view ins')) 0 i t0 ins e t'' ∧
-          CtlEqCore t'' t')
-    (hspecConv : ∀ {t t0 i pc n w ds sc dm}, CtlEqCore t0 t →
-        TransientB x code hw 0 i [] [] n { t with pc := pc }
-          (x.uarchAt i (hw.timingCell dm)) w ds sc →
-        TransientB x code hw 0 i [] [] n { t0 with pc := pc }
-          (x.uarchAt i (hw.timingCell dm)) w ds sc) :
+          CtlRelT t'' t')
+    (hemitConvT : ∀ {s s0 t' ins i e w}, CtlRelT s0 s →
+        Emits x hw (fun ins' => hw.dur ins' w (s.view ins')) 0 i s ins e t' →
+        code.instr s.pc = some ins →
+        ∃ s'', Emits x hw (fun ins' => hw.dur ins' w (s0.view ins')) 0 i s0 ins e s'' ∧
+          CtlRelT s'' t')
+    (hclock : ∀ pc r, code.instr pc ≠ some (.clock r))
+    (hload : ∀ pc r k off o ty w, code.instr pc ≠ some (.load r k off o ty w))
+    (halloc : ∀ pc k s l kd p la ex, code.instr pc ≠ some (.alloc k s l kd p la ex))
+    (hallocS : ∀ pc k st s l kd p la ex, code.instr pc ≠ some (.allocS k st s l kd p la ex))
+    (hpass : ∀ {pc ins}, code.instr pc = some ins → ins.passable = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x code hw 0 t evs →
-      ∀ {t0 : TCtl}, CtlEqCore t0 t → Inv x t0 →
+      ∀ {t0 : TCtl}, CtlRelT t0 t → Inv x t0 →
         evs.Pairwise (fun p q => p.1 < q.1) →
         (∀ p ∈ evs, p.2 = .endCtx 0 → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash) →
         ∃ u, Visits x code hw 0 t0 evs u [] ∧ Inv x u ∧
@@ -105,40 +111,36 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     exact le_rfl
   | @silent t t' ins evs dm w hown hinstr hs hdm _ ih =>
     intro t0 heq ht hIdx hEnd
-    have hpc : t0.pc = t.pc := heq.1
-    have hreg : t0.reg = t.reg := heq.2.1
-    have hcap : t0.cap = t.cap := heq.2.2.1
-    have hmsg : t0.msg = t.msg := heq.2.2.2.1
-    have hcapLab : t0.capLab = t.capLab := heq.2.2.2.2.1
-    have hrel : t0.rel = t.rel := heq.2.2.2.2.2.1
-    have howned : t0.owed = t.owed := heq.2.2.2.2.2.2
+    have hpc : t0.pc = t.pc := heq.1.1
+    have hreg : t0.reg = t.reg := heq.1.2.1
+    have howned : t0.owed = t.owed := heq.1.2.2.2.2.2.2
     have htT : Inv x t := hInvCtl heq ht
     obtain ⟨hInvSucc, hPotSucc⟩ := hsilentInvPot hown hinstr hs htT
-    obtain ⟨t'', hsil0, heqSucc⟩ :=
-      silent_ctlEqCore (ctlEqCore_atJoin heq) (hnotpick hinstr) hs
-    have hCtlSucc : CtlEqCore { t'' with owed := some ⟨ins, t0.view ins,
+    obtain ⟨t'', hsil0, hRelSucc⟩ :=
+      silent_ctlRelT (ctlRelT_atJoin heq) (hnotpick hinstr) hs
+    have hRelSuccOwed : CtlRelT { t'' with owed := some ⟨ins, t0.view ins,
         t0.touchOf t'' ins, hw.timingCell dm, w, false⟩ }
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell dm, w, false⟩ } := by
-      refine ⟨heqSucc.1, heqSucc.2.1, heqSucc.2.2.1, heqSucc.2.2.2.1,
-        heqSucc.2.2.2.2.1, heqSucc.2.2.2.2.2.1, ?_⟩
       have hpend : (⟨ins, t0.view ins, t0.touchOf t'' ins, hw.timingCell dm, w,
           false⟩ : Pending) = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
           false⟩ := by
         simp only [Pending.mk.injEq]
-        exact ⟨trivial, view_eq_of_ctlEqCore heq ins,
-          touchOf_eq_of_ctlEqCore heq heqSucc ins, trivial, trivial, trivial⟩
+        exact ⟨trivial, view_eq_of_ctlEqCore heq.1 ins,
+          touchOf_eq_of_ctlEqCore heq.1 hRelSucc.1 ins, trivial, trivial, trivial⟩
+      refine ⟨⟨hRelSucc.1.1, hRelSucc.1.2.1, hRelSucc.1.2.2.1, hRelSucc.1.2.2.2.1,
+        hRelSucc.1.2.2.2.2.1, hRelSucc.1.2.2.2.2.2.1, ?_⟩, hRelSucc.2.1,
+        hRelSucc.2.2.1, hRelSucc.2.2.2⟩
       rw [hpend]
-    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hCtlSucc
-      (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) hIdx
-      hEnd
+    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hRelSuccOwed
+      (hInvCtl (ctlRelT_symm hRelSuccOwed) hInvSucc) hIdx hEnd
     refine ⟨u, Visits.silent dm w (by rw [howned]; exact hown)
       (by rw [hpc]; exact hinstr) hsil0 hdm hvis, huInv, fun hnc => ?_⟩
-    have hpot0 : pot t0 = pot t := hPotCtl heq
+    have hpot0 : pot t0 = pot t := hPotCtl heq.1
     have hpots : pot { t'' with owed := some ⟨ins, t0.view ins, t0.touchOf t'' ins,
         hw.timingCell dm, w, false⟩ } =
         pot { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-          hw.timingCell dm, w, false⟩ } := hPotCtl hCtlSucc
+          hw.timingCell dm, w, false⟩ } := hPotCtl hRelSuccOwed.1
     rcases hpotcond hnc with hle | hBad
     · rcases hPotSucc with hle2 | hBad2
       · exact Or.inl (by omega)
@@ -146,41 +148,38 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     · exact Or.inr hBad
   | @emit t t' ins i e evs dm w hown hinstr hem hdm _ ih =>
     intro t0 heq ht hIdx hEnd
-    have hpc : t0.pc = t.pc := heq.1
-    have hreg : t0.reg = t.reg := heq.2.1
-    have hcap : t0.cap = t.cap := heq.2.2.1
-    have hmsg : t0.msg = t.msg := heq.2.2.2.1
-    have hcapLab : t0.capLab = t.capLab := heq.2.2.2.2.1
-    have hrel : t0.rel = t.rel := heq.2.2.2.2.2.1
-    have howned : t0.owed = t.owed := heq.2.2.2.2.2.2
+    have hpc : t0.pc = t.pc := heq.1.1
+    have hreg : t0.reg = t.reg := heq.1.2.1
+    have howned : t0.owed = t.owed := heq.1.2.2.2.2.2.2
     have htT : Inv x t := hInvCtl heq ht
     obtain ⟨hInvSucc, hPotSucc, hTickEq, heNe⟩ := hemitInvPotTick hown hinstr hem htT
     have hinstrAt : code.instr (t.atJoin code.joinAt).pc = some ins := hinstr
-    obtain ⟨t'', hem0, heqSucc⟩ :=
-      hemitConv (t := t.atJoin code.joinAt) (ctlEqCore_atJoin heq) hem hinstrAt
-    have hCtlSucc : CtlEqCore { t'' with owed := some ⟨ins, t0.view ins,
+    obtain ⟨t'', hem0, hRelSucc⟩ :=
+      hemitConv (ctlRelT_atJoin heq) htT ht hem hinstrAt
+    have hRelSuccOwed : CtlRelT { t'' with owed := some ⟨ins, t0.view ins,
         t0.touchOf t'' ins, hw.timingCell dm, w, false⟩ }
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell dm, w, false⟩ } := by
-      refine ⟨heqSucc.1, heqSucc.2.1, heqSucc.2.2.1, heqSucc.2.2.2.1,
-        heqSucc.2.2.2.2.1, heqSucc.2.2.2.2.2.1, ?_⟩
       have hpend : (⟨ins, t0.view ins, t0.touchOf t'' ins, hw.timingCell dm, w,
           false⟩ : Pending) = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
           false⟩ := by
         simp only [Pending.mk.injEq]
-        exact ⟨trivial, view_eq_of_ctlEqCore heq ins,
-          touchOf_eq_of_ctlEqCore heq heqSucc ins, trivial, trivial, trivial⟩
+        exact ⟨trivial, view_eq_of_ctlEqCore heq.1 ins,
+          touchOf_eq_of_ctlEqCore heq.1 hRelSucc.1 ins, trivial, trivial, trivial⟩
+      refine ⟨⟨hRelSucc.1.1, hRelSucc.1.2.1, hRelSucc.1.2.2.1, hRelSucc.1.2.2.2.1,
+        hRelSucc.1.2.2.2.2.1, hRelSucc.1.2.2.2.2.2.1, ?_⟩, hRelSucc.2.1,
+        hRelSucc.2.2.1, hRelSucc.2.2.2⟩
       rw [hpend]
-    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hCtlSucc
-      (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
+    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hRelSuccOwed
+      (hInvCtl (ctlRelT_symm hRelSuccOwed) hInvSucc) (List.pairwise_cons.mp hIdx).2
       (end_property_tail heNe hEnd)
     refine ⟨u, Visits.emit dm w (by rw [howned]; exact hown)
       (by rw [hpc]; exact hinstr) hem0 hdm hvis, huInv, fun hnc => ?_⟩
-    have hpot0 : pot t0 = pot t := hPotCtl heq
+    have hpot0 : pot t0 = pot t := hPotCtl heq.1
     have hpots : pot { t'' with owed := some ⟨ins, t0.view ins, t0.touchOf t'' ins,
         hw.timingCell dm, w, false⟩ } =
         pot { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-          hw.timingCell dm, w, false⟩ } := hPotCtl hCtlSucc
+          hw.timingCell dm, w, false⟩ } := hPotCtl hRelSuccOwed.1
     rcases hpotcond (fun p hp => hnc p (List.mem_cons_of_mem _ hp)) with hle | hBad
     · rcases hPotSucc with hle2 | hBad2
       · refine Or.inl ?_
@@ -190,26 +189,26 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     · exact Or.inr hBad
   | @tick t p i evs hown htk huarch _ ih =>
     intro t0 heq ht hIdx hEnd
-    have hpc : t0.pc = t.pc := heq.1
-    have hreg : t0.reg = t.reg := heq.2.1
-    have hcap : t0.cap = t.cap := heq.2.2.1
-    have hmsg : t0.msg = t.msg := heq.2.2.2.1
-    have hcapLab : t0.capLab = t.capLab := heq.2.2.2.2.1
-    have hrel : t0.rel = t.rel := heq.2.2.2.2.2.1
-    have howned : t0.owed = t.owed := heq.2.2.2.2.2.2
+    have hpc : t0.pc = t.pc := heq.1.1
+    have hreg : t0.reg = t.reg := heq.1.2.1
+    have hcap : t0.cap = t.cap := heq.1.2.2.1
+    have hmsg : t0.msg = t.msg := heq.1.2.2.2.1
+    have hcapLab : t0.capLab = t.capLab := heq.1.2.2.2.2.1
+    have hrel : t0.rel = t.rel := heq.1.2.2.2.2.2.1
+    have howned : t0.owed = t.owed := heq.1.2.2.2.2.2.2
     have htT : Inv x t := hInvCtl heq ht
     obtain ⟨hInvSucc, hPotSucc⟩ := htickInvPot hown htk htT
     have hown0 : t0.owed = some p := by rw [howned]; exact hown
-    have hCtlSucc : CtlEqCore { t0 with owed := some { p with ticked := true } }
+    have hRelSucc : CtlRelT { t0 with owed := some { p with ticked := true } }
         { t with owed := some { p with ticked := true } } :=
-      ⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, rfl⟩
-    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hCtlSucc
-      (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
+      ⟨⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, rfl⟩, heq.2.1, heq.2.2.1, heq.2.2.2⟩
+    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hRelSucc
+      (hInvCtl (ctlRelT_symm hRelSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
       (end_property_tail (by intro hh; cases hh) hEnd)
     refine ⟨u, Visits.tick hown0 htk huarch hvis, huInv, fun hnc => ?_⟩
-    have hpot0 : pot t0 = pot t := hPotCtl heq
+    have hpot0 : pot t0 = pot t := hPotCtl heq.1
     have hpots : pot { t0 with owed := some { p with ticked := true } } =
-        pot { t with owed := some { p with ticked := true } } := hPotCtl hCtlSucc
+        pot { t with owed := some { p with ticked := true } } := hPotCtl hRelSucc.1
     rcases hpotcond (fun p hp => hnc p (List.mem_cons_of_mem _ hp)) with hle | hBad
     · refine Or.inl ?_
       rw [ticksOf_cons_tick]
@@ -217,25 +216,25 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     · exact Or.inr hBad
   | @touch t p i evs hown htk _ ih =>
     intro t0 heq ht hIdx hEnd
-    have hpc : t0.pc = t.pc := heq.1
-    have hreg : t0.reg = t.reg := heq.2.1
-    have hcap : t0.cap = t.cap := heq.2.2.1
-    have hmsg : t0.msg = t.msg := heq.2.2.2.1
-    have hcapLab : t0.capLab = t.capLab := heq.2.2.2.2.1
-    have hrel : t0.rel = t.rel := heq.2.2.2.2.2.1
-    have howned : t0.owed = t.owed := heq.2.2.2.2.2.2
+    have hpc : t0.pc = t.pc := heq.1.1
+    have hreg : t0.reg = t.reg := heq.1.2.1
+    have hcap : t0.cap = t.cap := heq.1.2.2.1
+    have hmsg : t0.msg = t.msg := heq.1.2.2.2.1
+    have hcapLab : t0.capLab = t.capLab := heq.1.2.2.2.2.1
+    have hrel : t0.rel = t.rel := heq.1.2.2.2.2.2.1
+    have howned : t0.owed = t.owed := heq.1.2.2.2.2.2.2
     have htT : Inv x t := hInvCtl heq ht
     obtain ⟨hInvSucc, hPotSucc⟩ := htouchInvPot hown htk htT
     have hown0 : t0.owed = some p := by rw [howned]; exact hown
-    have hCtlSucc : CtlEqCore { t0 with owed := none } { t with owed := none } :=
-      ⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, rfl⟩
-    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hCtlSucc
-      (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
+    have hRelSucc : CtlRelT { t0 with owed := none } { t with owed := none } :=
+      ⟨⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, rfl⟩, heq.2.1, heq.2.2.1, heq.2.2.2⟩
+    obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hRelSucc
+      (hInvCtl (ctlRelT_symm hRelSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
       (end_property_tail (by intro hh; cases hh) hEnd)
     refine ⟨u, Visits.touch hown0 htk hvis, huInv, fun hnc => ?_⟩
-    have hpot0 : pot t0 = pot t := hPotCtl heq
+    have hpot0 : pot t0 = pot t := hPotCtl heq.1
     have hpots : pot { t0 with owed := none } = pot { t with owed := none } :=
-      hPotCtl hCtlSucc
+      hPotCtl hRelSucc.1
     rcases hpotcond (fun p hp => hnc p (List.mem_cons_of_mem _ hp)) with hle | hBad
     · refine Or.inl ?_
       have hnt : ticksOf ((i, .touch 0 p.cell
@@ -248,17 +247,14 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     · exact Or.inr hBad
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htrans _ ih =>
     intro t0 heq ht hIdx hEnd
-    have hpc : t0.pc = t.pc := heq.1
-    have hreg : t0.reg = t.reg := heq.2.1
-    have hcap : t0.cap = t.cap := heq.2.2.1
-    have hmsg : t0.msg = t.msg := heq.2.2.2.1
-    have hcapLab : t0.capLab = t.capLab := heq.2.2.2.2.1
-    have hrel : t0.rel = t.rel := heq.2.2.2.2.2.1
-    have howned : t0.owed = t.owed := heq.2.2.2.2.2.2
+    have hpc : t0.pc = t.pc := heq.1.1
+    have howned : t0.owed = t.owed := heq.1.2.2.2.2.2.2
     obtain ⟨u, hvis, huInv, hpotcond⟩ := ih heq ht (List.pairwise_cons.mp hIdx).2
       (end_property_tail (by intro hh; cases hh) hEnd)
     refine ⟨u, Visits.spec dm (by rw [howned]; exact hown) hdom
-      (hpcEq.trans hpc.symm) hn (hspecConv heq htrans) hvis, huInv, fun hnc => ?_⟩
+      (hpcEq.trans hpc.symm) hn
+      (transientB_ctlRelT hnotpick hclock hload halloc hallocS hpass hemitConvT
+        htrans heq) hvis, huInv, fun hnc => ?_⟩
     rcases hpotcond (fun p hp => hnc p (List.mem_cons_of_mem _ hp)) with hle | hBad
     · refine Or.inl ?_
       have hnt : ticksOf ((i, .spec 0 pc n (hw.timingCell dm) w sc ds) :: evs) =
@@ -277,13 +273,8 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     · obtain (⟨m, hm⟩ | hm | hm) := htail.1 q hq <;> rw [hm] at hqcrash <;> cases hqcrash
   | @stopCrash t i k evs rest dm hown hinstr hdom htail _ ih =>
     intro t0 heq ht hIdx hEnd
-    have hpc : t0.pc = t.pc := heq.1
-    have hreg : t0.reg = t.reg := heq.2.1
-    have hcap : t0.cap = t.cap := heq.2.2.1
-    have hmsg : t0.msg = t.msg := heq.2.2.2.1
-    have hcapLab : t0.capLab = t.capLab := heq.2.2.2.2.1
-    have hrel : t0.rel = t.rel := heq.2.2.2.2.2.1
-    have howned : t0.owed = t.owed := heq.2.2.2.2.2.2
+    have hpc : t0.pc = t.pc := heq.1.1
+    have howned : t0.owed = t.owed := heq.1.2.2.2.2.2.2
     have hIdxCrash : ((k, .crash) :: rest).Pairwise (fun p q => p.1 < q.1) :=
       (List.pairwise_cons.mp hIdx).2.sublist (List.sublist_append_right _ _)
     have hIdxRest : rest.Pairwise (fun p q => p.1 < q.1) :=
@@ -306,16 +297,14 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
             change p.1 < k at hqgt
             omega
           · exact hq4
-    obtain ⟨u, hvis, huInv, -⟩ := ih (ctlEqCore_refl _) hinit hIdxRest hEndRest
-    have heqT : CtlEqCore t0 t := by
-      exact ⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, howned⟩
+    obtain ⟨u, hvis, huInv, -⟩ := ih ctlRelT_init hinit hIdxRest hEndRest
     have htail0 : StopTail x hw 0 dm t0 evs := by
       refine ⟨?_, htail.2.1, htail.2.2⟩
       intro p hp
       rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm
       · exact Or.inl ⟨m, hm⟩
-      · exact Or.inr (Or.inl (by rw [hm, view_eq_of_ctlEqCore heqT]))
-      · exact Or.inr (Or.inr (by rw [hm, touchOf_eq_of_ctlEqCore heqT heqT]))
+      · exact Or.inr (Or.inl (by rw [hm, view_eq_of_ctlEqCore heq.1]))
+      · exact Or.inr (Or.inr (by rw [hm, touchOf_eq_of_ctlEqCore heq.1 heq.1]))
     refine ⟨u, Visits.stopCrash dm (by rw [howned]; exact hown)
       (by rw [hpc]; exact hinstr) hdom htail0 hvis, huInv, fun hnc => ?_⟩
     exact (hnc (k, .crash) (List.mem_cons_of_mem _
@@ -336,7 +325,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     · exact Or.inr hBad
   | @crash t i evs _ ih =>
     intro t0 _ _ hIdx hEnd
-    obtain ⟨u, hvis, huInv, -⟩ := ih (ctlEqCore_refl _) hinit (List.pairwise_cons.mp hIdx).2
+    obtain ⟨u, hvis, huInv, -⟩ := ih ctlRelT_init hinit (List.pairwise_cons.mp hIdx).2
       (end_property_tail_crash hIdx hEnd)
     refine ⟨u, Visits.crash hvis, huInv, fun hnc => ?_⟩
     exact (hnc (i, .crash) List.mem_cons_self rfl).elim
