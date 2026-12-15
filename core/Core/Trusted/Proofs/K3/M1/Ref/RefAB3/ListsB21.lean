@@ -258,7 +258,7 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Emits.unlock 0
   have hemitsW1 : Emits xLockB9 h
       (fun ins' => h.dur ins' 0
-        ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt).next).next).view ins')) 0 9
+        ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).view ins')) 0 9
       (((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
         (M.code rB9).joinAt) (.lock 0 2) lockWaitEvB9
       ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
@@ -266,7 +266,7 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Emits.lockWait 0 2
   have hemitsA1 : Emits xLockB9 h
       (fun ins' => h.dur ins' 0
-        ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt).next).next).view ins')) 0 12
+        ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).view ins')) 0 12
       (((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
         (M.code rB9).joinAt) (.lock 0 2) lockAcq2EvB9
       ((((((TCtl.init (M.code rB9) 0).atJoin (M.code rB9).joinAt)).next).next).atJoin
