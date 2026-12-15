@@ -50,8 +50,8 @@ theorem emits_append_gen {y : Execution} (hWF : y.WellFormed)
     (hins : (∃ q p lb ch rel, ins = .send q p lb ch rel none) ∨
       (∃ r d, ins = .spawn r d) ∨ (∃ r, ins = .join r) ∨ (∃ r, ins = .preempt r))
     (hs : Emits y hw durF c i t ins e t') (hi : i < y.size)
-    {dom0 : Ctx → Nat} {dur : Option (Nat × Nat)} (tail : List Ev) :
-    Emits (Execution.ofList (evList y ++ tail) dom0 dur) hw durF c i t ins e t' := by
+    {dom0 : Ctx → Nat} {dur : Option (Nat × Nat)} {durF' : Instr → Nat} (tail : List Ev) :
+    Emits (Execution.ofList (evList y ++ tail) dom0 dur) hw durF' c i t ins e t' := by
   have hevZ : ∀ k, k < y.size →
       (Execution.ofList (evList y ++ tail) dom0 dur).event k = y.event k :=
     fun k hk => ofList_append_event_term hWF tail hk
