@@ -141,8 +141,10 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
     ∃ (i : Nat) (st : S.SState) (k : Nat) (args : List Nat) (r : Nat)
       (ps : List S.Pending), tr[i]? = some (st, S.SEv.call k 1 args r ps) ∧
       args.getD 2 0 = v := by
-  simp only [S.observations, List.mem_flatMap, List.mem_range, List.mem_append] at h
+  simp only [S.observations, List.mem_flatMap, List.mem_range] at h
   obtain ⟨i, -, hobs⟩ := h
+  dsimp only at hobs
+  simp only [List.mem_append] at hobs
   rcases hobs with h | h | h | h | h | h | h
   · cases htr : tr[i]? with
     | none =>
