@@ -164,3 +164,5 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale310B
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale310Thread
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale310Visits
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale310Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Fault314Text
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Fault314Main
