@@ -187,7 +187,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
           cases hem'
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
@@ -197,7 +197,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
@@ -207,7 +207,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
@@ -217,7 +217,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
@@ -304,7 +304,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
           cases hem'
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
@@ -314,7 +314,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
         cases hem
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
@@ -326,7 +326,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
         exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 (t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
