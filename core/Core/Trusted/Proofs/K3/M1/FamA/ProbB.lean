@@ -469,14 +469,14 @@ theorem f1_segCourse_patpref {decl : Decl} :
         rcases he' with rfl | he'
         · exact Or.inr (Or.inr ⟨0, AB.toMessage m, rfl⟩)
         · exact ihforms e' he'
-      | succ m =>
-        have hseg : f1SegCourse 0 (m + 1) (Ev.recv 0 (AB.toMessage m) :: l) =
-            f1SegCourse 0 (m + 1) l := by
+      | succ mm =>
+        have hseg : f1SegCourse 0 (mm + 1) (Ev.recv 0 (AB.toMessage m) :: l) =
+            f1SegCourse 0 (mm + 1) l := by
           simp only [f1SegCourse, show f1IsCrash (Ev.recv 0 (AB.toMessage m)) = false from rfl,
-            ↓reduceIte, Bool.false_eq_true, ite_false, show ¬ (m + 1 = 0) by omega]
+            ↓reduceIte, Bool.false_eq_true, ite_false, show ¬ (mm + 1 = 0) by omega]
         rw [hseg]
         simp only [f1EvsPat] at hpat
-        exact ih (phase := phase) (seg := m + 1) htail hpat
+        exact ih (phase := phase) (seg := mm + 1) htail hpat
     · cases seg with
       | zero =>
         have hseg : f1SegCourse 0 0 (Ev.crash :: l) = [] := by
