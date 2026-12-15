@@ -37,7 +37,7 @@ theorem domainAt_ofList_spawn0 {L : List Ev} {dom0 : Ctx → Nat}
     exact List.mem_of_getElem? h
   refine Or.inr ⟨?_, ?_⟩
   · intro s d' _ hsw
-    exact (hno _ (hmem hsw)).1 d' rfl
+    exact ((hno _ (hmem hsw)).1 d' rfl).elim
   · by_cases hex : ∃ s c0, (Execution.ofList L dom0 dur).event s =
         some (.spawn c0 c 0) ∧ Hb (Execution.ofList L dom0 dur) s i
     · classical
@@ -187,7 +187,8 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     exact ⟨tu, tail, hrel, hth', hforms, hmodeT, hmodeF, hnoc⟩
   | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
     intro ht hev hlt hpair hend hB'
-    have hsucc := hInvSilent hown hins hs ht
+    have hsucc : Inv { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ } := hInvSilent hown hins hs ht
     obtain ⟨tu', tail', hrel', hth', hforms', hmodeT', hmodeF', hnoc'⟩ :=
       ih hsucc hev hlt hpair hend hB'
     have hdmZ : ∀ (tail' : List Ev), (∀ e ∈ tail', TailForm e) →
@@ -263,7 +264,8 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     · cases hs
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hev hlt hpair hend hB'
-    have hsucc := hInvEmit hown hins hem ht
+    have hsucc : Inv { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ } := hInvEmit hown hins hem ht
     have hend' : ∀ p ∈ evs, p.2 = .endCtx c → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
       intro p hp hpe
       obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) hpe
