@@ -212,7 +212,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · exact hinv_flushing x hx
         · obtain ⟨w, _, rfl⟩ := List.mem_map.mp hx
           refine ⟨rfl, ?_⟩
-          exact Nat.mod_eq_zero_of_dvd ⟨8 * (t.addr o / 64) + w, by ring⟩
+          omega
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
