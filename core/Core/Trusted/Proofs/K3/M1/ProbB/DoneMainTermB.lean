@@ -276,8 +276,15 @@ theorem thread_append_take_term {M : CodeModel} {L : List Ev}
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl <;> rfl)
   refine Thread.answer ?_
-  refine Thread.silent 0 (cellFold (hw.timingCell 0) L) hown hinstr ?_
-    (domainAt_append_term (M := M) hL hforms _) ?_
+  refine Thread.silent (t' := {t.atJoin (M.code p_term).joinAt with
+      msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
+        else (t.atJoin (M.code p_term).joinAt).msg r,
+      msgLab := fun r => if r = 1 then
+        joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
+          ((t.atJoin (M.code p_term).joinAt).ctlLab)
+        else (t.atJoin (M.code p_term).joinAt).msgLab r,
+      pc := (t.atJoin (M.code p_term).joinAt).pc + 1}) 0 (cellFold (hw.timingCell 0) L) hown
+    hinstr ?_ (domainAt_append_term (M := M) hL hforms _) ?_
   · refine Silent.take 1 0 L.length ⟨0, 0, 0⟩ hEvL hreg0.symm ?_ ?_ ?_
     · refine Hb.po ⟨Nat.lt_succ_self _, .recv 0 ⟨0, 0, 0⟩,
         .tick 0 (hw.dur (.take 1 0) (cellFold (hw.timingCell 0) L) (t.view (.take 1 0)))
