@@ -133,13 +133,15 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hcells75 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b =
-        upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
+        upd u.ref.cells base (some {
+          size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           label := 0, kind := kindOf 0, purpose := 0, state := .live,
           layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
     have hnewcell75 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
-        base = some { size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
+        base = some {
+          size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           label := 0, kind := kindOf 0, purpose := 0, state := .live,
           layout := fun _ => some (0, 1), exec := false } := by rw [hcells75, updAtSelf]
