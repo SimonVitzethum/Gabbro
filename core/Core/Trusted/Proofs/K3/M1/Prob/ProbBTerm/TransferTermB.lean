@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.TakeNilTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.TransferStepTermB
 
 @[expose] public section
 
@@ -51,24 +51,11 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     obtain ⟨i, -, hi⟩ := mem_evList hWF he
     exact hclsY i e hi
   have hcpu : h.cpuFaults = false := (pTerm_rowsHold_faultfree hE hrows).2
-  have hInstrCases : ∀ pc i, (M.code p_term).instr pc = some i →
-      (pc = 3 ∧ i = .ask 0) ∨ (pc = 4 ∧ i = .const 3 0) ∨
-      (pc = 5 ∧ i = .const 4 10) ∨ (pc = 6 ∧ i = .const 5 1) ∨
-      (pc = 7 ∧ i = .take 1 0) ∨ (pc = 8 ∧ i = .msgPayload 2 1) ∨
-      (pc = 9 ∧ i = .branch 2 13) ∨ (pc = 10 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 11 ∧ i = .arith .sub 6 4 3) ∨ (pc = 12 ∧ i = .branch 6 7) ∨
-      (pc = 13 ∧ i = .stop) :=
-    fun pc i hi => pTerm_instr_cases hE hi
-  have hdomZ : ∀ (tail : List Ev), (∀ e ∈ tail, termTailForm e) → ∀ i,
-      (Execution.ofList (evList y ++ tail) (M.initDom p_term) none).DomainAt 0 i 0 :=
-    fun tail hf i => domainAt_append_term (M := M) hL hf i
-  have huarchEq : ∀ (tail : List Ev) (j : Nat), j ≤ y.size → ∀ cell,
-      (Execution.ofList (evList y ++ tail) (M.initDom p_term) none).uarchAt j cell =
-        y.uarchAt j cell :=
-    fun tail j hj cell => uarchAt_eq_of_event_eq
-      (fun k hk => ofList_append_event_term hWF tail hk) j hj cell
+  have hInstrCases := term_instr_cases_form hE
+  have hdomZ := term_append_domainAt_zero hE hrows hyE
+  have huarchEq := term_append_uarchAt_eq (M := M) hWF
   have hlt_of_event : ∀ {i : Nat} {e : Ev}, y.event i = some e → i < y.size :=
-    fun hi => (hWF.domain _).mp (by rw [hi]; exact Option.isSome_some)
+    fun hi => term_event_lt_size hWF hi
   intro t evs hth
   induction hth with
   | @done t =>
@@ -78,11 +65,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     exact ⟨tu, tail, hrel, hth, hforms, hprog, haskImpl, hnoc⟩
   | @silent t t' ins evs dm w hown hinstr hs hdm hsub ih =>
     intro ht hev hAsk
-    have hdm0 : dm = 0 := by
-      have h1 := domainAt_zero_of_term (y := y) hclsY hdm
-      obtain ⟨_, hdomEq, -⟩ := hyE.1
-      rw [h1, hdomEq]
-      exact pTerm_initDom_zero 0
+    have hdm0 : dm = 0 := term_domain_eq_zero hE hrows hyE hdm
     subst hdm0
     have hre : (∀ (z : Execution) (n : Nat),
           Silent z h.hash 0 n (t.atJoin (M.code p_term).joinAt) ins t') →
@@ -341,11 +324,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
       cases hs
   | @emit t t' ins i e evs dm w hown hinstr hem hdm hsub ih =>
     intro ht hev hAsk
-    have hdm0 : dm = 0 := by
-      have h1 := domainAt_zero_of_term (y := y) hclsY hdm
-      obtain ⟨_, hdomEq, -⟩ := hyE.1
-      rw [h1, hdomEq]
-      exact pTerm_initDom_zero 0
+    have hdm0 : dm = 0 := term_domain_eq_zero hE hrows hyE hdm
     subst hdm0
     obtain ⟨heAsk, hsucc, -⟩ := termInv_emit hInstrCases ht hown hinstr hem
     have hAskY : ∃ j, y.event j = some (.ask 0 0) :=
@@ -458,11 +437,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     exact Thread.touch hown htk hth'
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htrans hsub ih =>
     intro ht hev hAsk
-    have hdm0 : dm = 0 := by
-      have h1 := domainAt_zero_of_term (y := y) hclsY hdom
-      obtain ⟨_, hdomEq, -⟩ := hyE.1
-      rw [h1, hdomEq]
-      exact pTerm_initDom_zero 0
+    have hdm0 : dm = 0 := term_domain_eq_zero hE hrows hyE hdom
     subst hdm0
     obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
       ih ht (fun pp hp => hev pp (List.mem_cons_of_mem _ hp)) hAsk

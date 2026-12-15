@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.PrefixTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.PrefixTermB
 public import Core.Trusted.Proofs.K3.PG.CtrlRelB
 
 @[expose] public section
