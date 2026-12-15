@@ -54,8 +54,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
             subst he
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))) _)
           (Thread.tick (t := { ((t.atJoin C.joinAt).put 0 1
-                (t.atJoin C.joinAt).ctlLab).next with owed := some
-              ⟨.const 0 1, t.view (.const 0 1),
+                (t.atJoin C.joinAt).ctlLab).next with owed := some ⟨.const 0 1, t.view (.const 0 1),
                 t.touchOf ((t.atJoin C.joinAt).put 0 1 (t.atJoin C.joinAt).ctlLab).next
                   (.const 0 1),
                 hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
@@ -187,8 +186,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
             simp only [List.mem_singleton] at he
             subst he
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))) _)
-          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some
-              ⟨.jump 9, t.view (.jump 9),
+          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9, t.view (.jump 9),
                 t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
                 hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
               (p := ⟨.jump 9, t.view (.jump 9),
@@ -246,8 +244,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
             simp only [List.mem_singleton] at he
             subst he
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))) _)
-          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some
-              ⟨.jump 9, t.view (.jump 9),
+          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9, t.view (.jump 9),
                 t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
                 hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
               (p := ⟨.jump 9, t.view (.jump 9),
