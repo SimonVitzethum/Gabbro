@@ -203,7 +203,7 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · intro h
       have h2 : ((85 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
           (elaborateText p_big))).ctlLab).next.pc ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-          512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 86)) := h
+          512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 86)))) := h
       exact absurd h2 (by omega)
     · intro h
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
