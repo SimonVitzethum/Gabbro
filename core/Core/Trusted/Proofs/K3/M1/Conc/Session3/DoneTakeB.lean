@@ -183,6 +183,10 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
         .send 0 ⟨0, 0, vv2⟩ 0 false none]) 2 (hw.timingCell 0)
     rw [h2']
     exact cellFold_append_none (fun e he => by
+      have htake : ([.recv 0 ⟨0, 0, vv⟩, tickEv, touchEv, tick2Ev, touch2Ev,
+          .send 0 ⟨0, 0, vv2⟩ 0 false none] : List Ev).take 2 =
+          [.recv 0 ⟨0, 0, vv⟩, tickEv] := rfl
+      rw [htake] at he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl <;> rfl)
   have hderTouch : Thread (Execution.ofList
