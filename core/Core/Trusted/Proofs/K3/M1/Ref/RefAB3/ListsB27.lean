@@ -238,20 +238,18 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨8, tickEvN, hi, rfl⟩)
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨9, touchEvN, hi, rfl⟩)
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · simp only [freeEvB11, Ev.ctx] at hctx
-        exact absurd hctx (by omega)
+      · exact (by omega : ¬ ((1 : Nat) = 0)) hctx
       · simp only [freeEvB11, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · simp only [tickEvB11, Ev.ctx] at hctx
-        exact absurd hctx (by omega)
+      · exact (by omega : ¬ ((1 : Nat) = 0)) hctx
       · simp only [tickEvB11, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
-      · simp only [touchEvB11, Ev.ctx] at hctx
-        exact absurd hctx (by omega)
+      · exact (by omega : ¬ ((1 : Nat) = 0)) hctx
       · simp only [touchEvB11, reduceCtorEq] at hcrash
   · intro p hp
     rcases List.mem_append.mp hp with hp | hp
-    · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
+    · rcases List.mem_append.mp hp with hp | hp
+      · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
       have hjlen : j < 10 := (List.getElem_of_getElem? hj).1
       have hevm : e ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
@@ -263,11 +261,10 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
         rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
         rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-    · rcases List.mem_append.mp hp with hp | hp
       · have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
         subst hpeq
         exact ⟨rfl, Or.inr rfl⟩
-      · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
+    · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
         have hevm : e ∈ [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN,
             touchEvN, spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
         refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
@@ -278,7 +275,11 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
           rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
         · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
           rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-  · exact pairwise_hb_crash_append (k := 10) rfl
+  · exact pairwise_hb_crash_append
+      (es1 := [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+        spawnEvB11, tickEvN, touchEvN])
+      (es2 := [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+        spawnEvB11, tickEvN, touchEvN]) (k := 10) rfl
       (fun e he => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
