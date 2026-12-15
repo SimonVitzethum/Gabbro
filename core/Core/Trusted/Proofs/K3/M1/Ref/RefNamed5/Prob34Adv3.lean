@@ -281,4 +281,161 @@ theorem adv34_reached {decl : Decl} (hrand : decl.random 0 = [1, 1])
           Option.getD_some, List.length_append, List.length_singleton]
         exact hmatch
 
+theorem two_pow64_ge_two : 2 ≤ 2 ^ 64 :=
+  Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2
+
+theorem adv34_valid {M : CodeModel} {h : Hw} {t : String} {b : Nat}
+    (hask : (M.code t).instr b = some (.ask 0))
+    (htake : (M.code t).instr (b + 1) = some (.take 1 0))
+    (hmp : (M.code t).instr (b + 2) = some (.msgPayload 2 1))
+    (hsend : (M.code t).instr (b + 3) = some (.send 0 2 0 0 false none))
+    (hjump : (M.code t).instr (b + 4) = some (.jump (b + 3)))
+    (hentry : (M.code t).entry 0 = b)
+    (hout : ∀ c, (M.decl t).outside c = false)
+    (hdom : ∀ c, M.initDom t c = 0)
+    (hdurable : durableOfText t = none)
+    (hqlab : ∀ q, (M.decl t).qlabel q = if q = 0 then 1 else 0)
+    (hdur : h.dur = fun _ _ _ => 1) (htouch : h.touch = fun _ _ _ => 0)
+    (htc : h.timingCell = fun _ => 0) (hrand : (M.decl t).random 0 = [1, 1]) :
+    AdversaryB.Valid (M.execsB t h) (M.decl t) (fun _ => 0) (adv34 0 (fun _ => 0)) := by
+  intro hh d hr hdD
+  obtain ⟨-, v, hlast, hv3, hv4⟩ := adv34_reached hrand hr
+  have hexecs : ∀ v n, v < 2 ^ 64 → M.execsB t h (x34 v n) :=
+    fun v n hv => execsB34_of hask htake hmp hsend hjump hentry hout hdom hdurable hqlab
+      hdur htouch htc hv n
+  have hvlt : v < 2 ^ 64 := by
+    by_cases h4 : 4 ≤ hh.length
+    · exact Nat.lt_of_le_of_lt (hv4 h4) (Nat.lt_of_lt_of_le (by decide) two_pow64_ge_two)
+    · have hv0 : v = 0 := hv3 (by omega)
+      rw [hv0]
+      exact Nat.lt_of_lt_of_le (by decide) two_pow64_ge_two
+  have hstep : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 0 =
+      ev34val v hh.length := by
+    have hsize : (lastExec (fun _ => 0) hh).size = hh.length := by
+      rw [hlast, x34_size]
+    rw [hsize, hlast]
+    exact advStep34_x34_gen (fun hm => (hv3 hm.le).symm)
+  have hnew : newEvent (fun _ => 0) hh (adv34 0 (fun _ => 0) hh) =
+      some (ev34val v hh.length) := by
+    rw [newEvent_adv34, hstep]
+  by_cases hn3 : hh.length = 3
+  · have hv0 : v = 0 := hv3 hn3.le
+    have hrnd : rndB (M.decl t) (fun _ => 0) hh (adv34 0 (fun _ => 0) hh) = some [1, 1] := by
+      have hne : ¬ (([1, 1] : List Nat) = []) := by
+        intro hb; cases hb
+      simp only [rndB, hnew, hn3, hv0, show ev34val 0 3 = recvEv34 0 from rfl, recvEv34]
+      rw [hrand, if_neg hne]
+    have hd2 : d < 2 := (hdD [1, 1] hrnd).1
+    have hfill : fillB (fun _ => 0) hh (adv34 0 (fun _ => 0) hh) d = x34 d 4 := by
+      apply fillB_adv34_recv
+      rw [hlast, hn3, hv0]
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hlast, hn3, hv0, hfill]
+      apply x34_extends_of_agree
+      intro i hi
+      rw [hv0]
+      exact ev34val_indep (by omega) (fun hs => by omega) d
+    · simp only [hfill, hlast, x34_size, hn3]
+    · rw [hfill]
+      exact hexecs d 4 (Nat.lt_of_lt_of_le hd2 two_pow64_ge_two)
+  · have hfill : fillB (fun _ => 0) hh (adv34 0 (fun _ => 0) hh) d =
+        adv34 0 (fun _ => 0) hh := by
+      simp only [fillB, hnew]
+      rcases ev34val_cases5 v hh.length with h1 | h1 | h1 | h1 | h1 | h1
+      · simp only [h1, askEv34]
+      · simp only [h1, tickEv34]
+      · simp only [h1, touchEv34]
+      · exfalso
+        rw [show recvEv34 v = Ev.recv 0 ⟨0, 1, v⟩ from rfl] at h1
+        exact ev34val_not_recv hn3 0 ⟨0, 1, v⟩ h1
+      · simp only [h1, tickTEv34]
+      · simp only [h1, sendEv34]
+    have happ : adv34 0 (fun _ => 0) hh = x34 v (hh.length + 1) :=
+      adv34_x34_gen (fun hm => absurd hm hn3) hlast
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hlast, hfill, happ]
+      exact x34_extends_succ v hh.length
+    · simp only [hfill, happ, hlast, x34_size]
+    · rw [hfill, happ]
+      exact hexecs v _ hvlt
+
+theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
+    AdversaryB.OncePerAsk decl (fun _ => 0) (adv34 0 (fun _ => 0)) := by
+  intro hh c m hr hne _
+  obtain ⟨-, v, hlast, hv3, -⟩ := adv34_reached hrand hr
+  have hsize : (lastExec (fun _ => 0) hh).size = hh.length := by
+    rw [hlast, x34_size]
+  have hstep : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 0 =
+      ev34val v hh.length := by
+    rw [hsize, hlast]
+    exact advStep34_x34_gen (fun hm => (hv3 hm.le).symm)
+  rw [newEvent_adv34, hstep] at hne
+  simp only [Option.some.injEq] at hne
+  have hlen3 : hh.length = 3 := by
+    by_contra hc
+    exact ev34val_not_recv hc c m hne
+  have hv0 : v = 0 := hv3 hlen3.le
+  rw [hlast, hlen3, hv0]
+  have hcm : c = 0 ∧ m = ⟨0, 1, 0⟩ := by
+    have h2 : ev34val 0 3 = Ev.recv c m := hne
+    simp only [show ev34val 0 3 = recvEv34 0 from rfl, recvEv34, Ev.recv.injEq] at h2
+    exact ⟨h2.1.symm, h2.2.symm⟩
+  obtain ⟨rfl, rfl⟩ := hcm
+  have e0 : (x34 0 3).event 0 = some askEv34 := x34_event_lt (by decide)
+  have e1 : (x34 0 3).event 1 = some tickEv34 := x34_event_lt (by decide)
+  have e2 : (x34 0 3).event 2 = some touchEv34 := x34_event_lt (by decide)
+  have hrecv : (x34 0 3).countEv (fun e => match e with
+      | .recv c' m' => c' == c && m'.qid == m.qid | _ => false) = 0 := by
+    simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
+      e0, e1, e2, askEv34, tickEv34, touchEv34]
+    rfl
+  have hask : (x34 0 3).countEv (fun e => match e with
+      | .ask c' q => c' == c && q == m.qid | _ => false) = 1 := by
+    simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
+      e0, e1, e2, askEv34, tickEv34, touchEv34]
+    rfl
+  rw [hrecv, hask]
+  exact Nat.zero_lt_one
+
+/-- `adv34 0` and `adv34 1` differ only in the forced answer payload. -/
+theorem adv34_neighbour :
+    NeighbourB (fun _ => 0) 0 (adv34 0 (fun _ => 0)) (adv34 1 (fun _ => 0)) := by
+  refine ⟨0, fun hh => ?_⟩
+  by_cases hn3 : (lastExec (fun _ => 0) hh).size = 3
+  · by_cases hans : (lastExec (fun _ => 0) hh).answersTo 0 = 0
+    · right
+      have hstep0 : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 0 =
+          Ev.recv 0 ⟨0, 1, 0⟩ := by
+        unfold advStep34
+        simp only [hn3, hans, ↓reduceIte]
+      have hstep1 : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 1 =
+          Ev.recv 0 ⟨0, 1, 1⟩ := by
+        unfold advStep34
+        simp only [hn3, hans, ↓reduceIte]
+      have hadv0 : adv34 0 (fun _ => 0) hh =
+          Execution.ofList (evListOf (lastExec (fun _ => 0) hh) ++ [Ev.recv 0 ⟨0, 1, 0⟩])
+            (fun _ => 0) (lastExec (fun _ => 0) hh).durRegion := by
+        simp only [adv34, hstep0]
+      have hadv1 : adv34 1 (fun _ => 0) hh =
+          Execution.ofList (evListOf (lastExec (fun _ => 0) hh) ++ [Ev.recv 0 ⟨0, 1, 1⟩])
+            (fun _ => 0) (lastExec (fun _ => 0) hh).durRegion := by
+        simp only [adv34, hstep1]
+      refine ⟨hans, 0, ⟨0, 1, 0⟩, ⟨0, 1, 1⟩, ?_, rfl, rfl, ?_⟩
+      · rw [newEvent_adv34, hstep0]
+      · rw [hadv0, hadv1]
+        exact ofList_recv_replace rfl rfl
+    · left
+      have hstep0 : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 0 =
+          Ev.recv 0 ⟨0, 1, 0⟩ := by
+        unfold advStep34
+        simp only [hn3, hans, ↓reduceIte]
+      have hstep1 : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 1 =
+          Ev.recv 0 ⟨0, 1, 0⟩ := by
+        unfold advStep34
+        simp only [hn3, hans, ↓reduceIte]
+      simp only [adv34, hstep0, hstep1]
+  · left
+    simp only [adv34, hn3, ↓reduceIte]
+
+
 end Gabbro.Core.Goal.M1.RefNamed
