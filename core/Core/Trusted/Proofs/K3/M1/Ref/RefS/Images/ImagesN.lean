@@ -430,7 +430,15 @@ theorem port6_concrete {img : S.SImage}
     show S.read64 (S.write64 s2.mem (t2.addr ⟨.rbx, 0⟩) (t2.reg .rax)) 60 = 7
     rw [ht2addr, ht2rax]
     simp only [S.read64, S.write64, List.range_succ, List.range_zero, List.map_append,
-      List.sum_append, List.map_cons, List.sum_cons, List.map_nil, List.sum_nil]
+      List.sum_append, List.map_cons, List.sum_cons, List.map_nil, List.sum_nil,
+      if_pos (show (60 ≤ 60 + 0 ∧ 60 + 0 < 60 + 8) by omega),
+      if_pos (show (60 ≤ 60 + 1 ∧ 60 + 1 < 60 + 8) by omega),
+      if_pos (show (60 ≤ 60 + 2 ∧ 60 + 2 < 60 + 8) by omega),
+      if_pos (show (60 ≤ 60 + 3 ∧ 60 + 3 < 60 + 8) by omega),
+      if_pos (show (60 ≤ 60 + 4 ∧ 60 + 4 < 60 + 8) by omega),
+      if_pos (show (60 ≤ 60 + 5 ∧ 60 + 5 < 60 + 8) by omega),
+      if_pos (show (60 ≤ 60 + 6 ∧ 60 + 6 < 60 + 8) by omega),
+      if_pos (show (60 ≤ 60 + 7 ∧ 60 + 7 < 60 + 8) by omega)]
   have hval3 : S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩) = 7 := by
     have hview : t3.view s3.mem = s3.mem := by
       simp only [S.Thread.view, ht3buf, List.foldl_nil]
