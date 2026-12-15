@@ -94,10 +94,10 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k := by
     intro i b g hacc
     rcases hacc with ⟨rf, v, d, hi⟩ | ⟨d, hi⟩
-    · have hib : i ≤ x.size := (hdom i).mp (by rw [hi])
+    · have hib : i ≤ x.size := ((hdom i).mp (by rw [hi]; rfl)).le
       exact (hupto0 (i, .access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩ none d)
         (hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)) hib).2 b g (Or.inl ⟨rf, v, d, rfl⟩)
-    · have hib : i ≤ x.size := (hdom i).mp (by rw [hi])
+    · have hib : i ≤ x.size := ((hdom i).mp (by rw [hi]; rfl)).le
       exact (hupto0 (i, .access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)
         (hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)) hib).2 b g (Or.inr ⟨d, rfl⟩)
   have hno_grant := mem_no_grant hform
