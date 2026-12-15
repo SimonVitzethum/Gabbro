@@ -254,19 +254,20 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
   have ht1t : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
         (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) } :=
-    sjBInv0_pres_tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
-        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) })
+    sjBInv0_pres_tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some
+        (Pending.mk (.jump 9) (t.view (.jump 9))
+          (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+          (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) })
       (p := Pending.mk (.jump 9) (t.view (.jump 9))
         (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) rfl rfl ht1
   have ht2 : SjBInv0 { ({ t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
         (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
-        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true))
-      with owed := none } :=
-    sjBInv0_pres_touch (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
-        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) })
+        (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true)) with owed := none } :=
+    sjBInv0_pres_touch (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some
+        (Pending.mk (.jump 9) (t.view (.jump 9))
+          (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+          (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) })
       (p := Pending.mk (.jump 9) (t.view (.jump 9))
         (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) rfl rfl ht1t
