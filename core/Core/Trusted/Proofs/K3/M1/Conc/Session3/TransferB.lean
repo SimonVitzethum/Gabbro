@@ -27,36 +27,6 @@ open Gabbro.Core.Goal
   successor by the done provider.
 -/
 
-/-- A bounded predicate with a witness has a maximal witness. -/
-theorem exists_maximal_le {P : Nat → Prop} :
-    ∀ {B : Nat}, (∃ j, P j ∧ j ≤ B) → (∀ j, P j → j ≤ B) →
-      ∃ m, P m ∧ ∀ j, P j → j ≤ m := by
-  intro B
-  induction B with
-  | zero =>
-    intro h0 hB
-    obtain ⟨j, hj, hjB⟩ := h0
-    have hj0 : j = 0 := by omega
-    subst hj0
-    exact ⟨0, hj, fun j' hj' => by have hle := hB j' hj'; omega⟩
-  | succ B ih =>
-    intro h0 hB
-    by_cases hPB : P (B + 1)
-    · exact ⟨B + 1, hPB, fun j' hj' => hB j' hj'⟩
-    · have hB' : ∀ j, P j → j ≤ B := by
-        intro j hj
-        have hle := hB j hj
-        by_cases hjB : j = B + 1
-        · subst hjB
-          exact absurd hj hPB
-        · omega
-      obtain ⟨j, hj, hjB⟩ := h0
-      exact ih ⟨j, hj, by
-        by_cases hjB2 : j = B + 1
-        · subst hjB2
-          exact absurd hj hPB
-        · omega⟩ hB'
-
 /-- The transfer of a thread of the session body under appending. -/
 theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {h : Hw} (hc : h.cpuFaults = false) {y : Execution} (hyE : M.execsB txt h y)
