@@ -33,6 +33,9 @@ def suffixPairs (b m : Nat) : List (Nat × Ev) :=
 /-- The event pairs of context `0` in the prefix execution of length `n`. -/
 def loopPairs (n : Nat) : List (Nat × Ev) := suffixPairs 0 n
 
+theorem loopPairs_length (n : Nat) : (loopPairs n).length = n := by
+  simp only [loopPairs, suffixPairs, List.length_map, List.length_range']
+
 theorem loopEv_cases (i : Nat) :
     loopEv i = .tick 0 1 false ∨ loopEv i = .touch 0 0 0 := by
   unfold loopEv
@@ -47,7 +50,9 @@ theorem prefixExec_event {n i : Nat} (hi : i < n) :
 
 theorem loopEvs_cases {n i : Nat} {e : Ev} (h : (loopEvs n)[i]? = some e) :
     e = .tick 0 1 false ∨ e = .touch 0 0 0 := by
-  have hi : i < n := by simpa [loopEvs] using (List.getElem_of_getElem? h).1
+  have hi : i < n := by
+    simpa only [loopEvs, List.length_map, List.length_range] using
+      (List.getElem_of_getElem? h).1
   have he : e = loopEv i := by
     have h2 : (loopEvs n)[i]? = some (loopEv i) := by
       simp only [loopEvs, List.getElem?_map, List.getElem?_range, hi, ↓reduceIte,
@@ -272,14 +277,16 @@ theorem eventsOfPrefix_zero (n : Nat) :
     exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi _
-    have hin : i < n := by simpa [loopEvs] using (List.getElem_of_getElem? hi).1
+    have hin : i < n := by
+      simpa only [loopEvs, List.length_map, List.length_range] using
+        (List.getElem_of_getElem? hi).1
     rw [prefixExec_event hin] at hi
     cases hi
-    exact List.mem_map.mpr ⟨i, List.mem_range'.mpr ⟨i, by simpa using hin, by simp only [Nat.one_mul, Nat.zero_add]⟩, rfl⟩
+    exact List.mem_map.mpr ⟨i, List.mem_range'.mpr ⟨i, hin, Nat.zero_add i⟩, rfl⟩
   · intro p hp
     simp only [loopPairs, suffixPairs, List.mem_map, List.mem_range'] at hp
     obtain ⟨j, hjlt, rfl⟩ := hp
-    refine ⟨prefixExec_event (by omega), Or.inl ⟨?_, ?_⟩⟩
+    refine ⟨prefixExec_event hjlt, Or.inl ⟨?_, ?_⟩⟩
     · unfold loopEv
       split <;> rfl
     · unfold loopEv
@@ -287,16 +294,18 @@ theorem eventsOfPrefix_zero (n : Nat) :
   · rw [List.pairwise_iff_getElem]
     intro i j hi hj hij
     have hin : i < n := by
-      have : i < (loopPairs n).length := hi
-      simpa [loopPairs, suffixPairs] using this
+      have hh : i < (loopPairs n).length := hi
+      rw [loopPairs_length] at hh
+      exact hh
     have hjn : j < n := by
-      have : j < (loopPairs n).length := hj
-      simpa [loopPairs, suffixPairs] using this
-    have hgi : (loopPairs n)[i]'(by simpa [loopPairs, suffixPairs] using hi) =
+      have hh : j < (loopPairs n).length := hj
+      rw [loopPairs_length] at hh
+      exact hh
+    have hgi : (loopPairs n)[i]'(by simp only [loopPairs_length]; exact hin) =
         (i, loopEv i) := by
       simp only [loopPairs, suffixPairs, List.getElem_map, List.getElem_range',
         Nat.zero_add, Nat.one_mul]
-    have hgj : (loopPairs n)[j]'(by simpa [loopPairs, suffixPairs] using hj) =
+    have hgj : (loopPairs n)[j]'(by simp only [loopPairs_length]; exact hjn) =
         (j, loopEv j) := by
       simp only [loopPairs, suffixPairs, List.getElem_map, List.getElem_range',
         Nat.zero_add, Nat.one_mul]
