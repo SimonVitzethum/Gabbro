@@ -266,7 +266,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
                 (joinLabel (1 <<< 64)
                   ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next (.preempt 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc, hst2, hend2⟩)))
+            simp only [visibleTo, Instr.readsArrival], hpc, hst2, hend2⟩))))
         · exact pm_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.preempt 0)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.preempt 0)), h.timingCell (u.ref.dom 0),
@@ -277,7 +277,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
                 (joinLabel (1 <<< 64)
                   ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next (.preempt 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc, hst2, hend2⟩)))
+            simp only [visibleTo, Instr.readsArrival], hpc, hst2, hend2⟩)))))
       · -- const at 5, overwriting the phantom label
         cases hexec
         have hvpc : ((upd u.ctl 0
@@ -311,7 +311,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           exact hstT (Or.inr (Or.inl hpc))
         · rcases hend0d with h | h
           · exact Or.inl h
-          · exfalso
+          · exfalso)
             omega
         · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
           exact hpc2d
@@ -360,7 +360,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           exact hstT (Or.inr (Or.inr (Or.inl hpc)))
         · exact Or.inr hvpc
         · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
-          exact hpc2d
+          exact hpc2d)
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
@@ -381,7 +381,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               (.send 0 0 0 0 false none)), by
             rw [hregA, hlabA, hrelA0, hctlLabA0]
             simp only [authMsg, visibleTo, Instr.readsArrival, Bool.false_and, ↓reduceIte,
-              joinLabel_zero_zero, Bool.false_eq_true, ite_false], hpc⟩))
+              joinLabel_zero_zero, Bool.false_eq_true, ite_false], hpc⟩)))
       · -- stop at 7 for context 0
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt))) 0).pc = 7 := by
@@ -403,7 +403,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           exact hstT (Or.inr (Or.inr (Or.inr hpc)))
         · exact Or.inr hvpc
         · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
-          exact hpc2d
+          exact hpc2d))
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
@@ -412,13 +412,13 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) .stop
             (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), by
-            simp only [visibleTo, Instr.readsArrival], hpc⟩))))
+            simp only [visibleTo, Instr.readsArrival], hpc⟩)))))
         · exact pm_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur .stop
             (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) .stop),
             h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) .stop
             (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), by
-            simp only [visibleTo, Instr.readsArrival], hpc⟩)))))
+            simp only [visibleTo, Instr.readsArrival], hpc⟩))))))
       · -- send at 8 for context 0: impossible by the pc invariant
         exfalso
         rcases hpcDisj with h' | h' | h' | h' | h' | h' | h' <;> omega
@@ -436,17 +436,17 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
-          Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩))))))))
+          Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩))))))))))
       · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
-          Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩)))))))))
+          Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩)))))))))))
     · exact pm_spec2_class hu' hstarted hpcEq
   | noise hfin htouches =>
     refine ⟨⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))))
     · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
