@@ -416,7 +416,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
     rcases howed with ⟨-, hpc⟩ | ⟨qd, h0, -, -⟩ | ⟨qd, h0, -, -⟩
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨pc, n,
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, n,
           hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))))
         rw [hpcEq]
         exact hpc
