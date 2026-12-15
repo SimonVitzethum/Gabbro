@@ -91,7 +91,7 @@ theorem heventsEraseOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
         exact absurd hctx.symm hc1
       · simp only [touchEvB11, reduceCtorEq] at hcrash
   · intro p hp
-    exact (List.not_mem_nil p hp).elim
+    exact (List.not_mem_nil hp).elim
 
 /-- NV:230 index `32` (`ErasesOrdered`): the store at `10` and the
     erasure at `13` share the cell's base and generation but are
@@ -140,7 +140,10 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
     runtime_of_classified_alloc_access ofList_wellFormed_any
       (fun hi => eraseB12_no_crash hi) (fun hi => eraseB12_no_lockWait hi)
       (fun hi => eraseB12_no_join hi) (fun hi => eraseB12_no_lockAcquire hi)
-      (fun hi => eraseB12_allocEv hi)
+      (fun hi => by
+        obtain ⟨h1, h2, h3⟩ := eraseB12_allocEv hi
+        have h512 := pow64_ge_512
+        exact ⟨h1, by omega, by omega⟩)
       (fun hi => ⟨(eraseB12_accessEv hi).1, (eraseB12_accessEv hi).2.1⟩)
   have hthread0 : Thread xEraseB12 (M.code rB12) h 0 (TCtl.init (M.code rB12) 0)
       ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
