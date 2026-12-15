@@ -191,7 +191,7 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inl ?_)))))))))))
+      (Or.inr (Or.inr (Or.inl ?_))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, husable⟩
 /-- Act classification at the quarantine segment of `p_big`. -/
 theorem act_quarantine {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
