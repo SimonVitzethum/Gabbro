@@ -203,6 +203,12 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbGoal
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsProgA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbSharesA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemWalksA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemStuckA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemExtA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsBClass
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.LegsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Program
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Code
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Decl
@@ -284,3 +290,6 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ReplayPm
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PortableMainPm
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Bridge
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.RunsB
+
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.GuaranteesB
