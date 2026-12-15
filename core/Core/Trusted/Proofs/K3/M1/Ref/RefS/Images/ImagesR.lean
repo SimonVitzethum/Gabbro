@@ -23,15 +23,15 @@ theorem probe_spec10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
     {ws : List (Nat × Nat × Nat)} :
     (S.implS img os hw).probe (some (S.SEv.spec k sc obs, ws)) = some k := rfl
 
-/-- The mid-run test at a drain label. -/
 open Classical in
+/-- The mid-run test at a drain label. -/
 theorem midCan_drain10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
     {k : Nat} {p : S.Pending} {ws : List (Nat × Nat × Nat)} {c : Nat} :
     S.midSCan img os hw s (some (S.SEv.drain k p, ws)) c =
       decide (k = c ∧ S.openUnitS img os hw s c) := rfl
 
-/-- The mid-run test at an eviction label. -/
 open Classical in
+/-- The mid-run test at an eviction label. -/
 theorem midCan_evict10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
     {w : Nat} {ws : List (Nat × Nat × Nat)} {c : Nat} :
     S.midSCan img os hw s (some (S.SEv.evict w, ws)) c =
@@ -59,7 +59,9 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
   · exact hne hlen
   obtain ⟨e, rfl, hss⟩ := hstep
   rcases hP with ⟨hactor, -⟩ | ⟨-, h2⟩
-  · rw [actor_thread10] at hactor
+  · have hax : (S.implS img os hw).actor s (some (e, S.touchedWords img os s e)) =
+        e.thread := actor_thread10
+    rw [hax] at hactor
     cases hss with
     | exec hk _ _ _ _ _ _ _ _ =>
         simp only [S.SEv.thread, Option.some.injEq] at hactor
@@ -131,69 +133,37 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           rw [hg] at hcpu
           cases hcpu
       | exec _ _ _ _ _ _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | call _ _ _ _ _ _ _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | drain _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | flush _ _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | evict =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | crash _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | spec _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | outside _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | outsideRead =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | sampled _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | trap _ _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | flushDone _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | wait _ _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | splitTrap _ _ _ _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | outsideOffer _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
       | udTrap _ _ _ _ =>
-          rw [error10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun k r v hh => S.SEv.noConfusion hh)] at herr
-          cases herr
+          simp only [S.implS, reduceCtorEq] at herr
     · cases hss with
       | spec hk _ _ _ =>
           rw [probe_spec10] at hprobe
@@ -206,85 +176,37 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           · cases hh
           · cases hh.1
       | exec _ _ _ _ _ _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | call _ _ _ _ _ _ _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | drain _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | flush _ _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | evict =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | crash _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | fault _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | glitch _ _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | outside _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | outsideRead =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | trap _ _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | flushDone _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | wait _ _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | splitTrap _ _ _ _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | outsideOffer _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
       | udTrap _ _ _ _ =>
-          rw [probe10 (fun k sc obs hh => S.SEv.noConfusion hh)
-            (fun j r v hh => S.SEv.noConfusion hh) (fun j p o v hh => S.SEv.noConfusion hh)
-            (fun j v hh => S.SEv.noConfusion hh)] at hprobe
-          cases hprobe
+          simp only [S.implS, reduceCtorEq] at hprobe
     · cases hss with
       | sampled h1 _ _ _ =>
           rw [hsamp, hspecf] at h1
@@ -292,73 +214,39 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           · cases hh
           · cases hh.1
       | exec _ _ _ _ _ _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | call _ _ _ _ _ _ _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | drain _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | flush _ _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | evict =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | crash _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | fault _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | glitch _ _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | spec _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | outside _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | outsideRead =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | trap _ _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | flushDone _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | wait _ _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | splitTrap _ _ _ _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | outsideOffer _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
       | udTrap _ _ _ _ =>
-          rw [peek10 (fun a v hh => S.SEv.noConfusion hh)
-            (fun i v hh => S.SEv.noConfusion hh)] at hpeek
-          cases hpeek
+          simp only [S.implS, reduceCtorEq] at hpeek
     · have hmid2 : S.midSCan img os hw s (some (e, S.touchedWords img os s e)) c = true := hmid
       cases hss with
       | drain hk _ =>
@@ -379,64 +267,34 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
               rw [hnone] at hk
               cases hk
       | exec _ _ _ _ _ _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | call _ _ _ _ _ _ _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | flush _ _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | crash _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | fault _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | glitch _ _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | spec _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | outside _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | outsideRead =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | trap _ _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | flushDone _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | wait _ _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | splitTrap _ _ _ _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | outsideOffer _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
       | udTrap _ _ _ _ =>
-          rw [midCan10 (fun k p hh => S.SEv.noConfusion hh)
-            (fun src v hh => S.SEv.noConfusion hh) (fun w hh => S.SEv.noConfusion hh)] at hmid2
-          cases hmid2
+          simp only [S.midSCan, reduceCtorEq] at hmid2
 
 end Gabbro.Core.Goal.M1.RefS
