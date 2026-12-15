@@ -142,7 +142,9 @@ theorem tB5_addr {M : CodeModel} :
     (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).addr 0 5) = 0 := by rfl
 
 theorem tB5_lab4 {M : CodeModel} :
-    (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).lab 4) = 0 := by rfl
+    (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).lab 4) = 0 := by
+  simp only [tB5, tB4, tB3, tB2, tB1, tB0, TCtl.atJoin, TCtl.put, TCtl.next, TCtl.init,
+    TCtl.ctlLab, joinLabel, List.foldl_nil, Nat.or_zero, Nat.zero_or, ↓reduceIte]
 
 theorem tB5_lab5 {M : CodeModel} :
     (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).lab 5) = 0 := by rfl
@@ -200,7 +202,10 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (((tB1 (M := M)).atJoin (M.code r309stale).joinAt).view ins')) 0 2
       ((tB1 (M := M)).atJoin (M.code r309stale).joinAt)
       (.ask 3) askEv310 ((tB1 (M := M)).atJoin (M.code r309stale).joinAt).next := by
-    have h0 := Emits.ask (x := x310) (hw := hw) (c := 0) (i := 2) (q := 3)
+    have h0 := Emits.ask (x := x310) (hw := hw)
+      (dur := fun ins' => hw.dur ins' 0
+        (((tB1 (M := M)).atJoin (M.code r309stale).joinAt).view ins'))
+      (c := 0) (i := 2) (q := 3)
       (t := (tB1 (M := M)).atJoin (M.code r309stale).joinAt)
     rw [show (((tB1 (M := M)).atJoin (M.code r309stale).joinAt).reg 3) = 7 from rfl] at h0
     exact h0
@@ -208,7 +213,10 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).view ins')) 0 13
       ((tB5 (M := M)).atJoin (M.code r309stale).joinAt)
       (.store 0 5 4 .rlx 0 8 none) accessEv310 (tB6 (M := M)) := by
-    have h0 := Emits.store (x := x310) (hw := hw) (c := 0) (i := 13)
+    have h0 := Emits.store (x := x310) (hw := hw)
+      (dur := fun ins' => hw.dur ins' 0
+        (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).view ins'))
+      (c := 0) (i := 13)
       (k := 0) (off := 5) (v := 4) (order := .rlx) (ty := 0) (width := 8)
       (auth := none) (ai := none) (t := (tB5 (M := M)).atJoin (M.code r309stale).joinAt) rfl
     rw [show (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).cap 0) = ⟨0, 0, false⟩ from rfl,
@@ -227,8 +235,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       (.take 9 3) (tB3 (M := M)) := by
     refine Silent.take 9 3 5 ⟨7, 0, 1⟩ rfl rfl ?_ ?_ ?_
     · exact Hb.po ⟨by omega, recvAEv310, tickTEv310, rfl, rfl, rfl, rfl, rfl⟩
-    · intro k hk
-      exact (no310_crash hk.1).elim
+    · rintro ⟨k, hk, -, -⟩
+      exact (no310_crash hk).elim
     · intro j' msg' hev _ hhb _
       rcases recv310_cases hev with ⟨rfl, rfl⟩ | ⟨hj10, -⟩
       · exact Or.inl rfl
@@ -239,8 +247,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       (.take 9 3) (tB5 (M := M)) := by
     refine Silent.take 9 3 10 ⟨7, 0, 2⟩ rfl rfl ?_ ?_ ?_
     · exact Hb.po ⟨by omega, recvBEv310, tickTEv310, rfl, rfl, rfl, rfl, rfl⟩
-    · intro k hk
-      exact (no310_crash hk.1).elim
+    · rintro ⟨k, hk, -, -⟩
+      exact (no310_crash hk).elim
     · intro j' msg' hev _ hhb _
       rcases recv310_cases hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact Or.inr (Hb.po ⟨by omega, recvAEv310, recvBEv310, rfl, rfl, rfl, rfl, rfl⟩)
@@ -254,7 +262,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 15 (hw.timingCell 0)) (.store 0 5 4 .rlx 0 8 none)
           ((tB5 (M := M)).touchOf (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact Thread.touch rfl rfl (Thread.done _)
+    refine Thread.touch rfl rfl ?_
+    exact (Thread.done _)
   have h14 : Thread x310 (M.code r309stale) hw 0
       { tB6 (M := M) with owed := some ⟨.store 0 5 4 .rlx 0 8 none,
           (tB5 (M := M)).view (.store 0 5 4 .rlx 0 8 none),
@@ -280,7 +289,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 12 (hw.timingCell 0)) (.take 9 3)
           ((tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact Thread.touch rfl rfl h13
+    refine Thread.touch rfl rfl ?_
+    exact h13
   have h11 : Thread x310 (M.code r309stale) hw 0
       { tB5 (M := M) with owed := some ⟨.take 9 3,
           (tB4 (M := M)).view (.take 9 3),
@@ -309,7 +319,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 9 (hw.timingCell 0)) (.msgPayload 4 9)
           ((tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact Thread.touch rfl rfl h10
+    refine Thread.touch rfl rfl ?_
+    exact h10
   have h8' : Thread x310 (M.code r309stale) hw 0
       { tB4 (M := M) with owed := some ⟨.msgPayload 4 9,
           (tB3 (M := M)).view (.msgPayload 4 9),
@@ -339,7 +350,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 7 (hw.timingCell 0)) (.take 9 3)
           ((tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact Thread.touch rfl rfl h7
+    refine Thread.touch rfl rfl ?_
+    exact h7
   have h6' : Thread x310 (M.code r309stale) hw 0
       { tB3 (M := M) with owed := some ⟨.take 9 3,
           (tB2 (M := M)).view (.take 9 3),
@@ -371,7 +383,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 4 (hw.timingCell 0)) (.ask 3)
           ((tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact Thread.touch rfl rfl h5
+    refine Thread.touch rfl rfl ?_
+    exact h5
   have h3 : Thread x310 (M.code r309stale) hw 0
       { tB2 (M := M) with owed := some ⟨.ask 3,
           (tB1 (M := M)).view (.ask 3),
@@ -406,7 +419,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 1 (hw.timingCell 0)) (.const 3 7)
           ((tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact Thread.touch rfl rfl h2
+    refine Thread.touch rfl rfl ?_
+    exact h2
   have h0 : Thread x310 (M.code r309stale) hw 0
       { tB1 (M := M) with owed := some ⟨.const 3 7,
           (tB0 (M := M)).view (.const 3 7),
