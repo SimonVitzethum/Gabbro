@@ -432,7 +432,7 @@ theorem port6_concrete {img : S.SImage}
     rfl
   have hval3 : S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩) = 7 := by
     have hview : t3.view s3.mem = s3.mem := by
-      simp only [S.Thread.view, ht3buf]
+      simp only [S.Thread.view, ht3buf, List.foldl_nil]
     rw [hview, ht3addr]
     exact hmem7
   have hstep3 : S.SStep img.code S.genericOs hw s3 (.exec 0 3)
