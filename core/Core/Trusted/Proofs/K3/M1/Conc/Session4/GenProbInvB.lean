@@ -120,7 +120,7 @@ theorem sessGenBInvD_phase {outFirst : Bool} {hw : Hw} {t : TCtl}
       sessGenPhase t = 18) ∨
     ∃ p, t.owed = some p ∧ p.ins = .jump 2 ∧ p.ticked = true ∧ t.pc = 2 ∧
       sessGenPhase t = 19 := by
-  obtain ⟨h1, -, -, -, -, -, -, -, howed⟩ := ht.1
+  obtain ⟨h1, -, -, -, -, -, -, howed⟩ := ht.1
   rcases howed with ⟨h0, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ |
     ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ |
     ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ |
@@ -190,7 +190,7 @@ theorem sessGenBInvD_phase {outFirst : Bool} {hw : Hw} {t : TCtl}
     apply Or.inr
     apply Or.inr
     apply Or.inr
-exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+    exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
   · apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -199,17 +199,7 @@ exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins
     apply Or.inr
     apply Or.inr
     apply Or.inr
-exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
-  · apply Or.inr
-    apply Or.inr
-    apply Or.inr
-    apply Or.inr
-    apply Or.inr
-    apply Or.inr
-    apply Or.inr
-    apply Or.inr
-    apply Or.inr
-exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+    exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
   · apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -219,8 +209,7 @@ exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins
     apply Or.inr
     apply Or.inr
     apply Or.inr
-    apply Or.inr
-exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+    exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
   · apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -231,8 +220,7 @@ exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins
     apply Or.inr
     apply Or.inr
     apply Or.inr
-    apply Or.inr
-exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+    exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
   · apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -244,8 +232,7 @@ exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins
     apply Or.inr
     apply Or.inr
     apply Or.inr
-    apply Or.inr
-exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+    exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
   · apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -258,8 +245,7 @@ exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins
     apply Or.inr
     apply Or.inr
     apply Or.inr
-    apply Or.inr
-exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+    exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
   · apply Or.inr
     apply Or.inr
     apply Or.inr
@@ -273,8 +259,22 @@ exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins
     apply Or.inr
     apply Or.inr
     apply Or.inr
+    exact Or.inl ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+  · apply Or.inr
     apply Or.inr
-exact ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    apply Or.inr
+    exact ⟨p, h0, hins, htk, hpc, by simp only [sessGenPhase, h0, hpc, hins, htk]⟩
 
 /-- The phase of a control owing an unticked instruction is one of the five
     unticked owed phases, at the post-instruction address. -/
