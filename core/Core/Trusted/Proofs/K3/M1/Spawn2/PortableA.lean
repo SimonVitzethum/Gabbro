@@ -214,7 +214,7 @@ theorem pm_send2_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 2) :
         ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0⟩ 0
         (false && ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0)
         (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none)) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
+  have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hlabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
     rw [haj.2.2.1 0, pm_lab_zero hu, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
@@ -240,7 +240,7 @@ theorem pm_send6_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 6) :
         ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0⟩ 0
         (false && ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0)
         (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none)) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
+  have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hlabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
     rw [haj.2.2.1 0, pm_lab_zero hu, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
@@ -267,7 +267,7 @@ theorem pm_send8_step_eq {u : CSys} (hu : PmInv u) :
         ((u.ctl 2).atJoin (elaborateText p_preempt)).reg 0⟩ 0
         (false && ((u.ctl 2).atJoin (elaborateText p_preempt)).rel 0)
         (authMsg u.ref 2 ((u.ctl 2).atJoin (elaborateText p_preempt)) none)) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
+  have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hlabA0 : ((u.ctl 2).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
     rw [haj2.2.2.1 0]
