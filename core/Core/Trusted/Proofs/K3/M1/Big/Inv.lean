@@ -318,14 +318,14 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     cases hx
   · intro x hx cell _
     cases hx
-  · exact And.intro (fun _ => rfl) (And.intro (fun _ => rfl)
-      (And.intro (by
-        rw [hpc3] at *
-        exact absurd (by assumption) (by omega))
-      (And.intro (fun _ => rfl) (And.intro (by
-        rw [hpc3] at *
-        exact absurd (by assumption) (by omega))
-      (fun _ => rfl)))))
+  · refine And.intro (fun _ => rfl) (And.intro (fun _ => rfl) (And.intro ?_
+      (And.intro (fun _ => rfl) (And.intro ?_ (fun _ => rfl)))))
+    · intro h
+      rw [hpc3] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hpc3] at h
+      exact absurd h (by omega)
   · intro p hp
     cases hp
   · intro m hm
