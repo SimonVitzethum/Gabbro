@@ -113,8 +113,8 @@ theorem sessGenBInvD_emit_ask {outFirst : Bool} {hw : Hw} {t : TCtl}
     have hpe : p' = ⟨.ask 0, t.view (.ask 0), t.touchOf t.next (.ask 0),
         hw.timingCell dm, w, false⟩ := (Option.some.inj hp').symm
     subst hpe
-    refine ⟨congrArg hw.timingCell hdm, ?_, fun hins => by cases hins,
-      fun hins => by cases hins, fun hins => by cases hins, fun hins => by cases hins⟩
+    refine ⟨congrArg hw.timingCell hdm, ?_, fun hins => nomatch hins,
+      fun hins => nomatch hins, fun hins => nomatch hins, fun hins => nomatch hins⟩
     intro _
     constructor
     · have htaddr : t.touchAddr (.ask 0) = 0 :=
@@ -136,8 +136,7 @@ theorem sessGenBInvD_emit_ask {outFirst : Bool} {hw : Hw} {t : TCtl}
 theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ho : outFirst = true) (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 1)
     {dm w : Nat} (hdm : dm = 0) :
-    SessGenBInvD outFirst hw { t.next with owed := some
-      (⟨.send 0 2 0 0 false none, t.view (.send 0 2 0 0 false none),
+    SessGenBInvD outFirst hw { t.next with owed := some (⟨.send 0 2 0 0 false none, t.view (.send 0 2 0 0 false none),
       t.touchOf t.next (.send 0 2 0 0 false none), hw.timingCell dm, w, false⟩ :
       Pending) } := by
   subst ho
@@ -155,9 +154,9 @@ theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
         t.touchOf t.next (.send 0 2 0 0 false none), hw.timingCell dm, w, false⟩ :=
       (Option.some.inj hp').symm
     subst hpe
-    refine ⟨congrArg hw.timingCell hdm, fun hins => by cases hins,
-      fun hins => by cases hins, fun hins => by cases hins, ?_,
-      fun hins => by cases hins⟩
+    refine ⟨congrArg hw.timingCell hdm, fun hins => nomatch hins,
+      fun hins => nomatch hins, fun hins => nomatch hins, ?_,
+      fun hins => nomatch hins⟩
     intro _
     refine Or.inl ⟨?_, ?_⟩
     · have htaddr : t.touchAddr (.send 0 2 0 0 false none) = 0 :=
@@ -178,8 +177,7 @@ theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
     strengthened invariant, with the send's pinned view and touch. -/
 theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 4) {dm w : Nat} (hdm : dm = 0) :
-    SessGenBInvD outFirst hw { t.next with owed := some
-      (⟨.send 0 2 0 0 false none, t.view (.send 0 2 0 0 false none),
+    SessGenBInvD outFirst hw { t.next with owed := some (⟨.send 0 2 0 0 false none, t.view (.send 0 2 0 0 false none),
       t.touchOf t.next (.send 0 2 0 0 false none), hw.timingCell dm, w, false⟩ :
       Pending) } := by
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
@@ -197,9 +195,9 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
         t.touchOf t.next (.send 0 2 0 0 false none), hw.timingCell dm, w, false⟩ :=
       (Option.some.inj hp').symm
     subst hpe
-    refine ⟨congrArg hw.timingCell hdm, fun hins => by cases hins,
-      fun hins => by cases hins, fun hins => by cases hins, ?_,
-      fun hins => by cases hins⟩
+    refine ⟨congrArg hw.timingCell hdm, fun hins => nomatch hins,
+      fun hins => nomatch hins, fun hins => nomatch hins, ?_,
+      fun hins => nomatch hins⟩
     intro _
     refine Or.inr ⟨?_, ?_⟩
     · have htaddr : t.touchAddr (.send 0 2 0 0 false none) = 0 :=
@@ -264,9 +262,9 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
           pc := t.pc + 1 } (.take 1 0), hw.timingCell dm, w, false⟩ :=
       (Option.some.inj hp').symm
     subst hpe
-    refine ⟨congrArg hw.timingCell hdm, fun hins => by cases hins, ?_,
-      fun hins => by cases hins, fun hins => by cases hins,
-      fun hins => by cases hins⟩
+    refine ⟨congrArg hw.timingCell hdm, fun hins => nomatch hins, ?_,
+      fun hins => nomatch hins, fun hins => nomatch hins,
+      fun hins => nomatch hins⟩
     intro _
     constructor
     · have htaddr : t.touchAddr (.take 1 0) = 0 :=
@@ -316,7 +314,6 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
     by_cases hr2' : r = 2
     · subst hr2'
       simp only [TCtl.next, TCtl.put, hmsg1, Option.elim_none, ↓reduceIte]
-      exact Nat.mod_zero _ _
     · simp only [TCtl.next, TCtl.put, hr2', ↓reduceIte]
       exact htreg r
   refine ⟨⟨?_, ?_, h3, h4, h5, h6, h7, ?_⟩, hregpost 2, hmsg, ?_⟩
@@ -335,9 +332,9 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
             t.ctlLab)).next (.msgPayload 2 1), hw.timingCell dm, w, false⟩ :=
       (Option.some.inj hp').symm
     subst hpe
-    refine ⟨congrArg hw.timingCell hdm, fun hins => by cases hins,
-      fun hins => by cases hins, ?_, fun hins => by cases hins,
-      fun hins => by cases hins⟩
+    refine ⟨congrArg hw.timingCell hdm, fun hins => nomatch hins,
+      fun hins => nomatch hins, ?_, fun hins => nomatch hins,
+      fun hins => nomatch hins⟩
     intro _
     constructor
     · have htaddr : t.touchAddr (.msgPayload 2 1) = 0 :=
@@ -382,9 +379,9 @@ theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
     have hpe : p' = ⟨.jump 2, t.view (.jump 2), t.touchOf { t with pc := 2 } (.jump 2),
         hw.timingCell dm, w, false⟩ := (Option.some.inj hp').symm
     subst hpe
-    refine ⟨congrArg hw.timingCell hdm, fun hins => by cases hins,
-      fun hins => by cases hins, fun hins => by cases hins,
-      fun hins => by cases hins, ?_⟩
+    refine ⟨congrArg hw.timingCell hdm, fun hins => nomatch hins,
+      fun hins => nomatch hins, fun hins => nomatch hins,
+      fun hins => nomatch hins, ?_⟩
     intro _
     constructor
     · have htaddr : t.touchAddr (.jump 2) = 0 :=
