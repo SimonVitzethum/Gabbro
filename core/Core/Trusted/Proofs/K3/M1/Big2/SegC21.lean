@@ -280,6 +280,16 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 4
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
+    have hcap1data := hu.capLive1.1 (by omega)
+    obtain ⟨husable1, hwrite1, cell1, hcell1, hkind1, hpurp1, hsize1⟩ := hcap1data
+    obtain ⟨cell1u, hcell1u, hstate1, hgen1⟩ := husable1.2
+    have heqcell1 : cell1u = cell1 := Option.some.inj (hcell1u.symm.trans hcell1)
+    subst heqcell1
+    have hbase1 : base ≠ ((u.ctl 0).cap 1).loc := by
+      intro heq
+      have hf : cell1u.state = .freed := hfreebase cell1u (heq.symm ▸ hcell1)
+      rw [hstate1] at hf
+      cases hf
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))
         (.tick 0 d rd), upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 4
@@ -299,24 +309,35 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · refine ⟨fun _ => hu.capLive1.1 (by omega), fun h => absurd h (by omega), ?_,
+      · refine ⟨?_, fun h => absurd h (by omega), ?_,
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        · intro _
+          refine ⟨⟨?_, cell1u, ?_, hstate1, hgen1⟩, hwrite1, cell1u, ?_, hkind1, hpurp1,
+            hsize1⟩
+          · exact List.mem_cons_of_mem _ husable1.1
+          · rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
+            exact hcell1
+          · rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
+            exact hcell1
+        · intro _
+          obtain ⟨cell81, hcell81⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+              (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+              base = some cell := ⟨_, hnewcell81⟩
+          have hcell81eq := Option.some.inj (hcell81.symm.trans hnewcell81)
+          refine ⟨⟨?_, cell81, ?_, ?_, ?_⟩, rfl, cell81, ?_, ?_, ?_, ?_⟩
+          · exact List.mem_cons_self
+          · exact hcell81
+          · exact congrArg Cell.state hcell81eq
+          · exact (congrArg Cell.gen hcell81eq).symm
+          · exact hcell81
+          · exact congrArg Cell.kind hcell81eq
+          · exact congrArg Cell.purpose hcell81eq
+          · exact (congrArg Cell.size hcell81eq).trans hsize
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), ?_⟩
         intro _
-        obtain ⟨cell81, hcell81⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
-            base = some cell := ⟨_, hnewcell81⟩
-        have hcell81eq := Option.some.inj (hcell81.symm.trans hnewcell81)
-        refine ⟨⟨?_, cell81, ?_, ?_, ?_⟩, rfl, cell81, ?_, ?_, ?_, ?_⟩
-        · exact List.mem_cons_self
-        · exact hcell81
-        · exact congrArg Cell.state hcell81eq
-        · exact (congrArg Cell.gen hcell81eq).symm
-        · exact hcell81
-        · exact congrArg Cell.kind hcell81eq
-        · exact congrArg Cell.purpose hcell81eq
-        · exact (congrArg Cell.size hcell81eq).trans hsize
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        show ((u.ctl 0).cap 1).loc ≠ base
+        exact Ne.symm hbase1
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
