@@ -34,7 +34,7 @@ theorem thread_done_msg_inout {M : CodeModel} {txt : String} {base : Nat}
     (ht : InoutBInv base t) (h0 : t.owed = none) (hpc : t.pc = base + 2) :
     ∃ tail : List Ev,
       (∀ e ∈ tail, YEvFormInout e) ∧
-      (sendMode = true → ∃ k (v : Nat),
+      (sendMode = true → ∃ k, ∃ v : Nat,
         tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64) ∧
       (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
         (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
