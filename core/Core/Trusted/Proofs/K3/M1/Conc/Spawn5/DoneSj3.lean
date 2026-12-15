@@ -172,7 +172,7 @@ theorem thread_append_finish_tick {C : Code} {hw : Hw} {c : Nat} {L : List Ev}
             (L.length + 1) p.cell) p.ins p.touch))] := by
       refine Thread.touch (p := { p with w := cellFold p.cell L, ticked := true }) ?_ ?_
         (Thread.done _)
-      · rw [h0]
+      · rfl
       · rfl
     have heqTouch : hw.touch ((Execution.ofList (L ++ [.tick c
         (hw.dur p.ins (cellFold p.cell L) p.view) p.ins.readsArrival,
@@ -182,7 +182,7 @@ theorem thread_append_finish_tick {C : Code} {hw : Hw} {c : Nat} {L : List Ev}
       rw [huarch1]
     rw [heqTouch] at hderTouch
     refine Thread.tick (p := { p with w := cellFold p.cell L }) ?_ ?_ huarch ?_
-    · rw [h0]
+    · rfl
     · exact htk
     · exact hderTouch
   · exact Or.inr ⟨p, { p with w := cellFold p.cell L }, h0, rfl, rfl, rfl, rfl, rfl, rfl,
