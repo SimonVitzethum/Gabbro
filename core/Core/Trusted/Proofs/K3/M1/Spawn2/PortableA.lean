@@ -292,7 +292,7 @@ theorem pm_act_send2_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (v.ctl 0).pc = 3 := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>
-    obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
+    have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
     have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
@@ -319,7 +319,7 @@ theorem pm_act_send6_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (v.ctl 0).pc = 7 := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>
-    obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
+    have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
     have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
@@ -346,7 +346,7 @@ theorem pm_act_spawn_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (v.ctl 0).pc = 4 := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>
-    obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
+    have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
     have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
@@ -375,7 +375,7 @@ theorem pm_act_send8_pc2 {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (v.ctl 2).pc = 9 := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>
-    obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
+    have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
     have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
     obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
