@@ -88,28 +88,169 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     (fun i c p hi => (hno_require i c p hi).elim)
     (fun k _ img _ => hrecover img)
     hexec0.2.2.1.lockExclusive hexec0.2.2.1.readsFrom
-    · intro i hh e a d hi
+  · intro i hh e a d hi
+    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · obtain ⟨a2, owner, dd2, ha, halt, hbound, -⟩ :=
+        halloc_before i b g (Or.inr ⟨dd, heq ▸ hi⟩)
+      cases heq
+      exact ⟨fun _ => rfl,
+        Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega)) hbound,
+        a2, 512, owner, 0, .data, 0, ⟨0, dd2, fun _ => some (0, 1), ha⟩, Nat.le_refl b,
+        Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega), halt, hbound,
+        fun _ hkk => by cases hkk⟩
+    · obtain ⟨a2, owner, dd2, ha, halt, hbound, -⟩ :=
+        halloc_before i b g (Or.inl ⟨rf, v, dd, heq ▸ hi⟩)
+      cases heq
+      exact ⟨fun hkw => (Bool.false_ne_true hkw).elim,
+        Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega)) hbound,
+        a2, 512, owner, 0, .data, 0, ⟨0, dd2, fun _ => some (0, 1), ha⟩, Nat.le_refl b,
+        Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega), halt, hbound,
+        fun _ hkk => by cases hkk⟩
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
+        | .access _ _ _ _ => 0 | _ => 1) heq
+      cases h2
+  · intro i ev c hh hi huses
+    rcases hform i ev hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at hi huses
+      obtain ⟨rfl, rfl⟩ := huses
+      obtain ⟨a2, owner, dd2, ha, halt, hbound, hcrash⟩ :=
+        halloc_before i b g (Or.inr ⟨dd, hi⟩)
+      have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
+          (fun _ => some (0, 1))) ∈ evs0 :=
+        hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
+      have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩
+          none dd) ∈ evs0 :=
+        hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
+      have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
+      have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
+        ⟨0, dd2, fun _ => some (0, 1), ha⟩
+      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
+        a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
+      · intro l hl1 hl2 hloses
+        rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
+          ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
+        · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
+        · exact (hno_free l 0 ⟨b, g, true⟩ d3 hl).elim
+        · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
+        · exact (hno_revoke l 0 ⟨b, g, true⟩ hl).elim
+        · exact (hno_protect l 0 ⟨b, g, true⟩ hl).elim
+        · exact (hno_endCtx l 0 hl).elim
+        · rcases hcrash l hl with h | h
+          · have h3 := hbf hl1
+            omega
+          · have h3 := hbf hl2
+            omega
+        · exact (hno_preempt l c0 0 hs hl).elim
+        · exact (hno_switch l 0 d3 hl).elim
+      · intro hcb
+        obtain ⟨k, hk, hk1, hk2⟩ := hcb
+        rcases hcrash k hk with h | h
+        · have h3 := hbf hk1
+          omega
+        · have h3 := hbf hk2
+          omega
+      · intro f hf
+        rcases hf with ⟨c2, hh2, d2, he⟩ | ⟨c2, hh2, he⟩ | ⟨c2, hh2, he⟩
+        · exact (hno_free f c2 hh2 d2 he.1).elim
+        · exact (hno_quarantine f c2 hh2 he.1).elim
+        · exact (hno_revoke f c2 hh2 he.1).elim
+    · rw [heq] at hi huses
+      obtain ⟨rfl, rfl⟩ := huses
+      obtain ⟨a2, owner, dd2, ha, halt, hbound, hcrash⟩ :=
+        halloc_before i b g (Or.inl ⟨rf, v, dd, hi⟩)
+      have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
+          (fun _ => some (0, 1))) ∈ evs0 :=
+        hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
+      have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩
+          none dd) ∈ evs0 :=
+        hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
+      have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
+      have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
+        ⟨0, dd2, fun _ => some (0, 1), ha⟩
+      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
+        a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
+      · intro l hl1 hl2 hloses
+        rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
+          ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
+        · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
+        · exact (hno_free l 0 ⟨b, g, true⟩ d3 hl).elim
+        · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
+        · exact (hno_revoke l 0 ⟨b, g, true⟩ hl).elim
+        · exact (hno_protect l 0 ⟨b, g, true⟩ hl).elim
+        · exact (hno_endCtx l 0 hl).elim
+        · rcases hcrash l hl with h | h
+          · have h3 := hbf hl1
+            omega
+          · have h3 := hbf hl2
+            omega
+        · exact (hno_preempt l c0 0 hs hl).elim
+        · exact (hno_switch l 0 d3 hl).elim
+      · intro hcb
+        obtain ⟨k, hk, hk1, hk2⟩ := hcb
+        rcases hcrash k hk with h | h
+        · have h3 := hbf hk1
+          omega
+        · have h3 := hbf hk2
+          omega
+      · intro f hf
+        rcases hf with ⟨c2, hh2, d2, he⟩ | ⟨c2, hh2, he⟩ | ⟨c2, hh2, he⟩
+        · exact (hno_free f c2 hh2 d2 he.1).elim
+        · exact (hno_quarantine f c2 hh2 he.1).elim
+        · exact (hno_revoke f c2 hh2 he.1).elim
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at huses
+      cases huses
+  · intro f g base gen hf _
+    rcases hf with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
+    · exact (hno_free f c hh d he.1).elim
+    · exact (hno_quarantine f c hh he.1).elim
+    · exact (hno_revoke f c hh he.1).elim
+  · intro a b2 base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 h2
+    obtain ⟨c1, dur1, ly1, ha⟩ := h1
+    obtain ⟨c2, dur2, ly2, hb⟩ := h2
+    by_cases hab : a = b2
+    · exact hab
+    · exfalso
+      exact hexec0.2.2.1.freshGen a b2 c1 c2 base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2
+        dur1 dur2 ly1 ly2 hab ha hb
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _
+    have hctx1 : e1.ctx = 0 := by
       rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
         ⟨l, heq⟩
       · cases heq
-      · obtain ⟨a2, owner, dd2, ha, halt, hbound, -⟩ :=
-          halloc_before i b g (Or.inr ⟨dd, heq ▸ hi⟩)
-        cases heq
-        exact ⟨fun _ => rfl,
-          Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega)) hbound,
-          a2, 512, owner, 0, .data, 0, ⟨0, dd2, fun _ => some (0, 1), ha⟩, Nat.le_refl b,
-          Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega), halt, hbound,
-          fun _ hkk => by cases hkk⟩
-      · obtain ⟨a2, owner, dd2, ha, halt, hbound, -⟩ :=
-          halloc_before i b g (Or.inl ⟨rf, v, dd, heq ▸ hi⟩)
-        cases heq
-        exact ⟨fun hkw => (Bool.false_ne_true hkw).elim,
-          Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega)) hbound,
-          a2, 512, owner, 0, .data, 0, ⟨0, dd2, fun _ => some (0, 1), ha⟩, Nat.le_refl b,
-          Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega), halt, hbound,
-          fun _ hkk => by cases hkk⟩
+      · exact congrArg Ev.ctx heq
+      · exact congrArg Ev.ctx heq
       · cases heq
       · cases heq
       · cases heq
@@ -117,273 +258,15 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
-      · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
-          | .access _ _ _ _ => 0 | _ => 1) heq
-        cases h2
-    · intro i ev c hh hi huses
-      rcases hform i ev hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
-        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-        ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at hi huses
-        obtain ⟨rfl, rfl⟩ := huses
-        obtain ⟨a2, owner, dd2, ha, halt, hbound, hcrash⟩ :=
-          halloc_before i b g (Or.inr ⟨dd, hi⟩)
-        have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
-            (fun _ => some (0, 1))) ∈ evs0 :=
-          hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
-        have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩
-            none dd) ∈ evs0 :=
-          hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
-        have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
-        have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
-          ⟨0, dd2, fun _ => some (0, 1), ha⟩
-        refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
-          a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
-        · intro l hl1 hl2 hloses
-          rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
-            ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
-          · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
-          · exact (hno_free l 0 ⟨b, g, true⟩ d3 hl).elim
-          · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
-          · exact (hno_revoke l 0 ⟨b, g, true⟩ hl).elim
-          · exact (hno_protect l 0 ⟨b, g, true⟩ hl).elim
-          · exact (hno_endCtx l 0 hl).elim
-          · rcases hcrash l hl with h | h
-            · have h3 := hbf hl1
-              omega
-            · have h3 := hbf hl2
-              omega
-          · exact (hno_preempt l c0 0 hs hl).elim
-          · exact (hno_switch l 0 d3 hl).elim
-        · intro hcb
-          obtain ⟨k, hk, hk1, hk2⟩ := hcb
-          rcases hcrash k hk with h | h
-          · have h3 := hbf hk1
-            omega
-          · have h3 := hbf hk2
-            omega
-        · intro f hf
-          rcases hf with ⟨c2, hh2, d2, he⟩ | ⟨c2, hh2, he⟩ | ⟨c2, hh2, he⟩
-          · exact (hno_free f c2 hh2 d2 he.1).elim
-          · exact (hno_quarantine f c2 hh2 he.1).elim
-          · exact (hno_revoke f c2 hh2 he.1).elim
-      · rw [heq] at hi huses
-        obtain ⟨rfl, rfl⟩ := huses
-        obtain ⟨a2, owner, dd2, ha, halt, hbound, hcrash⟩ :=
-          halloc_before i b g (Or.inl ⟨rf, v, dd, hi⟩)
-        have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
-            (fun _ => some (0, 1))) ∈ evs0 :=
-          hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
-        have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩
-            none dd) ∈ evs0 :=
-          hevOf0.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
-        have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
-        have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
-          ⟨0, dd2, fun _ => some (0, 1), ha⟩
-        refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
-          a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
-        · intro l hl1 hl2 hloses
-          rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
-            ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
-          · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
-          · exact (hno_free l 0 ⟨b, g, true⟩ d3 hl).elim
-          · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
-          · exact (hno_revoke l 0 ⟨b, g, true⟩ hl).elim
-          · exact (hno_protect l 0 ⟨b, g, true⟩ hl).elim
-          · exact (hno_endCtx l 0 hl).elim
-          · rcases hcrash l hl with h | h
-            · have h3 := hbf hl1
-              omega
-            · have h3 := hbf hl2
-              omega
-          · exact (hno_preempt l c0 0 hs hl).elim
-          · exact (hno_switch l 0 d3 hl).elim
-        · intro hcb
-          obtain ⟨k, hk, hk1, hk2⟩ := hcb
-          rcases hcrash k hk with h | h
-          · have h3 := hbf hk1
-            omega
-          · have h3 := hbf hk2
-            omega
-        · intro f hf
-          rcases hf with ⟨c2, hh2, d2, he⟩ | ⟨c2, hh2, he⟩ | ⟨c2, hh2, he⟩
-          · exact (hno_free f c2 hh2 d2 he.1).elim
-          · exact (hno_quarantine f c2 hh2 he.1).elim
-          · exact (hno_revoke f c2 hh2 he.1).elim
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at huses
-        cases huses
-      · rw [heq] at huses
-        cases huses
-    · intro f g base gen hf _
-      rcases hf with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
-      · exact (hno_free f c hh d he.1).elim
-      · exact (hno_quarantine f c hh he.1).elim
-      · exact (hno_revoke f c hh he.1).elim
-    · intro a b2 base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 h2
-      obtain ⟨c1, dur1, ly1, ha⟩ := h1
-      obtain ⟨c2, dur2, ly2, hb⟩ := h2
-      by_cases hab : a = b2
-      · exact hab
-      · exfalso
-        exact hexec0.2.2.1.freshGen a b2 c1 c2 base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2
-          dur1 dur2 ly1 ly2 hab ha hb
-    · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _
-      have hctx1 : e1.ctx = 0 := by
-        rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
-          ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-          ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-          ⟨l, heq⟩
-        · cases heq
-        · exact congrArg Ev.ctx heq
-        · exact congrArg Ev.ctx heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-      have hctx2 : e2.ctx = 0 := by
-        rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
-          ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-          ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-          ⟨l, heq⟩
-        · cases heq
-        · exact congrArg Ev.ctx heq
-        · exact congrArg Ev.ctx heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-        · cases heq
-      exact absurd (hctx1.trans hctx2.symm) hne
-    · intro i hh e a d hi
-      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      · cases heq
+    have hctx2 : e2.ctx = 0 := by
+      rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
         ⟨l, heq⟩
       · cases heq
-      · have h2 := congrArg (fun ev : Ev => match ev with
-          | .access _ _ a _ => a | _ => none) heq
-        cases h2
-      · have h2 := congrArg (fun ev : Ev => match ev with
-          | .access _ _ a _ => a | _ => none) heq
-        cases h2
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
-          | .access _ _ _ _ => 0 | _ => 1) heq
-        cases h2
-    · intro i c m ch r a hi
-      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
-        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-        ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · have h2 := congrArg (fun ev : Ev => match ev with
-          | .send _ _ _ _ a => a | _ => none) heq
-        cases h2
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
-          | .send _ _ _ _ _ => 0 | _ => 1) heq
-        cases h2
-    · intro i e a c m hi hcite _
-      rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
-        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-        ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩ <;> rw [heq] at hcite <;> cases hcite
-    · intro i c m ch r a hi
-      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
-        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-        ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-        show (0 : Nat) &&& 0 = 0
-        rfl
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-    · intro i hh e a d hi n size owner label purpose hcreated
-      obtain ⟨c2, dur2, ly2, hevent⟩ := hcreated
-      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
-        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-        ⟨m, heq, -, -⟩ | heq | ⟨pc, n2, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩
-      · cases heq
-      · cases heq
-        rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ |
-          ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
-          ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
-          ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
-        · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
-            | .alloc _ _ _ _ _ _ k _ _ _ => k | _ => .data) heq3
-          cases hkind
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-      · cases heq
-        rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ |
-          ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
-          ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
-          ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
-        · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
-            | .alloc _ _ _ _ _ _ k _ _ _ => k | _ => .data) heq3
-          cases hkind
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
+      · exact congrArg Ev.ctx heq
+      · exact congrArg Ev.ctx heq
       · cases heq
       · cases heq
       · cases heq
@@ -392,8 +275,125 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
-    · intro d b hb
-      rw [hbudget d] at hb
-      cases hb
+    exact absurd (hctx1.trans hctx2.symm) hne
+  · intro i hh e a d hi
+    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · have h2 := congrArg (fun ev : Ev => match ev with
+        | .access _ _ a _ => a | _ => none) heq
+      cases h2
+    · have h2 := congrArg (fun ev : Ev => match ev with
+        | .access _ _ a _ => a | _ => none) heq
+      cases h2
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
+        | .access _ _ _ _ => 0 | _ => 1) heq
+      cases h2
+  · intro i c m ch r a hi
+    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · have h2 := congrArg (fun ev : Ev => match ev with
+        | .send _ _ _ _ a => a | _ => none) heq
+      cases h2
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
+        | .send _ _ _ _ _ => 0 | _ => 1) heq
+      cases h2
+  · intro i e a c m hi hcite _
+    rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩ <;> rw [heq] at hcite <;> cases hcite
+  · intro i c m ch r a hi
+    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+      show (0 : Nat) &&& 0 = 0
+      rfl
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+  · intro i hh e a d hi n size owner label purpose hcreated
+    obtain ⟨c2, dur2, ly2, hevent⟩ := hcreated
+    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n2, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · cases heq
+      rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ |
+        ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
+        ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
+        ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
+      · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
+          | .alloc _ _ _ _ _ _ k _ _ _ => k | _ => .data) heq3
+        cases hkind
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+    · cases heq
+      rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ |
+        ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
+        ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
+        ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
+      · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
+          | .alloc _ _ _ _ _ _ k _ _ _ => k | _ => .data) heq3
+        cases hkind
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+  · intro d b hb
+    rw [hbudget d] at hb
+    cases hb
 
 end Gabbro.Core.Goal.M1.Inout
