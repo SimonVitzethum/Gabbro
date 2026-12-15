@@ -322,7 +322,7 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hdraw : S.drawS (M.simage p_ends)
           (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 15)) =
           none := by
-        rw [hpickA]; simp only [S.drawS, hinput1]
+        rw [hpickA]; simp only [S.drawS, hrax1, hinput1]
       have hans : os.answer (t.reg .rax) t.args
           (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
           (S.lastS os (endsSchedPath M os hw hos 15)).mapped
@@ -377,7 +377,7 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
         rw [stepsOfS_append]
         simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
           ↓reduceIte]
-      have hfa_match : (match some (.call 0 (t.reg .rax) t.args
+      have hfa_match : (match some (S.SEv.call 0 (t.reg .rax) t.args
           (answerOf hos 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
             (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) with
@@ -457,7 +457,7 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have htt' : t' = { t with rip := 9 } := hth t' ht'
         subst htt'
         refine ⟨hdonef, ?_, ?_, ?_⟩
-        · show (9 : Nat) = stageRip 17; rfl
+        · show (9 : Nat) = stageRip 17; decide
         · intro hh; exact absurd hh (by decide)
         · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
       · rw [hoff, hofferk,
@@ -517,7 +517,7 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
           have hmodne : (k - 17) % 8 ≠ 7 := by
             intro hm
             have h16 : t.rip = 16 := by rw [hripk, hstagek, hm]
-            rw [hrip16] at h16
+            rw [hripL] at h16
             exact absurd h16 (by decide)
           omega
         · intro hh; exact absurd hh (by omega)
@@ -774,7 +774,7 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hdraw : S.drawS (M.simage p_ends)
           (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)) =
           none := by
-        rw [hpickA]; simp only [S.drawS, hinput1]
+        rw [hpickA]; simp only [S.drawS, hrax1, hinput1]
       have hans : os.answer (t.reg .rax) t.args
           (t.view (S.lastS os (endsSchedPath M os hw hos k)).mem)
           (S.lastS os (endsSchedPath M os hw hos k)).mapped
@@ -829,7 +829,7 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
         rw [stepsOfS_append]
         simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
           ↓reduceIte]
-      have hfa_match : (match some (.call 0 (t.reg .rax) t.args
+      have hfa_match : (match some (S.SEv.call 0 (t.reg .rax) t.args
           (answerOf hos 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos k)).mem)
             (S.lastS os (endsSchedPath M os hw hos k)).mapped) []) with
