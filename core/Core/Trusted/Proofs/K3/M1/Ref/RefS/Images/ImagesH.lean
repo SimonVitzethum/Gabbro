@@ -144,7 +144,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
   simp only [S.observations, List.mem_flatMap, List.mem_range] at h
   obtain ⟨i, -, hobs⟩ := h
   simp only [List.mem_append] at hobs
-  rcases hobs with h | hobs
+  rcases hobs with h | h | h | h | h | h | h
   · cases htr : tr[i]? with
     | none =>
         simp only [htr, List.not_mem_nil] at h
@@ -201,11 +201,9 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
-  rcases hobs with h | hobs
   · rcases hacc : tr.access img i with _ | a <;> simp only [hacc] at h
     · cases h
     · split at h <;> simp only [List.mem_singleton, List.mem_nil_iff] at h <;> cases h
-  rcases hobs with h | hobs
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -237,7 +235,6 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
-  rcases hobs with h | hobs
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -273,7 +270,6 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
-  rcases hobs with h | hobs
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -305,7 +301,6 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
-  rcases hobs with h | hobs
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -353,7 +348,6 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
-  have h := hobs
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
