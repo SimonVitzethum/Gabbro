@@ -440,7 +440,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
             | (rw [show xEraseB13.event 10 = some touchEvN from rfl] at hez
                simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
       · obtain ⟨v, hfault, -⟩ := hz1
-        have hfev : xEraseB13.event z = some (.fault 0 v) := hfault
+        have hfev : xEraseB13.event z = some (.fault 512 v) := hfault
         interval_cases z <;>
           first
             | (rw [show xEraseB13.event 9 = some tickEvN from rfl] at hfev
