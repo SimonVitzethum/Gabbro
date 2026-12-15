@@ -616,6 +616,8 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
     t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none), hw.timingCell 0,
     cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch1 ?_
   rw [← huarch1]
-  exact Thread.touch rfl rfl (Thread.done _)
+  refine Thread.touch ?_ ?_ (Thread.done _)
+  · rfl
+  · rfl
 
 end Gabbro.Core.Goal.M1.Spawn5
