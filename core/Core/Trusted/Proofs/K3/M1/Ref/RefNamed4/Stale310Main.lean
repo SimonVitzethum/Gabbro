@@ -470,7 +470,17 @@ theorem shadowVisits310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
         (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
         (14, tickEv310), (15, touchEv310)] (tB6 (M := M)) (shB6 (M := M)) []
   refine ShadowVisits.silent 0 0 tB0_owed hinstr0 (Silent.const 3 7) (hdom 0) ?_
-  convert v0 using 1
+  show ShadowVisits x310 (M.code r309stale) hw 0
+      { tB1 (M := M) with owed := some ⟨.const 3 7,
+          (tB0 (M := M)).view (.const 3 7),
+          (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7),
+          hw.timingCell 0, 0, false⟩ } (shB1 (M := M))
+      [(0, tickEv310), (1, touchEv310), (2, askEv310), (3, tickEv310),
+        (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310),
+        (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310),
+        (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)]
+      (tB6 (M := M)) (shB6 (M := M)) []
+  exact v0
 
 /-- NV:310: a refused well-formed text breaking current answers over B. -/
 theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -527,7 +537,7 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · simp only [askEv310, reduceCtorEq] at h
       · simp only [tickEv310, reduceCtorEq] at h
       · simp only [touchEv310, reduceCtorEq] at h
-      · simp only [recvAEv310, Ev.recv.injEq, Prod.mk.injEq] at h
+      · simp only [recvAEv310, Ev.recv.injEq, Message.mk.injEq] at h
         obtain ⟨-, hqid, hlab2, hpay⟩ := h
         constructor
         · rw [← hlab2, ← hqid]; exact hlab.symm
@@ -536,7 +546,7 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · simp only [touchEv310, reduceCtorEq] at h
       · simp only [tickEv310, reduceCtorEq] at h
       · simp only [touchEv310, reduceCtorEq] at h
-      · simp only [recvBEv310, Ev.recv.injEq, Prod.mk.injEq] at h
+      · simp only [recvBEv310, Ev.recv.injEq, Message.mk.injEq] at h
         obtain ⟨-, hqid, hlab2, hpay⟩ := h
         constructor
         · rw [← hlab2, ← hqid]; exact hlab.symm
@@ -560,8 +570,8 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       show ¬ ((6 : Nat) = 2) by omega, show ¬ ((6 : Nat) = 3) by omega,
       show ¬ ((6 : Nat) = 4) by omega, show ¬ ((6 : Nat) = 5) by omega]
   have hemitsStore : Emits x310 h0 (fun ins' => h0.dur ins' 0
-        (((tB5 (M := M)).atJoin (M.code r309stale).joinAt).view ins')) 0 13
-      ((tB5 (M := M)).atJoin (M.code r309stale).joinAt)
+        ((tB5 (M := M)).view ins')) 0 13
+      (tB5 (M := M))
       (.store 0 5 4 .rlx 0 8 none) accessEv310 (tB6 (M := M)) := by
     have h0e := Emits.store (x := x310) (hw := h0)
       (dur := fun ins' => h0.dur ins' 0
