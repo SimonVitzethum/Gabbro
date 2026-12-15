@@ -50,7 +50,7 @@ theorem tickSwap_perm_map_untimed {pre : List Ev} {f t t' : Ev}
     (ht : t'.untimed = t.untimed) :
     ((pre ++ [f, t]).map Ev.untimed).Perm ((pre ++ [t', f]).map Ev.untimed) := by
   simp only [List.map_append, List.map_cons, List.map_nil, ht]
-  exact List.Perm.append_left _ (List.Perm.swap f t'.untimed [])
+  exact List.Perm.append_left _ (List.Perm.swap t.untimed f.untimed [])
 
 /-- The per-context untimed filters of a tick swap agree, when the two events
     act in different contexts. -/
@@ -72,7 +72,13 @@ theorem tickSwap_filter_map_untimed {pre : List Ev} {f t t' : Ev} {c : Ctx}
       Bool.false_eq_true, ↓reduceIte, List.map_append, List.map_cons, List.map_nil, ht,
       List.append_nil, List.nil_append]
   · exfalso
-    exact hctx (by rw [(beq_iff_eq _ _).mp hf, (beq_iff_eq _ _).mp ht2])
+    have h1 : f.ctx = c := by
+      rw [← beq_iff_eq]
+      exact hf
+    have h2 : t.ctx = c := by
+      rw [← beq_iff_eq]
+      exact ht2
+    exact hctx (h1.trans h2.symm)
 
 /-- The share predicate of a tick is false, so a tick swap does not change
     `sharedIn` of the prefix. -/
