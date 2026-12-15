@@ -77,9 +77,9 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inl rfl))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨_, _, rfl⟩))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨_, _, rfl⟩))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨_, _, rfl⟩))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨_, _, rfl⟩))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))))))))
   · have hofF : e.ofHw = false := by
@@ -120,7 +120,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
       · have hh' : e = .crash := hh
         rw [hh']
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl)))))))))
+          (Or.inr (Or.inl rfl))))))))))
       · have hh' : e = .spec e.ctx pc n cell w sc ds := hh
         rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -151,7 +151,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
       · have hh' : e = .crash := hh
         rw [hh']
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl)))))))))
+          (Or.inr (Or.inl rfl))))))))))
       · have hh' : e = .spec e.ctx pc n cell w sc ds := hh
         rw [hh', hc1]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -159,7 +159,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · by_cases hcr : e = .crash
       · rw [hcr]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl)))))))))
+          (Or.inr (Or.inl rfl))))))))))
       · obtain ⟨s, c₀, d, hs, -, -⟩ :=
           (hcInfo.1 (hout e.ctx)).2.1 hc0 (i, e) hmem (fun hcontra => hcr hcontra)
         exact absurd (hspawn s c₀ e.ctx d hs).1 hc1
