@@ -344,6 +344,7 @@ public import Core.Trusted.Proofs.K3.M1.Spawn2.Secure
 public import Core.Trusted.Proofs.K3.M1.Spawn2.Progress
 public import Core.Trusted.Proofs.K3.M1.Spawn2.Progresses
 public import Core.Trusted.Proofs.K3.M1.Spawn2.PortableA
+public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcA
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
