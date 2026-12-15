@@ -102,6 +102,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     intro t0 _ ht _ _
     refine ⟨t0, Visits.here (Thread.done t0), ht, fun _ => Or.inl ?_⟩
     simp only [ticksOf, List.filter_nil, List.length_nil, Nat.zero_add]
+    exact le_rfl
   | @silent t t' ins evs dm w hown hinstr hs hdm _ ih =>
     intro t0 heq ht hIdx hEnd
     have hpc : t0.pc = t.pc := heq.1
@@ -129,7 +130,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
           touchOf_eq_of_ctlEqCore heq heqSucc ins, trivial, trivial, trivial⟩
       rw [hpend]
     obtain ⟨u, hvis, huInv, hpotcond⟩ := ih hCtlSucc
-      (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) (List.pairwise_cons.mp hIdx).2
+      (hInvCtl (ctlEqCore_symm hCtlSucc) hInvSucc) hIdx
       hEnd
     refine ⟨u, Visits.silent dm w (by rw [howned]; exact hown)
       (by rw [hpc]; exact hinstr) hsil0 hdm hvis, huInv, fun hnc => ?_⟩
