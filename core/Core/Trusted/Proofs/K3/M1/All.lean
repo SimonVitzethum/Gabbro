@@ -132,3 +132,4 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.EndsIter
 public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.EndsProb353
 public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivInv
 public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivClass
+public import Core.Trusted.Proofs.K3.M1.ProbA.Guess.GuessInv
