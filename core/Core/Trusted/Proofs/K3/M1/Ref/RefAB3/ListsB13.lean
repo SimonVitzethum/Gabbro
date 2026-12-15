@@ -164,8 +164,8 @@ theorem k3m1_nv230_j14 {M : CodeModel} (hE : M.elaborate = elaborateText)
       List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩⟩⟩
     · simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
         true_or, or_true, false_or, not_false_eq_true]
-    · simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
-        true_or, or_true, false_or, not_false_eq_true]
+    · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq,
+        not_false_eq_true]
   have hle := h14 0 1 hbudget [0, 2, 4] hnodup
     (fun i j k _ _ _ _ hi => mem_no_crash hclassAll hi)
     (by
