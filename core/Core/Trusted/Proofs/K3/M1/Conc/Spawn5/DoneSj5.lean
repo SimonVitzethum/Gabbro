@@ -54,8 +54,7 @@ theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
     Emits.spawn (x := Execution.ofList L dom0 dur) (hw := hw)
       (dur := fun ins' => hw.dur ins' (cellFold (hw.timingCell 0) L) (t.view ins'))
       (c := 0) (i := L.length) (t := t.atJoin C.joinAt) 0 0
-  have ht1 : SjBInv0 { (t.atJoin C.joinAt).next with owed := some
-      ⟨.spawn 0 0, t.view (.spawn 0 0), t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0),
+  have ht1 : SjBInv0 { (t.atJoin C.joinAt).next with owed := some ⟨.spawn 0 0, t.view (.spawn 0 0), t.touchOf (t.atJoin C.joinAt).next (.spawn 0 0),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ } :=
     sjBInv0_pres_emit (sjInstrTable_of_F hF) h0 hins hem0 ht
   have ht1t : SjBInv0 { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.spawn 0 0)
@@ -262,8 +261,7 @@ theorem sj0_thread_append_join {C : Code} (hF : SjInstrTableF C)
     Emits.join (x := Execution.ofList L dom0 dur) (hw := hw)
       (dur := fun ins' => hw.dur ins' (cellFold (hw.timingCell 0) L) (t.view ins'))
       (c := 0) (i := L.length) (t := t.atJoin C.joinAt) 0
-  have ht1 : SjBInv0 { (t.atJoin C.joinAt).next with owed := some
-      ⟨.join 0, t.view (.join 0), t.touchOf (t.atJoin C.joinAt).next (.join 0),
+  have ht1 : SjBInv0 { (t.atJoin C.joinAt).next with owed := some ⟨.join 0, t.view (.join 0), t.touchOf (t.atJoin C.joinAt).next (.join 0),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ } :=
     sjBInv0_pres_emit (sjInstrTable_of_F hF) h0 hins hem0 ht
   have ht1t : SjBInv0 { (t.atJoin C.joinAt).next with owed := some (Pending.mk (.join 0)
