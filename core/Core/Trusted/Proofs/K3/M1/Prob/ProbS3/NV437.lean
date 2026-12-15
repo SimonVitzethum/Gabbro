@@ -301,6 +301,7 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rw [hpath_pick, hpick_eq]
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
       Option.getD_some]
+    rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
     have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
@@ -321,7 +322,8 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
           ((fun j => if j = 4 then 1 else 0) k)).1 = some ev := by
       rw [hpick_eq]
-    rw [hpath_pick, firstAnswerS_append, hchoice1, hfa_match]
+    rw [hpath_pick, firstAnswerS_append, hchoice1]
+    simp only [hfa_match, Option.or_none]
     cases hfa0 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) with
     | none => rfl
     | some a => rfl
@@ -409,6 +411,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rw [hpath_pick, hpick_eq]
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
       Option.getD_some]
+    rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
     have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
@@ -429,8 +432,9 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
           ((fun j => if j = 4 then 1 else 0) k)).1 = some (.call 0 0 t.args 1 []) := by
       rw [hpick_eq]
-    rw [hpath_pick, firstAnswerS_append, hchoice1, hinput0, hfa_none]
-    exact rfl
+    rw [hpath_pick, firstAnswerS_append, hchoice1]
+    simp only [hinput0, hfa_none, ↓reduceIte]
+    rfl
   · intro ch hch
     rw [hpath_pick, hpick_eq] at hch
     rw [List.mem_append] at hch
