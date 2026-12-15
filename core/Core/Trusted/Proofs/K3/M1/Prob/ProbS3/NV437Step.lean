@@ -307,7 +307,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
     · intro hh; exact absurd hh (by decide)
     · intro t' ht'
       have htt' : t' = t := hth t' ht'
-      subst htt'
+      rw [htt']
       refine ⟨hdonef, ?_, ?_, ?_⟩
       · show t.rip = stageRip 4; rw [hrip2]; rfl
       · intro hh; exact absurd hh (by decide)
