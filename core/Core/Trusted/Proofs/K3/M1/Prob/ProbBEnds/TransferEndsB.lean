@@ -347,8 +347,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
         · exact ha
         · exfalso
           obtain (⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ |
-            ⟨h1, -⟩ | ⟨h1, -⟩) := hInstrCases t.pc ins hinstr <;>
-            first | omega | (rw [heSend] at hem; cases hem)
+            ⟨h1, -⟩ | ⟨h1, -⟩) := hInstrCases t.pc ins hinstr <;> omega
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
       ⟨-, rins⟩ | ⟨-, rins⟩) :=
       hInstrCases t.pc ins hinstr
