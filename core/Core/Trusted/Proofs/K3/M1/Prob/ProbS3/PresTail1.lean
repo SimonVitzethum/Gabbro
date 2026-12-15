@@ -68,7 +68,7 @@ theorem endsHistInv_preserved_drain
     (hd : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d)
     (hrdi : 1 ≤ t.rip → t.reg .rdi = 0) (hrax2 : t.rip = 2 → t.reg .rax = 0)
     (hrax8 : t.rip = 8 → t.reg .rax = 4) (hrax15 : t.rip = 15 → t.reg .rax = 1)
-    (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
+    {icode : S.SInstr} (hicode : (M.simage p_ends).code t.rip = some icode)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {k : Nat} {tt : S.Thread} {p : S.Pending} {rest : List S.Pending}
     (hk : (S.lastS os h).threads k = some tt) (hbufk : tt.buf = p :: rest)
@@ -136,7 +136,7 @@ theorem endsHistInv_preserved_flush
     (hd : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d)
     (hrdi : 1 ≤ t.rip → t.reg .rdi = 0) (hrax2 : t.rip = 2 → t.reg .rax = 0)
     (hrax8 : t.rip = 8 → t.reg .rax = 4) (hrax15 : t.rip = 15 → t.reg .rax = 1)
-    (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
+    {icode : S.SInstr} (hicode : (M.simage p_ends).code t.rip = some icode)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {k : Nat} {tt : S.Thread} {o : S.Mem}
     (hk : (S.lastS os h).threads k = some tt) (hdonef : tt.done = false)
@@ -207,7 +207,7 @@ theorem endsHistInv_preserved_glitch
     (hd : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d)
     (hrdi : 1 ≤ t.rip → t.reg .rdi = 0) (hrax2 : t.rip = 2 → t.reg .rax = 0)
     (hrax8 : t.rip = 8 → t.reg .rax = 4) (hrax15 : t.rip = 15 → t.reg .rax = 1)
-    (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
+    {icode : S.SInstr} (hicode : (M.simage p_ends).code t.rip = some icode)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {k : Nat} {tt : S.Thread} {r : S.GReg} {v : Nat} (hgl : hw.cpuFaults = true)
     (hv : v < 2 ^ 64) (hk : (S.lastS os h).threads k = some tt) (hdonef : tt.done = false)
