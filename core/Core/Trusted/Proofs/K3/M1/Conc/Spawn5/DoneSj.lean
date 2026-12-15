@@ -611,13 +611,63 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
     exact cellFold_append_single_none rfl
   refine Thread.emit 0 (cellFold (hw.timingCell 0) L) h0 hins
     (sj_emits_send ht hpc L.length _) (sj_domainAt_append hdom0 hL htail _) ?_
-  refine Thread.tick (p := ⟨.send 0 0 0 0 false none,
-    t.view (.send 0 0 0 0 false none),
-    t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none), hw.timingCell 0,
-    cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch1 ?_
-  rw [← huarch1]
-  refine Thread.touch ?_ ?_ (Thread.done _)
-  · rfl
-  · rfl
+  have huarch2 : (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
+      .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+        (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+        (.send 0 0 0 0 false none)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))])
+      dom0 dur).uarchAt (L.length + 2) (hw.timingCell 0) =
+      cellFold (hw.timingCell 0) L := by
+    have h2 := uarchAt_append_add_term (dom0 := dom0) (dur := dur) (L := L)
+      (tail := [.send 0 ⟨1, 0, 1⟩ 0 false none,
+        .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+          (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+          (.send 0 0 0 0 false none)
+          (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) 2
+      (hw.timingCell 0)
+    rw [h2]
+    exact cellFold_append_none (fun e he => by
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl <;> rfl)
+  have hderTouch : Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
+      .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+        (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+        (.send 0 0 0 0 false none)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur)
+      C hw 0
+      { (t.atJoin C.joinAt).next with owed := some
+          { ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
+              t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none),
+              hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩
+            with ticked := true } }
+      [(L.length + 2, .touch 0 (hw.timingCell 0)
+        (hw.touch ((Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
+          .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+            (t.view (.send 0 0 0 0 false none)))
+            (Instr.send 0 0 0 0 false none).readsArrival,
+          .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+            (.send 0 0 0 0 false none)
+            (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur).uarchAt
+          (L.length + 2) (hw.timingCell 0)) (.send 0 0 0 0 false none)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))))] :=
+    Thread.touch rfl rfl (Thread.done _)
+  have heqTouch : hw.touch ((Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
+      .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
+        (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
+        (.send 0 0 0 0 false none)
+        (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur).uarchAt
+      (L.length + 2) (hw.timingCell 0)) (.send 0 0 0 0 false none)
+      (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)) =
+      hw.touch (cellFold (hw.timingCell 0) L) (.send 0 0 0 0 false none)
+      (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)) := by
+    rw [huarch2]
+  rw [heqTouch] at hderTouch
+  exact Thread.emit 0 (cellFold (hw.timingCell 0) L) h0 hins
+    (sj_emits_send ht hpc L.length _) (sj_domainAt_append hdom0 hL htail _)
+    (Thread.tick rfl rfl huarch1 hderTouch)
 
 end Gabbro.Core.Goal.M1.Spawn5
