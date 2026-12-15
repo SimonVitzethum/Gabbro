@@ -251,9 +251,11 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
       show joinLabel (t.lab 0) t.ctlLab = 0
       rw [h3 0, hctlLab]
       exact joinLabel_zero_zero
-    · simp only [hr1, ↓reduceIte]
+    · show (if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r) = 0
+      simp only [hr1, ↓reduceIte]
       exact h4 r
   · intro r hr
+    show (if r = 1 then none else t.msg r) = none
     simp only [hr, ↓reduceIte]
     exact h6 r hr
   · intro p m hm
@@ -264,7 +266,8 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
     by_cases hr1 : r = 1
     · subst hr1
       simp only [sessPostTake, ↓reduceIte]
-    · simp only [sessPostTake, hr1, ↓reduceIte]
+    · show (if r = 1 then none else t.msg r) = none
+      simp only [hr1, ↓reduceIte]
       exact hmsg r
   · intro p' hp'
     have hpe : p' = ⟨.take 1 0, t.view (.take 1 0),
@@ -289,7 +292,8 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
       have htaken : (sessPostTake t).takenPayload (.take 1 0) = 0 := by
         show (((sessPostTake t).msg 1).map (fun p => p.2.payload)).getD 0 = 0
         simp only [sessPostTake, ↓reduceIte, Option.map_none, Option.getD_none]
-      simp only [TCtl.touchOf, hpc, hpc3, hfreg, hfregpost, htaddr, hcell, htaken]
+      have hpcpost : (sessPostTake t).pc = 3 := hpc3
+      simp only [TCtl.touchOf, hpc, hpcpost, hfreg, hfregpost, htaddr, hcell, htaken]
 
 /-- The silent payload read from an invariant control at `3` leaves the
     strengthened invariant, with the payload read's pinned view and touch. -/
@@ -415,6 +419,7 @@ theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
         cellBases_sessGen_other (Or.inr (Or.inr rfl))
       have htaken : ({ t with pc := 2 } : TCtl).takenPayload (.jump 2) = 0 :=
         takenPayload_sessGen (Or.inr (Or.inr (Or.inr rfl)))
-      simp only [TCtl.touchOf, hpc, hfreg, hfregpost, htaddr, hcell, htaken]
+      have hpcpost : ({ t with pc := 2 } : TCtl).pc = 2 := rfl
+      simp only [TCtl.touchOf, hpc, hpcpost, hfreg, hfregpost, htaddr, hcell, htaken]
 
 end Gabbro.Core.Goal.M1.Session4
