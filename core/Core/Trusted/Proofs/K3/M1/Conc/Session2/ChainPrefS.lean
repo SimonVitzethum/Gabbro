@@ -405,7 +405,7 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     have hseg := cSeg_step hbuf hfC htC (cRoundState_threads hw r) (cRoundThread_inv hw r) j hj
     by_cases hj12 : j < 12
     · simp only [cStateAt, cEvAt, not_lt6_add, not_lt6_add1, ↓reduceIte,
-        div13_sub6 hj, mod13_sub6 hj, div13_sub6_add1 hj12, mod13_sub6_add1 hj12]
+        div13_sub6 hj, mod13_sub6 hj, div13_sub6_add1 r j hj12, mod13_sub6_add1 r j hj12]
       exact hseg
     · have hj12' : j = 12 :=
         le_antisymm (Nat.le_of_lt_succ hj) (not_lt.mp hj12)
@@ -425,8 +425,8 @@ theorem bStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     ⟨i / 13, i % 13, Nat.mod_lt _ (by omega), (Nat.div_add_mod i 13).symm⟩
   have hseg := bSeg_step hbuf hfB htB (bRoundState_threads hw r) (bRoundThread_inv hw r) j hj
   by_cases hj12 : j < 12
-  · simp only [bStateAt, bEvAt, div13_add hj, mod13_add hj, div13_add1 hj12,
-      mod13_add1 hj12]
+  · simp only [bStateAt, bEvAt, div13_add hj, mod13_add hj, div13_add1 r j hj12,
+      mod13_add1 r j hj12]
     exact hseg
   · have hj12' : j = 12 :=
       le_antisymm (Nat.le_of_lt_succ hj) (not_lt.mp hj12)
