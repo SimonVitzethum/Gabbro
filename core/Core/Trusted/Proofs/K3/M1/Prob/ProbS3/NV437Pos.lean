@@ -24,7 +24,7 @@ theorem schedPick_exec_jcc_next {img : S.SImage} {os : S.Os} {hw : S.SHw}
       (some (.exec 0 t.rip), execState (S.lastS os h) t.next) := by
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, ↓reduceIte]
   rw [if_neg hcode_ne, hcode]
-  simp only [hcc, ↓reduceIte]
+  simp only [hcc, Bool.false_eq_true, ↓reduceIte]
 
 /-- If the schedule's pick at a history draws, the weights are the fair coin. -/
 theorem schedPick_drawS_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
