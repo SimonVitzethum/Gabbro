@@ -140,7 +140,8 @@ theorem schedPick_exec_jcc_taken {img : S.SImage} {os : S.Os} {hw : S.SHw}
     schedPick img os hw hos privQ privA h =
       (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, ↓reduceIte]
-  rw [if_neg hcode_ne, hcode, if_pos hcc]
+  rw [if_neg hcode_ne, hcode]
+  simp only [hcc, ↓reduceIte]
 
 /-- The schedule's pick at a waiting input call. -/
 theorem schedPick_wait {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -170,7 +171,7 @@ theorem schedPick_offer {img : S.SImage} {os : S.Os} {hw : S.SHw}
     exact hoffer
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, hblockedf,
     Bool.true_eq_false, ↓reduceIte]
-  rw [if_pos hoffer0]
+  rw [if_neg hoffer0]
 
 /-- The schedule's pick at a blocked input call with an offer. -/
 theorem schedPick_call_input {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -183,8 +184,12 @@ theorem schedPick_call_input {img : S.SImage} {os : S.Os} {hw : S.SHw}
         (S.lastS os h).mapped) []), S.callState os hw (S.lastS os h) 0 t
         (answerOf hos privQ privA 0 t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) []) := by
+  have hoffer0 : (0, 0) ∈ (S.lastS os h).offer := by
+    rw [hrax0] at hoffer
+    exact hoffer
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, hblockedf,
-    Bool.true_eq_false, hoffer, ↓reduceIte]
+    Bool.true_eq_false, ↓reduceIte]
+  rw [if_pos hoffer0]
 
 /-- The schedule's pick at a syscall whose number is not `0`. -/
 theorem schedPick_call_other {img : S.SImage} {os : S.Os} {hw : S.SHw}
