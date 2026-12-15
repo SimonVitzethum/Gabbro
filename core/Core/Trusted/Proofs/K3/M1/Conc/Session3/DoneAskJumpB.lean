@@ -56,10 +56,9 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
     rwa [hreg0] at h
   have ht'' := sessBInv_emit_ask hu hpc hem0 (dm := 0)
     (w := cellFold (hw.timingCell 0) L)
-  have htick : SessBInv { (u.atJoin (M.code txt).joinAt).next with owed := some
-      ⟨Instr.ask 0, u.view (Instr.ask 0),
-        u.touchOf ((u.atJoin (M.code txt).joinAt).next) (Instr.ask 0),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
+  have htick : SessBInv { (u.atJoin (M.code txt).joinAt).next with owed := some ⟨Instr.ask 0, u.view (Instr.ask 0),
+      u.touchOf ((u.atJoin (M.code txt).joinAt).next) (Instr.ask 0),
+      hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
     sessBInv_tick ht'' rfl rfl
   have htouch0 := sessBInv_touch htick rfl rfl
   have hu1 : SessBInv u1 := htouch0
@@ -211,12 +210,15 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
   set touchEv : Ev := .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
     (Instr.jump 2) (u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2)))
     with htouchdef
-  have ht'' := sessBInv_silent_jump hu (Silent.jump 2) (dm := 0)
+  have hsJ : Silent (Execution.ofList L (M.initDom txt) none) hw.hash 0 L.length
+      (u.atJoin (M.code txt).joinAt) (Instr.jump 2)
+      { u.atJoin (M.code txt).joinAt with pc := 2 } :=
+    Silent.jump 2
+  have ht'' := sessBInv_silent_jump hu hsJ (dm := 0)
     (w := cellFold (hw.timingCell 0) L)
-  have htick : SessBInv { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some
-      ⟨Instr.jump 2, u.view (Instr.jump 2),
-        u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
+  have htick : SessBInv { { u.atJoin (M.code txt).joinAt with pc := 2 } with owed := some ⟨Instr.jump 2, u.view (Instr.jump 2),
+      u.touchOf {u.atJoin (M.code txt).joinAt with pc := 2} (Instr.jump 2),
+      hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
     sessBInv_tick ht'' rfl rfl
   have htouch0 := sessBInv_touch htick rfl rfl
   have hu1 : SessBInv u1 := htouch0
