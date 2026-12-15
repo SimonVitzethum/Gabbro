@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Big.SegHelp
+public import Core.Trusted.Proofs.K3.M1.Big.SegHelpPhase
 
 @[expose] public section
 
