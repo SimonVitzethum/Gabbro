@@ -42,7 +42,8 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     rw [ha0pc]
   have hmod1 : (1 : Nat) % 2 ^ 64 = 1 := by
     apply Nat.mod_eq_of_lt
-    have h2 : (2 : Nat) ^ 64 = 18446744073709551616 := by omega
+    have hle : (2 : Nat) ^ 1 ≤ 2 ^ 64 := pow_le_pow_right₀ (by omega) (by omega)
+    have h2 : (2 : Nat) ^ 1 = 2 := rfl
     omega
   have ha1reg0 : a1.reg 0 = 1 := by
     show (if 0 = 0 then 1 % 2 ^ 64 else a0.reg 0) = 1
@@ -104,12 +105,12 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         0 (false && aj1.rel 0) none) =
         (.send 0 ⟨1, 0, 1⟩ 0 false none : Ev) := by
       rw [haj1reg0, haj1lab0, haj1rel0, haj1ctlLab]
-      simp only [Bool.false_and, ↓reduceIte, joinLabel, Nat.zero_or]
+      simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, joinLabel, Nat.zero_or]
     rw [← hev]
     exact Emits.send 0 0 0 0 false none none rfl
   have hemits_spawn : Emits xSjCex hw (fun ins' => hw.dur ins' 0 (aj2.view ins')) 0 5 aj2
       (.spawn 0 0) (.spawn 0 1 0) s2 := by
-    have hev : (.spawn 0 aj2.reg 0 0 : Ev) = .spawn 0 1 0 := by rw [haj2reg0]
+    have hev : (.spawn 0 (aj2.reg 0) 0 : Ev) = .spawn 0 1 0 := by rw [haj2reg0]
     rw [← hev]
     exact Emits.spawn 0 0
   have hrest_spawn : Thread xSjCex C hw 0
@@ -153,7 +154,7 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         { s1 with owed := some ⟨.send 0 0 0 0 false none, b1.view (.send 0 0 0 0 false none),
           b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
         [(4, .touch 0 0 0), (5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)] := by
-      rw [show (.touch 0 0 0 : Ev) = .touch 0 (hw.timingCell 0)
+      nth_rewrite 1 [show (.touch 0 0 0 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjCex.uarchAt 4 (hw.timingCell 0)) (.send 0 0 0 0 false none)
             (b1.touchOf s1 (.send 0 0 0 0 false none))) from by simp only [tcell 0, htouch]]
       exact @Thread.touch xSjCex C hw 0 { s1 with owed := some ⟨.send 0 0 0 0 false none,
@@ -162,7 +163,7 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         ⟨.send 0 0 0 0 false none, b1.view (.send 0 0 0 0 false none),
           b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩
         4 [(5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)] rfl rfl hspawn
-    rw [show (.tick 0 1 false : Ev) = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
+    nth_rewrite 1 [show (.tick 0 1 false : Ev) = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
         (b1.view (.send 0 0 0 0 false none))) false from by simp only [hdur]]
     exact @Thread.tick xSjCex C hw 0 { s1 with owed := some ⟨.send 0 0 0 0 false none,
         b1.view (.send 0 0 0 0 false none),
@@ -186,7 +187,7 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
           t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, true⟩ }
         [(1, .touch 0 0 0), (2, .send 0 ⟨1, 0, 1⟩ 0 false none), (3, .tick 0 1 false),
          (4, .touch 0 0 0), (5, .spawn 0 1 0), (7, .tick 0 1 false), (9, .touch 0 0 0)] := by
-      rw [show (.touch 0 0 0 : Ev) = .touch 0 (hw.timingCell 0)
+      nth_rewrite 1 [show (.touch 0 0 0 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjCex.uarchAt 1 (hw.timingCell 0)) (.const 0 1)
             (t0.touchOf a1 (.const 0 1))) from by simp only [tcell 0, htouch]]
       exact @Thread.touch xSjCex C hw 0 { a1 with owed := some ⟨.const 0 1,
@@ -198,7 +199,7 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     have hu0 : xSjCex.uarchAt 0 (hw.timingCell 0) = 0 := by
       rw [tcell 0]
       exact sjCex_uarchAt_zero 0
-    rw [show (.tick 0 1 false : Ev) = .tick 0 (hw.dur (.const 0 1) 0
+    nth_rewrite 1 [show (.tick 0 1 false : Ev) = .tick 0 (hw.dur (.const 0 1) 0
         (t0.view (.const 0 1))) false from by simp only [hdur]]
     exact @Thread.tick xSjCex C hw 0 { a1 with owed := some ⟨.const 0 1,
         t0.view (.const 0 1), t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, false⟩ }
