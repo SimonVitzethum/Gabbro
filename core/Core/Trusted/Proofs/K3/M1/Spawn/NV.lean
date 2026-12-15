@@ -119,7 +119,7 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
 
 /-- The step forms of the spawn, end and join occurrences at `p_spawnjoin`: the reference steps
     `spawn 0 1 0`, `endCtx 1` and `join 0 1` are emitted by the respective acting steps. -/
-theorem k3m1_nv488_spawnjoin_steps {M : CodeModel} (hE : M.elaborate = elaborateText) :
+theorem k3m1_nv485_spawnjoin_steps {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t e', Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
       M.step p_spawnjoin h s e' t ∧ (.spawn 0 1 0 : Step) ∈ CEv.emit e') ∧
     (∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t e', Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
