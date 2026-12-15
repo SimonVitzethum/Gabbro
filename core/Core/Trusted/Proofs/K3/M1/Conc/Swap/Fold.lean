@@ -198,4 +198,136 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
       rw [h1, h2]
       simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, ht, ht2]
 
+/-- The timing state at a swapped index other than the tick's own is unchanged
+    by a tick swap. -/
+theorem uarchAt_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {pre suf : List Ev} {f t t' : Ev} {cell : Nat}
+    (hwf : x.WellFormed) (hL : evList x = pre ++ [f, t] ++ suf)
+    (ht : t.setsCell = none) (ht' : t'.setsCell = none) {i : Nat}
+    (hi : i ≠ pre.length + 1) (hi2 : i ≤ x.size) :
+    (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).uarchAt (swapIdx pre.length i) cell =
+      x.uarchAt i cell := by
+  have hy : ∀ j, j ≤ (pre ++ [t', f] ++ suf).length →
+      (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).uarchAt j cell =
+        ((pre ++ [t', f] ++ suf).take j).foldl
+          (fun w e => e.setsCell.elim w (fun p => if p.1 = cell then p.2 else w)) 0 := by
+    intro j hj
+    apply swap_uarchAt_eq_take_fold _ j hj
+    intro k _
+    rw [ofList_event]
+  have hx : ∀ j, j ≤ (evList x).length → x.uarchAt j cell =
+      ((evList x).take j).foldl
+        (fun w e => e.setsCell.elim w (fun p => if p.1 = cell then p.2 else w)) 0 := by
+    intro j hj
+    apply swap_uarchAt_eq_take_fold _ j hj
+    intro k hk
+    rw [evList_getElem? hwf (by rw [evList_length hwf] at hk; exact hk)]
+  have hlen : (pre ++ [t', f] ++ suf).length = (evList x).length := by
+    rw [hL]
+    simp only [List.length_append, List.length_cons, List.length_nil]
+  have hle1 : swapIdx pre.length i ≤ (pre ++ [t', f] ++ suf).length := by
+    rw [hlen, evList_length hwf]
+    by_cases hip : i = pre.length
+    · rw [hip]
+      simp only [swapIdx, ↓reduceIte]
+      omega
+    · have hsw : swapIdx pre.length i = i := by
+        simp only [swapIdx]
+        rw [if_neg (by intro hh; omega), if_neg hi]
+      rw [hsw]
+      exact hi2
+  rw [hy _ hle1, hx i (by rw [evList_length hwf]; exact hi2), hL]
+  apply foldl_take_swapIdx _ _ hi
+  · intro a
+    simp only [ht', Option.elim_none]
+  · intro a
+    simp only [ht, Option.elim_none]
+
+/-- The locks before a swapped index other than the tick's own are unchanged
+    by a tick swap, when a tick is the identity lock step. -/
+theorem locksAt_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {pre suf : List Ev} {f t t' : Ev}
+    (hwf : x.WellFormed) (hL : evList x = pre ++ [f, t] ++ suf)
+    (ht : ∀ a, lockStep a t = a) (ht' : ∀ a, lockStep a t' = a) {i : Nat}
+    (hi : i ≠ pre.length + 1) (hi2 : i ≤ x.size) :
+    (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).locksAt (swapIdx pre.length i) =
+      x.locksAt i := by
+  have hfun : (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).event =
+      fun j => (pre ++ [t', f] ++ suf)[j]? := funext fun j => ofList_event _ _ _
+  have hlen : (pre ++ [t', f] ++ suf).length = (evList x).length := by
+    rw [hL]
+    simp only [List.length_append, List.length_cons, List.length_nil]
+  have hle1 : swapIdx pre.length i ≤ (pre ++ [t', f] ++ suf).length := by
+    rw [hlen, evList_length hwf]
+    by_cases hip : i = pre.length
+    · rw [hip]
+      simp only [swapIdx, ↓reduceIte]
+      omega
+    · have hsw : swapIdx pre.length i = i := by
+        simp only [swapIdx]
+        rw [if_neg (by intro hh; omega), if_neg hi]
+      rw [hsw]
+      exact hi2
+  simp only [Execution.locksAt, hfun, filterMap_event_eq_take hwf (n := i) hi2]
+  rw [filterMap_range_eq_take (n := swapIdx pre.length i) hle1, hL]
+  exact foldl_take_swapIdx ht' ht hi
+
+/-- The tickets before a swapped index other than the tick's own are unchanged
+    by a tick swap, when a tick is the identity ticket step. -/
+theorem ticketsAt_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {pre suf : List Ev} {f t t' : Ev}
+    (hwf : x.WellFormed) (hL : evList x = pre ++ [f, t] ++ suf)
+    (ht : ∀ a, ticketStep a t = a) (ht' : ∀ a, ticketStep a t' = a) {i : Nat}
+    (hi : i ≠ pre.length + 1) (hi2 : i ≤ x.size) :
+    (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).ticketsAt (swapIdx pre.length i) =
+      x.ticketsAt i := by
+  have hfun : (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).event =
+      fun j => (pre ++ [t', f] ++ suf)[j]? := funext fun j => ofList_event _ _ _
+  have hlen : (pre ++ [t', f] ++ suf).length = (evList x).length := by
+    rw [hL]
+    simp only [List.length_append, List.length_cons, List.length_nil]
+  have hle1 : swapIdx pre.length i ≤ (pre ++ [t', f] ++ suf).length := by
+    rw [hlen, evList_length hwf]
+    by_cases hip : i = pre.length
+    · rw [hip]
+      simp only [swapIdx, ↓reduceIte]
+      omega
+    · have hsw : swapIdx pre.length i = i := by
+        simp only [swapIdx]
+        rw [if_neg (by intro hh; omega), if_neg hi]
+      rw [hsw]
+      exact hi2
+  simp only [Execution.ticketsAt, hfun, filterMap_event_eq_take hwf (n := i) hi2]
+  rw [filterMap_range_eq_take (n := swapIdx pre.length i) hle1, hL]
+  exact foldl_take_swapIdx ht' ht hi
+
+/-- The handles held before a swapped index other than the tick's own are
+    unchanged by a tick swap, when a tick is the identity held step. -/
+theorem heldList_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {pre suf : List Ev} {f t t' : Ev} {c : Ctx}
+    (hwf : x.WellFormed) (hL : evList x = pre ++ [f, t] ++ suf)
+    (ht : ∀ a, heldStep c a t = a) (ht' : ∀ a, heldStep c a t' = a) {i : Nat}
+    (hi : i ≠ pre.length + 1) (hi2 : i ≤ x.size) :
+    (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).heldList c (swapIdx pre.length i) =
+      x.heldList c i := by
+  have hfun : (Execution.ofList (pre ++ [t', f] ++ suf) dom dur).event =
+      fun j => (pre ++ [t', f] ++ suf)[j]? := funext fun j => ofList_event _ _ _
+  have hlen : (pre ++ [t', f] ++ suf).length = (evList x).length := by
+    rw [hL]
+    simp only [List.length_append, List.length_cons, List.length_nil]
+  have hle1 : swapIdx pre.length i ≤ (pre ++ [t', f] ++ suf).length := by
+    rw [hlen, evList_length hwf]
+    by_cases hip : i = pre.length
+    · rw [hip]
+      simp only [swapIdx, ↓reduceIte]
+      omega
+    · have hsw : swapIdx pre.length i = i := by
+        simp only [swapIdx]
+        rw [if_neg (by intro hh; omega), if_neg hi]
+      rw [hsw]
+      exact hi2
+  simp only [Execution.heldList, hfun, filterMap_event_eq_take hwf (n := i) hi2]
+  rw [filterMap_range_eq_take (n := swapIdx pre.length i) hle1, hL]
+  exact foldl_take_swapIdx ht' ht hi
+
 end Gabbro.Core.Goal.M1
