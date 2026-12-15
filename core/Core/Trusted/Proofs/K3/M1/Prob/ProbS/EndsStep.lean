@@ -91,41 +91,41 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         t.rip = 6 ∨ t.rip = 7 ∨ t.rip = 8 ∨ t.rip = 9 ∨ t.rip = 10 ∨ t.rip = 11 ∨
         t.rip = 12 ∨ t.rip = 13 ∨ t.rip = 14 ∨ t.rip = 15 ∨ t.rip = 16 := by omega
     rcases hcases with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-    · exact endsInv_step_exec_early hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_early (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inl h)
-    · exact endsInv_step_exec_early hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_early (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inl h))
-    · exact endsInv_step_exec_early hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_early (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (h)))
-    · exact endsInv_step_exec_mid hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_mid (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inl h)
-    · exact endsInv_step_exec_mid hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_mid (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inl h))
-    · exact endsInv_step_exec_mid hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_mid (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inl h)))
-    · exact endsInv_step_exec_mid hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_mid (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inl h))))
-    · exact endsInv_step_exec_mid hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_mid (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
-    · exact endsInv_step_exec_mid hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_mid (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (h))))))
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inl h)
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inl h))
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inl h)))
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inl h))))
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inl h))))))
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inl h)))))))
-    · exact endsInv_step_exec_late hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
+    · exact endsInv_step_exec_late (os := os) hf ht hcodei hexec hentry hbuf hblocked hdone hrdi
         hrax2 hrax8 hrax15 hr12 hraxlt hrbx hflags6 hloop hdonex0 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (h))))))))
   · exact endsInv_step_call hf ht he hcodei hrip' hdone' hblocked' hrax' hregq hflags'
