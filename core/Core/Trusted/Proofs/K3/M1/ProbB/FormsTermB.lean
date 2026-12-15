@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.ProbB.RunsBExec
 public import Core.Trusted.Proofs.K3.PG.PrefixB
+public import Core.Trusted.Proofs.K3.B.PortableB
 
 @[expose] public section
 
