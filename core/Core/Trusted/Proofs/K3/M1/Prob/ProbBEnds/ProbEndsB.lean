@@ -2,6 +2,8 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.PotentialEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.ProbTerm
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 
 @[expose] public section
 
@@ -32,6 +34,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun hh => StepsWithoutEndB (M.execsB p_ends h) (M.decl p_ends).outside
         (M.initDom p_ends) 0 100 (beforeHwB hh)) k ≤ 1 / 2 := by
   classical
+  have hrand0 : (M.decl p_ends).random 0 = [1, 1] := pEnds_random.1
   have hΦnn : ∀ hh, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
       0 ≤ endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) :=
     fun hh _ => endsVal_nonneg _
@@ -116,7 +119,6 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           cases hne2 : newEvent (M.initDom p_ends) hh (A hh) with
           | none => rfl
           | some e =>
-            rw [hne2]
             cases e <;> rfl
         omega
       have hzpreF : ∀ i, i ≠ (lastExec (M.initDom p_ends) hh).size →
@@ -161,9 +163,9 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
               some ((M.decl p_ends).random 0) := by
             unfold rndB
             rw [hnewEv, hev, hq, if_neg (show ¬ ((M.decl p_ends).random 0 = []) from by
-              rw [pEnds_random.1]
+              rw [hrand0]
               exact List.cons_ne_nil _ _)]
-          rw [pEnds_random.1] at hrnd2
+          rw [hrand0] at hrnd2
           rw [hrnd] at hrnd2
           cases hrnd2
         · exact Or.inr hq
@@ -230,7 +232,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     obtain ⟨j, m, hj, hqid⟩ := hrecv
                     have hjlt : j < (lastExec (M.initDom p_ends) hh).size :=
                       (hy0E.1.1.domain j).mp (by rw [hj]; exact Option.isSome_some)
-                    exact ⟨j, m, by rw [← hzpre j hjlt]; exact hj, hqid⟩)]
+                    exact ⟨j, m, by rw [hzpre j hjlt]; exact hj, hqid⟩)]
             · rw [endsVal_of_none hend hbad hrecv]
               by_cases hendz : ∃ i, (A hh).event i = some (.endCtx 0)
               · rw [endsVal_of_ended hendz]
@@ -260,11 +262,10 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           cases e with
           | recv c m =>
             by_cases hr0 : (M.decl p_ends).random m.qid = []
-            · rw [hne, hr0] at hrndws
-              simp only [↓reduceIte] at hrndws
+            · simp only [hne, hr0, ↓reduceIte] at hrndws
               cases hrndws
             · refine ⟨c, m, hne, ?_, hr0⟩
-              rw [hne, if_neg hr0] at hrndws
+              simp only [hne, if_neg hr0] at hrndws
               exact Option.some.inj hrndws
           | _ =>
             rw [hne] at hrndws
@@ -298,15 +299,13 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           cases hne2 : newEvent (M.initDom p_ends) hh (A hh) with
           | none => rfl
           | some e =>
-            rw [hne2]
             cases e <;> rfl
         omega
       have hfillEv : ∀ d, (fillB (M.initDom p_ends) hh (A hh) d).event
           (lastExec (M.initDom p_ends) hh).size = some (.recv c {m with payload := d}) := by
         intro d
         have hlastidx : (A hh).size - 1 = (lastExec (M.initDom p_ends) hh).size := by omega
-        unfold fillB
-        rw [hne, hlastidx, if_pos rfl]
+        simp only [fillB, hne, hlastidx, ↓reduceIte]
       have hc0 : c = 0 := by
         have hform := (pEnds_b_class hE hrows (hfill 0 (by omega)).2.2).1
           (lastExec (M.initDom p_ends) hh).size _ (hfillEv 0)
