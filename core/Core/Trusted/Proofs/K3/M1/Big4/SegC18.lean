@@ -363,6 +363,7 @@ theorem act_grant {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
   obtain ⟨hpc1, hpc2⟩ := hpc
+  rw [pBigBase_eq] at hpc1 hpc2
   interval_cases h : (u.ctl 0).pc
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
