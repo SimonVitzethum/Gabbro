@@ -194,7 +194,7 @@ theorem newEvent_adv34 (forced : Nat) (dom0 : Ctx → Nat) (h : List Execution) 
   have hlt : (lastExec dom0 h).size < (adv34 forced dom0 h).size := by
     rw [adv34_size]
     exact Nat.lt_succ_self _
-  simp only [newEvent, hlt, ↓reduceIte, if_true]
+  rw [newEvent, if_pos hlt]
   rw [adv34_size]
   show (adv34 forced dom0 h).event ((lastExec dom0 h).size + 1 - 1) = _
   simp only [Nat.add_sub_cancel]
