@@ -52,9 +52,8 @@ theorem callState_thread {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat} {t : 
         buf := (match os.maps (t.reg .rax) t.args r with
           | some _ => [] | none => t.buf ++ ps),
         done := os.exits (t.reg .rax), blocked := false } := by
-  unfold S.callState
-  simp only [↓reduceIte]
-  rfl
+  simp only [S.callState]
+  rw [if_pos rfl]
 
 /-- One step of the input-to-output gadget preserves the phase, records an input
     call's answer as the new seen value and an output call's payload as the seen
@@ -83,7 +82,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
     rw [hthreads k] at hk
     by_cases hk0 : k = 0
     · subst hk0
-      simp only [↓reduceIte] at hk
+      rw [if_pos rfl] at hk
       exact ⟨rfl, Option.some.inj hk⟩
     · simp only [if_neg hk0] at hk
       cases hk
@@ -106,7 +105,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro j
           by_cases hj : j = 0
           · subst hj
-            simp only [↓reduceIte]
+            simp only [eq_self_iff_true, if_true]
           · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
@@ -147,7 +146,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro j
           by_cases hj : j = 0
           · subst hj
-            simp only [↓reduceIte]
+            simp only [eq_self_iff_true, if_true]
           · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
@@ -184,7 +183,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro j
           by_cases hj : j = 0
           · subst hj
-            simp only [↓reduceIte]
+            simp only [eq_self_iff_true, if_true]
           · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
@@ -242,7 +241,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro j
           by_cases hj : j = 0
           · subst hj
-            simp only [↓reduceIte, hbuf]
+            simp only [eq_self_iff_true, if_true, hbuf]
             rfl
           · simp only [hj, if_false]
             have hj0 := hthreads j
@@ -539,7 +538,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro j
           by_cases hj : j = 0
           · subst hj
-            simp only [↓reduceIte]
+            simp only [eq_self_iff_true, if_true]
           · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
