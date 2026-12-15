@@ -84,7 +84,7 @@ theorem single_le_sum_map {l : List Nat} {g : Nat → ℚ}
       simp only [List.map_cons, List.sum_cons]
       rcases List.mem_cons.mp ha with rfl | ha
       · exact le_add_of_nonneg_right
-          (list_sum_nonneg (fun y hy => hg y (List.mem_cons_of_mem (g x) hy)))
+          (list_sum_nonneg (fun y hy => hg y (List.mem_cons_of_mem (g a) hy)))
       · exact le_trans
           (ih (fun y hy => hg y (List.mem_cons_of_mem (g x) hy)) ha)
           (le_add_of_nonneg_left (hg (g x) List.mem_cons_self))
