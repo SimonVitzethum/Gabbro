@@ -191,7 +191,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero]] at hem
         cases hem
@@ -201,7 +201,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero]] at hem
         cases hem
@@ -211,7 +211,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero]] at hem
         cases hem
@@ -221,7 +221,7 @@ theorem thread_head_sendHead_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero]] at hem
         cases hem
@@ -308,7 +308,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero]] at hem
         cases hem
@@ -318,7 +318,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero]] at hem
         cases hem
@@ -330,7 +330,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
               (if false && (t.atJoin (M.code txt).joinAt).rel 2
                 then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
               (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none from by
+            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
           simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
             joinLabel, Nat.or_zero]] at hem
         cases hem
