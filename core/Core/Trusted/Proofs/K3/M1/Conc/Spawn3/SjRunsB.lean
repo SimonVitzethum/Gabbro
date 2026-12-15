@@ -127,8 +127,8 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩)))))))))))
     · by_cases hc1 : e.ctx = 1
-      · have hform := sj_thread1_class hInstr hcpu (by rw [← hc1]; exact hentry1) hth
-          (sjBInv1_init_gen (by rw [← hc1]; exact hentry1)) (i, e) hmem
+      · have hform := sj_thread1_class hInstr hcpu (by rw [hc1]; exact hentry1) hth
+          (sjBInv1_init_gen (by rw [hc1]; exact hentry1)) (i, e) hmem
         rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
           ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
         · have hh' : e = .endCtx e.ctx := hh
@@ -156,7 +156,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
         · have hh' : e = .spec e.ctx pc n cell w sc ds := hh
           rw [hh', hc1]
           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩))))))))))))
+            (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩))))))))))))))
       · by_cases hcr : e = .crash
         · rw [hcr]
           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
