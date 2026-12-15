@@ -91,8 +91,7 @@ theorem sess_afterCtl_exists {M : CodeModel} {txt : String} (F : SessFacts M txt
       · rw [rins] at hem
         cases hem
       · subst rins
-        have hsucc : SessBInv { t' with owed := some
-            ⟨Instr.send 0 2 0 0 false none,
+        have hsucc : SessBInv { t' with owed := some ⟨Instr.send 0 2 0 0 false none,
             t.view (.send 0 2 0 0 false none),
             t.touchOf t' (.send 0 2 0 0 false none),
             hw.timingCell dm, w, false⟩ } :=
