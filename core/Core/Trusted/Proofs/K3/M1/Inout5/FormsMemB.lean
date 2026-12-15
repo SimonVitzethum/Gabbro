@@ -322,6 +322,6 @@ theorem crashBetween_append_iff_mem {base : Nat} {y : Execution}
     (Execution.ofList (evList y ++ tail) dom none).CrashBetween a b ↔
       y.CrashBetween a b :=
   crashBetween_append_iff_gen hWF hHoffY dom tail
-    (by intro i j hi hj; exact hb_append_iff_mem hWF hcls hHoffY dom tail hi hj) ha hb
+    (fun {i j} hi hj => hb_append_iff_mem hWF hcls hHoffY dom tail hi hj) ha hb
 
 end Gabbro.Core.Goal.M1.Inout
