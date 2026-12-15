@@ -458,7 +458,7 @@ theorem k3m1_nv286 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · exact hholds 7 (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 List.mem_cons_self
-    · rw [r286race_os]
+    · rw [r286race_os (M := M)]
       exact hblindH
   refine ⟨r286race, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r286race_wellFormed, hrows, r286race_deterministic (M := M), hcpu, ?_⟩
