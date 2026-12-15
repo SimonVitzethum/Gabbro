@@ -155,7 +155,7 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hfill1] at h1'
           cases h1'
     · cases ht : (S.lastS os h).threads k with
-      | some t => exact ⟨t, ht⟩
+      | some t => exact ⟨t, rfl⟩
       | none =>
           exfalso
           have hfill : S.fillS os hw h (A h) 0 = A h := by
