@@ -128,7 +128,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
             show t.pc + 1 = 2
             rw [hpc]
           refine ih ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-            Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inl hpc'⟩)⟩ q hq
+            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl hpc'⟩)⟩ q hq
           · intro r'
             by_cases hr' : r' = 0
             · subst hr'
@@ -137,27 +137,30 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               rfl
             · show ((t.atJoin C.joinAt).put 0 1 (t.atJoin C.joinAt).ctlLab).next.reg r' = _
               rw [if_neg (fun hh => hr' hh.1)]
-              show t.reg r' = 0
-              rw [hreg r', hpc, if_neg (fun hh => hr' hh.1)]
+              show (if r' = 0 then 1 % 2 ^ 64 else t.reg r') = 0
+              rw [if_neg hr', hreg r', hpc, if_neg (fun hh => hr' hh.1)]
           · intro r'
             by_cases hr' : r' = 0
             · subst hr'
               show (t.atJoin C.joinAt).ctlLab = 0
               exact sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, Or.inl hpc⟩⟩
-            · show t.lab r' = 0
+                Or.inl ⟨hown, Or.inl hpc⟩⟩
+            · show (if r' = 0 then (t.atJoin C.joinAt).ctlLab else t.lab r') = 0
+              rw [if_neg hr']
               exact hlab r'
           · intro r'
             by_cases hr' : r' = 0
             · subst hr'
               rfl
-            · exact hrel r'
+            · show (if r' = 0 then false else t.rel r') = false
+              rw [if_neg hr']
+              exact hrel r'
           · exact hcap
           · exact hcapLab
           · exact hmsg
           · exact hmsgLab
           · exact sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-              Or.inl ⟨rfl, Or.inl hpc⟩⟩
+              Or.inl ⟨hown, Or.inl hpc⟩⟩
       · rw [rins] at hs
         cases hs
       · rw [rins] at hs
@@ -172,12 +175,12 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         cases hs with
         | jump k =>
           have hreg1 := (sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-            Or.inl ⟨rfl, hpcNone⟩⟩ (by rw [hpc]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            Or.inl ⟨hown, hpcNone⟩⟩ (by rw [hpc]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
               (Or.inl rfl))))))).1
           refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
             sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-              Or.inl ⟨rfl, hpcNone⟩⟩,
-            Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))⟩⟩ q hq
+              Or.inl ⟨hown, hpcNone⟩⟩,
+            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rins, rfl⟩))))⟩)⟩ q hq
           · intro r'
             show t.reg r' = _
             rw [hreg1 r']
@@ -194,12 +197,12 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         cases hs with
         | jump k =>
           have hreg1 := (sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-            Or.inl ⟨rfl, hpcNone⟩⟩ (by rw [hpc]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            Or.inl ⟨hown, hpcNone⟩⟩ (by rw [hpc]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
               (Or.inr (Or.inr rfl)))))))).1
           refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
             sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-              Or.inl ⟨rfl, hpcNone⟩⟩,
-            Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))⟩⟩ q hq
+              Or.inl ⟨hown, hpcNone⟩⟩,
+            Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rins, rfl⟩))))⟩)⟩ q hq
           · intro r'
             show t.reg r' = _
             rw [hreg1 r']
@@ -222,7 +225,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         cases hem
       · rw [rins] at hem
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, hpcNone⟩⟩ (Or.inl hpc)
+          Or.inl ⟨hown, hpcNone⟩⟩ (Or.inl hpc)
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
@@ -236,13 +239,13 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           rcases hq with rfl | hq
           · simp only [SjAllowedB0Ev, hreg0, hlab0, hrel0,
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+                Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
             exact Or.inl rfl
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩,
-              Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inl ⟨rins, Or.inl hpc1⟩)⟩)⟩ q hq
+                Or.inl ⟨hown, hpcNone⟩⟩,
+              Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins, Or.inl hpc1⟩)⟩)⟩ q hq
             · intro r'
               show t.reg r' = _
               rw [hreg1.1 r']
@@ -252,7 +255,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
       · rw [rins] at hem
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, hpcNone⟩⟩ (Or.inr (Or.inl hpc))
+          Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inl hpc))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hpc1 : (t.atJoin C.joinAt).pc + 1 = 4 := by
           show t.pc + 1 = 4
@@ -265,8 +268,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
             exact Or.inr (Or.inl rfl)
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩,
-              Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inr (Or.inl ⟨rins, hpc1⟩))⟩)⟩ q hq
+                Or.inl ⟨hown, hpcNone⟩⟩,
+              Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inl ⟨rins, hpc1⟩))⟩)⟩ q hq
             · intro r'
               show t.reg r' = _
               rw [hreg1.1 r']
@@ -276,7 +279,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
       · rw [rins] at hem
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
+          Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
@@ -290,13 +293,13 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           rcases hq with rfl | hq
           · simp only [SjAllowedB0Ev, hreg0, hlab0, hrel0,
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+                Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
             exact Or.inl rfl
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩,
-              Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inl ⟨rins, Or.inr (Or.inl hpc1)⟩)⟩)⟩ q hq
+                Or.inl ⟨hown, hpcNone⟩⟩,
+              Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins, Or.inr (Or.inl hpc1)⟩)⟩)⟩ q hq
             · intro r'
               show t.reg r' = _
               rw [hreg1.1 r']
@@ -306,7 +309,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
       · rw [rins] at hem
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr hpc))))
+          Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr hpc))))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
           show t.pc + 1 = 6
@@ -319,8 +322,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
             exact Or.inr (Or.inr (Or.inl rfl))
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩,
-              Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨rins, hpc1⟩)))⟩)⟩ q hq
+                Or.inl ⟨hown, hpcNone⟩⟩,
+              Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨rins, hpc1⟩)))⟩)⟩ q hq
             · intro r'
               show t.reg r' = _
               rw [hreg1.1 r']
@@ -330,7 +333,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
               · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
       · rw [rins] at hem
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))
+          Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
@@ -344,13 +347,13 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           rcases hq with rfl | hq
           · simp only [SjAllowedB0Ev, hreg0, hlab0, hrel0,
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+                Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
             exact Or.inl rfl
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩,
-              Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inl ⟨rins,
+                Or.inl ⟨hown, hpcNone⟩⟩,
+              Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins,
                 Or.inr (Or.inr (Or.inl hpc1))⟩)⟩)⟩ q hq
             · intro r'
               show t.reg r' = _
@@ -366,7 +369,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         rcases hpcNone with h | h | h | h | h | h | h | h | h <;> omega
       · rw [rins] at hem
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))
+          Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
@@ -380,13 +383,13 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
           rcases hq with rfl | hq
           · simp only [SjAllowedB0Ev, hreg0, hlab0, hrel0,
               sjBInv0_atJoin_ctlLab ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+                Or.inl ⟨hown, hpcNone⟩⟩, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
               joinLabel, Nat.or_zero]
             exact Or.inl rfl
           · refine ih ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
               sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-                Or.inl ⟨rfl, hpcNone⟩⟩,
-              Or.inr (Or.inl ⟨_, rfl, rins, rfl, Or.inr (Or.inl ⟨rins,
+                Or.inl ⟨hown, hpcNone⟩⟩,
+              Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins,
                 Or.inr (Or.inr (Or.inr hpc1))⟩)⟩)⟩ q hq
             · intro r'
               show t.reg r' = _
@@ -452,7 +455,7 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         rw [hpcEq]
         exact hpc
       · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, hpc⟩⟩ q hq
+          Or.inl ⟨hown, hpc⟩⟩ q hq
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
