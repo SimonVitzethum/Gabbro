@@ -16,8 +16,8 @@ open Gabbro.Core.Axiomatic
   question or a probabilistic bound, so `ProbGuarantees` is vacuous for all five; likewise
   determinism is declared by `p_det` alone, a share by `p_share` alone and faults by
   `p_fault` alone, so the corresponding legs are vacuous for the other four programs.  Of
-  the three non-vacuous legs, `p_share` shares is in `ProgressA` and `p_fault` masked
-  faults in `ProbGoal`; `p_det` determinism remains open and is named in the report.
+  the three non-vacuous legs, `p_share` shares is in `ProgressA`, `p_fault` masked faults
+  and `p_det` determinism in `ProbGoal`.
 -/
 
 /-- The probabilistic guarantees over A are vacuous for a declaration with no bound. -/
