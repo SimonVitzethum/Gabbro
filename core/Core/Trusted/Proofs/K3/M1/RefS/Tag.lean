@@ -375,7 +375,7 @@ theorem declsWF_switch_append {ds : List DeclLine} {n : Nat}
 /-- The declarations of a switch-tagged empty-header refuter text are well formed. -/
 theorem declsWellFormed_rText_switch {n : Nat} (hn : n < 2 ^ 64) :
     DeclsWellFormed (rText [DeclLine.switch n n]) :=
-  declsWF_switch_append (printable_append_switch print_nil n)
+  declsWF_switch_append (ds := []) (n := n) (printable_append_switch print_nil n)
     (no_entry_append_switch no_entry_nil n) hn
     declsWellFormed_rText_nil
 
