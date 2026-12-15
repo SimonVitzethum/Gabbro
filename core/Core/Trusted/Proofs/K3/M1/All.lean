@@ -169,6 +169,17 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.RunsBTermClass2
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.RunsBTermInd
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.RunsBExec
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.ProbTerm
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.FormsTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.PrefixTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.DoneTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.DoneMainTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.DoneCaseTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.TransientTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.TakeNilTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.TransferStepTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.TransferTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.AssemblyTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.ProgressTermB
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.RunsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.Facts
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.DeclFacts
