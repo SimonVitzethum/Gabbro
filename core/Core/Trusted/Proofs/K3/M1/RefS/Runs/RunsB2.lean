@@ -19,12 +19,14 @@ open Gabbro.Core.S
 /-- NV:232 index `17` (`HoldWithin`): a lock held through two steps under a limit of one. -/
 theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hacc : M.accepts (rText [.holdLimit 0 1, .switch 10017 10017]) = false)
-    (hforms : M.srules.forms (rText [.holdLimit 0 1, .switch 10017 10017]) = [rText [.holdLimit 0 1, .switch 10017 10017]])
+    (hforms : M.srules.forms (rText [.holdLimit 0 1, .switch 10017 10017]) =
+      [rText [.holdLimit 0 1, .switch 10017 10017]])
     (hT : M.srules.template (rText [.holdLimit 0 1, .switch 10017 10017]) =
       [(S.SInstr.movRI .rax 0, some (.acquire 0 0)), (S.SInstr.movRI .rax 0, none),
         (S.SInstr.movRI .rax 0, none)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.holdLimit 0 1, .switch 10017 10017]) ∧
-      WellFormedText (rText [.holdLimit 0 1, .switch 10017 10017]) ∧ M.hwOkS (rText [.holdLimit 0 1, .switch 10017 10017]) hw ∧
+      WellFormedText (rText [.holdLimit 0 1, .switch 10017 10017]) ∧
+      M.hwOkS (rText [.holdLimit 0 1, .switch 10017 10017]) hw ∧
       S.OsOk (M.scontract (rText [.holdLimit 0 1, .switch 10017 10017])) os ∧
       S.Runs (M.simage (rText [.holdLimit 0 1, .switch 10017 10017])) os hw tr ∧
       S.SRun (M.simage (rText [.holdLimit 0 1, .switch 10017 10017])) os hw (S.SState.start os) tr s ∧
@@ -33,7 +35,8 @@ theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro d hd
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> exact True.intro
-  have hdev : ∀ d ∈ ([.holdLimit 0 1, .switch 10017 10017] : List DeclLine), ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
+  have hdev : ∀ d ∈ ([.holdLimit 0 1, .switch 10017 10017] : List DeclLine),
+      ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
@@ -145,7 +148,9 @@ theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2)], s3,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.holdLimit 0 1]) (n := 10017) hprint hentry (by omega) declsWF_holdLimit) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.holdLimit 0 1]) (n := 10017) hprint hentry (by omega) declsWF_holdLimit)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.HoldWithin [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2)]
@@ -248,7 +253,8 @@ theorem ref232_15 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hT : M.srules.template (rText [.constTime 1, .switch 10015 10015]) =
       [(S.SInstr.movRI .rax 0, some .ctBegin), (S.SInstr.movRI .rax 0, some .ctEnd)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.constTime 1, .switch 10015 10015]) ∧
-      WellFormedText (rText [.constTime 1, .switch 10015 10015]) ∧ M.hwOkS (rText [.constTime 1, .switch 10015 10015]) hw ∧
+      WellFormedText (rText [.constTime 1, .switch 10015 10015]) ∧
+      M.hwOkS (rText [.constTime 1, .switch 10015 10015]) hw ∧
       S.OsOk (M.scontract (rText [.constTime 1, .switch 10015 10015])) os ∧
       S.Runs (M.simage (rText [.constTime 1, .switch 10015 10015])) os hw tr ∧
       S.SRun (M.simage (rText [.constTime 1, .switch 10015 10015])) os hw (S.SState.start os) tr s ∧
@@ -348,7 +354,9 @@ theorem ref232_15 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.constTime 1]) (n := 10015) hprint hentry (by omega) declsWF_constTime) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.constTime 1]) (n := 10015) hprint hentry (by omega) declsWF_constTime)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.ConstTime [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]

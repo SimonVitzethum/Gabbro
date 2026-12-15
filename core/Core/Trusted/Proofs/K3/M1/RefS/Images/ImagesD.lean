@@ -113,7 +113,9 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       simp only [List.length_nil] at hw
       omega, 0, hctx0, hdomain0⟩
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.share 0 1]) (n := 20008) hprint hentry (by omega) declsWF_share) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.share 0 1]) (n := 20008) hprint hentry (by omega) declsWF_share)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   change S.SharesKept (M.simage (rText [.share 0 1, .switch 20008 20008])) S.genericOs hw at hget

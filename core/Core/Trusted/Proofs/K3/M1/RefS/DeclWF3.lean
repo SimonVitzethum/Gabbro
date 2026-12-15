@@ -57,7 +57,9 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
       | (intro a h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
       | (intro a b h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
+          exact ⟨by omega, fun t ht => by
+            simp only [List.mem_singleton] at ht; subst ht
+            exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; exact h13app a h)
@@ -83,7 +85,8 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
           (try exact ⟨by omega, fun t ht => by cases ht⟩) <;> contradiction)
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
           obtain ⟨x, -, rfl⟩ := hd; rfl)
-      | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          exact ⟨by omega, by omega, by omega, by omega⟩)
       | (intro a b c h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega⟩)
       | (intro a b h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega⟩)
       | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega⟩)
@@ -92,11 +95,14 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
           DeclLine.key, Option.toList_some, Option.toList_none, List.append_nil, List.nodup_cons,
           List.nodup_nil, List.not_mem_nil, List.mem_singleton, Prod.mk.injEq,
           show ¬ ((16 : Nat) = 17) by omega, not_false_eq_true, and_true])
-      | (intro a b h; cases hmem h <;> simp only [reduceCtorEq] at *; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
-      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          exact ⟨by omega, by omega, by omega, by omega⟩)
       | (intro a b c h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega⟩)
       | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega⟩)
       | (intro a b c h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
@@ -104,7 +110,8 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
       | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
       | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
       | (intro a h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
-      | (intro a b c d e h1 h2; cases hmem h2 <;> simp only [reduceCtorEq] at *; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h2 <;> simp only [reduceCtorEq] at *;
+          rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> cases hmem h <;> contradiction)
       | (intro a b c d e f h1 h2; cases hmem h1 <;> contradiction)
@@ -207,7 +214,9 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
       | (intro a h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
       | (intro a b h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
+          exact ⟨by omega, fun t ht => by
+            simp only [List.mem_singleton] at ht; subst ht
+            exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
@@ -229,7 +238,8 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
       | (intro a b h; first | exact h41 a b h | exact h42 a b h)
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
           obtain ⟨x, -, rfl⟩ := hd; rfl)
-      | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          exact ⟨by omega, by omega, by omega, by omega⟩)
       | (intro a b c h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega⟩)
       | (intro a b h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega⟩)
       | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega⟩)
@@ -238,11 +248,14 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
           DeclLine.key, Option.toList_some, Option.toList_none, List.append_nil, List.nodup_cons,
           List.nodup_nil, List.not_mem_nil, List.mem_singleton, Prod.mk.injEq,
           show ¬ ((16 : Nat) = 17) by omega, not_false_eq_true, and_true])
-      | (intro a b h; cases hmem h <;> simp only [reduceCtorEq] at *; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
-      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *;
+          exact ⟨by omega, by omega, by omega, by omega⟩)
       | (intro a b c h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega⟩)
       | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega⟩)
       | (intro a b c h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
@@ -250,7 +263,8 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
       | (intro a b c d h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
       | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
       | (intro a h; cases hmem h <;> simp only [reduceCtorEq] at *; omega)
-      | (intro a b c d e h1 h2; cases hmem h2 <;> simp only [reduceCtorEq] at *; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h2 <;> simp only [reduceCtorEq] at *;
+          rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> cases hmem h <;> contradiction)
       | (intro a b c d e f h1 h2; cases hmem h1 <;> contradiction)

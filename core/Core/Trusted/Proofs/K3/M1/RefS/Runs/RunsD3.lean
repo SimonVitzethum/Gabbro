@@ -19,14 +19,16 @@ open Gabbro.Core.S
 /-- NV:232 index `25` (`StoresWithinLabel`): a fault word stored into a label-0 region. -/
 theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hacc : M.accepts (rText [.faults 1 none, .switch 10025 10025]) = false)
-    (hforms : M.srules.forms (rText [.faults 1 none, .switch 10025 10025]) = [rText [.faults 1 none, .switch 10025 10025]])
+    (hforms : M.srules.forms (rText [.faults 1 none, .switch 10025 10025]) =
+      [rText [.faults 1 none, .switch 10025 10025]])
     (hT : M.srules.template (rText [.faults 1 none, .switch 10025 10025]) =
       [(S.SInstr.load .rsi ⟨.rbx, 0⟩, none), (S.SInstr.movRI .rbx 4096, none),
         (S.SInstr.movRI .rcx 8, none),
         (S.SInstr.movRI .rax 0, some (.alloc .rbx .rcx 0 0 0)),
         (S.SInstr.store ⟨.rbx, 0⟩ .rsi, none)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.faults 1 none, .switch 10025 10025]) ∧
-      WellFormedText (rText [.faults 1 none, .switch 10025 10025]) ∧ M.hwOkS (rText [.faults 1 none, .switch 10025 10025]) hw ∧
+      WellFormedText (rText [.faults 1 none, .switch 10025 10025]) ∧
+      M.hwOkS (rText [.faults 1 none, .switch 10025 10025]) hw ∧
       S.OsOk (M.scontract (rText [.faults 1 none, .switch 10025 10025])) os ∧
       S.Runs (M.simage (rText [.faults 1 none, .switch 10025 10025])) os hw tr ∧
       S.SRun (M.simage (rText [.faults 1 none, .switch 10025 10025])) os hw (S.SState.start os) tr s ∧
@@ -35,7 +37,8 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro d hd
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> exact True.intro
-  have hdev : ∀ d ∈ ([.faults 1 none, .switch 10025 10025] : List DeclLine), ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
+  have hdev : ∀ d ∈ ([.faults 1 none, .switch 10025 10025] : List DeclLine),
+      ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
@@ -217,7 +220,9 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)], s6,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.faults 1 none]) (n := 10025) hprint hentry (by omega) declsWF_faults) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10025) hprint hentry (by omega) declsWF_faults)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.StoresWithinLabel [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0),
@@ -369,7 +374,8 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
         (M.simage (rText [.faults 1 none, .switch 10025 10025])) 5).pc 0 = 0 := by
-    refine ⟨?_, ?_, ?_⟩ <;> simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
+    refine ⟨?_, ?_, ?_⟩ <;> simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons,
+      List.foldl_nil, S.Taint.step,
       S.Taint.step0, ht1, ht2, ht3, ht4, ht5, ht1facts.1, ht2facts.1, ht3facts.1, ht4facts.1,
       ht5facts.1, haddr0, ht1facts.2.2.2.1, hcode0, hcode1, hcode2, hcode3, S.Taint.zero, S.Taint.word, S.Taint.byte,
       S.Taint.pc, List.zip_nil_left, List.filter_nil, ↓reduceIte,

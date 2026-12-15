@@ -12,11 +12,10 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
 /-!
-  `sImageList` refuters (NV:235), first group: an unclassified system call
-  (index `11`), a fault-detection mark in a fault-free run (index `12`), a
-  Lawful failure of the S implementation at the empty step (index `10`), and
-  an expected-steps bound a looping thread violates (index `3`). Each refuter
-  text carries its own gadget template.
+  `sImageList` refuters (NV:235): an unclassified system call (index `11`) and a
+  fault-detection mark in a fault-free run (index `12`), over the
+  faults-with-detection-point header of the second. Each refuter text carries
+  its own gadget template.
 -/
 
 /-- NV:235 index `11` (`EffectsFaithful`): a system call of number `9`, which
@@ -253,7 +252,8 @@ theorem declsWF_faultsSome : DeclsWellFormed (rText [.faults 1 (some 0)]) := by
 mark in every fault-free run, but the gadget marks step `0` unconditionally. -/
 theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hacc : M.accepts (rText [.faults 1 (some 0), .switch 20012 20012]) = false)
-    (hforms : M.srules.forms (rText [.faults 1 (some 0), .switch 20012 20012]) = [rText [.faults 1 (some 0), .switch 20012 20012]])
+    (hforms : M.srules.forms (rText [.faults 1 (some 0), .switch 20012 20012]) =
+      [rText [.faults 1 (some 0), .switch 20012 20012]])
     (hT : M.srules.template (rText [.faults 1 (some 0), .switch 20012 20012]) =
       [(S.SInstr.movRI .rax 0, some (.mark 0))]) :
     ∃ os hw, ¬ M.accepts (rText [.faults 1 (some 0), .switch 20012 20012]) ∧
@@ -344,7 +344,9 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hfaultsImg : (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])).decl.faults =
       some (1, some 0) := hfaultsDecl
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.faults 1 (some 0)]) (n := 20012) hprint hentry (by omega) declsWF_faultsSome) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.faults 1 (some 0)]) (n := 20012) hprint hentry (by omega) declsWF_faultsSome)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   change S.FaultsMasked (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])) S.genericOs hw at hget

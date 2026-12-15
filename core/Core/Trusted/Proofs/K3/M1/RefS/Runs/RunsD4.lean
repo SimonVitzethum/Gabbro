@@ -21,11 +21,13 @@ open Gabbro.Core.S
 that no input answers for. -/
 theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hacc : M.accepts (rText [.faults 1 none, .switch 10026 10026]) = false)
-    (hforms : M.srules.forms (rText [.faults 1 none, .switch 10026 10026]) = [rText [.faults 1 none, .switch 10026 10026]])
+    (hforms : M.srules.forms (rText [.faults 1 none, .switch 10026 10026]) =
+      [rText [.faults 1 none, .switch 10026 10026]])
     (hT : M.srules.template (rText [.faults 1 none, .switch 10026 10026]) =
       [(S.SInstr.load .rax ⟨.rbx, 0⟩, none)]) :
     ∃ os hw tr s, ¬ M.accepts (rText [.faults 1 none, .switch 10026 10026]) ∧
-      WellFormedText (rText [.faults 1 none, .switch 10026 10026]) ∧ M.hwOkS (rText [.faults 1 none, .switch 10026 10026]) hw ∧
+      WellFormedText (rText [.faults 1 none, .switch 10026 10026]) ∧
+      M.hwOkS (rText [.faults 1 none, .switch 10026 10026]) hw ∧
       S.OsOk (M.scontract (rText [.faults 1 none, .switch 10026 10026])) os ∧
       S.Runs (M.simage (rText [.faults 1 none, .switch 10026 10026])) os hw tr ∧
       S.SRun (M.simage (rText [.faults 1 none, .switch 10026 10026])) os hw (S.SState.start os) tr s ∧
@@ -34,7 +36,8 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro d hd
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> exact True.intro
-  have hdev : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine), ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
+  have hdev : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine),
+      ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
@@ -125,7 +128,9 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.faults 1 none]) (n := 10026) hprint hentry (by omega) declsWF_faults) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10026) hprint hentry (by omega) declsWF_faults)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.AnswersCurrent [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0)]

@@ -109,7 +109,8 @@ theorem declsWF_expected : DeclsWellFormed (rText [.expected 0 0]) := by
 context `0` is `0`, but the constant adversary steps its thread once. -/
 theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (hacc : M.accepts (rText [.expected 0 0, .switch 20003 20003]) = false)
-    (hforms : M.srules.forms (rText [.expected 0 0, .switch 20003 20003]) = [rText [.expected 0 0, .switch 20003 20003]])
+    (hforms : M.srules.forms (rText [.expected 0 0, .switch 20003 20003]) =
+      [rText [.expected 0 0, .switch 20003 20003]])
     (hT : M.srules.template (rText [.expected 0 0, .switch 20003 20003]) =
       [(S.SInstr.jmp 0, none)]) :
     ∃ os hw, ¬ M.accepts (rText [.expected 0 0, .switch 20003 20003]) ∧
@@ -253,7 +254,9 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rw [decl_expected_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.expected 0 0]) (n := 20003) hprint hentry (by omega) declsWF_expected) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.expected 0 0]) (n := 20003) hprint hentry (by omega) declsWF_expected)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   change S.ProbGuaranteesS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw at hget

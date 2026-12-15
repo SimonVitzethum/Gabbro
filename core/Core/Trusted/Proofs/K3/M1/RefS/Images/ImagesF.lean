@@ -437,7 +437,10 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       hread0', id_eq, ↓reduceIte, Option.toList_none, Option.toList_some, List.nil_append,
       List.append_nil]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.outside 1 0, .deterministic]) (n := 20004) hprint hentry (by omega) declsWF_outDet) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.outside 1 0, .deterministic]) (n := 20004)
+        hprint hentry (by omega) declsWF_outDet)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   change S.Deterministic (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])) S.genericOs

@@ -47,11 +47,13 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro d hd n h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
-  have hdur : ∀ d ∈ ([.protocol 0 [(0, 0, 1)], .switch 10019 10019] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
+  have hdur : ∀ d ∈ ([.protocol 0 [(0, 0, 1)], .switch 10019 10019] : List DeclLine),
+      ∀ b n, d ≠ DeclLine.durable b n := by
     intro d hd b n h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
-  have hentry : ∀ d ∈ ([.protocol 0 [(0, 0, 1)], .switch 10019 10019] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
+  have hentry : ∀ d ∈ ([.protocol 0 [(0, 0, 1)], .switch 10019 10019] : List DeclLine),
+      ∀ c l, d ≠ DeclLine.entry c l := by
     intro d hd c l h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
@@ -86,19 +88,33 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
   have hcode3 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 3 = some (.movRI .r8 0) := by
     rw [(image_code_of hforms hT 3).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+      List.getElem?_cons_succ, List.getElem?_cons_zero,
+      Option.map_some]
   have hcode4 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 4 = some (.movRI .rax 1) := by
     rw [(image_code_of hforms hT 4).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+      List.getElem?_cons_succ, List.getElem?_cons_succ,
+      List.getElem?_cons_zero, Option.map_some]
   have hcode5 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 5 = some (.syscall) := by
     rw [(image_code_of hforms hT 5).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+      List.getElem?_cons_succ, List.getElem?_cons_succ,
+      List.getElem?_cons_succ, List.getElem?_cons_zero,
+      Option.map_some]
   have hcode6 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 6 = some (.movRI .rax 1) := by
     rw [(image_code_of hforms hT 6).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+      List.getElem?_cons_succ, List.getElem?_cons_succ,
+      List.getElem?_cons_succ, List.getElem?_cons_succ,
+      List.getElem?_cons_zero, Option.map_some]
   have hcode7 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code 7 = some (.syscall) := by
     rw [(image_code_of hforms hT 7).1]
-    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_succ
+      List.getElem?_cons_succ, List.getElem?_cons_succ,
+      List.getElem?_cons_succ, List.getElem?_cons_succ,
+      List.getElem?_cons_succ, List.getElem?_cons_zero,
+      Option.map_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
@@ -285,7 +301,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
         (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
-        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] s8 :=
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), 
+        (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] s8 :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
       (S.SRun.cons hstep3 (S.SRun.cons hstep4 (S.SRun.cons hstep5 (S.SRun.cons hstep6'
         (S.SRun.cons hstep7 (S.SRun.nil _))))))))
@@ -303,24 +320,34 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw,
     [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
         (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
-        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])], s8,
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), 
+        (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])], s8,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint (declsWF_switch_append (ds := [.protocol 0 [(0, 0, 1)]]) (n := 10019) hprint hentry (by omega) declsWF_protocol) (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint
+      (declsWF_switch_append (ds := [.protocol 0 [(0, 0, 1)]]) (n := 10019) hprint hentry (by omega) declsWF_protocol)
+      (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s8, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.ProtocolsKept [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
       (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
       (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
-      (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])) at hget
+      (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])]
+        (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])) at hget
   have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
         (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
-        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][0]? = some ((S.SState.start S.genericOs, S.SEv.exec 0 0)) := rfl
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), 
+        (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][0]? =
+        some ((S.SState.start S.genericOs, S.SEv.exec 0 0)) := rfl
   have htr5 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
         (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
-        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][5]? = some ((s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 [])) := rfl
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), 
+        (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][5]? =
+        some ((s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 [])) := rfl
   have htr7 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
         (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
-        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][7]? = some ((s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])) := rfl
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), 
+        (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][7]? =
+        some ((s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])) := rfl
   have hio : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).io = S.genericContract.io := by
     show (M.scontract (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).io = S.genericContract.io
     simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
@@ -335,7 +362,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hsent : S.sentKinds [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
       (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
       (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
-      (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])) 0 0 8 =
+      (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])]
+        (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])) 0 0 8 =
       [0, 0] := by
     simp only [S.sentKinds, hio, hargs5, hargs7, hrax5, hrax7, S.genericContract, Nat.sub_zero,
       Nat.zero_add, List.range_succ, List.range_zero, List.filterMap_append, List.filterMap_cons,

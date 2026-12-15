@@ -12,8 +12,8 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
 /-!
-  `sRunList` refuters over an output call (NV:232, indices `21`, `20`): a released
-  output nobody may release, and an output outside the declared reach.
+  `sRunList` refuter over an output call (NV:232, index `21`): a released
+  output nobody may release.
 -/
 
 /-- NV:232 index `21` (`ReleasesDeclared`): a released output with no release declared. -/
@@ -24,7 +24,9 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       [(S.SInstr.movRI .rdi 0, none), (S.SInstr.movRI .rsi 0, none),
         (S.SInstr.movRI .rdx 0, none), (S.SInstr.movRI .r8 0, none),
         (S.SInstr.movRI .rax 1, none), (S.SInstr.syscall, some .released)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10021 10021]) ∧ WellFormedText (rText [.switch 10021 10021]) ∧ M.hwOkS (rText [.switch 10021 10021]) hw ∧
+    ∃ os hw tr s, ¬ M.accepts (rText [.switch 10021 10021]) ∧
+      WellFormedText (rText [.switch 10021 10021]) ∧
+      M.hwOkS (rText [.switch 10021 10021]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10021 10021])) os ∧ S.Runs (M.simage (rText [.switch 10021 10021])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10021 10021])) os hw (S.SState.start os) tr s ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10021 10021])) hw s).getD 21 True := by
