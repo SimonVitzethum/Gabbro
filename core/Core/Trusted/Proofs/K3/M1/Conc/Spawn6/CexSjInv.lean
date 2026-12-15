@@ -23,11 +23,9 @@ open Gabbro.Core.IdealRun
 
 theorem mb_path_append_form {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
-    ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
-      {t : (implB E (fun _ => false) none).State},
+    ∀ {s : List Ev} {ls : List (Option (Ev × Bool))} {t : List Ev},
       Path (implB E (fun _ => false) none) P s ls t →
-      ∃ evs : List Ev, (show List Ev from t) = (show List Ev from s) ++ evs ∧
-        evs.length = ls.length := by
+      ∃ evs : List Ev, t = s ++ evs ∧ evs.length = ls.length := by
   intro s ls t
   induction ls generalizing s t with
   | nil =>
@@ -49,10 +47,9 @@ theorem mb_path_append_form {E : Execution → Prop}
 
 theorem mb_path_length {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
-    ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
-      {t : (implB E (fun _ => false) none).State},
+    ∀ {s : List Ev} {ls : List (Option (Ev × Bool))} {t : List Ev},
       Path (implB E (fun _ => false) none) P s ls t →
-      List.length t = List.length s + ls.length := by
+      t.length = s.length + ls.length := by
   intro s ls t
   induction ls generalizing s t with
   | nil =>
@@ -69,7 +66,7 @@ theorem mb_path_length {E : Execution → Prop}
       subst hls2
       obtain ⟨e, x, -, -, hu, -⟩ := hstep
       have hih := ih htail
-      have hulen : List.length u' = List.length s + 1 := by
+      have hulen : u'.length = s.length + 1 := by
         rw [hu]
         simp only [List.length_append, List.length_singleton]
       simp only [List.length_cons]
@@ -77,12 +74,11 @@ theorem mb_path_length {E : Execution → Prop}
 
 theorem mb_path_label_at {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
-    ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
-      {t : (implB E (fun _ => false) none).State},
+    ∀ {s : List Ev} {ls : List (Option (Ev × Bool))} {t : List Ev},
       Path (implB E (fun _ => false) none) P s ls t → ∀ {i}, i < ls.length →
-      ls[i]? = some ((((show List Ev from t)[List.length s + i]?).getD .crash).untimed,
-        (((show List Ev from t)[List.length s + i]?).getD .crash).shown (fun _ => false) none
-          (t.take (List.length s + i))) := by
+      ls[i]? = some (((t[s.length + i]?).getD .crash).untimed,
+        ((t[s.length + i]?).getD .crash).shown (fun _ => false) none
+          (t.take (s.length + i))) := by
   intro s ls t
   induction ls generalizing s t with
   | nil =>
@@ -99,11 +95,11 @@ theorem mb_path_label_at {E : Execution → Prop}
       cases i with
       | zero =>
         obtain ⟨evs, ht, -⟩ := mb_path_append_form htail
-        have hget : ((show List Ev from t)[List.length s + 0]?) = some e := by
+        have hget : t[s.length + 0]? = some e := by
           rw [ht, hu, Nat.add_zero]
           simp only [List.getElem?_append_left (by simp), List.getElem?_append_right
             (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
-        have htake : t.take (List.length s + 0) = s := by
+        have htake : t.take (s.length + 0) = s := by
           rw [ht, hu, Nat.add_zero, List.append_assoc, List.take_left']
         simp only [List.getElem?_cons_zero, Nat.add_zero, hget, htake, hl,
           Option.getD_some]
@@ -111,17 +107,16 @@ theorem mb_path_label_at {E : Execution → Prop}
         have hi' : i < ls.length := by
           simp only [List.length_cons] at hi
           omega
-        have hulen : List.length u' = List.length s + 1 := by
+        have hulen : u'.length = s.length + 1 := by
           rw [hu]
           simp only [List.length_append, List.length_singleton]
-        have hidx : List.length s + (i + 1) = List.length u' + i := by omega
+        have hidx : s.length + (i + 1) = u'.length + i := by omega
         rw [hidx]
         simp only [List.getElem?_cons_succ]
         exact ih htail hi'
 
 theorem mb_path_labels_det {E : Execution → Prop}
-    {P : List Ev → Option (Ev × Bool) → Prop}
-    {s t : (implB E (fun _ => false) none).State}
+    {P : List Ev → Option (Ev × Bool) → Prop} {s t : List Ev}
     {ls ls' : List (Option (Ev × Bool))}
     (h1 : Path (implB E (fun _ => false) none) P s ls t)
     (h2 : Path (implB E (fun _ => false) none) P s ls' t) : ls = ls' := by
@@ -138,19 +133,16 @@ theorem mb_path_labels_det {E : Execution → Prop}
     rw [h1', h2']
 
 theorem mb_path_end_prefix {E : Execution → Prop}
-    {P : List Ev → Option (Ev × Bool) → Prop}
-    {s u t : (implB E (fun _ => false) none).State}
+    {P : List Ev → Option (Ev × Bool) → Prop} {s u t : List Ev}
     {lsl lsr : List (Option (Ev × Bool))}
     (h1 : Path (implB E (fun _ => false) none) P s lsl u)
     (h2 : Path (implB E (fun _ => false) none) P u lsr t) :
-    u = t.take (List.length s + lsl.length) := by
+    u = t.take (s.length + lsl.length) := by
   obtain ⟨evs1, hu, hlen1⟩ := mb_path_append_form h1
   obtain ⟨evs2, ht, -⟩ := mb_path_append_form h2
   rw [ht, hu, List.append_assoc, ← hlen1]
-  simp only [List.take_append_of_le_length
-    (show List.length s ≤ List.length s + evs1.length by omega),
-    List.take_of_length_le (show List.length s ≤ List.length s + evs1.length by omega),
-    Nat.add_sub_cancel_left, List.take_left']
+  rw [List.take_append, List.take_of_length_le (show s.length ≤ s.length + evs1.length by omega),
+    Nat.add_sub_cancel_left, List.take_left' rfl]
 
 theorem mb_unitpath_first {M : IdealRun.Impl} {c : Nat}
     {P : M.State → Option M.Label → Prop} {s t : M.State} {l : Option M.Label}
@@ -225,8 +217,7 @@ theorem sjCex_step {h : Hw}
   refine ⟨evsSjCex[k]'(by
     simp only [evsSjCex, List.length_cons, List.length_nil]; omega), xSjCex,
     ⟨h.wall, hexec⟩, ?_, ?_, ?_⟩
-  · convert sjCex_startsWith_take (k + 1) (by omega) using 2
-    exact sjCex_take_snoc evsSjCex k hk
+  · exact (sjCex_take_snoc evsSjCex k hk).symm ▸ sjCex_startsWith_take (k + 1) (by omega)
   · exact (sjCex_take_snoc evsSjCex k hk).symm
   · interval_cases k <;> rfl
 
@@ -269,7 +260,8 @@ theorem sjCex_path_from_aux {h : Hw}
     have hdrop_eq : sjCexLabs.drop k =
         sjCexLabs[k]'(by rw [hlen]; omega) :: sjCexLabs.drop (k + 1) := by
       rw [hl', ha, htail]
-    exact hdrop_eq.symm ▸ Path.cons (sjCex_step hexec hk11) trivial (ih (k + 1) (by omega))
+    convert Path.cons (sjCex_step hexec hk11) trivial (ih (k + 1) (by omega)) using 1
+    exact hdrop_eq
 
 theorem sjCex_path_from {h : Hw}
     (hexec : M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall }
