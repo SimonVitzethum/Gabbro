@@ -288,5 +288,7 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivGuaranteesRest
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessInstr
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessInv
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessClass
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessActLate
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessActEarly
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessStep
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessGuaranteesRest
