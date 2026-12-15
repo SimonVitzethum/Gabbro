@@ -31,8 +31,7 @@ theorem form10 {r : Nat} : 6 + 13 * r + 4 = 10 + 13 * r := by
 
 /-- The `p_sessB` second-round input index in the `17 + 13 * r` form. -/
 theorem form17B {r : Nat} : 13 * (r + 1) + 4 = 17 + 13 * r := by
-  rw [Nat.mul_add, Nat.mul_one, Nat.add_assoc, Nat.add_comm (13 * r) (13 + 4),
-    ← Nat.add_assoc]
+  rw [Nat.mul_add, Nat.mul_one, Nat.add_assoc, Nat.add_comm (13 * r) (13 + 4)]
 
 /-- Adding a numeral on the left of a `13 * r` term, reassociated. -/
 theorem add13_swap {r n m : Nat} : n + 13 * r + m = (n + m) + 13 * r := by
@@ -44,11 +43,10 @@ theorem add26_form {q j : Nat} : 26 * q + j + 26 = 26 * (q + 1) + j := by
 
 /-- The minimum `13` term count split at a block boundary. -/
 theorem min13_split {m : Nat} : min 13 m + (m - 13) = m := by
-  cases le_or_lt m 13 with
-  | inl h =>
-    rw [Nat.min_eq_right h, Nat.sub_eq_zero_of_le h, Nat.add_zero]
-  | inr h =>
-    rw [Nat.min_eq_left (Nat.le_of_lt h), Nat.add_sub_cancel' (Nat.le_of_lt h)]
+  by_cases h : m ≤ 13
+  · rw [Nat.min_eq_right h, Nat.sub_eq_zero_of_le h, Nat.add_zero]
+  · have h' : 13 < m := Nat.not_le.mp h
+    rw [Nat.min_eq_left (Nat.le_of_lt h'), Nat.add_sub_cancel' (Nat.le_of_lt h')]
 
 /-- A number past six by its `26`-block quotient and remainder. -/
 theorem eq6_add26 {t : Nat} (ht : 6 ≤ t) :
@@ -61,7 +59,8 @@ theorem eq17_add13 {i : Nat} (h17 : 17 ≤ i) (hm : (i - 17) % 13 = 0) :
     ∃ rr, i = 17 + 13 * rr :=
   ⟨(i - 17) / 13, by
     calc i = (i - 17) + 17 := (Nat.sub_add_cancel h17).symm
+      _ = (13 * ((i - 17) / 13) + (i - 17) % 13) + 17 := by rw [Nat.div_add_mod]
       _ = 17 + 13 * ((i - 17) / 13) := by
-            rw [Nat.div_add_mod (i - 17) 13, hm, Nat.add_zero, Nat.add_comm]⟩
+            rw [hm, Nat.add_zero, Nat.add_comm]⟩
 
 end Gabbro.Core.Goal.M1.Session2
