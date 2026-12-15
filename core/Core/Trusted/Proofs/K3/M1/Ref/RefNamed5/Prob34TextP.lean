@@ -61,8 +61,8 @@ theorem r34p_declPrintable : ∀ d ∈ r34pD, DeclPrintable d := by
 
 theorem r34p_labelOfText0 : labelOfText r34p 0 = 1 := by
   show labelOfText (printTextOf r34pD r34S) 0 = 1
-  simp only [labelOfText, declLines_printTextOf r34p_declPrintable r34_textOk r34p_ne,
-    r34pD, List.foldl_cons, List.foldl_nil]
+  simp only [labelOfText, declLines_printTextOf r34p_declPrintable r34_textOk r34p_ne]
+  simp only [r34pD, List.foldl_cons, List.foldl_nil]
 
 theorem r34p_decls : DeclsWellFormed r34p := by
   refine declsWellFormed_printTextOf r34p_declPrintable r34_textOk r34p_ne
@@ -76,7 +76,7 @@ theorem r34p_decls : DeclsWellFormed r34p := by
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
-  · rename_i q p r hq hfl
+  · rename_i q p r hq
     obtain ⟨rfl, -, -⟩ := hq
     have hlab : labelOfText (printTextOf [DeclLine.privacy 0 4 2, DeclLine.label 0 1]
         [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
@@ -273,6 +273,6 @@ theorem r34p_qlabel {M : CodeModel} : ∀ q, (M.decl r34p).qlabel q = if q = 0 t
   by_cases hq : q = 0
   · subst hq
     rfl
-  · simp only [show ¬ ((0 : Nat) = q) from fun hh => hq hh.symm, ↓reduceIte]
+  · simp only [hq, show ¬ ((0 : Nat) = q) from fun hh => hq hh.symm, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.RefNamed

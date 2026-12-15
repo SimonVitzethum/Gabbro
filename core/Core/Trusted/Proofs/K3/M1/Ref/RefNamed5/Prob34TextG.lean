@@ -61,8 +61,8 @@ theorem r34g_declPrintable : ∀ d ∈ r34gD, DeclPrintable d := by
 
 theorem r34g_labelOfText0 : labelOfText r34g 0 = 1 := by
   show labelOfText (printTextOf r34gD r34gS) 0 = 1
-  simp only [labelOfText, declLines_printTextOf r34g_declPrintable r34g_textOk r34g_ne,
-    r34gD, List.foldl_cons, List.foldl_nil]
+  simp only [labelOfText, declLines_printTextOf r34g_declPrintable r34g_textOk r34g_ne]
+  simp only [r34gD, List.foldl_cons, List.foldl_nil]
 
 theorem r34g_decls : DeclsWellFormed r34g := by
   refine declsWellFormed_printTextOf r34g_declPrintable r34g_textOk r34g_ne
@@ -275,6 +275,6 @@ theorem r34g_qlabel {M : CodeModel} : ∀ q, (M.decl r34g).qlabel q = if q = 0 t
   by_cases hq : q = 0
   · subst hq
     rfl
-  · simp only [show ¬ ((0 : Nat) = q) from fun hh => hq hh.symm, ↓reduceIte]
+  · simp only [hq, show ¬ ((0 : Nat) = q) from fun hh => hq hh.symm, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.RefNamed
