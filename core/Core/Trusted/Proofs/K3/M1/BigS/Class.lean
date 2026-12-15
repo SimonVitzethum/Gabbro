@@ -207,4 +207,101 @@ theorem big_inv_start (os : S.Os) : bigInv (S.SState.start os) := by
       cases hd
   · simp only [S.SState.start, List.not_mem_nil] at hx
 
+/-- One executed jump of the image preserves the invariant and is classified: its target is a
+    template jump target, hence below the template, not the division address and not a call
+    site (so the `.rax` staging clause is vacuous there). -/
+theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
+    (hT : M.srules.template p_big = bigTemplate)
+    {hw : S.SHw} {s s' : S.SState} {k : Nat} {t t' : S.Thread}
+    {i : S.SInstr} {m' : S.Bytes} (hinv : bigInv s)
+    (hk : s.threads k = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
+    (hcode : (M.simage p_big).code t.rip = some i)
+    (hexec : S.Exec hw s.starts s.mem t i t' m')
+    (hjump : (∃ tg, i = S.SInstr.jmp tg) ∨ ∃ cc tg, i = S.SInstr.jcc cc tg)
+    (hthreads : s'.threads = fun j => if j = k then some t' else s.threads j)
+    (hflushing : s'.flushing = s.flushing) :
+    bigInv s' ∧ bigClass (.exec k t.rip) := by
+  obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
+  have hk0 : k = 0 := by
+    by_cases hk0 : k = 0
+    · exact hk0
+    · rw [hinv_threads k hk0] at hk
+      cases hk
+  subst hk0
+  obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
+  obtain ⟨o, ho⟩ := big_code_mem hS hT hcode
+  rcases hjump with ⟨tg, rfl⟩ | ⟨cc, tg, rfl⟩
+  · have hkT : tg ∈ bigJumpTargets := (bigTemplate_facts ho).2.1 tg rfl
+    have hk386 := bigTargets_facts hkT
+    cases hexec with
+    | jmp k =>
+        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        · intro j hj
+          rw [hthreads]
+          change (if j = 0 then some t' else s.threads j) = none
+          rw [if_neg hj]
+          exact hinv_threads j hj
+        · intro t'' ht''
+          rw [hthreads] at ht''
+          change (if (0 : Nat) = 0 then some t' else s.threads 0) = some t'' at ht''
+          simp only [↓reduceIte, Option.some.injEq] at ht''
+          subst ht''
+          refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
+          · show tg ≤ 386
+            omega
+          · show tg ≠ 8
+            exact hk386.2.1
+          · intro _ p hp hrip'
+            have hpp : (p.1, p.2) ∈ bigCallTable := by
+              rw [Prod.eta]
+              exact hp
+            exact absurd hrip'.symm (bigCallTable_avoid hpp tg hkT)
+          · intro hb
+            change t.blocked = true at hb
+            rw [hblocked] at hb
+            cases hb
+          · intro hd
+            change t.done = true at hd
+            rw [hdone] at hd
+            cases hd
+        · intro x hx
+          rw [hflushing] at hx
+          exact hinv_flushing x hx
+  · have hkT : tg ∈ bigJumpTargets := (bigTemplate_facts ho).2.2 cc tg rfl
+    have hk386 := bigTargets_facts hkT
+    cases hexec with
+    | jccTaken cc' k _ =>
+        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        · intro j hj
+          rw [hthreads]
+          change (if j = 0 then some t' else s.threads j) = none
+          rw [if_neg hj]
+          exact hinv_threads j hj
+        · intro t'' ht''
+          rw [hthreads] at ht''
+          change (if (0 : Nat) = 0 then some t' else s.threads 0) = some t'' at ht''
+          simp only [↓reduceIte, Option.some.injEq] at ht''
+          subst ht''
+          refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
+          · show tg ≤ 386
+            omega
+          · show tg ≠ 8
+            exact hk386.2.1
+          · intro _ p hp hrip'
+            have hpp : (p.1, p.2) ∈ bigCallTable := by
+              rw [Prod.eta]
+              exact hp
+            exact absurd hrip'.symm (bigCallTable_avoid hpp tg hkT)
+          · intro hb
+            change t.blocked = true at hb
+            rw [hblocked] at hb
+            cases hb
+          · intro hd
+            change t.done = true at hd
+            rw [hdone] at hd
+            cases hd
+        · intro x hx
+          rw [hflushing] at hx
+          exact hinv_flushing x hx
+
 end Gabbro.Core.Goal.M1
