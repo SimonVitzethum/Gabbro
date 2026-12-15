@@ -381,7 +381,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (endsSchedPath M os hw hos (k + 1)) ∧
       endsInv (S.lastS os (endsSchedPath M os hw hos (k + 1))) ∧
       S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos (k + 1)) =
-        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) + inc ∧
+        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) + 1 ∧
       S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos (k + 1)) = some 1 ∧
       (∀ ch ∈ endsSchedPath M os hw hos (k + 1), ch.1 ≠ some .crash ∧
         ∀ a v, ch.1 ≠ some (.fault a v)) ∧
