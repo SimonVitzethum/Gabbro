@@ -366,4 +366,5 @@ theorem pmBInv0_pres_silent {C : Code} (hInstr : PmInstrTable C) {hw : Hw}
   · rw [h0] at hown
     cases hown
 
+
 end Gabbro.Core.Goal.M1.Spawn5
