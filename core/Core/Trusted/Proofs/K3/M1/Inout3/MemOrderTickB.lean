@@ -55,7 +55,7 @@ theorem thread_mem_alloc_before_tick {M : CodeModel} {txt : String} {base : Nat}
         a < memHeadIdx x (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx
         x (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs ≤ k))
-    {q : Nat × Ev} (hp : q ∈ (i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) {b g : Nat}
+    {q : Nat × Ev} (hp : q ∈ ((i, .tick c (h.dur p.ins p.w p.view) p.ins.readsArrival) :: evs)) {b g : Nat}
     (hform : ((∃ rf v d, q.2 = .access ⟨b, g, true⟩
           ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩ none d) ∨
         (∃ d, q.2 = .access ⟨b, g, true⟩ ⟨c, .write, b, .sc, 7, none, 1, 0, 0⟩ none d))) :
@@ -198,7 +198,7 @@ theorem thread_mem_alloc_before_touch {M : CodeModel} {txt : String} {base : Nat
         ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx
         x (i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs ≤ k))
-    {q : Nat × Ev} (hp : q ∈ (i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) {b g : Nat}
+    {q : Nat × Ev} (hp : q ∈ ((i, .touch c p.cell (h.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)) {b g : Nat}
     (hform : ((∃ rf v d, q.2 = .access ⟨b, g, true⟩
           ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩ none d) ∨
         (∃ d, q.2 = .access ⟨b, g, true⟩ ⟨c, .write, b, .sc, 7, none, 1, 0, 0⟩ none d))) :
