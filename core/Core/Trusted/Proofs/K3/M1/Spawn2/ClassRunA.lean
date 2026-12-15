@@ -200,7 +200,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (elaborateText p_preempt)).next)
               (.spawn 0 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩)))))
+            simp only [visibleTo, Instr.readsArrival], hpc, hstar2⟩))))
       · -- preempt at 4
         cases hexec
         have hvpc : ((upd u.ctl 0
