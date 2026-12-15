@@ -292,9 +292,12 @@ theorem thread_append_take_term {M : CodeModel} {L : List Ev}
     · rintro ⟨k, -, h1, h2⟩
       have hlt1 := hWFz.hbForward _ _ h1
       have hlt2 := hWFz.hbForward _ _ h2
+      simp only [idxList, nextIndex] at hlt2
       omega
     · intro j' msg' hj'ev _ hj'Hb _
-      have hlt' : j' < L.length + 1 := hWFz.hbForward _ _ hj'Hb
+      have hlt' : j' < L.length + 1 := by
+        have h := hWFz.hbForward _ _ hj'Hb
+        simpa only [idxList, nextIndex] using h
       by_cases hjj : j' = L.length
       · exact Or.inl hjj
       · have hjlt : j' < L.length := by omega
