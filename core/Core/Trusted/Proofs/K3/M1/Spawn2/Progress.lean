@@ -184,7 +184,7 @@ theorem pm_act_preempt_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     · have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
         rw [haj.2.1 0]
         have hreg := (hctlInv 0 0).1
-        rwa [if_pos (Or.inr (Or.inr hpc'))] at hreg
+        rwa [if_pos ⟨rfl, rfl, Or.inr (Or.inr hpc')⟩] at hreg
       rw [← hregA] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
@@ -256,7 +256,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
     · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, -⟩ :=
         preempt_step_pm hf hcpu hinv hpc (hinv.2.2.2.2.2.1 (Or.inl hpc))
-          (hinv.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
+          (hinv.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
       obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2⟩ := const5_step_pm hf hcpu hinv1 hpc1
       obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv2 hpc2
       refine Or.inr ⟨[some (.act 0 (some (.preempt 0 2)) true d1 cell1 w1 false),
