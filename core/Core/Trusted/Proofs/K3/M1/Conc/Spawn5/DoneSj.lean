@@ -609,7 +609,7 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
       (hw.timingCell 0)
     rw [h1]
     exact cellFold_append_single_none rfl
-  refine Thread.emit 0 (cellFold (hw.timingCell 0) L) h0 hins
+  refine Thread.emit (x := Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none, .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L) (t.view (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival, .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.send 0 0 0 0 false none) (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur) (code := C) (hw := hw) (c := 0) (t := t) (t' := (t.atJoin C.joinAt).next) (ins := .send 0 0 0 0 false none) (i := L.length) (e := .send 0 ⟨1, 0, 1⟩ 0 false none) 0
     (sj_emits_send ht hpc L.length _) (sj_domainAt_append (dur := dur) hdom0 hL htail _) ?_
   have huarch2 : (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none,
       .tick 0 (hw.dur (.send 0 0 0 0 false none) (cellFold (hw.timingCell 0) L)
