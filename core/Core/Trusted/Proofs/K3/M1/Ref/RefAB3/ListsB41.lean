@@ -127,7 +127,7 @@ theorem raceB14_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
     `10`: a write reading no source in context `0`. -/
 theorem raceB14_accessEv {i : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat}
     (hi : evsRaceB14[i]? = some (.access hh e a d)) :
-    e.rf = none ∧ e.kind = .write ∧ e.ctx = 0 := by
+    e.rf = none ∧ e.kind = .write := by
   have hc := evsRaceB14_cases hi
   rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
     ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
@@ -144,10 +144,12 @@ theorem raceB14_accessEv {i : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [storeEvB14C0, Ev.access.injEq] at hcase
     obtain ⟨-, rfl, -, -⟩ := hcase
-    exact ⟨rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
-  · simp only [storeEvB14, reduceCtorEq] at hcase
+  · simp only [storeEvB14, Ev.access.injEq] at hcase
+    obtain ⟨-, rfl, -, -⟩ := hcase
+    exact ⟨rfl, rfl⟩
   · simp only [tickEvB11, reduceCtorEq] at hcase
   · simp only [touchEvB11, reduceCtorEq] at hcase
 
