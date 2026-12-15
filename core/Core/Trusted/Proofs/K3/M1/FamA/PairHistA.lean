@@ -432,4 +432,56 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact ihpat
 
+theorem f1_empty_of_complete : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy : List Ev} {isy : List Nat} {esy : List Ev}
+    (hout : ∀ c, decl.outside c = false),
+    x.Complete decl.outside →
+    (∀ i, i ∈ isy ↔ x.InCourse decl.outside 0 n i) →
+    (∀ e ∈ evsy, F1EvForm2' decl 0 e) →
+    (∀ e ∈ evsy, ∀ c, e ≠ .endCtx c) →
+    (∀ i e, x.event i = some e → e ∈ evsy) →
+    esy = isy.map (fun i => ((x.event i).map Ev.untimed).getD .crash) → esy = [] := by
+  intro n x evsy isy esy hcompl hmem hforms hnoend hxev hesy
+  by_contra hne
+  obtain ⟨i, hi⟩ : ∃ i, i ∈ isy := by
+    cases isy with
+    | nil =>
+      rw [List.map_nil] at hesy
+      exact absurd hesy hne
+    | cons i is' => exact ⟨i, List.mem_cons_self⟩
+  obtain ⟨⟨e, hev, hctx, hof, -, -⟩, -⟩ := (hmem i).mp hi
+  have hctx0 : e.ctx = 0 := by
+    rcases hctx with h1 | h1
+    · exact h1
+    · rw [hout] at h1
+      cases h1.1
+  have hcomplete := hcompl 0 (hout 0) ⟨i, e, hev, hctx0, hof⟩
+  rcases hcomplete with ⟨i2, hi2⟩
+  rcases hi2 with h2 | ⟨c0, hs, h2⟩
+  · have hmem2 : Ev.endCtx 0 ∈ evsy := hxev i2 _ h2
+    exact hnoend _ hmem2 0 rfl
+  · have hmem2 : Ev.preempt c0 0 hs ∈ evsy := hxev i2 _ h2
+    rcases hforms _ hmem2 with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
+      ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
+theorem f1_empty_of_ctx : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy : List Ev} {c : Nat} {esy : List Ev}
+    {is : List Nat} (hout : ∀ c, decl.outside c = false), c ≠ 0 →
+    (∀ i, i ∈ is ↔ x.InCourse decl.outside c n i) →
+    (∀ e ∈ evsy, F1EvForm2' decl 0 e) →
+    (∀ i e, x.event i = some e → e ∈ evsy) →
+    is.map (fun i => (x.event i).map Ev.untimed) = esy.map some → esy = [] := by
+  intro n x evsy c esy is hc0 hmem hforms hxev hmap
+  cases is with
+  | nil =>
+    rw [List.map_nil] at hmap
+    exact List.map_eq_nil_iff.mp hmap.symm
+  | cons i is' =>
+    obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := (hmem i).mp List.mem_cons_self
+    have hctx0 : e.ctx = c := by
+      rcases hctx with h1 | h1
+      · exact h1
+      · rw [hout] at h1
+        cases h1.1
+    have hmemE : e ∈ evsy := hxev i e hev
+    rcases hforms e hmemE with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
+      ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;>
+      rw [h] at hctx0 <;> simp only [Ev.ctx] at hctx0 <;> exact absurd hctx0.symm hc0
 end Gabbro.Core.Goal.M1.FamA

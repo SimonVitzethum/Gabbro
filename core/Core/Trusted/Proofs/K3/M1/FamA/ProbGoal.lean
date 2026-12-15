@@ -385,87 +385,6 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     rcases hforms _ he with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h | ⟨l, h⟩ |
       ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
   classical
-  have hview_of_incourse : ∀ {n : Nat} {x : Execution} {evsy : List Ev} {isy : List Nat}
-      (hpwy : isy.Pairwise (· < ·))
-      (hmemy : ∀ i, i ∈ isy ↔ x.InCourse (M.decl p_det).outside 0 n i)
-      (hxev : ∀ i e, x.event i = some e → e ∈ evsy)
-      (hnoendy : ∀ e ∈ evsy, ∀ c, e ≠ .endCtx c),
-      x.InputViewIn (M.decl p_det).outside 0 n
-        (isy.map (fun i => if x.InputAt (M.decl p_det).outside i then
-          (x.event i).map Ev.untimed else none)) := by
-    intro n x evsy isy hpwy hmemy hxev hnoendy
-    refine ⟨isy, hpwy, ?_, rfl⟩
-    intro i
-    constructor
-    · intro hi
-      have h1 := (hmemy i).mp hi
-      exact ⟨h1.1, Or.inl h1⟩
-    · intro hi
-      obtain ⟨h1, h2 | h2⟩ := hi
-      · exact (hmemy i).mpr h2
-      · exact (hmemy i).mpr ⟨h1, fun j _ _ hje => by
-          have hmem2 : Ev.endCtx 0 ∈ evsy := hxev j _ hje
-          exact hnoendy _ hmem2 0 rfl⟩
-  have hempty_of_complete : ∀ {n : Nat} {x : Execution} {evsy : List Ev} {isy : List Nat} {esy : List Ev},
-      x.Complete (M.decl p_det).outside →
-      (∀ i, i ∈ isy ↔ x.InCourse (M.decl p_det).outside 0 n i) →
-      (∀ e ∈ evsy, F1EvForm2' (M.decl p_det) 0 e) →
-      (∀ i e, x.event i = some e → e ∈ evsy) →
-      esy = isy.map (fun i => ((x.event i).map Ev.untimed).getD .crash) → esy = [] := by
-    intro n x evsy isy esy hcompl hmem hforms hxev hesy
-    by_contra hne
-    obtain ⟨i, hi⟩ : ∃ i, i ∈ isy := by
-      cases isy with
-      | nil =>
-        rw [List.map_nil] at hesy
-        exact absurd hesy hne
-      | cons i is' => exact ⟨i, List.mem_cons_self⟩
-    obtain ⟨⟨e, hev, hctx, hof, -, -⟩, -⟩ := (hmem i).mp hi
-    have hctx0 : e.ctx = 0 := by
-      rcases hctx with h1 | h1
-      · exact h1
-      · rw [hout] at h1
-        cases h1.1
-    have hcomplete := hcompl 0 (hout 0) ⟨i, e, hev, hctx0, hof⟩
-    rcases hcomplete with ⟨i2, hi2⟩
-    rcases hi2 with h2 | ⟨c0, hs, h2⟩
-    · have hmem2 : Ev.endCtx 0 ∈ evsy := hxev i2 _ h2
-      exact (hnoend_of_forms hforms) _ hmem2 0 rfl
-    · have hmem2 : Ev.preempt c0 0 hs ∈ evsy := hxev i2 _ h2
-      rcases hforms _ hmem2 with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
-        ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
-  have hempty_of_ctx : ∀ {n : Nat} {x : Execution} {evsy : List Ev} {c : Nat} {esy : List Ev}
-      {is : List Nat}, c ≠ 0 →
-      (∀ i, i ∈ is ↔ x.InCourse (M.decl p_det).outside c n i) →
-      (∀ e ∈ evsy, F1EvForm2' (M.decl p_det) 0 e) →
-      (∀ i e, x.event i = some e → e ∈ evsy) →
-      is.map (fun i => (x.event i).map Ev.untimed) = esy.map some → esy = [] := by
-    intro n x evsy c esy is hc0 hmem hforms hxev hmap
-    cases is with
-    | nil =>
-      rw [List.map_nil] at hmap
-      exact List.map_eq_nil_iff.mp hmap.symm
-    | cons i is' =>
-      obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := (hmem i).mp List.mem_cons_self
-      have hctx0 : e.ctx = c := by
-        rcases hctx with h1 | h1
-        · exact h1
-        · rw [hout] at h1
-          cases h1.1
-      have hmemE : e ∈ evsy := hxev i e hev
-      rcases hforms e hmemE with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
-        ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;>
-        rw [h] at hctx0 <;> simp only [Ev.ctx] at hctx0 <;> exact absurd hctx0.symm hc0
-  have hes_of_map : ∀ {evsy : List Ev} {isy : List Nat} {esy : List Ev},
-      isy.map (fun i => (evsy[i]?).map Ev.untimed) = esy.map some →
-      esy = isy.map (fun i => ((evsy[i]?).map Ev.untimed).getD .crash) := by
-    intro evsy isy esy hmap
-    have h2 : isy.map (fun i => ((evsy[i]?).map Ev.untimed).getD .crash) =
-        (isy.map (fun i => (evsy[i]?).map Ev.untimed)).map (fun o => o.getD .crash) := by
-      rw [List.map_map]
-      rfl
-    rw [h2, hmap]
-    simp only [List.map_map, Function.comp_def, Option.getD_some, List.map_id']
   intro x y hx hy n hInput
   obtain ⟨θ, hinj, hagree⟩ := hInput
   obtain ⟨esx, ux, hreachx, rfl⟩ := hx
@@ -500,10 +419,10 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     have hesy : es' = f1SegCourse 0 n
         (AB.readRun (M.start p_det) [] (emitted CEv.emit esy)) :=
       (f1_courseIn_iff hout hnoendy).mp ⟨isy, hpwy, hmemy, hmapy2⟩
-    have hviewx := hview_of_incourse (x := Execution.ofList
+    have hviewx := f1_view_of_incourse (x := Execution.ofList
       (AB.readRun (M.start p_det) [] (emitted CEv.emit esx)) (M.initDom p_det)
       (durableOfText p_det)) hpwx hmemx hxevx hnoendx
-    have hviewy := hview_of_incourse (x := Execution.ofList
+    have hviewy := f1_view_of_incourse (x := Execution.ofList
       (AB.readRun (M.start p_det) [] (emitted CEv.emit esy)) (M.initDom p_det)
       (durableOfText p_det)) hpwy hmemy hxevy hnoendy
     have hviewx_eq := f1_course_view hout hnoendx hformsx ⟨isx, hpwx, hmemx, hmapx2⟩ hviewx
@@ -542,12 +461,12 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
       · exact Or.inr (f1CourseOfView_prefix _ h)
     · intro hcomplx hcomply _ _
       have hes0 : es = [] :=
-        hempty_of_complete hcomplx hmemx hformsx hxevx (hes_of_map hmapx2)
+        f1_empty_of_complete hout hcomplx hmemx hformsx hnoendx hxevx (f1_es_of_map hmapx2)
       have hes'0 : es' = [] :=
-        hempty_of_complete hcomply hmemy hformy hxevy (hes_of_map hmapy2)
+        f1_empty_of_complete hout hcomply hmemy hformy hnoendy hxevy (f1_es_of_map hmapy2)
       rw [hrenmap, hes0, hes'0]
-  · have hes0 : es = [] := hempty_of_ctx hc0 hmemx hformsx hxevx hmapx2
-    have hes'0 : es' = [] := hempty_of_ctx hc0 hmemy hformy hxevy hmapy2
+  · have hes0 : es = [] := f1_empty_of_ctx hout hc0 hmemx hformsx hxevx hmapx2
+    have hes'0 : es' = [] := f1_empty_of_ctx hout hc0 hmemy hformy hxevy hmapy2
     rw [hes0, hes'0]
     exact ⟨Or.inl (List.prefix_refl _), fun _ _ _ _ => rfl⟩
 
