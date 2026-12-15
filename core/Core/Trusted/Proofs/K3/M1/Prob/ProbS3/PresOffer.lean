@@ -72,8 +72,10 @@ theorem endsHistInv_preserved_outsideOffer
     (hk : (S.lastS os h).threads k = some tt) (hdonex : tt.done = false)
     (hcodei : (M.simage p_ends).code tt.rip = some .syscall)
     (hblocks : os.blocks (tt.reg .rax) tt.args = true)
+    (he : e = .offer k (tt.reg .rax))
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0

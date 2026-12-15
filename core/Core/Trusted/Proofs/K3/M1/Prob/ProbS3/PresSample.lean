@@ -75,8 +75,10 @@ theorem endsHistInv_preserved_sampled
         tt.done = false) ∧
       ∀ j, src = .flags j → ∃ tt, (S.lastS os h).threads j = some tt ∧ tt.done = false)
     (h3 : v < 2 ^ 64) (h4 : (S.lastS os h).sampleOf hw 0 none src = some v)
+    (he : e = .sampled src v)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
       ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>
@@ -197,8 +199,10 @@ theorem endsHistInv_preserved_evict
     (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {w : Nat}
+    (he : e = .evict w)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
       ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>
@@ -318,8 +322,10 @@ theorem endsHistInv_preserved_flushDone
     (hicode : ∃ i, (M.simage p_ends).code t.rip = some i)
     (hreg : ∀ {a i}, (M.simage p_ends).code a = some i → RegInstr i)
     {k a : Nat} (hmem : (k, a) ∈ (S.lastS os h).flushing)
+    (he : e = .flushDone k a)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
       ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>

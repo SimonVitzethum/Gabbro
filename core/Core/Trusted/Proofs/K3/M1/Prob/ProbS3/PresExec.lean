@@ -77,8 +77,10 @@ theorem endsHistInv_preserved_exec
     (hmf : i = .mfence → ∀ a, (k, a) ∉ (S.lastS os h).flushing)
     (hsp : ∀ o r, (i = .xchg o r ∨ i = .cmpxchg o r) →
       hw.splitDetect = false ∨ tt.addr o % 64 ≤ 56)
+    (he : e = .exec k tt.rip)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+  subst he
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
