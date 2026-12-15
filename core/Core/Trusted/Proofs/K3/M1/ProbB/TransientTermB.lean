@@ -40,7 +40,7 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
       {sc : List TChoice},
       TransientB x code hw c i done fw n t w w1 ds sc →
       TransientB z code hw c i done fw n t w w1 ds sc := by
-  intro n t w w1 ds sc h1
+  intro done fw n t w w1 ds sc h1
   induction h1 with
   | @done done fw t w =>
     exact TransientB.done
