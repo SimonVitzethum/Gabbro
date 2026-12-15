@@ -56,7 +56,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
     (hcode5 : ∀ a, 5 ≤ a → img.code a = none)
     (hspd : hw.splitDetect = true) :
     ∀ {s0 : S.SState} {tr : S.STrace} {s1 : S.SState},
-      S.SRun img.code S.genericOs hw s0 tr s1 → S.envSeq tr = [] → Port6State s0 →
+      S.SRun img S.genericOs hw s0 tr s1 → S.envSeq tr = [] → Port6State s0 →
       Port6State s1 := by
   intro s0 tr s1 hrun
   induction hrun with
@@ -68,8 +68,24 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
       intro henv hstate
       have henv_rest : S.envSeq rest = [] := by
         have h := henv
-        simp only [S.envSeq, List.filterMap_cons, List.append_eq_nil] at h
-        exact h.2
+        simp only [S.envSeq, List.filterMap_cons] at h
+        cases e with
+        | exec k rip => exact h
+        | call k n args r ps => exact h
+        | drain k p => exact h
+        | flush k a => exact h
+        | evict w => exact h
+        | crash => cases h
+        | fault a v => cases h
+        | glitch k r v => cases h
+        | spec k sc obs => exact h
+        | outside party a v => cases h
+        | outsideRead party a => exact h
+        | sampled src v => exact h
+        | trap k => exact h
+        | flushDone k a => exact h
+        | wait k => exact h
+        | offer k n => exact h
       have hstate' : Port6State s' := by
         obtain ⟨thr, hthreads, hphase, hmem⟩ := hstate
         have hword60 : S.word 60 = 60 := rfl
@@ -122,9 +138,12 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               · show (thr.set .rax 7).next.done = false
                 show thr.done = false
                 exact hdone_t
-            · have haddr : thr.addr ⟨.rbx, 0⟩ = 60 := by
+            · rw [hrip, hcode2] at hcode
+              cases hcode
+              have haddr : thr.addr ⟨.rbx, 0⟩ = 60 := by
                 show S.word (thr.reg .rbx + 0) = 60
                 rw [hrbx]
+                rfl
               have hsc := hsplit ⟨.rbx, 0⟩ .rax (Or.inl rfl)
               rw [hspd, haddr] at hsc
               rcases hsc with h | h
@@ -186,7 +205,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             rw [henv] at hmem
             cases hmem
         | glitch hcpu' hv hk hdone hblocked =>
-            rename_i k r v
+            rename_i v r t k
             exfalso
             have hmem : S.SEv.glitch k r v ∈ S.envSeq ((s, S.SEv.glitch k r v) :: rest) := by
               simp only [S.envSeq, List.mem_filterMap, List.mem_cons]
@@ -242,8 +261,8 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               rcases hcode with h | h <;> cases h
             · rw [hrip, hcode1] at hcode
               rcases hcode with h | h <;> cases h
-            · refine ⟨{ thr with done := true, buf := [],
-                  reg := fun q => if q = .rsp then thr.reg q else 0, flags := S.cmpFlags 0 0 },
+            · refine ⟨(⟨thr.rip, (fun q => if q = .rsp then thr.reg q else 0),
+                  S.cmpFlags 0 0, [], true, thr.entry, thr.blocked⟩ : S.Thread),
                 ?_, Or.inr (Or.inr (Or.inr ⟨rfl, ?_, rfl⟩)), ?_⟩
               · intro j
                 by_cases hj : j = 0
@@ -320,7 +339,7 @@ theorem port6_inv {img : S.SImage} {hw : S.SHw}
     (hcode5 : ∀ a, 5 ≤ a → img.code a = none)
     (hspd : hw.splitDetect = true)
     {tr : S.STrace} {s : S.SState}
-    (hrun : S.SRun img.code S.genericOs hw (S.SState.start S.genericOs) tr s)
+    (hrun : S.SRun img S.genericOs hw (S.SState.start S.genericOs) tr s)
     (henv : S.envSeq tr = []) :
     Port6State s :=
   port6_preserve hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hspd hrun henv port6_start
