@@ -12,7 +12,6 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal
 
 /-- A bounded predicate with a witness has a maximal witness. -/
-/-- A bounded predicate with a witness has a maximal witness. -/
 theorem exists_maximal_le {P : Nat → Prop} :
     ∀ {B : Nat}, (∃ j, P j ∧ j ≤ B) → (∀ j, P j → j ≤ B) →
       ∃ m, P m ∧ ∀ j, P j → j ≤ m := by
@@ -74,8 +73,6 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
     rw [labelOfText_eq_qlabel, F.qlabelF] at h1
     exact ⟨h1, h2⟩
   have hlen : (evList y).length = y.size := length_evList hWF
-  · -- Corner: the take is the last step of the thread.
-    subst hEvEmpty
     by_cases hEx : ∃ (j : Nat) (msg : Message), (evList y)[j]? = some (.recv 0 msg) ∧
         msg.qid = 0 ∧ ∀ k, j < k → (evList y)[k]? ≠ some .crash
     · -- Redo the continuation from a latest crash-free answer.
