@@ -33,7 +33,7 @@ theorem priv_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
-    ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, hendTrue, -⟩
+    ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, hendTrue, -⟩
   · have hi : (elaborateText p_priv).instr (u.ctl 0).pc = some (.const 7 0) := by
       rw [hpc, priv_instr_elab]
       simp only [↓reduceIte]
@@ -339,6 +339,7 @@ theorem priv_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     have hs := actChoice_cstep' hfin (priv_decl_outside 0) (priv_started0 hu') hend hi
       (execOf_stop hw u.ref _ _ _)
     exact ⟨hs, (priv_class hf hc hu' hs).1⟩
-  · contradiction
+  · rw [hendTrue] at hend
+    cases hend
 
 end Gabbro.Core.Goal.M1
