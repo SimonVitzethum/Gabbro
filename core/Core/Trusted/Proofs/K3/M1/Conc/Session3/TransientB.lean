@@ -129,11 +129,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], msg.payload⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
-        refine ih (t2 := { {t2 with
-              msg := (fun r => if r = 1 then some (j, msg) else t2.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else
-                t2.msgLab r),
-              pc := t2.pc + 1} with lab := lab }) ?_ ?_ ?_ ?_ ?_ ?_ howed ?_ ?_
+        apply ih
         · show t2.pc + 1 = t.pc + 1
           rw [hpc]
         · exact fun r => hreg r
@@ -141,6 +137,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         · exact fun r => hrel r
         · exact fun r => hcap r
         · exact hctl
+        · exact howed
         · intro r
           by_cases hr1 : r = 1
           · subst hr1
@@ -198,26 +195,28 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
-        refine ih (t2 := { {t2 with
-              msg := (fun r => if r = 1 then none else t2.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else
-                t2.msgLab r),
-              pc := t2.pc + 1} with lab := lab }) (by rw [hpc]) (fun r => hreg r)
-          (fun r => hlab r) (fun r => hrel r)
-          (fun r => hcap r) hctl howed
-          (fun r => by
-            by_cases hr1 : r = 1
-            · subst hr1
-              rfl
-            · simp only [hr1, ↓reduceIte]
-              exact hmsg r)
-          (fun r => by
-            by_cases hr1 : r = 1
-            · subst hr1
-              show joinLabel (t2.lab 0) t2.ctlLab = joinLabel (t.lab 0) t.ctlLab
-              rw [hlab 0, hctlLab]
-            · simp only [hr1, ↓reduceIte]
-              exact hmsgLab r)
+        apply ih
+        · show t2.pc + 1 = t.pc + 1
+          rw [hpc]
+        · exact fun r => hreg r
+        · exact fun r => hlab r
+        · exact fun r => hrel r
+        · exact fun r => hcap r
+        · exact hctl
+        · exact howed
+        · intro r
+          by_cases hr1 : r = 1
+          · subst hr1
+            rfl
+          · simp only [hr1, ↓reduceIte]
+            exact hmsg r
+        · intro r
+          by_cases hr1 : r = 1
+          · subst hr1
+            show joinLabel (t2.lab 0) t2.ctlLab = joinLabel (t.lab 0) t.ctlLab
+            rw [hlab 0, hctlLab]
+          · simp only [hr1, ↓reduceIte]
+            exact hmsgLab r
     · -- Payload read: silent, no execution reading.
       subst rins
       cases hsil with
@@ -248,7 +247,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
           (Silent.msgPayload 2 1) ?_
         rw [hview, htouch]
-        refine ih ?_ ?_ (fun r => by
+        refine ih ?_ (fun r => by
             by_cases hr2 : r = 2
             · subst hr2
               simp only [TCtl.put, TCtl.next, ↓reduceIte, hmsg]
