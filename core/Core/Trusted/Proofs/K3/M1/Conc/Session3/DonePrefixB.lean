@@ -87,7 +87,7 @@ theorem sess_thread_done_prefix_tick {M : CodeModel} {txt : String} (F : SessFac
         idxList ((evList y).length + 2) tail) :=
     Thread.tick (t := tu) (p := p') rfl htk huarch0 hderTouch
   refine ⟨tu, [tickEv, touchEv] ++ tail,
-    Or.inr ⟨p, p', h0, rfl, rfl, rfl, rfl, rfl, rfl,
+    Or.inr ⟨p, p', h0, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
       fun ht' => by rw [htk] at ht'; cases ht'⟩, hderTick, ?_, hshift hP⟩
   intro e he
   rcases List.mem_append.mp he with h | h
@@ -108,10 +108,10 @@ theorem sess_thread_done_prefix_touch {M : CodeModel} {txt : String} (F : SessFa
     (hshift : ∀ {tail : List Ev}, P tail →
       P ([Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)] ++ tail))
     (hcont : ∃ tail, Thread (Execution.ofList
-        ((evList y ++ [.touch 0 p.cell
+        ((evList y ++ [Ev.touch 0 p.cell
             (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)]) ++ tail)
           (M.initDom txt) none) (M.code txt) hw 0 { t with owed := none }
-        (idxList (evList y ++ [.touch 0 p.cell
+        (idxList (evList y ++ [Ev.touch 0 p.cell
             (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)]).length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ P tail) :
     ∃ (tu : TCtl) (tail' : List Ev),
