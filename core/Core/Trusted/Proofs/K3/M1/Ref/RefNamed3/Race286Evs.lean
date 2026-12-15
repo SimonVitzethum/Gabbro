@@ -33,6 +33,18 @@ theorem startOf_eq_zero_of_crashFree {evs : List Ev} {dom : Ctx → Nat}
     List.length_eq_zero_iff, not_and]
   exact fun k _ h1 _hb => hev k h1
 
+/-- A list mapped to `none` everywhere is a replicate. -/
+theorem map_none_replicate (l : List Nat) (f : Nat → Option Ev)
+    (hf : ∀ i ∈ l, f i = none) :
+    l.map f = List.replicate l.length none := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have ha : f a = none := hf a List.mem_cons_self
+    have hl : ∀ i ∈ l, f i = none := fun i hi => hf i (List.mem_cons_of_mem a hi)
+    simp only [List.map_cons, List.length_cons, List.replicate_succ, ha]
+    rw [ih hl]
+
 /-- Every input view of a trace without inputs is blank. -/
 theorem inputView_replicate {x : Execution} {outside : Ctx → Bool}
     (hni : ∀ i, ¬ x.InputAt outside i) (c n : Nat) (vs : List (Option Ev))
