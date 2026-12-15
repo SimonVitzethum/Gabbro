@@ -383,9 +383,7 @@ theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
         · omega
         · omega
         · omega
-        · subst hr2
-            subst hvv2
-            exact ⟨m2, d2, cell2, w2, rd2, by omega, hlab2⟩
+        · subst hr2; subst hvv2; exact ⟨m2, d2, cell2, w2, rd2, by omega, hlab2⟩
         · omega
   intro a ha
   exact key _ a ha rfl
