@@ -299,7 +299,10 @@ theorem f1_mem_idxFrom (c : Ctx) :
                 rw [h1] at hev
                 exact Option.some.inj hev.symm
               subst hev'
-              simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
+              show i ∈ (if f1IsCrash e then ([] : List Nat) else
+                if (0 : Nat) = 0 then (if f1CandEv c e then [i] else []) ++
+                  f1IdxFrom c 0 (i + 1) l else f1IdxFrom c 0 (i + 1) l)
+              simp only [hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
               exact List.mem_cons_self _ _
             · have hlt : bias + 1 ≤ i := by omega
               refine List.mem_append_right _ ((hstep hlt).mpr ⟨e', hev, hcand', ?_⟩)
