@@ -71,7 +71,9 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (r = .ask 0 0) ∨
   (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ m.label = 0) ∨
   (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ m.label = 0) ∨
-  (r = .endCtx 0)
+  (r = .endCtx 0) ∨
+  (∃ d cap a, r = .grant 1 d cap a ∧ d ≠ 1 ∧ a = none ∧ Usable s 1 cap) ∨
+  (∃ d cap, r = .share 1 d cap ∧ d ≠ 1 ∧ Usable s 1 cap)
 
 /-- The form of an event of a run at `p_big` from state `u`. -/
 def PBigEvForm (u : CSys) (e : Option CEv) : Prop :=
@@ -81,7 +83,9 @@ def PBigEvForm (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env .crash) ∨
   (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds)) ∨
-  (∃ cell w, e = some (.noise cell w))
+  (∃ cell w, e = some (.noise cell w)) ∨
+  (∃ d cap a, e = some (.env (.grant 1 d cap a)) ∧ d ≠ 1 ∧ a = none ∧ Usable u.ref 1 cap) ∨
+  (∃ d cap, e = some (.env (.share 1 d cap)) ∧ d ≠ 1 ∧ Usable u.ref 1 cap)
 
 /-- The steps an act event emits are in form when its own step is. -/
 theorem pBigForm_emit_act {s : State} {c : Ctx} {r : Option Step} {vis : Bool}
