@@ -425,7 +425,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                 ∀ l v, x.event i ≠ some (.fault l v))) := hx2
             show decide (∀ i, x.event i ≠ some .crash ∧
               ∀ l v, x.event i ≠ some (.fault l v)) = true
-            exact pos_of_mem_takeWhile_ends hx2'
+            exact pos_of_mem_takeWhile_ends (p := fun x => decide (∀ i, x.event i ≠ some .crash ∧
+              ∀ l v, x.event i ≠ some (.fault l v))) (a := x) (l := hh) hx2'
           · simp only [List.mem_singleton] at hx
             subst hx
             exact decide_eq_true_eq.mpr (hgoodAll d hd)
@@ -525,6 +526,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     exact hend ⟨i, hi2⟩
                 · rw [hfillEv d] at he
                   cases he
+                  cases hP
               · obtain ⟨j, m, hj, hqid, hpay⟩ := hbad
                 have hjlt : j < (lastExec (M.initDom p_ends) hh).size :=
                   (hy0E.1.1.domain j).mp (by rw [hj]; exact Option.isSome_some)
@@ -601,6 +603,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     exact hend ⟨i, hi2⟩
                   · rw [hfillEv 0] at he
                     cases he
+                    cases hP
                 · rintro ⟨j, m2, hj, hqid2, hpay2⟩
                   rcases htrd (P := fun e => ∃ m', e = .recv 0 m' ∧ m'.qid = 0 ∧ m'.payload ≠ 0) (by omega) hpre0 hzbound0 ⟨j, .recv 0 m2, hj, m2, rfl, hqid2, hpay2⟩ with h1 | ⟨e, he, m3, he3, hqid3, hpay3⟩
                   · obtain ⟨i, e2, hi2, m4, he4, hqid4, hpay4⟩ := h1
@@ -609,8 +612,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   · rw [he3] at he
                     simp only [Ev.recv.injEq] at he
                     obtain ⟨-, rfl⟩ := he
-                    simp only [Message.mk.injEq] at hpay3
-                    simp at hpay3
+                    change (0 : ℕ) ≠ 0 at hpay3
+                    exact absurd rfl hpay3
                 · exact ⟨(lastExec (M.initDom p_ends) hh).size, {m with payload := 0},
                     by rw [hfillEv 0, hc0], hqid0⟩
               have hΦ11 : endsVal (fillB (M.initDom p_ends) hh (A hh) 1) = 1 := by
@@ -636,6 +639,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     exact hend ⟨i, hi2⟩
                   · rw [hfillEv 1] at he
                     cases he
+                    cases hP
                 · exact ⟨(lastExec (M.initDom p_ends) hh).size, {m with payload := 1},
                     by rw [hfillEv 1, hc0], hqid0, by show (1 : ℕ) ≠ 0; exact one_ne_zero⟩
               rw [endsVal_of_none hend hbad hrecv, hws]
