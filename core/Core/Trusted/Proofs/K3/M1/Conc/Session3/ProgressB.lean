@@ -45,7 +45,7 @@ theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
     have hlabpay : ∀ (j : Nat) (msg : Message), (evList y)[j]? = some (Ev.recv 0 msg) →
         msg.label = 0 ∧ msg.payload < 2 ^ 64 := by
       intro j msg hj
-      have hmem : Ev.recv 0 msg ∈ evList y := List.getElem?_mem hj
+      have hmem : Ev.recv 0 msg ∈ evList y := List.mem_of_getElem? hj
       have hform := sessBform_evList F hc hyE _ hmem
       rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
         ⟨m2, hcase, hlab, hpay⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
@@ -54,8 +54,8 @@ theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · cases hcase
       · cases hcase
       · cases hcase
-      · simp only [Ev.recv.injEq, Option.some.injEq] at hcase
-        obtain ⟨rfl, rfl⟩ := hcase
+      · simp only [Ev.recv.injEq] at hcase
+        obtain ⟨-, rfl⟩ := hcase
         exact ⟨hlab, hpay⟩
       · cases hcase
       · cases hcase
@@ -157,8 +157,8 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
       obtain ⟨tu, tail, hrel, hth, hforms, hsend⟩ :=
         sess_thread_done_append_send F hL (Or.inr (Or.inr trivial)) ht
       obtain ⟨k, v, hk, -⟩ := hsend
-      exact ⟨tu, tail, hrel, hth, hforms, fun hnil => by
-        rw [hnil] at hk
+      exact ⟨tu, tail, hrel, hth, hforms, fun hnil : tail = [] => by
+        subst hnil
         simp only [List.getElem?_nil] at hk
         cases hk, hsend⟩
     obtain ⟨tu, tail, hrel, hth, hforms, -, hsend⟩ :=
@@ -170,9 +170,8 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
     have hnoc : ∀ e ∈ tail, e ≠ Ev.crash := by
       intro e he hcrash
       have hform := hforms e he
-      subst hcrash
       rcases hform with rfl | ⟨v, rfl, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
-        ⟨m, rfl, -, -⟩
+        ⟨m, rfl, -, -⟩ <;> cases hcrash
     obtain ⟨hzE, hExt, hNoBad, -⟩ :=
       sess_execsB_append F hc hyE hforms hnoc hEvOf0 hth
     have hlen : (evList y).length = y.size := length_evList hyE.1.1
