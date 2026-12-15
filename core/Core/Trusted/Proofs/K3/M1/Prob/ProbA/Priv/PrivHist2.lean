@@ -315,10 +315,14 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                 have hne : m.qid ≠ q := fun hh => hqq hh.symm
                 by_cases hc1 : (Decl.ofText p_priv).random m.qid ≠ [] ∨
                     ((Decl.ofText p_priv).privacy m.qid).isSome
-                · simp only [viewOf, recvChoice, if_pos hc1, recvPred, Nat.beq_eq, hne,
-                    beq_self_eq_true, Bool.true_and, Bool.and_false]
-                · simp only [viewOf, recvChoice, if_neg hc1, recvPred, Nat.beq_eq, hne,
-                    beq_self_eq_true, Bool.true_and, Bool.and_false]
+                · simp only [viewOf, recvChoice, if_pos hc1, recvPred, beq_self_eq_true,
+                    Bool.true_and]
+                  rw [beq_iff_eq]
+                  exact decide_eq_false_iff_not.mpr hne
+                · simp only [viewOf, recvChoice, if_neg hc1, recvPred, beq_self_eq_true,
+                    Bool.true_and]
+                  rw [beq_iff_eq]
+                  exact decide_eq_false_iff_not.mpr hne
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
                   (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 q h0 := by
                 rw [recvEvCount_append]
@@ -403,9 +407,13 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                 by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
                     ((Decl.ofText p_priv).privacy m'.qid).isSome = true
                 · rw [if_pos hc1]
-                  simp only [recvPred, hqid', beq_iff_eq, hne, decide_False, Bool.and_false]
+                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
+                  rw [beq_iff_eq]
+                  exact decide_eq_false_iff_not.mpr hne
                 · rw [if_neg hc1]
-                  simp only [recvPred, hqid', beq_iff_eq, hne, decide_False, Bool.and_false]
+                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
+                  rw [beq_iff_eq]
+                  exact decide_eq_false_iff_not.mpr hne
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
                   (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
                   recvEvCount (Decl.ofText p_priv) 0 q h0 := by
