@@ -331,8 +331,7 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
 /-- The send step of context `2` at address `8`: the message is `⟨0, 0, 0⟩`. -/
 theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : PmInv u) (hpc : (u.ctl 2).pc = 8)
-    (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false)
-    (hend0 : u.ref.ended 0 = false) :
+    (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 2).pc = 9 := by
@@ -372,7 +371,7 @@ theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         (authMsg u.ref 2 ((u.ctl 2).atJoin (elaborateText p_preempt)) none)))
       (((u.ctl 2).atJoin (elaborateText p_preempt)).next) :=
     Exec.send 0 0 0 0 false none
-  have hstep0 := CStep.act (pm_not_codeFinal hu' hend0)
+  have hstep0 := CStep.act (pm_not_codeFinal_of hu' hst2 hend2)
     (pm_not_outside 2) hst2 hend2 hinstr hexec
   have hr : (some (.send 2 ⟨((u.ctl 2).atJoin (elaborateText p_preempt)).reg 0,
         joinLabel (joinLabel (joinLabel 0 (((u.ctl 2).atJoin (elaborateText p_preempt)).lab 0))
@@ -404,8 +403,7 @@ theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
 /-- The jump step of context `2` from an invariant state at address `9` to address `8`. -/
 theorem jump2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : PmInv u) (hpc : (u.ctl 2).pc = 9)
-    (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false)
-    (hend0 : u.ref.ended 0 = false) :
+    (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 none false d cell w false)) v ∧
       PmInv v ∧ (v.ctl 2).pc = 8 ∧ v.ref.started 2 = u.ref.started 2 ∧
@@ -423,7 +421,7 @@ theorem jump2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         (ctlView (u.ctl 2) (.jump 8))) u.wallTimeline
       (.jump 8) none { ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 } :=
     Exec.jump 8
-  have hstep0 := CStep.act (pm_not_codeFinal hu' hend0)
+  have hstep0 := CStep.act (pm_not_codeFinal_of hu' hst2 hend2)
     (pm_not_outside 2) hst2 hend2 hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
