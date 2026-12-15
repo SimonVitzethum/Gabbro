@@ -81,15 +81,18 @@ theorem sess_po_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
       | some b => exact ⟨b, rfl⟩
     have hpa := hWF.poProgram i j a b hpo ha hb
     refine ⟨hlt, a, b, ?_, ?_, hWF.poSameCtx i j a b hpo ha hb, hpa.1, hpa.2⟩
-    · rw [sess_ofList_append_event hWF tail hi]
+    · have hevi := sess_ofList_append_event hWF tail hi
+      rw [ofList_event] at hevi
+      rw [hevi]
       exact ha
-    · rw [sess_ofList_append_event hWF tail hj]
+    · have hevj := sess_ofList_append_event hWF tail hj
+      rw [ofList_event] at hevj
+      rw [hevj]
       exact hb
-
 /-- The canonical hand-overs at two prefix indices depend only on the prefix
     events, at any domain map. -/
-theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
-    (tail : List Ev) {i j : Nat} (hi : i < y.size) (hj : j < y.size) :
+theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed) (tail : List Ev)
+    {i j : Nat} (hi : i < y.size) (hj : j < y.size) :
     canonicalHandoff (Execution.ofList (evList y ++ tail) dom none).event i j ↔
       canonicalHandoff y.event i j := by
   have hev : ∀ k, k < y.size →
@@ -99,10 +102,7 @@ theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.W
   constructor
   · rintro ⟨hlt, h⟩
     refine ⟨hlt, ?_⟩
-    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ |
-      ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ |
-      ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5, h6⟩ |
-      ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
     · refine Or.inl ⟨c, c', l, rank, ?_, ?_, ?_⟩
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
@@ -125,113 +125,73 @@ theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.W
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
       · exact h3
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))
       · rwa [hev i hi] at h1
       · exact hai
       · obtain ⟨c', o', l', k', p', d', ly', h4a, h4b⟩ := hex
         refine ⟨c', o', l', k', p', d', ly', ?_, ?_⟩
         · rwa [hev a (by omega)] at h4a
         · intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2 ha'
-          obtain ⟨h4b1, h4b2⟩ := h4b a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2
-          refine ⟨fun hh => h4b1 ?_, fun hh => h4b2 ?_⟩
-          · rwa [hev a' (by omega)]
-          · rwa [hev a' (by omega)]
+          exact h4b a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2 (by rwa [hev a' (by omega)])
       · rwa [hev j hj] at h2
       · exact h5
       · exact h6
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c, q, m, ?_, ?_, ?_⟩))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, ?_, ?_, ?_⟩))))))
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
       · exact h3
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨?_, e, ?_⟩)))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, e, ?_⟩)))))))
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr ⟨c, c', l, ?_, ?_⟩)))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨c, c', l, ?_, ?_⟩))))))))
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
   · rintro ⟨hlt, h⟩
     refine ⟨hlt, ?_⟩
-    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ |
-      ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ |
-      ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5, h6⟩ |
-      ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
     · refine Or.inl ⟨c, c', l, rank, ?_, ?_, ?_⟩
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
+      · rwa [hev i hi]
+      · rwa [hev j hj]
       · intro k hik hkj c'' r
         obtain ⟨h3a, h3b⟩ := h3 k hik hkj c'' r
         refine ⟨fun hh => h3a ?_, fun hh => h3b ?_⟩
-        · rw [hev k (by omega)]
-          exact hh
-        · rw [hev k (by omega)]
-          exact hh
+        · rwa [hev k (by omega)] at hh
+        · rwa [hev k (by omega)] at hh
     · refine Or.inr (Or.inl ⟨c, c', p, ?_, ?_⟩)
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
+      · rwa [hev i hi]
+      · rwa [hev j hj]
     · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, e, ?_, ?_, ?_⟩))
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
+      · rwa [hev i hi]
+      · rwa [hev j hj]
       · exact h3
     · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, ?_⟩, ?_⟩)))
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
+      · rwa [hev i hi]
+      · rwa [hev j hj]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, e, ?_, ?_, ?_⟩))))
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
+      · rwa [hev i hi]
+      · rwa [hev j hj]
       · exact h3
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))
-      · rw [hev i hi]
-        exact h1
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))
+      · rwa [hev i hi]
       · exact hai
       · obtain ⟨c', o', l', k', p', d', ly', h4a, h4b⟩ := hex
         refine ⟨c', o', l', k', p', d', ly', ?_, ?_⟩
-        · rw [hev a (by omega)]
-          exact h4a
+        · rwa [hev a (by omega)]
         · intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2 ha'
-          obtain ⟨h4b1, h4b2⟩ := h4b a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2
-          refine ⟨fun hh => h4b1 ?_, fun hh => h4b2 ?_⟩
-          · rw [hev a' (by omega)]
-            exact hh
-          · rw [hev a' (by omega)]
-            exact hh
-      · rw [hev j hj]
-        exact h2
+          exact h4b a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2 (by rwa [hev a' (by omega)] at ha')
+      · rwa [hev j hj]
       · exact h5
       · exact h6
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c, q, m, ?_, ?_, ?_⟩))))))
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, ?_, ?_, ?_⟩))))))
+      · rwa [hev i hi]
+      · rwa [hev j hj]
       · exact h3
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨?_, e, ?_⟩)))))))
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr ⟨c, c', l, ?_, ?_⟩)))))))
-      · rw [hev i hi]
-        exact h1
-      · rw [hev j hj]
-        exact h2
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, e, ?_⟩)))))))
+      · rwa [hev i hi]
+      · rwa [hev j hj]
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨c, c', l, ?_, ?_⟩))))))))
+      · rwa [hev i hi]
+      · rwa [hev j hj]
 
 /-- Happens-before on a prefix is preserved under appending, at any domain
     map. -/
