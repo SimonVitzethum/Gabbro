@@ -43,9 +43,9 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     omega
   · unfold PBigPhase
     repeat' apply And.intro
-    · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl
-        0).atJoin (elaborateText p_big))).ctlLab).next.pc = 112)
-      exact ended_convert hu.ended (by omega) (by omega)
+    · exact hu.ended.1
+    · exact fun _ => hu.ended.2.1 (by omega)
+    · exact fun h => absurd (hu.ended.2.2 h) (by omega)
     · show 3 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
         p_big))).ctlLab).next.pc
       omega
@@ -312,9 +312,9 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       omega
     · unfold PBigPhase
       repeat' apply And.intro
-      · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5
-          6).pc = 112)
-        exact ended_convert hu.ended (by omega) (by omega)
+      · exact hu.ended.1
+      · exact fun _ => hu.ended.2.1 (by omega)
+      · exact fun h => absurd (hu.ended.2.2 h) (by omega)
       · show 3 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc
         omega
       · show ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ≤ 112
