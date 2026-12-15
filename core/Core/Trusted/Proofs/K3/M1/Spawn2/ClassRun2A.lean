@@ -199,7 +199,7 @@ theorem pm_spec2_class {h : Hw} {u : CSys} (hu : PmInv u) {pc n w ds : Nat} {sc 
       ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
       Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩)))))))))))
   · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
-      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩)))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
+      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩))))))))))))
 
 end Gabbro.Core.Goal.M1
