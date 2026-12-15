@@ -109,7 +109,18 @@ theorem declsWF_switch_append {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrin
   · intro dv c ps hm
     rw [mem_declsOf_append_switch hds] at hm
     rcases hm with hm | hm
-    · exact h2 dv c ps hm
+    · obtain ⟨hc0, hps, hout, hentry⟩ := h2 dv c ps hm
+      refine ⟨hc0, hps, ?_, ?_⟩
+      · intro k hk
+        rw [mem_declsOf_append_switch hds] at hk
+        rcases hk with hk | hk
+        · exact hout k hk
+        · cases hk
+      · intro l hl
+        rw [mem_declsOf_append_switch hds] at hl
+        rcases hl with hl | hl
+        · exact hentry l hl
+        · cases hl
     · cases hm
   · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ hm1 hm2 hne ha1 ha2
     rw [mem_declsOf_append_switch hds] at hm1 hm2
@@ -517,9 +528,13 @@ theorem rowsOfText_rText_switch {n : Nat} :
 /-- The fault envelope of a switch-tagged empty-header refuter text is none. -/
 theorem decl_faults_rText_switch {n : Nat} :
     (Decl.ofText (rText [DeclLine.switch n n])).faults = none := by
+  have hprint : ∀ d ∈ ([DeclLine.switch n n] : List DeclLine), DeclPrintable d := by
+    intro d hd
+    simp only [List.mem_singleton] at hd
+    subst hd
+    exact declPrintable_switch n
   show (Decl.ofText (printTextOf [DeclLine.switch n n] [p0Send])).faults = none
-  rw [decl_faults_printTextOf (printable_append_switch print_nil n) rText_textOk
-    (rText_ne _)]
+  rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
   simp only [List.foldl_cons, List.foldl_nil]
 
 /-- The rows on S of a switch-tagged empty-header refuter text. -/
