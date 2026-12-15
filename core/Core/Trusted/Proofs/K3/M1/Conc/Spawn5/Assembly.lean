@@ -182,7 +182,12 @@ theorem eventsOf_append_gen {y : Execution} (hWF : y.WellFormed)
       have hlt : p.1 < q.1 := by
         have hp1 := hltOfMem p hp
         omega
-      have hevp : (evList y ++ tail)[p.1]? = some p.2 := (hEvOf.2.1 p hp).1
+      have hevp : (evList y ++ tail)[p.1]? = some p.2 := by
+        obtain ⟨e, hev, hget⟩ := getElem_evList hWF (hltOfMem p hp)
+        have heq : e = p.2 :=
+          Option.some.inj (hev.symm.trans (hEvOf.2.1 p hp).1)
+        subst heq
+        rwa [List.getElem?_append_left (by rw [hlen]; exact hltOfMem p hp)]
       have hevq : (evList y ++ tail)[q.1]? = some q.2 := by
         rw [hik', List.getElem?_append_right (Nat.le_add_right _ _),
           Nat.add_sub_cancel_left]
@@ -220,8 +225,9 @@ theorem foldl_lockStep_none {l : List Ev}
     | lockAcquire c l r => exact (he.1 c l r rfl).elim
     | lockRelease c l =>
       funext l'
-      simp only [lockStep]
-      split <;> rfl
+      by_cases hl' : l' = l <;>
+        simp only [lockStep, hl', eq_self_iff_true, Option.map_none, reduceCtorEq,
+          and_false, if_false, if_true]
     | crash => exact ih hl
     | _ => exact ih hl
 
@@ -234,7 +240,7 @@ theorem filterMap_range_ofList_event {L : List Ev} {dom0 : Ctx → Nat}
   | zero => rfl
   | succ i ih =>
     rw [List.range_succ, List.filterMap_append, ih, List.take_succ]
-    simp only [List.filterMap_singleton, ofList_event]
+    rfl
 
 /-- No lock is held at any index of a list execution with no acquire or release. -/
 theorem locksAt_ofList_none {L : List Ev} {dom0 : Ctx → Nat} {dur : Option (Nat × Nat)}
@@ -250,8 +256,8 @@ theorem locksAt_ofList_none {L : List Ev} {dom0 : Ctx → Nat} {dur : Option (Na
     ticket state keeps the first component empty. -/
 theorem foldl_ticketStep_fst_none {l : List Ev}
     (h : ∀ e ∈ l, (∀ c l r, e ≠ .lockAcquire c l r) ∧ (∀ c l, e ≠ .lockWait c l)) :
-    ∀ tk : (Ctx → Nat → Option Nat) × (Nat → Nat), tk.1 = fun _ _ => none →
-      (l.foldl ticketStep tk).1 = fun _ _ => none := by
+    ∀ tk : (Ctx → Nat → Option Nat) × (Nat → Nat), tk.1 = (fun _ _ => none) →
+      (l.foldl ticketStep tk).1 = (fun _ _ => none) := by
   induction l with
   | nil => intro tk htk; exact htk
   | cons e l ih =>
@@ -344,7 +350,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
                   some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∧
               ∃ n c' size o lb k pu du ly,
                 (Execution.ofList (evList y ++ tail) (M.initDom p) none).Created n hh.base
-                  size hh.gen o lb k pu du ly ∧
+                  size hh.gen o lb k pu ∧
                 OnPages h hh.base size e.loc ∧
                 (hh.base ≤ e.loc → e.loc < hh.base + size →
                   ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
