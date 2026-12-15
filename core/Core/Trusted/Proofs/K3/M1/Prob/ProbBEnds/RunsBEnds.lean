@@ -119,10 +119,16 @@ theorem askCountOf_cons_notask {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
   simp only [askCountOf, List.filter_cons, List.length_cons]
   cases e with
   | ask c q =>
-    obtain (h | h | h) := he c q
-    · exact absurd rfl h
-    · simp only [h, ↓reduceIte, List.length_cons, Nat.add_one]
-    · simp only [h, ↓reduceIte, List.length_cons, Nat.add_one]
+    have hf : (c == 0 && q == 0) = false := by
+      obtain (h | h | h) := he c q
+      · exact absurd rfl h
+      · cases hc : c == 0 with
+        | false => simp only [hc, Bool.false_and]
+        | true => simp only [beq_iff_eq] at hc; exact absurd hc h
+      · cases hc : q == 0 with
+        | false => simp only [hc, Bool.and_false]
+        | true => simp only [beq_iff_eq] at hc; exact absurd hc h
+    simp only [hf, ↓reduceIte]
   | _ => rfl
 
 end Gabbro.Core.Goal.M1.ProbB
