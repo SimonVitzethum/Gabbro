@@ -236,3 +236,12 @@ theorem pmInv_after_crash {u : CSys} (hu : PmInv u) :
         rw [hpc0] at hcond
         omega
       · rw [if_neg hcond]
+
+/-- The preempt of the context named by a register holding `2` keeps the reference
+    invariant. -/
+theorem pmRefInv_preempt_gen {s : State} (hs : PMRefInv s) {t : Nat} (ht : t = 2) :
+    PMRefInv (Step.apply s (.preempt 0 t)) := by
+  subst ht
+  exact pmRefInv_preempt hs
+
+end Gabbro.Core.Goal.M1
