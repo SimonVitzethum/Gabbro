@@ -298,12 +298,13 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hn0 : t.reg .rax = 0 := by
         have h1 := hblocks
         rw [hos.blocksAgree, hio_eq] at h1
-        simpa only [S.genericContract, beq_iff_eq, decide_eq_true_eq] using h1
+        simp only [S.genericContract, beq_iff_eq, decide_eq_true_eq] at h1
+        exact h1
       have hcode' := hcode
       rw [k3m1_big_image_code hS hT] at hcode'
       obtain ⟨m, hm⟩ := big_syscall_at hcode'
       have hraxm : t.reg .rax = m := hraxtab hdone (t.rip, m) hm rfl
-      have h374 : t.rip = 374 := bigCallTable_num0 hm (by omega)
+      have h374 : t.rip = 374 := bigCallTable_num0 hm (hraxm.symm.trans hn0)
       refine ⟨⟨?_, ?_, hinv_flushing⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some { t with blocked := true } else s.threads j) = none
