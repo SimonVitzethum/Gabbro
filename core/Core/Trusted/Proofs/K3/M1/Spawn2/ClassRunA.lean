@@ -390,7 +390,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf, haj0.1, hpc]
         refine ⟨⟨pmRefInv_tick (pmRefInv_endCtx href) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_stop0 hu'⟩, ?_, ?_⟩
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hvpc)))))
         · intro h
           exfalso
           rw [hvpc] at h
@@ -437,12 +437,12 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · rename_i pcS nS wS dsS scS
       refine ⟨⟨pmRefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS, hpcDisj,
         hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
-          Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩))))))))))
-      · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
           Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩)))))))))))
+      · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
+          Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩))))))))))))
     · exact pm_spec2_class hu' hstarted hpcEq
   | noise hfin htouches =>
     refine ⟨⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
