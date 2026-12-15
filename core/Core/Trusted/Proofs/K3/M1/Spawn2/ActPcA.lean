@@ -113,20 +113,18 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
       pPreempt_instr_cases _ _ hinstr
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -140,20 +138,18 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       rw [haj.1, hpc']
     · cases hexec
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -161,20 +157,18 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -182,20 +176,18 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -203,20 +195,18 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -224,20 +214,18 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -245,20 +233,18 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -280,20 +266,18 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
       pPreempt_instr_cases _ _ hinstr
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -301,20 +285,18 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -322,20 +304,18 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -343,20 +323,18 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
                 · cases hF.2.1
       · cases hR.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -369,20 +347,18 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
       rw [haj.1, hpc']
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -391,20 +367,18 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       · cases hR.1
     · cases hexec
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · rcases hL.2 with hA | hB
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-              and_false, false_and] at hB1
-            omega
+              and_false, false_and] at hB1 <;> omega
           · rcases hC with hC1 | hD
             · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-                and_false, false_and] at hC1
-              omega
+                and_false, false_and] at hC1 <;> omega
             · rcases hD with hD1 | hE
               · cases hD1.2.1
               · rcases hE with hE1 | hF
@@ -455,74 +429,67 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
       pPreempt_instr_cases _ _ hinstr
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-            and_false, false_and] at hS
-          omega
+            and_false, false_and] at hS <;> omega
         · cases hJ.2.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-            and_false, false_and] at hS
-          omega
+            and_false, false_and] at hS <;> omega
         · cases hJ.2.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-            and_false, false_and] at hS
-          omega
+            and_false, false_and] at hS <;> omega
         · cases hJ.2.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-            and_false, false_and] at hS
-          omega
+            and_false, false_and] at hS <;> omega
         · cases hJ.2.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-            and_false, false_and] at hS
-          omega
+            and_false, false_and] at hS <;> omega
         · cases hJ.2.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-            and_false, false_and] at hS
-          omega
+            and_false, false_and] at hS <;> omega
         · cases hJ.2.1
     · exfalso
-      have hform := pm_act_form hf hc hu hs rfl
+      have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
-            and_false, false_and] at hS
-          omega
+            and_false, false_and] at hS <;> omega
         · cases hJ.2.1
     · rw [pm_send8_step_eq hu] at hexec
       cases hexec
