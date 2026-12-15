@@ -96,7 +96,7 @@ theorem ev34val_cases5 (v i : Nat) :
                         · rw [hm3]
                           exact Or.inr (Or.inl rfl)
                         · have hm4 : (i - 8) % 5 = 4 := by
-                            have hlt := Nat.mod_lt (i - 8) (show 0 < 5 by omega)
+                            have hlt := Nat.mod_lt (i - 8) (Nat.zero_lt_succ 4)
                             omega
                           rw [hm4]
                           exact Or.inr (Or.inr (Or.inl rfl))
