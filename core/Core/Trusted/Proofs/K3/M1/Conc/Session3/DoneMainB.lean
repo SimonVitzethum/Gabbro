@@ -30,7 +30,7 @@ theorem sess_take_provider {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧
-        ∃ k v, tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
+        ∃ (k : Nat) (v : Nat), tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
   intro L' u' hL' hmode' hu' h0' hpc'
   rcases hmode' with h | h | h
   · obtain ⟨t', tickEv, touchEv, tick2Ev, touch2Ev, vv2, -, -, -, hvv2, hY, hcont⟩ :=
@@ -58,7 +58,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
         (M.code txt) hw 0 tu (idxList (evList y).length tail) ∧
       (∀ e ∈ tail, SessYEvForm e) ∧
-      ∃ k v, tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
+      ∃ (k : Nat) (v : Nat), tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
   have ht' : SessBInv t := ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩
   rcases howed with ⟨h0, hpc | hpc | hpc | hpc | hpc⟩ |
