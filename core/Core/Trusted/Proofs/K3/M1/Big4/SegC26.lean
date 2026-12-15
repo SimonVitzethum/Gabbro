@@ -99,7 +99,8 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-    refine hu.reg0.2.1 (Or.inr ⟨?_, ?_⟩) <;> omega
+    refine hu.reg0.2.1 (Or.inr ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
+      hpc.le.trans (Nat.le_add_right (pBigBase + 91) 12)⟩)
   cases hexec with
   | allocFail k sizeR label kind purpose layout exec hfail =>
     exfalso
@@ -114,7 +115,7 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       have hlen22 : 2 * hSuppL.length + 2 ≤ 192 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 91) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 192 := by have hB := pBigBase_eq; omega
+          _ ≤ 192 := by rw [pBigBase_eq]; decide
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 192 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (192 : Nat) * 512 ≤ 256 * 512 :=
