@@ -228,7 +228,7 @@ theorem endsB_sum_none_not_bad {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.S
       show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
       show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
       show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
-      mul_zero, mul_one, add_zero, zero_add, show (1 : ℚ) + 1 = 2 from rfl]
+      mul_zero, mul_one, add_zero, zero_add, one_add_one_eq_two]
   exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
 
 open Classical in
