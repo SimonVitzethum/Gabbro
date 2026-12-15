@@ -175,3 +175,4 @@ public import Core.Trusted.Proofs.K3.M1.Session2.GenSecureProbA
 public import Core.Trusted.Proofs.K3.M1.Session2.GenProgressA
 public import Core.Trusted.Proofs.K3.M1.Session2.ChainSegS
 public import Core.Trusted.Proofs.K3.M1.Session2.ChainSegBS
+public import Core.Trusted.Proofs.K3.M1.Session2.ChainPrefS
