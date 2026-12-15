@@ -58,6 +58,8 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     {Inv : Execution → TCtl → Prop} {pot : TCtl → Nat} {Bad : Prop}
     (hc : hw.cpuFaults = false) (hinit : Inv x (TCtl.init code 0))
     (hInvCtl : ∀ {a b : TCtl}, CtlRelT a b → Inv x a → Inv x b)
+    (hRelTJoin : ∀ {a t : TCtl}, CtlRelT a t → Inv x a → Inv x t →
+        CtlRelT a (t.atJoin code.joinAt))
     (hPotCtl : ∀ {a b : TCtl}, CtlEqCore a b → pot a = pot b)
     (hnotpick : ∀ {pc ins}, code.instr pc = some ins → ∀ k i, ins ≠ .pick k i)
     (hsilentInvPot : ∀ {t t' ins evs dm w}, t.owed = none →
@@ -117,7 +119,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     have htT : Inv x t := hInvCtl heq ht
     obtain ⟨hInvSucc, hPotSucc⟩ := hsilentInvPot hown hinstr hs htT
     obtain ⟨t'', hsil0, hRelSucc⟩ :=
-      silent_ctlRelT (ctlRelT_atJoin heq) (hnotpick hinstr) hs
+      silent_ctlRelT (hRelTJoin heq ht htT) (hnotpick hinstr) hs
     have hRelSuccOwed : CtlRelT { t'' with owed := some ⟨ins, t0.view ins,
         t0.touchOf t'' ins, hw.timingCell dm, w, false⟩ }
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
@@ -155,7 +157,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     obtain ⟨hInvSucc, hPotSucc, hTickEq, heNe⟩ := hemitInvPotTick hown hinstr hem htT
     have hinstrAt : code.instr (t.atJoin code.joinAt).pc = some ins := hinstr
     obtain ⟨t'', hem0, hRelSucc⟩ :=
-      hemitConv (ctlRelT_atJoin heq) htT ht hem hinstrAt
+      hemitConv (hRelTJoin heq ht htT) htT ht hem hinstrAt
     have hRelSuccOwed : CtlRelT { t'' with owed := some ⟨ins, t0.view ins,
         t0.touchOf t'' ins, hw.timingCell dm, w, false⟩ }
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
