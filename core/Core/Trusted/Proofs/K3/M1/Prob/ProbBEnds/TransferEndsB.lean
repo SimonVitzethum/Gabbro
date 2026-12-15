@@ -121,7 +121,9 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
       · exfalso
         rw [hpc2] at hinstr
         rw [pEnds_instr_ask hE] at hinstr
-        cases hinstr
+        have hins : ins = .ask 0 := (Option.some.inj hinstr).symm
+        rw [hins] at hs
+        cases hs
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
       ⟨-, rins⟩ | ⟨-, rins⟩) :=
       hInstrCases t.pc ins hinstr
@@ -346,8 +348,9 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
       · rcases hAsk with ha | ⟨hpc2, -⟩
         · exact ha
         · exfalso
-          obtain (⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ |
-            ⟨h1, -⟩ | ⟨h1, -⟩) := hInstrCases t.pc ins hinstr <;> omega
+          obtain (⟨h1, rins⟩ | ⟨h1, rins⟩ | ⟨h1, rins⟩ | ⟨h1, rins⟩ | ⟨h1, rins⟩ | ⟨h1, rins⟩ |
+            ⟨h1, rins⟩ | ⟨h1, rins⟩) := hInstrCases t.pc ins hinstr <;>
+            first | omega | (subst rins; rw [heSend] at hem; cases hem)
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
       ⟨-, rins⟩ | ⟨-, rins⟩) :=
       hInstrCases t.pc ins hinstr
