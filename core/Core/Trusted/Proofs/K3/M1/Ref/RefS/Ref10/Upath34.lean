@@ -45,6 +45,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
       obtain rfl : tt = ts := Option.some.inj (h2.symm.trans h1)
       exact ⟨Nat.le_refl _, rfl, rfl⟩
   | cons hstep hP hrest ih =>
+      rename_i s u tend l ls1 nn
       intro hs hrip
       obtain ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing⟩ := hs
       obtain ⟨ts, hts, hts3⟩ := hrip
