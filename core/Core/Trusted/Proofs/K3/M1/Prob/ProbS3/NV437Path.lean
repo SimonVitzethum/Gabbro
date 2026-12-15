@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Late3
+public import Core.Trusted.Proofs.Platform.S.Contract
 
 @[expose] public section
 
@@ -26,7 +27,9 @@ theorem endsSchedPath_inv {M : CodeModel} {os : S.Os} {hw : S.SHw}
   induction k with
   | zero =>
       refine ⟨ReachedG.nil, endsInv_start os, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · decide
+      · show S.stepsOfS (M.simage p_ends) os 0 [] = 0 - (if 4 ≤ 0 then 1 else 0)
+        simp only [S.stepsOfS, List.range_zero, List.filter_nil, List.length_nil,
+          show ¬ (4 : Nat) ≤ 0 from by decide, ↓reduceIte, Nat.sub_self]
       · intro _
         rfl
       · intro hh; exact absurd hh (by decide)
@@ -163,7 +166,18 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hpickA := schedPick_exec_cmp (privQ := 999) (privA := 0) (hw := hw) hos ht0
         hdonef hcode hcode_ne
       rw [hpickA]; rfl
-    · have hk8 : k = 8 := by
+    · have hstagek : stageRip k = 9 + (k - 17) % 8 ∨ stageRip k = k := by
+        by_cases hk16 : k ≤ 16
+        · right
+          have hkcases : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨
+              k = 15 ∨ k = 16 := by omega
+          rcases hkcases with hk | hk | hk | hk | hk | hk | hk | hk <;> subst hk <;> rfl
+        · left
+          have hk17eq : k = (k - 17) + 17 :=
+            (Nat.sub_add_cancel (show 17 ≤ k from Nat.le_of_not_le hk16)).symm
+          have htmp : stageRip ((k - 17) + 17) = 9 + (k - 17) % 8 := rfl
+          rwa [← hk17eq] at htmp
+      have hk8 : k = 8 := by
         have hkgt : 4 < k := by
           by_contra hle
           push_neg at hle
@@ -171,21 +185,16 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rcases hkcases with hk | hk | hk | hk | hk <;> subst hk <;>
             rw [hripk] at hripL <;> simp only [stageRip] at hripL <;>
             exact absurd hripL (by decide)
-        have hk8cases : k = 8 ∨ 9 ≤ k := by omega
-        rcases hk8cases with hk | hk9le
+        have hkcases : k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ 9 ≤ k := by omega
+        rcases hkcases with hk | hk | hk | hk | hk9le
+        · subst hk; rw [hripk] at hripL; simp only [stageRip] at hripL
+          exact absurd hripL (by decide)
+        · subst hk; rw [hripk] at hripL; simp only [stageRip] at hripL
+          exact absurd hripL (by decide)
+        · subst hk; rw [hripk] at hripL; simp only [stageRip] at hripL
+          exact absurd hripL (by decide)
         · exact hk
         · exfalso
-          have hstagek : stageRip k = 9 + (k - 17) % 8 ∨ stageRip k = k := by
-            by_cases hk16 : k ≤ 16
-            · right
-              have hkcases : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨
-                  k = 15 ∨ k = 16 := by omega
-              rcases hkcases with hk | hk | hk | hk | hk | hk | hk | hk <;> subst hk <;> rfl
-            · left
-              have hk17eq : k = (k - 17) + 17 :=
-                (Nat.sub_add_cancel (Nat.le_of_not_le hk16)).symm
-              have htmp : stageRip ((k - 17) + 17) = 9 + (k - 17) % 8 := rfl
-              rwa [← hk17eq] at htmp
           rw [hripk] at hripL
           rcases hstagek with hstagek | hstagek <;> rw [hstagek] at hripL
           · exact absurd (Nat.le_trans (Nat.le_add_right 9 ((k - 17) % 8))
@@ -200,7 +209,7 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
           endsSchedPath M os hw hos 8 :=
         beforeHwS_of_not_bad (by
           have hinv8 := endsSchedPath_inv hE hf ht hos hos0 hhw 8
-          exact hinv8.2.2.2.2.1)
+          exact hinv8.2.2.2.2.2.1)
       have hvalid : S.ValidS (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 0) :=
         sched_valid_ends hE hf ht hos hos0 hhw 0 (by
@@ -213,7 +222,7 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
       obtain ⟨haiff, hav, harax, har12, haloop, hstepsb⟩ := hcompk t ht0b
       rw [hbefore] at haiff hav harax har12 haloop hstepsb
       have hfa1 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos 8) =
-          some 1 := (endsSchedPath_inv hE hf ht hos hos0 hhw 8).2.2.2.2 (by decide)
+          some 1 := (endsSchedPath_inv hE hf ht hos hos0 hhw 8).2.2.2.2.1 (by decide)
       have hrax1 : t.reg .rax = 1 :=
         (hr12c (by rw [hripL]; decide) (by rw [hripL]; decide)).symm.trans
           (har12 1 hfa1 (by rw [hripL]; decide))
@@ -352,9 +361,9 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
         0 ≤ (if S.WithoutEndS (M.simage p_ends) S.genericOs 0 100 (S.beforeHwS h)
           then 1 else 0 : ℚ) := by
       intro h _
-      split
-      · exact zero_le_one
-      · exact le_refl 0
+      by_cases hh : S.WithoutEndS (M.simage p_ends) S.genericOs 0 100 (S.beforeHwS h)
+      · rw [if_pos hh]; exact zero_le_one
+      · rw [if_neg hh]; exact le_refl 0
     have hpos : ∀ h ws, S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h) = some ws →
         0 < (ws.sum : ℚ) := by
