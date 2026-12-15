@@ -115,7 +115,8 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
     set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.store 1 4 2 .sc 0 1 none)
       (touchOf (u.ctl 0) ((u.ctl 0).atJoin (M.code txt)).next (.store 1 4 2 .sc 0 1 none)) with hw
     simp only [hcapAJ1, haddr, hreg2AJ, hlabel]
-    refine ⟨⟨memRefInv_tick (memRefInv_storeStep (g := g) (d := d) (L := 0) hrefFull (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0:Nat) < 512 by omega)) hb512)
+    refine ⟨⟨memRefInv_tick (memRefInv_storeStep (g := g) (d := d) (L 
+      := 0) hrefFull (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0:Nat) < 512 by omega)) hb512)
         rfl) 0 _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, cell, w, ?_, hpc, hcap1⟩)))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc')))))
@@ -207,7 +208,8 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
     set cell := h.timingCell (u.ref.dom 0) with hcell
     set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.load 3 1 4 .sc 0 1)
       (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).set 3 7 0).next (.load 3 1 4 .sc 0 1)) with hw
-    refine ⟨⟨memRefInv_tick (memRefInv_loadStep (g := g) (d := d) (v := 7) (rf := readsFrom u.ref b) (L := 0) hrefFull (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0:Nat) < 512 by omega)) hb512)
+    refine ⟨⟨memRefInv_tick (memRefInv_loadStep (g := g) (d := d) (v := 7) (rf := readsFrom u.ref b) (L 
+      := 0) hrefFull (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0:Nat) < 512 by omega)) hb512)
         (by omega) rfl) 0 _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, cell, w, ?_, hpc, hcap1⟩))))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc'))))))

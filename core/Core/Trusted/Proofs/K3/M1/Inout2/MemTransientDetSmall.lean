@@ -96,7 +96,8 @@ theorem transient_det_mem_stale {M : CodeModel} {txt : String} {base : Nat}
               (touchOf l2 ((l2.set 3 v lb2).next) (.load 3 1 4 .sc 0 1)) :=
             congrArg (hw.touch w (.load 3 1 4 .sc 0 1)) (by
               have htaddr : touchAddr l (.load 3 1 4 .sc 0 1) = touchAddr l2 (.load 3 1 4 .sc 0 1) := haddr
-              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) := by simp only [cellBases, hcap]
+              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) 
+                := by simp only [cellBases, hcap]
               simp only [touchOf, Touch.mk.injEq]
               exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg', hbases, rfl⟩)
           rw [← htouch] at htail2
@@ -104,7 +105,8 @@ theorem transient_det_mem_stale {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.load 3 1 4 .sc 0 1) =
                 ctlView l2 (.load 3 1 4 .sc 0 1) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
             rw [hview, hd]⟩
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
@@ -196,7 +198,8 @@ theorem transient_det_mem_forward {M : CodeModel} {txt : String} {base : Nat}
               (touchOf l2 ((l2.set 3 v lb2).next) (.load 3 1 4 .sc 0 1)) :=
             congrArg (hw.touch w (.load 3 1 4 .sc 0 1)) (by
               have htaddr : touchAddr l (.load 3 1 4 .sc 0 1) = touchAddr l2 (.load 3 1 4 .sc 0 1) := haddr
-              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) := by simp only [cellBases, hcap]
+              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) 
+                := by simp only [cellBases, hcap]
               simp only [touchOf, Touch.mk.injEq]
               exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg', hbases, rfl⟩)
           rw [← htouch] at htail2
@@ -204,7 +207,8 @@ theorem transient_det_mem_forward {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.load 3 1 4 .sc 0 1) =
                 ctlView l2 (.load 3 1 4 .sc 0 1) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
             rw [hview, hd]⟩
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
@@ -276,8 +280,10 @@ theorem transient_det_mem_alloc {M : CodeModel} {txt : String} {base : Nat}
               (touchOf l2 (l2.withCap 1 ⟨base1, 0, true⟩)
                 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) :=
             congrArg (hw.touch w (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) (by
-              have htaddr : touchAddr l (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) = touchAddr l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
-              have hbases : cellBases l (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) = cellBases l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
+              have htaddr : touchAddr l (.alloc 1 0 0 0 0 (fun _ => some (0,
+                1)) false) = touchAddr l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
+              have hbases : cellBases l (.alloc 1 0 0 0 0 (fun _ => some (0,
+                1)) false) = cellBases l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
               simp only [touchOf, Touch.mk.injEq]
               exact ⟨hpc, congrArg (· + 1) hpc, htaddr, funext hreg, funext hreg, hbases, rfl⟩)
           rw [← htouch] at htail2
@@ -285,7 +291,8 @@ theorem transient_det_mem_alloc {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) =
                 ctlView l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
             rw [hview, hd]⟩
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
@@ -383,7 +390,8 @@ theorem transient_det_mem_current {M : CodeModel} {txt : String} {base : Nat}
               (touchOf l2 ((l2.set 3 (s.word a) lb2).next) (.load 3 1 4 .sc 0 1)) :=
             congrArg (hw.touch w (.load 3 1 4 .sc 0 1)) (by
               have htaddr : touchAddr l (.load 3 1 4 .sc 0 1) = touchAddr l2 (.load 3 1 4 .sc 0 1) := haddr
-              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) := by simp only [cellBases, hcap]
+              have hbases : cellBases l (.load 3 1 4 .sc 0 1) = cellBases l2 (.load 3 1 4 .sc 0 1) 
+                := by simp only [cellBases, hcap]
               simp only [touchOf, Touch.mk.injEq]
               exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg', hbases, rfl⟩)
           rw [← htouch] at htail2
@@ -391,7 +399,8 @@ theorem transient_det_mem_current {M : CodeModel} {txt : String} {base : Nat}
           exact ⟨by rw [hn], hw2, by
             have hview : ctlView l (.load 3 1 4 .sc 0 1) =
                 ctlView l2 (.load 3 1 4 .sc 0 1) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap, show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap, haddr]
             rw [hview, hd]⟩
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
