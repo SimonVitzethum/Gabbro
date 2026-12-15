@@ -89,9 +89,8 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
     Silent.msgPayload 2 1
   have ht'' := sessBInv_silent_msgPayload hu hpc hs (dm := 0)
     (w := cellFold (hw.timingCell 0) L)
-  have htick : SessBInv { t' with owed := some
-      (⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1), u.touchOf t' (Instr.msgPayload 2 1),
-        hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ : Pending) } :=
+  have htick : SessBInv { t' with owed := some ⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1),
+      u.touchOf t' (Instr.msgPayload 2 1), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
     sessBInv_tick ht'' rfl rfl
   have htouch : SessBInv u1 := sessBInv_touch htick rfl rfl
   have hpc1 : u1.pc = 4 := by
@@ -133,9 +132,9 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
         .send 0 ⟨0, 0, (u1.atJoin
           (M.code txt).joinAt).reg 2⟩ 0 false none]) (M.initDom txt) none)
       (M.code txt) hw 0
-      { t' with owed := some
-        (⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1), u.touchOf t' (Instr.msgPayload 2 1),
-          hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ : Pending) }
+      { t' with owed := some ⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1),
+        u.touchOf t' (Instr.msgPayload 2 1), hw.timingCell 0, cellFold (hw.timingCell 0) L,
+        true⟩ }
       (((L.length + 1), .touch 0 (hw.timingCell 0) (hw.touch
         ((Execution.ofList (L ++ [tickEv, touchEv,
           .send 0 ⟨0, 0, (u1.atJoin
@@ -171,9 +170,9 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
         .send 0 ⟨0, 0, (u1.atJoin
           (M.code txt).joinAt).reg 2⟩ 0 false none]) (M.initDom txt) none)
       (M.code txt) hw 0
-      { t' with owed := some
-        (⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1), u.touchOf t' (Instr.msgPayload 2 1),
-          hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ : Pending) }
+      { t' with owed := some ⟨Instr.msgPayload 2 1, u.view (Instr.msgPayload 2 1),
+        u.touchOf t' (Instr.msgPayload 2 1), hw.timingCell 0, cellFold (hw.timingCell 0) L,
+        false⟩ }
       (((L.length), tickEv) :: ((L.length + 1), touchEv) ::
         idxList (L.length + 2)
           [.send 0 ⟨0, 0, (u1.atJoin
