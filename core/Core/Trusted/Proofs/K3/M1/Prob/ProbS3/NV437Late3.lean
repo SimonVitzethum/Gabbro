@@ -448,7 +448,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             (answerOf hos 999 0 (t.reg .rax) t.args
               (t.view (S.lastS os (endsSchedPath M os hw hos k)).mem)
               (S.lastS os (endsSchedPath M os hw hos k)).mapped) []).offer =
-            (S.lastS os (endsSchedPath M os hw hos k)).offer.erase (0, t.reg .rax) := rfl
+            (S.lastS os (endsSchedPath M os hw hos k)).offer.erase (0, t.reg .rax) := callState_offer
         rw [hoff, hcalloff, hofferk17, hrax1, List.erase_nil,
           if_neg (show ¬ k + 1 = 4 by omega)]
     · have hcode : (M.simage p_ends).code t.rip = some (.jmp 9) := by
