@@ -62,7 +62,7 @@ theorem act_ctEq82 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun _ => hu.capLive1.2.2.1 (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
     · exact fun _ => hu.askedCount (by omega)
@@ -126,7 +126,7 @@ theorem act_ctEq83 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun _ => hu.capLive1.2.2.1 (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
     · exact fun _ => hu.askedCount (by omega)
