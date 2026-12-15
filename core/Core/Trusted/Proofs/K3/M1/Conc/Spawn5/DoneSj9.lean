@@ -74,7 +74,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       · intro e he hcr
         subst hcr
         simp only [List.mem_singleton, reduceCtorEq] at he
-    · have hth := sj0_thread_append_send1 hF hdom0 hL ht' (Or.inl hpc) hown
+    · have hth := sj0_thread_append_send1 (hw := hw) (dur := dur) hF hdom0 hL ht' (Or.inl hpc) hown
       refine ⟨t, [.send 0 ⟨1, 0, 1⟩ 0 false none], Or.inl rfl, ?_, ?_, ?_, hth⟩
       · intro e he
         simp only [List.mem_singleton] at he
@@ -115,7 +115,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       · intro e he hcr
         subst hcr
         simp only [List.mem_singleton, reduceCtorEq] at he
-    · have hth := sj0_thread_append_send1 hF hdom0 hL ht' (Or.inr (Or.inl hpc)) hown
+    · have hth := sj0_thread_append_send1 (hw := hw) (dur := dur) hF hdom0 hL ht' (Or.inr (Or.inl hpc)) hown
       refine ⟨t, [.send 0 ⟨1, 0, 1⟩ 0 false none], Or.inl rfl, ?_, ?_, ?_, hth⟩
       · intro e he
         simp only [List.mem_singleton] at he
@@ -156,7 +156,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       · intro e he hcr
         subst hcr
         simp only [List.mem_singleton, reduceCtorEq] at he
-    · have hth := sj0_thread_append_send1 hF hdom0 hL ht' (Or.inr (Or.inr (Or.inl hpc))) hown
+    · have hth := sj0_thread_append_send1 (hw := hw) (dur := dur) hF hdom0 hL ht' (Or.inr (Or.inr (Or.inl hpc))) hown
       refine ⟨t, [.send 0 ⟨1, 0, 1⟩ 0 false none], Or.inl rfl, ?_, ?_, ?_, hth⟩
       · intro e he
         simp only [List.mem_singleton] at he
@@ -203,18 +203,7 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       · intro e he hcr
         subst hcr
         simp only [List.mem_singleton, reduceCtorEq] at he
-    · have hth := sj0_thread_append_send1 hF hdom0 hL ht' (Or.inr (Or.inr (Or.inr (Or.inl hpc)))) hown
-      refine ⟨t, [.send 0 ⟨1, 0, 1⟩ 0 false none], Or.inl rfl, ?_, ?_, ?_, hth⟩
-      · intro e he
-        simp only [List.mem_singleton] at he
-        subst he
-        exact Or.inl rfl
-      · exact ⟨_, rfl, rfl, Or.inl rfl⟩
-      · intro e he hcr
-        subst hcr
-        simp only [List.mem_singleton, reduceCtorEq] at he
-    · have hth := sj0_thread_append_send1 hF hdom0
-        hL ht' (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))) hown
+    · have hth := sj0_thread_append_send1 (hw := hw) (dur := dur) hF hdom0 hL ht' (Or.inr (Or.inr (Or.inr (Or.inl hpc)))) hown
       refine ⟨t, [.send 0 ⟨1, 0, 1⟩ 0 false none], Or.inl rfl, ?_, ?_, ?_, hth⟩
       · intro e he
         simp only [List.mem_singleton] at he
