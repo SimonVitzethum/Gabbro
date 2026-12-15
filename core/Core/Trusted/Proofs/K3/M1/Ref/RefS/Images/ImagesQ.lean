@@ -48,7 +48,7 @@ theorem view_nil10 {t : S.Thread} (hbuf : t.buf = []) (m : S.Bytes) : t.view m =
 theorem regRel10_refl {s : S.SState} (hs : Phase10 s) : RegRel10 s s := by
   intro ts tt h1 h2
   have htt : tt = ts := Option.some.inj (h2.symm.trans h1)
-  subst htt
+  rw [htt]
   refine ⟨Nat.le_refl _, ?_, ?_⟩ <;>
     simp only [show ¬ (ts.rip ≤ 1 ∧ 2 ≤ ts.rip) by omega,
       show ¬ (ts.rip ≤ 2 ∧ 3 ≤ ts.rip) by omega, ↓reduceIte]
@@ -71,16 +71,14 @@ theorem rel10_trans {s u t : S.SState} (hs : Phase10 s) (hu : Phase10 u) (ht : P
     simp only [↓reduceIte] at h
     exact h
   have htu4 : tu.rip ≤ 4 := phase10_rip_le hu2 htu
-  intro ts tt hts htt
-  obtain ⟨hmono1, hrdx1, hrcx1⟩ := h1 ts tu hts htu
-  obtain ⟨hmono2, hrdx2, hrcx2⟩ := h2 tu tt htu htt
-  obtain ⟨hmem1a, hmem1b⟩ := hm1 ts tu hts htu
-  obtain ⟨hmem2a, hmem2b⟩ := hm2 tu tt htu htt
-  have hmono : ts.rip ≤ tt.rip := Nat.le_trans hmono1 hmono2
-  have htt4 : tt.rip ≤ 4 := phase10_rip_le ht htt
-  have hts4 : ts.rip ≤ 4 := phase10_rip_le hs hts
-  constructor
-  · refine ⟨hmono, ?_, ?_⟩
+  refine ⟨fun ts tt hts htt => ?_, fun ts tt hts htt => ?_⟩
+  · obtain ⟨hmono1, hrdx1, hrcx1⟩ := h1 ts tu hts htu
+    obtain ⟨hmono2, hrdx2, hrcx2⟩ := h2 tu tt htu htt
+    obtain ⟨hmem1a, -⟩ := hm1 ts tu hts htu
+    have hmono : ts.rip ≤ tt.rip := Nat.le_trans hmono1 hmono2
+    have htt4 : tt.rip ≤ 4 := phase10_rip_le ht htt
+    have hts4 : ts.rip ≤ 4 := phase10_rip_le hs hts
+    refine ⟨hmono, ?_, ?_⟩
     · by_cases hc : ts.rip ≤ 1 ∧ 2 ≤ tt.rip
       · rw [if_pos hc]
         by_cases hc2 : tu.rip ≤ 1 ∧ 2 ≤ tt.rip
@@ -123,7 +121,13 @@ theorem rel10_trans {s u t : S.SState} (hs : Phase10 s) (hu : Phase10 u) (ht : P
             omega
           · rw [if_neg hc1] at hrcx1
             exact hrcx1
-  · constructor
+  · obtain ⟨hmono1, -, -⟩ := h1 ts tu hts htu
+    obtain ⟨hmono2, -, -⟩ := h2 tu tt htu htt
+    obtain ⟨hmem1a, hmem1b⟩ := hm1 ts tu hts htu
+    obtain ⟨hmem2a, hmem2b⟩ := hm2 tu tt htu htt
+    have htt4 : tt.rip ≤ 4 := phase10_rip_le ht htt
+    have hts4 : ts.rip ≤ 4 := phase10_rip_le hs hts
+    constructor
     · intro hle
       have hu3 : tu.rip ≤ 3 := by omega
       rw [hmem2a hu3, hmem1a hu3]
