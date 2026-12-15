@@ -304,12 +304,20 @@ theorem inOutAdv_probS_one {img : S.SImage} {hw : S.SHw}
       rfl
     rw [if_pos hval1]
 
-/-- The observation probability at depth `7` of the payload `word 1` for the
-    adversary answering `0` is `0`: its only output observation carries the
-    payload `word 0`. -/
-theorem inOutAdv_probS_zero {img : S.SImage} {hw : S.SHw}
-    (hio : img.io = S.genericContract.io) (hql : img.decl.qlabel 0 = 1)
-    (hrandom : ∀ q, img.decl.random q = [])
+/-- The trace of the seven gadget choices answering `0`. -/
+theorem inOutAdv_zero_trace {hw : S.SHw} :
+    S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7) =
+      [(S.SState.start S.genericOs, S.SEv.exec 0 0), (inOutAdvS1, S.SEv.wait 0),
+        (inOutAdvS2, S.SEv.offer 0 (inOutAdvT2.reg .rax)),
+        (inOutAdvS3, S.SEv.call 0 (inOutAdvT2.reg .rax) inOutAdvT2.args 0 []),
+        (inOutAdvS4 hw 0, S.SEv.exec 0 2), (inOutAdvS5 hw 0, S.SEv.exec 0 3),
+        (inOutAdvS6 hw 0,
+          S.SEv.call 0 ((inOutAdvT5 hw 0).reg .rax) (inOutAdvT5 hw 0).args 0 [])] := rfl
+
+/-- The gadget run answering `0` shows no output payload `word 1`: its only
+    output observation carries the payload `word 0`. -/
+theorem inOutAdv_zero_no_out1 {img : S.SImage} {hw : S.SHw}
+    (hio : img.io = S.genericContract.io)
     (hann : ∀ a, img.ann a = none)
     (hcode0 : img.code 0 = some (.movRI .rax 0))
     (hcode1 : img.code 1 = some .syscall)
@@ -319,31 +327,14 @@ theorem inOutAdv_probS_zero {img : S.SImage} {hw : S.SHw}
     (hcode5 : ∀ a, 5 ≤ a → img.code a = none)
     (hcrashes : hw.crashes = false) (hfaults : hw.faults = false)
     (hcpu : hw.cpuFaults = false) (hsamp : hw.sampling = false)
-    (hspec : hw.specFollowsCode = true)
-    (hdoit : hw.doit = true) (hfixed : hw.fixedFreq = true)
-    (hvalpref : hw.valPrefetch = false) :
-    S.probS img S.genericOs hw (inOutAdv hw 0)
-      (fun h => (fun p : List S.SObs × List (Nat → Prop) =>
-        ∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈ p.1)
-        (S.observe img hw 0 (S.traceOf S.genericOs h), S.enabledSeenS img S.genericOs hw h)) 7 =
-      0 := by
-  have hdraw : ∀ h, S.drawS img (inOutAdv hw 0 h) = none :=
-    fun h => inOutChoice_draw_none hio hrandom h.length
-  simp only [S.probS]
-  rw [expOfG_inOutHist hdraw]
-  ·
-    have htr0 : S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7) =
-        [(S.SState.start S.genericOs, S.SEv.exec 0 0), (inOutAdvS1, S.SEv.wait 0),
-          (inOutAdvS2, S.SEv.offer 0 (inOutAdvT2.reg .rax)),
-          (inOutAdvS3, S.SEv.call 0 (inOutAdvT2.reg .rax) inOutAdvT2.args 0 []),
-          (inOutAdvS4 hw 0, S.SEv.exec 0 2), (inOutAdvS5 hw 0, S.SEv.exec 0 3),
-          (inOutAdvS6 hw 0,
-            S.SEv.call 0 ((inOutAdvT5 hw 0).reg .rax) (inOutAdvT5 hw 0).args 0 [])] := rfl
+    (hspec : hw.specFollowsCode = true) :
+    ¬ (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
+      S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7))) := by
     obtain ⟨hs0, hs1, hs2, hs3, hs4, hs5, hs6⟩ :=
       inOutAdv_steps hcode0 hcode1 hcode2 hcode3 hcode4 pow64_pair.1
     have hrun : S.SRun img S.genericOs hw (S.SState.start S.genericOs)
         (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw 0) [] 7)) (inOutAdvS7 hw 0) := by
-      rw [htr0]
+      rw [inOutAdv_zero_trace]
       exact S.SRun.cons hs0 (S.SRun.cons hs1 (S.SRun.cons hs2 (S.SRun.cons hs3
         (S.SRun.cons hs4 (S.SRun.cons hs5 (S.SRun.cons hs6 (S.SRun.nil _)))))))
     have hinOut0 : InOutState (S.SState.start S.genericOs) none :=
@@ -365,7 +356,7 @@ theorem inOutAdv_probS_zero {img : S.SImage} {hw : S.SHw}
       obtain ⟨-, r', hgetD, hdisj⟩ := hfactout i st k args r ps htri
       rcases hdisj with hseen | ⟨i', st', args', -, hi'eq, hget0⟩
       · cases hseen
-      · rw [htr0] at hi'eq
+      · rw [inOutAdv_zero_trace] at hi'eq
         have hi'lt : i' < 7 := by
           have hlen := (List.getElem?_eq_some_iff.mp hi'eq).1
           simp only [List.length_cons, List.length_nil] at hlen
@@ -459,6 +450,36 @@ theorem inOutAdv_probS_zero {img : S.SImage} {hw : S.SHw}
         have hw1 : S.word 1 = 1 := rfl
         rw [hw0, hw1] at hgetD
         omega
-    rw [if_neg hnval0]
+    exact hnval0
+
+/-- The observation probability at depth `7` of the payload `word 1` for the
+    adversary answering `0` is `0`: its only output observation carries the
+    payload `word 0`. -/
+theorem inOutAdv_probS_zero {img : S.SImage} {hw : S.SHw}
+    (hio : img.io = S.genericContract.io) (hql : img.decl.qlabel 0 = 1)
+    (hrandom : ∀ q, img.decl.random q = [])
+    (hann : ∀ a, img.ann a = none)
+    (hcode0 : img.code 0 = some (.movRI .rax 0))
+    (hcode1 : img.code 1 = some .syscall)
+    (hcode2 : img.code 2 = some (.movRR .rdx .rax))
+    (hcode3 : img.code 3 = some (.movRI .rax 1))
+    (hcode4 : img.code 4 = some .syscall)
+    (hcode5 : ∀ a, 5 ≤ a → img.code a = none)
+    (hcrashes : hw.crashes = false) (hfaults : hw.faults = false)
+    (hcpu : hw.cpuFaults = false) (hsamp : hw.sampling = false)
+    (hspec : hw.specFollowsCode = true)
+    (hdoit : hw.doit = true) (hfixed : hw.fixedFreq = true)
+    (hvalpref : hw.valPrefetch = false) :
+    S.probS img S.genericOs hw (inOutAdv hw 0)
+      (fun h => (fun p : List S.SObs × List (Nat → Prop) =>
+        ∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈ p.1)
+        (S.observe img hw 0 (S.traceOf S.genericOs h), S.enabledSeenS img S.genericOs hw h)) 7 =
+      0 := by
+  have hdraw : ∀ h, S.drawS img (inOutAdv hw 0 h) = none :=
+    fun h => inOutChoice_draw_none hio hrandom h.length
+  simp only [S.probS]
+  rw [expOfG_inOutHist hdraw]
+  rw [if_neg (inOutAdv_zero_no_out1 hio hann hcode0 hcode1 hcode2 hcode3 hcode4 hcode5
+    hcrashes hfaults hcpu hsamp hspec)]
 
 end Gabbro.Core.Goal.M1.RefS
