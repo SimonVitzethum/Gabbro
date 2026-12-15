@@ -77,7 +77,8 @@ less than an item it covers. The coverage, measured on `dev`:
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
 | determinism, composition, portability (over A unconditional; over B conditional on the MCA direction, with sequential consistency stated for `ScOnly ∧ ClockFree` alongside), sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | effects only where the text names them | `EffectsFaithful(B)`, `SiteReached(B)` | stated |
-| the meaning of the text is the meaning of the language's forms | `M.elaborate p = elaborateText p` over instruction forms, assignments of expressions and `if`/`else`/`while` blocks, placed by address (K1.2) | **partial: §8.7 (calls K1.3, the forms of the inventory M₀.1)** |
+| the meaning of the core text is fixed by the base | `M.elaborate p = elaborateText p` over core lines (instructions, declarations, clauses) | stated (the blocks read today move to `Lang/` with M₀.1, §8.7) |
+| a form means what its core text does | per form a proved theorem in `Lang/` outside the trusted base; every leg holds for the core text whatever the translation did, declarations pass line for line | **open: §8.7, M₀.1** |
 | `WellFormedText ↔ ∃ E, Denotes`, unique denotation, round trip of the text | `DeclsWellFormed`, `stripText?`, `WellFormedText` only | **open: §8.7** |
 | every form of the inventory occurs in an accepted program whose run performs it | every step kind and transient choice only | **open: §8.7** |
 | every clause kind can be refused | — | **open: G2** |
@@ -220,7 +221,7 @@ Bindings that are part of the definitions:
 - `GoalLegs` is defined and proved in `core/` as the whole guarantee of every accepted program, not a
   list of leg names, with every leg for every accepted program: contracts, invariants, deadlock freedom, race
   freedom, ownership, authority, time and call logs. It is stated directly over `core/` and proved from `core/`
-  alone: there is no transport from the frozen model, and no premise, case or quantifier of the frozen `GabbroZiel`
+  alone: there is no transport from the frozen model, and no premise, case or quantifier of the frozen `GabbroGoal`
   (checker, oracle, budget, `Laufzeit`, `lebt0`, order assignments of `SchwachX`, address layout, `spawnSicht`,
   `SchwachX`, `ZeitAbX`) has a counterpart in the proof.
 - Clauses: the written clauses (`requires`, `ensures`, type, module, lock and loop invariants, `decreases`) are
@@ -604,7 +605,7 @@ without flags has one configuration.
   the clause language cannot be written; what can be written is decided. A program whose clauses are true but
   whose written invariants or measures are too weak for its verification conditions is refused with the failing
   condition, and is accepted once the invariant is strong enough.
-- `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never G, GX, W, the image, runs or the
+- `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never the machines A, B or S, the image, runs or the
   error notion. `I` never mentions `Accepted`. The real checker is a separate algorithm that decides `Local`
   exactly: `checker_correct : C.accepts E = true ↔ Local E` (a phase B obligation beside the goal), and
   `checker_explains : C.accepts E = false → Explains E (C.reason E)`: EVERY refusal carries a concrete witness of the
@@ -690,7 +691,7 @@ Handlers and NMIs are cut by the same rule and are movers against the steps
   is staged the same way: its first step narrows the table and records a pending narrowing token without
   touching any cache, the completion step (`flush` of the token) is enabled only when no cell of the range is
   wider than the table, and the invariant `TlbRightsCovered` says a cached cell grants more than the table
-  only inside a pending narrowing (THEOREM-MAP §219). `map` maps only
+  only inside a pending narrowing. `map` maps only
   pages with no table entry and no pending release token, and `tlbCovered_reachable` proves that no cached cell of
   such a range exists, so `map` needs no clearing of the range.
 - `Impl` (and so `I`) states carry lock owners, the ticket queue and hand-off, so a lock section with several units
@@ -847,7 +848,7 @@ storage of live secrets (§2.1).
 
 ## 5. What the model never contains
 
-`core/` is built without these; they exist only in the frozen `grammatik/`: `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
+`core/` has none of these: `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
 `HaltArt.budget`, `HaltArt.hardware` (an answer outside its declared type or promise takes the `else` channel of its
 question), `flagge` as a stop (it becomes a wait with a named condition), `nieZurueck` as a stop (a catalogue row with an
 explicit catalogue-bound wait state or a written exit), the `passes`
@@ -862,8 +863,7 @@ computed stack bound and allocation without a failure channel are refused.
 Lean modules in `core/Core/Waechter/`, part of the package root, that fail the build of `core/` — strict from its
 first semantic commit (M0; the scaffolding commit before it holds only the shape), with NO allow-list and no
 ratchet:
-1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else; it never imports
-   `grammatik/`, `stage0/` or `programmlogik/`); every module is reached from `Core.lean`; every file has fewer
+1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else); every module is reached from `Core.lean`; every file has fewer
    than 500 lines.
 2. `Accepted` whitelist (syntax, `I`, catalogue) and the reverse guard (`I` does not mention `Accepted`).
 3. Hash pins: the shape (`Frame`, `NonEmpty`, `Refines`, `NI`, `NINonEmpty`, `GabbroGoalForm`, `GabbroNIForm`, `Erasure`, `BudgetsMet`,
@@ -928,11 +928,11 @@ silicon behaves like its model), and the declared contract of the host operating
 limit of the language is restated as one of the four; every other limit
 named anywhere is open work of the model.
 
-Trusted, in two tiers that a guard counts (§6.9); what was tier 2, the meaning of the forms, is part of tier 1, because the goal fixes the elaboration (§8.7):
+Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is not trusted: the goal fixes the meaning of the core text, and every form is translated into core text outside the trusted base, with a proved theorem per form (§8.7):
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — the module list `trustedBaseModules` (`core/Core/Waechter/Package.lean`), all in `core/Core/Trusted/` outside `Proofs/`; the modules listed there as `trustedOutsideGoal` are not yet in the import closure of `Goal.Statement` and constrain no leg until a goal leg reads them (the guard refuses an entry the goal imports, and a tier-1 module that is neither imported nor listed) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 17 400, with no proof in tier 1), the elaboration a named part of it |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — the module list `trustedBaseModules` (`core/Core/Waechter/Package.lean`), all in `core/Core/Trusted/` outside `Proofs/`; the modules listed there as `trustedOutsideGoal` are not yet in the import closure of `Goal.Statement` and constrain no leg until a goal leg reads them (the guard refuses an entry the goal imports, and a tier-1 module that is neither imported nor listed) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 17 400, with no proof in tier 1), the elaboration a named part of it |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
@@ -979,17 +979,14 @@ order of the work.
 
 ## 8. Building `core/` — the plan
 
-The model is built FRESH in the package `core/`, not by migrating `grammatik/`. Rules:
-- `grammatik/` is frozen: no new features; only repairs that keep the `master` gate green. Its `gabbro_ziel` stays
-  green and is the interim promise until M12. There is no transport from `grammatik/` to `core/`: `core/` is proved
-  from its own definitions alone, and no package imports both.
-- Porting, never importing: a piece of `grammatik/` (or of an unmerged branch) enters `core/` as a copy rewritten
-  onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
+The model is built in the package `core/`, the only Lean package of the repository. Rules:
+- `core/` is proved from its own definitions alone.
+- Porting, never importing: a piece of older work or of an unmerged branch enters `core/` as a copy rewritten onto
+  `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
 - `core/` is green at every commit: the guards of §6 hold from the first semantic commit (M0), so a constructor enters only with
   its complete registry entry, and no step leaves a red build behind.
-- Stage 0 and GabbroV stay on `grammatik/` and are not moved onto `core/`: once `core/` is complete they fall away
-  and the seed chain of [PLAN-SEED.md](PLAN-SEED.md) (Z0/V0 → Z1 → end compiler) takes their place
-  (PLAN-COMPILER-READY, phase B).
+- The compiler path is the seed chain (Z0/V0 → Z1 → end compiler; PLAN-COMPILER-READY, phase B), built on
+  `core/`.
 - Each step is merged on its own after a green build of `core/`; sizes are new Lean lines (ranges); no other plan
   text restates them.
 
@@ -1002,7 +999,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 |---|---|---|
 | **H Hygiene** | tier 1 holds definitions and statements only (proofs in `Proofs/`); every tier-1 module lies in the import closure of `Goal.Statement` or is named with its reason in `trustedOutsideGoal`, a list that only shrinks; no hardware definition known to be false (no aliases standing in for an architecture's model); the size limit falls to 12 000 lines | — |
 | **K3 The goal is satisfiable** | `goal_satisfiable : ∃ M, GabbroGoal M` for a small model whose checker accepts a finite list of programs: first the legs without `NonVacuous` for one program, then each part of `NonVacuous` with its own program, then together. Until it builds, no new infrastructure beside M₀ | H |
-| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`; the compositional elaboration of §8.7 in tier 1, form by form | K3 |
+| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | K3 |
 | **M₀.2 Fragments** | every form elaborates into a fragment of `Instr` with its interface (registers, handles before and after, reference steps it may emit, points it marks); no form inserts a run-time check | M₀.1 |
 | **M₀.3 Checker** | `accepts` as a computed function of the text: typing with labels, ownership and authority, lock ranks and hold limits, the clause calculus deciding every clause, static bounds, reach and sessions; it decides or refuses | M₀.2 |
 | **M₀.4 Preservation** | one invariant of the reference state and the controls, kept by every instruction of every fragment, every outside step, crash, fault, transient run and noise; every leg of A follows, B by `aRunsAreBExecutions` | M₀.3 |
@@ -1232,8 +1229,7 @@ nothing and projects nothing.
 
 8. **Nothing else changes state.** `core/` contains no state and no step of the language outside
    `Core/Trusted` and libAB; the package guard refuses a declaration that names a state or a step anywhere
-   else. The earlier model layer (its machine, side machines, safety and observation definitions and goal
-   shapes) is removed; its forms are ported into `M₀` one by one, each as elaboration into code.
+   else. Forms enter `M₀` one by one, each as elaboration into code.
 
 Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, the removal of every
 other state machine and the guard of item 8; the devices of libAB and the driver kit for any device;
@@ -1314,37 +1310,37 @@ machine code are not part of the model.
 
 Critical path and order: the table of §8. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
-B7–B22, B25–B46, C11); Stage 0, GabbroV, the compiler and the kernel are not — Stage 0 and GabbroV stay on
-`grammatik/` and fall away once `core/` is complete, replaced by the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
+B7–B22, B25–B46, C11); the compiler and the kernel are not: the compiler path is the seed chain
 (Z0/V0 → Z1 → end compiler); the compiler and the kernel are built on `core/` directly and get easier
 through it.
 
-### 8.7 The text of the goal is the text of the language
+### 8.7 The text of the goal is the core text; the forms lie outside the trusted base
 
-`GabbroGoal` quantifies over program texts and fixes their meaning: `M.elaborate p = elaborateText p`. So the
-guarantees speak about exactly the texts whose meaning `elaborateText` defines, and that meaning is trusted
-text of tier 1. A model can therefore neither decode witnesses from a text nor give a form another meaning
-than the base does. Today `elaborateText` reads one instruction per line (`elaborateStmt : Stmt → Instr`), so
-the goal speaks about an instruction-shaped text and no form of more than one instruction can be written;
-AGENTS.md §2 forbids such an interface. The repair keeps the conjunct and widens what it binds:
+`GabbroGoal` quantifies over program texts and fixes their meaning: `M.elaborate p = elaborateText p`. The text it
+speaks about is the **core text**: one instruction, declaration or clause per line, with the meaning tier 1 gives
+it (`elaborateStmt`, `Decl.ofText`, the site map). A model can therefore neither decode witnesses from a text nor
+give a core line another meaning than the base does.
 
-1. **Forms and fragments.** `Form` is the inductive family of the surface forms (M₀.1), nested: blocks,
-   bounded loops, conditionals, scoped regions and locks, calls, and the forms of the inventory.
-   `Fragment` is a list of `Instr` with jump targets relative to its start. `elabForm : Form → Fragment` is one
-   rule per form; `place` relocates a fragment to an address. Both are definitions in tier 1.
-2. **The text.** `elaborateText` parses the text into a list of forms (the grammar of `Text`) and places their
-   fragments one after another; entries are named by function, not by line. The site map is computed from the
-   forms: every instruction of a fragment carries the site of the form it came from, so `siteOfText`,
-   `EntryBound` and `deviceBaseOfText` read the placed program instead of raw lines.
-3. **Proofs beside it.** That a fragment does what its form says (its effects, its interface, its reference
-   steps) is proved in `Proofs/`, form by form; the checker and the parser of the full syntax into forms are
-   not trusted.
-4. **Calls.** Without an indirect jump, a call is the placed fragment of its callee (bounded recursion
-   unrolled to its decided depth); a call instruction with a return address enters `Instr` with its meaning in
-   A and in B when the code size demands it.
-5. **Order.** K1.1: `Fragment`, `place` and the composition, with every present line form as a one-instruction
-   fragment (same meaning, no change of a leg). K1.2: blocks, conditionals and bounded loops as forms of more
-   than one instruction, with the site map from the forms. K1.3: calls. Then every form of the inventory in
+The forms of the language (blocks, bounded loops, conditionals, scoped regions and locks, calls, and the forms of
+the inventory) are not part of the trusted base; they live in `core/Core/Lang/`. The forms grow with the language
+while the trusted base stays the size of A, B and the goal (§7):
+
+1. **Forms and their translation.** `Form` is the inductive family of the surface forms (M₀.1), nested.
+   `lower : List Form → core text` is one rule per form, with jump targets placed by address; the parser of the
+   full syntax into forms belongs with it. Neither is trusted.
+2. **Proofs per form.** That the core text of a form does what the form says (its effects, its interface, its
+   reference steps, its sites) is a proved theorem in `Lang/`, form by form; it is never a premise of the goal.
+3. **What a wrong translation can do.** Every leg of the goal holds for the core text the checker decides and the
+   compiler compiles, whatever `lower` produced: a wrong translation can make a program compute something other
+   than its forms say (the per-form theorems exclude that), never break a leg. Declarations and clauses pass
+   into the core text line for line, a proved theorem of `lower`, so a translation cannot drop a label, a
+   contract or a bound the user wrote.
+4. **Calls.** Without an indirect jump, a call is the placed core text of its callee (bounded recursion unrolled to
+   its decided depth); a call instruction with a return address enters `Instr`, with its meaning in A and in B,
+   when the code size demands it.
+5. **Order.** The `if`/`else`/`while` blocks and assignments that `elaborateText` reads today move to `Lang/` with
+   M₀.1, leaving one core line per instruction in tier 1; then calls (K1.3) and every form of the inventory in
    M₀.1–M₀.2.
 
-The meaning of the goal widens with each step (it speaks about more of the language) and never narrows.
+The user never writes core text: it is the representation the checker and the compiler read, as AGENTS.md §2
+requires of every instruction-shaped interface.

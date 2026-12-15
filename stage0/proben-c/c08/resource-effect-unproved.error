@@ -1,1 +1,0 @@
-`main` declares `pure` but calls something with `writes kiste.slots`

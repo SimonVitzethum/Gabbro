@@ -314,15 +314,17 @@ theorem pSpawnJoin_sites : sitesOf p_spawnjoin =
     (pSpawnJoinS.map fun s => joinWords (printStmt s)).flatMap lineSites :=
   sitesOf_printTextOf pSpawnJoin_textOk pSpawnJoin_ne
 
-/-- The header of `p_preempt`: context `2` enters at absolute line `7`. -/
-def pPreemptD : List DeclLine := [.entry 2 7]
+/-- The header of `p_preempt`: context `2` enters at absolute line `8`. -/
+def pPreemptD : List DeclLine := [.entry 2 8]
 
 /-- The body of `p_preempt`: spawn context `2`, preempt it, send and stop; the spawned
-    context's sending loop head is at body index `6`. -/
+    context's sending loop head is at body index `7`. The `const 0` after the `preempt`
+    overwrites the register the preempt execution labelled with `1 <<< 64`, so the
+    following send carries label `0`. -/
 def pPreemptS : List Stmt :=
   [.const (.num 0) 2, .send (.num 0) (.num 0) 0 0 false none, .spawn (.num 0) 0,
-    .preempt (.num 0), .send (.num 0) (.num 0) 0 0 false none, .stop,
-    .send (.num 0) (.num 0) 0 0 false none, .jump 7]
+    .preempt (.num 0), .const (.num 0) 0, .send (.num 0) (.num 0) 0 0 false none, .stop,
+    .send (.num 0) (.num 0) 0 0 false none, .jump 8]
 
 /-- The preempt program. -/
 def p_preempt : String := printTextOf pPreemptD pPreemptS
@@ -339,11 +341,12 @@ theorem pPreempt_declPrintable : ∀ d ∈ pPreemptD, DeclPrintable d := by
 theorem pPreempt_textOk : ∀ s ∈ pPreemptS, StmtTextOk s := by
   intro s hs
   simp only [pPreemptS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_send_none
   · exact stmtTextOk_spawn
   · exact stmtTextOk_preempt
+  · exact stmtTextOk_const
   · exact stmtTextOk_send_none
   · exact stmtTextOk_stop
   · exact stmtTextOk_send_none
@@ -355,7 +358,7 @@ theorem pPreempt_code : ∀ i s, pPreemptS[i]? = some s →
   fun i s hs => elaborateText_printTextOf_instr pPreempt_textOk pPreempt_ne hs
 
 theorem pPreempt_text : declLines p_preempt = pPreemptD ∧ rowsOfText p_preempt = [] ∧
-    osOfText p_preempt = 0 ∧ entriesOfText p_preempt = [(2, 7)] ∧
+    osOfText p_preempt = 0 ∧ entriesOfText p_preempt = [(2, 8)] ∧
     durableOfText p_preempt = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_preempt,
@@ -365,7 +368,7 @@ theorem pPreempt_text : declLines p_preempt = pPreemptD ∧ rowsOfText p_preempt
       entriesOfText_printTextOf pPreempt_declPrintable pPreempt_textOk pPreempt_ne,
       durableOfText_printTextOf pPreempt_declPrintable pPreempt_textOk pPreempt_ne] <;> simp only [pPreemptD] <;> rfl
 
-theorem pPreempt_entry : (elaborateText p_preempt).entry 2 = 7 := by
+theorem pPreempt_entry : (elaborateText p_preempt).entry 2 = 8 := by
   simp only [p_preempt, entry_printTextOf pPreempt_declPrintable pPreempt_textOk pPreempt_ne]
   simp only [pPreemptD]
   rfl
