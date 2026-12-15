@@ -363,8 +363,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
         (∀ k, k ≠ l.length → b k = a k) →
         b l.length = some (.recv c m) → a l.length = some (.recv c m') →
         canonicalHandoff a i j ↔ canonicalHandoff b i j := by
-      intro a b
-      intro hkey ha hb hkey2 hb2 ha2
+      intros a b hkey ha hb hkey2 hb2 ha2
       constructor <;> intro hh
       · obtain ⟨hlt, hdisj⟩ := hh
         refine ⟨hlt, ?_⟩
