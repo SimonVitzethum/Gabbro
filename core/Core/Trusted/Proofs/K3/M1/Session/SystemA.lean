@@ -174,12 +174,12 @@ theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
               Option (Nat × Ctx × Msg)) = some (j, c, m) := hdel
           simp only [Option.some.injEq, Prod.mk.injEq] at hdel2
           obtain ⟨hj, hc0, hm⟩ := hdel2
-          exact ⟨rfl, by omega⟩
+          exact ⟨by rw [← hm], by omega⟩
         · have hdel2 : (some (0, 0, ({ qid := 0, label := 0, payload := v } : Msg)) :
               Option (Nat × Ctx × Msg)) = some (j, c, m) := hdel
           simp only [Option.some.injEq, Prod.mk.injEq] at hdel2
           obtain ⟨hj, hc0, hm⟩ := hdel2
-          exact ⟨rfl, by omega⟩
+          exact ⟨by rw [← hm], by omega⟩
       · rw [hev] at hdel
         simp only [deliver] at hdel
         cases hdel
