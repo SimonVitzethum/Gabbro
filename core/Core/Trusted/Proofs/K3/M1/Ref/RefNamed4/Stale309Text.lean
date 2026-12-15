@@ -220,7 +220,7 @@ theorem r309stale_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
           · by_cases h6 : pc = 6
             · subst h6
               simp only [h1, h2, h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
-              exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
+              exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
             · by_cases h7 : pc = 7
               · subst h7
                 simp only [h1, h2, h3, h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
