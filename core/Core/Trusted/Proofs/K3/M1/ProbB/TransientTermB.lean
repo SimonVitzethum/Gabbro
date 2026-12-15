@@ -36,9 +36,10 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
     (hHb : ∀ {a b : Nat}, a < bound → b < bound → (Hb x a b ↔ Hb z a b))
     (hNoCrash : ∀ j, j < bound → x.event j ≠ some .crash)
     (hWFx : x.WellFormed) (hWFz : z.WellFormed) :
-    ∀ {n : Nat} {t : TCtl} {w w1 ds : Nat} {sc : List TChoice},
-      TransientB x code hw c i [] [] n t w w1 ds sc →
-      TransientB z code hw c i [] [] n t w w1 ds sc := by
+    ∀ {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w1 ds : Nat}
+      {sc : List TChoice},
+      TransientB x code hw c i done fw n t w w1 ds sc →
+      TransientB z code hw c i done fw n t w w1 ds sc := by
   intro n t w w1 ds sc h1
   induction h1 with
   | @done done fw t w =>
