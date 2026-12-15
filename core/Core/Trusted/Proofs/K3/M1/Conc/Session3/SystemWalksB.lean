@@ -293,7 +293,7 @@ theorem endViewSeg_sess_mem {xs : Nat → Execution}
   rw [endViewSeg_eq_sessViewStep]
   exact sessViewStep_foldl_mem (fun i => endStep_sess_form hform hk dlv i)
     (List.range (xs k).size) ([], false, none, false)
-    (fun z hz => (List.not_mem_nil z hz).elim)
+    (fun z hz => (List.not_mem_nil hz).elim)
 
 /-- The classification of the pair's executions under a system execution over B. -/
 theorem sess_pair_b_class {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -357,7 +357,7 @@ theorem k3m1_sess_sysFlowsB {M : CodeModel} (hE : M.elaborate = elaborateText)
   · cases hcase
   · have hm : m = ⟨0, 0, v⟩ := by
       simp only [Ev.send.injEq, Option.some.injEq] at hcase
-      exact hcase.2.1.symm
+      exact hcase.2.1
     rw [hm]
     simp only [Flows, Nat.zero_and]
   · cases hcase
@@ -401,6 +401,7 @@ theorem sess_waitsOnB_char {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hk2.2.2 with ⟨hh, -⟩ | ⟨hh, -⟩
     · rw [hh]; exact FA
     · rw [hh]; exact FB
+  rcases sessWiring_out k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
   have hc0 : c = 0 := hdst.symm
   have hregq : u.reg q = 0 := hqid.symm
   obtain (⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩ | ⟨hpc, hins⟩) :=
