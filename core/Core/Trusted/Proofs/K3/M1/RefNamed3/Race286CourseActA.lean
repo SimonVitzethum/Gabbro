@@ -33,8 +33,11 @@ theorem r286raceActA_crashFree :
     cases hi
 
 theorem r286raceActA_startOf {M : CodeModel} (i : Nat) :
-    (r286raceRunXA (M := M)).startOf i = 0 :=
-  startOf_eq_zero_of_crashFree r286raceActA_crashFree i
+    (r286raceRunXA (M := M)).startOf i = 0 := by
+  show (Execution.ofList r286raceRunEvsA (M.initDom r286race)
+    (durableOfText r286race)).startOf i = 0
+  rw [r286race_durable_none]
+  exact startOf_eq_zero_of_crashFree r286raceActA_crashFree i
 
 theorem r286raceActA_noCrash {M : CodeModel} (i : Nat) :
     (r286raceRunXA (M := M)).event i ≠ some Ev.crash := by
@@ -134,8 +137,7 @@ theorem r286raceActA_is_pairwise :
                           omega
                         · apply List.Pairwise.cons
                           · intro a ha
-                            simp only [List.not_mem_nil] at ha
-                            omega
+                            cases ha
                           · exact List.Pairwise.nil
 
 /-- The untimed course of context `1` in trace A (thirteen events). -/
