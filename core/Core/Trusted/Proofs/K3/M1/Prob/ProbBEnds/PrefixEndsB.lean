@@ -108,7 +108,10 @@ theorem canonical_append_iff_ends {y : Execution} (hWF : y.WellFormed)
   constructor
   · rintro ⟨hlt, h⟩
     refine ⟨hlt, ?_⟩
-    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ |
+      ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩,
+      h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5,
+      h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
     · refine Or.inl ⟨c, c', l, rank, ?_, ?_, ?_⟩
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
@@ -131,7 +134,8 @@ theorem canonical_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
       · exact h3
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_,
+      ?_, ?_, ?_, ?_, ?_⟩)))))
       · rwa [hev i hi] at h1
       · exact hai
       · obtain ⟨c', o', l', k', p', d', ly', h4a, h4b⟩ := hex
@@ -154,7 +158,10 @@ theorem canonical_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       · rwa [hev j hj] at h2
   · rintro ⟨hlt, h⟩
     refine ⟨hlt, ?_⟩
-    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ |
+      ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩,
+      h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2, h5,
+      h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
     · refine Or.inl ⟨c, c', l, rank, ?_, ?_, ?_⟩
       · rwa [hev i hi]
       · rwa [hev j hj]
@@ -177,7 +184,8 @@ theorem canonical_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       · rwa [hev i hi]
       · rwa [hev j hj]
       · exact h3
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, ?_,
+      ?_, ?_, ?_, ?_, ?_⟩)))))
       · rwa [hev i hi]
       · exact hai
       · obtain ⟨c', o', l', k', p', d', ly', h4a, h4b⟩ := hex

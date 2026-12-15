@@ -313,7 +313,8 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> rw [heq] at huse <;> rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;>
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> rw [heq] at huse <;>
+          rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;>
         cases hu
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur

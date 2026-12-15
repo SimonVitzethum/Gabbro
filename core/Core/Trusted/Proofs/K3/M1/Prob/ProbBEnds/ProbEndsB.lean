@@ -229,7 +229,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
               m.qid = 0 ∧ m.payload ≠ 0 := by
           intro hbadz
           obtain ⟨j, m, hj, hqid, hpay⟩ := hbadz
-          rcases htr (P := fun e => ∃ m', e = .recv 0 m' ∧ m'.qid = 0 ∧ m'.payload ≠ 0) hzpre hzbound ⟨j, .recv 0 m, hj, m, rfl, hqid, hpay⟩ with h1 | ⟨e, he, m2, he2, hqid2, hpay2⟩
+          rcases htr (P := fun e => ∃ m', e = .recv 0 m' ∧ m'.qid = 0 ∧ m'.payload ≠ 0) hzpre hzbound ⟨j,
+            .recv 0 m, hj, m, rfl, hqid, hpay⟩ with h1 | ⟨e, he, m2, he2, hqid2, hpay2⟩
           · obtain ⟨i, e2, hi2, m3, he3, hqid3, hpay3⟩ := h1
             rw [he3] at hi2
             exact Or.inl ⟨i, m3, hi2, hqid3, hpay3⟩
@@ -241,7 +242,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
               m.qid = 0 := by
           intro hrecvz
           obtain ⟨j, m, hj, hqid⟩ := hrecvz
-          rcases htr (P := fun e => ∃ m', e = .recv 0 m' ∧ m'.qid = 0) hzpre hzbound ⟨j, .recv 0 m, hj, m, rfl, hqid⟩ with h1 | ⟨e, he, m2, he2, hqid2⟩
+          rcases htr (P := fun e => ∃ m', e = .recv 0 m' ∧ m'.qid = 0) hzpre hzbound ⟨j, .recv 0 m, hj, m, rfl,
+            hqid⟩ with h1 | ⟨e, he, m2, he2, hqid2⟩
           · obtain ⟨i, e2, hi2, m3, he3, hqid3⟩ := h1
             rw [he3] at hi2
             exact Or.inl ⟨i, m3, hi2, hqid3⟩
@@ -377,7 +379,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         by_cases hi2 : i = (lastExec (M.initDom p_ends) hh).size
         · subst hi2
           rw [hfillEv d2]
-          exact ⟨fun hc => by simp only [Option.some.injEq, reduceCtorEq] at hc, fun l v hc => by simp only [Option.some.injEq, reduceCtorEq] at hc⟩
+          exact ⟨fun hc => by simp only [Option.some.injEq, reduceCtorEq] at hc,
+            fun l v hc => by simp only [Option.some.injEq, reduceCtorEq] at hc⟩
         · have h1 := hg2 i
           rw [heqEv d1 i hi2] at h1
           rw [heqEv d2 i hi2]
@@ -520,7 +523,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   have hlt2 : j < (fillB (M.initDom p_ends) hh (A hh) d).size :=
                     (hEF.1.1.domain j).mp (Option.isSome_iff_ne_none.mpr hj)
                   omega
-                rcases htrd (P := fun e => e = .endCtx 0) hd hpre hzbound ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
+                rcases htrd (P := fun e => e = .endCtx 0) hd hpre hzbound
+                  ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
                 · obtain ⟨i, e, hi2, heq⟩ := h1
                   subst heq
                   exact hend ⟨i, hi2⟩
@@ -597,7 +601,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   omega
                 refine endsVal_of_recv0 ?_ ?_ ?_
                 · rintro ⟨i, hi⟩
-                  rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
+                  rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi,
+                    rfl⟩ with h1 | ⟨e, he, hP⟩
                   · obtain ⟨i, e, hi2, heq⟩ := h1
                     subst heq
                     exact hend ⟨i, hi2⟩
@@ -605,7 +610,10 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     cases he
                     cases hP
                 · rintro ⟨j, m2, hj, hqid2, hpay2⟩
-                  rcases htrd (P := fun e => ∃ m', e = .recv 0 m' ∧ m'.qid = 0 ∧ m'.payload ≠ 0) (by omega) hpre0 hzbound0 ⟨j, .recv 0 m2, hj, m2, rfl, hqid2, hpay2⟩ with h1 | ⟨e, he, m3, he3, hqid3, hpay3⟩
+                  rcases htrd (P := fun e => ∃ m',
+                      e = .recv 0 m' ∧ m'.qid = 0 ∧ m'.payload ≠ 0) (by omega) hpre0
+                      hzbound0 ⟨j, .recv 0 m2, hj, m2, rfl, hqid2, hpay2⟩
+                      with h1 | ⟨e, he, m3, he3, hqid3, hpay3⟩
                   · obtain ⟨i, e2, hi2, m4, he4, hqid4, hpay4⟩ := h1
                     rw [he4] at hi2
                     exact hbad ⟨i, m4, hi2, hqid4, hpay4⟩
@@ -633,7 +641,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   omega
                 refine endsVal_of_bad ?_ ?_
                 · rintro ⟨i, hi⟩
-                  rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
+                  rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi,
+                    rfl⟩ with h1 | ⟨e, he, hP⟩
                   · obtain ⟨i, e, hi2, heq⟩ := h1
                     subst heq
                     exact hend ⟨i, hi2⟩

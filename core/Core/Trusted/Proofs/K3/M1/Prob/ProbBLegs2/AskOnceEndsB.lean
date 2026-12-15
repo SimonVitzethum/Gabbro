@@ -91,7 +91,9 @@ theorem thread_ends_ask_separated {C : Code}
       · exact Or.inr ⟨k, hk, hklt⟩
   | @emit t t' ins i e evs dm w hown hinstr hem hdm hsub ih =>
     intro ht hpair
-    obtain ⟨heform, hcontinv⟩ : (_ ∨ _) ∧ endsInvX x { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } :=
+    obtain ⟨heform, hcontinv⟩ : (_ ∨ _) ∧ endsInvX x { t' with owed :=
+      some ⟨ins, t.view ins, t.touchOf t' ins,
+      hw.timingCell dm, w, false⟩ } :=
       endsInvX_emit hInstr ht hown hinstr hem
     obtain ⟨ih1, ih2⟩ := ih hcontinv (List.pairwise_cons.mp hpair).2
     have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,

@@ -250,7 +250,8 @@ theorem thread_ends_send_label {C : Code}
         intro p hp m ch rel ai hpeq
         rcases List.mem_cons.mp hp with rfl | hp
         · cases hpeq
-        · exact ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, fun e he => hctl e (List.mem_filter.mp he).1⟩ p hp m ch rel ai hpeq
+        · exact ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r,
+          fun e he => hctl e (List.mem_filter.mp he).1⟩ p hp m ch rel ai hpeq
     · rw [ho] at hown; cases hown
     · have hie : ins = .take 1 0 := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
@@ -295,7 +296,8 @@ theorem thread_ends_send_label {C : Code}
           rw [hctlLab]
           simp only [TCtl.atJoin, hlab, joinLabel, Bool.false_and, Bool.false_eq_true,
             ↓reduceIte, Nat.or_zero, Nat.zero_or]
-        · exact ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, fun e he => hctl e (List.mem_filter.mp he).1⟩ pp hp m ch rel ai2 hpeq
+        · exact ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r,
+          fun e he => hctl e (List.mem_filter.mp he).1⟩ pp hp m ch rel ai2 hpeq
     · rw [ho] at hown; cases hown
     · have hie : ins = .jump 7 := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
