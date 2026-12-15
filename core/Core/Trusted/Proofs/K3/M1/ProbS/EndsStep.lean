@@ -968,7 +968,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hrax2 h] at hd
           cases hd
         · intro _
-          rw [hregq .rdi (by decide) (by decide) (by decide), hrdi (by omega)]
+          rw [hregq .rdi (by intro h; cases h) (by intro h; cases h) (by intro h; cases h), hrdi (by omega)]
           exact word_zero
         · intro hr
           exfalso
@@ -1014,7 +1014,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · intro _
           rw [hrip', h]
         · intro _
-          rw [hregq .rdi (by decide) (by decide) (by decide), hrdi (by omega)]
+          rw [hregq .rdi (by intro h; cases h) (by intro h; cases h) (by intro h; cases h), hrdi (by omega)]
           exact word_zero
         · intro hr
           exfalso
@@ -1037,7 +1037,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hrip', h] at hr2
           omega
         · intro _
-          rw [hregq .rbx (by decide) (by decide) (by decide), hrbx (by omega)]
+          rw [hregq .rbx (by intro h; cases h) (by intro h; cases h) (by intro h; cases h), hrbx (by omega)]
           exact word_one
         · intro hr
           exfalso
@@ -1062,7 +1062,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hrax15 h] at hd
           cases hd
         · intro _
-          rw [hregq .rdi (by decide) (by decide) (by decide), hrdi (by omega)]
+          rw [hregq .rdi (by intro h; cases h) (by intro h; cases h) (by intro h; cases h), hrdi (by omega)]
           exact word_zero
         · intro hr
           exfalso
@@ -1085,14 +1085,14 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hrip', h] at hr2
           omega
         · intro _
-          rw [hregq .rbx (by decide) (by decide) (by decide), hrbx (by omega)]
+          rw [hregq .rbx (by intro h; cases h) (by intro h; cases h) (by intro h; cases h), hrbx (by omega)]
           exact word_one
         · intro hr
           exfalso
           rw [hrip', h] at hr
           omega
         · intro _ _
-          rw [hregq .r12 (by decide) (by decide) (by decide),
+          rw [hregq .r12 (by intro h; cases h) (by intro h; cases h) (by intro h; cases h),
             hloop (by omega) (hdonef_of (c := 9) (by omega))]
           exact word_one
     · rw [hcrash] at he

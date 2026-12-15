@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- `beforeHwS` of an append after a crash or fault in the history is the prefix. -/
-theorem beforeHwS_append_of_bad {os : S.Os} {h : List S.SChoice} {l : List S.SChoice}
+theorem beforeHwS_append_of_bad {h : List S.SChoice} {l : List S.SChoice}
     (hh : ∃ ch ∈ h, ch.1 = some .crash ∨ ∃ a v, ch.1 = some (.fault a v)) :
     S.beforeHwS (h ++ l) = S.beforeHwS h := by
   induction h with
@@ -59,8 +59,36 @@ theorem beforeHwS_append_of_bad {os : S.Os} {h : List S.SChoice} {l : List S.SCh
                     simp only [Option.some.injEq] at hbad <;> cases hbad
                 · exact h1))
 
-/-- `beforeHwS` of an append with no crash or fault anywhere is the append of prefixes. -/
-theorem beforeHwS_append {os : S.Os} {h : List S.SChoice} {ch : S.SChoice}
+/-- `beforeHwS` of an append ending in a crash or fault, over a history with none, is the prefix. -/
+theorem beforeHwS_append_bad_singleton {h : List S.SChoice} {ch : S.SChoice}
+    (hh : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
+    (hc : ch.1 = some .crash ∨ ∃ a v, ch.1 = some (.fault a v)) :
+    S.beforeHwS (h ++ [ch]) = S.beforeHwS h := by
+  induction h with
+  | nil =>
+      simp only [S.beforeHwS, List.nil_append, List.takeWhile_cons, List.takeWhile_nil]
+      rcases hc with hc | ⟨a, v, hc⟩ <;>
+        simp only [S.beforeHwS, List.takeWhile_cons, hc, Bool.false_eq_true, ↓reduceIte,
+          List.takeWhile_nil]
+  | cons a h ih =>
+      have ha := hh a List.mem_cons_self
+      have hh' : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a' v, c.1 ≠ some (.fault a' v) :=
+        fun c hc' => hh c (List.mem_cons_of_mem _ hc')
+      cases ha1 : a.1 with
+      | none =>
+          simp only [S.beforeHwS, List.cons_append, List.takeWhile_cons, ha1, if_true]
+          exact congrArg (a :: ·) (ih hh')
+      | some e =>
+          cases e with
+          | crash => exact absurd ha1 ha.1
+          | fault a' v => exact absurd ha1 (ha.2 a' v)
+          | _ =>
+              simp only [S.beforeHwS, List.cons_append, List.takeWhile_cons, ha1, if_true]
+              exact congrArg (a :: ·) (ih hh')
+
+/-- `beforeHwS` of an append with no crash or fault anywhere is the append of prefixes (no
+    operating system parameter occurs). -/
+theorem beforeHwS_append {h : List S.SChoice} {ch : S.SChoice}
     (hh : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hc : ch.1 ≠ some .crash ∧ ∀ a v, ch.1 ≠ some (.fault a v)) :
     S.beforeHwS (h ++ [ch]) = S.beforeHwS h ++ [ch] := by
@@ -91,7 +119,7 @@ theorem beforeHwS_append {os : S.Os} {h : List S.SChoice} {ch : S.SChoice}
               exact congrArg (a :: ·) (ih hh')
 
 /-- `beforeHwS h = h` when no choice of `h` is a crash or fault. -/
-theorem beforeHwS_of_not_bad {os : S.Os} {h : List S.SChoice}
+theorem beforeHwS_of_not_bad {h : List S.SChoice}
     (hh : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v)) :
     S.beforeHwS h = h := by
   induction h with
@@ -113,7 +141,7 @@ theorem beforeHwS_of_not_bad {os : S.Os} {h : List S.SChoice}
               exact congrArg (a :: ·) (ih hh')
 
 /-- The first answer of an appended history. -/
-theorem firstAnswerS_append {img : S.SImage} {os : S.Os} {q : Nat}
+theorem firstAnswerS_append {img : S.SImage} {q : Nat}
     {h : List S.SChoice} {ch : S.SChoice} :
     S.firstAnswerS img q (h ++ [ch]) =
       (S.firstAnswerS img q h).or (match ch.1 with
