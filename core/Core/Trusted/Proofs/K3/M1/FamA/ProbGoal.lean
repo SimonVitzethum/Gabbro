@@ -447,7 +447,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
       exact List.map_eq_nil_iff.mp hmap.symm
     | cons i is' =>
       obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := (hmem i).mp List.mem_cons_self
-      have hctx0 : e.ctx = 0 := by
+      have hctx0 : e.ctx = c := by
         rcases hctx with h1 | h1
         · exact h1
         · rw [hout] at h1
@@ -455,7 +455,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
       have hmemE : e ∈ evsy := hxev i e hev
       rcases hforms e hmemE with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
         ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;>
-        rw [h] at hctx0 <;> exact absurd hctx0.symm hc0
+        rw [h] at hctx0 <;> simp only [Ev.ctx] at hctx0 <;> exact absurd hctx0.symm hc0
   have hes_of_map : ∀ {evsy : List Ev} {isy : List Nat} {esy : List Ev},
       isy.map (fun i => (evsy[i]?).map Ev.untimed) = esy.map some →
       esy = isy.map (fun i => ((evsy[i]?).map Ev.untimed).getD .crash) := by
@@ -510,8 +510,8 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     have hviewy_eq := f1_course_view hout hnoendy hformy ⟨isy, hpwy, hmemy, hmapy2⟩ hviewy
     have hpref := hagree 0 _ _ hviewx hviewy
     rw [hviewx_eq, hviewy_eq] at hpref
-    have hsegx := f1_segCourse_patpref (phase := 0) (seg := n) hformsx hpatx
-    have hsegy := f1_segCourse_patpref (phase := 0) (seg := n) hformy hpaty
+    have hsegx := f1_segCourse_patpref (phase := 0) (seg := n) _ hformsx hpatx
+    have hsegy := f1_segCourse_patpref (phase := 0) (seg := n) _ hformy hpaty
     rw [← hesx] at hsegx
     rw [← hesy] at hsegy
     have hes_eq := f1_course_eq hsegx.1 hsegx.2 rfl
@@ -545,7 +545,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
   · have hes0 : es = [] := hempty_of_ctx hc0 hmemx hformsx hxevx hmapx2
     have hes'0 : es' = [] := hempty_of_ctx hc0 hmemy hformy hxevy hmapy2
     rw [hes0, hes'0]
-    exact ⟨List.prefix_refl _, fun _ _ _ _ => rfl⟩
+    exact ⟨Or.inl (List.prefix_refl _), fun _ _ _ _ => rfl⟩
 
 end Gabbro.Core.Goal.M1.FamA
 
