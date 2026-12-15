@@ -287,7 +287,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 12 (hw.timingCell 0)) (.take 9 3)
           ((tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact @Thread.touch x310 (M.code r309stale) hw 0 _ ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ 12 [(13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h13
+    exact @Thread.touch x310 (M.code r309stale) hw 0 { tB5 (M := M) with owed := some ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ } ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ 12 [(13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h13
   have h11 : Thread x310 (M.code r309stale) hw 0
       { tB5 (M := M) with owed := some ⟨.take 9 3,
           (tB4 (M := M)).view (.take 9 3),
@@ -298,7 +298,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     rw [show tickTEv310 = .tick 0
         (hw.dur (.take 9 3) 0 ((tB4 (M := M)).view (.take 9 3))) true from by
       simp only [tickTEv310, hdur]]
-    exact @Thread.tick x310 (M.code r309stale) hw 0 _ ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ 11 [(12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 11 (by omega)) h12
+    exact @Thread.tick x310 (M.code r309stale) hw 0 { tB5 (M := M) with owed := some ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ } ⟨.take 9 3, (tB4 (M := M)).view (.take 9 3), (tB4 (M := M)).touchOf (tB5 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ 11 [(12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 11 (by omega)) h12
   have h10 : Thread x310 (M.code r309stale) hw 0 (tB4 (M := M))
       [(10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310),
         (14, tickEv310), (15, touchEv310)] :=
@@ -314,7 +314,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 9 (hw.timingCell 0)) (.msgPayload 4 9)
           ((tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact @Thread.touch x310 (M.code r309stale) hw 0 _ ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, true⟩ 9 [(10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h10
+    exact @Thread.touch x310 (M.code r309stale) hw 0 { tB4 (M := M) with owed := some ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, true⟩ } ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, true⟩ 9 [(10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h10
   have h8' : Thread x310 (M.code r309stale) hw 0
       { tB4 (M := M) with owed := some ⟨.msgPayload 4 9,
           (tB3 (M := M)).view (.msgPayload 4 9),
@@ -325,7 +325,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     rw [show tickEv310 = .tick 0
         (hw.dur (.msgPayload 4 9) 0 ((tB3 (M := M)).view (.msgPayload 4 9))) false from by
       simp only [tickEv310, hdur]]
-    exact @Thread.tick x310 (M.code r309stale) hw 0 _ ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, false⟩ 8 [(9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 8 (by omega)) h8
+    exact @Thread.tick x310 (M.code r309stale) hw 0 { tB4 (M := M) with owed := some ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, false⟩ } ⟨.msgPayload 4 9, (tB3 (M := M)).view (.msgPayload 4 9), (tB3 (M := M)).touchOf (tB4 (M := M)) (.msgPayload 4 9), hw.timingCell 0, 0, false⟩ 8 [(9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 8 (by omega)) h8
   have h7 : Thread x310 (M.code r309stale) hw 0 (tB3 (M := M))
       [(8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310),
         (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] :=
@@ -342,7 +342,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 7 (hw.timingCell 0)) (.take 9 3)
           ((tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact @Thread.touch x310 (M.code r309stale) hw 0 _ ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ 7 [(8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h7
+    exact @Thread.touch x310 (M.code r309stale) hw 0 { tB3 (M := M) with owed := some ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ } ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, true⟩ 7 [(8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h7
   have h6' : Thread x310 (M.code r309stale) hw 0
       { tB3 (M := M) with owed := some ⟨.take 9 3,
           (tB2 (M := M)).view (.take 9 3),
@@ -354,7 +354,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     rw [show tickTEv310 = .tick 0
         (hw.dur (.take 9 3) 0 ((tB2 (M := M)).view (.take 9 3))) true from by
       simp only [tickTEv310, hdur]]
-    exact @Thread.tick x310 (M.code r309stale) hw 0 _ ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ 6 [(7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 6 (by omega)) h6
+    exact @Thread.tick x310 (M.code r309stale) hw 0 { tB3 (M := M) with owed := some ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ } ⟨.take 9 3, (tB2 (M := M)).view (.take 9 3), (tB2 (M := M)).touchOf (tB3 (M := M)) (.take 9 3), hw.timingCell 0, 0, false⟩ 6 [(7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 6 (by omega)) h6
   have h5 : Thread x310 (M.code r309stale) hw 0 (tB2 (M := M))
       [(5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310),
         (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310),
@@ -372,7 +372,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 4 (hw.timingCell 0)) (.ask 3)
           ((tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact @Thread.touch x310 (M.code r309stale) hw 0 _ ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, true⟩ 4 [(5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h5
+    exact @Thread.touch x310 (M.code r309stale) hw 0 { tB2 (M := M) with owed := some ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, true⟩ } ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, true⟩ 4 [(5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h5
   have h3 : Thread x310 (M.code r309stale) hw 0
       { tB2 (M := M) with owed := some ⟨.ask 3,
           (tB1 (M := M)).view (.ask 3),
@@ -385,7 +385,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     rw [show tickEv310 = .tick 0
         (hw.dur (.ask 3) 0 ((tB1 (M := M)).view (.ask 3))) false from by
       simp only [tickEv310, hdur]]
-    exact @Thread.tick x310 (M.code r309stale) hw 0 _ ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, false⟩ 3 [(4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 3 (by omega)) h4
+    exact @Thread.tick x310 (M.code r309stale) hw 0 { tB2 (M := M) with owed := some ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, false⟩ } ⟨.ask 3, (tB1 (M := M)).view (.ask 3), (tB1 (M := M)).touchOf (tB2 (M := M)) (.ask 3), hw.timingCell 0, 0, false⟩ 3 [(4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 3 (by omega)) h4
   have h2 : Thread x310 (M.code r309stale) hw 0 (tB1 (M := M))
       [(2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310),
         (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310),
@@ -405,7 +405,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         (hw.touch (x310.uarchAt 1 (hw.timingCell 0)) (.const 3 7)
           ((tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7))) from by
       simp only [touchEv310, tcell 0, htouch]]
-    exact @Thread.touch x310 (M.code r309stale) hw 0 _ ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, true⟩ 1 [(2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h2
+    exact @Thread.touch x310 (M.code r309stale) hw 0 { tB1 (M := M) with owed := some ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, true⟩ } ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, true⟩ 1 [(2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl h2
   have h0 : Thread x310 (M.code r309stale) hw 0
       { tB1 (M := M) with owed := some ⟨.const 3 7,
           (tB0 (M := M)).view (.const 3 7),
@@ -418,7 +418,7 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     rw [show tickEv310 = .tick 0
         (hw.dur (.const 3 7) 0 ((tB0 (M := M)).view (.const 3 7))) false from by
       simp only [tickEv310, hdur]]
-    exact @Thread.tick x310 (M.code r309stale) hw 0 _ ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, false⟩ 0 [(1, touchEv310), (2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 0 (by omega)) h1
+    exact @Thread.tick x310 (M.code r309stale) hw 0 { tB1 (M := M) with owed := some ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, false⟩ } ⟨.const 3 7, (tB0 (M := M)).view (.const 3 7), (tB0 (M := M)).touchOf (tB1 (M := M)) (.const 3 7), hw.timingCell 0, 0, false⟩ 0 [(1, touchEv310), (2, askEv310), (3, tickEv310), (4, touchEv310), (5, recvAEv310), (6, tickTEv310), (7, touchEv310), (8, tickEv310), (9, touchEv310), (10, recvBEv310), (11, tickTEv310), (12, touchEv310), (13, accessEv310), (14, tickEv310), (15, touchEv310)] rfl rfl (by rw [tcell 0]; exact x310_uarch0 0 (by omega)) h1
   exact Thread.silent 0 0 tB0_owed hinstr0 (Silent.const 3 7) (hdom 0) h0
 
 end Gabbro.Core.Goal.M1.RefNamed
