@@ -383,41 +383,41 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
             injection hcodei
         rcases hrip24 with hrip2 | hrip4
         · have hrip2' : t.rip = 2 := hrip2
-        have hrax0 : t.reg .rax = 0 := hrax2c hrip2'
-        refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · rw [hentry'']; exact hentry
-        · rw [hrip', hrip2]; decide
-        · intro hb
-          rw [hblocked'] at hb
-          cases hb
-        · intro hd
-          rw [hdone'] at hd
-          rw [hrax0] at hd
-          exact absurd hd (by decide)
-        · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
-        · intro _
-          rw [hregq .rdi (by intro hh; cases hh) (by intro hh; cases hh) (by intro hh; cases hh),
-            hrdi (by rw [hrip2]; exact Nat.le_succ_of_le (Nat.le_refl 1))]
-          exact word_zero
-        · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
-        · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
-        · have hrax4 : t.reg .rax = 4 := hrax4c hrip4
+          have hrax0 : t.reg .rax = 0 := hrax2c hrip2'
           refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · rw [hentry'']; exact hentry
-          · rw [hrip', hrip4]; decide
+          · rw [hrip', hrip2]; decide
           · intro hb
             rw [hblocked'] at hb
             cases hb
-          · intro _
-            rw [hrip', hrip4]
-          · intro _
-            rw [hdone', hrax4]
+          · intro hd
+            rw [hdone'] at hd
+            rw [hrax0] at hd
+            exact absurd hd (by decide)
+          · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
           · intro _
             rw [hregq .rdi (by intro hh; cases hh) (by intro hh; cases hh) (by intro hh; cases hh),
-              hrdi (by rw [hrip4]; decide)]
+              hrdi (by rw [hrip2]; exact Nat.le_succ_of_le (Nat.le_refl 1))]
             exact word_zero
-          · intro hr; rw [hrip', hrip4] at hr; exact absurd hr (by decide)
-          · intro hr; rw [hrip', hrip4] at hr; exact absurd hr (by decide)
+          · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
+          · intro hr; rw [hrip', hrip2] at hr; exact absurd hr (by decide)
+          · have hrax4 : t.reg .rax = 4 := hrax4c hrip4
+            refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+            · rw [hentry'']; exact hentry
+            · rw [hrip', hrip4]; decide
+            · intro hb
+              rw [hblocked'] at hb
+              cases hb
+            · intro _
+              rw [hrip', hrip4]
+            · intro _
+              rw [hdone', hrax4]
+            · intro _
+              rw [hregq .rdi (by intro hh; cases hh) (by intro hh; cases hh) (by intro hh; cases hh),
+                hrdi (by rw [hrip4]; decide)]
+              exact word_zero
+            · intro hr; rw [hrip', hrip4] at hr; exact absurd hr (by decide)
+            · intro hr; rw [hrip', hrip4] at hr; exact absurd hr (by decide)
       · rw [hcrash] at he
         cases he
     · rcases hentry' with hentry'' | hcrash
@@ -426,18 +426,18 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
               t.rip = 5 := by omega
           rcases hcases with h | h | h | h | h | h <;>
             rw [r433_code_table hf ht, h] at hcodei
-          · dsimp only at hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
             injection hcodei with h1
             injection h1
-          · dsimp only at hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
             injection hcodei with h1
             injection h1
           · exact h
-          · dsimp only at hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
             injection hcodei with h1
             injection h1
           · exact absurd (hrax0step.symm.trans (hrax4c h)) (by decide)
-          · dsimp only at hcodei
+          · simp only [↓reduceIte, Option.some.injEq] at hcodei
             injection hcodei
         refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rw [hentry'']; exact hentry
