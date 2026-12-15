@@ -420,7 +420,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
             done := S.genericOs.exits (thr.reg .rax), blocked := false } : S.Thread).rip = 5
           show thr.rip + 1 = 5
           rw [hrip]
-        · intro args ps2 heq
+        · intro r args ps heq
           rw [hraxe] at heq
           cases heq
         · intro args r3 ps2 heq
@@ -598,12 +598,12 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         ⟨r', hrb, hrip, hraxe, -, -, -, -, hseen⟩ | ⟨r', hrb, hrip, hseen⟩
       · rw [hrip, hcode0] at hcode
         cases hcode
-      · refine ⟨none, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩)⟩, ?_, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
           cases heq
-      · refine ⟨none, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩))⟩, ?_, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
@@ -631,7 +631,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · rw [hrip, hcode0] at hi
           cases hi
           simp only [S.SInstr.encodable] at henc
-          rw [show ((0 : Nat) < 2 ^ 64) by omega] at henc
+          have hlt : (0 : Nat) < 2 ^ 64 := by omega
+          simp only [hlt, decide_true] at henc
           cases henc
       · rcases hcode with h | ⟨i, hi, henc⟩
         · rw [hrip, hcode1] at h
@@ -660,7 +661,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · rw [hrip, hcode3] at hi
           cases hi
           simp only [S.SInstr.encodable] at henc
-          rw [show ((1 : Nat) < 2 ^ 64) by omega] at henc
+          have hlt : (1 : Nat) < 2 ^ 64 := by omega
+          simp only [hlt, decide_true] at henc
           cases henc
       · rcases hcode with h | ⟨i, hi, henc⟩
         · rw [hrip, hcode4] at h
@@ -670,10 +672,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           simp only [S.SInstr.encodable] at henc
           cases henc
       · have h5 := hcode5 5 (Nat.le_refl 5)
-        refine ⟨some r', ⟨{ thr with done := true,
-            reg := fun q => if q = .rsp then thr.reg q else 0,
+        refine ⟨some r', ⟨({ thr with done := true,
+            reg := (fun q => if q = .rsp then thr.reg q else 0),
             flags := S.cmpFlags 0 0,
-            buf := [] }, ?_, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', hrb, ?_, rfl⟩)))))⟩, ?_, ?_⟩
+            buf := [] } : S.Thread), ?_, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨r', hrb, ?_, rfl⟩)))))⟩, ?_, ?_⟩
         · intro j
           by_cases hj : j = 0
           · subst hj
