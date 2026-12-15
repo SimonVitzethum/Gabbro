@@ -35,6 +35,7 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hreg0 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
   obtain ⟨hrel6t, hreg6lt⟩ := hu.rel.2 (by omega)
+  have hrel6t' : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 = true := hrel6t
   have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 := (hu.labs 0 0).1
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
@@ -80,8 +81,8 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
-      (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6t], hreg0, ?_, hreg6lt⟩
-    simp only [hl0, hrel6t, Bool.true_and, hctlLab0, joinLabel_zero_zero]
+      (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6t'], hreg0, ?_, hreg6lt⟩
+    simp only [hl0, hrel6t', Bool.true_and, hctlLab0, joinLabel_zero_zero]
 /-- Act classification at program counter `90` of `p_big`: the first hash constant. -/
 theorem act_hash90 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
