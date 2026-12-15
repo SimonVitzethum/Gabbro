@@ -264,9 +264,13 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
     have hder : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
         (M.code txt) hw 0 t
         (idxList (evList y).length [touchEv]) := by
-      have h := Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0
-        (Thread.done _)
-      rwa [huarch0, htouchdef] at h
+      have h : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
+          (M.code txt) hw 0 { t with owed := none }
+          ((((evList y).length), .touch 0 qd.cell (hw.touch
+            ((Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none).uarchAt
+              (evList y).length qd.cell) qd.ins qd.touch)) :: []) :=
+        Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0 (Thread.done _)
+      rwa [huarch0, ← htouchdef] at h
     exact ⟨t, touchEv, Or.inl rfl, hder, by
       rw [htouchdef]
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))), rfl,
@@ -297,9 +301,13 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
     have hder : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
         (M.code txt) hw 0 t
         (idxList (evList y).length [touchEv]) := by
-      have h := Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0
-        (Thread.done _)
-      rwa [huarch0, htouchdef] at h
+      have h : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
+          (M.code txt) hw 0 { t with owed := none }
+          ((((evList y).length), .touch 0 qd.cell (hw.touch
+            ((Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none).uarchAt
+              (evList y).length qd.cell) qd.ins qd.touch)) :: []) :=
+        Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0 (Thread.done _)
+      rwa [huarch0, ← htouchdef] at h
     exact ⟨t, touchEv, Or.inl rfl, hder, by
       rw [htouchdef]
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))), rfl,
@@ -330,9 +338,13 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
     have hder : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
         (M.code txt) hw 0 t
         (idxList (evList y).length [touchEv]) := by
-      have h := Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0
-        (Thread.done _)
-      rwa [huarch0, htouchdef] at h
+      have h : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
+          (M.code txt) hw 0 { t with owed := none }
+          ((((evList y).length), .touch 0 qd.cell (hw.touch
+            ((Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none).uarchAt
+              (evList y).length qd.cell) qd.ins qd.touch)) :: []) :=
+        Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0 (Thread.done _)
+      rwa [huarch0, ← htouchdef] at h
     exact ⟨t, touchEv, Or.inl rfl, hder, by
       rw [htouchdef]
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))), rfl,
@@ -363,9 +375,13 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
     have hder : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
         (M.code txt) hw 0 t
         (idxList (evList y).length [touchEv]) := by
-      have h := Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0
-        (Thread.done _)
-      rwa [huarch0, htouchdef] at h
+      have h : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
+          (M.code txt) hw 0 { t with owed := none }
+          ((((evList y).length), .touch 0 qd.cell (hw.touch
+            ((Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none).uarchAt
+              (evList y).length qd.cell) qd.ins qd.touch)) :: []) :=
+        Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0 (Thread.done _)
+      rwa [huarch0, ← htouchdef] at h
     exact ⟨t, touchEv, Or.inl rfl, hder, by
       rw [htouchdef]
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))), rfl,
@@ -396,9 +412,13 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
     have hder : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
         (M.code txt) hw 0 t
         (idxList (evList y).length [touchEv]) := by
-      have h := Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0
-        (Thread.done _)
-      rwa [huarch0, htouchdef] at h
+      have h : Thread (Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none)
+          (M.code txt) hw 0 { t with owed := none }
+          ((((evList y).length), .touch 0 qd.cell (hw.touch
+            ((Execution.ofList (evList y ++ [touchEv]) (M.initDom txt) none).uarchAt
+              (evList y).length qd.cell) qd.ins qd.touch)) :: []) :=
+        Thread.touch (t := t) (p := qd) (i := (evList y).length) h0 htk0 (Thread.done _)
+      rwa [huarch0, ← htouchdef] at h
     exact ⟨t, touchEv, Or.inl rfl, hder, by
       rw [htouchdef]
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))), rfl,
