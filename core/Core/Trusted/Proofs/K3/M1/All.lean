@@ -307,3 +307,4 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Premises
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.PremisesA
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.PremisesB
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Premises2
+public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Premises3
