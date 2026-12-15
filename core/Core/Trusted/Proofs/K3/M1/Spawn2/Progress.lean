@@ -294,7 +294,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
       refine Or.inr ⟨[], u, .endCtx 0, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-  ·    rcases hinv.2.2.2.2.2.2.2.1 with hpc | hpc
+  · rcases hinv.2.2.2.2.2.2.2.1 with hpc | hpc
     · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send8_step_pm hf hcpu hinv hpc hstarted hended
       refine Or.inr ⟨[], u, .send 2 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
