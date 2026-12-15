@@ -203,6 +203,10 @@ theorem newEvent_adv34 (forced : Nat) (dom0 : Ctx → Nat) (h : List Execution) 
     some (advStep34 (lastExec dom0 h) (lastExec dom0 h).size forced)
   rw [← evListOf_length, List.getElem?_append_right (Nat.le_refl _)]
   simp only [Nat.sub_self, List.getElem?_singleton]
+  split
+  · rfl
+  · rename_i hneg
+    exact (hneg True.intro).elim
 
 theorem advStep34_x34 {v k forced : Nat} (hv : forced = v) :
     advStep34 (x34 v k) k forced = ev34val v k := by
