@@ -453,4 +453,18 @@ theorem stmtTextOk_send_some0 {a b label channel : Nat} {rel : Bool} :
     · exact wordOk_boolWord rel
     · exact wordOk_numWord 0
 
+theorem stmtTextOk_allocP {k st pages label purpose : Nat} :
+    StmtTextOk (.allocP (.num k) (.num st) (.num pages) label purpose) := by
+  refine ⟨?_, ?_⟩
+  · exact ⟨True.intro, True.intro, True.intro⟩
+  · intro w hw
+    simp only [printStmt, printOperand, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact wordOk_allocP_word
+    · exact wordOk_numWord k
+    · exact wordOk_numWord st
+    · exact wordOk_numWord pages
+    · exact wordOk_numWord label
+    · exact wordOk_numWord purpose
+
 end Gabbro.Core.Goal.M1

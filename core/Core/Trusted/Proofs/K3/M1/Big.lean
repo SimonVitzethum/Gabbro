@@ -131,9 +131,10 @@ theorem pBigAllocFailSeg_textOk : ∀ s ∈ pBigAllocFailSeg, StmtTextOk s := by
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
 
-/-- The `Grant` segment of `p_big`: the cell is passed to context `1` and not freed here,
-    since the grant takes the handle out of context `0`. -/
-def pBigGrantSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
+/-- The `Grant` segment of `p_big`: a cell of one whole page (`allocP`, status in register `3`, which the next
+    line overwrites), page aligned and a whole number of pages long on every hardware, is passed to the outside
+    party `1` and not freed here, since the grant takes the handle out of context `0`. -/
+def pBigGrantSeg : List Stmt := [.const (.num 0) 1, .allocP (.num 1) (.num 3) (.num 0) 0 0, .const (.num 3) 1,
     .grant (.num 1) (.num 3) none]
 
 theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
@@ -141,15 +142,16 @@ theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
   simp only [pBigGrantSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
-  · exact stmtTextOk_alloc
+  · exact stmtTextOk_allocP
   · exact stmtTextOk_const
   · exact stmtTextOk_grant_none
 
-/-- The `Share` segment of `p_big`: the cell is shared with context `1` and then revoked
+/-- The `Share` segment of `p_big`: a cell of one whole page (`allocP`, as in the grant segment) is shared with
+    the outside party `1` and then revoked
     by context `0`, which takes the outside party's mapping away. A free would end the
     cell while the outside party still holds its handle, and a confined write after the
     free would name a cell that is no longer live. -/
-def pBigShareSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
+def pBigShareSeg : List Stmt := [.const (.num 0) 1, .allocP (.num 1) (.num 3) (.num 0) 0 0, .const (.num 3) 1,
     .share (.num 1) (.num 3), .revoke (.num 1)]
 
 theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
@@ -157,7 +159,7 @@ theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
   simp only [pBigShareSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
-  · exact stmtTextOk_alloc
+  · exact stmtTextOk_allocP
   · exact stmtTextOk_const
   · exact stmtTextOk_share
   · exact stmtTextOk_revoke
