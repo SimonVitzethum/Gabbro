@@ -198,8 +198,12 @@ theorem port6_record_step {img : S.SImage}
               exact Option.some.inj hh
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
-            | exec (t := t) (i := ins) hk hdone hblocked hcodestep henc hexec hbuf _ _ =>
+            | exec hk hdone hblocked hcodestep henc hexec hbuf _ _ =>
                 rw [← hk'] at hk
+                obtain ⟨t, htk⟩ : ∃ t, s.threads k' = some t := ⟨_, hk⟩
+                have hteq := Option.some.inj (htk.symm.trans hk)
+                subst hteq
+                obtain ⟨ins, hcodestep⟩ : ∃ ins, img.code t.rip = some ins := ⟨_, hcodestep⟩
                 cases ins with
                 | load d o =>
                     have hrip3 : t.rip = 3 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧ d = S.GReg.rdx := by
@@ -296,8 +300,11 @@ theorem port6_record_step {img : S.SImage}
               exact Option.some.inj hh
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
-            | call (t := t) hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+            | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
                 rw [← hk'] at hk
+                obtain ⟨t, htk⟩ : ∃ t, s.threads k' = some t := ⟨_, hk⟩
+                have hteq := Option.some.inj (htk.symm.trans hk)
+                subst hteq
                 exact Or.inr (Or.inr ⟨i, s, k', t, n, args, r, ps, htr, hk⟩)
         | drain k' p =>
             simp only [S.stepRecord, htr] at hi; cases hi
@@ -350,7 +357,7 @@ theorem ref235_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   intro hget
   have hle := hget { hw with splitDetect := true } tr_u rfl rfl rfl rfl rfl rfl rfl rfl hruns_u
   obtain ⟨tr', hruns', henv_eq, hbeh⟩ := hle
-  obtain ⟨sfin, hrun', -⟩ := hruns'
+  obtain ⟨⟨sfin, hrun'⟩, -⟩ := hruns'
   have henv' : S.envSeq tr' = [] := by rw [henv_eq, henv_u]
   have hrec' : (none, 60, [], 7, []) ∈ S.behaviour (M.simage (rText [.switch 20006 20006]))
       tr' 0 := by
@@ -362,7 +369,8 @@ theorem ref235_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     have hilt : i < tr'.length := (List.getElem?_eq_some_iff.mp hi).1
     obtain ⟨s_i, e_i, hi', hpre⟩ := port6_srun_take hrun' i hilt
     have heq : (s_i, e_i) = (s, e) := Option.some.inj (hi'.symm.trans hi)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.injEq.mp heq
+    simp only [Prod.mk.injEq] at heq
+    obtain ⟨rfl, rfl⟩ := heq
     exact port6_inv hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 rfl hpre
       (port6_envSeq_take henv' i)
   rcases port6_record_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hrun' hrec' with
