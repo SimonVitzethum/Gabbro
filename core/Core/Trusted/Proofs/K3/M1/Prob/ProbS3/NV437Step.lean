@@ -132,7 +132,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -147,7 +149,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 1; rw [hrip0]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · rw [hoff, hofferk]; simp only [↓reduceIte]
+    · simp only [hoff, hofferk, ↓reduceIte]
   · subst hk
     have hrip1 : t.rip = 1 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRI .rax 0) := by
@@ -171,7 +173,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     have hblocked1false : t.blocked = false := by
       cases hb : t.blocked with
       | false => rfl
@@ -190,7 +194,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 2; rw [hrip1]; rfl
       · intro _; exact hblocked1false
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · rw [hoff, hofferk]; simp only [↓reduceIte]
+    · simp only [hoff, hofferk, ↓reduceIte]
   · subst hk
     have hrip2 : t.rip = 2 := hripk
     have hcode : (M.simage p_ends).code t.rip = some .syscall := by
@@ -222,7 +226,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.wait 0) ≠ .crash ∧ ∀ a v, (S.SEv.wait 0) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     have htnext : ((⟨fun j => if j = 0 then some { t with blocked := true }
         else (S.lastS os (endsSchedPath M os hw hos 2)).threads j,
         (S.lastS os (endsSchedPath M os hw hos 2)).mem,
@@ -248,7 +254,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip = stageRip 3; rw [hrip2]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro _; rfl
-    · rw [hoff, hofferk]; simp only [↓reduceIte]
+    · simp only [hoff, hofferk, ↓reduceIte]
   · subst hk
     have hrip2 : t.rip = 2 := hripk
     have hcode : (M.simage p_ends).code t.rip = some .syscall := by
@@ -279,7 +285,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.offer 0 (t.reg .rax)) ≠ .crash ∧
         ∀ a v, (S.SEv.offer 0 (t.reg .rax)) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     have htnext : ({ S.lastS os (endsSchedPath M os hw hos 3) with
         offer := (0, t.reg .rax) :: (S.lastS os (endsSchedPath M os hw hos 3)).offer } :
         S.SState).threads 0 = some t := ht0
@@ -396,7 +404,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -411,7 +421,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 6; rw [hrip3]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · rw [hoff, hofferk]; simp only [↓reduceIte]
+    · simp only [hoff, hofferk, ↓reduceIte]
   · subst hk
     have hrip4 : t.rip = 4 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.movRI .rbx 1) := by
@@ -435,7 +445,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -450,7 +462,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 7; rw [hrip4]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · rw [hoff, hofferk]; simp only [↓reduceIte]
+    · simp only [hoff, hofferk, ↓reduceIte]
   · subst hk
     have hrip5 : t.rip = 5 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.cmp .rax .rbx) := by
@@ -474,7 +486,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -490,7 +504,7 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show t.rip + 1 = stageRip 8; rw [hrip5]; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · rw [hoff, hofferk]; simp only [↓reduceIte]
+    · simp only [hoff, hofferk, ↓reduceIte]
   · subst hk
     have hrip6 : t.rip = 6 := hripk
     have hcode : (M.simage p_ends).code t.rip = some (.jcc .e 9) := by
@@ -520,7 +534,9 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      ⟨fun hh => by cases hh, fun a v hh => by cases hh⟩
+      by constructor
+      · intro hh; cases hh
+      · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -535,6 +551,6 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
       · show (9 : Nat) = stageRip 9; rfl
       · intro hh; exact absurd hh (by decide)
       · intro hh; rcases hh with hh | hh <;> exact absurd hh (by decide)
-    · rw [hoff, hofferk]; simp only [↓reduceIte]
+    · simp only [hoff, hofferk, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1
