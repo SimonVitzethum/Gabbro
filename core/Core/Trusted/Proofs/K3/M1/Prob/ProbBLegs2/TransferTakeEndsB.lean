@@ -29,7 +29,7 @@ theorem thread_transfer_take_cons_ends {M : CodeModel} (hE : M.elaborate = elabo
     (hev : ∀ p ∈ (e :: evs), y.event p.1 = some p.2)
     (ih : ∀ (ht' : endsInvX y {t' with owed := some ⟨(.take 1 0), t.view (.take 1 0),
         t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩})
-      (hev' : ∀ p ∈ evs, y.event p.1 = some p.2)
+      (hev' : ∀ p ∈ (e :: evs), y.event p.1 = some p.2)
       (hAsk' : (∃ j, y.event j = some (.ask 0 0)) ∨
         (({t' with owed := some ⟨(.take 1 0), t.view (.take 1 0),
           t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} : TCtl).pc = 2 ∧
@@ -39,7 +39,7 @@ theorem thread_transfer_take_cons_ends {M : CodeModel} (hE : M.elaborate = elabo
         CtrlRel {t' with owed := some ⟨(.take 1 0), t.view (.take 1 0),
           t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} tu ∧
         Thread (Execution.ofList (evList y ++ tail) (M.initDom p_ends) none) (M.code p_ends) h
-          0 tu (evs ++ idxList (evList y).length tail) ∧
+          0 tu ((e :: evs) ++ idxList (evList y).length tail) ∧
         (∀ e' ∈ tail, endsTailForm e') ∧
         ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨
           (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
@@ -87,7 +87,7 @@ theorem thread_transfer_take_cons_ends {M : CodeModel} (hE : M.elaborate = elabo
       t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} :=
     endsInvX_silent hInstrCases ht hown hinstr hs
   obtain ⟨tu', tail', hrel', hth', hforms', hprog', haskImpl', hnoc'⟩ :=
-    ih hsucc (fun p hp => hev p (List.mem_cons_of_mem _ hp)) (Or.inl hAskY)
+    ih hsucc hev (Or.inl hAskY)
   have hsilZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom p_ends) none)
       h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom p_ends)
         none) ((e :: evs) ++ idxList (evList y).length tail'))
