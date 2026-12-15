@@ -194,7 +194,7 @@ theorem newEvent_adv34 (forced : Nat) (dom0 : Ctx → Nat) (h : List Execution) 
   have hlt : (lastExec dom0 h).size < (adv34 forced dom0 h).size := by
     rw [adv34_size]
     exact Nat.lt_succ_self _
-  simp only [newEvent, hlt, ↓reduceIte]
+  simp only [newEvent, hlt, ↓reduceIte, if_true]
   rw [adv34_size]
   show (adv34 forced dom0 h).event ((lastExec dom0 h).size + 1 - 1) = _
   simp only [Nat.add_sub_cancel]
@@ -215,7 +215,7 @@ theorem advStep34_x34 {v k forced : Nat} (hv : forced = v) :
   · by_cases hks : 8 ≤ k ∧ (k - 8) % 5 = 0
     · simp only [hk3, hks, ↓reduceIte, firstAnswer_x34 (Nat.le_trans (by decide) hks.1)]
       rw [show ev34val v k = sendEv34 v from by
-        rw [ev34val_ge8 hks.1, hks.2]]
+        simp only [ev34val_ge8 hks.1, hks.2]]
       rfl
     · simp only [hk3, hks, ↓reduceIte]
       exact ev34val_indep hk3 hks v
