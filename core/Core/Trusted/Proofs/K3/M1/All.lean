@@ -198,7 +198,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session2.StepsS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.TracesS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.EventsS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.IoS
-public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainIoS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainIoS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.PairS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.GenRunsA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.GenActA

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session2.ChainIoS
+public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainIoS
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2Uniq.ChainSysS
 
 @[expose] public section
