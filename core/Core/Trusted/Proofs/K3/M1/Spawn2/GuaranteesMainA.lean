@@ -51,6 +51,10 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
         (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
       rw [hnone] at hb
       cases hb
+  have hdevice : (M.decl p_preempt).device 2 = false := by
+    show (Decl.ofText p_preempt).device 2 = false
+    rw [p_preempt, decl_device_printTextOf pPreempt_declPrintable pPreempt_textOk pPreempt_ne]
+    simp only [pPreemptD, List.any_cons, List.any_nil]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact pm_allSteps_allowed hallowed (by
@@ -172,7 +176,7 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact pm_not_outside _)
+          ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact pm_not_outside _ | exact hdevice)
   · refine ⟨hdisj, fun i j c c' l r r' _ hi =>
       absurd rfl (pm_allowed_ne_lockAcquire (hallowed _ (List.mem_of_getElem? hi))),
       pm_allSteps_allowed hallowed (by
@@ -218,8 +222,8 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
         ⟨cell, w, rfl⟩ <;>
         first | exact True.intro |
           exact fun rr hr' => by
-            change (Decl.ofText p_preempt).reach 0 = some rr at hr'
-            rw [hreach 0] at hr'
+            change (Decl.ofText p_preempt).reach _ = some rr at hr'
+            rw [hreach] at hr'
             cases hr')
   · rw [hstart]
     exact pm_allSteps_transfer hf hc (pm_crashScoped_hP hf hc) pmInv_init hr'

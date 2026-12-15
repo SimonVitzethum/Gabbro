@@ -16,7 +16,8 @@ open Gabbro.Core.Ref
   clause of race freedom at an `endCtx` step.
 -/
 
-theorem pm_hPmem {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) : ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
+theorem pm_hPmem {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
     ∀ k st, (CEv.emit e)[k]? = some st →
       (fun s r => match r with
@@ -107,7 +108,8 @@ theorem pm_hPmem {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) : �
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> exact True.intro
-theorem pm_hPspawn {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) : ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
+theorem pm_hPspawn {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
     ∀ k st, (CEv.emit e)[k]? = some st →
       (fun s r => match r with
@@ -176,7 +178,8 @@ theorem pm_hPspawn {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> exact True.intro
-theorem pm_hPswitch {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) : ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
+theorem pm_hPswitch {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
     ∀ k st, (CEv.emit e)[k]? = some st →
       switchDeclaredAt (Decl.ofText p_preempt) (u.ref.after ((CEv.emit e).take k)) st := by
@@ -243,7 +246,8 @@ theorem pm_hPswitch {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> exact True.intro
-theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) : ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
+theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
     ∀ k st, (CEv.emit e)[k]? = some st →
       (fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False)
