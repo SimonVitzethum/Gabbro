@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.PotentialEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.ProbTerm
+import Mathlib.Tactic.NormNum
 
 @[expose] public section
 
@@ -31,6 +32,7 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         endsVal (lastExec (M.initDom p_ends) (beforeHwB (hh ++ [A hh]))) ≤
           endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) := by
   classical
+  have hrand0 : (M.decl p_ends).random 0 = [1, 1] := pEnds_random.1
   have hyE : ∀ {hh : List Execution}, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
       M.execsB p_ends h (lastExec (M.initDom p_ends) (beforeHwB hh)) ∧
       (∀ i, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i ≠ some .crash) := by

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.PotentialEndsB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.ProbTerm
+import Mathlib.Tactic.NormNum
 
 @[expose] public section
 
