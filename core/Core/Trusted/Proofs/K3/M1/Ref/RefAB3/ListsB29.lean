@@ -290,12 +290,14 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨ha2i, -, -⟩ := crashB11_allocEv ha2
         rcases ha1i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rcases ha2i with ⟨rfl, -⟩ | ⟨rfl, -⟩
         · exact absurd rfl hne
-        · exact Or.inr (Or.inr (Or.inl ⟨10, rfl,
+        · refine Or.inr (Or.inr (Or.inl ?_))
+          exact ⟨10, rfl,
             ofList_wellFormed_any.crashIn 10 2 rfl (by omega),
-            ofList_wellFormed_any.crashOut 10 13 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩))
-        · exact Or.inr (Or.inr (Or.inr ⟨10, rfl,
+            ofList_wellFormed_any.crashOut 10 13 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩
+        · refine Or.inr (Or.inr (Or.inr ?_))
+          exact ⟨10, rfl,
             ofList_wellFormed_any.crashIn 10 2 rfl (by omega),
-            ofList_wellFormed_any.crashOut 10 13 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩))
+            ofList_wellFormed_any.crashOut 10 13 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩
         · exact absurd rfl hne
     · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ hne ha hb
       obtain ⟨ha1, -, -⟩ := crashB11_allocEv ha
@@ -314,7 +316,18 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro j hh e a d hj
       exact (crashB11_no_access hj).elim
     · intro k i hk hi1 hik
-      obtain ⟨rfl, -⟩ := evsCrashB11_cases hk
+      have hk10 : k = 10 := by
+        have hc := evsCrashB11_cases hk
+        rcases hc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+          ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+          ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+          ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+          ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+          first
+            | rfl
+            | simp only [tickEvN, touchEvN, allocEv16, allocEvB11, spawnEvB11, freeEvB11,
+                tickEvB11, touchEvB11, reduceCtorEq] at hcase
+      subst hk10
       by_cases hlt : i < 10
       · exact Or.inl (ofList_wellFormed_any.crashIn 10 i rfl hlt)
       · have hgt : 10 < i := by omega
