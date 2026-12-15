@@ -32,7 +32,7 @@ noncomputable def r309staleStoreStep (M : CodeModel) (u : CSys) (c : Ctx) : Step
   let l := (u.ctl c).atJoin (M.code r309stale)
   .access c (l.cap 0)
     ⟨c, .write, l.addr 0 5, .rlx, l.reg 4, none, 8, 0,
-      joinLabel (joinLabel (l.lab 5) (l.lab 4)) (joinLabel (l.capLab 0) l.ctlLab)⟩ none 1
+      joinLabel (joinLabel (l.lab 4) (l.lab 5)) (joinLabel (l.capLab 0) l.ctlLab)⟩ none 1
 
 /-- The control after the constant of `r309stale`. -/
 noncomputable def r309staleConstCtl (M : CodeModel) (u : CSys) (c : Ctx) : Ctl :=
