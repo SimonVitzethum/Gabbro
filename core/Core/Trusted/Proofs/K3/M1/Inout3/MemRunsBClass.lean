@@ -71,7 +71,7 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
             (hcInfo.1 (hout e.ctx)).1 (bInv_init_mem F e.ctx) (fun _ => rfl)
             (fun p hp => (hevOf.2.1 p hp).1) hevOf.2.2 hcomplete
             (fun a b g owner d ha halt hnc =>
-              (mem_hpast_init_absurd hbf hcomplete hevOf.2.2 a b g owner d ha halt hnc).elim)
+              (mem_hpast_init_absurd hbf hevOf.1 a b g owner d ha halt hnc).elim)
             (fun b g hcap _ => by
               exfalso
               have h2 : (⟨0, 0, false⟩ : Handle) = ⟨b, g, true⟩ := hcap

@@ -60,7 +60,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     (hcInfo0.1 (hout 0)).1 (bInv_init_mem F 0) (fun _ => rfl)
     (fun p hp => (hevOf0.2.1 p hp).1) hevOf0.2.2 hcomplete0
     (fun a b g owner d ha halt hnc =>
-      (mem_hpast_init_absurd hbf hcomplete0 hevOf0.2.2 a b g owner d ha halt hnc).elim)
+      (mem_hpast_init_absurd hbf hevOf0.1 a b g owner d ha halt hnc).elim)
     (fun b g hcap _ => by
       exfalso
       have h2 : (⟨0, 0, false⟩ : Handle) = ⟨b, g, true⟩ := hcap

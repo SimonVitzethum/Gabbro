@@ -274,6 +274,23 @@ theorem mem_head_le_tail {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j → i 
   | cons q _ =>
     exact Nat.le_of_lt (hbf ((List.pairwise_cons.mp hpair).1 q List.mem_cons_self))
 
+/-- The head index is strictly below the head index of the tail. -/
+theorem mem_head_lt_tail {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j → i < j)
+    (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size) {i : Nat} {e0 : Ev}
+    {evs : List (Nat × Ev)}
+    (hxev : ∀ p ∈ (i, e0) :: evs, x.event p.1 = some p.2)
+    (hpair : ((i, e0) :: evs).Pairwise (fun p q => Hb x p.1 q.1)) :
+    i < memHeadIdx x evs := by
+  cases evs with
+  | nil =>
+    show i < x.size
+    have h2 : (x.event i).isSome = true := by
+      rw [hxev _ List.mem_cons_self]
+      rfl
+    exact (hdom i).mp h2
+  | cons q _ =>
+    exact hbf ((List.pairwise_cons.mp hpair).1 q List.mem_cons_self)
+
 /-- Completeness of the remaining event list after dropping the head. -/
 theorem mem_hcomplete_tail {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j → i < j)
     (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size) {c : Ctx} {i : Nat} {e0 : Ev}
@@ -336,7 +353,7 @@ theorem mem_crash_tail_conv {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j →
     the head is no allocation and the successor keeps the handle register. -/
 theorem mem_hpast_tail {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j → i < j)
     (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size) {c : Ctx} {i : Nat} {e0 : Ev}
-    {evs : List (Nat × Ev)} {t t'}
+    {evs : List (Nat × Ev)} {t t' : TCtl}
     (hxev : ∀ p ∈ (i, e0) :: evs, x.event p.1 = some p.2)
     (hpair : ((i, e0) :: evs).Pairwise (fun p q => Hb x p.1 q.1))
     (hcomplete : ∀ j ev, x.event j = some ev →
@@ -361,13 +378,13 @@ theorem mem_hpast_tail {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j → i < 
   · exact hpast a b g owner d ha hlt (fun k hk => by
       rcases hnc k hk with h1 | h1
       · exact Or.inl h1
-      · exfalso
-        omega)
+      · exact Or.inr (le_trans hle h1))
   · exfalso
     have hx1 := hxev _ List.mem_cons_self
     rw [← heq] at hx1
     exact hheadNot b g owner d (Option.some.inj (hx1.symm.trans ha))
   · exfalso
+    have hmi : memHeadIdx x ((i, e0) :: evs) = i := rfl
     rcases hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩) with hmem | hle2
     · simp only [List.mem_cons] at hmem
       rcases hmem with hmem | hmem
@@ -399,14 +416,15 @@ theorem mem_hpast_crash_absurd {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j 
       a < memHeadIdx x evs →
       (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) → False := by
   intro a b g owner d ha halt hnc
-  have hle : i ≤ memHeadIdx x evs := mem_head_le_tail hbf hdom hxev hpair
+  have hle : i < memHeadIdx x evs := mem_head_lt_tail hbf hdom hxev hpair
   have hx1 := hxev _ List.mem_cons_self
   rcases lt_trichotomy a i with hlt | heq | hgt
   · rcases hnc i hx1 with h1 | h1 <;> omega
   · rw [heq] at ha
     rw [ha] at hx1
     cases hx1
-  · rcases hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩) with hmem | hle2
+  · have hmi : memHeadIdx x ((i, Ev.crash) :: evs) = i := rfl
+    rcases hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩) with hmem | hle2
     · simp only [List.mem_cons] at hmem
       rcases hmem with hmem | hmem
       · have hji : a = i := congrArg Prod.fst hmem
@@ -429,28 +447,28 @@ theorem mem_hpast_init_absurd {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j �
     {c : Ctx} {evs : List (Nat × Ev)}
     (hcomplete : ∀ j ev, x.event j = some ev →
       ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
-      (j, ev) ∈ evs ∨ j ≤ memHeadIdx x evs)
+      (j, ev) ∈ evs)
     (hpair : evs.Pairwise (fun p q => Hb x p.1 q.1)) :
     ∀ a b g owner d,
       x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
       a < memHeadIdx x evs →
       (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) → False := by
   intro a b g owner d ha halt _
-  rcases hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩) with hmem | hle
-  · cases evs with
-    | nil => cases hmem
-    | cons q qs =>
-      have hhead := (List.pairwise_cons.mp hpair).1
-      rcases List.mem_cons.mp hmem with h1 | h1
-      · have h3 : a = q.1 := congrArg Prod.fst h1
-        omega
-      · have h5 : q.1 < a := hbf (hhead (a, _) h1)
-        omega
-  · omega
+  have hmem := hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩)
+  cases evs with
+  | nil => cases hmem
+  | cons q qs =>
+    have halt' : a < q.1 := halt
+    have hhead := (List.pairwise_cons.mp hpair).1
+    rcases List.mem_cons.mp hmem with h1 | h1
+    · have h3 : a = q.1 := congrArg Prod.fst h1
+      omega
+    · have h5 : q.1 < a := hbf (hhead (a, _) h1)
+      omega
 
 /-- The since-allocation fact at a successor keeping the handle register, with
     the head index only advanced. -/
-theorem mem_hsince_tail {x : Execution} {c : Ctx} {base n0 n1 : Nat} {t t'}
+theorem mem_hsince_tail {x : Execution} {c : Ctx} {base n0 n1 : Nat} {t t' : TCtl}
     (hsince : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
       x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
       a < n0 ∧ b + 512 ≤ 2 ^ 64 ∧
