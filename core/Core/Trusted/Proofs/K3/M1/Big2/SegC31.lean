@@ -35,8 +35,8 @@ theorem act_msgPayload110 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
   subst hinstr
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).set 2
-      ((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.payload
-      (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.label
+      (((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.payload)
+      (joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.label)
         ((((u.ctl 0).atJoin (elaborateText p_big))).msgLab 1))
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
@@ -54,8 +54,8 @@ theorem act_msgPayload110 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       have hm0 : mm.label = 0 := (hu.msgFacts mm (by rw [← hmsgEq]; exact hm1)).1
       simp only [hm1, Option.elim_some, hm0, hmsgLab, hctl, joinLabel_zero_zero]
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 2
-      ((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.payload
-      (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.label
+      (((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.payload)
+      (joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.label)
         ((((u.ctl 0).atJoin (elaborateText p_big))).msgLab 1))
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).next).pc
     omega
@@ -189,10 +189,13 @@ theorem act_send111 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (if false && (((u.ctl 0).atJoin (elaborateText p_big))).rel 2 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 2))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
-      (((u.ctl 0).atJoin (elaborateText p_big))).reg 2⟩, rfl, hreg0, ?_⟩
+      (((u.ctl 0).atJoin (elaborateText p_big))).reg 2⟩, by rfl, hreg0, ?_⟩
     have hif : (if false && (((u.ctl 0).atJoin (elaborateText p_big))).rel 2 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 2) = 0 := by
-      cases hrel : (((u.ctl 0).atJoin (elaborateText p_big))).rel 2 <;> rw [hrel, hl2]
+      rw [hl2]
+      split
+      · rfl
+      · rfl
     simp only [hl0, hctlLab0, joinLabel_zero_zero, hif]
 /-- Act classification at the payload and send of the auth segment of `p_big`. -/
 theorem act_msgSend {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
