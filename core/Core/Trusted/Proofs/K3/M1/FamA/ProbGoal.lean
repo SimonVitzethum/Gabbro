@@ -530,7 +530,11 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     have hrenmap' : es'.map (Ev.renamed θ) = es' :=
       (List.map_congr_left (fun e he => by
         rcases hsegy.2 e he with rfl | rfl | ⟨c, m, rfl⟩ <;> rfl)).trans (List.map_id' es')
-    rw [List.map_id'' hrenVs, List.map_id'' hrenVs'] at hpref
+    have hrenVsMap : (es.map f1Inp).map (Option.map (Ev.renamed θ)) = es.map f1Inp :=
+      (List.map_congr_left hrenVs).trans (List.map_id' _)
+    have hrenVsMap' : (es'.map f1Inp).map (Option.map (Ev.renamed θ)) = es'.map f1Inp :=
+      (List.map_congr_left hrenVs').trans (List.map_id' _)
+    rw [hrenVsMap, hrenVsMap'] at hpref
     refine ⟨?_, ?_⟩
     · rw [hrenmap, hrenmap', hes_eq, hes'_eq]
       rcases hpref with h | h
