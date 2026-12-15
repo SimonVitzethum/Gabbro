@@ -30,7 +30,7 @@ theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p_mem).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) := by
-    rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, pu, hi⟩ |
+    rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, hi⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩) <;>
       rcases F.instrCases pc _ hi with ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ |
         ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;>
