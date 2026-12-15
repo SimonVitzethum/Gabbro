@@ -184,12 +184,14 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
     · cases hs with
       | @msgPayload _ _ =>
         exact rebuild (fun tail' _ => Silent.msgPayload 2 1)
-          (bInv_silent_inout F hrecvY hown hins (Silent.msgPayload 2 1) ht)
+          (bInv_silent_inout (x := y) (evs := evs) F hrecvY hown hins
+            (Silent.msgPayload 2 1) ht)
     · cases hs
     · cases hs with
       | @jump _ =>
         exact rebuild (fun tail' _ => Silent.jump (base + 1))
-          (bInv_silent_inout F hrecvY hown hins (Silent.jump (base + 1)) ht)
+          (bInv_silent_inout (x := y) (evs := evs) F hrecvY hown hins
+            (Silent.jump (base + 1)) ht)
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hev
     have hdm0 : dm = 0 := domainAt_zero_inout F hrows hyE _ dm hdm
