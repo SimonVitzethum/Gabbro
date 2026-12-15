@@ -156,7 +156,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
         · have hh' : e = .spec e.ctx pc n cell w sc ds := hh
           rw [hh', hc1]
           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩)))))))))))))
+            (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩))))))))))))
       · by_cases hcr : e = .crash
         · rw [hcr]
           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
