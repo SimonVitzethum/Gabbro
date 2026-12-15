@@ -123,26 +123,26 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -163,26 +163,26 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -197,26 +197,26 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -231,26 +231,26 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -265,26 +265,26 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -299,26 +299,26 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -333,26 +333,26 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -379,26 +379,26 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -413,26 +413,26 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -447,26 +447,26 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -481,26 +481,26 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -520,26 +520,26 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -555,26 +555,26 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           · have hpcf := hB1.1
             simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
               simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
             · rcases hD with hD1 | hE
               · have hpcf := hD1.1
                 simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
               · rcases hE with hE1 | hF
                 · have hpcf := hE1.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
                 · have hpcf := hF.1
                   simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
       · simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
           show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> omega
@@ -629,11 +629,11 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
@@ -644,11 +644,11 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
@@ -659,11 +659,11 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
@@ -674,11 +674,11 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
@@ -689,11 +689,11 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
@@ -704,11 +704,11 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
     · exfalso
       have hform := pm_act_form hf hc hu (CStep.act hfin hout hstarted hended hinstr hexec) rfl
       rcases hform with hL | hR
@@ -719,11 +719,11 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
     · rw [pm_send8_step_eq hu] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
@@ -739,10 +739,10 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         · have hpcf := hS.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
         · have hpcf := hJ.1
           simp_all only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq, Step.spawn.injEq,
           Step.preempt.injEq, Step.endCtx.injEq, reduceCtorEq, eq_self_iff_true, and_true, true_and,
-          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hpc'.trans hh.symm) (by decide))
+          show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega] <;> exact absurd hpcf (fun hh => absurd (hh.symm.trans hpc') (by decide))
 
 end Gabbro.Core.Goal.M1
