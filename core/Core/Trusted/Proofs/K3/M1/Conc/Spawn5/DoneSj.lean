@@ -211,4 +211,240 @@ theorem sjBInv0_pres_silent {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
   · rw [hown] at h0
     cases h0
 
+
+/-- `SjBInv0` is preserved by an emitting step at the `p_spawnjoin` table. -/
+theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
+    {x : Execution} {durF : Instr → Nat} :
+    ∀ {t t' : TCtl} {ins : Instr} {e : Ev} {i dm w : Nat}, t.owed = none →
+      C.instr t.pc = some ins →
+      Emits x hw durF 0 i (t.atJoin C.joinAt) ins e t' → SjBInv0 t →
+      SjBInv0 { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ } := by
+  intro t t' ins e i dm w hown hins hem ht
+  obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
+  rcases howed with ⟨-, hpcNone⟩ | ⟨qd, h0, -, -⟩ | ⟨qd, h0, -, -⟩
+  · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ |
+      ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) :=
+      hInstr t.pc ins hins
+    · rw [rins] at hem
+      cases hem
+    · rw [rins] at hem
+      have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨hown, hpcNone⟩⟩ (Or.inl hpc)
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 3 := by
+        show t.pc + 1 = 3
+        rw [hpc]
+      refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
+        sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨hown, hpcNone⟩⟩,
+        Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins, Or.inl hpc1⟩)⟩)⟩
+      intro r'
+      show t.reg r' = _
+      rw [hreg1.1 r']
+      by_cases hr' : r' = 0
+      · subst hr'
+        rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+      · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
+    · rw [rins] at hem
+      have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inl hpc))
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 4 := by
+        show t.pc + 1 = 4
+        rw [hpc]
+      refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
+        sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨hown, hpcNone⟩⟩,
+        Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inl ⟨rins, hpc1⟩))⟩)⟩
+      intro r'
+      show t.reg r' = _
+      rw [hreg1.1 r']
+      by_cases hr' : r' = 0
+      · subst hr'
+        rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+      · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
+    · rw [rins] at hem
+      have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inl hpc)))
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 5 := by
+        show t.pc + 1 = 5
+        rw [hpc]
+      refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
+        sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨hown, hpcNone⟩⟩,
+        Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins, Or.inr (Or.inl hpc1)⟩)⟩)⟩
+      intro r'
+      show t.reg r' = _
+      rw [hreg1.1 r']
+      by_cases hr' : r' = 0
+      · subst hr'
+        rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+      · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
+    · rw [rins] at hem
+      have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
+        show t.pc + 1 = 6
+        rw [hpc]
+      refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
+        sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨hown, hpcNone⟩⟩,
+        Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨rins, hpc1⟩)))⟩)⟩
+      intro r'
+      show t.reg r' = _
+      rw [hreg1.1 r']
+      by_cases hr' : r' = 0
+      · subst hr'
+        rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+      · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
+    · rw [rins] at hem
+      have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
+        show t.pc + 1 = 7
+        rw [hpc]
+      refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
+        sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨hown, hpcNone⟩⟩,
+        Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins,
+          Or.inr (Or.inr (Or.inl hpc1))⟩)⟩)⟩
+      intro r'
+      show t.reg r' = _
+      rw [hreg1.1 r']
+      by_cases hr' : r' = 0
+      · subst hr'
+        rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+      · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
+    · rw [rins] at hem
+      cases hem
+    · exfalso
+      rw [hpc] at hpcNone
+      rcases hpcNone with h | h | h | h | h | h | h | h | h <;> omega
+    · rw [rins] at hem
+      have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 10 := by
+        show t.pc + 1 = 10
+        rw [hpc]
+      refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
+        sjBInv0_atJoin_ctl ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨hown, hpcNone⟩⟩,
+        Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inl ⟨rins,
+          Or.inr (Or.inr (Or.inr hpc1))⟩)⟩)⟩
+      intro r'
+      show t.reg r' = _
+      rw [hreg1.1 r']
+      by_cases hr' : r' = 0
+      · subst hr'
+        rw [if_pos rfl, if_pos ⟨rfl, by simp only [TCtl.next, TCtl.atJoin]; omega⟩]
+      · rw [if_neg hr', if_neg (fun hh => hr' hh.1)]
+    · rw [rins] at hem
+      cases hem
+  · rw [hown] at h0
+    cases h0
+  · rw [hown] at h0
+    cases h0
+
+/-- `SjBInv0` is preserved by the tick of an owed instruction. -/
+theorem sjBInv0_pres_tick {t : TCtl} {p : Pending} (hown : t.owed = some p)
+    (htk : p.ticked = false) (ht : SjBInv0 t) :
+    SjBInv0 { t with owed := some { p with ticked := true } } := by
+  obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
+  rcases howed with ⟨h0, -⟩ | ⟨qd, h0, -, hdisj⟩ | ⟨qd, h0, htk0, -⟩
+  · rw [h0] at hown
+    cases hown
+  · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
+    subst hpp
+    exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+      Or.inr (Or.inr ⟨_, rfl, rfl, hdisj⟩)⟩
+  · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
+    subst hpp
+    rw [htk0] at htk
+    cases htk
+
+/-- `SjBInv0` is preserved by the touch of an owed instruction. -/
+theorem sjBInv0_pres_touch {t : TCtl} {p : Pending} (hown : t.owed = some p)
+    (htk : p.ticked = true) (ht : SjBInv0 t) :
+    SjBInv0 { t with owed := none } := by
+  obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
+  rcases howed with ⟨h0, -⟩ | ⟨qd, h0, htk0, -⟩ | ⟨qd, h0, -, hdisj⟩
+  · rw [h0] at hown
+    cases hown
+  · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
+    subst hpp
+    rw [htk0] at htk
+    cases htk
+  · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
+    subst hpp
+    refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, Or.inl ⟨rfl, ?_⟩⟩
+    show t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨
+      t.pc = 9 ∨ t.pc = 10
+    rcases hdisj with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
+
+/-- `SjBInv1` admits no silent step at the `p_spawnjoin` table: its control
+    stands at the stop. -/
+theorem sjBInv1_pres_silent {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
+    {x : Execution} {hashf : Nat → Nat → Nat} {n : Nat} :
+    ∀ {t t' : TCtl} {ins : Instr} {dm w : Nat}, t.owed = none →
+      C.instr t.pc = some ins → Silent x hashf 1 n (t.atJoin C.joinAt) ins t' →
+      SjBInv1 t →
+      SjBInv1 { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ } := by
+  intro t t' ins dm w hown hins hs ht
+  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  rw [hpc8] at hins
+  rcases hInstr 8 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
+    ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
+  · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  · subst h
+    cases hs
+  · omega
+  · omega
+
+/-- `SjBInv1` admits no emitting step at the `p_spawnjoin` table. -/
+theorem sjBInv1_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
+    {x : Execution} {durF : Instr → Nat} :
+    ∀ {t t' : TCtl} {ins : Instr} {e : Ev} {i dm w : Nat}, t.owed = none →
+      C.instr t.pc = some ins →
+      Emits x hw durF 1 i (t.atJoin C.joinAt) ins e t' → SjBInv1 t →
+      SjBInv1 { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ } := by
+  intro t t' ins e i dm w hown hins hem ht
+  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  rw [hpc8] at hins
+  rcases hInstr 8 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
+    ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
+  · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  · subst h
+    cases hem
+  · omega
+  · omega
+
+/-- `SjBInv1` owes no tick: its preservation is vacuous. -/
+theorem sjBInv1_pres_tick {t : TCtl} {p : Pending} (hown : t.owed = some p)
+    (ht : SjBInv1 t) :
+    SjBInv1 { t with owed := some { p with ticked := true } } := by
+  have hnone : t.owed = none := ht.2.2.2.2.2.2.2.2.2
+  rw [hnone] at hown
+  cases hown
+
+/-- `SjBInv1` owes no touch: its preservation is vacuous. -/
+theorem sjBInv1_pres_touch {t : TCtl} {p : Pending} (hown : t.owed = some p)
+    (ht : SjBInv1 t) :
+    SjBInv1 { t with owed := none } := by
+  have hnone : t.owed = none := ht.2.2.2.2.2.2.2.2.2
+  rw [hnone] at hown
+  cases hown
+
 end Gabbro.Core.Goal.M1.Spawn5
