@@ -115,7 +115,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           show thr.rip + 1 = 1
           rw [hrip]
         · show (thr.set .rax 0).reg .rax = 0
-          simp only [set_reg, ↓reduceIte, hword0]
+          rw [set_reg, if_pos rfl, hword0]
         · show (thr.set .rax 0).reg .rdx = 0
           rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by intro h; cases h)]
           exact hrdx
@@ -160,8 +160,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           rw [set_reg_ne (show (S.GReg.rax) ≠ .rdx by intro h; cases h)]
           exact hraxe
         · show (thr.set .rdx (thr.reg .rax)).reg .rdx = S.word r'
-          simp only [set_reg, ↓reduceIte]
-          rw [hraxe]
+          rw [set_reg, if_pos rfl, hraxe]
           simp only [S.word, Nat.mod_mod]
         · show (thr.set .rdx (thr.reg .rax)).reg .rdi = 0
           rw [set_reg_ne (show (S.GReg.rdi) ≠ .rdx by intro h; cases h)]
@@ -195,7 +194,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           show thr.rip + 1 = 4
           rw [hrip]
         · show (thr.set .rax 1).reg .rax = 1
-          simp only [set_reg, ↓reduceIte, hword1]
+          rw [set_reg, if_pos rfl, hword1]
         · show (thr.set .rax 1).reg .rdx = S.word r'
           rw [set_reg_ne (show (S.GReg.rdx) ≠ .rax by intro h; cases h)]
           exact hrdx
@@ -328,7 +327,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           simp only [S.Thread.next]
           rw [set_reg_ne (show (S.GReg.rax) ≠ .r11 by intro h; cases h),
             set_reg_ne (show (S.GReg.rax) ≠ .rcx by intro h; cases h)]
-          simp only [set_reg, ↓reduceIte]
+          rw [set_reg, if_pos rfl]
         · show ({ ((({ thr with
               reg := fun q => S.word (S.genericOs.callRegs (thr.reg .rax) thr.args thr.reg thr.flags q),
               flags := S.genericOs.callFlags (thr.reg .rax) thr.args thr.reg thr.flags }.set .rax r).set .rcx
