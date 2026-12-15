@@ -207,8 +207,8 @@ theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
     asksBy 0 q (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = asksBy 0 q h0 + 1 := by
   rw [asksBy_append]
   have hfask : (actChoice (elaborateText p_priv) hw u 0).1 =
-      some (.act 0 (some (.ask 0 ((u.ctl 0).atJoin (elaborateText p_priv)).reg r))
-        (visibleTo u.ref (some (.ask 0 ((u.ctl 0).atJoin (elaborateText p_priv)).reg r)))
+      some (.act 0 (some (.ask 0 (((u.ctl 0).atJoin (elaborateText p_priv)).reg r)))
+        (visibleTo u.ref (some (.ask 0 (((u.ctl 0).atJoin (elaborateText p_priv)).reg r))))
         (actDur hw u 0 (.ask r)) (hw.timingCell (u.ref.dom 0))
         (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.ask r)
           (touchOf (u.ctl 0)
