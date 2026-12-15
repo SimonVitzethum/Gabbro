@@ -240,13 +240,15 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
             omega
           · exact hq4
     obtain ⟨u, hvis, huInv, -⟩ := ih (ctlEqCore_refl _) hinit hIdxRest hEndRest
+    have heqT : CtlEqCore t0 t := by
+      exact ⟨hpc, hreg, hcap, hmsg, hcapLab, hrel, howned⟩
     have htail0 : StopTail x hw 0 dm t0 evs := by
       refine ⟨?_, htail.2.1, htail.2.2⟩
       intro p hp
       rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm
       · exact Or.inl ⟨m, hm⟩
-      · exact Or.inr (Or.inl (by rw [hm, view_eq_of_ctlEqCore heq]))
-      · exact Or.inr (Or.inr (by rw [hm, touchOf_eq_of_ctlEqCore heq heq]))
+      · exact Or.inr (Or.inl (by rw [hm, view_eq_of_ctlEqCore heqT]))
+      · exact Or.inr (Or.inr (by rw [hm, touchOf_eq_of_ctlEqCore heqT heqT]))
     refine ⟨u, Visits.stopCrash dm (by rw [howned]; exact hown)
       (by rw [hpc]; exact hinstr) hdom htail0 hvis, huInv, fun hnc => ?_⟩
     exact (hnc (k, .crash) (List.mem_cons_of_mem _
