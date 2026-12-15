@@ -107,7 +107,8 @@ theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
   have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD]
+  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
+    S.genericContract]
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/
