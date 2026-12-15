@@ -52,8 +52,7 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rw [hh] at hk17le1
     exact absurd hk17le1 (by decide)
   have hmodlt : (k - 17) % 8 < 8 := Nat.mod_lt _ (by decide)
-  have hk161 : k + 1 - 17 = (k - 17) + 1 := by
-    rw [Nat.add_comm k 1]; exact (Nat.add_sub_assoc hk17 1).trans (Nat.add_comm 1 (k - 17))
+  have hk161 : k + 1 - 17 = (k - 17) + 1 := (Nat.add_sub_assoc hk17 1).trans (Nat.add_comm 1 (k - 17))
   have hstage : ∀ j, 17 ≤ j → stageRip j = 9 + (j - 17) % 8 := by
       intro j hj
       have htmp : stageRip ((j - 17) + 17) = 9 + (j - 17) % 8 := rfl
@@ -85,14 +84,14 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hmLeq : t.rip = 9 + (k - 17) % 8 := hripk.trans hstagek
     have hm7 : (k - 17) % 8 ≤ 7 := Nat.le_of_lt_add_one hmodlt
     interval_cases h : (k - 17) % 8
-    · exact Or.inl (by rw [hmLeq, h])
-    · exact Or.inr (Or.inl (by rw [hmLeq, h]))
-    · exact Or.inr (Or.inr (Or.inl (by rw [hmLeq, h])))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h]))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h])))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h]))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq, h])))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by rw [hmLeq, h])))))))
+    · exact Or.inl (by rw [hmLeq])
+    · exact Or.inr (Or.inl (by rw [hmLeq]))
+    · exact Or.inr (Or.inr (Or.inl (by rw [hmLeq])))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq]))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq])))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq]))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hmLeq])))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by rw [hmLeq])))))))
   · have hcode : (M.simage p_ends).code t.rip = some (.movRI .rdi 0) := by
       rw [ends_code_table hf ht, hripL]; rfl
     have hcode_ne : ¬ (M.simage p_ends).code t.rip = some .syscall := by
@@ -121,9 +120,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · have hmodne : (k - 17) % 8 ≠ 7 := by
@@ -161,9 +160,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · have hmodne : (k - 17) % 8 ≠ 7 := by
@@ -201,9 +200,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · have hmodne : (k - 17) % 8 ≠ 7 := by
@@ -241,9 +240,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · have hmodne : (k - 17) % 8 ≠ 7 := by
@@ -281,9 +280,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · have hmodne : (k - 17) % 8 ≠ 7 := by
@@ -321,9 +320,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · have hmodne : (k - 17) % 8 ≠ 7 := by
@@ -420,9 +419,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_exec hE hf ht hos hos0 hhw
       hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad ht''0
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · intro t' ht'
@@ -477,9 +476,9 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
-    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel (Nat.le_trans (by decide) hk17),
+    · rw [hst, hstepsk, if_pos hk4le, if_pos (Nat.le_succ_of_le hk4le), Nat.sub_add_cancel hk1,
         Nat.add_sub_cancel_right]
-    · intro hh; exact absurd hh (Nat.not_le_of_gt (Nat.lt_of_le_of_lt (by decide) (Nat.le_succ_of_le hk17)))
+    · intro hh; exact absurd hh hk1nle4
     · intro _
       rw [hfa]; exact hfagt (Nat.le_trans (by decide) hk17)
     · intro t' ht'
