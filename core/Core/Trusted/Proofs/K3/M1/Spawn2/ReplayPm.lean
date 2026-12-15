@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcB
+public import Core.Trusted.Proofs.K3.M1.Spawn2.ActPcC
 
 @[expose] public section
 
