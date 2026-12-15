@@ -113,6 +113,7 @@ theorem cStepAt_result_unique {M : CodeModel} {hw : S.SHw}
         show (6 + 13 * r + 3 + 1 - 6) / 13 = r by omega,
         show (6 + 13 * r + 3 + 1 - 6) % 13 = 4 by omega, cSegStateAt, cSegThreadAt,
         cSegS4offer, hrax3, cSegT2w]
+      rfl
     · have hstep' : S.SStep (M.simage p_sessC).code S.genericOs hw
           (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 4)
           (.call 0 ((cSegThreadAt hw (cRoundThread hw r) 4).reg .rax)
