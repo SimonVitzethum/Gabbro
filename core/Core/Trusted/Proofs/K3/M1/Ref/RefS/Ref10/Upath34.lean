@@ -151,7 +151,8 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
                     · rw [hrdx2]
                     · rw [hrcx2]
                   · rcases List.mem_cons.mp hl1 with rfl | hl1
-                    · simp only [S.implS, S.SEv.visibleB, hcode4, reduceCtorEq] at hvis1
+                    · rw [hrr] at hvis1
+                      simp only [S.implS, S.SEv.visibleB, hcode4, reduceCtorEq] at hvis1
                     · exact hvis_t l1 hl1 hvis1
         | call hk _ hcode _ _ _ _ _ _ _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
@@ -191,7 +192,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             rcases hcode with hnocode | ⟨i, hcodei, hencbad⟩
             · rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
                 (first | rw [hrr, hcode3] at hnocode | rw [hrr, hcode4] at hnocode) <;>
-                (have hh := Option.some.inj hnocode; cases hh)
+                cases hnocode
             · rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr
               · rw [hrr, hcode3] at hcodei
                 cases hcodei
@@ -266,17 +267,21 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             rw [hbuf] at hbufd
             cases hbufd
         | spec _ _ _ _ =>
-            obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih hs ⟨t0, ht0, hts3⟩
+            obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih
+              ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing⟩
+              ⟨t0, ht0, hts3⟩
             refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
             · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
               obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 ht0 h2
               exact ⟨hmono2, hrdx2, hrcx2⟩
             · simp only [List.mem_cons] at hl1
               rcases hl1 with rfl | hl1
-              · simp only [S.implS, reduceCtorEq] at hvis1
+              · simp only [S.implS, S.SEv.visibleB, reduceCtorEq] at hvis1
               · exact hvis_t l1 hl1 hvis1
         | evict =>
-            obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih hs ⟨t0, ht0, hts3⟩
+            obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih
+              ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing⟩
+              ⟨t0, ht0, hts3⟩
             refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
             · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
               obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 ht0 h2
@@ -304,13 +309,13 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             · simp only [S.implS, reduceCtorEq] at herr
             · simp only [S.implS, reduceCtorEq] at hprobe
             · simp only [S.implS, reduceCtorEq] at hpeek
-            · simp only [S.implS, reduceCtorEq] at hmid
+            · simp only [S.implS, S.midSCan, reduceCtorEq] at hmid
         | outsideRead =>
             rcases h2comp with herr | hprobe | hpeek | hmid
             · simp only [S.implS, reduceCtorEq] at herr
             · simp only [S.implS, reduceCtorEq] at hprobe
             · simp only [S.implS, reduceCtorEq] at hpeek
-            · simp only [S.implS, reduceCtorEq] at hmid
+            · simp only [S.implS, S.midSCan, reduceCtorEq] at hmid
         | flushDone hmem =>
             rw [hflushing] at hmem
             cases hmem
