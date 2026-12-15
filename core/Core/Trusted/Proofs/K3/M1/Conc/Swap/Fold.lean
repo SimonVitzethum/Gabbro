@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Untimed
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 
 @[expose] public section
 
@@ -230,6 +231,8 @@ theorem uarchAt_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat �
     by_cases hip : i = pre.length
     · rw [hip]
       simp only [swapIdx, ↓reduceIte]
+      rw [← evList_length hwf, hL]
+      simp only [List.length_append, List.length_cons, List.length_nil]
       omega
     · have hsw : swapIdx pre.length i = i := by
         simp only [swapIdx]
@@ -262,6 +265,8 @@ theorem locksAt_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat �
     by_cases hip : i = pre.length
     · rw [hip]
       simp only [swapIdx, ↓reduceIte]
+      rw [← evList_length hwf, hL]
+      simp only [List.length_append, List.length_cons, List.length_nil]
       omega
     · have hsw : swapIdx pre.length i = i := by
         simp only [swapIdx]
@@ -291,6 +296,8 @@ theorem ticketsAt_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat
     by_cases hip : i = pre.length
     · rw [hip]
       simp only [swapIdx, ↓reduceIte]
+      rw [← evList_length hwf, hL]
+      simp only [List.length_append, List.length_cons, List.length_nil]
       omega
     · have hsw : swapIdx pre.length i = i := by
         simp only [swapIdx]
@@ -320,6 +327,8 @@ theorem heldList_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat 
     by_cases hip : i = pre.length
     · rw [hip]
       simp only [swapIdx, ↓reduceIte]
+      rw [← evList_length hwf, hL]
+      simp only [List.length_append, List.length_cons, List.length_nil]
       omega
     · have hsw : swapIdx pre.length i = i := by
         simp only [swapIdx]
