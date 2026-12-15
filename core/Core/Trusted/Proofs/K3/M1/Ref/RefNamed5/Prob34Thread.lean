@@ -396,10 +396,10 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
       t.pc = b + 3 → t.owed = none → t.reg 0 = 0 → t.reg 2 = v → t.lab 0 = 0 →
       t.lab 2 = 1 → t.ctlLab = 0 →
       Thread (x34 v N) code hw 0 t (suffix34 v s (5 * k + r)) := by
-  intro N s k r hr
+  intro N s k r
   induction k generalizing s with
   | zero =>
-    intro t hs8 hm hsN htpc htowed hreg0 hreg2 hlab0 hlab2 hctl
+    intro t hs8 hm hr hsN htpc htowed hreg0 hreg2 hlab0 hlab2 hctl
     have hcell : hw.timingCell 0 = 0 := by rw [htc]
     have hemits : Emits (x34 v N) hw (fun ins' => hw.dur ins' 0 (t.view ins')) 0 s
         (t.atJoin code.joinAt) (.send 0 2 0 0 false none) (sendEv34 v)
@@ -456,7 +456,7 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
               simp only [Nat.succ_le_succ] at hr
               exact absurd hr (Nat.not_succ_le_zero r)
   | succ k ih =>
-    intro t hs8 hm hsN htpc htowed hreg0 hreg2 hlab0 hlab2 hctl
+    intro t hs8 hm hr hsN htpc htowed hreg0 hreg2 hlab0 hlab2 hctl
     have hsN' : (s + 5) + 5 * k + r ≤ N := by
       rw [Nat.mul_succ, Nat.add_comm (5 * k) 5, ← Nat.add_assoc] at hsN
       exact hsN
