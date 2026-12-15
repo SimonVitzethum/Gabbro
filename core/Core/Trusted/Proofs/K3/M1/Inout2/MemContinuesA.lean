@@ -17,6 +17,34 @@ open Gabbro.Core.Axiomatic
   between.
 -/
 
+
+/-- An all-acting event list contains no crash. -/
+theorem mem_act_not_env_crash {es : List (Option CEv)}
+    (h : ∀ e ∈ es, ∃ c r v d cell w rd, e = some (.act c r v d cell w rd)) :
+    some (.env .crash) ∉ es := by
+  intro hh
+  obtain ⟨c, r, v, d, cell, w, rd, he⟩ := h _ hh
+  rw [← he] at hh
+  cases hh
+
+/-- An all-acting event list contains no fault. -/
+theorem mem_act_not_env_fault {es : List (Option CEv)}
+    (h : ∀ e ∈ es, ∃ c r v d cell w rd, e = some (.act c r v d cell w rd)) :
+    ∀ l v, some (.env (.fault l v)) ∉ es := by
+  intro l v hh
+  obtain ⟨c, r, v', d, cell, w, rd, he⟩ := h _ hh
+  rw [← he] at hh
+  cases hh
+
+/-- An all-acting event list contains no glitch. -/
+theorem mem_act_not_glitch {es : List (Option CEv)}
+    (h : ∀ e ∈ es, ∃ c r v d cell w rd, e = some (.act c r v d cell w rd)) :
+    ∀ c pc r v cap, some (.glitch c pc r v cap) ∉ es := by
+  intro c pc r v cap hh
+  obtain ⟨c', r', v', d, cell, w, rd, he⟩ := h _ hh
+  rw [← he] at hh
+  cases hh
+
 /-- Continuation over A for `p_mem`. -/
 theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h)
@@ -59,15 +87,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
         (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
           (ReachesBy.cons _ hstep7 (ReachesBy.refl v7))))))), ?_, ?_, ?_, hstep8, rfl,
       True.intro⟩
-    · intro hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro l vv hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
   · obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2⟩ :=
       alloc_step_mem F hf hcpu hinv hpc
     obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
@@ -96,15 +127,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4
         (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7
           (ReachesBy.refl v7)))))), ?_, ?_, ?_, hstep8, rfl, True.intro⟩
-    · intro hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro l vv hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
   · obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
       const2_step_mem F hf hcpu hinv hpc
     obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
@@ -128,15 +162,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5
         (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.refl v7))))),
       ?_, ?_, ?_, hstep8, rfl, True.intro⟩
-    · intro hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro l vv hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
   · obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
       const4_step_mem F hf hcpu hinv hpc
     obtain ⟨hh5, ea5, au5, dd5, cell5, w5, v5, hstep5, hinv5, hpc5⟩ :=
@@ -157,15 +194,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
         (ReachesBy.cons _ hstep7 (ReachesBy.refl v7)))), ?_, ?_, ?_, hstep8, rfl,
       True.intro⟩
-    · intro hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro l vv hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
   · obtain ⟨hh5, ea5, au5, dd5, cell5, w5, v5, hstep5, hinv5, hpc5⟩ :=
       store_step_mem F hf hcpu hinv hpc
     obtain ⟨hh6, ea6, au6, dd6, cell6, w6, v6, hstep6, hinv6, hpc6⟩ :=
@@ -182,15 +222,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7
         (ReachesBy.refl v7))), ?_, ?_, ?_, hstep8, rfl, True.intro⟩
-    · intro hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro l vv hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-        simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
-          reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
   · obtain ⟨hh6, ea6, au6, dd6, cell6, w6, v6, hstep6, hinv6, hpc6⟩ :=
       load_step_mem F hf hcpu hinv hpc
     obtain ⟨d7, cell7, w7, v7, hstep7, hinv7, hpc7⟩ :=
@@ -203,15 +246,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.refl v7)), ?_, ?_,
       ?_, hstep8, rfl, True.intro⟩
-    · intro hh
-      simp only [List.mem_cons, List.mem_singleton, Option.some.injEq,
-        reduceCtorEq] at hh
-    · intro l vv hh
-      simp only [List.mem_cons, List.mem_singleton, Option.some.injEq,
-        reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-      simp only [List.mem_cons, List.mem_singleton, Option.some.injEq,
-        reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl <;>
+          exact ⟨0, _, _, _, _, _, _, rfl⟩)
   · obtain ⟨d7, cell7, w7, v7, hstep7, hinv7, hpc7⟩ :=
       arith_step_mem F hf hcpu hinv hpc
     obtain ⟨d8, cell8, w8, v8, hstep8, -, -⟩ :=
@@ -220,12 +266,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep7 (ReachesBy.refl v7), ?_, ?_, ?_, hstep8, rfl,
       True.intro⟩
-    · intro hh
-      simp only [List.mem_singleton, Option.some.injEq, reduceCtorEq] at hh
-    · intro l vv hh
-      simp only [List.mem_singleton, Option.some.injEq, reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-      simp only [List.mem_singleton, Option.some.injEq, reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨0, _, _, _, _, _, _, rfl⟩)
   · obtain ⟨d8, cell8, w8, v8, hstep8, -, -⟩ :=
       send_step_mem F hf hcpu hinv hpc
     refine Or.inr ⟨[], u, .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8,
@@ -239,12 +291,18 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep9 (ReachesBy.refl v9), ?_, ?_, ?_, hstep8, rfl,
       True.intro⟩
-    · intro hh
-      simp only [List.mem_singleton, Option.some.injEq, reduceCtorEq] at hh
-    · intro l vv hh
-      simp only [List.mem_singleton, Option.some.injEq, reduceCtorEq] at hh
-    · intro c' pc r' vv cap hh
-      simp only [List.mem_singleton, Option.some.injEq, reduceCtorEq] at hh
+    · exact mem_act_not_env_crash (fun e he => by
+        simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_env_fault (fun e he => by
+        simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨0, _, _, _, _, _, _, rfl⟩)
+    · exact mem_act_not_glitch (fun e he => by
+        simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨0, _, _, _, _, _, _, rfl⟩)
 
 /-- Continuation over A at `p_mem`, for a model elaborating by `elaborateText`. -/
 theorem k3m1_mem_continues {M : CodeModel} (hE : M.elaborate = elaborateText) :
