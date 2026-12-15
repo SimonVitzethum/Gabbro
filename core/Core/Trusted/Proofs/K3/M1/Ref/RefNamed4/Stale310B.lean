@@ -447,8 +447,8 @@ theorem eventsOf310_zero : x310.EventsOf 0 pairs310 := by
       exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
   · rw [List.pairwise_iff_getElem]
     intro i j hi hj hij
-    have hi16 : i < 16 := (show pairs310.length = 16 from rfl) ▸ hi
-    have hj16 : j < 16 := (show pairs310.length = 16 from rfl) ▸ hj
+    have hi16 : i < 16 := by simpa [pairs310] using hi
+    have hj16 : j < 16 := by simpa [pairs310] using hj
     interval_cases i <;> interval_cases j
     all_goals
       first
