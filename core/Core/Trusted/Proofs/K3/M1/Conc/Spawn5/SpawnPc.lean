@@ -101,9 +101,6 @@ theorem emits_pc {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : 
     {t : TCtl} {ins : Instr} {e : Ev} {t' : TCtl}
     (hs : Emits x hw dur c i t ins e t') :
     PcNext ins t.pc t'.pc := by
-  cases hs <;> first
-    | (refine Or.inl ⟨rfl, ?_, ?_⟩ <;> intro x hx <;> cases hx)
-    | (refine Or.inr (Or.inr (Or.inr ?_))
-       exact ⟨_, _, rfl, rfl⟩)
+  cases hs <;> refine Or.inl ⟨rfl, ?_, ?_⟩ <;> intro x hx <;> cases hx
 
 end Gabbro.Core.Goal.M1
