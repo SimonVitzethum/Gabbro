@@ -403,7 +403,7 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
     · cases hpp
     · rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
         simp only [hm, reduceCtorEq] at hpp
-      rcases hp with rfl | hp
+    · rcases hp with rfl | hp
       · cases hpp
       · exact ih p hp hs2 hpp
   | @answer t i m evs hcont ih =>
