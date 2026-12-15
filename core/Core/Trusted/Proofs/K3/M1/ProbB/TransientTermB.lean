@@ -1,0 +1,239 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.ProbB.DoneCaseTermB
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.ProbB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal
+
+/-!
+  Transfer of transient runs of `p_term` between two executions agreeing on a prefix
+  (assignment K3-W8, continuation): only the ask emits and the take reads the execution
+  (its newest received answer, transferred through the happens-before agreement and the
+  absence of crashes on the prefix); every other choice needs an instruction `p_term`
+  does not contain, or is silent with no execution condition. Adapted from
+  `Proofs/K3/PG/TransientTransferB.lean`.
+-/
+
+/-- The transfer of a transient run of `p_term` from an execution to one agreeing with it
+    on the prefix below `bound`, with the same happens-before there and no crash below
+    the bound in the first. -/
+theorem transientB_transfer_term {x z : Execution} {code : Code}
+    (hInstr : ∀ pc i, code.instr pc = some i →
+      (pc = 3 ∧ i = .ask 0) ∨ (pc = 4 ∧ i = .const 3 0) ∨
+      (pc = 5 ∧ i = .const 4 10) ∨ (pc = 6 ∧ i = .const 5 1) ∨
+      (pc = 7 ∧ i = .take 1 0) ∨ (pc = 8 ∧ i = .msgPayload 2 1) ∨
+      (pc = 9 ∧ i = .branch 2 13) ∨ (pc = 10 ∧ i = .arith .add 3 3 5) ∨
+      (pc = 11 ∧ i = .arith .sub 6 4 3) ∨ (pc = 12 ∧ i = .branch 6 7) ∨
+      (pc = 13 ∧ i = .stop))
+    {hw : Hw} {c i bound : Nat}
+    (hi : i < bound)
+    (hEvEq : ∀ j, j < bound → z.event j = x.event j)
+    (hHb : ∀ {a b : Nat}, a < bound → b < bound → (Hb x a b ↔ Hb z a b))
+    (hNoCrash : ∀ j, j < bound → x.event j ≠ some .crash)
+    (hWFx : x.WellFormed) (hWFz : z.WellFormed) :
+    ∀ {n : Nat} {t : TCtl} {w w1 ds : Nat} {sc : List TChoice},
+      TransientB x code hw c i [] [] n t w w1 ds sc →
+      TransientB z code hw c i [] [] n t w w1 ds sc := by
+  intro n t w w1 ds sc h1
+  induction h1 with
+  | @done done fw t w =>
+    exact TransientB.done
+  | @silent done fw n t t' ins w w' ds sc lab hinstr htrans hpass hsil htail ih =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc ins hinstr
+    · rw [hcase.2] at hsil
+      cases hsil
+    · subst hcase.2
+      cases hsil with
+      | const r v =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
+    · subst hcase.2
+      cases hsil with
+      | const r v =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
+    · subst hcase.2
+      cases hsil with
+      | const r v =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.const r v) ih
+    · subst hcase.2
+      cases hsil with
+      | @take m q j msg hEv hqid hHb1 hCrash hMax =>
+        have hjlt : j < bound := lt_trans (hWFx.hbForward _ _ hHb1) hi
+        refine TransientB.silent lab hinstr htrans hpass ?_ ih
+        refine Silent.take m q j msg ?_ hqid ((hHb hjlt hi).mp hHb1) ?_ ?_
+        · rw [hEvEq j hjlt]
+          exact hEv
+        · rintro ⟨k, hkcr, -, hki⟩
+          have hklt : k < bound := lt_trans (hWFz.hbForward _ _ hki) hi
+          exact hNoCrash k hklt (by rw [← hEvEq k hklt]; exact hkcr)
+        · intro j' msg' hj'Ev hj'qid hj'Hb _
+          have hjlt' : j' < bound := lt_trans (hWFz.hbForward _ _ hj'Hb) hi
+          have hxEv : x.event j' = some (.recv c msg') := by
+            rw [← hEvEq j' hjlt']
+            exact hj'Ev
+          have hxHb : Hb x j' i := (hHb hjlt' hi).mpr hj'Hb
+          have hxCrash : ¬ x.CrashBetween j' i := by
+            rintro ⟨k, hkcr, -, hki⟩
+            exact hNoCrash k (lt_trans (hWFx.hbForward _ _ hki) hi) hkcr
+          rcases hMax j' msg' hxEv hj'qid hxHb hxCrash with rfl | hHb2
+          · exact Or.inl rfl
+          · exact Or.inr ((hHb hjlt' hjlt).mp hHb2)
+    · subst hcase.2
+      cases hsil with
+      | msgPayload r m =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.msgPayload r m) ih
+    · subst hcase.2
+      cases hsil with
+      | branchTaken r k hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken r k hr) ih
+      | branchNext r k hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext r k hr) ih
+    · subst hcase.2
+      cases hsil with
+      | arith o r a b =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.arith o r a b) ih
+    · subst hcase.2
+      cases hsil with
+      | arith o r a b =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.arith o r a b) ih
+    · subst hcase.2
+      cases hsil with
+      | branchTaken r k hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken r k hr) ih
+      | branchNext r k hr =>
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext r k hr) ih
+    · rw [hcase.2] at hsil
+      cases hsil
+  | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc ins hinstr
+    · subst hcase.2
+      cases hem with
+      | ask q =>
+        refine TransientB.emit lab hinstr htrans hpass hne (Emits.ask q) ?_ ?_ ih
+        · intro w' hw'
+          exact False.elim hw'
+        · exact True.intro
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+    · rw [hcase.2] at hem
+      cases hem
+  | @clock done fw n t w w' ds cr v sc lab hinstr htrans hpass hclock htail =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc (.clock cr) hinstr <;>
+      simp only [reduceCtorEq] at hcase
+  | @stale done fw n t w w' ds r k off order ty width v lb j f c' l' sc idx hinstr
+      hcond hbypass hread htail =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc (.load r k off order ty width) hinstr <;>
+      simp only [reduceCtorEq] at hcase
+  | @halt done fw n t w w' ds sc hinstr htail =>
+    exact TransientB.halt hinstr ih
+  | @redirect done fw n t w w' ds sc pc' hredir htail ih =>
+    exact TransientB.redirect pc' hredir ih
+  | @forward done fw n t w w' ds r k off order ty width v lb a' sc idx hinstr hfw haddr
+      htail =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc (.load r k off order ty width) hinstr <;>
+      simp only [reduceCtorEq] at hcase
+  | @pass done fw n t w w' ds ins sc hinstr hpassins htail =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc ins hinstr
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+    · rw [hcase.2] at hpassins
+      exact absurd hpassins (by decide)
+  | @alloc done fw n t w w' ds k size label kind purpose layout exec sc base hinstr htail =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
+      simp only [reduceCtorEq] at hcase
+  | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr
+      htail =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
+      simp only [reduceCtorEq] at hcase
+  | @squash done fw t w ch sc hfit =>
+    refine TransientB.squash ?_
+    intro hFz
+    apply hfit
+    cases ch with
+    | step =>
+      obtain ⟨ins, hins, htr, hps⟩ := hFz
+      exact ⟨ins, hins, htr, hps⟩
+    | stale idx =>
+      obtain ⟨r, k, off, order, ty, width, c', l', j, f, hins, -, -⟩ := hFz
+      obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+        hcase) := hInstr t.pc (.load r k off order ty width) hins <;>
+        simp only [reduceCtorEq] at hcase
+    | redirect pc' =>
+      intro hf
+      rcases hFz hf with ⟨r, tg, hins, hpc'⟩ | ⟨tg, hins, hpc'⟩
+      · exact Or.inl ⟨r, tg, hins, hpc'⟩
+      · exact Or.inr ⟨tg, hins, hpc'⟩
+    | forward idx =>
+      obtain ⟨r, k, off, order, ty, width, a', v, hins, -, -⟩ := hFz
+      obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+        hcase) := hInstr t.pc (.load r k off order ty width) hins <;>
+        simp only [reduceCtorEq] at hcase
+    | pass =>
+      obtain ⟨ins, hins, hps⟩ := hFz
+      exact ⟨ins, hins, hps⟩
+    | alloc base =>
+      rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
+        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
+      · obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+          hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
+          simp only [reduceCtorEq] at hcase
+      · obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+          hcase) := hInstr t.pc (.alloc k size label kind purpose layout exec) hins <;>
+          simp only [reduceCtorEq] at hcase
+    | current a =>
+      obtain ⟨r, k, off, order, ty, width, hins⟩ := hFz.1
+      obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+        hcase) := hInstr t.pc (.load r k off order ty width) hins <;>
+        simp only [reduceCtorEq] at hcase
+  | @current done fw n t w w' ds r k off order ty width v lb a sc hinstr hcond hread htail =>
+    obtain (hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
+      hcase) := hInstr t.pc (.load r k off order ty width) hinstr <;>
+      simp only [reduceCtorEq] at hcase
+
+end Gabbro.Core.Goal.M1.ProbB
