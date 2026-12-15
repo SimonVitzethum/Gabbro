@@ -232,7 +232,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
               (fun c => ¬ Done (impl M p_spawnjoin h) c t')
               (([0] : List Nat).filter (fun d => !Releases (impl M p_spawnjoin h) d omObs)) s
               (([(some (.env .crash, false) : Option (impl M p_spawnjoin h).Label)]).filter
-                (impl M p_spawnjoin h).shown) ++ obs')
+                (impl M p_spawnjoin h).shown ++ obs')
               t' :=
             IRun.cons (IStep.env hstep sj_actor_crash) (fun c hc => by cases hc) (by
               rw [filtereq]
