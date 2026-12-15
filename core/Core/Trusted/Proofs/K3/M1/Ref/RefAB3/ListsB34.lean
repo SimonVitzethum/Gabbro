@@ -107,9 +107,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
       rfl <;>
       rcases hb with rfl | rfl | rfl <;>
       (have hctx := ofList_wellFormed_any.poSameCtx _ _ _ _ hpo rfl rfl;
-        simp only [tickEvN, touchEvN, allocEv16, spawnEvB11, storeEvB12, eraseEvB12,
-          tickEvB11, touchEvB11, Ev.ctx] at hctx;
-        omega)
+        exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx))
   | sw hsw =>
     rcases hsw with hacc | hhandoff | hspawn | hend | hpreempt
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha1, hb1, -, -, -, hrf, -, -⟩ := hacc
@@ -140,7 +138,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
             show xEraseB12.event 10 = some storeEvB12 from rfl,
             show xEraseB12.event 11 = some tickEvN from rfl,
             show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
-            spawnEvB11, storeEvB12, Ev.lockRelease, Option.some.injEq, reduceCtorEq] at haev
+            spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl <;>
@@ -157,7 +155,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
             show xEraseB12.event 10 = some storeEvB12 from rfl,
             show xEraseB12.event 11 = some tickEvN from rfl,
             show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
-            spawnEvB11, storeEvB12, Ev.mark, Option.some.injEq, reduceCtorEq] at haev
+            spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl <;>
