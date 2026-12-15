@@ -104,7 +104,6 @@ theorem endsInvX_emit_ask_pc {C : Code}
         hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .send 0 0 0 0 false none := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -163,8 +162,8 @@ theorem thread_ends_class {C : Code}
       omega
   | @silent t t' ins evs dm w hown hinstr hs hdm _ ih =>
     intro ht hpair
-    obtain ⟨hforms, hticks, hask⟩ := ih (endsInvX_silent hInstr ht hown hinstr hs)
-      hpair
+    have hcontinv := endsInvX_silent hInstr ht hown hinstr hs
+    obtain ⟨hforms, hticks, hask⟩ := ih hcontinv hpair
     refine ⟨hforms, ?_, ?_⟩
     · intro hnc
       rcases hticks hnc with hle | hbad
@@ -174,9 +173,9 @@ theorem thread_ends_class {C : Code}
       · exact Or.inr hbad
     · intro hnc
       have hb := hask hnc
-      have hpcne := endsInvX_pc_ne_two_of_owed_some
-        (endsInvX_silent hInstr ht hown hinstr hs) (p :=
-          ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩) rfl
+      have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf
+            t' ins, hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 2 :=
+        endsInvX_pc_ne_two_of_owed_some hcontinv rfl
       rw [if_neg hpcne] at hb
       omega
   | @emit t t' ins i e evs dm w hown hinstr hem hdm _ ih =>
@@ -214,8 +213,9 @@ theorem thread_ends_class {C : Code}
       · exact Or.inr hbad
     · intro hnc
       have hb := hask (fun p hp => hnc p (List.mem_cons_of_mem _ hp))
-      have hpcne := endsInvX_pc_ne_two_of_owed_some hcontinv (p :=
-        ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩) rfl
+      have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf
+            t' ins, hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 2 :=
+        endsInvX_pc_ne_two_of_owed_some hcontinv rfl
       rw [if_neg hpcne] at hb
       rcases heform with rfl | ⟨m, rfl, -, -⟩
       · rw [askCountOf_cons_ask]
@@ -257,7 +257,7 @@ theorem thread_ends_class {C : Code}
       · exact hforms q hq
     · intro hnc
       have hpot : endsPot { t with owed := none } = endsPot t := by
-        simp only [endsPot, hown, htk, ↓reduceIte, Bool.true_eq_true]
+        simp only [endsPot, hown, htk, ↓reduceIte, ↓reduceIte]
       have hnt : ticksOf ((i, .touch 0 p.cell
           (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) = ticksOf evs := by
         apply ticksOf_cons_notick
@@ -284,7 +284,7 @@ theorem thread_ends_class {C : Code}
         apply Or.inr
         apply Or.inr
         apply Or.inr
-        refine Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, ?_⟩
+        refine ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, ?_⟩
         rw [hpcEq]
         obtain ⟨-, -, -, -, -, -, hph⟩ := ht
         rcases hph with (⟨-, hpc⟩ | ⟨-, -, -, hpc⟩ | ⟨-, hpc⟩ |
