@@ -50,8 +50,9 @@ theorem sj1_thread_append_stop {C : Code} (hF : SjInstrTableF C)
         rcases h with rfl | rfl | rfl
         · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _,
-            rfl⟩))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.timingCell 0,
+            hw.touch (cellFold (hw.timingCell 0) L) .stop (t.touchOf t .stop),
+            rfl⟩)))))))
       exact sjTailForm_props1 htail
   have huarch1 : (Execution.ofList (L ++ [.endCtx 1,
       .tick 1 (hw.dur .stop (cellFold (hw.timingCell 0) L) (t.view .stop)) false,
