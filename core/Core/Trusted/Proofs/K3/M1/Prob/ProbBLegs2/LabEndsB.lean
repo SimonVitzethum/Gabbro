@@ -138,7 +138,7 @@ theorem thread_ends_send_label {C : Code}
           hInstr 5 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
       rw [hie] at hs
       cases hs with
-      | branchTaken reg k hr0 =>
+      | branchTaken br k hr0 =>
         refine ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, ?_⟩
         intro e he
         rcases List.mem_cons.mp he with rfl | he
@@ -150,10 +150,10 @@ theorem thread_ends_send_label {C : Code}
               have he0 : e0 ∈ (t.atJoin C.joinAt).ctl := List.mem_of_find?_eq_some hf
               simp only [Option.map_some, Option.getD_some]
               exact hctl e0 (List.mem_filter.mp he0).1
-          rw [show (t.atJoin C.joinAt).lab reg = 0 from hlab reg, hfind]
+          rw [show (t.atJoin C.joinAt).lab br = 0 from hlab br, hfind]
           decide
         · exact hctl e (List.mem_filter.mp he).1
-      | branchNext reg k hr0 =>
+      | branchNext br k hr0 =>
         refine ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, ?_⟩
         intro e he
         rcases List.mem_cons.mp he with rfl | he
@@ -165,7 +165,7 @@ theorem thread_ends_send_label {C : Code}
               have he0 : e0 ∈ (t.atJoin C.joinAt).ctl := List.mem_of_find?_eq_some hf
               simp only [Option.map_some, Option.getD_some]
               exact hctl e0 (List.mem_filter.mp he0).1
-          rw [show (t.atJoin C.joinAt).lab reg = 0 from hlab reg, hfind]
+          rw [show (t.atJoin C.joinAt).lab br = 0 from hlab br, hfind]
           decide
         · exact hctl e (List.mem_filter.mp he).1
     · rw [ho] at hown; cases hown
