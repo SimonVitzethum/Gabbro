@@ -52,7 +52,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         have hh := hthreads 0
         simp only [↓reduceIte] at hh
         exact hh
-      obtain rfl : ts = t0 := Option.some.inj (hts.symm.trans ht0)
+      obtain rfl : t0 = ts := Option.some.inj (ht0.symm.trans hts)
       have hphasek : ∀ {k : Nat} {tt : S.Thread}, s.threads k = some tt → k = 0 ∧ tt = t0 := by
         intro k tt hk
         by_cases hk0 : k = 0
@@ -69,7 +69,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | exec hk _ _ hcode _ hexec _ _ _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
-            obtain rfl : _ = t0 := Option.some.inj (hk.symm.trans ht0)
+            obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr
             · rw [hrr, hcode3] at hcode
               cases hcode
@@ -93,7 +93,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
                     ⟨(t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next, if_pos rfl,
                       by show 3 ≤ t0.rip + 1; omega⟩
                   refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
-                  · obtain rfl : ts1 = t0 := Option.some.inj (h1.symm.trans ht0)
+                  · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
                     obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 (if_pos rfl) h2
                     refine ⟨le_trans (by show t0.rip ≤ t0.rip + 1; omega) hmono2, ?_, ?_⟩
                     · rw [hrdx2]
@@ -124,7 +124,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
                       hbuf, hdone0, hblocked0, hentry, Nat.le_refl 4, hflushing⟩
                     ⟨{ t0 with rip := 4 }, if_pos rfl, by show 3 ≤ 4; omega⟩
                   refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
-                  · obtain rfl : ts1 = t0 := Option.some.inj (h1.symm.trans ht0)
+                  · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
                     obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 (if_pos rfl) h2
                     refine ⟨le_trans (by omega) hmono2, ?_, ?_⟩
                     · rw [hrdx2]
@@ -136,25 +136,25 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | call hk _ hcode _ _ _ _ _ _ _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
-            obtain rfl : _ = t0 := Option.some.inj (hk.symm.trans ht0)
+            obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
         | flush hk _ _ hcode _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
-            obtain rfl : _ = t0 := Option.some.inj (hk.symm.trans ht0)
+            obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
         | trap hk _ _ hcode _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
-            obtain rfl : _ = t0 := Option.some.inj (hk.symm.trans ht0)
+            obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
         | wait hk _ hcode _ _ =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
-            obtain rfl : _ = t0 := Option.some.inj (hk.symm.trans ht0)
+            obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode <;> cases hcode
         | splitTrap _ _ _ _ hsd _ _ =>
@@ -163,7 +163,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | udTrap hk _ _ hcode =>
             simp only [S.SEv.thread, Option.some.injEq] at hthread
             subst hthread
-            obtain rfl : _ = t0 := Option.some.inj (hk.symm.trans ht0)
+            obtain rfl : t0 = _ := Option.some.inj (ht0.symm.trans hk)
             rcases hcode with hnocode | ⟨i, hcodei, hencbad⟩
             · rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
                 first | rw [hrr, hcode3] at hnocode | rw [hrr, hcode4] at hnocode <;>
@@ -244,7 +244,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | spec _ _ _ _ =>
             obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih hs ⟨t0, ht0, hts3⟩
             refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
-            · obtain rfl : ts1 = t0 := Option.some.inj (h1.symm.trans ht0)
+            · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
               obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 ht0 h2
               exact ⟨hmono2, hrdx2, hrcx2⟩
             · simp only [List.mem_cons] at hl1
@@ -254,7 +254,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | evict =>
             obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih hs ⟨t0, ht0, hts3⟩
             refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
-            · obtain rfl : ts1 = t0 := Option.some.inj (h1.symm.trans ht0)
+            · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
               obtain ⟨hmono2, hrdx2, hrcx2⟩ := hrel_t _ tt1 ht0 h2
               exact ⟨hmono2, hrdx2, hrcx2⟩
             · simp only [List.mem_cons] at hl1
