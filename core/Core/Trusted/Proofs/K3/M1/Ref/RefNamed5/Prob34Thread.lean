@@ -221,6 +221,11 @@ theorem suffix34_append (v s m k : Nat) :
     suffix34 v s (m + k) = suffix34 v s m ++ suffix34 v (s + m) k := by
   simp only [suffix34, ← List.range'_append_1, List.map_append]
 
+/-- A suffix of length five more splits off its first five events. -/
+theorem suffix34_append5 (v s m : Nat) :
+    suffix34 v s (5 + m) = suffix34 v s 5 ++ suffix34 v (s + 5) m := by
+  simp only [suffix34, ← List.range'_append_1, List.map_append]
+
 /-- Five events of a send/jump cycle, then the rest. -/
 theorem suffix34_five (v s k : Nat) :
     suffix34 v s (5 * k + 5) =
@@ -347,24 +352,112 @@ theorem threadSilentTick {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
     ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, 0, false⟩ b [] rfl rfl
     huarch (Thread.done _)
 
+/-- An emitting instruction only, stopping there. -/
+theorem threadEmitOnly {x : Execution} {code : Code} {hw : Hw} {t t' : TCtl}
+    {ins : Instr} {b : Nat} {e : Ev}
+    (hinstr : code.instr t.pc = some ins)
+    (hemit : Emits x hw (fun ins' => hw.dur ins' 0 (t.view ins')) 0 b
+      (t.atJoin code.joinAt) ins e t')
+    (hdom : x.DomainAt 0 b 0)
+    (htowed : t.owed = none) :
+    Thread x code hw 0 t [(b, e)] :=
+  Thread.emit 0 0 htowed hinstr hemit hdom (Thread.done _)
+
+/-- The emission of the send of the shared body from a sending state. -/
+theorem thread34_sendEmit {code : Code} {hw : Hw} {b v s : Nat} {t : TCtl}
+    {N : Nat}
+    (hreg0 : t.reg 0 = 0) (hreg2 : t.reg 2 = v) (hlab0 : t.lab 0 = 0)
+    (hlab2 : t.lab 2 = 1) (hctl : t.ctlLab = 0) :
+    Emits (x34 v N) hw (fun ins' => hw.dur ins' 0 (t.view ins')) 0 s
+      (t.atJoin code.joinAt) (.send 0 2 0 0 false none) (sendEv34 v)
+      ((t.atJoin code.joinAt).next) := by
+  have h0 := Emits.send (x := x34 v N) (hw := hw)
+    (dur := fun ins' => hw.dur ins' 0 (t.view ins'))
+    (c := 0) (i := s) (q := 0) (p := 2) (label := 0) (channel := 0)
+    (released := false) (auth := none) (ai := none)
+    (t := t.atJoin code.joinAt) rfl
+  have hl0 : (t.atJoin code.joinAt).lab 0 = 0 := hlab0
+  have hl2 : (t.atJoin code.joinAt).lab 2 = 1 := hlab2
+  have hr0 : (t.atJoin code.joinAt).reg 0 = 0 := hreg0
+  have hr2 : (t.atJoin code.joinAt).reg 2 = v := hreg2
+  have hctl' : (t.atJoin code.joinAt).ctlLab = 0 := ctlLab_atJoin_zero hctl _
+  simp only [hr0, hr2, hl0, hl2, hctl', Bool.false_and, joinLabel, Nat.zero_or,
+    Nat.or_zero, sendEv34] at h0
+  exact h0
+
 /-- The send/jump cycle from a sending state. -/
 theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
     (hdur : hw.dur = fun _ _ _ => 1) (htouch : hw.touch = fun _ _ _ => 0)
     (htc : hw.timingCell = fun _ => 0)
     (hsend : code.instr (b + 3) = some (.send 0 2 0 0 false none))
     (hjump : code.instr (b + 4) = some (.jump (b + 3))) :
-    ∀ (N s k : Nat) (t : TCtl), 8 ≤ s → (s - 8) % 5 = 0 → s + 5 * k ≤ N →
+    ∀ (N s k r : Nat) (t : TCtl), 8 ≤ s → (s - 8) % 5 = 0 → r ≤ 4 →
+      s + 5 * k + r ≤ N →
       t.pc = b + 3 → t.owed = none → t.reg 0 = 0 → t.reg 2 = v → t.lab 0 = 0 →
       t.lab 2 = 1 → t.ctlLab = 0 →
-      Thread (x34 v N) code hw 0 t (suffix34 v s (5 * k)) := by
-  intro N s k
+      Thread (x34 v N) code hw 0 t (suffix34 v s (5 * k + r)) := by
+  intro N s k r hr
   induction k generalizing s with
   | zero =>
-    intro t _ _ _ _ _ _ _ _ _ _
-    exact Thread.done t
+    intro t hs8 hm hsN htpc htowed hreg0 hreg2 hlab0 hlab2 hctl
+    have hcell : hw.timingCell 0 = 0 := by rw [htc]
+    have hemits : Emits (x34 v N) hw (fun ins' => hw.dur ins' 0 (t.view ins')) 0 s
+        (t.atJoin code.joinAt) (.send 0 2 0 0 false none) (sendEv34 v)
+        ((t.atJoin code.joinAt).next) :=
+      thread34_sendEmit hreg0 hreg2 hlab0 hlab2 hctl
+    have ht1pc : ((t.atJoin code.joinAt).next).pc = b + 4 := by
+      show (t.atJoin code.joinAt).pc + 1 = b + 4
+      rw [show (t.atJoin code.joinAt).pc = t.pc from rfl, htpc]
+    have ht1owed : ((t.atJoin code.joinAt).next).owed = none := htowed
+    have hinstr : code.instr t.pc = some (.send 0 2 0 0 false none) := by
+      rw [htpc]; exact hsend
+    cases r with
+    | zero => exact Thread.done t
+    | succ r =>
+      cases r with
+      | zero =>
+        show Thread (x34 v N) code hw 0 t [(s, ev34val v s)]
+        rw [ev34val_send hs8 hm]
+        exact threadEmitOnly hinstr hemits (domainAt34 v N s) htowed
+      | succ r =>
+        cases r with
+        | zero =>
+          show Thread (x34 v N) code hw 0 t [(s, ev34val v s), (s + 1, ev34val v (s + 1))]
+          rw [ev34val_send hs8 hm, ev34val_tick1 hs8 hm]
+          refine threadEmitTick hdur hinstr rfl hemits (domainAt34 v N s) ?_ htowed
+          rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
+        | succ r =>
+          cases r with
+          | zero =>
+            show Thread (x34 v N) code hw 0 t
+              [(s, ev34val v s), (s + 1, ev34val v (s + 1)), (s + 2, ev34val v (s + 2))]
+            rw [ev34val_send hs8 hm, ev34val_tick1 hs8 hm, ev34val_touch2 hs8 hm]
+            refine threadEmitTriple hdur htouch htc hinstr rfl hemits
+              (domainAt34 v N s) ?_ htowed ht1owed (Thread.done _)
+            rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
+          | succ r =>
+            cases r with
+            | zero =>
+              show Thread (x34 v N) code hw 0 t
+                [(s, ev34val v s), (s + 1, ev34val v (s + 1)), (s + 2, ev34val v (s + 2)),
+                  (s + 3, ev34val v (s + 3))]
+              rw [ev34val_send hs8 hm, ev34val_tick1 hs8 hm, ev34val_touch2 hs8 hm,
+                ev34val_tick3 hs8 hm]
+              refine threadEmitTriple hdur htouch htc hinstr rfl hemits
+                (domainAt34 v N s) ?_ htowed ht1owed ?_
+              · rw [hcell]; exact x34_uarch0 v N (s + 1) (by omega)
+              · refine threadSilentTick (t := ((t.atJoin code.joinAt).next))
+                  (ins := .jump (b + 3)) hdur ?_ rfl ?_ (domainAt34 v N (s + 3)) ?_
+                  ht1owed
+                · rw [ht1pc]; exact hjump
+                · exact Silent.jump (b + 3)
+                · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
+            | succ r =>
+              simp only [Nat.succ_le_succ] at hr
+              exact absurd hr (Nat.not_succ_le_zero r)
   | succ k ih =>
     intro t hs8 hm hsN htpc htowed hreg0 hreg2 hlab0 hlab2 hctl
-    have hsN' : (s + 5) + 5 * k ≤ N := by
+    have hsN' : (s + 5) + 5 * k + r ≤ N := by
       rw [Nat.mul_succ, Nat.add_comm (5 * k) 5, ← Nat.add_assoc] at hsN
       exact hsN
     have hm5 : ((s + 5) - 8) % 5 = 0 := by
@@ -372,38 +465,30 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
         rw [Nat.add_comm s 5]
         exact Nat.add_sub_assoc hs8 5
       rw [h1, Nat.add_mod, hm]
-    rw [Nat.mul_succ, suffix34_five, ev34val_send hs8 hm, ev34val_tick1 hs8 hm,
-      ev34val_touch2 hs8 hm,
+    rw [show 5 * (k + 1) + r = 5 + (5 * k + r) by omega, suffix34_append5,
+      show suffix34 v s 5 =
+        [(s, ev34val v s), (s + 1, ev34val v (s + 1)), (s + 2, ev34val v (s + 2)),
+          (s + 3, ev34val v (s + 3)), (s + 4, ev34val v (s + 4))] from rfl,
+      ev34val_send hs8 hm, ev34val_tick1 hs8 hm, ev34val_touch2 hs8 hm,
       ev34val_tick3 hs8 hm, ev34val_touch4 hs8 hm]
     have hcell : hw.timingCell 0 = 0 := by rw [htc]
     have hemits : Emits (x34 v N) hw (fun ins' => hw.dur ins' 0 (t.view ins')) 0 s
         (t.atJoin code.joinAt) (.send 0 2 0 0 false none) (sendEv34 v)
-        ((t.atJoin code.joinAt).next) := by
-      have h0 := Emits.send (x := x34 v N) (hw := hw)
-        (dur := fun ins' => hw.dur ins' 0 (t.view ins'))
-        (c := 0) (i := s) (q := 0) (p := 2) (label := 0) (channel := 0)
-        (released := false) (auth := none) (ai := none)
-        (t := t.atJoin code.joinAt) rfl
-      have hl0 : (t.atJoin code.joinAt).lab 0 = 0 := hlab0
-      have hl2 : (t.atJoin code.joinAt).lab 2 = 1 := hlab2
-      have hr0 : (t.atJoin code.joinAt).reg 0 = 0 := hreg0
-      have hr2 : (t.atJoin code.joinAt).reg 2 = v := hreg2
-      have hctl' : (t.atJoin code.joinAt).ctlLab = 0 := ctlLab_atJoin_zero hctl _
-      simp only [hr0, hr2, hl0, hl2, hctl', Bool.false_and, joinLabel, Nat.zero_or,
-        Nat.or_zero, sendEv34] at h0
-      exact h0
+        ((t.atJoin code.joinAt).next) :=
+      thread34_sendEmit hreg0 hreg2 hlab0 hlab2 hctl
     have ht1pc : ((t.atJoin code.joinAt).next).pc = b + 4 := by
       show (t.atJoin code.joinAt).pc + 1 = b + 4
       rw [show (t.atJoin code.joinAt).pc = t.pc from rfl, htpc]
     have ht1owed : ((t.atJoin code.joinAt).next).owed = none := htowed
     have hle1 : s + 1 ≤ N :=
-      Nat.le_trans (Nat.add_le_add_left (Nat.le_add_left 1 (5 * k + 4)) s) hsN
+      Nat.le_trans (Nat.le.intro
+        (show s + 1 + (5 * k + 4 + r) = s + 5 * (k + 1) + r by omega)) hsN
     have hle3 : s + 3 ≤ N :=
-      Nat.le_trans (Nat.add_le_add_left
-        (Nat.le_trans (Nat.le_add_right 3 2) (Nat.le_add_left 5 (5 * k))) s) hsN
+      Nat.le_trans (Nat.le.intro
+        (show s + 3 + (5 * k + 2 + r) = s + 5 * (k + 1) + r by omega)) hsN
     have hle4 : s + 4 ≤ N :=
-      Nat.le_trans (Nat.add_le_add_left
-        (Nat.le_trans (Nat.le_add_right 4 1) (Nat.le_add_left 5 (5 * k))) s) hsN
+      Nat.le_trans (Nat.le.intro
+        (show s + 4 + (5 * k + 1 + r) = s + 5 * (k + 1) + r by omega)) hsN
     refine threadEmitTriple hdur htouch htc ?_ rfl hemits (domainAt34 v N s) ?_ htowed
       ht1owed ?_
     · rw [htpc]; exact hsend
@@ -420,7 +505,7 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
           (suffix34 v (s + 5) (5 * k))
         refine ih (s + 5)
           ({ ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 })
-          (by omega) hm5 hsN' rfl ht1owed ?_ ?_ ?_ ?_ ?_
+          (by omega) hm5 hr hsN' rfl ht1owed ?_ ?_ ?_ ?_ ?_
         · exact hreg0
         · exact hreg2
         · exact hlab0
