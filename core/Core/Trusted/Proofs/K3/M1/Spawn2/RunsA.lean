@@ -340,6 +340,16 @@ theorem pm_not_codeFinal {u : CSys} (hu : PmInv u) (hended0 : u.ref.ended 0 = fa
   rw [hended0] at hended
   cases hended
 
+/-- `p_preempt` is not in a final state from an invariant state in which some context has
+    started and not ended. -/
+theorem pm_not_codeFinal_of {u : CSys} (hu : PmInv u) {c : Ctx}
+    (hst : u.ref.started c = true) (hend : u.ref.ended c = false) :
+    ¬ CodeFinal (Decl.ofText p_preempt) u := by
+  intro hfin
+  have hended := hfin c hst (pm_not_outside c)
+  rw [hend] at hended
+  cases hended
+
 /-- The steps a classified event at `p_preempt` emits are allowed steps. -/
 theorem pm_allowed_emit {u : CSys} {e : Option CEv} (he : PmEvForm u e) :
     ∀ st ∈ CEv.emit e, PmAllowedStep st := by

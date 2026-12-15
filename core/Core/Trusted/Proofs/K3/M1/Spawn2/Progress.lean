@@ -95,13 +95,12 @@ theorem pm_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
 /-- Context `2` is enabled at an invariant state where it has started and not ended and
     context `0` has not ended. -/
 theorem pm_enabled_two {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false)
-    (hend0 : u.ref.ended 0 = false) :
+    {u : CSys} (hu : PmInv u) (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false) :
     Enabled (elaborateText p_preempt) (Decl.ofText p_preempt) h u 2 := by
   rcases hu.2.2.2.2.2.2.2.1 with hpc | hpc
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send8_step_pm hf hc hu hpc hst2 hend2 hend0
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send8_step_pm hf hc hu hpc hst2 hend2
     exact ⟨some (.send 2 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump2_step_pm hf hc hu hpc hst2 hend2 hend0
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump2_step_pm hf hc hu hpc hst2 hend2
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
 
 /-- A step that is no acting step of context `0` and no crash keeps the address of context
@@ -295,23 +294,15 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
       refine Or.inr ⟨[], u, .endCtx 0, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-  · have hend0 : u.ref.ended 0 = false := by
-      rcases hinv.2.2.2.2.2.2.1 with h | h
-      · exact h
-      · exfalso
-        have h2 := hinv.2.2.2.1 (Or.inr (Or.inr h))
-        rw [hended] at h2
-        cases h2
-    rcases hinv.2.2.2.2.2.2.2.1 with hpc | hpc
-    · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send8_step_pm hf hcpu hinv hpc hstarted hended hend0
+  ·    rcases hinv.2.2.2.2.2.2.2.1 with hpc | hpc
+    · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send8_step_pm hf hcpu hinv hpc hstarted hended
       refine Or.inr ⟨[], u, .send 2 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
     · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, hst2v1, hend2v1, hend0v1⟩ :=
-        jump2_step_pm hf hcpu hinv hpc hstarted hended hend0
+        jump2_step_pm hf hcpu hinv hpc hstarted hended
       obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
         send8_step_pm hf hcpu hinv1 hpc1 (hst2v1.trans hstarted) (hend2v1.trans hended)
-          (hend0v1.trans hend0)
       refine Or.inr ⟨[some (.act 2 none false d1 cell1 w1 false)], v1,
         .send 2 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.cons _ hs1 (ReachesBy.refl v1), ?_, ?_, ?_, hstep, rfl, True.intro⟩
