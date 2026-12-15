@@ -323,11 +323,13 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           ((fun j => if j = 4 then 1 else 0) k)).1 = some ev := by
       rw [hpick_eq]
     rw [hpath_pick, firstAnswerS_append, hchoice1]
-    have hmatch : (match some ev with
-        | some (.call k n args r ps) =>
+    show (S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)).or
+        (match some ev with
+        | some (.call _ n args r _) =>
           if (M.simage p_ends).io.input n args = some 0 then some r else none
-        | x => none) = none := hfa_match
-    rw [hmatch]
+        | _ => none) =
+      S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k)
+    rw [hfa_match]
     cases hfa0 : S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) with
     | none => rfl
     | some a => rfl
