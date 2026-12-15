@@ -58,10 +58,8 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring u e v) :
     (∀ k, k < 2 → SessInv (v k)) ∧
     (∀ k, k < 2 → e k = none ∨ SessEvForm (u k) (e k)) := by
-  cases hstep with
-  | solo hk hC _ _ =>
-    rename_i kk e0 v0
-    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+  rcases hstep with (⟨kk, e0, v0, hk, hC, -, -⟩ | ⟨kk, jj, e0, v0, v1, c, m, hk, hj, hne, hC, -, -, hC2⟩ | ⟨kk, jj, e0, v0, c, m, hk, hC, -, -⟩ | ⟨⟩)
+  ·    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
@@ -73,9 +71,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  | send hk hj hne hC _ _ hC2 =>
-    rename_i kk jj e0 v0 v1 c m
-    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+  ·    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · have h1 : kk ≠ jj := fun hh => hne hh.symm
         simp only [upd, hkk, h1, ↓reduceIte]
@@ -96,9 +92,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
           exact (sessStep_inv hE hrows hj (hu jj hj) hC2).2
         · left
           simp only [hkk, hkj, ↓reduceIte]
-  | drop hk hC _ _ =>
-    rename_i kk jj e0 v0 c m
-    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+  ·    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
@@ -110,8 +104,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  | wait =>
-    exact ⟨hu, fun k _ => Or.inl rfl⟩
+  ·    exact ⟨hu, fun k _ => Or.inl rfl⟩
 
 /-- Every component of every state of a system run of the pair keeps the session
     invariant, and every label is nothing or a classified session event. -/
