@@ -107,7 +107,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           by_cases hj : j = 0
           · subst hj
             simp only [↓reduceIte]
-          · simp only [hj, ↓reduceIte]
+          · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
@@ -148,7 +148,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           by_cases hj : j = 0
           · subst hj
             simp only [↓reduceIte]
-          · simp only [hj, ↓reduceIte]
+          · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
@@ -185,7 +185,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           by_cases hj : j = 0
           · subst hj
             simp only [↓reduceIte]
-          · simp only [hj, ↓reduceIte]
+          · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
@@ -244,7 +244,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           · subst hj
             simp only [↓reduceIte, hbuf]
             rfl
-          · simp only [hj, ↓reduceIte]
+          · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
@@ -540,7 +540,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           by_cases hj : j = 0
           · subst hj
             simp only [↓reduceIte]
-          · simp only [hj, ↓reduceIte]
+          · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
             exact hj0
@@ -684,11 +684,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           by_cases hj : j = 0
           · subst hj
             simp only [hthreads, Option.map_some, if_true]
-          · simp only [hj, ↓reduceIte]
+          · simp only [hj, if_false]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
-            rw [hj0]
-            rfl
+            simp only [hj0, Option.map_none]
         · show (⟨thr.rip, (fun q => if q = .rsp then thr.reg q else 0),
             S.cmpFlags 0 0, [], true, thr.entry, thr.blocked⟩ : S.Thread).rip = 5
           show thr.rip = 5
