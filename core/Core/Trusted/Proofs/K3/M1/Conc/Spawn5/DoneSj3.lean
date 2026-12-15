@@ -246,8 +246,8 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
     rcases hpc with h | h <;> rw [h]
     · exact sj_instr7 hF
     · exact sj_instr10 hF
-  have ht1 : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some
-      ⟨.jump 9, t.view (.jump 9), t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+  have ht1 : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9,
+      t.view (.jump 9), t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ } :=
     sjBInv0_pres_silent (sjInstrTable_of_F hF) h0 hins (Silent.jump 9) ht
   have ht2 : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := none } :=
