@@ -55,7 +55,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       ((ev.ctx = 0 ∧ ev.ofHw = false) ∨ ev = .crash) →
       (j, ev) ∈ evs0 ∨ j ≤ memHeadIdx x evs0 :=
     fun j ev hj hctx => Or.inl (hevOf0.1 j ev hj hctx)
-  have hupto0 := thread_mem_upto F hcpu rfl hdur hbf hdom
+  have hupto0 := thread_mem_upto (K := x.size) F hcpu rfl hdur hbf hdom
     (fun j ev _ hev => hform j ev hev)
     (hcInfo0.1 (hout 0)).1 (bInv_init_mem F 0) (fun _ => rfl)
     (fun p hp => (hevOf0.2.1 p hp).1) hevOf0.2.2 hcomplete0
