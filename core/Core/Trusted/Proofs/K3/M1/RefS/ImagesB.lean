@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF2
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -107,54 +108,49 @@ theorem declsWF_expected : DeclsWellFormed (rText [.expected 0 0]) := by
 /-- NV:235 index `3` (`ProbGuaranteesS`): the declared expected bound for
 context `0` is `0`, but the constant adversary steps its thread once. -/
 theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText [.expected 0 0]) = false)
-    (hforms : M.srules.forms (rText [.expected 0 0]) = [rText [.expected 0 0]])
-    (hT : M.srules.template (rText [.expected 0 0]) =
+    (hacc : M.accepts (rText [.expected 0 0, .switch 20003 20003]) = false)
+    (hforms : M.srules.forms (rText [.expected 0 0, .switch 20003 20003]) = [rText [.expected 0 0, .switch 20003 20003]])
+    (hT : M.srules.template (rText [.expected 0 0, .switch 20003 20003]) =
       [(S.SInstr.jmp 0, none)]) :
-    ∃ os hw, ¬ M.accepts (rText [.expected 0 0]) ∧
-      WellFormedText (rText [.expected 0 0]) ∧
-      M.hwOkS (rText [.expected 0 0]) hw ∧
-      S.OsOk (M.scontract (rText [.expected 0 0])) os ∧
-      ¬ (sImageList (M.simage (rText [.expected 0 0])) os hw).getD 3 True := by
-  have hprint : ∀ d ∈ ([.expected 0 0] : List DeclLine), DeclPrintable d := by
+    ∃ os hw, ¬ M.accepts (rText [.expected 0 0, .switch 20003 20003]) ∧
+      WellFormedText (rText [.expected 0 0, .switch 20003 20003]) ∧
+      M.hwOkS (rText [.expected 0 0, .switch 20003 20003]) hw ∧
+      S.OsOk (M.scontract (rText [.expected 0 0, .switch 20003 20003])) os ∧
+      ¬ (sImageList (M.simage (rText [.expected 0 0, .switch 20003 20003])) os hw).getD 3 True := by
+  have hprint : ∀ d ∈ ([.expected 0 0, .switch 20003 20003] : List DeclLine), DeclPrintable d := by
     intro d hd
-    simp only [List.mem_singleton] at hd
-    subst hd
-    exact True.intro
-  have hdev : ∀ d ∈ ([.expected 0 0] : List DeclLine), ∀ dv c ps,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> exact True.intro
+  have hdev : ∀ d ∈ ([.expected 0 0, .switch 20003 20003] : List DeclLine), ∀ dv c ps,
       d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hos : ∀ d ∈ ([.expected 0 0] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hos : ∀ d ∈ ([.expected 0 0, .switch 20003 20003] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
     intro d hd n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hdur : ∀ d ∈ ([.expected 0 0] : List DeclLine), ∀ b n,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hdur : ∀ d ∈ ([.expected 0 0, .switch 20003 20003] : List DeclLine), ∀ b n,
       d ≠ DeclLine.durable b n := by
     intro d hd b n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hentry : ∀ d ∈ ([.expected 0 0] : List DeclLine), ∀ c l,
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hentry : ∀ d ∈ ([.expected 0 0, .switch 20003 20003] : List DeclLine), ∀ c l,
       d ≠ DeclLine.entry c l := by
     intro d hd c l h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hentries : entriesOfText (rText [.expected 0 0]) = [] :=
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hentries : entriesOfText (rText [.expected 0 0, .switch 20003 20003]) = [] :=
     rText_entries hprint hentry
-  have hrowsText : rowsOfText (rText [.expected 0 0]) = [] := by
-    show rowsOfText (printTextOf [.expected 0 0] [p0Send]) = []
+  have hrowsText : rowsOfText (rText [.expected 0 0, .switch 20003 20003]) = [] := by
+    show rowsOfText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
-  have hfaultsNone : (Decl.ofText (rText [.expected 0 0])).faults = none := by
-    show (Decl.ofText (printTextOf [.expected 0 0] [p0Send])).faults = none
+  have hfaultsNone : (Decl.ofText (rText [.expected 0 0, .switch 20003 20003])).faults = none := by
+    show (Decl.ofText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.expected 0 0]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.expected 0 0, .switch 20003 20003]) = [7, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -, -⟩ := hw_of_rows hrows
@@ -166,12 +162,12 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> omega)
     hforms hT (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcode0 : (M.simage (rText [.expected 0 0])).code 0 = some (.jmp 0) := by
+  have hcode0 : (M.simage (rText [.expected 0 0, .switch 20003 20003])).code 0 = some (.jmp 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
-  have hstep : S.SStep (M.simage (rText [.expected 0 0])).code S.genericOs hw
+  have hstep : S.SStep (M.simage (rText [.expected 0 0, .switch 20003 20003])).code S.genericOs hw
       (S.SState.start S.genericOs) (.exec 0 0) (S.SState.start S.genericOs) := by
     have h := step_jmp (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
       thread_start_facts.2.2.1 hcode0 (fun n hn => by
@@ -194,10 +190,10 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact h
   set A : S.SAdversary :=
     fun _ => (some (S.SEv.exec 0 0), S.SState.start S.genericOs) with hAdef
-  have hdrawA : ∀ h, S.drawS (M.simage (rText [.expected 0 0])) (A h) = none :=
+  have hdrawA : ∀ h, S.drawS (M.simage (rText [.expected 0 0, .switch 20003 20003])) (A h) = none :=
     fun h => rfl
   have hmem_choice : ∀ {h : List S.SChoice},
-      S.ReachedS (M.simage (rText [.expected 0 0])) S.genericOs hw A h →
+      S.ReachedS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
       ∀ ch ∈ h, ch = (some (S.SEv.exec 0 0), S.SState.start S.genericOs) := by
     intro h hreach
     induction hreach with
@@ -213,7 +209,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         · simp only [hdrawA h]
           rfl
   have hlast_start : ∀ {h : List S.SChoice},
-      S.ReachedS (M.simage (rText [.expected 0 0])) S.genericOs hw A h →
+      S.ReachedS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
       S.lastS S.genericOs h = S.SState.start S.genericOs := by
     intro h hreach
     induction hreach with
@@ -225,7 +221,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
           try rfl
         rw [hlast]
-  have hvalid : S.ValidS (M.simage (rText [.expected 0 0])) S.genericOs hw A := by
+  have hvalid : S.ValidS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A := by
     constructor
     · intro h hreach
       apply outsideKeeps_none
@@ -245,28 +241,28 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
             fun party a hv => by rw [hp2] at hv; exact S.SEv.noConfusion hv⟩
     · intro h d hreach hd
       right
-      have hpick : S.pickS (M.simage (rText [.expected 0 0])) S.genericOs hw A h d =
+      have hpick : S.pickS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h d =
           A h := by
         simp only [S.pickS, hdrawA h]
       refine ⟨S.SEv.exec 0 0, ?_, ?_⟩
       · rw [hpick]
       · rw [hpick, hlast_start hreach]
         exact hstep
-  have hexpImg : (M.simage (rText [.expected 0 0])).decl.expected 0 = some 0 := by
-    show (Decl.ofText (printTextOf [.expected 0 0] [p0Send])).expected 0 = some 0
+  have hexpImg : (M.simage (rText [.expected 0 0, .switch 20003 20003])).decl.expected 0 = some 0 := by
+    show (Decl.ofText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send])).expected 0 = some 0
     rw [decl_expected_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint declsWF_expected (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint (declsWF_switch_append (ds := [.expected 0 0]) (n := 20003) hprint hentry (by omega) declsWF_expected) (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
-  change S.ProbGuaranteesS (M.simage (rText [.expected 0 0])) S.genericOs hw at hget
+  change S.ProbGuaranteesS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw at hget
   obtain ⟨-, -, hexp, -, -⟩ := hget A hvalid
   have hle := hexp 0 0 hexpImg 1
-  have hctx : (M.simage (rText [.expected 0 0])).decl.ctxOf 0 = some 0 := by
+  have hctx : (M.simage (rText [.expected 0 0, .switch 20003 20003])).decl.ctxOf 0 = some 0 := by
     rw [image_ctxOf_of hentries]
     simp only [↓reduceIte]
-  have hsteps : S.stepsOfS (M.simage (rText [.expected 0 0])) S.genericOs 0
+  have hsteps : S.stepsOfS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs 0
       [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] = 1 := by
     simp only [S.stepsOfS, List.length_singleton, List.length_eq_one_iff]
     refine ⟨0, ?_⟩
@@ -278,12 +274,12 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         show ((some (0 : Nat)) == some 0) = true from rfl]
   have hbefore : S.beforeHwS [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] =
       [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] := rfl
-  have hexp1 : S.expS (M.simage (rText [.expected 0 0])) S.genericOs hw A
-      (fun h => (S.stepsOfS (M.simage (rText [.expected 0 0])) S.genericOs 0
+  have hexp1 : S.expS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A
+      (fun h => (S.stepsOfS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs 0
         (S.beforeHwS h) : ℚ)) 1 = 1 := by
     simp only [S.expS, Ref.expOfG, hdrawA, hAdef, List.nil_append, hbefore, hsteps,
       Nat.cast_one,
-      show S.drawS (M.simage (rText [.expected 0 0]))
+      show S.drawS (M.simage (rText [.expected 0 0, .switch 20003 20003]))
         (some (S.SEv.exec 0 0), S.SState.start S.genericOs) = none from rfl]
   rw [hexp1] at hle
   have hleNat : (1 : Nat) ≤ 0 := by exact_mod_cast hle

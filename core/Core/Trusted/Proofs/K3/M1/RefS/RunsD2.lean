@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF2
+public import Core.Trusted.Proofs.K3.M1.RefS.Tag
 
 @[expose] public section
 
@@ -17,56 +18,51 @@ open Gabbro.Core.S
 
 /-- NV:232 index `9` (`NoDownFlow`): a fault-loaded payload on channel `0`. -/
 theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText [.faults 1 none]) = false)
-    (hforms : M.srules.forms (rText [.faults 1 none]) = [rText [.faults 1 none]])
-    (hT : M.srules.template (rText [.faults 1 none]) =
+    (hacc : M.accepts (rText [.faults 1 none, .switch 10009 10009]) = false)
+    (hforms : M.srules.forms (rText [.faults 1 none, .switch 10009 10009]) = [rText [.faults 1 none, .switch 10009 10009]])
+    (hT : M.srules.template (rText [.faults 1 none, .switch 10009 10009]) =
       [(S.SInstr.load .rax ⟨.rbx, 0⟩, none), (S.SInstr.movRR .rdx .rax, none),
         (S.SInstr.movRI .rdi 0, none), (S.SInstr.movRI .rsi 0, none),
         (S.SInstr.movRI .r8 0, none), (S.SInstr.movRI .rax 1, none),
         (S.SInstr.syscall, none)]) :
-    ∃ os hw tr s, ¬ M.accepts (rText [.faults 1 none]) ∧
-      WellFormedText (rText [.faults 1 none]) ∧ M.hwOkS (rText [.faults 1 none]) hw ∧
-      S.OsOk (M.scontract (rText [.faults 1 none])) os ∧
-      S.Runs (M.simage (rText [.faults 1 none])) os hw tr ∧
-      S.SRun (M.simage (rText [.faults 1 none])) os hw (S.SState.start os) tr s ∧
-      ¬ (sRunList tr (M.simage (rText [.faults 1 none])) hw s).getD 9 True := by
-  have hprint : ∀ d ∈ ([.faults 1 none] : List DeclLine), DeclPrintable d := by
+    ∃ os hw tr s, ¬ M.accepts (rText [.faults 1 none, .switch 10009 10009]) ∧
+      WellFormedText (rText [.faults 1 none, .switch 10009 10009]) ∧ M.hwOkS (rText [.faults 1 none, .switch 10009 10009]) hw ∧
+      S.OsOk (M.scontract (rText [.faults 1 none, .switch 10009 10009])) os ∧
+      S.Runs (M.simage (rText [.faults 1 none, .switch 10009 10009])) os hw tr ∧
+      S.SRun (M.simage (rText [.faults 1 none, .switch 10009 10009])) os hw (S.SState.start os) tr s ∧
+      ¬ (sRunList tr (M.simage (rText [.faults 1 none, .switch 10009 10009])) hw s).getD 9 True := by
+  have hprint : ∀ d ∈ ([.faults 1 none, .switch 10009 10009] : List DeclLine), DeclPrintable d := by
     intro d hd
-    simp only [List.mem_singleton] at hd
-    subst hd
-    exact True.intro
-  have hdev : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> exact True.intro
+  have hdev : ∀ d ∈ ([.faults 1 none, .switch 10009 10009] : List DeclLine), ∀ dv c ps, d ≠ DeclLine.device dv c ps := by
     intro d hd dv c ps h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hos : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hos : ∀ d ∈ ([.faults 1 none, .switch 10009 10009] : List DeclLine), ∀ n, d ≠ DeclLine.os n := by
     intro d hd n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hdur : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hdur : ∀ d ∈ ([.faults 1 none, .switch 10009 10009] : List DeclLine), ∀ b n, d ≠ DeclLine.durable b n := by
     intro d hd b n h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hentry : ∀ d ∈ ([.faults 1 none] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hentry : ∀ d ∈ ([.faults 1 none, .switch 10009 10009] : List DeclLine), ∀ c l, d ≠ DeclLine.entry c l := by
     intro d hd c l h
-    simp only [List.mem_singleton] at hd
-    subst hd
-    cases h
-  have hrowsText : rowsOfText (rText [.faults 1 none]) = [] := by
-    show rowsOfText (printTextOf [.faults 1 none] [p0Send]) = []
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
+    rcases hd with rfl | rfl <;> cases h
+  have hrowsText : rowsOfText (rText [.faults 1 none, .switch 10009 10009]) = [] := by
+    show rowsOfText (printTextOf [.faults 1 none, .switch 10009 10009] [p0Send]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
-  have hfaults : (Decl.ofText (rText [.faults 1 none])).faults = some (1, none) := by
-    show (Decl.ofText (printTextOf [.faults 1 none] [p0Send])).faults = some (1, none)
+  have hfaults : (Decl.ofText (rText [.faults 1 none, .switch 10009 10009])).faults = some (1, none) := by
+    show (Decl.ofText (printTextOf [.faults 1 none, .switch 10009 10009] [p0Send])).faults = some (1, none)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
     intro hh
     cases hh
-  have hrows : M.rowsOfS (rText [.faults 1 none]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10009 10009]) = [7, 7] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, hne, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
@@ -82,28 +78,28 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (fun hmem => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
         omega)
-  have hcode0 : (M.simage (rText [.faults 1 none])).code 0 = some (.load .rax ⟨.rbx, 0⟩) := by
+  have hcode0 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).code 0 = some (.load .rax ⟨.rbx, 0⟩) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
-  have hcode1 : (M.simage (rText [.faults 1 none])).code 1 = some (.movRR .rdx .rax) := by
+  have hcode1 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).code 1 = some (.movRR .rdx .rax) := by
     rw [(image_code_of hforms hT 1).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode2 : (M.simage (rText [.faults 1 none])).code 2 = some (.movRI .rdi 0) := by
+  have hcode2 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).code 2 = some (.movRI .rdi 0) := by
     rw [(image_code_of hforms hT 2).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode3 : (M.simage (rText [.faults 1 none])).code 3 = some (.movRI .rsi 0) := by
+  have hcode3 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).code 3 = some (.movRI .rsi 0) := by
     rw [(image_code_of hforms hT 3).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode4 : (M.simage (rText [.faults 1 none])).code 4 = some (.movRI .r8 0) := by
+  have hcode4 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).code 4 = some (.movRI .r8 0) := by
     rw [(image_code_of hforms hT 4).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode5 : (M.simage (rText [.faults 1 none])).code 5 = some (.movRI .rax 1) := by
+  have hcode5 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).code 5 = some (.movRI .rax 1) := by
     rw [(image_code_of hforms hT 5).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hcode6 : (M.simage (rText [.faults 1 none])).code 6 = some .syscall := by
+  have hcode6 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).code 6 = some .syscall := by
     rw [(image_code_of hforms hT 6).1]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
-  have hann6 : (M.simage (rText [.faults 1 none])).ann 6 = none := by
+  have hann6 : (M.simage (rText [.faults 1 none, .switch 10009 10009])).ann 6 = none := by
     rw [(image_code_of hforms hT 6).2]
     simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.bind_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
@@ -116,7 +112,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (S.SState.start S.genericOs).starts, (S.SState.start S.genericOs).quot,
     (S.SState.start S.genericOs).flushing, (S.SState.start S.genericOs).mapped,
     (S.SState.start S.genericOs).offer⟩ with hs1def
-  have hstep0 : S.SStep (M.simage (rText [.faults 1 none])).code S.genericOs hw
+  have hstep0 : S.SStep (M.simage (rText [.faults 1 none, .switch 10009 10009])).code S.genericOs hw
       (S.SState.start S.genericOs) (.fault 0 1) s1 :=
     S.SStep.fault hfaultT (by omega)
   have ht1 : s1.threads 0 = some t0 := rfl
@@ -295,7 +291,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [hrax7]
       exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8)
   set s8 := S.callState S.genericOs hw s7 0 t7 0 [] with hs8def
-  have hrun : S.SRun (M.simage (rText [.faults 1 none])) S.genericOs hw
+  have hrun : S.SRun (M.simage (rText [.faults 1 none, .switch 10009 10009])) S.genericOs hw
       (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
         (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
@@ -307,7 +303,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
         (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])]
-      (M.simage (rText [.faults 1 none])) hw hw.confined :=
+      (M.simage (rText [.faults 1 none, .switch 10009 10009])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -318,27 +314,27 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
       (s7, .call 0 (t7.reg .rax) t7.args 0 [])], s8,
     by rw [hacc]; exact Bool.false_ne_true,
-    rText_wellFormed hprint declsWF_faults (rText_entries hprint hentry), hhw,
+    rText_wellFormed hprint (declsWF_switch_append (ds := [.faults 1 none]) (n := 10009) hprint hentry (by omega) declsWF_faults) (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s8, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
   change S.NoDownFlow [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) at hget
+      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) at hget
   have htr7 : [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1),
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
       (s7, .call 0 (t7.reg .rax) t7.args 0 [])][7]? =
       some (s7, .call 0 (t7.reg .rax) t7.args 0 []) := rfl
-  have hio : (M.simage (rText [.faults 1 none])).io = S.genericContract.io := by
-    show (M.scontract (rText [.faults 1 none])).io = S.genericContract.io
+  have hio : (M.simage (rText [.faults 1 none, .switch 10009 10009])).io = S.genericContract.io := by
+    show (M.scontract (rText [.faults 1 none, .switch 10009 10009])).io = S.genericContract.io
     simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7 0 0 0 1 :=
+      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7 0 0 0 1 :=
     ⟨s7, 1, t7.args, 0, [], htr7, by rw [hio, hargs7]; rfl⟩
   have hop7none : S.STrace.op [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7 = none := by
-    simp only [S.STrace.op, htr7, ht7, show (M.simage (rText [.faults 1 none])).ann t7.rip = none
+      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7 = none := by
+    simp only [S.STrace.op, htr7, ht7, show (M.simage (rText [.faults 1 none, .switch 10009 10009])).ann t7.rip = none
       from by
       rw [ht7facts.1]
       exact hann6, Option.bind_some, Option.map_none]
@@ -346,29 +342,29 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
   have htaint : (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .rdx =
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).reg 0 .rdx =
         (1 <<< 64) ∧
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .rax = 0 ∧
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).reg 0 .rax = 0 ∧
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .rdi = 0 ∧
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).reg 0 .rdi = 0 ∧
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .rsi = 0 ∧
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).reg 0 .rsi = 0 ∧
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .r8 = 0 ∧
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).reg 0 .r8 = 0 ∧
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .r10 = 0 ∧
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).reg 0 .r10 = 0 ∧
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .r9 = 0 ∧
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).reg 0 .r9 = 0 ∧
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).pc 0 = 0 := by
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).pc 0 = 0 := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
       S.Taint.step0, ht0, ht1, ht2, ht3, ht4, ht5, ht6, ht7, ht1facts.1, ht2facts.1, ht3facts.1,
       ht4facts.1, ht5facts.1, ht6facts.1, haddr0, ht1facts.2.2.2.1, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5,
@@ -377,23 +373,23 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl] <;> rfl
   have hargsLab : (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).args 0 =
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).args 0 =
       (1 <<< 64) := by
     simp only [S.Taint.args, htaint.1, htaint.2.1, htaint.2.2.1, htaint.2.2.2.1,
       htaint.2.2.2.2.1, htaint.2.2.2.2.2.1, htaint.2.2.2.2.2.2.1, htaint.2.2.2.2.2.2.2,
       List.foldl_cons, List.foldl_nil,
 ]
     rfl
-  have hreads : (M.simage (rText [.faults 1 none])).io.reads 1 t7.args = some (0, 0) := by
+  have hreads : (M.simage (rText [.faults 1 none, .switch 10009 10009])).io.reads 1 t7.args = some (0, 0) := by
     rw [hio, hargs7]
     rfl
   have houtLabel : S.STrace.outLabel [(S.SState.start S.genericOs, S.SEv.fault 0 1),
       (s1, .exec 0 0), (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4),
       (s6, .exec 0 5), (s7, .call 0 (t7.reg .rax) t7.args 0 [])]
-      (M.simage (rText [.faults 1 none])) 7 0 =
+      (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7 0 =
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).args 0 := by
+        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7).args 0 := by
     simp only [S.STrace.outLabel, htr7, ht7]
     rw [hrax7, hreads]
     simp only [S.Taint.range, List.range_zero, List.foldl_nil, Nat.or_zero]
@@ -401,7 +397,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hnotrel : ¬ S.DeclaredRelease [(S.SState.start S.genericOs, S.SEv.fault 0 1),
       (s1, .exec 0 0), (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4),
       (s6, .exec 0 5), (s7, .call 0 (t7.reg .rax) t7.args 0 [])]
-      (M.simage (rText [.faults 1 none])) 7 0 0 := by
+      (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7 0 0 := by
     intro hd
     have hrel := hd.1
     rw [hop7none] at hrel
