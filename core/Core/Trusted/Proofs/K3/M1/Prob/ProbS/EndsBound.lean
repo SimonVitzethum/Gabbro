@@ -67,6 +67,181 @@ theorem firstAnswer_beforeHwS_append_fill {M : CodeModel} {os : S.Os} {hw : S.SH
   simp only [Option.none_or, hfill1, hin, ↓reduceIte]
 
 open Classical in
+/-- One step of the ending bound of `p_ends` when the pick draws nothing: the bound does not
+    change along the pick. -/
+theorem ends_expOfG_le_none {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    (hf : M.srules.forms p_ends = [p_ends]) {A : S.SAdversary} {n : Nat}
+    (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
+      Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
+        (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
+          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h)
+    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
+    (hdraw : S.drawS (M.simage p_ends) (A h) = none) :
+    Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
+      (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
+        then (1 : ℚ) else 0) (n + 1) h ≤ endsB (M := M) h := by
+  have hB_of_fa_eq : ∀ {h' : List S.SChoice},
+      S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h') =
+        S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) →
+      endsB (M := M) h' = endsB (M := M) h := by
+    intro h' hh'
+    simp only [endsB, hh']
+  simp only [expOfG, hdraw]
+  have hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [A h]) := by
+    have hs := ReachedG.step 0
+      (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) 0 from
+        by
+          intro ws' hws
+          change S.drawS (M.simage p_ends) (A h) = some ws' at hws
+          rw [hdraw] at hws
+          cases hws) hreach
+    simp only [hdraw] at hs
+    exact hs
+  refine le_trans (ih _ hreach') (le_of_eq ?_)
+  apply hB_of_fa_eq
+  cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
+  | none => exact firstAnswer_beforeHwS_append_of_draw_none hf hfa hdraw
+  | some v => exact firstAnswer_beforeHwS_append_some hfa
+
+open Classical in
+/-- One step of the ending bound of `p_ends` when the pick draws: the bound along the filled
+    picks averages to at most the bound along the history. -/
+theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
+    (hf : M.srules.forms p_ends = [p_ends]) {A : S.SAdversary} {n : Nat}
+    (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
+      Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
+        (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
+          then (1 : ℚ) else 0) n h ≤ endsB (M := M) h)
+    (hvalid : S.ValidS (M.simage p_ends) os hw A)
+    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
+    {ws : List Nat} (hdraw : S.drawS (M.simage p_ends) (A h) = some ws) :
+    Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
+      (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
+        then (1 : ℚ) else 0) (n + 1) h ≤ endsB (M := M) h := by
+  simp only [expOfG, hdraw]
+  obtain ⟨hws, k, n, args, r, ps, hA1, hin⟩ := drawS_some_ends hf hdraw
+  subst hws
+  have hW : (([1, 1].sum : Nat) : ℚ) ≠ 0 := by
+    show ((2 : Nat) : ℚ) ≠ 0
+    exact_mod_cast Nat.succ_ne_zero 1
+  have hreach_fill : ∀ d, d < 2 →
+      S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) := by
+    intro d hd
+    have hwpos : 0 < ([1, 1] : List Nat).getD d 0 := by
+      rcases Nat.le_iff_lt_or_eq.mp (Nat.lt_succ_iff.mp hd) with hd01 | hd01
+      · rw [Nat.lt_one_iff.mp hd01]
+        exact Nat.succ_pos 0
+      · rw [hd01]
+        exact Nat.succ_pos 0
+    have hs := ReachedG.step d
+      (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) d from
+        by
+          show Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d
+          rw [hdraw]
+          exact drawable_of_pos (show d < [1, 1].length from hd) hwpos) hreach
+    simp only [hdraw] at hs
+    exact hs
+  refine le_trans (sum_le_sum_range (g := fun d =>
+    (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+      endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) fun d hd => ?_) ?_
+  · exact mul_le_mul_of_nonneg_left
+      (ih _ (hreach_fill d (show d < 2 from List.mem_range.mp hd)))
+      (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+  · cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
+    | some v =>
+        by_cases hv : v = 1
+        · subst hv
+          have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 :=
+            fun d => endsB_of_some_one (firstAnswer_beforeHwS_append_some hfa)
+          simp only [hnext]
+          exact le_of_eq ((weighted_sum_const hW 1).trans
+            (endsB_of_some_one hfa).symm)
+        · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 0 :=
+            fun d => endsB_of_some_ne_one hv (firstAnswer_beforeHwS_append_some hfa)
+          simp only [hnext]
+          exact le_of_eq ((weighted_sum_const hW 0).trans
+            (endsB_of_some_ne_one hv hfa).symm)
+    | none =>
+        by_cases hbad : ∃ ch ∈ h, ch.1 = some .crash ∨
+            ∃ a v, ch.1 = some (.fault a v)
+        · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 / 2 :=
+            fun d => endsB_of_none (by
+              rw [firstAnswer_beforeHwS_append_of_bad hbad, hfa])
+          simp only [hnext]
+          exact le_of_eq ((weighted_sum_const hW (1 / 2)).trans
+            (endsB_of_none hfa).symm)
+        · have hh := not_bad_all_of_not_exists hbad
+          have htk : ∃ t, (S.lastS os h).threads k = some t := by
+            have hd0 : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) 0 := by
+              rw [hdraw]
+              exact drawable_of_pos (show 0 < [1, 1].length from Nat.succ_pos 0)
+                (Nat.succ_pos 0)
+            rcases hvalid.2 h 0 hreach hd0 with ⟨h1, -⟩ | ⟨e, he1, hstep⟩
+            · exfalso
+              have h1' : (S.fillS os hw h (A h) 0).1 = none := by
+                have hh2 := h1
+                simp only [S.pickS, hdraw] at hh2
+                exact hh2
+              cases ht : (S.lastS os h).threads k with
+              | none =>
+                  have hfill : S.fillS os hw h (A h) 0 = A h := by
+                    simp only [S.fillS, hA1, ht]
+                  rw [hfill, hA1] at h1'
+                  cases h1'
+              | some t =>
+                  have hfill1 : (S.fillS os hw h (A h) 0).1 =
+                      some (.call k n args 0 ps) := by
+                    simp only [S.fillS, hA1, ht]
+                  rw [hfill1] at h1'
+                  cases h1'
+            · cases ht : (S.lastS os h).threads k with
+              | some t => exact ⟨t, ht⟩
+              | none =>
+                  exfalso
+                  have hfill : S.fillS os hw h (A h) 0 = A h := by
+                    simp only [S.fillS, hA1, ht]
+                  have h2 : S.pickS (M.simage p_ends) os hw A h 0 = A h := by
+                    simp only [S.pickS, hdraw, hfill]
+                  have he1' : (A h).1 = some e := by
+                    have hh2 := he1
+                    rw [h2] at hh2
+                    exact hh2
+                  rw [hA1] at he1'
+                  cases he1'
+                  have hstep' : S.SStep (M.simage p_ends).code os hw (S.lastS os h)
+                      (.call k n args r ps) (A h).2 := by
+                    rw [← h2]
+                    exact hstep
+                  obtain ⟨s', hs'⟩ : ∃ s', (A h).2 = s' := ⟨_, rfl⟩
+                  rw [hs'] at hstep'
+                  cases hstep' with
+                  | @call _ _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
+                      rw [ht] at hth
+                      cases hth
+          obtain ⟨t, htk⟩ := htk
+          have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
+            endsB_of_some_ne_one (fun hh2 => by cases hh2)
+              (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
+          have hnext1 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
+            endsB_of_some_one
+              (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
+          have hsum : ((List.range [1, 1].length).map fun d =>
+                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                  endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
+            show ((List.range 2).map fun d =>
+                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                  endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
+            simp only [List.range_succ, List.map_append, List.map_singleton,
+              List.sum_append, List.map_nil, List.sum_nil, List.range_zero,
+              hnext0, hnext1, show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
+              show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
+              show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
+              mul_zero, mul_one, zero_add]
+          exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
+
+
+
+open Classical in
 /-- The expectation of not ending within `100` steps at `p_ends` is at most `endsB`, for every
     valid adversary. -/
 theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
@@ -94,152 +269,9 @@ theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
         exact endsB_nonneg h
   | succ n ih =>
       intro h hreach
-      have hB_of_fa_eq : ∀ {h' : List S.SChoice},
-          S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h') =
-            S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) →
-          endsB (M := M) h' = endsB (M := M) h := by
-        intro h' hh'
-        simp only [endsB, hh']
-      simp only [expOfG]
       cases hdraw : S.drawS (M.simage p_ends) (A h) with
-      | none =>
-          have hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [A h]) := by
-            have hs := ReachedG.step 0
-              (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) 0 from
-                by
-                  intro ws' hws
-                  change S.drawS (M.simage p_ends) (A h) = some ws' at hws
-                  rw [hdraw] at hws
-                  cases hws) hreach
-            simp only [hdraw] at hs
-            exact hs
-          refine le_trans (ih _ hreach') (le_of_eq ?_)
-          apply hB_of_fa_eq
-          cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
-          | none => exact firstAnswer_beforeHwS_append_of_draw_none hf hfa hdraw
-          | some v => exact firstAnswer_beforeHwS_append_some hfa
-      | some ws =>
-          obtain ⟨hws, k, n, args, r, ps, hA1, hin⟩ := drawS_some_ends hf hdraw
-          subst hws
-          have hW : (([1, 1].sum : Nat) : ℚ) ≠ 0 := by
-            show ((2 : Nat) : ℚ) ≠ 0
-            exact_mod_cast Nat.succ_ne_zero 1
-          have hreach_fill : ∀ d, d < 2 →
-              S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) := by
-            intro d hd
-            have hwpos : 0 < ([1, 1] : List Nat).getD d 0 := by
-              rcases Nat.le_iff_lt_or_eq.mp (Nat.lt_succ_iff.mp hd) with hd01 | hd01
-              · rw [Nat.lt_one_iff.mp hd01]
-                exact Nat.succ_pos 0
-              · rw [hd01]
-                exact Nat.succ_pos 0
-            have hs := ReachedG.step d
-              (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) d from
-                by
-                  show Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d
-                  rw [hdraw]
-                  exact drawable_of_pos (show d < [1, 1].length from hd) hwpos) hreach
-            simp only [hdraw] at hs
-            exact hs
-          refine le_trans (sum_le_sum_range (g := fun d =>
-            (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
-              endsB (M := M) (h ++ [S.fillS os hw h (A h) d])) fun d hd => ?_) ?_
-          · exact mul_le_mul_of_nonneg_left
-              (ih _ (hreach_fill d (show d < 2 from List.mem_range.mp hd)))
-              (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-          · cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
-            | some v =>
-                by_cases hv : v = 1
-                · subst hv
-                  have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 :=
-                    fun d => endsB_of_some_one (firstAnswer_beforeHwS_append_some hfa)
-                  simp only [hnext]
-                  exact le_of_eq ((weighted_sum_const hW 1).trans
-                    (endsB_of_some_one hfa).symm)
-                · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 0 :=
-                    fun d => endsB_of_some_ne_one hv (firstAnswer_beforeHwS_append_some hfa)
-                  simp only [hnext]
-                  exact le_of_eq ((weighted_sum_const hW 0).trans
-                    (endsB_of_some_ne_one hv hfa).symm)
-            | none =>
-                by_cases hbad : ∃ ch ∈ h, ch.1 = some .crash ∨
-                    ∃ a v, ch.1 = some (.fault a v)
-                · have hnext : ∀ d, endsB (M := M) (h ++ [S.fillS os hw h (A h) d]) = 1 / 2 :=
-                    fun d => endsB_of_none (by
-                      rw [firstAnswer_beforeHwS_append_of_bad hbad, hfa])
-                  simp only [hnext]
-                  exact le_of_eq ((weighted_sum_const hW (1 / 2)).trans
-                    (endsB_of_none hfa).symm)
-                · have hh := not_bad_all_of_not_exists hbad
-                  have htk : ∃ t, (S.lastS os h).threads k = some t := by
-                    have hd0 : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) 0 := by
-                      rw [hdraw]
-                      exact drawable_of_pos (show 0 < [1, 1].length from Nat.succ_pos 0)
-                        (Nat.succ_pos 0)
-                    rcases hvalid.2 h 0 hreach hd0 with ⟨h1, -⟩ | ⟨e, he1, hstep⟩
-                    · exfalso
-                      have h1' : (S.fillS os hw h (A h) 0).1 = none := by
-                        have hh2 := h1
-                        simp only [S.pickS, hdraw] at hh2
-                        exact hh2
-                      cases ht : (S.lastS os h).threads k with
-                      | none =>
-                          have hfill : S.fillS os hw h (A h) 0 = A h := by
-                            simp only [S.fillS, hA1, ht]
-                          rw [hfill, hA1] at h1'
-                          cases h1'
-                      | some t =>
-                          have hfill1 : (S.fillS os hw h (A h) 0).1 =
-                              some (.call k n args 0 ps) := by
-                            simp only [S.fillS, hA1, ht]
-                          rw [hfill1] at h1'
-                          cases h1'
-                    · cases ht : (S.lastS os h).threads k with
-                      | some t => exact ⟨t, ht⟩
-                      | none =>
-                          exfalso
-                          have hfill : S.fillS os hw h (A h) 0 = A h := by
-                            simp only [S.fillS, hA1, ht]
-                          have h2 : S.pickS (M.simage p_ends) os hw A h 0 = A h := by
-                            simp only [S.pickS, hdraw, hfill]
-                          have he1' : (A h).1 = some e := by
-                            have hh2 := he1
-                            rw [h2] at hh2
-                            exact hh2
-                          rw [hA1] at he1'
-                          cases he1'
-                          have hstep' : S.SStep (M.simage p_ends).code os hw (S.lastS os h)
-                              (.call k n args r ps) (A h).2 := by
-                            rw [← h2]
-                            exact hstep
-                          obtain ⟨s', hs'⟩ : ∃ s', (A h).2 = s' := ⟨_, rfl⟩
-                          rw [hs'] at hstep'
-                          cases hstep' with
-                          | @call _ _ _ _ _ hth _ _ _ _ _ _ _ _ _ _ =>
-                              rw [ht] at hth
-                              cases hth
-                  obtain ⟨t, htk⟩ := htk
-                  have hnext0 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 0]) = 0 :=
-                    endsB_of_some_ne_one (fun hh2 => by cases hh2)
-                      (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
-                  have hnext1 : endsB (M := M) (h ++ [S.fillS os hw h (A h) 1]) = 1 :=
-                    endsB_of_some_one
-                      (firstAnswer_beforeHwS_append_fill hh hfa hA1 hin htk)
-                  have hsum : ((List.range [1, 1].length).map fun d =>
-                        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
-                          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2 := by
-                    show ((List.range 2).map fun d =>
-                        (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
-                          endsB (M := M) (h ++ [S.fillS os hw h (A h) d])).sum = 1 / 2
-                    simp only [List.range_succ, List.map_append, List.map_singleton,
-                      List.sum_append, List.map_nil, List.sum_nil, List.range_zero,
-                      hnext0, hnext1, show ([1, 1] : List Nat).getD 0 0 = 1 from rfl,
-                      show ([1, 1] : List Nat).getD 1 0 = 1 from rfl,
-                      show ([1, 1] : List Nat).sum = 2 from rfl, Nat.cast_one, Nat.cast_ofNat,
-                      mul_zero, mul_one, zero_add]
-                  exact le_of_eq (hsum.trans (endsB_of_none hfa).symm)
-
-
+      | none => exact ends_expOfG_le_none hf ih hreach hdraw
+      | some ws => exact ends_expOfG_le_some hf ih hvalid hreach hdraw
 /-- The probabilistic guarantees of `p_ends` on S, under (E) and (S): the declared ending
     bound `1/2`, the remaining components vacuous for its header. -/
 theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateText)
