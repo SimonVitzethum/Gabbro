@@ -46,15 +46,6 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
     simp only [hl2, hcapLab1, hctlLab0, joinLabel_zero_zero]
-  have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).setRel 6
-      (h.mac (h.keyOf (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1).loc)
-        (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1).gen))
-        (((((u.ctl 0).atJoin (elaborateText p_big))).reg 2))
-      (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 2)
-      ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).next).pc := by
-    show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1
-    omega
   have hnotOnce : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen ∉ u.ref.keysOnce := by
     intro hmem
@@ -78,7 +69,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     · exact hne hstatek
     · omega
   refine ⟨?_, ?_⟩
-  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl ?_ ?_ ?_ hpcge ?_
+  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl ?_ ?_ ?_
+      (by show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1; omega) ?_
     · intro x hx
       exact hu.noncesWeak x hx
     · intro x hx
