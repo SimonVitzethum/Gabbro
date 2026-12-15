@@ -124,7 +124,7 @@ theorem sessGenPhase_tick_pair {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pendi
       exact Or.inl ⟨hph, by simp only [sessGenPhase, hins, hpc]⟩
     · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
       subst hf
-      have hins' : p.ins = .ask 0 := hins
+      have hins' : p0.ins = .ask 0 := hins
       exact Or.inl ⟨hph, by simp only [sessGenPhase, hins', hpc]⟩
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
