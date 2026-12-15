@@ -80,7 +80,8 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     State.empty, Nat.or_zero, Nat.zero_or, Ctl.ctlLab, List.filter_nil, List.foldl_nil,
     ↓reduceIte, Nat.add_zero, Nat.zero_add, Option.bind_none, r286raceRunEvsA,
     r286race_joinAt_none hE, r286race_entry_all hE, noCap, wrapLoc, eq_self_iff_true,
-    if_true, List.filter_cons, show ¬ ((0 : Nat) = 1) by omega,
+    if_true, List.filter_cons, Nat.reduceAdd, List.find?_nil, Option.map_none,
+    Option.getD_none, show ¬ ((0 : Nat) = 1) by omega,
     show ¬ ((0 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 3) by omega,
     show ¬ ((1 : Nat) = 0) by omega, show ¬ ((1 : Nat) = 2) by omega,
     show ¬ ((1 : Nat) = 3) by omega, show ¬ ((2 : Nat) = 0) by omega,
@@ -104,7 +105,15 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     Ctl.next, Ctl.branched, Ctl.addr, upd, joinLabel, cellLabel, Step.apply, State.charge,
     applyOpt, CodeModel.init, codeInit, Ctl.init, State.empty, Nat.or_zero, Nat.zero_or,
     Ctl.ctlLab, List.filter_nil, List.foldl_nil, ↓reduceIte, Nat.add_zero, Nat.zero_add,
-    Option.bind_none, r286raceRunEvsB, r286race_joinAt_none hE]
+    Option.bind_none, r286raceRunEvsB, r286race_joinAt_none hE, r286race_entry_all hE,
+    noCap, wrapLoc, eq_self_iff_true, if_true, List.filter_cons, Nat.reduceAdd,
+    List.find?_nil, Option.map_none, Option.getD_none, show ¬ ((0 : Nat) = 1) by omega,
+    show ¬ ((0 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 3) by omega,
+    show ¬ ((1 : Nat) = 0) by omega, show ¬ ((1 : Nat) = 2) by omega,
+    show ¬ ((1 : Nat) = 3) by omega, show ¬ ((2 : Nat) = 0) by omega,
+    show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 3) by omega,
+    show ¬ ((3 : Nat) = 0) by omega, show ¬ ((3 : Nat) = 1) by omega,
+    show ¬ ((3 : Nat) = 2) by omega]
   exact rfl
 
 /-- Trace A as an execution. -/
