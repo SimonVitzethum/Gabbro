@@ -20,32 +20,6 @@ open Gabbro.Core.IdealRun
   `0`'s counter, and vice versa.
 -/
 
-/-- The program-counter behaviour of a classified step at `p_preempt`. -/
-def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
-  (l = some FamB.f1JumpLabel ∧ (((u.ctl 0).pc = 1 ∧ (v.ctl 0).pc = 2) ∨
-    ((u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6)) ∧ u.ref.started 0 = true ∧
-    u.ref.ended 0 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSendALabel ∧ (u.ctl 0).pc = 2 ∧ (v.ctl 0).pc = 3 ∧
-    (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSendBLabel ∧ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7 ∧
-    (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSpawnLabel ∧ (u.ctl 0).pc = 3 ∧ (v.ctl 0).pc = 4 ∧
-    (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmPreemptLabel ∧ (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5 ∧
-    u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmEnd0Label ∧ (u.ctl 0).pc = 7 ∧ (v.ctl 0).pc = 7 ∧
-    u.ref.started 0 = true ∧ u.ref.ended 0 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSendCLabel ∧ (u.ctl 2).pc = 8 ∧ (v.ctl 2).pc = 9 ∧
-    u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 0).pc = (u.ctl 0).pc) ∨
-  (l = some pmJump2Label ∧ (u.ctl 2).pc = 9 ∧ (v.ctl 2).pc = 8 ∧
-    u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 0).pc = (u.ctl 0).pc) ∨
-  (∃ c m, l = some (.env (.recv c m), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 1 ∧ (v.ctl 2).pc = 8) ∨
-  (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
-    ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  ∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
-
 /-- Step classification of `impl` at `p_preempt` from an invariant state. -/
 theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {u : CSys} (hu : PmInv u)

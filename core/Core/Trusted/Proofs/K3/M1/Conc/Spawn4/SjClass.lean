@@ -382,7 +382,8 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         simp only [afterOutside]
     | spec hfin hout hstarted hended hpcEq hwin htrans =>
       rename_i cs pcs ns ws dss scs
-      have hro : readsOthers (M.code p_spawnjoin) u (.spec cs pcs ns (hw'.timingCell (u.ref.dom cs)) ws scs dss) = false := rfl
+      have hro : readsOthers (M.code p_spawnjoin) u
+          (.spec cs pcs ns (hw'.timingCell (u.ref.dom cs)) ws scs dss) = false := rfl
       have hlab : l = some (.spec cs pcs ns 0 0 scs dss, false) := by
         rw [hl]
         simp only [Option.map_some, CEv.untimed, hro]
