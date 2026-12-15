@@ -119,12 +119,12 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -146,12 +146,12 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -167,12 +167,12 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -188,12 +188,12 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -209,12 +209,12 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -230,12 +230,12 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -251,12 +251,12 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -286,12 +286,12 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -307,12 +307,12 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -328,12 +328,12 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -349,12 +349,12 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -375,12 +375,12 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -397,12 +397,12 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         · cases hA.2.1
         · rcases hB with hB1 | hC
           · have hpcf := hB1.1
-            simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+            simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
               show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
               and_false, false_and] at hB1 <;> exact absurd hpcf (by omega)
           · rcases hC with hC1 | hD
             · have hpcf := hC1.1
-              simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+              simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
                 show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
                 and_false, false_and] at hC1 <;> exact absurd hpcf (by omega)
             · rcases hD with hD1 | hE
@@ -460,7 +460,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · have hpcf := hS.1
-          simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+          simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
             and_false, false_and] at hS <;> exact absurd hpcf (by omega)
         · cases hJ.2.1
@@ -470,7 +470,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · have hpcf := hS.1
-          simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+          simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
             and_false, false_and] at hS <;> exact absurd hpcf (by omega)
         · cases hJ.2.1
@@ -480,7 +480,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · have hpcf := hS.1
-          simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+          simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
             and_false, false_and] at hS <;> exact absurd hpcf (by omega)
         · cases hJ.2.1
@@ -490,7 +490,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · have hpcf := hS.1
-          simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+          simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
             and_false, false_and] at hS <;> exact absurd hpcf (by omega)
         · cases hJ.2.1
@@ -500,7 +500,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · have hpcf := hS.1
-          simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+          simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
             and_false, false_and] at hS <;> exact absurd hpcf (by omega)
         · cases hJ.2.1
@@ -510,7 +510,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · have hpcf := hS.1
-          simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+          simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
             and_false, false_and] at hS <;> exact absurd hpcf (by omega)
         · cases hJ.2.1
@@ -520,7 +520,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       · cases hL.1
       · rcases hR.2 with hS | hJ
         · have hpcf := hS.1
-          simp only [Option.some.injEq, Step.send.injEq, Message.mk.injEq,
+          simp only [Option.some.injEq, Step.send.injEq, Msg.mk.injEq,
             show ¬ ((0 : Nat) = 2) by omega, show ¬ ((2 : Nat) = 0) by omega,
             and_false, false_and] at hS <;> exact absurd hpcf (by omega)
         · cases hJ.2.1
