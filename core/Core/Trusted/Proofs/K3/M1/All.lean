@@ -149,6 +149,7 @@ public import Core.Trusted.Proofs.K3.M1.Model.Premises
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286Text
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286Steps
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286States
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286EvsStep
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286Evs
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286CourseActA
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286CourseActB
