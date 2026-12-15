@@ -248,6 +248,8 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
   | @tick t pd i evs hown htk hu _ ih =>
     intro ht q hq
     obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
@@ -423,6 +425,8 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
         rw [hpcEq]
         exact hpc
       · exact ih ht q hq
+    · rw [h0] at hown
+      cases hown
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
