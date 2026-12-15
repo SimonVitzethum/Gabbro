@@ -59,8 +59,9 @@ def PBigPhase (u : CSys) : Prop :=
       ((u.ctl 0).cap 2).loc ≠ ((u.ctl 0).cap 3).loc) ∧
     (82 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 87 →
       ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 4).loc)) ∧
-  (((u.ctl 0).pc = 86 → u.ref.word ((u.ctl 0).cap 1).loc = 7 ∧
-      u.ref.word ((u.ctl 0).cap 4).loc = 7) ∧
+  ((85 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 86 →
+      u.ref.word ((u.ctl 0).cap 1).loc = 7 ∧
+        ((u.ctl 0).pc = 86 → u.ref.word ((u.ctl 0).cap 4).loc = 7)) ∧
     (((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11) → u.ref.word ((u.ctl 0).cap 2).loc = 0)) ∧
   (103 ≤ (u.ctl 0).pc → 0 ∈ u.ref.marked) ∧
   ((u.ctl 0).pc ≤ 108 → u.ref.askedBy.count (0, 0) = 0) ∧
@@ -418,8 +419,8 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
       (11 ≤ q ∧ q ≤ 13 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 3).loc) ∧
       (11 ≤ q ∧ q ≤ 14 → ((v.ctl 0).cap 2).loc ≠ ((v.ctl 0).cap 3).loc) ∧
       (82 ≤ q ∧ q ≤ 87 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 4).loc))
-    (hcontent : (q = 86 → v.ref.word ((v.ctl 0).cap 1).loc = 7 ∧
-        v.ref.word ((v.ctl 0).cap 4).loc = 7) ∧
+    (hcontent : ((85 ≤ q ∧ q ≤ 86 → v.ref.word ((v.ctl 0).cap 1).loc = 7 ∧
+        (q = 86 → v.ref.word ((v.ctl 0).cap 4).loc = 7)) ∧
       ((q = 10 ∨ q = 11) → v.ref.word ((v.ctl 0).cap 2).loc = 0))
     (hmarked : 103 ≤ q → 0 ∈ v.ref.marked)
     (hasked : q ≤ 108 → v.ref.askedBy.count (0, 0) = 0)
