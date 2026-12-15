@@ -244,10 +244,11 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | jmp k =>
         exact big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩ hk hdone
-          hblocked hcode hexec (Or.inl ⟨k, rfl⟩) hthreads hflushing
-    | jccTaken cc k _ =>
+          hblocked hcode (S.Exec.jmp k) (Or.inl ⟨k, rfl⟩) hthreads hflushing
+    | jccTaken cc k hholds =>
         exact big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩ hk hdone
-          hblocked hcode hexec (Or.inr ⟨cc, k, rfl⟩) hthreads hflushing
+          hblocked hcode (S.Exec.jccTaken cc k hholds) (Or.inr ⟨cc, k, rfl⟩)
+          hthreads hflushing
     | jccNext cc k _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
         · show t.rip + 1 ≤ 386
