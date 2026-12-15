@@ -140,3 +140,4 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Guess.GuessClass
 public import Core.Trusted.Proofs.K3.M1.ProbA.Guess.GuessStep
 public import Core.Trusted.Proofs.K3.M1.ProbA.Priv.PrivGuaranteesRest
 public import Core.Trusted.Proofs.K3.M1.ProbA.Guess.GuessGuaranteesRest
+public import Core.Trusted.Proofs.K3.M1.ProbA.Ends.ViewCount
