@@ -57,7 +57,7 @@ theorem mb_path_length {E : Execution → Prop}
   | nil =>
     intro h
     rcases Path.inv h with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
-    · simp
+    · simp only [List.length_nil, Nat.add_zero]
     · cases hls
   | cons l ls ih =>
     intro h
@@ -85,7 +85,8 @@ theorem mb_path_label_at {E : Execution → Prop}
   induction ls generalizing s t with
   | nil =>
     intro _ i hi
-    simp at hi
+    simp only [List.length_nil] at hi
+    exact ((by omega : ¬ i < 0) hi).elim
   | cons l ls ih =>
     intro h i hi
     rcases Path.inv h with ⟨hls0, -⟩ | ⟨l', u', ms, hls, hstep, -, htail⟩
@@ -190,14 +191,20 @@ theorem sjCex_take_snoc {α : Type} (l : List α) (k : Nat) (hk : k < l.length) 
   | zero =>
     intro hk
     cases l with
-    | nil => simp at hk
+    | nil =>
+      simp only [List.length_nil] at hk
+      exact ((by omega : ¬ (0 : Nat) < 0) hk).elim
     | cons a l' => rfl
   | succ n ih =>
     intro hk
     cases l with
-    | nil => simp at hk
+    | nil =>
+      simp only [List.length_nil] at hk
+      exact ((by omega : ¬ n + 1 < 0) hk).elim
     | cons a l' =>
-      have hk' : n < l'.length := by simpa using hk
+      have hk' : n < l'.length := by
+        simp only [List.length_cons] at hk
+        omega
       show (a :: l'.take n) ++ [l'[n]'hk'] = a :: l'.take (n + 1)
       rw [List.cons_append, ih l' hk']
 
