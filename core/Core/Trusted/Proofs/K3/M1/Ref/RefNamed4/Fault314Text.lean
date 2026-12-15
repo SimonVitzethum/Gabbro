@@ -74,11 +74,11 @@ theorem r314mark_wellFormed : WellFormedText r314mark := by
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.mark.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩
-      · simp only [Stmt.jump.injEq, reduceCtorEq, or_false] at h
       · simp only [Stmt.jump.injEq] at h
         rw [← h]
         exact Or.inl ⟨by simp only [r314markD, List.length_cons, List.length_nil]; omega,
           by simp only [r314markD, r314markS, List.length_cons, List.length_nil]; omega⟩
+      · simp only [reduceCtorEq] at h
   · intro c l hl
     simp only [r314markD, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, DeclLine.faults.injEq, reduceCtorEq, false_or] at hl
