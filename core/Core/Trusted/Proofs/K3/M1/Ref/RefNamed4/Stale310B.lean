@@ -58,8 +58,23 @@ theorem evs310_cases {i : Nat} {e : Ev} (h : evs310[i]? = some e) :
   have hm : e ∈ evs310 := List.mem_of_getElem? h
   simp only [evs310, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl <;>
-    repeat (first | exact Or.inl rfl | apply Or.inr) <;> rfl
+    rfl | rfl | rfl | rfl
+  · exact Or.inl rfl
+  · exact Or.inr (Or.inl rfl)
+  · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))
 
 theorem no310_alloc {i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
@@ -156,9 +171,8 @@ theorem access310_cases {j : Nat} {h : Handle} {e : Event} {a : Option Nat} {d :
   · rw [show x310.event 11 = some tickTEv310 from rfl] at hj; cases hj
   · rw [show x310.event 12 = some touchEv310 from rfl] at hj; cases hj
   · rw [show x310.event 13 = some accessEv310 from rfl] at hj
-    simp only [accessEv310] at hj
-    injection hj with hh he ha hd
-    subst hh; subst he; subst ha; subst hd
+    simp only [accessEv310, Ev.access.injEq, Option.some.injEq] at hj
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := hj
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
   · rw [show x310.event 14 = some tickEv310 from rfl] at hj; cases hj
   · rw [show x310.event 15 = some touchEv310 from rfl] at hj; cases hj
