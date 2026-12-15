@@ -110,13 +110,13 @@ theorem act_persist52 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 49 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 106 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 108 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 49) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 106 := by have hB := pBigBase_eq; omega
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 106 * 512 :=
+          _ ≤ 108 := by have hB := pBigBase_eq; omega
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 108 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (106 : Nat) * 512 ≤ 128 * 512 :=
+      have hle2 : (108 : Nat) * 512 ≤ 128 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
       have hle3 : (128 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (128 : Nat) * 512 = 2 ^ 16 from rfl]

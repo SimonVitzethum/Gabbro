@@ -111,13 +111,13 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 91 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 190 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 192 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 91) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 190 := by have hB := pBigBase_eq; omega
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 190 * 512 :=
+          _ ≤ 192 := by have hB := pBigBase_eq; omega
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 192 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (190 : Nat) * 512 ≤ 256 * 512 :=
+      have hle2 : (192 : Nat) * 512 ≤ 256 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
       have hle3 : (256 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (256 : Nat) * 512 = 2 ^ 17 from rfl]

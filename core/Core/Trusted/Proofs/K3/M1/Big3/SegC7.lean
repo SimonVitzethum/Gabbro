@@ -111,13 +111,13 @@ theorem act_allocFree36 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 33 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 74 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 76 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 33) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 74 := by have hB := pBigBase_eq; omega
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 74 * 512 :=
+          _ ≤ 76 := by have hB := pBigBase_eq; omega
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 76 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (74 : Nat) * 512 ≤ 128 * 512 :=
+      have hle2 : (76 : Nat) * 512 ≤ 128 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
       have hle3 : (128 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (128 : Nat) * 512 = 2 ^ 16 from rfl]

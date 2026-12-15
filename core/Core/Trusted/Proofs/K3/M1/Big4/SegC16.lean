@@ -110,13 +110,13 @@ theorem act_revoke65 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 62 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 132 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 134 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 62) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 132 := by have hB := pBigBase_eq; omega
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 132 * 512 :=
+          _ ≤ 134 := by have hB := pBigBase_eq; omega
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 134 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (132 : Nat) * 512 ≤ 256 * 512 :=
+      have hle2 : (134 : Nat) * 512 ≤ 256 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
       have hle3 : (256 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (256 : Nat) * 512 = 2 ^ 17 from rfl]
