@@ -181,6 +181,8 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.TransferTermB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.AssemblyTermB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.ProgressTermB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs.AskOnceTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs.GuaranteesTermB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbBLegs.SecureTermB
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.RunsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.Facts
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.DeclFacts
