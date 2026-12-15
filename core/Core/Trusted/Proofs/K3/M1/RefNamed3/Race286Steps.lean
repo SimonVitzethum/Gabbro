@@ -300,15 +300,15 @@ theorem r286race_allReach9 {M : CodeModel} (hE : M.elaborate = elaborateText) {j
         cases hi11s
         exact (hsucc rfl).elim
 
-/-- Reaching from the fall-through store at `4` ends at `4` to `8`. -/
+/-- Reaching from the fall-through spawn at `4` ends at `4` to `8`. -/
 theorem r286race_allReach4 {M : CodeModel} (hE : M.elaborate = elaborateText) {j : Nat}
     (h : (M.code r286race).AllReach j 4) :
     j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 := by
-  have hi4 : (M.code r286race).instr 4 = some (.store 0 2 0 .rlx 0 8 none) := by
+  have hi4 : (M.code r286race).instr 4 = some (.spawn 0 0) := by
     rw [r286race_code hE]
     simp only [show ¬ ((4 : Nat) = 1) by omega, show ¬ ((4 : Nat) = 2) by omega,
       show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
-  have hi5 : (M.code r286race).instr 5 = some (.spawn 0 0) := by
+  have hi5 : (M.code r286race).instr 5 = some (.store 0 2 0 .rlx 0 8 none) := by
     rw [r286race_code hE]
     simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
       show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
