@@ -407,7 +407,9 @@ theorem thread34_cycle {code : Code} {hw : Hw} {b v : Nat}
       · exact Silent.jump (b + 3)
       · rw [hcell]; exact x34_uarch0 v N (s + 3) (by omega)
       · rw [hcell]; exact x34_uarch0 v N (s + 4) (by omega)
-      · refine ih (s + 5) _ (by omega) hm5 hsN' rfl rfl ?_ ?_ ?_ ?_
+      · refine ih (s + 5)
+          ({ { ((t.atJoin code.joinAt).next).atJoin code.joinAt with pc := b + 3 } with
+            owed := none }) (by omega) hm5 hsN' rfl rfl ?_ ?_ ?_ ?_
         · exact hreg0
         · exact hreg2
         · exact hlab0
