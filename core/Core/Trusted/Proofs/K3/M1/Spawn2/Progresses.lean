@@ -285,7 +285,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                   have hvv1 := hE1.2.2
                   subst hvv1
                   have hpc5 : ((state (m1 + 1)).ctl 0).pc = 5 :=
-                    pm_act_preempt_pc hf hcpu (hinv_all m1) hstep1
+                    (pm_act_preempt_pc hf hcpu (hinv_all m1) hstep1).1
                   have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 :=
                     hfair 0 henabled0 (m1 + 1)
                   classical
@@ -420,12 +420,12 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
               w1, rd1, hlab1, rfl, True.intro⟩)⟩
           | inr hJ =>
             have hpc8 : ((state (m1 + 1)).ctl 2).pc = 8 :=
-              pm_act_jump2_pc hf hcpu (hinv_all m1) (by
+              (pm_act_jump2_pc hf hcpu (hinv_all m1) (by
                 have hr1 := hJ.2.1
                 subst hr1
                 have hvv1 := hJ.2.2
                 subst hvv1
-                exact hstep1) hJ.1
+                exact hstep1) hJ.1).1
             have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 2 := hfair 2 henabled2 (m1 + 1)
             classical
             set m2 := Nat.find hex2 with hm2def
