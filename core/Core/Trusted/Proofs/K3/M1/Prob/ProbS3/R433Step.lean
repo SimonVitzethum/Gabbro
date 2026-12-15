@@ -363,21 +363,25 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · have hc : (M.simage r433).code t.rip = some (.movRI .rdi 0) := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
-            injection hcodei
+            injection hcodei with h1
+            injection h1
           · have hc : (M.simage r433).code t.rip = some (.movRI .rax 0) := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
-            injection hcodei
+            injection hcodei with h1
+            injection h1
           · exact Or.inl h
           · have hc : (M.simage r433).code t.rip = some (.movRI .rax 4) := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
-            injection hcodei
+            injection hcodei with h1
+            injection h1
           · exact Or.inr h
           · have hc : (M.simage r433).code t.rip = none := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
-            injection hcodei
+            injection hcodei with h1
+            injection h1
         rcases hrip24 with hrip2 | hrip4
         · have hrip2' : t.rip = 2 := hrip2
           have hrax0 : t.reg .rax = 0 := hrax2c hrip2'
@@ -424,18 +428,14 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rcases hcases with h | h | h | h | h | h <;>
             rw [r433_code_table hf ht, h] at hcodei
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei with h1
-            injection h1
+            injection hcodei
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei with h1
-            injection h1
+            injection hcodei
           · exact h
           · simp only [↓reduceIte, Option.some.injEq] at hcodei
-            injection hcodei with h1
-            injection h1
+            injection hcodei
           · exact absurd (hrax0step.symm.trans (hrax4c h)) (by decide)
-          · injection hcodei with h1
-            injection h1
+          · injection hcodei
         refine ⟨?_, hbuf', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rw [hentry'']; exact hentry
         · rw [hrip', hrip2]; decide
