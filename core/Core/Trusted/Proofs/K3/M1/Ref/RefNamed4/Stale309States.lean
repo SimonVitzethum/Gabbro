@@ -144,9 +144,9 @@ theorem r309staleU7_instr {M : CodeModel} (hE : M.elaborate = elaborateText) :
       some (.store 0 5 4 .rlx 0 8 none) := by
   rw [r309staleU7_pc hE]
   simp only [r309stale_code hE, ↓reduceIte,
-    show ¬ ((1 : Nat) = 6) by omega, show ¬ ((2 : Nat) = 6) by omega,
-    show ¬ ((3 : Nat) = 6) by omega, show ¬ ((4 : Nat) = 6) by omega,
-    show ¬ ((5 : Nat) = 6) by omega]
+    show ¬ ((6 : Nat) = 1) by omega, show ¬ ((6 : Nat) = 2) by omega,
+    show ¬ ((6 : Nat) = 3) by omega, show ¬ ((6 : Nat) = 4) by omega,
+    show ¬ ((6 : Nat) = 5) by omega]
 
 theorem r309staleU0_started {M : CodeModel} :
     (r309staleU0 (M := M)).ref.started 0 = true := by rfl
@@ -208,23 +208,23 @@ theorem r309stale_trace {M : CodeModel} {h : Hw} (hE : M.elaborate = elaborateTe
   have hinstr1 : (M.code r309stale).instr ((r309staleU1 (M := M)).ctl 0).pc =
       some (.ask 3) := by
     rw [r309staleU1_pc hE]
-    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((1 : Nat) = 2) by omega]
+    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((2 : Nat) = 1) by omega]
   have hinstr3 : (M.code r309stale).instr ((r309staleU3 (M := M)).ctl 0).pc =
       some (.take 9 3) := by
     rw [r309staleU3_pc hE]
-    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((1 : Nat) = 3) by omega,
-      show ¬ ((2 : Nat) = 3) by omega]
+    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((3 : Nat) = 1) by omega,
+      show ¬ ((3 : Nat) = 2) by omega]
   have hinstr4 : (M.code r309stale).instr ((r309staleU4 (M := M)).ctl 0).pc =
       some (.msgPayload 4 9) := by
     rw [r309staleU4_pc hE]
-    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((1 : Nat) = 4) by omega,
-      show ¬ ((2 : Nat) = 4) by omega, show ¬ ((3 : Nat) = 4) by omega]
+    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((4 : Nat) = 1) by omega,
+      show ¬ ((4 : Nat) = 2) by omega, show ¬ ((4 : Nat) = 3) by omega]
   have hinstr6 : (M.code r309stale).instr ((r309staleU6 (M := M)).ctl 0).pc =
       some (.take 9 3) := by
     rw [r309staleU6_pc hE]
-    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((1 : Nat) = 5) by omega,
-      show ¬ ((2 : Nat) = 5) by omega, show ¬ ((3 : Nat) = 5) by omega,
-      show ¬ ((4 : Nat) = 5) by omega]
+    simp only [r309stale_code hE, ↓reduceIte, show ¬ ((5 : Nat) = 1) by omega,
+      show ¬ ((5 : Nat) = 2) by omega, show ¬ ((5 : Nat) = 3) by omega,
+      show ¬ ((5 : Nat) = 4) by omega]
   have hstep0 := r309stale_step_const (M := M) hdurEq htouchEq htcellEq
     r309staleU0_started r309staleU0_ended hinstr0
   have hstep1 := r309stale_step_ask (M := M) hdurEq htouchEq htcellEq
