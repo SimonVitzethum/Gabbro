@@ -63,7 +63,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           exact sj_not_done0 hE hf hc hs hpc
         have hnil : IRun (impl M p_spawnjoin h) (fun c => ¬ Done (impl M p_spawnjoin h) c s)
             (([0] : List Nat).filter (fun d => !Releases (impl M p_spawnjoin h) d omObs)) s [] s :=
-          IRun.nil s hnilproof
+          IRun.nil (M := impl M p_spawnjoin h) s hnilproof
         have htail : IRun (impl M p_spawnjoin h) (fun c => ¬ Done (impl M p_spawnjoin h) c s)
             (0 :: List.filter (fun d => !Releases (impl M p_spawnjoin h) d
               (([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)]).filter (impl M p_spawnjoin h).shown)) [])
@@ -71,7 +71,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           OmRun4.trans4 hom hnil
         refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
           (by intro hc; cases hc) htail, impl_lawful.1 s, ?_, hs⟩
-        rw [List.append_nil, List.filter_append, ← homobs, List.append_nil]
+        simp only [List.append_nil, List.filter_append, ← homobs]
         exact Hoist.refl _
       · cases hls
   | cons l ls ih =>
@@ -100,9 +100,14 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           have hlenlt : ls.length < N := by omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
-          have hup2 := UnitPath.cons hstep
-            (show FamB.f1UnitPred M p_spawnjoin h 0 s (some FamB.f1JumpLabel) from
-              Or.inl ⟨FamB.impl_actor_jump, FamB.impl_error_jump⟩) (UnitPath.nil u)
+          have hup2 : UnitPath (impl M p_spawnjoin h) 0
+              (FamB.f1UnitPred M p_spawnjoin h 0) s [some FamB.f1JumpLabel] u
+              (0 + (if (impl M p_spawnjoin h).visible (some FamB.f1JumpLabel) &&
+                !((impl M p_spawnjoin h).midCan s (some FamB.f1JumpLabel) 0) then 1
+                else 0)) :=
+            UnitPath.cons hstep
+              (show FamB.f1UnitPred M p_spawnjoin h 0 s (some FamB.f1JumpLabel) from
+                Or.inl ⟨FamB.impl_actor_jump, FamB.impl_error_jump⟩) (UnitPath.nil u)
           have hcontrib : (if (impl M p_spawnjoin h).visible (some FamB.f1JumpLabel) &&
               !((impl M p_spawnjoin h).midCan s (some FamB.f1JumpLabel) 0) then 1 else 0) =
               0 := rfl
@@ -126,12 +131,10 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
             rcases List.mem_append.mp hl' with hmem | hmem
             · have hl'e : l' = some sjSendLabel := List.mem_singleton.mp hmem
               subst hl'e
-              rw [sj_visible_send] at hvis
-              cases hvis
+              exact (Bool.false_ne_true (sj_visible_send.symm.trans hvis).symm).elim
             · have hl'e : l' = some FamB.f1JumpLabel := List.mem_singleton.mp hmem
               subst hl'e
-              rw [sj_touches_jump] at htouches
-              cases htouches
+              exact (Bool.false_ne_true (sj_touches_jump.symm.trans htouches)).elim
           have hsplit := IRun.split hup (List.cons_ne_nil _ _) (by intro hc; cases hc)
             homIRun hrel hfoot hupJump (List.cons_ne_nil _ _) (le_refl 1) hDoneU hrun'
           have eS : ([(some sjSendLabel : Option (impl M p_spawnjoin h).Label)].filter (impl M p_spawnjoin h).shown) =
@@ -230,8 +233,14 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
             List.filter_cons_of_pos sj_shown_send
           refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
             (by intro hc; cases hc) htail, hequiv', ?_, hinv'⟩
-          simp only [List.filter_append, eS, eC, ← homobs, List.append_assoc]
-          exact FamB.hoist_append_left (FamB.hoist_append_left hhoist')
+          have eC2 : ((some (.env .crash, false) :: ls).filter
+              (impl M p_spawnjoin h).shown) =
+              (some (.env .crash, false) :: ls.filter (impl M p_spawnjoin h).shown) :=
+            List.filter_cons_of_pos sj_shown_crash
+          simp only [List.filter_append, eS, eC, eC2, ← homobs, List.append_assoc]
+          apply FamB.hoist_append_left
+          apply FamB.hoist_append_left
+          exact FamB.hoist_append_left hhoist'
         · -- write-back: into the foreign run
           subst hlab
           have hpcu : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10 := by
