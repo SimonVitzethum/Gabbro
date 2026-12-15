@@ -293,3 +293,4 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessActLate
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessActEarly
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessStep
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessGuaranteesRest
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.Code3
