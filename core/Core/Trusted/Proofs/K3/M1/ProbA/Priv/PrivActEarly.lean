@@ -36,8 +36,6 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := started_eq_zero_core hcore hstarted
-    subst hc0
     rcases hphase with ⟨hpc, h2, h3, h4, h5, h6, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h4, h5, h6, hm, hend, -⟩ | ⟨hpc, h2, h3, h4, h5, h6, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h4, h5, h6, hm, hend, -⟩ | ⟨hpc, h2, h3, h4, h5, h6, hm, hend, -⟩ |
