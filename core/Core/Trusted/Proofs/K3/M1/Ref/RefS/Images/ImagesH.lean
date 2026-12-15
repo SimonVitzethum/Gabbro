@@ -173,16 +173,22 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
             · have hout : S.genericContract.io.output n args = none := by
                 simp only [S.genericContract]
                 rw [if_neg hn]
-              rw [hout] at h
+              simp only [hout] at h
               rcases hinput : S.genericContract.io.input n args with _ | q
               · simp only [hinput, List.not_mem_nil] at h
               · simp only [hinput, List.mem_singleton, S.SObs.out.injEq] at h
                 cases h.1
         | exec k rip =>
-            simp only [htr] at h
-            split at h <;>
-              simp only [List.mem_singleton, List.not_mem_nil] at h <;>
-              cases h
+            rcases hthreads : st.threads k with _ | t <;>
+              rcases hcode : img.code rip with _ | ins
+            · simp only [htr, hthreads, hcode, List.not_mem_nil] at h
+            · simp only [htr, hthreads, hcode, List.not_mem_nil] at h
+            · simp only [htr, hthreads, hcode, List.not_mem_nil] at h
+            · cases ins <;> simp only [htr, hthreads, hcode] at h
+              all_goals
+                (try split at h) <;>
+                  simp only [List.mem_singleton, List.not_mem_nil] at h <;>
+                  cases h
         | drain k p => simp only [htr] at h; cases h
         | flush k a => simp only [htr] at h; cases h
         | evict w => simp only [htr] at h; cases h
@@ -316,6 +322,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
               exact absurd hrec (ofMicro_ne_out)
         | call k n args r ps =>
             simp only [htr, List.mem_append, List.mem_cons] at h
+            simp only [or_assoc] at h
             rcases h with h | h | h | h | h
             · cases h
             · obtain ⟨a, -, ho⟩ := List.mem_flatMap.mp h
