@@ -130,7 +130,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (Or.inr (h))))))))
   · exact endsInv_step_call (os := os) (hw := hw) hf ht he hcodei hrip' hdone' hblocked' hrax' hregq hflags'
       hrlt hbuf' hentry' hrip16 hentry hblocked hdone hrdi hrax2 hrax8 hrax15 hrbx hloop
-      hdonef_of
+      (hdonef_of (c := 9))
   · exact endsInv_step_wait (os := os) (hw := hw) hf ht he hcodei hrax0step hblocked' hrip' hreg' hflags'
       hdone' hbuf' hentry' hrip16 hentry hdone hrdi hrax8 hrax15
   · have hrip0 : (S.Thread.start (os.restartRegs (s.starts + 1))
