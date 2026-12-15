@@ -129,7 +129,11 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], msg.payload⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
-        refine ih ?_ ?_ ?_ ?_ ?_ ?_ howed ?_ ?_
+        refine ih (t2 := { {t2 with
+              msg := (fun r => if r = 1 then some (j, msg) else t2.msg r),
+              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else
+                t2.msgLab r),
+              pc := t2.pc + 1} with lab := lab }) ?_ ?_ ?_ ?_ ?_ ?_ howed ?_ ?_
         · show t2.pc + 1 = t.pc + 1
           rw [hpc]
         · exact fun r => hreg r
@@ -169,12 +173,12 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               rw [he, Option.some.inj (hi'.symm.trans h2)]
             have hHbY : Hb y j' i :=
               sess_hb_append_rev hWF hcls hHoffY hj'lt hi hHb'
-            obtain ⟨k, hkEv, hk1, hk2⟩ := hcond j' msg' hevL hqid' hHbY
+            obtain ⟨k, hkEv, hk1, hk2⟩ := hcond j' msg' hevL (hqid'.trans (hreg 0)) hHbY
             have hklt : k < y.size := Nat.lt_trans (hWF.hbForward _ _ hk2) hi
             have hevK : (evList y ++ tail)[k]? = some .crash := by
               rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hklt)]
               obtain ⟨e, he, hi'⟩ := getElem_evList hWF hklt
-              rw [← hkEv] at hi'
+              rw [Option.some.inj (he.symm.trans hkEv)] at hi'
               exact hi'
             exact ⟨k, hevK,
               sess_hb_append hWF hcls hHoffY hj'lt hklt hk1,
@@ -194,7 +198,12 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             ⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [t.reg 0], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
-        refine ih (by rw [hpc]) (fun r => hreg r) (fun r => hlab r) (fun r => hrel r)
+        refine ih (t2 := { {t2 with
+              msg := (fun r => if r = 1 then none else t2.msg r),
+              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else
+                t2.msgLab r),
+              pc := t2.pc + 1} with lab := lab }) (by rw [hpc]) (fun r => hreg r)
+          (fun r => hlab r) (fun r => hrel r)
           (fun r => hcap r) hctl howed
           (fun r => by
             by_cases hr1 : r = 1
