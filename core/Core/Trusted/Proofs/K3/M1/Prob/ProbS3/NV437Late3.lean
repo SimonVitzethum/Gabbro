@@ -496,4 +496,5 @@ theorem endsSchedPath_succ_late2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · intro hh; rcases hh with hh | hh <;> exact absurd hh (by omega)
       · rw [hoff, hofferk, if_neg (show ¬ k = 4 by omega), if_neg (show ¬ k + 1 = 4 by omega)]
 
-end Gabbro.Core.Goal.M1end Gabbro.Core.Goal.M1
+end Gabbro.Core.Goal.M1
+end Gabbro.Core.Goal.M1
