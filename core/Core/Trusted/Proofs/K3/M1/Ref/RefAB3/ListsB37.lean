@@ -244,7 +244,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
           simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
-      · obtain ⟨c, d, hh', a, e, evi, -, -⟩ := hh
+      · obtain ⟨c, d, hh', e, evi, -, -⟩ := hh
         have hic := evsEraseB12_cases evi
         rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
@@ -290,8 +290,8 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
         simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
           tickEvN, touchEvN, reduceCtorEq] at hcase
-    · rcases h with h | h
-      · obtain ⟨-, hpre⟩ := h
+    · rcases h with hpre1 | hpre2
+      · obtain ⟨-, hpre⟩ := hpre1
         rcases hpre with hpre | hpre
         · obtain ⟨c, c', hs, e, evj, evi, hor⟩ := hpre
           rcases hor with hor | hor | hor
@@ -318,7 +318,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
               ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
               simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
                 tickEvN, touchEvN, reduceCtorEq] at hcase
-      · obtain ⟨c, c', hs, c'', evi, -⟩ := h
+      · obtain ⟨c, c', hs, c'', evi, -⟩ := hpre2
         have hic := evsEraseB12_cases evi
         rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
