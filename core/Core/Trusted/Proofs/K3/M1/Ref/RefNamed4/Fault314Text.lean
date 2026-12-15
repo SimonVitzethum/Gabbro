@@ -52,7 +52,7 @@ theorem r314mark_decls : DeclsWellFormed r314mark := by
   refine declsWellFormed_printTextOf (ds := r314markD) (ss := r314markS)
     r314mark_declPrintable r314mark_textOk r314mark_ne
     ?_     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r314mark_h54 <;>
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r314mark_h54 <;>
     ((repeat intro) <;> simp_all only [r314markD, r314markS, List.mem_cons, List.not_mem_nil,
       or_false, false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq,
       DeclLine.deviceBase.injEq, DeclLine.entry.injEq, DeclLine.share.injEq,
@@ -76,8 +76,7 @@ theorem r314mark_wellFormed : WellFormedText r314mark := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq, reduceCtorEq, or_false] at h
       · simp only [Stmt.jump.injEq] at h
-        obtain ⟨ht2⟩ := h
-        subst ht2
+        subst h
         exact Or.inl ⟨by simp only [r314markD, List.length_cons, List.length_nil]; omega,
           by simp only [r314markD, r314markS, List.length_cons, List.length_nil]; omega⟩
   · intro c l hl
@@ -180,7 +179,8 @@ theorem r314mark_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     simp only [r314markD, List.foldl_cons, List.foldl_nil]
   have hfne : ¬ (M.decl r314mark).faults = none := by
     rw [hf]
-    exact Option.some_ne_none
+    intro h
+    cases h
   simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
     if_neg hfne, List.append_nil, List.cons_append, List.nil_append]
 
