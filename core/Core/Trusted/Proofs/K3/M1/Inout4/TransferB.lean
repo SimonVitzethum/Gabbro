@@ -70,14 +70,13 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
     intro ht hev
     have hdm0 : dm = 0 := domainAt_zero_inout F hrows hyE _ dm hdm
     subst hdm0
-    have rebuild : ∀ {ins' : Instr} {t'' : TCtl},
-        (M.code txt).instr t.pc = some ins' →
+    have rebuild :
         (∀ (tail' : List Ev), (∀ e ∈ tail', YEvFormInout e) →
           Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none) hw.hash 0
             (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               (evs ++ idxList (evList y).length tail'))
-            (t.atJoin (M.code txt).joinAt) ins' t'') →
-        InoutBInv base { t'' with owed := some ⟨ins', t.view ins', t.touchOf t'' ins',
+            (t.atJoin (M.code txt).joinAt) ins t') →
+        InoutBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell 0, w, false⟩ } →
         ∃ (tu : TCtl) (tail : List Ev), CtrlRel t tu ∧
           Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
@@ -88,17 +87,17 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
           (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
             (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
           (∀ e ∈ tail, e ≠ .crash) := by
-      intro ins' t'' hins' hsZ hsucc
+      intro hsZ hsucc
       obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ := ih hsucc hev
       rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
         hcellEq, htuEq, -⟩
       · exact ⟨t, tail', Or.inl rfl,
-          Thread.silent 0 w hown hins' (hsZ tail' hforms') (hdomZ tail' hforms' _)
+          Thread.silent 0 w hown hins (hsZ tail' hforms') (hdomZ tail' hforms' _)
             hth', hforms', hsend', hhead', hnoc'⟩
-      · have hp1 : p1 = ⟨ins', t.view ins', t.touchOf t'' ins', hw.timingCell 0, w,
+      · have hp1 : p1 = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, w,
             false⟩ := (Option.some.inj hs1).symm
         subst hp1
-        have hp2 : p2 = ⟨ins', t.view ins', t.touchOf t'' ins', hw.timingCell 0, p2.w,
+        have hp2 : p2 = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, p2.w,
             false⟩ := by
           cases p2 with
           | mk pi pv pt pcell pw ptk =>
@@ -107,7 +106,7 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
               htkEq.symm⟩
         rw [htuEq, hp2] at hth'
         exact ⟨t, tail', Or.inl rfl,
-          Thread.silent 0 p2.w hown hins' (hsZ tail' hforms') (hdomZ tail' hforms' _)
+          Thread.silent 0 p2.w hown hins (hsZ tail' hforms') (hdomZ tail' hforms' _)
             hth', hforms', hsend', hhead', hnoc'⟩
     obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) :=
       F.instrCases _ _ hins
@@ -181,23 +180,26 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
             have hcrX := hnone1 j' msg' hEvX hj'qid hHbX
             exact (crashBetween_append_iff_inout hWF hcls hHoffY (M.initDom txt) tail'
               hj'lt hnextlt).mpr hcrX
-        exact rebuild hins hsZ (bInv_silent_inout F hrecvY hown hins hs ht)
-    · exact rebuild hins (fun tail' _ => Silent.msgPayload 2 1)
-        (bInv_silent_inout F hrecvY hown hins hs ht)
+        exact rebuild hsZ (bInv_silent_inout F hrecvY hown hins hs ht)
+    · cases hs with
+      | @msgPayload _ _ =>
+        exact rebuild (fun tail' _ => Silent.msgPayload 2 1)
+          (bInv_silent_inout F hrecvY hown hins (Silent.msgPayload 2 1) ht)
     · cases hs
-    · exact rebuild hins (fun tail' _ => Silent.jump (base + 1))
-        (bInv_silent_inout F hrecvY hown hins hs ht)
+    · cases hs with
+      | @jump _ =>
+        exact rebuild (fun tail' _ => Silent.jump (base + 1))
+          (bInv_silent_inout F hrecvY hown hins (Silent.jump (base + 1)) ht)
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hev
     have hdm0 : dm = 0 := domainAt_zero_inout F hrows hyE _ dm hdm
     subst hdm0
-    have rebuild : ∀ {ins' : Instr} {t'' : TCtl},
-        (M.code txt).instr t.pc = some ins' →
+    have rebuild :
         (∀ (tail' : List Ev), (∀ e ∈ tail', YEvFormInout e) → ∀ w' : Nat,
           Emits (Execution.ofList (evList y ++ tail') (M.initDom txt) none) hw
             (fun ins'' => hw.dur ins'' w' (t.view ins'')) 0 i
-            (t.atJoin (M.code txt).joinAt) ins' e t'') →
-        InoutBInv base { t'' with owed := some ⟨ins', t.view ins', t.touchOf t'' ins',
+            (t.atJoin (M.code txt).joinAt) ins e t') →
+        InoutBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell 0, w, false⟩ } →
         ∃ (tu : TCtl) (tail : List Ev), CtrlRel t tu ∧
           Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
@@ -208,18 +210,18 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
           (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
             (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
           (∀ e ∈ tail, e ≠ .crash) := by
-      intro ins' t'' hins' hemZ hsucc
+      intro hemZ hsucc
       obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
         ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
       rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
         hcellEq, htuEq, -⟩
       · exact ⟨t, tail', Or.inl rfl,
-          Thread.emit 0 w hown hins' (hemZ tail' hforms' w) (hdomZ tail' hforms' i)
+          Thread.emit 0 w hown hins (hemZ tail' hforms' w) (hdomZ tail' hforms' i)
             hth', hforms', hsend', hhead', hnoc'⟩
-      · have hp1 : p1 = ⟨ins', t.view ins', t.touchOf t'' ins', hw.timingCell 0, w,
+      · have hp1 : p1 = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, w,
             false⟩ := (Option.some.inj hs1).symm
         subst hp1
-        have hp2 : p2 = ⟨ins', t.view ins', t.touchOf t'' ins', hw.timingCell 0, p2.w,
+        have hp2 : p2 = ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell 0, p2.w,
             false⟩ := by
           cases p2 with
           | mk pi pv pt pcell pw ptk =>
@@ -228,28 +230,34 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
               htkEq.symm⟩
         rw [htuEq, hp2] at hth'
         exact ⟨t, tail', Or.inl rfl,
-          Thread.emit 0 p2.w hown hins' (hemZ tail' hforms' p2.w)
+          Thread.emit 0 p2.w hown hins (hemZ tail' hforms' p2.w)
             (hdomZ tail' hforms' i) hth', hforms', hsend', hhead', hnoc'⟩
     obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) :=
       F.instrCases _ _ hins
     · cases hem with
       | @ask _ =>
-        exact rebuild hins (fun tail' _ w' => Emits.ask (x := Execution.ofList
+        exact rebuild (fun tail' _ w' => Emits.ask (x := Execution.ofList
             (evList y ++ tail') (M.initDom txt) none) (hw := hw)
           (dur := fun ins'' => hw.dur ins'' w' (t.view ins'')) (c := 0) (i := i)
           (t := t.atJoin (M.code txt).joinAt) 0)
-          (bInv_emit_inout (x := y) (dm := 0) (w := w) F hown hins hem ht)
+          (bInv_emit_inout (x := y) (dm := 0) (w := w) F hown hins
+            (Emits.ask (x := y) (hw := hw)
+              (dur := fun ins'' => hw.dur ins'' w (t.view ins'')) (c := 0) (i := i)
+              (t := t.atJoin (M.code txt).joinAt) 0) ht)
     · cases hem
     · cases hem
     · cases hem with
       | @send _ _ _ _ _ _ ai hA =>
         have hai : ai = none := hA
         subst hai
-        exact rebuild hins (fun tail' _ w' => Emits.send (x := Execution.ofList
+        exact rebuild (fun tail' _ w' => Emits.send (x := Execution.ofList
             (evList y ++ tail') (M.initDom txt) none) (hw := hw)
           (dur := fun ins'' => hw.dur ins'' w' (t.view ins'')) (c := 0) (i := i)
           (t := t.atJoin (M.code txt).joinAt) 0 2 0 0 false none none rfl)
-          (bInv_emit_inout (x := y) (dm := 0) (w := w) F hown hins hem ht)
+          (bInv_emit_inout (x := y) (dm := 0) (w := w) F hown hins
+            (Emits.send (x := y) (hw := hw)
+              (dur := fun ins'' => hw.dur ins'' w (t.view ins'')) (c := 0) (i := i)
+              (t := t.atJoin (M.code txt).joinAt) 0 2 0 0 false none none rfl) ht)
     · cases hem
   | @tick t p i evs hown htk hu hsub ih =>
     intro ht hev
