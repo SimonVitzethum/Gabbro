@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsNV
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsNV
 
 @[expose] public section
 
