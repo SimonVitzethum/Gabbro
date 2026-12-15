@@ -22,53 +22,6 @@ open Gabbro.Core.Goal
   or the send, which is an advance of context `0`.
   -/
 
-/-- A fair event of context `0` at a session text is the send, the ask, its
-    tick or its touch. -/
-theorem sess_fair_event_form {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} (hc : hw.cpuFaults = false) {y : Execution} (hyE : M.execsB txt hw y)
-    {i : Nat} {e : Ev} (hi : y.event i = some e)
-    (hfair : e.acts = true ∨ ∃ cell w, e = .touch 0 cell w) :
-    (∃ v, e = .send 0 ⟨0, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨ e = .ask 0 0 ∨
-      (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) := by
-  have hform := sess_b_class F hc hyE i e hi
-  rcases hform with rfl | ⟨v, rfl, hv⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
-    ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inl ⟨v, rfl, hv⟩
-  · exact Or.inr (Or.inr (Or.inl ⟨dd, _rd, rfl⟩))
-  · exact Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))
-  · rcases hfair with hact | ⟨cell, w, hh⟩
-    · have hfalse : (Ev.recv 0 m).acts = false := rfl
-      rw [hfalse] at hact
-      cases hact
-    · cases hh
-  · rcases hfair with hact | ⟨cell, w, hh⟩
-    · have hfalse : (Ev.crash).acts = false := rfl
-      rw [hact] at hfalse
-      cases hfalse
-    · cases hh
-  · rcases hfair with hact | ⟨cell, w, hh⟩
-    · have hfalse : (Ev.spec 0 pc n cell w sc ds).acts = false := rfl
-      rw [hact] at hfalse
-      cases hfalse
-    · cases hh
-  · rcases hfair with hact | ⟨cell, w, hh⟩
-    · have hfalse : (Ev.fault l v).acts = false := rfl
-      rw [hact] at hfalse
-      cases hfalse
-    · cases hh
-  · rcases hfair with hact | ⟨cell, w, hh⟩
-    · have hfalse : (Ev.noise cell w).acts = false := rfl
-      rw [hact] at hfalse
-      cases hfalse
-    · cases hh
-  · rcases hfair with hact | ⟨cell, w, hh⟩
-    · have hfalse : (Ev.writeBack l).acts = false := rfl
-      rw [hact] at hfalse
-      cases hfalse
-    · cases hh
-
 /-- The chain part of progress over B at a session text, in the form of the
     second conjunct of `ProgressesB`. -/
 theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M txt)
@@ -398,8 +351,8 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
           omega
         have hEvM := chain_event_in_final_pg hchain hmLt
         rw [hmSize] at hEvM
-        refine ⟨fun v hsend => hneAdv _ (Nat.le_add_right a _) (Or.inl ⟨v, ?_⟩),
-          fun hcrash => (hfinN _ (le_trans haN (Nat.le_add_right a _))).2.2 ?_⟩
+        refine ⟨fun v hsend => hneAdv (a + (p.1 - (xs a).size)) (Nat.le_add_right a _) (Or.inl ⟨v, ?_⟩),
+          fun hcrash => (hfinN (a + (p.1 - (xs a).size)) (le_trans haN (Nat.le_add_right a _))).2.2 ?_⟩
         · rw [← hEvM, hyEvP, hsend]
         · rw [← hEvM, hyEvP, hcrash]
       have hSpair : [((xs t1).size, e1), ((xs t2).size, e2), ((xs t3).size, e3),
@@ -527,27 +480,5 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
     rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d2, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
       ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n2, cell, w, sc, ds, hcase, -⟩ |
       ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;> cases hcase
-
-/-- Progress over machine B at a session text, in the exact form of
-    `ProgressesB`. -/
-theorem sessFam_progressesB {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} (hc : hw.cpuFaults = false) :
-    ProgressesB (M.execsB txt hw) (M.code txt) hw
-      (fun c => (M.decl txt).outside c || deviceCtx txt c) (deviceCtx txt) :=
-  ⟨sess_progressesB_finite F hc, sess_progressesB_chain F hc⟩
-
-/-- The progress leg over B at `p_sessA`. -/
-theorem k3m1_sessA_progressesB {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {h : Hw} (_hr : M.rowsHold p_sessA h) (hc : h.cpuFaults = false) :
-    ProgressesB (M.execsB p_sessA h) (M.code p_sessA) h
-      (fun c => (M.decl p_sessA).outside c || deviceCtx p_sessA c) (deviceCtx p_sessA) :=
-  sessFam_progressesB (sessFacts_p_sessA hE) hc
-
-/-- The progress leg over B at `p_sessB`. -/
-theorem k3m1_sessB_progressesB {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {h : Hw} (_hr : M.rowsHold p_sessB h) (hc : h.cpuFaults = false) :
-    ProgressesB (M.execsB p_sessB h) (M.code p_sessB) h
-      (fun c => (M.decl p_sessB).outside c || deviceCtx p_sessB c) (deviceCtx p_sessB) :=
-  sessFam_progressesB (sessFacts_p_sessB hE) hc
 
 end Gabbro.Core.Goal.M1.Session
