@@ -76,9 +76,11 @@ noncomputable def tB3 {M : CodeModel} : TCtl :=
 /-- After the payload read. -/
 noncomputable def tB4 {M : CodeModel} : TCtl :=
   (((tB3 (M := M)).atJoin (M.code r309stale).joinAt).put 4
-    (((tB3 (M := M)).atJoin (M.code r309stale).joinAt).msg 9).elim 0 (fun p => p.2.payload)
+    (Option.elim 0 (fun p => p.2.payload)
+      (((tB3 (M := M)).atJoin (M.code r309stale).joinAt).msg 9))
     (joinLabel (joinLabel
-      (((tB3 (M := M)).atJoin (M.code r309stale).joinAt).msg 9).elim 0 (fun p => p.2.label)
+      (Option.elim 0 (fun p => p.2.label)
+        (((tB3 (M := M)).atJoin (M.code r309stale).joinAt).msg 9))
       (((tB3 (M := M)).atJoin (M.code r309stale).joinAt).msgLab 9))
       (((tB3 (M := M)).atJoin (M.code r309stale).joinAt).ctlLab))).next
 
