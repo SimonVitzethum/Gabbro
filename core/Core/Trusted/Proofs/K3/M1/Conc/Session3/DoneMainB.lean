@@ -30,7 +30,7 @@ theorem sess_take_provider {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧
-        ∃ k v, tail[k]? = some (.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
+        ∃ k v, tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
   intro L' u' hL' hmode' hu' h0' hpc'
   rcases hmode' with h | h | h
   · obtain ⟨t', tickEv, touchEv, tick2Ev, touch2Ev, vv2, -, -, -, hvv2, hY, hcont⟩ :=
@@ -58,7 +58,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
         (M.code txt) hw 0 tu (idxList (evList y).length tail) ∧
       (∀ e ∈ tail, SessYEvForm e) ∧
-      ∃ k v, tail[k]? = some (.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
+      ∃ k v, tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
   have ht' : SessBInv t := ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩
   rcases howed with ⟨h0, hpc | hpc | hpc | hpc | hpc⟩ |
@@ -68,10 +68,10 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩ |
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩
   · -- Owing nothing: dispatch on the address.
-    rcases hpc with rfl | rfl | rfl | rfl | rfl
+    rcases hpc with hpc | hpc | hpc | hpc | hpc
     · -- At the ask.
       obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
-        sess_thread_append_ask_gen F hL ht' h0 rfl hmode sess_take_provider
+        sess_thread_append_ask_gen F hL ht' h0 hpc hmode sess_take_provider
       exact ⟨t, tail', Or.inl rfl, hcont, hY,
         ⟨3 + k, v, by
           rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
@@ -79,11 +79,11 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
           exact hk, hv⟩⟩
     · -- At the take.
       obtain ⟨tail, hcont, hY, k, v, hk, hv⟩ :=
-        sess_take_provider F hL hmode ht' h0 rfl
+        sess_take_provider F hL hmode ht' h0 hpc
       exact ⟨t, tail, Or.inl rfl, hcont, hY, ⟨k, v, hk, hv⟩⟩
     · -- At the payload read.
       obtain ⟨t', tickEv, touchEv, vv2, -, -, -, hvv2, hcont⟩ :=
-        sess_thread_append_msg (hw := hw) F hL ht' h0 rfl
+        sess_thread_append_msg (hw := hw) F hL ht' h0 hpc
       refine ⟨t, [tickEv, touchEv, .send 0 ⟨0, 0, vv2⟩ 0 false none], Or.inl rfl,
         hcont, ?_, ⟨2, vv2, rfl, hvv2⟩⟩
       intro e he
@@ -94,7 +94,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       · exact Or.inr (Or.inl ⟨vv2, rfl, hvv2⟩)
     · -- At the send.
       refine ⟨t, [.send 0 ⟨0, 0, (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none],
-        Or.inl rfl, sess_thread_append_send (hw := hw) F hL ht' h0 rfl, ?_,
+        Or.inl rfl, sess_thread_append_send (hw := hw) F hL ht' h0 hpc, ?_,
         ⟨0, _, rfl, ht'.2.1⟩⟩
       intro e he
       simp only [List.mem_singleton] at he
@@ -102,7 +102,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       exact Or.inr (Or.inl ⟨_, rfl, ht'.2.1⟩)
     · -- At the jump.
       obtain ⟨tickEv, touchEv, tail', -, -, hY, ⟨tail, rfl, k, v, hk, hv⟩, hcont⟩ :=
-        sess_thread_append_jump_gen F hL ht' h0 rfl hmode sess_take_provider
+        sess_thread_append_jump_gen F hL ht' h0 hpc hmode sess_take_provider
       exact ⟨t, tail', Or.inl rfl, hcont, hY,
         ⟨2 + k, v, by
           rw [List.getElem?_append_right (by exact Nat.le_add_right _ _),
