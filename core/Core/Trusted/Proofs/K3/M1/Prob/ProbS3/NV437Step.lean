@@ -61,7 +61,6 @@ theorem endsSchedPath_succ_execState {M : CodeModel} {os : S.Os} {hw : S.SHw}
   refine ⟨hr, hi, hst, hfa, hnotb, ?_, hth⟩
   exact hoff
 
-/-- One filled pick on the schedule path of `p_ends` at stages `0` to `4` preserves the path invariant. -/
 /-- One filled pick before the sending loop preserves the schedule path invariant. -/
 theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
