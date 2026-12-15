@@ -245,8 +245,8 @@ theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     rw [haj.1, hpc]
   · rfl
   · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
-  · show upd u.ref.spawner (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) (some 0) 2 = some 0
-    rw [hregA, updAtSelf]
+  · show upd u.ref.spawner 2 (some 0) 2 = some 0
+    rw [updAtSelf]
 
 /-- The preempt step of context `0` at address `4`, when context `2` has started and not
     ended: it ends context `2`. -/
@@ -299,7 +299,7 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ??_, ?_, rfl⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, rfl⟩
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
     rw [haj.1, hpc]
@@ -331,7 +331,7 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hvis : visibleTo u.ref (some (.endCtx 0)) = true := by
     simp only [visibleTo]
   rw [hvis] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ??_, ?_, rfl⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, rfl⟩
   · simp only [upd, ↓reduceIte]
     rw [haj.1, hpc]
   · rfl
