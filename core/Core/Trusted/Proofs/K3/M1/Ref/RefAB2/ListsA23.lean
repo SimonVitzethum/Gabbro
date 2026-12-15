@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB2.ListsA20
-public import Core.Trusted.Proofs.K3.M1.RefAB2.ListsA22
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA20
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA22
 
 @[expose] public section
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA1
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA1
 
 @[expose] public section
 
@@ -143,7 +143,8 @@ theorem k3m1_nv228_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ((M.init r4).uarch (h.timingCell ((M.init r4).ref.dom 0)))
         (ctlView ((M.init r4).ctl 0) (.crypto 0 none 0 none)))
       (M.init r4).wallTimeline (.crypto 0 none 0 none)
-      (some (.crypto 0 noCap none 0 none (h.dur (.crypto 0 none 0 none) ((M.init r4).uarch (h.timingCell ((M.init r4).ref.dom 0))) (ctlView ((M.init r4).ctl 0) (.crypto 0 none 0 none)))))
+      (some (.crypto 0 noCap none 0 none (h.dur (.crypto 0 none 0 none) ((M.init r4).uarch (h.timingCell ((M.init
+        r4).ref.dom 0))) (ctlView ((M.init r4).ctl 0) (.crypto 0 none 0 none)))))
       ((((M.init r4).ctl 0).atJoin (M.code r4)).next) := by
     have h0 := Exec.crypto (hw := h) (s := (M.init r4).ref) (c := 0)
       (l := ((M.init r4).ctl 0).atJoin (M.code r4))

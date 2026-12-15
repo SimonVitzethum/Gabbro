@@ -252,18 +252,12 @@ theorem elaborateText_instr_cases {ds : List DeclLine} {ss : List Stmt}
       rw [h] at hi
       exact (Option.some.inj hi).symm
 
-/-- The placed program of a printed header/body text has one fragment a line. -/
-theorem placed_length_printTextOf {ds : List DeclLine} {ss : List Stmt}
-    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0) :
-    (placed (printTextOf ds ss)).length = ds.length + ss.length := by
-  rw [placed_printTextOf hss hne, List.length_map, List.length_range]
-
 /-- Elaborating a numeral operand is the numeral itself, whatever the register names. -/
 theorem elaborateOperand_num (names : List (List Char)) (n : Nat) :
     elaborateOperand names (.num n) = n := rfl
 
 /-- The elaboration of a form whose operands are all numerals, constructor by
-    constructor (the simp set the refuter bodies use). -/
+    constructor (the simplification set the refuter bodies use). -/
 theorem not_allSteps_at {init : State} {steps : Run} {P : State → Step → Prop}
     {k : Nat} {st : Step} (hk : steps[k]? = some st)
     (hbad : ¬ P (init.after (steps.take k)) st) :

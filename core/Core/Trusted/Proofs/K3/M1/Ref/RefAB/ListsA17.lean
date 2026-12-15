@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA16
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA16
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 
 @[expose] public section
 
@@ -8,6 +9,7 @@ namespace Gabbro.Core.Goal.M1.RefAB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
   The race refuter over machine A (NV:228 index 10), first part: context `0`
@@ -125,7 +127,8 @@ theorem r10_decls : DeclsWellFormed r10 := by
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
       and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true, true_or,
       DeclLine.entry.injEq, List.length_cons, List.length_nil] <;>
-      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
           first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |

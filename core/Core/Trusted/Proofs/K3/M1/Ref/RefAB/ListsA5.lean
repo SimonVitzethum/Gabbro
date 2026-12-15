@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA4
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA4
 
 @[expose] public section
 
@@ -58,10 +58,13 @@ theorem r0_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
       ReachesBy (M.step r0 h) (M.init r0)
         [some (.act 0 none false d1 cell1 w1 false),
           some (.act 0 (some (r0LoadStep d2)) vis2 d2 cell2 w2 rd2)] u ∧
-      ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).cells =
+      ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0)))
+        (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).cells =
         (fun _ => none) ∧
-      ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).held = (fun _ => []) ∧
-      ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).sinceStart = [] := by
+      ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0)))
+        (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).held = (fun _ => []) ∧
+      ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0)))
+        (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).sinceStart = [] := by
   have hcode : M.code r0 = elaborateText r0 :=
     code_eq_elaborate hE (devices_printNil r0_textOk r0_ne)
   have hpc0 : ((M.init r0).ctl 0).pc = 0 := by
@@ -134,15 +137,18 @@ theorem r0_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
     (l := l2)
     (not_codeFinal_of hstart1 hend1 (outside_zero_printNil r0_textOk r0_ne))
     (outside_zero_printNil r0_textOk r0_ne) hstart1 hend1 hinstr1 hexec1
-  have hcells : ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).cells =
+  have hcells : ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init
+    r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).cells =
       (fun _ => none) := by
     rw [after_tick_touch, (apply_tick_fields _ 0 _ _).1]
     rfl
-  have hheld : ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).held =
+  have hheld : ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init
+    r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).held =
       (fun _ => []) := by
     rw [after_tick_touch, (apply_tick_fields _ 0 _ _).2.1]
     rfl
-  have hsince : ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).sinceStart =
+  have hsince : ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init
+    r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]).sinceStart =
       [] := by
     rw [after_tick_touch, (apply_tick_fields _ 0 _ _).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1]
     rfl
@@ -173,7 +179,8 @@ theorem k3m1_nv228_j0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨_, u, hreach, ?_⟩
   intro hg
   have h0 : MemorySafe (M.start r0) (emitted CEv.emit _) := hg
-  have h1 : Usable ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]) 0 noCap :=
+  have h1 : Usable ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init
+    r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false, .touch 0 cell1 w1]) 0 noCap :=
     (h0 2 (r0LoadStep d2) (by rfl)).1
   obtain ⟨hmem, -⟩ := h1
   rw [hheld] at hmem
@@ -194,7 +201,8 @@ theorem k3m1_nv228_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨_, u, hreach, ?_⟩
   intro hg
   have h21 : TypedRun (M.start r0) (emitted CEv.emit _) := hg
-  have h0 : ∃ cell, ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
+  have h0 : ∃ cell, ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init
+    r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
         .touch 0 cell1 w1]).cells noCap.loc = some cell ∧
       noCap.loc ≤ 99999 ∧
       cell.layout (99999 - noCap.loc) = some (0, 1) ∧ (false = true → cell.exec = false) :=
@@ -222,9 +230,11 @@ theorem k3m1_nv228_j30 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (emitted CEv.emit _) := hg
   have h0 : (M.decl r0).outside 0 = false →
       ∀ cap, Step.capUsed (r0LoadStep d2) = some cap →
-        cap.loc ∈ ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
+        cap.loc ∈ ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init
+          r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
           .touch 0 cell1 w1]).sinceStart ∧
-        ∃ cell, ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
+        ∃ cell, ((M.start r0).after [.tick 0 (h.dur (.const 1 99999) ((M.init r0).uarch (h.timingCell ((M.init
+          r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
           .touch 0 cell1 w1]).cells cap.loc = some cell ∧ cell.gen = cap.gen :=
     (h30 2 (r0LoadStep d2) (by rfl)).1
   obtain ⟨hmem, -⟩ := h0 (outside_zero_printNil r0_textOk r0_ne) noCap rfl
