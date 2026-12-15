@@ -121,7 +121,8 @@ theorem transientB_det_sessGen_emit_step {C : Code}
               obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hreg1 hreg2 hmsg1 hmsg2 hctl1 hctl2
               exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
         · have hinstr2' : C.instr t.pc = some (.ask 0) := by
-            rw [← hpc, rins2]
+            rw [hpc]
+            rw [rins2] at hinstr2
             exact hinstr2
           have hcontra := hinstr.symm.trans hinstr2'
           cases hcontra
@@ -162,7 +163,8 @@ theorem transientB_det_sessGen_emit_step {C : Code}
         obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
           ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) := hInstr t2.pc ins2 hinstr2
         · have hinstr2' : C.instr t.pc = some (.send 0 2 0 0 false none) := by
-            rw [← hpc, rins2]
+            rw [hpc]
+            rw [rins2] at hinstr2
             exact hinstr2
           have hcontra := hinstr.symm.trans hinstr2'
           cases hcontra
