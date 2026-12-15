@@ -289,10 +289,10 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[1]? = some (.branch (.num 5) 6) := by
+  have hs : pBigS[1]? = some (.branch (.num 5) 7) := by
     rw [pBigS_branch (show (1 : Nat) < 4 by omega)]
     simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 1) = some (.branch 5 6) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 1) = some (.branch 5 7) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
