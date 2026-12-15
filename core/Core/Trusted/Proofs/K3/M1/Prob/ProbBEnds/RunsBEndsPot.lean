@@ -55,10 +55,10 @@ theorem endsPot_silent {C : Code}
     cases hs with
     | take m q j msg hev hqid _ _ _ =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]; omega
     | takeNone m q _ =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]; omega
   · rw [ho] at hown; cases hown
   · have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
@@ -68,7 +68,7 @@ theorem endsPot_silent {C : Code}
     cases hs with
     | msgPayload r m =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, Bool.false_eq_true, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, Bool.false_eq_true, ↓reduceIte]; omega
   · rw [ho] at hown; cases hown
   · have hie : ins = .branch 2 7 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
@@ -94,7 +94,7 @@ theorem endsPot_silent {C : Code}
         exact ⟨j, m, hlinkj, hqid, hpay⟩
     | branchNext r k hr0 =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.branched, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.branched, TCtl.atJoin, Bool.false_eq_true, ↓reduceIte]; omega
   · rw [ho] at hown; cases hown
   · exact Or.inr hbad
   · rw [ho] at hown; cases hown
@@ -144,7 +144,7 @@ theorem endsPot_emit {C : Code}
     cases hem with
     | ask q =>
       refine Or.inl ?_
-      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, Bool.false_eq_true, ↓reduceIte]
+      simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, Bool.false_eq_true, ↓reduceIte]; omega
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
