@@ -58,8 +58,8 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep3
         (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
           (ReachesBy.cons _ hstep7 (ReachesBy.refl v7))))))), ?_, ?_, ?_, hstep8, rfl,
-      True.intro⟩ <;>
-      · intro hh
+      True.intro⟩
+    · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
       · intro l vv hh
@@ -95,8 +95,8 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4
         (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7
-          (ReachesBy.refl v7)))))), ?_, ?_, ?_, hstep8, rfl, True.intro⟩ <;>
-      · intro hh
+          (ReachesBy.refl v7)))))), ?_, ?_, ?_, hstep8, rfl, True.intro⟩
+    · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
       · intro l vv hh
@@ -127,8 +127,8 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5
         (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.refl v7))))),
-      ?_, ?_, ?_, hstep8, rfl, True.intro⟩ <;>
-      · intro hh
+      ?_, ?_, ?_, hstep8, rfl, True.intro⟩
+    · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
       · intro l vv hh
@@ -156,8 +156,8 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
         (ReachesBy.cons _ hstep7 (ReachesBy.refl v7)))), ?_, ?_, ?_, hstep8, rfl,
-      True.intro⟩ <;>
-      · intro hh
+      True.intro⟩
+    · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
       · intro l vv hh
@@ -181,8 +181,8 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
         some (.act 0 none false d7 cell7 w7 false)], v7,
       .send 0 ⟨512, 0, 512⟩ 0 false none, true, d8, cell8, w8, false, v8,
       ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7
-        (ReachesBy.refl v7))), ?_, ?_, ?_, hstep8, rfl, True.intro⟩ <;>
-      · intro hh
+        (ReachesBy.refl v7))), ?_, ?_, ?_, hstep8, rfl, True.intro⟩
+    · intro hh
         simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
           reduceCtorEq] at hh
       · intro l vv hh
