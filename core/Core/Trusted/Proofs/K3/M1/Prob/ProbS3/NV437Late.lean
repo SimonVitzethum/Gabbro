@@ -384,12 +384,13 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
           | some (.call _ n args r _) =>
             if (M.simage p_ends).io.input n args = some 0 then some r else none
           | _ => none) = none := by
-        simp only [hrax1, hinput1, ↓reduceIte]
-      have hevnotbad : (.call 0 (t.reg .rax) t.args
+        simp only [hrax1, hinput1]
+        exact if_neg (fun hh => by cases hh)
+      have hevnotbad : (S.SEv.call 0 (t.reg .rax) t.args
           (answerOf hos 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
             (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) ≠ .crash ∧
-          ∀ a v, (.call 0 (t.reg .rax) t.args
+          ∀ a v, (S.SEv.call 0 (t.reg .rax) t.args
             (answerOf hos 999 0 (t.reg .rax) t.args
               (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
               (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) ≠ .fault a v := by
@@ -464,10 +465,14 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if_neg (by decide : ¬ (16 : Nat) = 4), if_neg (by decide : ¬ (17 : Nat) = 4)]
   · have hstagek : stageRip k = 9 + (k - 17) % 8 := by
       have hk17eq : k = (k - 17) + 17 := by omega
-      rw [hk17eq]
+      have htmp : stageRip ((k - 17) + 17) = 9 + (k - 17) % 8 := rfl
+      rw [← hk17eq] at htmp
+      exact htmp
     have hstagek1 : stageRip (k + 1) = 9 + (k - 16) % 8 := by
       have hk1eq : k + 1 = (k - 16) + 17 := by omega
-      rw [hk1eq]
+      have htmp : stageRip ((k - 16) + 17) = 9 + (k - 16) % 8 := rfl
+      rw [← hk1eq] at htmp
+      exact htmp
     have hb9 : 9 ≤ t.rip := by
       rw [hripk, hstagek]; exact Nat.le_add_right 9 _
     have hb16 : t.rip ≤ 16 := by
@@ -836,12 +841,13 @@ theorem endsSchedPath_succ_late {M : CodeModel} {os : S.Os} {hw : S.SHw}
           | some (.call _ n args r _) =>
             if (M.simage p_ends).io.input n args = some 0 then some r else none
           | _ => none) = none := by
-        simp only [hrax1, hinput1, ↓reduceIte]
-      have hevnotbad : (.call 0 (t.reg .rax) t.args
+        simp only [hrax1, hinput1]
+        exact if_neg (fun hh => by cases hh)
+      have hevnotbad : (S.SEv.call 0 (t.reg .rax) t.args
           (answerOf hos 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos k)).mem)
             (S.lastS os (endsSchedPath M os hw hos k)).mapped) []) ≠ .crash ∧
-          ∀ a v, (.call 0 (t.reg .rax) t.args
+          ∀ a v, (S.SEv.call 0 (t.reg .rax) t.args
             (answerOf hos 999 0 (t.reg .rax) t.args
               (t.view (S.lastS os (endsSchedPath M os hw hos k)).mem)
               (S.lastS os (endsSchedPath M os hw hos k)).mapped) []) ≠ .fault a v := by
