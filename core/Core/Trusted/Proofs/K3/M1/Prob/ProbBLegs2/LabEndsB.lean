@@ -117,59 +117,57 @@ theorem thread_ends_send_label {C : Code}
           obtain ⟨j, m⟩ := p
           have hj : m.qid = 0 ∧ x.event j = some (.recv 0 m) := hlink j m hm1
           exact hlabx j m hj.2
-      have hlab' : ∀ r, ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ } : TCtl).lab r = 0 := by
+      cases hs with
+      | msgPayload r' m' =>
+        refine ih hcontinv ⟨?_, fun r => hmsgLab r,
+          fun e he => hctl e (List.mem_filter.mp he).1⟩
         intro r
-        cases hs with
-        | msgPayload r' m' =>
-          by_cases hr2 : r = 2
-          · subst hr2
-            show joinLabel (joinLabel (((t.atJoin C.joinAt).msg 1).elim 0
-              fun p => p.2.label) ((t.atJoin C.joinAt).msgLab 1))
-              (t.atJoin C.joinAt).ctlLab = 0
-            rw [hmsglabel, show (t.atJoin C.joinAt).msgLab 1 = 0 from hmsgLab 1, hctlLab]
-            decide
-          · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
-            exact hlab r
-      exact ih hcontinv ⟨hlab', fun r => hmsgLab r,
-        fun e he => hctl e (List.mem_filter.mp he).1⟩
+        by_cases hr2 : r = 2
+        · subst hr2
+          show joinLabel (joinLabel (((t.atJoin C.joinAt).msg 1).elim 0
+            fun p => p.2.label) ((t.atJoin C.joinAt).msgLab 1))
+            (t.atJoin C.joinAt).ctlLab = 0
+          rw [hmsglabel, show (t.atJoin C.joinAt).msgLab 1 = 0 from hmsgLab 1, hctlLab]
+          decide
+        · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
+          exact hlab r
     · rw [ho] at hown; cases hown
     · have hie : ins = .branch 2 7 := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
           ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
           hInstr 5 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
       rw [hie] at hs
-      have hctl' : ∀ e ∈ ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ } : TCtl).ctl, e.1 = 0 := by
+      cases hs with
+      | branchTaken rr k hr0 =>
+        refine ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, ?_⟩
         intro e he
-        cases hs with
-        | branchTaken rr k hr0 =>
-          rcases List.mem_cons.mp he with rfl | he
-          · have hfind : (((t.atJoin C.joinAt).ctl.find?
-                fun e => e.2 == (t.atJoin C.joinAt).pc).map Prod.fst).getD 0 = 0 := by
-              cases hf : (t.atJoin C.joinAt).ctl.find? (fun e => e.2 == (t.atJoin C.joinAt).pc) with
-              | none => rfl
-              | some e0 =>
-                have he0 : e0 ∈ (t.atJoin C.joinAt).ctl := List.mem_of_find?_eq_some hf
-                simp only [Option.map_some, Option.getD_some]
-                exact hctl e0 (List.mem_filter.mp he0).1
-            show (t.atJoin C.joinAt).lab rr ||| _ = 0
-            rw [show (t.atJoin C.joinAt).lab rr = 0 from hlab rr, hfind]
-          · exact hctl e (List.mem_filter.mp he).1
-        | branchNext rr k hr0 =>
-          rcases List.mem_cons.mp he with rfl | he
-          · have hfind : (((t.atJoin C.joinAt).ctl.find?
-                fun e => e.2 == (t.atJoin C.joinAt).pc).map Prod.fst).getD 0 = 0 := by
-              cases hf : (t.atJoin C.joinAt).ctl.find? (fun e => e.2 == (t.atJoin C.joinAt).pc) with
-              | none => rfl
-              | some e0 =>
-                have he0 : e0 ∈ (t.atJoin C.joinAt).ctl := List.mem_of_find?_eq_some hf
-                simp only [Option.map_some, Option.getD_some]
-                exact hctl e0 (List.mem_filter.mp he0).1
-            show (t.atJoin C.joinAt).lab rr ||| _ = 0
-            rw [show (t.atJoin C.joinAt).lab rr = 0 from hlab rr, hfind]
-          · exact hctl e (List.mem_filter.mp he).1
-      exact ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, hctl'⟩
+        rcases List.mem_cons.mp he with rfl | he
+        · have hfind : (((t.atJoin C.joinAt).ctl.find?
+              fun e => e.2 == (t.atJoin C.joinAt).pc).map Prod.fst).getD 0 = 0 := by
+            cases hf : (t.atJoin C.joinAt).ctl.find? (fun e => e.2 == (t.atJoin C.joinAt).pc) with
+            | none => rfl
+            | some e0 =>
+              have he0 : e0 ∈ (t.atJoin C.joinAt).ctl := List.mem_of_find?_eq_some hf
+              simp only [Option.map_some, Option.getD_some]
+              exact hctl e0 (List.mem_filter.mp he0).1
+          simp only [TCtl.atJoin, hlab, hfind]
+          decide
+        · exact hctl e (List.mem_filter.mp he).1
+      | branchNext rr k hr0 =>
+        refine ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, ?_⟩
+        intro e he
+        rcases List.mem_cons.mp he with rfl | he
+        · have hfind : (((t.atJoin C.joinAt).ctl.find?
+              fun e => e.2 == (t.atJoin C.joinAt).pc).map Prod.fst).getD 0 = 0 := by
+            cases hf : (t.atJoin C.joinAt).ctl.find? (fun e => e.2 == (t.atJoin C.joinAt).pc) with
+            | none => rfl
+            | some e0 =>
+              have he0 : e0 ∈ (t.atJoin C.joinAt).ctl := List.mem_of_find?_eq_some hf
+              simp only [Option.map_some, Option.getD_some]
+              exact hctl e0 (List.mem_filter.mp he0).1
+          simp only [TCtl.atJoin, hlab, hfind]
+          decide
+        · exact hctl e (List.mem_filter.mp he).1
     · rw [ho] at hown; cases hown
     · have hie : ins = .take 1 0 := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
@@ -294,11 +292,8 @@ theorem thread_ends_send_label {C : Code}
         intro pp hp m ch rel ai2 hpeq
         rcases List.mem_cons.mp hp with rfl | hp
         · cases hpeq
-          show joinLabel (joinLabel (joinLabel label ((t.atJoin C.joinAt).lab 0))
-            (if released && (t.atJoin C.joinAt).rel 0 then 0 else (t.atJoin C.joinAt).lab 0))
-            (t.atJoin C.joinAt).ctlLab = 0
-          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
-          simp only [joinLabel, Bool.false_and, ↓reduceIte, Nat.or_zero, Nat.zero_or]
+          simp only [TCtl.atJoin, hlab, hctlLab, joinLabel, Bool.false_and, ↓reduceIte,
+            Nat.or_zero, Nat.zero_or]
         · exact ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r, fun e he => hctl e (List.mem_filter.mp he).1⟩ pp hp m ch rel ai2 hpeq
     · rw [ho] at hown; cases hown
     · have hie : ins = .jump 7 := by
