@@ -27,7 +27,7 @@ theorem refS_premises_erfuellbar :
   simp only [refPairs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hpr
   rcases hpr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact ⟨rfl, rfl, refTemplate_232_0⟩
   · exact ⟨rfl, rfl, refTemplate_232_1⟩
   · exact ⟨rfl, rfl, refTemplate_232_2⟩
@@ -67,6 +67,7 @@ theorem refS_premises_erfuellbar :
   · exact ⟨rfl, rfl, refTemplate_235_0⟩
   · exact ⟨rfl, rfl, refTemplate_235_1⟩
   · exact ⟨rfl, rfl, refTemplate_235_2⟩
+  · exact ⟨rfl, rfl, refTemplate_235_6⟩
 
 /-- The eighteen program texts of `M1`. -/
 def refLTexts : List String :=
@@ -177,7 +178,7 @@ theorem refS_refTexts_ne_L :
   obtain ⟨pr, hmem, rfl⟩ := hp
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact refS_text_ne_L (by omega) (printable_refBase_nil 10000) hq
   · exact refS_text_ne_L (by omega) (printable_refBase_nil 10001) hq
   · exact refS_text_ne_L (by omega) (printable_refBase_outside 10002) hq
@@ -217,5 +218,6 @@ theorem refS_refTexts_ne_L :
   · exact refS_text_ne_L (by omega) (printable_refBase_label 20000) hq
   · exact refS_text_ne_L (by omega) (printable_refBase_label 20001) hq
   · exact refS_text_ne_L (by omega) (printable_refBase_label 20002) hq
+  · exact refS_text_ne_L (by omega) (printable_refBase_nil 20006) hq
 
 end Gabbro.Core.Goal.M1.RefS
