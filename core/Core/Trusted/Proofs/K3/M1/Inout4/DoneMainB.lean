@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout4.DoneNoneB
+public import Core.Trusted.Proofs.K3.PG.CtrlRelB
 
 @[expose] public section
 
@@ -8,6 +9,7 @@ namespace Gabbro.Core.Goal.M1.Inout
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.FamB4
 
 /-!
   Appending the next events to a finished thread at the ask-once family over B
@@ -78,12 +80,14 @@ theorem inout_thread_done_append {M : CodeModel} {txt : String} {base : Nat}
           rw [hm]
           intro hf
           cases hf
-        refine ⟨{ t with owed := some { p with w := cellFold p.cell (evList y) } },
-          tickE :: touchE :: tail1, ?_, hforms, ?_, ?_, ?_, hwrap⟩
-        · exact Or.inr ⟨p, { p with w := cellFold p.cell (evList y) }, h0owed, rfl,
-            rfl, rfl, rfl, rfl, rfl, rfl, fun ht' => by
+        have hrel : CtrlRel t
+            ({ t with owed := some { p with w := cellFold p.cell (evList y) } } : TCtl) :=
+          Or.inr ⟨p, { p with w := cellFold p.cell (evList y) }, h0owed, rfl, rfl, rfl,
+            rfl, rfl, rfl, rfl, fun ht' => by
               rw [hptk] at ht'
               cases ht'⟩
+        refine ⟨{ t with owed := some { p with w := cellFold p.cell (evList y) } },
+          tickE :: touchE :: tail1, hrel, hforms, ?_, ?_, ?_, hwrap⟩
         · intro _
           obtain ⟨k, v, hk, hv⟩ := hsend1 rfl
           refine ⟨k + 2, v, ?_, hv⟩
@@ -109,12 +113,14 @@ theorem inout_thread_done_append {M : CodeModel} {txt : String} {base : Nat}
         have htickForm : YEvFormInout tickE := yForm_tickEvOf
         have hwrap := thread_tick_inout (code := M.code txt) (hw := hw)
           (dom := M.initDom txt) (L := evList y) (t := t) (p := p) h0owed hptk
-        refine ⟨{ t with owed := some { p with w := cellFold p.cell (evList y) } },
-          [tickE], ?_, ?_, ?_, ?_, ?_, hwrap⟩
-        · exact Or.inr ⟨p, { p with w := cellFold p.cell (evList y) }, h0owed, rfl,
-            rfl, rfl, rfl, rfl, rfl, rfl, fun ht' => by
+        have hrel : CtrlRel t
+            ({ t with owed := some { p with w := cellFold p.cell (evList y) } } : TCtl) :=
+          Or.inr ⟨p, { p with w := cellFold p.cell (evList y) }, h0owed, rfl, rfl, rfl,
+            rfl, rfl, rfl, rfl, fun ht' => by
               rw [hptk] at ht'
               cases ht'⟩
+        refine ⟨{ t with owed := some { p with w := cellFold p.cell (evList y) } },
+          [tickE], hrel, ?_, ?_, ?_, ?_, hwrap⟩
         · intro e he
           simp only [List.mem_singleton] at he
           subst he
