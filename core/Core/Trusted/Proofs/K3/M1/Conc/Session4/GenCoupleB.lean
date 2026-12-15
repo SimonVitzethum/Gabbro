@@ -277,10 +277,10 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                     simp only [List.cons.injEq] at hev'
                     obtain ⟨-, rfl⟩ := hev'
                     rw [hev'']
+                    have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
                     obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
                       ⟨hpc2, rins2⟩) := F.instrCases t2.pc ins2 hins2
-                    · exact absurd hpc (by omega)
-                    · have rins2' : ins2 = .ask 0 := rins2
+· have rins2' : ins2 = .ask 0 := rins2
                       subst rins2'
                       cases hem2 with
                       | ask qq2 =>
@@ -295,9 +295,18 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-                    · exact absurd hpc (by omega)
-                    · exact absurd hpc (by omega)
-                    · exact absurd hpc (by omega)
+                    · have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 4 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
                 | @done _ => cases hev'
                 | @tick _ _ _ _ _ _ _ _ => cases hev'
                 | @touch _ _ _ _ _ _ _ => cases hev'
@@ -351,13 +360,19 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                   simp only [List.cons.injEq] at hev'
                   obtain ⟨-, rfl⟩ := hev'
                   rw [hev'']
+                  have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
                   obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
                     ⟨hpc2, rins2⟩) := F.instrCases t2.pc ins2 hins2
-                  · exact absurd hpc (by omega)
-                  · exact absurd hpc (by omega)
-                  · exact absurd hpc (by omega)
-                  · exact absurd hpc (by omega)
-                  · subst rins2
+                  · have hph2 : sessGenPhase t2 = 1 := by simp only [sessGenPhase, hown2, hpc2]
+                    simp only [SessGenBRel, hph1, hph2] at hrel
+                    exact absurd hrel (by omega)
+                  · have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+                    simp only [SessGenBRel, hph1, hph2] at hrel
+                    exact absurd hrel (by omega)
+                  · have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+                    simp only [SessGenBRel, hph1, hph2] at hrel
+                    exact absurd hrel (by omega)
+· subst rins2
                     cases hem2 with
                     | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 =>
                         have htj2 := sessGenBInvD_atJoin ht2 (M.code txt).joinAt
@@ -371,6 +386,9 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
+                  · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                    simp only [SessGenBRel, hph1, hph2] at hrel
+                    exact absurd hrel (by omega)
               | @done _ => cases hev'
               | @tick _ _ _ _ _ _ _ _ => cases hev'
               | @touch _ _ _ _ _ _ _ => cases hev'
