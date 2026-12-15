@@ -133,9 +133,8 @@ theorem recv34_cases {v n j : Nat} {m : Message}
       · by_cases hj3 : j = 3
         · subst hj3
           refine ⟨rfl, ?_⟩
-          have h4 : Ev.recv 0 m = Ev.recv 0 ⟨0, 1, v⟩ := he
-          simp only [Ev.recv.injEq, Prod.mk.injEq] at h4
-          exact h4.2
+          simp only [ev34val, ↓reduceIte, recvEv34, Ev.recv.injEq] at he
+          exact he.2
         · by_cases hj4 : j = 4
           · subst hj4
             simp only [ev34val, ↓reduceIte, tickTEv34, recvEv34, reduceCtorEq,
