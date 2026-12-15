@@ -339,8 +339,6 @@ theorem priv_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     have hs := actChoice_cstep' hfin (priv_decl_outside 0) (priv_started0 hu') hend hi
       (execOf_stop hw u.ref _ _ _)
     exact ⟨hs, (priv_class hf hc hu' hs).1⟩
-  · have hendTrue : u.ref.ended 0 = true := by assumption
-    rw [hendTrue] at hend
-    cases hend
+  · contradiction
 
 end Gabbro.Core.Goal.M1
