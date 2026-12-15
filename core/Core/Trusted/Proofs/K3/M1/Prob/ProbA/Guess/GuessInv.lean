@@ -209,8 +209,8 @@ theorem invGuess_of_ctl_received {u v : CSys} (hu : InvGuess u) (hctl : v.ctl = 
         hregT 0 2 h2, by rw [hctl0]; exact h3, by rw [hctl0]; exact h6,
         by rw [hctl0]; exact h7, by rw [hctl0]; exact h8, hmsgT 1 hm,
         by rw [hended]; exact hend, True.intro⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw
-        [hctl0]; exact hpc, hregT 0 2 h2, by rw [hctl0]; exact h3,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        hregT 0 2 h2, by rw [hctl0]; exact h3,
         by rw [hctl0]; exact h6, by rw [hctl0]; exact h7, by rw [hctl0]; exact h8,
         hmsgT 1 hm, by rw [hended]; exact hend, True.intro⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
