@@ -237,7 +237,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
         simp only [S.SEv.thread] at h2
         cases h2
   · rcases h2 with herr | hprobe | hpeek | hmid
-    · rcases error10_cases herr with ⟨a, v, rfl⟩ | ⟨k, r, v, rfl⟩
+    · rcases error10_cases (s := s) herr with ⟨a, v, rfl⟩ | ⟨k, r, v, rfl⟩
       · cases hss with
         | fault hf _ =>
             rw [hf] at hfault
@@ -246,7 +246,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | glitch hg _ _ _ _ =>
             rw [hg] at hcpu
             cases hcpu
-    · rcases probe10_cases hprobe with ⟨k, sc, obs, rfl, rfl⟩ | ⟨j, r, v, rfl⟩ |
+    · rcases probe10_cases (s := s) hprobe with ⟨k, sc, obs, rfl, rfl⟩ | ⟨j, r, v, rfl⟩ |
         ⟨j, p, o, v, rfl⟩ | ⟨j, v, rfl⟩
       · cases hss with
         | spec hk _ _ _ =>
@@ -270,7 +270,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
             rcases h1 with hh | hh
             · cases hh
             · cases hh.1
-    · rcases peek10_cases hpeek with ⟨a, v, rfl⟩ | ⟨i, v, rfl⟩ <;>
+    · rcases peek10_cases (s := s) hpeek with ⟨a, v, rfl⟩ | ⟨i, v, rfl⟩ <;>
         cases hss with
         | sampled h1 _ _ _ =>
             rw [hsamp, hspecf] at h1
