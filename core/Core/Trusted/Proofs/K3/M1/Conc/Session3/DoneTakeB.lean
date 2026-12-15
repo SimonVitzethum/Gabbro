@@ -76,10 +76,10 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
           ((u.atJoin (M.code txt).joinAt).ctlLab) = 0
         rw [hlab0', hctlLab]
         exact joinLabel_zero_zero
-      · simp only [hr1, ↓reduceIte]
+      · simp only [hu1def, ht'def, hr1, ↓reduceIte]
         exact hmsgLab r
     · intro r hr
-      simp only [hr, ↓reduceIte]
+      simp only [hu1def, ht'def, hr, ↓reduceIte]
       exact hmsg r hr
     · intro pp mm h
       have h2 : some (L.length, (⟨0, 0, vv⟩ : Message)) = some (pp, mm) := h
@@ -97,7 +97,7 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
     · exact hL e h
     · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl
-        · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨0, 0, vv⟩, rfl, rfl, hvv⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, vv⟩, rfl, rfl, hvv⟩))))
       · rw [htickdef]
         exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
       · rw [htouchdef]
@@ -238,7 +238,7 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
   · intro e he
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
     rcases he with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, vv⟩, rfl, rfl, hvv⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨0, 0, vv⟩, rfl, rfl, hvv⟩)))
     · rw [htickdef]
       exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
     · rw [htouchdef]
@@ -255,7 +255,7 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
     · exact sess_domainAt_append (F.domainsF 0) hL (fun e he => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨0, 0, vv⟩, rfl, rfl, hvv⟩)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨0, 0, vv⟩, rfl, rfl, hvv⟩)))
         · rw [htickdef]
           exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
         · rw [htouchdef]
