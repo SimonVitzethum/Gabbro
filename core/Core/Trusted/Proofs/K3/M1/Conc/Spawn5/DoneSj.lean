@@ -644,8 +644,8 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
         (.send 0 0 0 0 false none)
         (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none)))]) dom0 dur)
       C hw 0
-      { (t.atJoin C.joinAt).next with owed := some
-          (Pending.mk (.send 0 0 0 0 false none) (t.view (.send 0 0 0 0 false none))
+      { (t.atJoin C.joinAt).next with owed := some (Pending.mk
+            (.send 0 0 0 0 false none) (t.view (.send 0 0 0 0 false none))
             (t.touchOf (t.atJoin C.joinAt).next (.send 0 0 0 0 false none))
             (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) } }
       [(L.length + 2, .touch 0 (hw.timingCell 0)
