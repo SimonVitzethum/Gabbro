@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.PotentialEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.ProbTerm
 
 @[expose] public section
 
@@ -109,7 +110,14 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
     constructor
     · intro hrnd
       obtain ⟨hExtF, hSizeF, hEF⟩ := hvalid hh 0 hr (by rw [hrnd]; exact drawable_none 0)
-      have hzsize : (A hh).size = (lastExec (M.initDom p_ends) hh).size + 1 := hSizeF
+      have hzsize : (A hh).size = (lastExec (M.initDom p_ends) hh).size + 1 := by
+        unfold fillB at hSizeF
+        cases hne2 : newEvent (M.initDom p_ends) hh (A hh) with
+        | none => exact hSizeF
+        | some e =>
+          cases e with
+          | recv c m => exact hSizeF
+          | _ => exact hSizeF
       have hzpreF : ∀ i, i ≠ (lastExec (M.initDom p_ends) hh).size →
           (A hh).event i = (fillB (M.initDom p_ends) hh (A hh) 0).event i := by
         intro i hi
@@ -119,7 +127,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         | some e =>
           cases e with
           | recv c m =>
-            simp only [hi, ↓reduceIte]
+            simp only [hzsize, Nat.add_sub_cancel_right, hi, ↓reduceIte]
           | _ => rfl
       have hzpre : ∀ i, i < (lastExec (M.initDom p_ends) hh).size →
           (A hh).event i = (lastExec (M.initDom p_ends) hh).event i := by
@@ -130,16 +138,18 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         intro i hi
         by_contra hgt
         push_neg at hgt
-        have hfill : (fillB (M.initDom p_ends) hh (A hh) 0).event i = (A hh).event i :=
-          (hzpreF i (by omega)).symm
         have hlt : i < (fillB (M.initDom p_ends) hh (A hh) 0).size :=
-          (hEF.1.1.domain i).mp (by rw [hfill]; exact Option.ne_none_iff_isSome.mpr hi)
+          (hEF.1.1.domain i).mp (by
+            rw [← hzpreF i (by omega)]
+            cases h2 : (A hh).event i with
+            | none => exact absurd h2 hi
+            | some e => rfl)
         omega
       have hnewEv : newEvent (M.initDom p_ends) hh (A hh) =
           (A hh).event (lastExec (M.initDom p_ends) hh).size := by
         unfold newEvent
         rw [hzsize]
-        simp only [Nat.add_sub_cancel_right, ↓reduceIte]
+        simp only [Nat.lt_succ_self, Nat.add_sub_cancel_right, ↓reduceIte]
       have hneRecv0 : ∀ m, (A hh).event (lastExec (M.initDom p_ends) hh).size ≠
           some (.recv 0 m) ∨ m.qid ≠ 0 := by
         intro m
@@ -149,8 +159,9 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           have hrnd2 : rndB (M.decl p_ends) (M.initDom p_ends) hh (A hh) =
               some (M.decl p_ends).random 0 := by
             unfold rndB
-            rw [hnewEv, hev, hq]
-            simp only [↓reduceIte]
+            rw [hnewEv, hev, hq, if_neg (show ¬ ((M.decl p_ends).random 0 = []) from by
+              rw [pEnds_random.1]
+              exact List.cons_ne_nil _ _)]
           rw [pEnds_random.1] at hrnd2
           rw [hrnd] at hrnd2
           cases hrnd2
@@ -178,7 +189,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
               m.qid = 0 ∧ m.payload ≠ 0 := by
           intro hbadz
           obtain ⟨j, m, hj, hqid, hpay⟩ := hbadz
-          rcases htr hzpre hzbound ⟨j, .recv 0 m, hj, hqid, hpay⟩ with h1 | ⟨e, he, m2, he2, hqid2, hpay2⟩
+          rcases htr hzpre hzbound ⟨j, .recv 0 m, hj, m, rfl, hqid, hpay⟩ with h1 | ⟨e, he, m2, he2, hqid2, hpay2⟩
           · obtain ⟨i, e2, hi2, m3, he3, hqid3, hpay3⟩ := h1
             rw [he3] at hi2
             exact Or.inl ⟨i, m3, hi2, hqid3, hpay3⟩
@@ -190,7 +201,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
               m.qid = 0 := by
           intro hrecvz
           obtain ⟨j, m, hj, hqid⟩ := hrecvz
-          rcases htr hzpre hzbound ⟨j, .recv 0 m, hj, hqid⟩ with h1 | ⟨e, he, m2, he2, hqid2⟩
+          rcases htr hzpre hzbound ⟨j, .recv 0 m, hj, m, rfl, hqid⟩ with h1 | ⟨e, he, m2, he2, hqid2⟩
           · obtain ⟨i, e2, hi2, m3, he3, hqid3⟩ := h1
             rw [he3] at hi2
             exact Or.inl ⟨i, m3, hi2, hqid3⟩
@@ -254,6 +265,9 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
             · refine ⟨c, m, hne, ?_, hr0⟩
               rw [hne, if_neg hr0] at hrndws
               exact Option.some.inj hrndws
+          | _ =>
+            rw [hne] at hrndws
+            cases hrndws
       obtain ⟨c, m, hne, hrand, hrne⟩ := hnew
       have hqid0 : m.qid = 0 := by
         by_contra hq
@@ -276,14 +290,21 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           · exact Nat.one_pos
         obtain ⟨hExtF, hSizeF, hEF⟩ := hvalid hh d hr (by rw [hrndws]; exact drawable_some hdlen hget)
         exact ⟨hExtF, hSizeF, hEF⟩
-      have hzsizeA : (A hh).size = (lastExec (M.initDom p_ends) hh).size + 1 :=
-        (hfill 0 (by omega)).2.1
+      have hzsizeA : (A hh).size = (lastExec (M.initDom p_ends) hh).size + 1 := by
+        have h1 := (hfill 0 (by omega)).2.1
+        unfold fillB at h1
+        cases hne2 : newEvent (M.initDom p_ends) hh (A hh) with
+        | none => exact h1
+        | some e =>
+          cases e with
+          | recv c m => exact h1
+          | _ => exact h1
       have hfillEv : ∀ d, (fillB (M.initDom p_ends) hh (A hh) d).event
           (lastExec (M.initDom p_ends) hh).size = some (.recv c ⟨m with payload := d⟩) := by
         intro d
+        have hlastidx : (A hh).size - 1 = (lastExec (M.initDom p_ends) hh).size := by omega
         unfold fillB
-        rw [hne]
-        simp only [hzsizeA, Nat.add_sub_cancel_right, ↓reduceIte]
+        rw [hne, hlastidx, if_pos rfl]
       have hc0 : c = 0 := by
         have hform := (pEnds_b_class hE hrows (hfill 0 (by omega)).2.2).1
           (lastExec (M.initDom p_ends) hh).size _ (hfillEv 0)
@@ -313,7 +334,8 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
           intro d _ i hi
           unfold fillB
           rw [hne]
-          simp only [hzsizeA, Nat.add_sub_cancel_right, hi, ↓reduceIte]
+          have hlastidx2 : (A hh).size - 1 = (lastExec (M.initDom p_ends) hh).size := by omega
+          simp only [hlastidx2, hi, ↓reduceIte]
         by_cases hi2 : i = (lastExec (M.initDom p_ends) hh).size
         · subst hi2
           rw [hfillEv d2]
@@ -528,7 +550,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   · rw [hfillEv 0] at he
                     cases he
                 · rintro ⟨j, m2, hj, hqid2, hpay2⟩
-                  rcases htrd (by omega) hpre0 hzbound0 ⟨j, .recv 0 m2, hj, hqid2, hpay2⟩ with h1 | ⟨e, he, m3, he3, hqid3, hpay3⟩
+                  rcases htrd (by omega) hpre0 hzbound0 ⟨j, .recv 0 m2, hj, m2, rfl, hqid2, hpay2⟩ with h1 | ⟨e, he, m3, he3, hqid3, hpay3⟩
                   · obtain ⟨i, e2, hi2, m4, he4, hqid4, hpay4⟩ := h1
                     rw [he4] at hi2
                     exact hbad ⟨i, m4, hi2, hqid4, hpay4⟩
@@ -537,7 +559,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                     obtain ⟨-, rfl⟩ := he
                     simp only [Message.mk.injEq] at hpay3
                     exact absurd hpay3 (by decide)
-                · exact ⟨(lastExec (M.initDom p_ends) hh).size, ⟨m with payload := 0⟩,
+                · exact ⟨(lastExec (M.initDom p_ends) hh).size, {m with payload := 0},
                     by rw [hfillEv 0, hc0], hqid0⟩
               have hΦ11 : endsVal (fillB (M.initDom p_ends) hh (A hh) 1) = 1 := by
                 obtain ⟨hExtF1, -, hEF1⟩ := hfill 1 (by omega)
@@ -560,7 +582,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
                   · exact hend h1
                   · rw [hfillEv 1] at he
                     cases he
-                · exact ⟨(lastExec (M.initDom p_ends) hh).size, ⟨m with payload := 1⟩,
+                · exact ⟨(lastExec (M.initDom p_ends) hh).size, {m with payload := 1},
                     by rw [hfillEv 1, hc0], hqid0, by decide⟩
               rw [endsVal_of_none hend hbad hrecv, hws]
               have hget : ∀ d, d < 2 → ([1, 1].getD d 0 : ℚ) = 1 := by
