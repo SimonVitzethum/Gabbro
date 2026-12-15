@@ -50,7 +50,7 @@ theorem sj1_thread_append_stop {C : Code} (hF : SjInstrTableF C)
         rcases h with rfl | rfl | rfl
         · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _,
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _,
             rfl⟩)))))))
       exact sjTailForm_props1 htail
   have huarch1 : (Execution.ofList (L ++ [.endCtx 1,
@@ -145,8 +145,8 @@ theorem sj1_thread_append_stop1 {C : Code} (hF : SjInstrTableF C)
         exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
       exact sjTailForm_props1 htail
   have htail : StopTail (Execution.ofList (L ++ [.endCtx 1]) dom0 dur) hw 1 0 t [] := by
-    exact ⟨fun p hp => (List.not_mem_nil p hp).elim, fun p hp => (List.not_mem_nil p hp).elim,
-    fun p hp => (List.not_mem_nil p hp).elim⟩
+    exact ⟨fun p hp => (List.not_mem_nil hp).elim, fun p hp => (List.not_mem_nil hp).elim,
+    fun p hp => (List.not_mem_nil hp).elim⟩
   exact Thread.stop 0 hown hins (hdomZ _) htail
 
 end Gabbro.Core.Goal.M1.Spawn5
