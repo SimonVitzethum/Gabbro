@@ -320,11 +320,11 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     cases hx
   · exact And.intro (fun _ => rfl) (And.intro (fun _ => rfl)
       (And.intro (by
-        intro h
+        rename_i h
         rw [hpc3] at h
         exact absurd h (by omega))
       (And.intro (fun _ => rfl) (And.intro (by
-        intro h
+        rename_i h
         rw [hpc3] at h
         exact absurd h (by omega))
       (fun _ => rfl)))))
