@@ -122,11 +122,7 @@ theorem f1_transient_det {code : Code} {decl : Decl} {K Ls Ch : Nat}
   | pass hinstr hpass _ _ =>
       obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr <;>
         simp only [Instr.passable, Bool.false_eq_true] at hpass
-  | alloc base hinstr _ _ =>
-      obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
-  | allocS base hinstr _ _ =>
-      obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
-  | allocP base hinstr _ _ =>
+  | alloc base hinstr _ _ | allocS base hinstr _ _ | allocP base hinstr _ _ =>
       obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
   | squash hnotfits =>
       intro n2 w2' ds2 h2
@@ -141,11 +137,7 @@ theorem f1_transient_det {code : Code} {decl : Decl} {K Ls Ch : Nat}
       | forward idx2 hinstr2 _ _ _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
       | pass hinstr2 hpass2 _ => exact (hnotfits ⟨_, hinstr2, hpass2⟩).elim
-      | alloc base2 hinstr2 _ =>
-          obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
-      | allocS base2 hinstr2 _ =>
-          obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
-      | allocP base2 hinstr2 _ =>
+      | alloc base2 hinstr2 _ | allocS base2 hinstr2 _ | allocP base2 hinstr2 _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
       | current a2 hinstr2 _ _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
