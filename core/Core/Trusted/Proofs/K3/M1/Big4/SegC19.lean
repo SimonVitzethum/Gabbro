@@ -112,13 +112,13 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 72 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 154 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 156 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 72) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 154 := by decide
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 154 * 512 :=
+          _ ≤ 156 := by decide
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 156 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (154 : Nat) * 512 ≤ 256 * 512 :=
+      have hle2 : (156 : Nat) * 512 ≤ 256 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
       have hle3 : (256 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (256 : Nat) * 512 = 2 ^ 17 from rfl]

@@ -41,13 +41,13 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen10 : hSuppL.length ≤ pBigBase + 7 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 24 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 26 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 7) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen10) 2
-          _ ≤ 24 := by decide
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 24 * 512 :=
+          _ ≤ 26 := by decide
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 26 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (24 : Nat) * 512 ≤ 32 * 512 :=
+      have hle2 : (26 : Nat) * 512 ≤ 32 * 512 :=
         Nat.mul_le_mul (by decide) (le_refl 512)
       have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
