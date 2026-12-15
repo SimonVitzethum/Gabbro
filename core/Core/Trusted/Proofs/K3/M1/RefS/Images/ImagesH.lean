@@ -53,6 +53,7 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
       have hres := inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
         hsamp hspec hstep ⟨thr0, hthreads0, hphase0⟩
       obtain ⟨seen1, hstate1⟩ := hres
+      have hprobe : False := hstate1.2.2.2.1
       have hfact1 : ∀ r args ps, e = S.SEv.call 0 0 args r ps →
           seen1 = some r ∧ seen = none ∧ ps = [] ∧ args.getD 0 0 = 0 := hstate1.2.1
       have hfact2 : ∀ args r ps, e = S.SEv.call 0 1 args r ps →
@@ -73,33 +74,14 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
             simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq] at hi
             obtain ⟨rfl, rfl⟩ := hi
             have hk0 : k = 0 := by
-              generalize hstep_ev : S.SEv.call k 1 args r ps = ev
-              cases hstep with
+              have hstep' : S.SStep img.code S.genericOs hw s (S.SEv.call k 1 args r ps) s' := hstep
+              cases hstep' with
               | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
-                  simp only [S.SEv.call.injEq] at hstep_ev
-                  obtain ⟨rfl, -, -, -, -⟩ := hstep_ev
                   rw [hthreads0 k] at hk
                   by_cases hk0 : k = 0
                   · exact hk0
                   · simp only [if_neg hk0] at hk
                     cases hk
-              | exec hk hdone hblocked hcode henc hexec hbuf _ _ => cases hstep_ev
-              | drain hk hbuf => cases hstep_ev
-              | flush hk hdone hblocked hcode henc => cases hstep_ev
-              | evict => cases hstep_ev
-              | crash hcr => cases hstep_ev
-              | fault hf hv => cases hstep_ev
-              | glitch hcpu' hv hk hdone hblocked => cases hstep_ev
-              | spec hk hdone hblocked htrans => cases hstep_ev
-              | outside hv => cases hstep_ev
-              | outsideRead => cases hstep_ev
-              | sampled hcond hrun' hv hcast => cases hstep_ev
-              | trap hk hdone hblocked hcode hnot => cases hstep_ev
-              | flushDone hf => cases hstep_ev
-              | wait hk hdone hcode hblocks hblocked => cases hstep_ev
-              | splitTrap hk hdone hblocked henc hsplit hcode haddr => cases hstep_ev
-              | outsideOffer hk hdone hcode hblocks => cases hstep_ev
-              | udTrap hk hdone hblocked hcode => cases hstep_ev
             subst hk0
             obtain ⟨r', hseenr', hget⟩ := hfact2 args r ps rfl
             exact ⟨rfl, r', hget, Or.inl hseenr'⟩
@@ -383,7 +365,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         obtain ⟨st, e⟩ := x
         cases e with
         | outsideRead party a =>
-            simp only [htr] at h
+            rw [htr] at h
             simp only [List.mem_cons, List.mem_singleton] at h
             rcases h with h | h
             · cases h
