@@ -18,12 +18,16 @@ open Gabbro.Core.Ref
   and it is valid.
 -/
 
+/-- The template answer to question `q` the privacy adversary lets arrive:
+    the payload is `p` and the label is `0`. -/
+def privMsg (q p : Nat) : Msg := ⟨q, 0, p⟩
+
 /-- Responses are due exactly at the three takes, while the newest answer
     to the asked question has not arrived yet. -/
 def recvAtPriv (a : Nat) (u : CSys) : Option Msg :=
-  if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some ⟨0, 0, a⟩
-  else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some ⟨1, 0, 0⟩
-  else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some ⟨2, 0, 0⟩
+  if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some privMsg 0 a
+  else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some privMsg 1 0
+  else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some privMsg 2 0
   else none
 
 /-- The privacy adversary at `p_priv` under hardware `hw`, letting the
@@ -33,40 +37,40 @@ noncomputable def privAdv (hw : Hw) (u0 : CSys) (a : Nat) : Adversary :=
 
 /-- A due response at `p_priv` is one of the three templates at its take. -/
 theorem recvAtPriv_eq_some {a : Nat} {u : CSys} {m : Msg} (h : recvAtPriv a u = some m) :
-    ((u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none ∧ m = ⟨0, 0, a⟩) ∨
-      ((u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none ∧ m = ⟨1, 0, 0⟩) ∨
-      ((u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none ∧ m = ⟨2, 0, 0⟩) := by
+    ((u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none ∧ m = privMsg 0 a) ∨
+      ((u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none ∧ m = privMsg 1 0) ∨
+      ((u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none ∧ m = privMsg 2 0) := by
   by_cases h1 : (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none
-  · have h2 : recvAtPriv a u = some ⟨0, 0, a⟩ := by
-      show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some ⟨0, 0, a⟩
-        else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some ⟨1, 0, 0⟩
-        else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some ⟨2, 0, 0⟩
-        else none) = some ⟨0, 0, a⟩
+  · have h2 : recvAtPriv a u = some privMsg 0 a := by
+      show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some privMsg 0 a
+        else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some privMsg 1 0
+        else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some privMsg 2 0
+        else none) = some privMsg 0 a
       rw [if_pos h1]
     rw [h2] at h
     exact Or.inl ⟨h1.1, h1.2, (Option.some.inj h).symm⟩
   · by_cases h2 : (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none
-    · have h2' : recvAtPriv a u = some ⟨1, 0, 0⟩ := by
-        show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some ⟨0, 0, a⟩
-          else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some ⟨1, 0, 0⟩
-          else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some ⟨2, 0, 0⟩
-          else none) = some ⟨1, 0, 0⟩
+    · have h2' : recvAtPriv a u = some privMsg 1 0 := by
+        show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some privMsg 0 a
+          else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some privMsg 1 0
+          else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some privMsg 2 0
+          else none) = some privMsg 1 0
         rw [if_neg h1, if_pos h2]
       rw [h2'] at h
       exact Or.inr (Or.inl ⟨h2.1, h2.2, (Option.some.inj h).symm⟩)
     · by_cases h3 : (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none
-      · have h3' : recvAtPriv a u = some ⟨2, 0, 0⟩ := by
-          show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some ⟨0, 0, a⟩
-            else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some ⟨1, 0, 0⟩
-            else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some ⟨2, 0, 0⟩
-            else none) = some ⟨2, 0, 0⟩
+      · have h3' : recvAtPriv a u = some privMsg 2 0 := by
+          show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some privMsg 0 a
+            else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some privMsg 1 0
+            else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some privMsg 2 0
+            else none) = some privMsg 2 0
           rw [if_neg h1, if_neg h2, if_pos h3]
         rw [h3'] at h
         exact Or.inr (Or.inr ⟨h3.1, h3.2, (Option.some.inj h).symm⟩)
       · have h4 : recvAtPriv a u = none := by
-          show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some ⟨0, 0, a⟩
-            else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some ⟨1, 0, 0⟩
-            else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some ⟨2, 0, 0⟩
+          show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some privMsg 0 a
+            else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some privMsg 1 0
+            else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some privMsg 2 0
             else none) = none
           rw [if_neg h1, if_neg h2, if_neg h3]
         rw [h4] at h
@@ -76,20 +80,20 @@ theorem recvAtPriv_eq_some {a : Nat} {u : CSys} {m : Msg} (h : recvAtPriv a u = 
 theorem recvAtPriv_none_of_pc {a : Nat} {u : CSys}
     (hpc : (u.ctl 0).pc ≠ 8 ∧ (u.ctl 0).pc ≠ 11 ∧ (u.ctl 0).pc ≠ 14) :
     recvAtPriv a u = none := by
-  show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some ⟨0, 0, a⟩
-    else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some ⟨1, 0, 0⟩
-    else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some ⟨2, 0, 0⟩
+  show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some privMsg 0 a
+    else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some privMsg 1 0
+    else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some privMsg 2 0
     else none) = none
   rw [if_neg (fun h => hpc.1 h.1), if_neg (fun h => hpc.2.1 h.1),
     if_neg (fun h => hpc.2.2 h.1)]
 
 /-- A response is due at the first take while nothing is newest there. -/
 theorem recvAtPriv_some_first {a : Nat} {u : CSys} (hpc : (u.ctl 0).pc = 8)
-    (hnew : newestReceived u.ref 0 0 = none) : recvAtPriv a u = some ⟨0, 0, a⟩ := by
-  show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some ⟨0, 0, a⟩
-    else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some ⟨1, 0, 0⟩
-    else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some ⟨2, 0, 0⟩
-    else none) = some ⟨0, 0, a⟩
+    (hnew : newestReceived u.ref 0 0 = none) : recvAtPriv a u = some privMsg 0 a := by
+  show (if (u.ctl 0).pc = 8 ∧ newestReceived u.ref 0 0 = none then some privMsg 0 a
+    else if (u.ctl 0).pc = 11 ∧ newestReceived u.ref 0 1 = none then some privMsg 1 0
+    else if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 2 = none then some privMsg 2 0
+    else none) = some privMsg 0 a
   rw [if_pos ⟨hpc, hnew⟩]
 
 /-- The filled due receive at `p_priv` is a step of A keeping the invariant,
@@ -115,110 +119,110 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       ((withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d).2.ctl 0).pc =
         (u.ctl 0).pc := by
   obtain (⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩) := recvAtPriv_eq_some hm
-  · have hr0 : (Decl.ofText p_priv).random (⟨0, 0, a⟩ : Msg).qid = [] := pPriv_decl.2.2.2
-    have hrnd : randomDraw (Decl.ofText p_priv) (recvChoice u 0 (⟨0, 0, a⟩ : Msg)).1 =
+  · have hr0 : (Decl.ofText p_priv).random privMsg 0 a.qid = [] := pPriv_decl.2.2.2
+    have hrnd : randomDraw (Decl.ofText p_priv) (recvChoice u 0 privMsg 0 a).1 =
         none := by
       rw [randomDraw_recvChoice, hr0]
       simp only [↓reduceIte]
-    have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 (⟨0, 0, a⟩ : Msg)) d =
-        recvChoice u 0 (⟨0, 0, a⟩ : Msg) := withDraw_of_none hrnd
-    have hlab : (⟨0, 0, a⟩ : Msg).label =
-        (Decl.ofText p_priv).qlabel (⟨0, 0, a⟩ : Msg).qid := by
+    have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 privMsg 0 a) d =
+        recvChoice u 0 privMsg 0 a := withDraw_of_none hrnd
+    have hlab : privMsg 0 a.label =
+        (Decl.ofText p_priv).qlabel privMsg 0 a.qid := by
       rw [priv_decl_qlabel]
       rfl
     have hstepOr := recvChoice_cstep (code := elaborateText p_priv)
       (decl := Decl.ofText p_priv) (hw := hw)
-      (m := (⟨0, 0, a⟩ : Msg)) hst hlab ha
+      (m := privMsg 0 a) hst hlab ha
     rcases hstepOr with hstep | hwait
     · have hclass := priv_class hf hc hu hstep
-      have heq : (recvChoice u 0 (⟨0, 0, a⟩ : Msg)).1 =
-          some (.env (.recv 0 (⟨0, 0, a⟩ : Msg))) := rfl
-      have hrecvClause := hclass.2.2.1 (⟨0, 0, a⟩ : Msg) heq
+      have heq : (recvChoice u 0 privMsg 0 a).1 =
+          some (.env (.recv 0 privMsg 0 a)) := rfl
+      have hrecvClause := hclass.2.2.1 privMsg 0 a heq
       rw [hwd]
       exact ⟨hstep, hclass.1,
-        ⟨⟨0, 0, a⟩, rfl, rfl, hrecvClause.2.2.1 rfl⟩,
+        ⟨privMsg 0 a, rfl, rfl, hrecvClause.2.2.1 rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
         by rw [hrecvClause.1]⟩
-    · have hne : (recvChoice u 0 (⟨0, 0, a⟩ : Msg)).1 ≠ none := by
-        show (some (CEv.env (Step.recv 0 (⟨0, 0, a⟩ : Msg))) : Option CEv) ≠ none
+    · have hne : (recvChoice u 0 privMsg 0 a).1 ≠ none := by
+        show (some (CEv.env (Step.recv 0 privMsg 0 a)) : Option CEv) ≠ none
         exact Option.some_ne_none _
       exact absurd hwait.1 hne
-  · have hr1 : (Decl.ofText p_priv).random (⟨1, 0, 0⟩ : Msg).qid = [1, 1] := pPriv_decl.2.1
-    have hrne : (Decl.ofText p_priv).random (⟨1, 0, 0⟩ : Msg).qid ≠ [] := by
+  · have hr1 : (Decl.ofText p_priv).random privMsg 1 0.qid = [1, 1] := pPriv_decl.2.1
+    have hrne : (Decl.ofText p_priv).random privMsg 1 0.qid ≠ [] := by
       rw [hr1]
       exact List.cons_ne_nil _ _
     have hd2 : d < 2 := by
       have hmap : ((randomDraw (Decl.ofText p_priv)
-          (recvChoice u 0 (⟨1, 0, 0⟩ : Msg)).1).map (fun r => r.2.2)) = some [1, 1] := by
+          (recvChoice u 0 privMsg 1 0).1).map (fun r => r.2.2)) = some [1, 1] := by
         rw [randomDraw_recvChoice, hr1]
         simp only [show ¬((1 : Nat) :: [1] = []) from List.cons_ne_nil _ _, ↓reduceIte]
         rfl
       exact (hd [1, 1] hmap).1
-    have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 (⟨1, 0, 0⟩ : Msg)) d =
-        recvChoice u 0 (⟨1, 0, d⟩ : Msg) :=
-      withDraw_recvChoice (Decl.ofText p_priv) u 0 (⟨1, 0, 0⟩ : Msg) d hrne
-    have hlab : (⟨1, 0, d⟩ : Msg).label =
-        (Decl.ofText p_priv).qlabel (⟨1, 0, d⟩ : Msg).qid := by
+    have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 privMsg 1 0) d =
+        recvChoice u 0 privMsg 1 d :=
+      withDraw_recvChoice (Decl.ofText p_priv) u 0 privMsg 1 0 d hrne
+    have hlab : privMsg 1 d.label =
+        (Decl.ofText p_priv).qlabel privMsg 1 d.qid := by
       rw [priv_decl_qlabel]
       rfl
-    have hpay : (⟨1, 0, d⟩ : Msg).payload < 2 ^ 64 := by
+    have hpay : privMsg 1 d.payload < 2 ^ 64 := by
       have hle : 2 ≤ 2 ^ 64 := Nat.le_self_pow (by omega) 2
       show d < 2 ^ 64
       omega
     have hstepOr := recvChoice_cstep (code := elaborateText p_priv)
       (decl := Decl.ofText p_priv) (hw := hw)
-      (m := (⟨1, 0, d⟩ : Msg)) hst hlab hpay
+      (m := privMsg 1 d) hst hlab hpay
     rcases hstepOr with hstep | hwait
     · have hclass := priv_class hf hc hu hstep
-      have heq : (recvChoice u 0 (⟨1, 0, d⟩ : Msg)).1 =
-          some (.env (.recv 0 (⟨1, 0, d⟩ : Msg))) := rfl
-      have hrecvClause := hclass.2.2.1 (⟨1, 0, d⟩ : Msg) heq
+      have heq : (recvChoice u 0 privMsg 1 d).1 =
+          some (.env (.recv 0 privMsg 1 d)) := rfl
+      have hrecvClause := hclass.2.2.1 privMsg 1 d heq
       rw [hwd]
       exact ⟨hstep, hclass.1,
         ⟨⟨1, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
         by rw [hrecvClause.1]⟩
-    · have hne : (recvChoice u 0 (⟨1, 0, d⟩ : Msg)).1 ≠ none := by
-        show (some (CEv.env (Step.recv 0 (⟨1, 0, d⟩ : Msg))) : Option CEv) ≠ none
+    · have hne : (recvChoice u 0 privMsg 1 d).1 ≠ none := by
+        show (some (CEv.env (Step.recv 0 privMsg 1 d)) : Option CEv) ≠ none
         exact Option.some_ne_none _
       exact absurd hwait.1 hne
-  · have hr2 : (Decl.ofText p_priv).random (⟨2, 0, 0⟩ : Msg).qid = [1, 1] := pPriv_decl.2.2.1
-    have hrne : (Decl.ofText p_priv).random (⟨2, 0, 0⟩ : Msg).qid ≠ [] := by
+  · have hr2 : (Decl.ofText p_priv).random privMsg 2 0.qid = [1, 1] := pPriv_decl.2.2.1
+    have hrne : (Decl.ofText p_priv).random privMsg 2 0.qid ≠ [] := by
       rw [hr2]
       exact List.cons_ne_nil _ _
     have hd2 : d < 2 := by
       have hmap : ((randomDraw (Decl.ofText p_priv)
-          (recvChoice u 0 (⟨2, 0, 0⟩ : Msg)).1).map (fun r => r.2.2)) = some [1, 1] := by
+          (recvChoice u 0 privMsg 2 0).1).map (fun r => r.2.2)) = some [1, 1] := by
         rw [randomDraw_recvChoice, hr2]
         simp only [show ¬((1 : Nat) :: [1] = []) from List.cons_ne_nil _ _, ↓reduceIte]
         rfl
       exact (hd [1, 1] hmap).1
-    have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 (⟨2, 0, 0⟩ : Msg)) d =
-        recvChoice u 0 (⟨2, 0, d⟩ : Msg) :=
-      withDraw_recvChoice (Decl.ofText p_priv) u 0 (⟨2, 0, 0⟩ : Msg) d hrne
-    have hlab : (⟨2, 0, d⟩ : Msg).label =
-        (Decl.ofText p_priv).qlabel (⟨2, 0, d⟩ : Msg).qid := by
+    have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 privMsg 2 0) d =
+        recvChoice u 0 privMsg 2 d :=
+      withDraw_recvChoice (Decl.ofText p_priv) u 0 privMsg 2 0 d hrne
+    have hlab : privMsg 2 d.label =
+        (Decl.ofText p_priv).qlabel privMsg 2 d.qid := by
       rw [priv_decl_qlabel]
       rfl
-    have hpay : (⟨2, 0, d⟩ : Msg).payload < 2 ^ 64 := by
+    have hpay : privMsg 2 d.payload < 2 ^ 64 := by
       have hle : 2 ≤ 2 ^ 64 := Nat.le_self_pow (by omega) 2
       show d < 2 ^ 64
       omega
     have hstepOr := recvChoice_cstep (code := elaborateText p_priv)
       (decl := Decl.ofText p_priv) (hw := hw)
-      (m := (⟨2, 0, d⟩ : Msg)) hst hlab hpay
+      (m := privMsg 2 d) hst hlab hpay
     rcases hstepOr with hstep | hwait
     · have hclass := priv_class hf hc hu hstep
-      have heq : (recvChoice u 0 (⟨2, 0, d⟩ : Msg)).1 =
-          some (.env (.recv 0 (⟨2, 0, d⟩ : Msg))) := rfl
-      have hrecvClause := hclass.2.2.1 (⟨2, 0, d⟩ : Msg) heq
+      have heq : (recvChoice u 0 privMsg 2 d).1 =
+          some (.env (.recv 0 privMsg 2 d)) := rfl
+      have hrecvClause := hclass.2.2.1 privMsg 2 d heq
       rw [hwd]
       exact ⟨hstep, hclass.1,
         ⟨⟨2, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
         by rw [hrecvClause.1]⟩
-    · have hne : (recvChoice u 0 (⟨2, 0, d⟩ : Msg)).1 ≠ none := by
-        show (some (CEv.env (Step.recv 0 (⟨2, 0, d⟩ : Msg))) : Option CEv) ≠ none
+    · have hne : (recvChoice u 0 privMsg 2 d).1 ≠ none := by
+        show (some (CEv.env (Step.recv 0 privMsg 2 d)) : Option CEv) ≠ none
         exact Option.some_ne_none _
       exact absurd hwait.1 hne
 
