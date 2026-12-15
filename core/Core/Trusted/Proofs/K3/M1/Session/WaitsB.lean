@@ -340,7 +340,7 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
     · exact ⟨fun k i => i, fun k i j _ hij _ => hij, fun k i j x hd => by cases hd⟩
   · intro k i hk
     have hk2 : k < 2 := hk
-    refine ⟨?_, ?_⟩
+    refine And.intro ?_ ?_
     · intro hh
       rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
       · change (sessAskExec M p_sessA dA cA wA).event i = some Ev.crash at hh
