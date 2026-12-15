@@ -24,24 +24,26 @@ theorem pBig_ctx_eq_zero {u : CSys} (hu : PBigInv u) {c : Ctx}
 /-- The steps an event emits are in form when the event is in classified form. -/
 theorem pBig_allowed_emit {u : CSys} {e : Option CEv} (he : PBigEvForm u e) :
     ∀ st ∈ CEv.emit e, PBigForm u.ref st := by
+  intro st hst
   rcases he with (⟨r, vis, d, cell, w, rd, rfl, hform⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
-      List.nil_append, List.append_assoc, List.mem_cons, List.not_mem_nil, or_false] at *
-  · rcases ‹_› with rfl | rfl | rfl
+      List.nil_append, List.append_assoc, List.mem_cons, List.not_mem_nil, or_false] at hst
+  · rcases hst with hst | rfl | rfl
     · cases r with
-      | none => simp only [Option.toList_none, List.not_mem_nil] at *
+      | none =>
+        simp only [Option.toList_none, List.not_mem_nil] at hst
       | some st0 =>
-        simp only [Option.toList_some, List.mem_singleton] at *
-        subst ‹_›
+        simp only [Option.toList_some, List.mem_singleton] at hst
+        subst hst
         exact hform st0 rfl
     · exact Or.inl ⟨0, d, rd, rfl, rfl⟩
     · refine Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩)
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
-  · exact Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, rfl⟩)
-  · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
+  · exact Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
 
 /-- An outside step at `p_big` is a receive of context `0` with label `0`, a crash
     or a write-back: the header declares no outside party, and fault-free hardware
