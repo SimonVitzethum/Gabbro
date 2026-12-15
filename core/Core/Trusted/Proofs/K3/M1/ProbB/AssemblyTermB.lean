@@ -309,6 +309,7 @@ theorem execsB_append_term {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     · have hform := htail _ (htailmem hc)
       rcases hform with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
         hcase <;> simp only [reduceCtorEq] at hcase
+  have hout : ∀ c, (M.decl p_term).outside c = false := pTerm_declB.1
   refine ⟨⟨⟨ofList_wellFormed_any, rfl, termForms_runtime hformsZ,
       hFaultZ, hCrashZ, fun _ => termForms_mca hformsZ, hNoiseZ, hWbZ, ?_, rfl⟩, hDurZ, hRecvZ,
       fun i hh e a d hi _ => (term_not_access (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim,
@@ -323,13 +324,13 @@ theorem execsB_append_term {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       fun _ => ⟨hth, fun hne => absurd rfl hne,
         fun j c₀ hs hj => hpre 0 j c₀ hs (evs0 ++ idxList (evList y).length tail) hj,
         fun j c₀ hs hj => hpre2 0 j c₀ hs (evs0 ++ idxList (evList y).length tail) hj⟩,
-      fun ht => absurd ht (by rw [pTerm_declB.1 0]; exact Bool.false_ne_true)⟩
+      fun ht => absurd ht (by rw [hout 0]; exact Bool.false_ne_true)⟩
   · refine ⟨crashPairs 0 (evList y ++ tail), eventsOf_ne_term hc0 hformsZ,
       fun _ => ⟨thread_crashPairs_term (pre := ([] : List Ev)) (evs := evList y ++ tail)
           hformsZ (TCtl.init (M.code p_term) c) c, ?_,
         fun j c₀ hs hj => hpre c j c₀ hs (crashPairs 0 (evList y ++ tail)) hj,
         fun j c₀ hs hj => hpre2 c j c₀ hs (crashPairs 0 (evList y ++ tail)) hj⟩,
-      fun ht => absurd ht (by rw [pTerm_declB.1 c]; exact Bool.false_ne_true)⟩
+      fun ht => absurd ht (by rw [hout c]; exact Bool.false_ne_true)⟩
     intro _ p hp hne
     obtain ⟨-, hpBeq⟩ := List.mem_filter.mp hp
     exact (hne (match_crash_eq_true_term.mp hpBeq)).elim
