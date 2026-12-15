@@ -333,7 +333,7 @@ theorem pm_not_outside : ∀ c, (Decl.ofText p_preempt).outside c = false :=
 
 /-- `p_preempt` is not in a final state from an invariant state in which context `0` has not
     ended: context `0` has started and not ended. -/
-theorem pm_not_codeFinal {u : CSys} (hu : PmInv u) (hended0 : u.ref.ended 0 = false) :
+theorem pm_not_codeFinalS {u : CSys} (hu : PmInv u) (hended0 : u.ref.ended 0 = false) :
     ¬ CodeFinal (Decl.ofText p_preempt) u := by
   intro hfin
   have hended := hfin 0 (pm_started_zero hu) (pm_not_outside 0)
