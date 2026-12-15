@@ -73,13 +73,33 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
             simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq] at hi
             obtain ⟨rfl, rfl⟩ := hi
             have hk0 : k = 0 := by
+              generalize hstep_ev : S.SEv.call k 1 args r ps = ev
               cases hstep with
               | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+                  simp only [S.SEv.call.injEq] at hstep_ev
+                  obtain ⟨rfl, -, -, -, -⟩ := hstep_ev
                   rw [hthreads0 k] at hk
                   by_cases hk0 : k = 0
                   · exact hk0
                   · simp only [if_neg hk0] at hk
                     cases hk
+              | exec hk hdone hblocked hcode henc hexec hbuf _ _ => cases hstep_ev
+              | drain hk hbuf => cases hstep_ev
+              | flush hk hdone hblocked hcode henc => cases hstep_ev
+              | evict => cases hstep_ev
+              | crash hcr => cases hstep_ev
+              | fault hf hv => cases hstep_ev
+              | glitch hcpu' hv hk hdone hblocked => cases hstep_ev
+              | spec hk hdone hblocked htrans => cases hstep_ev
+              | outside hv => cases hstep_ev
+              | outsideRead => cases hstep_ev
+              | sampled hcond hrun' hv hcast => cases hstep_ev
+              | trap hk hdone hblocked hcode hnot => cases hstep_ev
+              | flushDone hf => cases hstep_ev
+              | wait hk hdone hcode hblocks hblocked => cases hstep_ev
+              | splitTrap hk hdone hblocked henc hsplit hcode haddr => cases hstep_ev
+              | outsideOffer hk hdone hcode hblocks => cases hstep_ev
+              | udTrap hk hdone hblocked hcode => cases hstep_ev
             subst hk0
             obtain ⟨r', hseenr', hget⟩ := hfact2 args r ps rfl
             exact ⟨rfl, r', hget, Or.inl hseenr'⟩
@@ -143,7 +163,8 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
     (hio : img.io = S.genericContract.io) {tr : S.STrace} {v : Nat} {b : List Nat}
     {t : Nat} (hrel : ∀ i, tr.op img i ≠ some S.SOpV.released)
     (h : S.SObs.out 0 0 v b t ∈ S.observations img hw 0 tr) :
-    ∃ (i : Nat) st k args r ps, tr[i]? = some (st, S.SEv.call k 1 args r ps) ∧
+    ∃ (i : Nat) (st : S.SState) (k : Nat) (args : List Nat) (r : Nat)
+      (ps : List S.Pending), tr[i]? = some (st, S.SEv.call k 1 args r ps) ∧
       args.getD 2 0 = v := by
   simp only [S.observations, List.mem_flatMap, List.mem_range, List.mem_append] at h
   obtain ⟨i, -, hobs⟩ := h
