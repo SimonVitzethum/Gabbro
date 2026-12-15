@@ -242,9 +242,9 @@ theorem r309stale_shadow1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
     List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte,
-    show ((4 : Nat) = 3) = False ↔ False from by simp only [reduceCtorEq, iff_false],
     show ¬ ((4 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 3) by omega,
     show ((3 : Nat) = 3) by rfl]
+  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the ask: unchanged in the tracked components. -/
 theorem r309stale_shadow2 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -278,7 +278,7 @@ theorem r309stale_shadow2 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
     List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte, h4, h5, hctl, htaken,
     show ¬ ((4 : Nat) = 3) by omega]
-  exact ⟨h4, h5, hctl, htaken⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the first receive: unchanged. -/
 theorem r309stale_shadow3 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -327,7 +327,7 @@ theorem r309stale_shadow4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, h4, h5, hctl, htaken,
     r309stale_pre3, r309staleU3_reg3, r309staleU3_newest, ↓reduceIte]
-  exact ⟨h4, h5, hctl, rfl⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the payload read: register `4` depends on answer `A`. -/
 theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -362,7 +362,7 @@ theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte, h4, h5, hctl, htaken,
     r309stale_pre4, r309staleU4_msg9', Option.toList_some,
     show ¬ ((5 : Nat) = 4) by omega]
-  exact ⟨rfl, h5, hctl, htaken⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
 
 /-- The shadow after the second receive: unchanged. -/
 theorem r309stale_shadow6 {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -413,6 +413,6 @@ theorem r309stale_shadow7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, h4, h5, hctl, htaken,
     r309stale_pre6, r309staleU6_reg3, r309staleU6_newest, ↓reduceIte]
-  exact ⟨h4, h5, hctl, rfl⟩
+  exact ⟨True.intro, True.intro, True.intro, True.intro⟩
 
 end Gabbro.Core.Goal.M1.RefNamed
