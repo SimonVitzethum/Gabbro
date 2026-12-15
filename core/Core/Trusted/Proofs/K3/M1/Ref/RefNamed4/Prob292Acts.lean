@@ -61,9 +61,11 @@ theorem evenFilter_length (n : Nat) :
     have hd2 : decide ((2 * n + 1) % 2 = 0) = false := by
       simp only [decide_eq_false_iff_not]
       exact mod2_succ (two_mul_mod_two n)
-    rw [hrange, List.filter_append, List.length_append]
-    simp only [List.filter_cons, hd1, hd2, Bool.cond_true, Bool.cond_false,
-      List.filter_nil, List.length_cons, List.length_nil, Nat.zero_add, ih]
+    have hf : List.filter (fun i => decide (i % 2 = 0)) [2 * n, 2 * n + 1] = [2 * n] := by
+      rw [List.filter_cons_of_pos (p := fun i => decide (i % 2 = 0)) hd1,
+        List.filter_cons_of_neg (p := fun i => decide (i % 2 = 0)) hd2, List.filter_nil]
+    rw [hrange, List.filter_append, hf, List.length_append]
+    simp only [List.length_cons, List.length_nil, Nat.zero_add, ih]
 
 theorem actsOf_prefixExec_even (n : Nat) : (prefixExec (2 * n)).actsOf 0 = n := by
   rw [actsOf_prefixExec, evenFilter_length]
