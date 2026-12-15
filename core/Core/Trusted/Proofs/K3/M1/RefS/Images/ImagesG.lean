@@ -54,5 +54,6 @@ theorem callState_thread {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat} {t : 
         done := os.exits (t.reg .rax), blocked := false } := by
   unfold S.callState
   simp only [↓reduceIte]
+  rfl
 
 end Gabbro.Core.Goal.M1.RefS
