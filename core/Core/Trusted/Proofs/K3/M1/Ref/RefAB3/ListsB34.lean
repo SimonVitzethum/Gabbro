@@ -109,6 +109,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
       (have hctx := ofList_wellFormed_any.poSameCtx _ _ _ _ hpo rfl rfl;
         exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx))
   | sw hsw =>
+    rename_i ii mm ll
     rcases hsw with hacc | hhandoff | hspawn | hend | hpreempt
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha1, hb1, -, -, -, hrf, -, -⟩ := hacc
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb
@@ -120,7 +121,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
     · have hshape := ofList_wellFormed_any.handoffShape _ _ hhandoff
       rcases hshape with ⟨c, c', l, r, haev, hbv⟩ | ⟨c, c', p, haev, hbv⟩ |
         ⟨c, d, hh, aa, e, haev, hbv, -⟩ | ⟨⟨e, haev⟩, hbv⟩ |
-        ⟨c, d, hh, aa, e, haev, hbv, -⟩ | ⟨⟨c, hh, d, haev⟩, hbv⟩ |
+        ⟨c, d, hh, e, haev, hbv, -⟩ | ⟨⟨c, hh, d, haev⟩, hbv⟩ |
         ⟨c, q, m, haev, hbv, -⟩ | ⟨haev, hbv⟩ | ⟨c, c', l, haev, hbv⟩
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
@@ -299,7 +300,7 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
           show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
           spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
     · rcases hpreempt with ⟨c, c', hs, e, hbv, -, -⟩ | ⟨c, c', hs, c'', haev, -⟩
-      · have hb13 : b = 13 ∨ b = 14 ∨ b = 15 := by
+      · have hb13 : mm.succ.succ = 13 ∨ mm.succ.succ = 14 ∨ mm.succ.succ = 15 := by
           simpa only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] using hb
         rcases hb13 with hb13 | hb13 | hb13
         · rw [hb13] at hbv
@@ -329,20 +330,20 @@ theorem eraseB12_not_hb {a b : Nat} (hHb : Hb xEraseB12 a b)
             show xEraseB12.event 12 = some touchEvN from rfl, tickEvN, touchEvN, allocEv16,
           spawnEvB11, storeEvB12, Option.some.injEq, reduceCtorEq] at haev
   | @trans a b k h1 h2 ih1 ih2 =>
-    by_cases hk1 : k ∈ [13, 14, 15]
+    by_cases hk1 : b ∈ [13, 14, 15]
     · exact ih1 ha hk1 hge
-    · have hk13 : k < 13 := by
+    · have hk13 : b < 13 := by
         have hlt := ofList_wellFormed_any.hbForward _ _ h2
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hb hk1
         omega
-      have hk0 : k ∈ [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] := by
+      have hk0 : b ∈ [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] := by
         have hlt1 := ofList_wellFormed_any.hbForward _ _ h1
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
         omega
-      have hk7 : 7 ≤ k := by
+      have hk7 : 7 ≤ b := by
         have hlt1 := ofList_wellFormed_any.hbForward _ _ h1
         omega
-      have hkspawn : k = 7 := ih2 hk0 hb hk7
+      have hkspawn : b = 7 := ih2 hk0 hb hk7
       subst hkspawn
       rcases Nat.lt_trichotomy a 7 with h | h | h
       · omega
