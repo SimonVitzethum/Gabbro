@@ -150,6 +150,8 @@ theorem f1_transient_transport {code : Code} {decl : Decl} {K Ls Ch : Nat}
     obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
   | allocS base hinstr _ _ =>
     obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+  | allocP base hinstr _ _ =>
+    obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
   | squash hnotfits =>
     exact Transient.squash (fun hf' => hnotfits ((f1_fits_equiv hF).2 hf'))
   | current a hinstr _ _ _ =>

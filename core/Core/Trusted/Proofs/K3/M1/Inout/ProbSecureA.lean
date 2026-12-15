@@ -136,6 +136,9 @@ theorem transient_det_inout {M : CodeModel} {txt : String} {base : Nat}
   | allocS base1 hinstr _ _ =>
       obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
         cases hi
+  | allocP base1 hinstr _ _ =>
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
+        cases hi
   | squash hnotfits =>
       intro n2 w2' ds2 h2
       cases h2 with
@@ -151,7 +154,9 @@ theorem transient_det_inout {M : CodeModel} {txt : String} {base : Nat}
       | alloc base2 hinstr2 _ =>
           exact (hnotfits (Or.inl ⟨_, _, _, _, _, _, _, hinstr2⟩)).elim
       | allocS base2 hinstr2 _ =>
-          exact (hnotfits (Or.inr ⟨_, _, _, _, _, _, _, _, hinstr2⟩)).elim
+          exact (hnotfits (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hinstr2⟩))).elim
+      | allocP base2 hinstr2 _ =>
+          exact (hnotfits (Or.inr (Or.inr ⟨_, _, _, _, _, hinstr2⟩))).elim
       | current a2 hinstr2 hcond2 _ =>
           exact (hnotfits ⟨⟨_, _, _, _, _, _, hinstr2⟩, hcond2⟩).elim
   | current a hinstr _ _ _ =>

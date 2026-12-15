@@ -160,7 +160,6 @@ theorem Emits.allocPFail_erfuellbar :
   rintro ⟨base, -, hle, hdisj, -, -⟩
   have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
   rw [hx] at h1 hle
-  dsimp only at h1
   omega
 
 end Gabbro.Core.Axiomatic

@@ -67,7 +67,8 @@ public meta def registryPinRoot :
   Gabbro.Core.Ref.registryEntry_require, Gabbro.Core.Ref.registryEntry_assert,
   Gabbro.Core.Ref.registryEntry_msgPayload, Gabbro.Core.Ref.registryEntry_msgPresent,
   Gabbro.Core.Ref.registryEntry_share, Gabbro.Core.Ref.registryEntry_hash, Gabbro.Core.Ref.registryEntry_mac,
-  Gabbro.Core.Ref.registryEntry_flushTiming, Gabbro.Core.Ref.registryEntry_preempt
+  Gabbro.Core.Ref.registryEntry_flushTiming, Gabbro.Core.Ref.registryEntry_preempt,
+  Gabbro.Core.Ref.registryEntry_allocP
 )
 
 end Gabbro.Core.Waechter
