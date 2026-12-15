@@ -90,7 +90,10 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
       simp only [AB.readRun, List.nil_append]
       exact pm_readRun_append_allowed htail
     rw [h1, threadSurvEvs_append, threadSurv_readStep_drop_pm hd, List.nil_append]
-    exact ih (r.apply σ) σ' c hheld2 htail hallow0'
+    have hheld2' : (r.apply σ).held 2 = σ'.held 2 := by
+      rcases hd with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+        exact hheld2
+    exact ih (r.apply σ) σ' c hheld2' htail hallow0'
   | keep hk _ ih =>
     rename_i r r' rs0 rs0' hcorr0
     intro σ σ' c hheld2 hallow0 hallow0'
@@ -134,9 +137,10 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
       rcases hk with rfl | ⟨c0, d, d', rd, rfl, rfl⟩ | ⟨c0, x, y, x', y', rfl, rfl⟩
       · rcases hhead with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd₁, rfl, -⟩ |
           ⟨c₁, cell, w, rfl, -⟩ | ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ |
-          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;> rfl
-      · rfl
-      · rfl
+          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;>
+          first | exact hheld2 | rfl
+      · exact hheld2
+      · exact hheld2
     rw [h1, h1', threadSurvEvs_append, threadSurvEvs_append, hsurvHead,
       ih (r.apply σ) (r'.apply σ') c hheld2' htail htail']
 
