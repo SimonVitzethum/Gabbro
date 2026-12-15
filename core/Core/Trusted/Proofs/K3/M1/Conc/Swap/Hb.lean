@@ -10,6 +10,7 @@ namespace Gabbro.Core.Goal.M1
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.IdealRun
 
 /-!
   Happens-before under a tick swap (assignment K3-W6b r4): over the clean
@@ -200,15 +201,18 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
         · have e1 : (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? =
               suf[i - (pre.length + 2)]? := by
-            rw [List.append_assoc,
-              List.getElem?_append_right (l₁ := pre ++ [f, Ev.tick c d rd]) (i := i) (by
-                simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
-            simp only [List.length_append, List.length_cons, List.length_nil]
+            rw [List.getElem?_append_right (l₁ := pre) (i := i) (by omega),
+              List.getElem?_append_right (l₁ := [f, Ev.tick c d rd]) (i := i - pre.length) (by
+                simp only [List.length_cons, List.length_nil]; omega)]
+            simp only [List.length_cons, List.length_nil]
+            rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
           have e2 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[i]? =
               suf[i - (pre.length + 2)]? := by
-            rw [List.getElem?_append_right (l₁ := pre ++ [Ev.tick c d' rd, f]) (i := i) (by
-                simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
-            simp only [List.length_append, List.length_cons, List.length_nil]
+            rw [List.getElem?_append_right (l₁ := pre) (i := i) (by omega),
+              List.getElem?_append_right (l₁ := [Ev.tick c d' rd, f]) (i := i - pre.length) (by
+                simp only [List.length_cons, List.length_nil]; omega)]
+            simp only [List.length_cons, List.length_nil]
+            rw [show i - pre.length - 2 = i - (pre.length + 2) from by omega]
           rw [e2, ← e1]
           exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
   have hσev_some : ∀ {i : Nat} {e : Ev}, x.event i = some e →
@@ -219,27 +223,23 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
     have hi : i < x.size := (hwf.domain i).mp (by rw [hev]; rfl)
     have hmap := hσev i hi
     rw [hev] at hmap
-    cases hev' : (Execution.ofList (pre ++ [Ev.tick c d' rd, f] ++ suf) dom dur).event
-        (swapIdx pre.length i) with
-    | none =>
+    have hex : ∃ e', (Execution.ofList (pre ++ [Ev.tick c d' rd, f] ++ suf) dom dur).event
+        (swapIdx pre.length i) = some e' := by
+      cases h2 : (Execution.ofList (pre ++ [Ev.tick c d' rd, f] ++ suf) dom dur).event
+          (swapIdx pre.length i) with
+      | none =>
+        rw [h2] at hmap
+        simp only [Option.map_none, Option.map_some, Option.some.injEq] at hmap
+        cases hmap
+      | some e' => exact ⟨e', h2⟩
+    obtain ⟨e', hev'⟩ := hex
+    have hu : e'.untimed = e.untimed := by
       rw [hev'] at hmap
-      simp only [Option.map_none, Option.map_some, Option.some.injEq] at hmap
-      cases hmap
-    | some e' =>
-      refine ⟨e', hev', ?_, ?_, ?_⟩
-      · rw [hev'] at hmap
-        simp only [Option.map_some, Option.some.injEq] at hmap
-        exact hmap
-      · rw [← ctx_untimed e', ← ctx_untimed e]
-        congr 1
-        rw [hev'] at hmap
-        simp only [Option.map_some, Option.some.injEq] at hmap
-        exact hmap
-      · rw [← ofHw_untimed_swap e', ← ofHw_untimed_swap e]
-        congr 1
-        rw [hev'] at hmap
-        simp only [Option.map_some, Option.some.injEq] at hmap
-        exact hmap
+      simp only [Option.map_some, Option.some.injEq] at hmap
+      exact hmap
+    refine ⟨e', hev', hu, ?_, ?_⟩
+    · rw [← ctx_untimed e', ← ctx_untimed e, hu]
+    · rw [← ofHw_untimed_swap e', ← ofHw_untimed_swap e, hu]
   have hσlt : ∀ {u v : Nat}, u < v → ¬ (u = pre.length ∧ v = pre.length + 1) →
       swapIdx pre.length u < swapIdx pre.length v := fun h1 h2 => swapIdx_lt h1 h2
   have hσcrash : ∀ {k : Nat}, x.event k = some .crash →
@@ -273,8 +273,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       rw [hev'] at hmap
       simp only [Option.map_some, Option.some.injEq] at hmap
       have heq : e' = .crash := untimed_crash_swap hmap
-      rw [heq] at hev'
-      exact hev'
+      subst heq
+      exact rfl
   induction h with
   | @po i j hpo =>
     have hlt : i < j := hwf.hbForward i j (Hb.po hpo)
@@ -284,14 +284,14 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       | none =>
         rw [hev] at h1
         cases h1
-      | some e => exact ⟨e, hev⟩
+      | some e => exact ⟨e, rfl⟩
     have hej : ∃ e, x.event j = some e := by
       have h1 : (x.event j).isSome = true := (hwf.domain j).mpr hb
       cases hev : x.event j with
       | none =>
         rw [hev] at h1
         cases h1
-      | some e => exact ⟨e, hev⟩
+      | some e => exact ⟨e, rfl⟩
     obtain ⟨ea, hea⟩ := hei
     obtain ⟨eb, heb⟩ := hej
     have hctxeq : ea.ctx = eb.ctx := hwf.poSameCtx i j ea eb hpo hea heb
@@ -302,7 +302,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       rw [ht_ev] at heb
       cases hea
       cases heb
-      exact hindep.1 rfl
+      exact hindep.1 hctxeq
     obtain ⟨ea', hyeva, -, hctxa, hofa'⟩ := hσev_some hea
     obtain ⟨eb', hyevb, -, hctxb, hofb'⟩ := hσev_some heb
     refine Hb.po ⟨hσlt hlt hpair, ea', eb', hyeva, hyevb, ?_, ?_, ?_⟩
@@ -360,7 +360,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         rintro ⟨rfl, rfl⟩
         rw [hf_ev] at hev1
         rw [ht_ev] at hev2
-        have hfeq : f = .spawn c0 c' d0 := Option.some.inj hev1.symm
+        have hfeq : f = .spawn c0 c' d0 := Option.some.inj hev1
         have heq : e = .tick c d rd := (Option.some.inj hev2).symm
         subst heq
         exact absurd hctxe.symm (hindep.2.2.1 c0 c' d0 hfeq)
@@ -425,6 +425,9 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         · rw [heb'] at hyevb
           exact hyevb
   | @trans i j k h1 h2 ih1 ih2 =>
-    exact Hb.trans ih1 ih2
+    have hjlt : j < x.size := by
+      have h1 := hwf.hbForward j k h2
+      omega
+    exact Hb.trans (ih1 ha hjlt) (ih2 hjlt hb)
 
 end Gabbro.Core.Goal.M1
