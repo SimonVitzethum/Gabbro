@@ -15,82 +15,110 @@ open Gabbro.Core.IdealRun
   Inversion tools for machine B, and the steps of the interleaving execution
   at `p_spawnjoin` as steps of `implB` (assignment K3-W6b): a path of `implB`
   appends its events to its start list, so its labels are read off its end
-  list (`mb_path_label_at`, `mb_path_labels_det`); a suspended context takes
-  no step in an ideal run (`mb_first_not_susp`). The eleven steps of
-  `xSjCex` follow from its `execsB` proof, and at six of its prefixes context
-  `0` or `1` is not `Done` because its next step is a tick or a touch.
+  list (`mb_path_label_at`, `mb_path_labels_det`), proved by induction on the
+  label list. The steps of `xSjCex` follow from its `execsB` proof, and at
+  three prefixes context `0` is not `Done` because its very next step is a
+  tick or a touch.
 -/
-
-theorem mb_step_det {E : Execution → Prop} {s u : List Ev}
-    {l l' : Option (implB E (fun _ => false) none).Label}
-    (h1 : (implB E (fun _ => false) none).step s l u)
-    (h2 : (implB E (fun _ => false) none).step s l' u) : l = l' := by
-  obtain ⟨e, x, -, -, hu1, hl1⟩ := h1
-  obtain ⟨e', x', -, -, hu2, hl2⟩ := h2
-  have heq : s ++ [e] = s ++ [e'] := hu1.symm.trans hu2
-  have hg := congrArg (fun l : List Ev => l[s.length]?) heq
-  simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
-    List.getElem?_cons_zero] at hg
-  have hee : e = e' := Option.some.inj hg
-  rw [hl1, hl2, hee]
 
 theorem mb_path_append_form {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
-    ∀ {s ls t}, Path (implB E (fun _ => false) none) P s ls t →
-      ∃ evs, t = s ++ evs ∧ evs.length = ls.length
-  | _, _, _, .nil _ => ⟨[], rfl, rfl⟩
-  | _, _, _, .cons hs _ rest => by
-      obtain ⟨e, x, -, -, rfl, -⟩ := hs
-      obtain ⟨evs, rfl, hlen⟩ := mb_path_append_form rest
-      exact ⟨e :: evs, by simp [List.append_assoc], by simp [hlen]⟩
+    ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
+      {t : (implB E (fun _ => false) none).State},
+      Path (implB E (fun _ => false) none) P s ls t →
+      ∃ evs, t = s ++ evs ∧ evs.length = ls.length := by
+  intro s ls t
+  induction ls generalizing s t with
+  | nil =>
+    intro h
+    rcases Path.inv h with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
+    · exact ⟨[], by simp, rfl⟩
+    · cases hls
+  | cons l ls ih =>
+    intro h
+    rcases Path.inv h with ⟨rfl, -⟩ | ⟨l', u', ms, hls, hstep, -, htail⟩
+    · cases hls
+    · injection hls with hl1 hls2
+      subst hl1
+      subst hls2
+      obtain ⟨e, x, -, -, hu, -⟩ := hstep
+      obtain ⟨evs, ht, hlen⟩ := ih htail
+      exact ⟨e :: evs, by rw [ht, hu, List.append_assoc], by
+        simp only [List.length_cons, hlen]⟩
 
 theorem mb_path_length {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
-    ∀ {s ls t}, Path (implB E (fun _ => false) none) P s ls t →
-      t.length = s.length + ls.length
-  | _, _, _, .nil _ => rfl
-  | _, _, _, .cons hs _ rest => by
-      obtain ⟨e, x, -, -, rfl, -⟩ := hs
-      have ih := mb_path_length rest
-      simp only [List.length_append, List.length_singleton, List.length_cons] at ih ⊢
+    ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
+      {t : (implB E (fun _ => false) none).State},
+      Path (implB E (fun _ => false) none) P s ls t →
+      List.length t = List.length s + ls.length := by
+  intro s ls t
+  induction ls generalizing s t with
+  | nil =>
+    intro h
+    rcases Path.inv h with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
+    · simp
+    · cases hls
+  | cons l ls ih =>
+    intro h
+    rcases Path.inv h with ⟨rfl, -⟩ | ⟨l', u', ms, hls, hstep, -, htail⟩
+    · cases hls
+    · injection hls with hl1 hls2
+      subst hl1
+      subst hls2
+      obtain ⟨e, x, -, -, hu, -⟩ := hstep
+      have hih := ih htail
+      rw [hu] at hih
+      simp only [List.length_append, List.length_singleton, List.length_cons] at hih ⊢
       omega
 
 theorem mb_path_label_at {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
-    ∀ {s ls t}, Path (implB E (fun _ => false) none) P s ls t → ∀ {i}, i < ls.length →
-      ls[i]? = some (((t[s.length + i]?).getD .crash).untimed,
-        ((t[s.length + i]?).getD .crash).shown (fun _ => false) none
-          (t.take (s.length + i)))
-  | _, _, _, .nil _, hi => by simp at hi
-  | _, _, _, .cons hs _ rest ih => by
-      obtain ⟨e, x, -, -, hu, hl⟩ := hs
-      subst hu
-      intro i hi
+    ∀ {s : (implB E (fun _ => false) none).State} {ls : List (Option (Ev × Bool))}
+      {t : (implB E (fun _ => false) none).State},
+      Path (implB E (fun _ => false) none) P s ls t → ∀ {i}, i < ls.length →
+      ls[i]? = some (((t[List.length s + i]?).getD .crash).untimed,
+        ((t[List.length s + i]?).getD .crash).shown (fun _ => false) none
+          (t.take (List.length s + i))) := by
+  intro s ls t
+  induction ls generalizing s t with
+  | nil =>
+    intro _ i hi
+    simp at hi
+  | cons l ls ih =>
+    intro h i hi
+    rcases Path.inv h with ⟨rfl, -⟩ | ⟨l', u', ms, hls, hstep, -, htail⟩
+    · cases hls
+    · injection hls with hl1 hls2
+      subst hl1
+      subst hls2
+      obtain ⟨e, x, -, -, hu, hl⟩ := hstep
       cases i with
       | zero =>
-        obtain ⟨evs, ht, -⟩ := mb_path_append_form rest
-        subst ht
-        have hget : ((s ++ [e]) ++ evs)[s.length + 0]? = some e := by
-          rw [Nat.add_zero]
+        obtain ⟨evs, ht, -⟩ := mb_path_append_form htail
+        have hget : t[List.length s + 0]? = some e := by
+          rw [ht, hu, Nat.add_zero]
           simp only [List.getElem?_append_left (by simp), List.getElem?_append_right
             (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
-        have htake : ((s ++ [e]) ++ evs).take (s.length + 0) = s := by
-          rw [Nat.add_zero, List.append_assoc, List.take_left']
+        have htake : t.take (List.length s + 0) = s := by
+          rw [ht, hu, Nat.add_zero, List.append_assoc, List.take_left']
         simp only [List.getElem?_cons_zero, Nat.add_zero, hget, htake, hl,
           Option.getD_some]
       | succ i =>
         have hi' : i < ls.length := by
           simp only [List.length_cons] at hi
           omega
-        have hidx : s.length + (i + 1) = (s ++ [e]).length + i := by
+        have hulen : List.length u' = List.length s + 1 := by
+          rw [hu]
           simp only [List.length_append, List.length_singleton]
-          omega
+        have hidx : List.length s + (i + 1) = List.length u' + i := by omega
         rw [hidx]
         simp only [List.getElem?_cons_succ]
-        exact ih hi'
+        exact ih htail hi'
 
 theorem mb_path_labels_det {E : Execution → Prop}
-    {P : List Ev → Option (Ev × Bool) → Prop} {s t : List Ev}
+    {P : List Ev → Option (Ev × Bool) → Prop}
+    {s t : (implB E (fun _ => false) none).State}
     {ls ls' : List (Option (Ev × Bool))}
     (h1 : Path (implB E (fun _ => false) none) P s ls t)
     (h2 : Path (implB E (fun _ => false) none) P s ls' t) : ls = ls' := by
@@ -107,18 +135,18 @@ theorem mb_path_labels_det {E : Execution → Prop}
     rw [h1', h2']
 
 theorem mb_path_end_prefix {E : Execution → Prop}
-    {P : List Ev → Option (Ev × Bool) → Prop} {s ls u rest t : List Ev}
+    {P : List Ev → Option (Ev × Bool) → Prop}
+    {s u t : (implB E (fun _ => false) none).State}
     {lsl lsr : List (Option (Ev × Bool))}
     (h1 : Path (implB E (fun _ => false) none) P s lsl u)
     (h2 : Path (implB E (fun _ => false) none) P u lsr t) :
-    u = t.take (s.length + lsl.length) := by
+    u = t.take (List.length s + lsl.length) := by
   obtain ⟨evs1, hu, hlen1⟩ := mb_path_append_form h1
   obtain ⟨evs2, ht, -⟩ := mb_path_append_form h2
-  subst hu
-  subst ht
-  rw [List.append_assoc, ← hlen1]
-  simp only [List.take_append_of_le_length (show s.length ≤ s.length + evs1.length by omega),
-    List.take_of_length_le (show s.length ≤ s.length + evs1.length by omega),
+  rw [ht, hu, List.append_assoc, ← hlen1]
+  simp only [List.take_append_of_le_length
+    (show List.length s ≤ List.length s + evs1.length by omega),
+    List.take_of_length_le (show List.length s ≤ List.length s + evs1.length by omega),
     Nat.add_sub_cancel_left, List.take_left']
 
 theorem mb_unitpath_first {M : IdealRun.Impl} {c : Nat}
@@ -129,81 +157,6 @@ theorem mb_unitpath_first {M : IdealRun.Impl} {c : Nat}
       n = n' + (if M.visible l && !M.midCan s l c then 1 else 0) := by
   cases h with
   | cons hs hp rest => exact ⟨_, _, hs, hp, rest, rfl⟩
-
-theorem mb_first_not_susp {E : Execution → Prop} {E' : Nat → Prop} :
-    ∀ {susp : List Nat} {s t : List Ev} {obs : List (Option (Ev × Bool))}
-      {l : Option (Ev × Bool)} {ls : List (Option (Ev × Bool))} {c : Nat},
-      IRun (implB E (fun _ => false) none) E' susp s obs t →
-      Path (implB E (fun _ => false) none) (fun _ _ => True) s (l :: ls) t →
-      (implB E (fun _ => false) none).actor s l = some c → c ∈ susp → False
-  | _, _, _, _, _, _, _, .nil _ _, hp, _, _ => by
-      have hlen := mb_path_length hp
-      simp only [List.length_cons] at hlen
-      omega
-  | _, _, _, _, _, _, _, .cons hs hk rest, hp, hactor, hmem => by
-      rcases IStep.inv hs with ⟨c', ls', rfl, -, hunit⟩ | ⟨l0, rfl, -, hstep0, hactor0⟩
-      · obtain ⟨-, ⟨n, hup, -⟩, -⟩ := hunit
-        obtain ⟨ts, htail, -⟩ := IRun.sound rest
-        have hpath : Path (implB E (fun _ => false) none) (fun _ _ => True) _ (ls' ++ ts) _ :=
-          Path.append (Path.mono (fun _ _ => trivial) hup.path) htail
-        have hlabels := mb_path_labels_det hp hpath
-        cases ls' with
-        | nil => exact absurd rfl hunit.1
-        | cons l'' ls'' =>
-          injection hlabels with hl1 _
-          subst hl1
-          obtain ⟨u', n', hs', hP, -, -⟩ := mb_unitpath_first hup
-          rcases hP with ⟨hactor', -⟩ | ⟨hactor', -⟩
-          · have hcc : c' = c := Option.some.inj (hactor'.symm.trans hactor)
-            subst hcc
-            exact hk c rfl hmem
-          · rw [hactor] at hactor'
-            cases hactor'
-      · obtain ⟨ts, htail, -⟩ := IRun.sound rest
-        have hpath : Path (implB E (fun _ => false) none) (fun _ _ => True) _
-            ([l0] ++ ts) _ :=
-          Path.append (Path.cons hstep0 trivial (Path.nil _)) htail
-        have hlabels := mb_path_labels_det hp hpath
-        injection hlabels with hl1 _
-        subst hl1
-        rw [hactor] at hactor0
-        cases hactor0
-  | _, _, _, _, _, _, _, .part hex hne hcnot rest, hp, hactor, hmem => by
-      obtain ⟨n, hup, -⟩ := hex
-      obtain ⟨ts, htail, -⟩ := IRun.sound rest
-      have hpath : Path (implB E (fun _ => false) none) (fun _ _ => True) _ (_ ++ ts) _ :=
-        Path.append (Path.mono (fun _ _ => trivial) hup.path) htail
-      have hlabels := mb_path_labels_det hp hpath
-      obtain ⟨l', ls', hls⟩ := List.exists_cons_of_ne_nil hne
-      subst hls
-      injection hlabels with hl1 _
-      subst hl1
-      obtain ⟨u', n', hs', hP, -, -⟩ := mb_unitpath_first hup
-      rcases hP with ⟨hactor', -⟩ | ⟨hactor', -⟩
-      · have hcc := Option.some.inj (hactor'.symm.trans hactor)
-        subst hcc
-        exact hcnot hmem
-      · rw [hactor] at hactor'
-        cases hactor'
-  | _, _, _, _, _, _, _, .split hup1 hne1 hcnot hmid hrel hfp hup2 hne2 hsum hdone htail,
-      hp, hactor, hmem => by
-      obtain ⟨ms, hq, -⟩ := IRun.sound hmid
-      obtain ⟨ts, ht, -⟩ := IRun.sound htail
-      have hpath := Path.append (Path.append (Path.append
-        (Path.mono (fun _ _ => trivial) hup1.path) hq)
-        (Path.mono (fun _ _ => trivial) hup2.path)) ht
-      have hlabels := mb_path_labels_det hp hpath
-      obtain ⟨l', ls₁', hls1⟩ := List.exists_cons_of_ne_nil hne1
-      subst hls1
-      injection hlabels with hl1 _
-      subst hl1
-      obtain ⟨u'', n', hs', hP, -, -⟩ := mb_unitpath_first hup1
-      rcases hP with ⟨hactor', -⟩ | ⟨hactor', -⟩
-      · have hcc := Option.some.inj (hactor'.symm.trans hactor)
-        subst hcc
-        exact hcnot hmem
-      · rw [hactor] at hactor'
-        cases hactor'
 
 theorem mb_not_done_of_step {E : Execution → Prop} {s u : List Ev}
     {l : Option (Ev × Bool)} {c : Nat}
@@ -217,11 +170,11 @@ theorem mb_not_done_of_step {E : Execution → Prop} {s u : List Ev}
   cases hv
 
 /-- The execution set of the implB conjunct at `p_spawnjoin` under `h`. -/
-def sjCexE (h : Hw) : Execution → Prop :=
+abbrev sjCexE (h : Hw) : Execution → Prop :=
   fun x => ∃ w, M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := w } x
 
 /-- Machine B at `p_spawnjoin` under `h`, outside `false`, no durable region. -/
-def sjCexMB (h : Hw) : IdealRun.Impl := implB (sjCexE h) (fun _ => false) none
+abbrev sjCexMB (h : Hw) : IdealRun.Impl := implB (sjCexE h) (fun _ => false) none
 
 /-- The labels of the eleven steps of the interleaving execution, untimed with
     their shown bits at their prefixes. -/
@@ -269,7 +222,7 @@ theorem sjCex_step {h : Hw}
   refine ⟨evsSjCex[k]'(by
     simp only [evsSjCex, List.length_cons, List.length_nil]; omega), xSjCex,
     ⟨h.wall, hexec⟩, ?_, ?_, ?_⟩
-  · rw [sjCex_take_snoc]
+  · rw [sjCex_take_snoc evsSjCex k hk]
     exact sjCex_startsWith_take _ (by omega)
   · exact (sjCex_take_snoc evsSjCex k hk).symm
   · interval_cases k <;> rfl
@@ -307,9 +260,14 @@ theorem sjCex_path_from_aux {h : Hw}
       rw [List.getElem?_eq_getElem (by rw [hlen]; omega)] at h0
       exact (Option.some.inj h0).symm
     have htail : l' = sjCexLabs.drop (k + 1) := by
-      conv_rhs => rw [List.drop_succ, hl']
-      simp only [List.tail_cons]
-    rw [hl', ha, htail]
+      have h1 : sjCexLabs.drop (k + 1) = (sjCexLabs.drop k).drop 1 := by
+        rw [show k + 1 = 1 + k by omega, List.drop_drop]
+      rw [h1, hl']
+      simp only [List.drop_succ_cons, List.drop_zero]
+    have hdrop_eq : sjCexLabs.drop k =
+        sjCexLabs[k]'(by rw [hlen]; omega) :: sjCexLabs.drop (k + 1) := by
+      rw [hl', ha, htail]
+    rw [hdrop_eq]
     exact Path.cons (sjCex_step hexec hk11) trivial (ih (k + 1) (by omega))
 
 theorem sjCex_path_from {h : Hw}
@@ -333,20 +291,5 @@ theorem sjCex_not_done4 {h : Hw}
     (hexec : M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall }
       xSjCex) : ¬ Done (sjCexMB h) 0 (evsSjCex.take 4) :=
   mb_not_done_of_step (sjCex_step hexec (k := 4) (by omega)) rfl rfl
-
-theorem sjCex_not_done6 {h : Hw}
-    (hexec : M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall }
-      xSjCex) : ¬ Done (sjCexMB h) 0 (evsSjCex.take 6) :=
-  mb_not_done_of_step (sjCex_step hexec (k := 7) (by omega)) rfl rfl
-
-theorem sjCex_not_done7 {h : Hw}
-    (hexec : M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall }
-      xSjCex) : ¬ Done (sjCexMB h) 1 (evsSjCex.take 7) :=
-  mb_not_done_of_step (sjCex_step hexec (k := 8) (by omega)) rfl rfl
-
-theorem sjCex_not_done8 {h : Hw}
-    (hexec : M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall }
-      xSjCex) : ¬ Done (sjCexMB h) 0 (evsSjCex.take 8) :=
-  mb_not_done_of_step (sjCex_step hexec (k := 9) (by omega)) rfl rfl
 
 end Gabbro.Core.Goal.M1
