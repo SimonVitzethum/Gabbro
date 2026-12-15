@@ -413,3 +413,4 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleTouchB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleSpecB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleMiscB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenHeadEmitB
