@@ -205,12 +205,12 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         have hregput : ∀ r, ((t2.put 2
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
-                t2.ctlLab).next).reg r =
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
+                t2.ctlLab).next).reg r) =
             ((t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
-                t.ctlLab).next).reg r := by
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
+                t.ctlLab).next).reg r) := by
           intro r
           by_cases hr2 : r = 2
           · subst hr2
@@ -228,30 +228,30 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
         have htouch : t2.touchOf (t2.put 2
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
                 t2.ctlLab)).next (.msgPayload 2 1) =
             t.touchOf (t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
                 t.ctlLab)).next (.msgPayload 2 1) := by
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, (t2.put 2
               (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
                 t2.ctlLab)).next.reg, [], 0⟩ : Touch) =
             ⟨t.pc, t.pc + 1, 0, t.reg, (t.put 2
               (((t.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
+                ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
                 t.ctlLab)).next.reg, [], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg,
             show (t2.put 2 (((t2.msg 1).elim 0 fun p => p.2.payload))
               (joinLabel (joinLabel
-                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1)
+                ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
                 t2.ctlLab)).next.reg =
               (t.put 2 (((t.msg 1).elim 0 fun p => p.2.payload))
                 (joinLabel (joinLabel
-                  ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1)
+                  ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
                   t.ctlLab)).next.reg from funext hregput]
         rw [← hview]
         refine TransientB.silent lab hinstr htrans hpass (Silent.msgPayload 2 1) ?_
