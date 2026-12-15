@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.BaseImpl.Base
+public import Core.Lang.BaseImpl.Base
 
 @[expose] public section
 

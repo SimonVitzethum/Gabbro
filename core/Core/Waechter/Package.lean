@@ -72,9 +72,8 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Decl.DeviceNames, `Core.Trusted.Decl.PrintDecl, `Core.Trusted.Decl.Tokens,
    `Core.Trusted.Decl.Inventory, `Core.Trusted.Decl.Lexeme, `Core.Trusted.Decl.Lexed, `Core.Trusted.Decl.WellFormed,
    `Core.Trusted.Reading, `Core.Trusted.Token, `Core.Trusted.Ideal, `Core.Trusted.Instr,
-   `Core.Trusted.Platform.Hardware, `Core.Trusted.Platform.Start, `Core.Trusted.Platform.BaseImpl.Base,
-   `Core.Trusted.Platform.BaseImpl.ImplA, `Core.Trusted.Platform.DevicesIo, `Core.Trusted.Platform.DevicesSoc,
-   `Core.Trusted.Platform.DevicesAccel, `Core.Trusted.Platform.DevicesStd, `Core.Trusted.Platform.Devices,
+   `Core.Trusted.Platform.Hardware, `Core.Trusted.Platform.Start, `Core.Trusted.Platform.DevicesIo,
+   `Core.Trusted.Platform.DevicesSoc, `Core.Trusted.Platform.DevicesAccel, `Core.Trusted.Platform.DevicesStd, `Core.Trusted.Platform.Devices,
    `Core.Trusted.Platform.S.Core, `Core.Trusted.Platform.S.Steps, `Core.Trusted.Platform.S.Machine,
    `Core.Trusted.Platform.S.Ops, `Core.Trusted.Platform.S.Trace, `Core.Trusted.Platform.S.Taint,
    `Core.Trusted.Platform.S.TraceOut, `Core.Trusted.Platform.S.Legs, `Core.Trusted.Platform.S.Legs2,
@@ -123,9 +122,7 @@ public meta def trustedOutsideGoal : List (Name × String) :=
    (`Core.Trusted.Decl.DeviceNames, "This module holds the device names of the printer and enters with the round trip leg."),
    (`Core.Trusted.Decl.Print, "This module is the declaration printer and enters with the round trip leg."),
    (`Core.Trusted.Decl.PrintDecl, "This module is the declaration printer and enters with the round trip leg."),
-   (`Core.Trusted.Decl.PrintText, "This module is the text printer and enters with the round trip leg."),
-   (`Core.Trusted.Platform.BaseImpl.Base, "This module is the base calculus syntax and is replaced by the compositional elaboration."),
-   (`Core.Trusted.Platform.BaseImpl.ImplA, "This module holds the base calculus rules on A and is replaced by the compositional elaboration.")]
+   (`Core.Trusted.Decl.PrintText, "This module is the text printer and enters with the round trip leg.")]
 
 /-- Normalises every line ending (`\r\n`, `\r`, `\n`) to `\n`, so a carriage-return-only file
     cannot hide its line count from the size rules. -/
