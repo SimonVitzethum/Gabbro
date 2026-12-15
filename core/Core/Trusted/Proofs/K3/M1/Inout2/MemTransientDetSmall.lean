@@ -121,7 +121,7 @@ theorem transient_det_mem_stale {M : CodeModel} {txt : String} {base : Nat}
 theorem transient_det_mem_forward {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {hw : Hw} {s : State} {c : Ctx}
     {tl done : List (Ctx × Nat)} {fw : List (Loc × Nat)}
-    {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order : Order}
+    {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order : Order}
     {ty width v lb : Nat} {a' : Loc} {nt : Nat} {idx : Nat} {sc0 : List TChoice}
     (hinstr : (M.code txt).instr l.pc = some (.load r k off order ty width))
     (hfw : fw[idx]? = some (a', v))

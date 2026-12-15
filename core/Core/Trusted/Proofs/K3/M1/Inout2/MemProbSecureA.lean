@@ -176,12 +176,17 @@ theorem transient_det_mem {M : CodeModel} {txt : String} {base : Nat}
             rw [ha2]
             simp only [Ctl.addr, ← hcap, ← hreg]
           · exact Or.inr hb2
-      | pass hinstr2 hpass2 _ => exact (hnotfits ⟨_, hinstr2, hpass2⟩).elim
+      | pass hinstr2 hpass2 _ =>
+          rw [← hpc] at hinstr2
+          exact (hnotfits ⟨_, hinstr2, hpass2⟩).elim
       | alloc base2 hinstr2 _ =>
+          rw [← hpc] at hinstr2
           exact (hnotfits (Or.inl ⟨_, _, _, _, _, _, _, hinstr2⟩)).elim
       | allocS base2 hinstr2 _ =>
+          rw [← hpc] at hinstr2
           exact (hnotfits (Or.inr ⟨_, _, _, _, _, _, _, _, hinstr2⟩)).elim
       | current a2 hinstr2 hcond2 _ =>
+          rw [← hpc] at hinstr2
           exact (hnotfits ⟨⟨_, _, _, _, _, _, hinstr2⟩, hcond2⟩).elim
   | current a hinstr hcond htail ih =>
       intro done2 n2 l2 w2' ds2 h2 hpc hreg hcap hctl hlab
@@ -213,20 +218,16 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
     (hpm : PickMatch ℓ a b) : a = b := by
   obtain ⟨ea, va⟩ := a
   obtain ⟨eb, vb⟩ := b
-  obtain ⟨hact1, -, hgl1, hpick1⟩ := hpm
+  obtain ⟨hact1, halloc, hgl1, hpick1⟩ := hpm
   rcases ha with hstepa | ⟨hea, hva⟩
   · rcases hb with hstepb | ⟨heb, hvb⟩
     · cases hstepa with
       | act fa1 fo1 fs1 fe1 hinstr1 hexec1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
-              simp only [actOf, Option.some.injEq, CEv.act.injEq] at hact1
-              obtain ⟨rfl, hr, rfl, rfl, rfl, rfl, rfl⟩ := hact1
-              have hb := congrArg (fun r : Option Step => match r with
-                | some (.alloc _ b _ _ _ _ _ _ _) => b | _ => 0) hr
-              have hk := congrArg (fun r : Option Step => match r with
-                | some (.alloc _ _ _ _ _ _ _) => 0
-                | some (.allocFail _ _ _ _ _ _ _) => 1 | _ => 0) hr
+              simp only [actOf] at hact1
+              have hceq := Option.some.inj hact1
+              subst hceq
               have hc0 := mem_ctx_eq_zero hu fs1
               subst hc0
               obtain rfl : _ = _ := Option.some.inj (hinstr1.symm.trans hinstr2)
@@ -234,20 +235,25 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
                 ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := F.instrCases _ _ hinstr1
               · cases hexec1 <;> cases hexec2 <;> rfl
               · cases hexec1 with
-                | alloc k size label kind purpose layout exec base1 _ _ _ _ _ _ =>
+                | alloc k size label kind purpose layout exec base1 hpos1 halign1
+                    hoverlap1 hfreed1 hbound1 hdur1 =>
                   cases hexec2 with
                   | alloc k2 size2 label2 kind2 purpose2 layout2 exec2 base2 _ _ _ _ _ _ =>
-                    change base1 = base2 at hb
+                    have hb : base1 = base2 :=
+                      halloc base1 base2 rfl rfl
                     subst hb
                     rfl
-                  | allocFail k2 size2 label2 kind2 purpose2 layout2 exec2 _ =>
-                    change (0 : Nat) = 1 at hk
-                    cases hk
-                | allocFail k size label kind purpose layout exec _ =>
+                  | allocFail k2 size2 label2 kind2 purpose2 layout2 exec2 hfail2 =>
+                    rcases hfail2 with hzero | hnone
+                    · exfalso; omega
+                    · exact (hnone ⟨base1, halign1, hoverlap1, hfreed1, hbound1, hdur1⟩).elim
+                | allocFail k size label kind purpose layout exec hfail1 =>
                   cases hexec2 with
-                  | alloc k2 size2 label2 kind2 purpose2 layout2 exec2 base2 _ _ _ _ _ _ =>
-                    change (1 : Nat) = 0 at hk
-                    cases hk
+                  | alloc k2 size2 label2 kind2 purpose2 layout2 exec2 base2 hpos2 halign2
+                      hoverlap2 hfreed2 hbound2 hdur2 =>
+                    rcases hfail1 with hzero | hnone
+                    · exfalso; omega
+                    · exact (hnone ⟨base2, halign2, hoverlap2, hfreed2, hbound2, hdur2⟩).elim
                   | allocFail k2 size2 label2 kind2 purpose2 layout2 exec2 _ =>
                     rfl
               · cases hexec1 <;> cases hexec2 <;> rfl
