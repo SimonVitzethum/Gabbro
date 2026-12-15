@@ -188,5 +188,6 @@ theorem stmtPrintable_hash : StmtPrintable (.hash (.num 0) (.num 0) (.num 0)) :=
 theorem stmtPrintable_mac : StmtPrintable (.mac (.num 0) (.num 0) (.num 0) 0) := ⟨trivial, trivial, trivial⟩
 theorem stmtPrintable_flushTiming : StmtPrintable (.flushTiming) := trivial
 theorem stmtPrintable_preempt : StmtPrintable (.preempt (.num 0)) := trivial
+theorem stmtPrintable_allocP : StmtPrintable (.allocP (.num 0) (.num 0) (.num 0) 0 0) := ⟨trivial, trivial, trivial⟩
 
 end Gabbro.Core.Ref

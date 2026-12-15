@@ -394,4 +394,16 @@ theorem stmtTextPrintable_preempt : StmtTextOk (.preempt (.num 0)) := by
   · exact wordOk_preempt_word
   · exact wordOk_numWord 0
 
+theorem stmtTextPrintable_allocP : StmtTextOk (.allocP (.num 0) (.num 0) (.num 0) 0 0) := by
+  refine ⟨stmtPrintable_allocP, ?_⟩
+  intro w hw
+  simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl|rfl|rfl|rfl|rfl|rfl
+  · exact wordOk_allocP_word
+  · exact wordOk_numWord 0
+  · exact wordOk_numWord 0
+  · exact wordOk_numWord 0
+  · exact wordOk_numWord 0
+  · exact wordOk_numWord 0
+
 end Gabbro.Core.Ref

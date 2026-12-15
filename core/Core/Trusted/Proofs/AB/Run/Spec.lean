@@ -347,6 +347,16 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _, view_rel hrel (.allocS k st size label kind purpose layout exec)] at h1
     exact h1
+  | @allocP done fw n l w w' ds k st pages label purpose sc base hins _ ih =>
+    intro t hrel
+    have hins' : code.instr t.pc = some (.allocP k st pages label purpose) := by
+      rw [← hrel.pc]; exact hins
+    rw [congrArg (hw.dur (.allocP k st pages label purpose) w) (view_rel hrel (.allocP k st pages label purpose))]
+    refine TransientB.allocP base hins' ?_
+    have hrel' := (hrel.withCap k ⟨base, 0, true⟩).set st 1 0
+    have h1 := ih _ hrel'
+    rw [touchOf_rel hrel hrel' _, view_rel hrel (.allocP k st pages label purpose)] at h1
+    exact h1
   | @step done fw n l l' w w' ds i r sc hins htrans hpass hnc hx _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins

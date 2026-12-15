@@ -260,6 +260,7 @@ theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivC
   | pass hinstr hpass _tail ih => exact Transient.pass hinstr hpass ih
   | alloc base hinstr _tail ih => exact Transient.alloc base hinstr ih
   | allocS base hinstr _tail ih => exact Transient.allocS base hinstr ih
+  | allocP base hinstr _tail ih => exact Transient.allocP base hinstr ih
   | current a' hinstr hcond _tail ih =>
       rw [coreEquiv_word h.1] at ih
       exact Transient.current a' hinstr hcond ih

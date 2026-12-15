@@ -297,6 +297,13 @@ theorem wordOk_preempt_word : WordOk "preempt".toList :=
       simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
       rcases hc with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
 
+theorem wordOk_allocP_word : WordOk "allocP".toList :=
+  wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
+    (by
+      intro c hc
+      simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
+
 theorem wordOk_none_word : WordOk "none".toList :=
   wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
     (by

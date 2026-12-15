@@ -126,6 +126,8 @@ theorem f1_transient_det {code : Code} {decl : Decl} {K Ls Ch : Nat}
       obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
   | allocS base hinstr _ _ =>
       obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+  | allocP base hinstr _ _ =>
+      obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
   | squash hnotfits =>
       intro n2 w2' ds2 h2
       cases h2 with
@@ -142,6 +144,8 @@ theorem f1_transient_det {code : Code} {decl : Decl} {K Ls Ch : Nat}
       | alloc base2 hinstr2 _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
       | allocS base2 hinstr2 _ =>
+          obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
+      | allocP base2 hinstr2 _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
       | current a2 hinstr2 _ _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc

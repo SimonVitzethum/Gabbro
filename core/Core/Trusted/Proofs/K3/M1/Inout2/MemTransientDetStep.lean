@@ -404,6 +404,11 @@ theorem transient_det_mem {M : CodeModel} {txt : String} {base : Nat}
       obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
         ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
         simp only [reduceCtorEq] at hi
+  | allocP base1 hinstr htail ih =>
+      intro done2 n2 l2 w2' ds2 _ _ _ _ _
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
+        ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
+        simp only [reduceCtorEq] at hi
   | squash hnotfits =>
       intro done2 n2 l2 w2' ds2 h2 hpc hreg hcap hctl hlab
       cases h2 with
@@ -442,7 +447,10 @@ theorem transient_det_mem {M : CodeModel} {txt : String} {base : Nat}
           exact (hnotfits (Or.inl ⟨_, _, _, _, _, _, _, hinstr2⟩)).elim
       | allocS base2 hinstr2 _ =>
           rw [← hpc] at hinstr2
-          exact (hnotfits (Or.inr ⟨_, _, _, _, _, _, _, _, hinstr2⟩)).elim
+          exact (hnotfits (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hinstr2⟩))).elim
+      | allocP base2 hinstr2 _ =>
+          rw [← hpc] at hinstr2
+          exact (hnotfits (Or.inr (Or.inr ⟨_, _, _, _, _, hinstr2⟩))).elim
       | current a2 hinstr2 hcond2 _ =>
           rw [← hpc] at hinstr2
           exact (hnotfits ⟨⟨_, _, _, _, _, _, hinstr2⟩, hcond2⟩).elim

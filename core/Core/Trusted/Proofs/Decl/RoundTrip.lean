@@ -417,6 +417,16 @@ theorem parse_printStmt_preempt {r : Operand} (hs : StmtPrintable (.preempt r)) 
       true_or, or_false, false_or, parseOperand_printOperand hs,
       ite_true, ite_false] <;> rfl
 
+theorem parse_printStmt_allocP {k st pages : Operand} {label purpose : Nat}
+    (hs : StmtPrintable (.allocP k st pages label purpose)) :
+    parseLineWords (printStmt (.allocP k st pages label purpose)) = some (.allocP k st pages label purpose) := by
+    obtain ⟨hk, hst, hpages⟩ := hs
+    simp only [printStmt, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq,
+      Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true, and_false, false_and, and_true, true_and, or_true,
+      true_or, or_false, false_or, parseOperand_printOperand hk,
+      parseOperand_printOperand hst, parseOperand_printOperand hpages, natWord_numWord,
+      ite_true, ite_false] <;> rfl
+
 /-- Printing and re-parsing preserve every printable form. -/
 theorem parse_printStmt {s : Stmt} (hs : StmtPrintable s) :
     parseLineWords (printStmt s) = some s := by
@@ -462,6 +472,7 @@ theorem parse_printStmt {s : Stmt} (hs : StmtPrintable s) :
   | mac r key data purpose => exact parse_printStmt_mac hs
   | flushTiming => exact parse_printStmt_flushTiming hs
   | preempt r => exact parse_printStmt_preempt hs
+  | allocP k st pages label purpose => exact parse_printStmt_allocP hs
 
 /-- The parse relation at the canonical words of a printable form. -/
 theorem parseStmt_printStmt {s : Stmt} (hs : StmtPrintable s) :

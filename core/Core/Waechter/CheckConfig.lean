@@ -69,7 +69,8 @@ public meta def registry : Array RegistryFamily :=
     (`Gabbro.Core.Ref.Stmt.hash, `Gabbro.Core.Ref.registryEntry_hash),
     (`Gabbro.Core.Ref.Stmt.mac, `Gabbro.Core.Ref.registryEntry_mac),
     (`Gabbro.Core.Ref.Stmt.flushTiming, `Gabbro.Core.Ref.registryEntry_flushTiming),
-    (`Gabbro.Core.Ref.Stmt.preempt, `Gabbro.Core.Ref.registryEntry_preempt)], #[]⟩]
+    (`Gabbro.Core.Ref.Stmt.preempt, `Gabbro.Core.Ref.registryEntry_preempt),
+    (`Gabbro.Core.Ref.Stmt.allocP, `Gabbro.Core.Ref.registryEntry_allocP)], #[]⟩]
 
 public meta def constructorSchemas : Array (Name × Name) := #[]
 

@@ -111,9 +111,9 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     · show h.cpuFaults = false
       rfl
     · refine ⟨?_, ?_, rfl⟩
-      · intro ins w v v' _ _ _ _ _ _ _ _ _
+      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
         rfl
-      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _
+      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
         rfl
     · show h.cpuFaults = false
       rfl
@@ -246,9 +246,9 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl
     · refine ⟨?_, ?_, rfl⟩
-      · intro ins w v v' _ _ _ _ _ _ _ _ _
+      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
         rfl
-      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _
+      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
         rfl
     · show h.cpuFaults = false
       rfl
