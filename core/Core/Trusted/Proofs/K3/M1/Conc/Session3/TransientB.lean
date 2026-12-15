@@ -28,7 +28,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
     ∀ {n : Nat} {t : TCtl} {w w1 ds : Nat} {sc : List TChoice},
       TransientB y (M.code txt) h c i done fw n t w w1 ds sc →
       ∀ {t2 : TCtl}, t2.pc = t.pc → (∀ r, t2.reg r = t.reg r) →
-        (∀ r, t2.lab r = t.lab r) → (∀ r, t2.rel r = t.rel r) → t2.ctl = t.ctl →
+        (∀ r, t2.lab r = t.lab r) → (∀ r, t2.rel r = t.rel r) →
+        (∀ r, t2.cap r = t.cap r) → t2.ctl = t.ctl →
         t2.owed = t.owed → (∀ r, t2.msg r = t.msg r) →
         (∀ r, t2.msgLab r = t.msgLab r) →
         TransientB (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
@@ -39,10 +40,10 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
   intro n t w w1 ds sc h1
   induction h1 with
   | @done done fw t w =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     exact TransientB.done
   | @silent done fw n t t' ins w w' ds sc lab hinstr htrans hpass hsil htail ih =>
-    intro t2 hpc hreg hlab hrel hctl howed hmsg hmsgLab
+    intro t2 hpc hreg hlab hrel hcap hctl howed hmsg hmsgLab
     have hctlLab : t2.ctlLab = t.ctlLab := by
       simp only [TCtl.ctlLab, hctl]
     obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
@@ -52,13 +53,12 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
     · -- Take: the answer and its maximality transport over the prefix.
       subst rins
       have hview : t2.view (Instr.take 1 0) = t.view (Instr.take 1 0) := by
-        have h1 : t2.view (Instr.take 1 0) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
-        have h2 : t.view (Instr.take 1 0) = ⟨t.pc, t.reg, 0, []⟩ := rfl
-        rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
+        simp only [TCtl.view, TCtl.touchAddr, TCtl.cellBases, hpc,
+          show t2.reg = t.reg from funext hreg, show t2.cap = t.cap from funext hcap]
       cases hsil with
       | take m q j msg hev hqid hHb hnc hmax =>
         have hj : j < y.size := Nat.lt_trans (hWF.hbForward _ _ hHb) hi
-        have hevZ : (evList y ++ tail)[j]? = some (.recv 0 msg) := by
+        have hevZ : (evList y ++ tail)[j]? = some (.recv c msg) := by
           rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj)]
           obtain ⟨e, he, hi'⟩ := getElem_evList hWF hj
           rw [← hev] at hi'
@@ -67,11 +67,9 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         have hsilZ : Silent (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
             h.hash c i t2 (Instr.take 1 0)
             { t2 with msg := fun r => if r = 1 then some (j, msg) else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab
-                else t2.msgLab r, pc := t2.pc + 1 } :=
+              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1 } :=
           Silent.take 1 0 j msg hevZ hqid
             (by
-              rw [← hview] at hHb
               exact sess_hb_append hWF hcls hHoffY hj hi hHb)
             (by
               rintro ⟨k, hkEv, hk1, hk2⟩
@@ -92,7 +90,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               have hj'lt : j' < y.size := Nat.lt_trans
                 ((ofList_wellFormed_any (evs := evList y ++ tail)
                   (dom := M.initDom txt) (dur := none)).hbForward _ _ hHb') hi
-              have hevL : y.event j' = some (.recv 0 msg') := by
+              have hevL : y.event j' = some (.recv c msg') := by
                 have h2 : (evList y ++ tail)[j']? = some (.recv 0 msg') := hev'
                 rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj'lt)] at h2
                 obtain ⟨e, he, hi'⟩ := getElem_evList hWF hj'lt
@@ -116,24 +114,20 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         have htouch : t2.touchOf {t2 with msg := fun r => if r = 1 then some (j, msg)
               else t2.msg r,
-            msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab
-              else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
+            msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
             t.touchOf {t with msg := fun r => if r = 1 then some (j, msg) else t.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab
-                else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) := by
+              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) := by
           have h1 : t2.touchOf {t2 with msg := fun r => if r = 1 then some (j, msg)
                 else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab
-                else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
+              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
               (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [], 0⟩ : Touch) := rfl
           have h2 : t.touchOf {t with msg := fun r => if r = 1 then some (j, msg)
                 else t.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab
-                else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) =
+              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) =
               (⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [], 0⟩ : Touch) := rfl
           rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
-        refine ih (by rw [hpc]) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+        refine ih (by rw [hpc]) (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
           (fun r => by
             by_cases hr1 : r = 1
             · subst hr1
@@ -152,8 +146,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         have hsilZ : Silent (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
             h.hash c i t2 (Instr.take 1 0)
             { t2 with msg := fun r => if r = 1 then none else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab
-                else t2.msgLab r, pc := t2.pc + 1 } :=
+              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1 } :=
           Silent.takeNone 1 0 (fun j' msg' hev' hqid' hHb' => by
             have hj'lt : j' < y.size := Nat.lt_trans
               ((ofList_wellFormed_any (evs := evList y ++ tail)
@@ -177,22 +170,18 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               sess_hb_append hWF hcls hHoffY hklt hi hk2⟩)
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         have htouch : t2.touchOf {t2 with msg := fun r => if r = 1 then none else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab
-                else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
+              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
             t.touchOf {t with msg := fun r => if r = 1 then none else t.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab
-                else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) := by
+              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) := by
           have h1 : t2.touchOf {t2 with msg := fun r => if r = 1 then none else t2.msg r,
-                msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab
-                  else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
+                msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
               (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [], 0⟩ : Touch) := rfl
           have h2 : t.touchOf {t with msg := fun r => if r = 1 then none else t.msg r,
-                msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab
-                  else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) =
+                msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) =
               (⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [], 0⟩ : Touch) := rfl
           rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
-        refine ih (by rw [hpc]) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+        refine ih (by rw [hpc]) (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
           (fun r => by
             by_cases hr1 : r = 1
             · subst hr1
@@ -211,9 +200,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
       cases hsil with
       | msgPayload r m =>
         have hview : t2.view (Instr.msgPayload 2 1) = t.view (Instr.msgPayload 2 1) := by
-          have h1 : t2.view (Instr.msgPayload 2 1) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
-          have h2 : t.view (Instr.msgPayload 2 1) = ⟨t.pc, t.reg, 0, []⟩ := rfl
-          rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
+          simp only [TCtl.view, TCtl.touchAddr, TCtl.cellBases, hpc,
+            show t2.reg = t.reg from funext hreg, show t2.cap = t.cap from funext hcap]
         rw [← hview]
         have htouch : t2.touchOf
               ((t2.put 2 ((t2.msg 1).elim 0 fun p => p.2.payload)
@@ -272,7 +260,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               simp only [TCtl.put, TCtl.next]
               exact hrel r
             · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
-              exact hrel r) ?_ howed (fun r => by
+              exact hrel r) (fun r => rfl) ?_ howed (fun r => by
             show ((t2.put 2 ((t2.msg 1).elim 0 fun p => p.2.payload)
                 (joinLabel (joinLabel ((t2.msg 1).elim 0 fun p => p.2.label) (t2.msgLab 1))
                   t2.ctlLab)).next).msg r =
@@ -318,10 +306,10 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
           (Silent.jump 2) ?_
         rw [hview, htouch]
-        refine ih rfl (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+        refine ih rfl (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
           (fun r => rfl) (fun r => rfl)
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
-    intro t2 hpc hreg hlab hrel hctl howed hmsg hmsgLab
+    intro t2 hpc hreg hlab hrel hcap hctl howed hmsg hmsgLab
     have hctlLab : t2.ctlLab = t.ctlLab := by
       simp only [TCtl.ctlLab, hctl]
     obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
@@ -350,7 +338,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             exact False.elim hw') hem2 ?_ ?_ ?_
         · exact True.intro
         · rw [hview, htouch]
-          refine ih ?_ (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+          refine ih ?_ (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
             (fun r => rfl) (fun r => rfl)
           show t2.pc + 1 = t.pc + 1
           rw [hpc]
@@ -385,59 +373,59 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             exact False.elim hw') hem2 ?_ ?_ ?_
         · exact True.intro
         · rw [hview, htouch]
-          refine ih ?_ (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
+          refine ih ?_ (fun r => rfl) (fun r => rfl) (fun r => rfl) (fun r => rfl) rfl howed
             (fun r => rfl) (fun r => rfl)
           show t2.pc + 1 = t.pc + 1
           rw [hpc]
     · rw [rins] at hem
       cases hem
   | @clock done fw n t w w' ds cr v sc lab hinstr htrans hpass hclock htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) := F.instrCases t.pc (.clock cr) hinstr <;>
       simp only [reduceCtorEq] at hcontra
   | @stale done fw n t w w' ds r k off order ty width v lb j f c' l' sc idx hinstr
       hcond hbypass hread htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) := F.instrCases t.pc (.load r k off order ty width) hinstr <;>
       simp only [reduceCtorEq] at hcontra
   | @halt done fw n t w w' ds sc hinstr htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) := F.instrCases t.pc .stop hinstr <;>
       simp only [reduceCtorEq] at hcontra
   | @redirect done fw n t w w' ds sc pc' hredir htail ih =>
-    intro t2 hpc hreg hlab hrel hctl howed hmsg hmsgLab
+    intro t2 hpc hreg hlab hrel hcap hctl howed hmsg hmsgLab
     refine TransientB.redirect pc' (by rw [hpc]; exact hredir) ?_
-    exact ih rfl hreg hlab hrel hctl howed hmsg hmsgLab
+    exact ih rfl hreg hlab hrel hcap hctl howed hmsg hmsgLab
   | @forward done fw n t w w' ds r k off order ty width v lb a' sc idx hinstr hfw haddr
       htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) := F.instrCases t.pc (.load r k off order ty width) hinstr <;>
       simp only [reduceCtorEq] at hcontra
   | @pass done fw n t w w' ds ins sc hinstr hpassins htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) :=
       F.instrCases t.pc ins hinstr <;>
       · rw [rins] at hpassins
         exact absurd hpassins (fun hh => Bool.false_ne_true hh)
   | @alloc done fw n t w w' ds k size label kind purpose layout exec sc base hinstr htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) :=
       F.instrCases t.pc (.alloc k size label kind purpose layout exec) hinstr <;>
       simp only [reduceCtorEq] at hcontra
   | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr
       htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) :=
       F.instrCases t.pc (.allocS k st size label kind purpose layout exec) hinstr <;>
       simp only [reduceCtorEq] at hcontra
   | @squash done fw t w ch sc hfit =>
-    intro t2 hpc _ _ _ _ _ _
+    intro t2 hpc _ _ _ _ _ _ _ _
     refine TransientB.squash ?_
     intro hFz
     apply hfit
@@ -487,7 +475,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         F.instrCases t2.pc (.load r k off order ty width) hins <;>
         simp only [reduceCtorEq] at hcontra
   | @current done fw n t w w' ds r k off order ty width v lb sc a hinstr hcond hread htail =>
-    intro t2 _ _ _ _ _ _ _ _
+    intro t2 _ _ _ _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
       ⟨_hpc, hcontra⟩) :=
       F.instrCases t.pc (.load r k off order ty width) hinstr <;>
