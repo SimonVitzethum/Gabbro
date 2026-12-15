@@ -379,18 +379,24 @@ theorem f1_obs_corrProb {ℓ : Nat}
       rw [ha, ha']
       rcases hcorr with ⟨c, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩ | ⟨rfl, hnot⟩
       · simp only [Execution.inputOf]
-        split_ifs with h1 h2
-        · simp only [AB.toMessage, hqid, hlabel, hflows h1]
-        · have hpos : Flows (AB.toMessage mv).label ℓ := by
-            rw [show (AB.toMessage mv).label = (AB.toMessage m).label from hlabel]
-            exact h1
-          exact absurd hpos h2
-        · rename_i h2
-          have hpos : Flows (AB.toMessage m).label ℓ := by
-            rw [show (AB.toMessage mv).label = (AB.toMessage m).label from hlabel] at h2
-            exact h2
-          exact absurd hpos h1
-        · rfl
+        split
+        · rename_i h1
+          split
+          · rename_i h2
+            simp only [AB.toMessage, hqid, hlabel, hflows h1]
+          · rename_i h2
+            have hpos : Flows (AB.toMessage mv).label ℓ := by
+              rw [show (AB.toMessage mv).label = (AB.toMessage m).label from hlabel]
+              exact h1
+            exact absurd hpos h2
+        · rename_i h1
+          split
+          · rename_i h2
+            have hpos : Flows (AB.toMessage m).label ℓ := by
+              rw [show (AB.toMessage mv).label = (AB.toMessage m).label from hlabel] at h2
+              exact h2
+            exact absurd hpos h1
+          · rfl
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
