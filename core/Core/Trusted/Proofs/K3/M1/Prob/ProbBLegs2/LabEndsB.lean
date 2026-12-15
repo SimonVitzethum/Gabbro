@@ -27,7 +27,7 @@ theorem ctlLab_eq_zero_of {t : TCtl} (h : ∀ e ∈ t.ctl, e.1 = 0) : t.ctlLab =
     | cons a l ih =>
       intro acc hacc hl
       simp only [List.foldl_cons]
-      exact ih _ (by rw [hacc, hl a List.mem_cons_self])
+      exact ih _ (by rw [hacc, hl a List.mem_cons_self]; decide)
         (fun e he => hl e (List.mem_cons_of_mem a he))
   unfold TCtl.ctlLab
   exact aux t.ctl 0 rfl h
@@ -53,14 +53,15 @@ theorem thread_ends_send_label {C : Code}
     cases hp
   | @silent t t' ins evs dm w hown hinstr hs hdm _ ih =>
     intro ht hlabs
+    have ht' := ht
     obtain ⟨-, -, -, -, -, hlink, hph⟩ := ht
     obtain ⟨hlab, hmsgLab, hctl⟩ := hlabs
-    have hins' : ∀ pc, t.pc = pc → C.instr pc = some ins := fun pc hpc => hpc ▸ hins
+    have hins' : ∀ pc, t.pc = pc → C.instr pc = some ins := fun pc hpc => hpc ▸ hinstr
     have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 :=
       ctlLab_eq_zero_of (fun e he => hctl e (List.mem_filter.mp he).1)
     have hcontinv : endsInvX x { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } :=
-      endsInvX_silent hInstr ht hown hinstr hs
+      endsInvX_silent hInstr ht' hown hinstr hs
     rcases hph with (⟨ho, hpc, hreg, hmsg1⟩ | ⟨p, ho, -, hpc, hreg, hmsg1⟩ |
       ⟨ho, hpc, hreg, hmsg1⟩ | ⟨p, ho, -, hpc, hreg, hmsg1⟩ |
       ⟨ho, hpc, hreg, hmsg1⟩ | ⟨p, ho, -, hpc, hreg, hmsg1⟩ |
@@ -220,14 +221,15 @@ theorem thread_ends_send_label {C : Code}
     · rw [ho] at hown; cases hown
   | @emit t t' ins i e evs dm w hown hinstr hem hdm _ ih =>
     intro ht hlabs
+    have ht' := ht
     obtain ⟨-, -, -, -, -, hlink, hph⟩ := ht
     obtain ⟨hlab, hmsgLab, hctl⟩ := hlabs
-    have hins' : ∀ pc, t.pc = pc → C.instr pc = some ins := fun pc hpc => hpc ▸ hins
+    have hins' : ∀ pc, t.pc = pc → C.instr pc = some ins := fun pc hpc => hpc ▸ hinstr
     have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 :=
       ctlLab_eq_zero_of (fun e he => hctl e (List.mem_filter.mp he).1)
     have hcontinv : endsInvX x { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } :=
-      (endsInvX_emit hInstr ht hown hinstr hem).2
+      (endsInvX_emit hInstr ht' hown hinstr hem).2
     have hcont : ((∀ r, ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell dm, w, false⟩ } : TCtl).lab r = 0) ∧
         (∀ r, ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
