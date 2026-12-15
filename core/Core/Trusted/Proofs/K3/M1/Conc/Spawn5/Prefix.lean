@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.PrefixTermB
+public import Mathlib.Data.Nat.Find
 
 @[expose] public section
 
@@ -310,5 +311,61 @@ theorem uarchAt_append_eq {y : Execution} (hWF : y.WellFormed)
     (Execution.ofList (evList y ++ tail) dom0 dur).uarchAt n cell = y.uarchAt n cell := by
   refine uarchAt_eq_of_event_eq (fun k hk => ?_) n hn cell
   exact ofList_append_event_term hWF tail hk
+
+/-- Context `c` is in domain `0` at every index of a list execution whose events
+    contain no domain switch of `c` and whose spawns of `c` name domain `0`. -/
+theorem domainAt_ofList_spawn0 {L : List Ev} {dom0 : Ctx → Nat}
+    {dur : Option (Nat × Nat)} {c : Nat} (hdomc0 : dom0 c = 0)
+    (hno : ∀ e ∈ L, (∀ d', e ≠ .switchDomain c d') ∧
+      (∀ c0 d', e = .spawn c0 c d' → d' = 0)) (i : Nat) :
+    (Execution.ofList L dom0 dur).DomainAt c i 0 := by
+  have hWFZ : (Execution.ofList L dom0 dur).WellFormed := ofList_wellFormed_any
+  have hmem : ∀ {s : Nat} {e : Ev},
+      (Execution.ofList L dom0 dur).event s = some e → e ∈ L := by
+    intro s e h
+    rw [ofList_event] at h
+    exact List.mem_of_getElem? h
+  refine Or.inr ⟨?_, ?_⟩
+  · intro s d' _ hsw
+    exact ((hno _ (hmem hsw)).1 d' rfl).elim
+  · by_cases hex : ∃ s c0, (Execution.ofList L dom0 dur).event s =
+        some (.spawn c0 c 0) ∧ Hb (Execution.ofList L dom0 dur) s i
+    · classical
+      obtain ⟨s0, c00, hs0, hHb0⟩ := hex
+      have hs0le : s0 ≤ i := by
+        have hlt := hWFZ.hbForward s0 i hHb0
+        omega
+      set sstar := Nat.findGreatest (fun s =>
+        ∃ c0, (Execution.ofList L dom0 dur).event s = some (.spawn c0 c 0) ∧
+        Hb (Execution.ofList L dom0 dur) s i) i with hsdef
+      obtain ⟨c0s, hss, hHbs⟩ := Nat.findGreatest_spec (P := fun s =>
+        ∃ c0, (Execution.ofList L dom0 dur).event s = some (.spawn c0 c 0) ∧
+        Hb (Execution.ofList L dom0 dur) s i) hs0le ⟨c00, hs0, hHb0⟩
+      refine Or.inl ⟨sstar, c0s, hss, hHbs, ?_⟩
+      intro t c1 d' ht h1 h2'
+      have hd' : d' = 0 := (hno _ (hmem ht)).2 c1 d' rfl
+      subst hd'
+      have ht_le : t ≤ i := by
+        have hlt := hWFZ.hbForward t i h2'
+        omega
+      have hle : t ≤ sstar := Nat.le_findGreatest (P := fun s =>
+        ∃ c0, (Execution.ofList L dom0 dur).event s = some (.spawn c0 c 0) ∧
+        Hb (Execution.ofList L dom0 dur) s i) ht_le ⟨c1, ht, h2'⟩
+      have hlt := hWFZ.hbForward sstar t h1
+      omega
+    · refine Or.inr ⟨?_, ?_⟩
+      · intro s c0 d' hs h1
+        have hd' : d' = 0 := (hno _ (hmem hs)).2 c0 d' rfl
+        subst hd'
+        exact hex ⟨s, c0, hs, h1⟩
+      · show dom0 c = 0
+        exact hdomc0
+
+/-- An emitting step produces no crash event. -/
+theorem emits_ne_crash {x : Execution} {hw : Hw} {durF : Instr → Nat} {c i : Nat}
+    {t : TCtl} {ins : Instr} {e : Ev} {t' : TCtl}
+    (hs : Emits x hw durF c i t ins e t') : e ≠ .crash := by
+  cases hs <;> intro h <;> cases h
+
 
 end Gabbro.Core.Goal.M1.Spawn5
