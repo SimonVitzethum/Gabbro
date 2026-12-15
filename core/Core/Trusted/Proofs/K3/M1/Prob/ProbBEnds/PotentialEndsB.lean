@@ -141,7 +141,8 @@ theorem endsVal_le_one (x : Execution) : endsVal x ≤ 1 := by
     · rw [endsVal_of_bad h1 h2]
     · by_cases h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0
       · rw [endsVal_of_recv0 h1 h2 h3]; norm_num
-      · rw [endsVal_of_none h1 h2 h3]; norm_num
+      · rw [endsVal_of_none h1 h2 h3]
+        norm_num
 
 /-- Appending an execution to a chain: either the part before the first crash or
     fault is unchanged, or the whole chain was crash- and fault-free and the new
@@ -177,6 +178,6 @@ theorem beforeHwB_append_cases {dom0 : Ctx → Nat} :
         · rw [hpre2, h2]
           rfl
     · refine Or.inl ?_
-      simp only [beforeHwB, List.takeWhile_cons, ha, Bool.false_eq_true, ↓reduceIte]
+      simp only [List.cons_append, beforeHwB, List.takeWhile_cons, ha, Bool.false_eq_true, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.ProbB
