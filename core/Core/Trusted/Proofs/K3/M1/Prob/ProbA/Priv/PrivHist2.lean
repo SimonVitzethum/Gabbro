@@ -88,7 +88,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro q
       simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none, recvEvCount,
         List.map_nil, List.filter_nil, List.length_nil]
-      exact ⟨fun _ => rfl, fun _ => hnew0 q⟩
+      exact ⟨fun _ => True.intro, fun _ => hnew0 q⟩
     · intro ch hch
       cases hch
     · intro hle
@@ -123,13 +123,14 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             Option.map_some, Option.getD_some]
         rw [hlast]
         obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
-        obtain ⟨r, vv, dd, cell, w, rd, hf1⟩ := priv_actChoice_form hi
+        obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
         have hstep := (priv_actChoice_step hf hc hinv hcond.2).1
         have hinv' := (priv_actChoice_step hf hc hinv hcond.2).2
         have hactc := (priv_class hf hc hinv hstep).2.1 r vv dd cell w rd hf1
         have hacts' : actsCount 0
             (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = actsCount 0 h0 + 1 := by
           rw [actsCount_append, hf1]
+          rfl
         have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
             u.ref.received := priv_actChoice_received hi
         refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -179,6 +180,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               rw [hf1] at heq
               simp only [Option.some.injEq, CEv.act.injEq] at heq
               obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+              rw [hrdef] at hr'
               cases i <;> simp only [execStepOf] at hr' <;> injection hr' with hr' <;>
                 cases hr'
             · intro c2 m heq

@@ -43,17 +43,19 @@ theorem priv_instr_exists_of_inv {hw : Hw} (hf : hw.faults = false)
   | some i => exact ⟨i, rfl⟩
 
 /-- The acting choice at an address holding an instruction is an acting step
-    of context `0`. -/
+    of context `0`, with the reference step `execStepOf` gives. -/
 theorem priv_actChoice_form {hw : Hw} {u : CSys} {i : Instr}
     (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some i) :
-    ∃ r vv d cell w rd, (actChoice (elaborateText p_priv) hw u 0).1 =
-      some (.act 0 r vv d cell w rd) := by
+    ∃ r vv d cell w rd, r =
+        execStepOf 0 u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) i ∧
+      (actChoice (elaborateText p_priv) hw u 0).1 =
+        some (.act 0 r vv d cell w rd) := by
   refine ⟨execStepOf 0 u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) i,
     visibleTo u.ref (execStepOf 0 u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) i),
     actDur hw u 0 i, hw.timingCell (u.ref.dom 0),
     hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) i
       (touchOf (u.ctl 0) (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_priv)) i) i),
-    i.readsArrival, ?_⟩
+    i.readsArrival, rfl, ?_⟩
   simp only [actChoice, hi]
 
 /-- The ended flag after the stop acting choice is true. -/
