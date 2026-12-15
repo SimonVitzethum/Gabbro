@@ -126,7 +126,7 @@ theorem couple_spec_sessGen {C : Code} {outFirst : Bool}
               | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                   cases hown3
               | @done _ => cases hev'
-              | @stop _ _ _ _ _ _ _ _ _ => cases hev'
+              | @stop _ _ _ _ _ _ _ _ => cases hev'
               | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => cases hev'
               | @answer _ _ _ _ _ => cases hev'
               | @crash _ _ _ _ => cases hev'
