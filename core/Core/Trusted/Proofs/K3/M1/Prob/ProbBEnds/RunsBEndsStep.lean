@@ -171,8 +171,15 @@ theorem endsInvX_silent {C : Code}
       · intro r hr; exact hregout r hr
       · intro j m' hjm'
         exact hlink j m' hjm'
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hr0, hreg, hmsg1, hbad⟩))))))))
+      · apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inl
+        refine ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hr0, hreg, hmsg1, hbad⟩
         rfl
     | branchNext r k hr0 =>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
