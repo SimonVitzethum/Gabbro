@@ -274,7 +274,7 @@ theorem ofList_recv_replace {l : List Ev} {dom : Ctx → Nat}
             b.ofHw = false) := by
       intro m₁ m₂ hne h1 h2 i j hpo
       obtain ⟨hlt, a, b, ha, hb, hctx, hfa, hfb⟩ := hpo
-      have key : ∀ k, ((l ++ [Ev.recv c m₁])[k]?).bind (fun e : Ev => some (e.ctx, e.ofHw)) =
+      have key : ∀ k : Nat, ((l ++ [Ev.recv c m₁])[k]?).bind (fun e : Ev => some (e.ctx, e.ofHw)) =
           ((l ++ [Ev.recv c m₂])[k]?).bind (fun e : Ev => some (e.ctx, e.ofHw)) := by
         intro k
         by_cases hk : k = l.length
