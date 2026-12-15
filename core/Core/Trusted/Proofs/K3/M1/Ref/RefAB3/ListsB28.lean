@@ -14,7 +14,7 @@ open Gabbro.Core.Goal.M1.RefAB
 /-- The events of context `1` in `xCrashB11`: the crash and its free
     segment. -/
 theorem heventsCrash1 : xCrashB11.EventsOf 1
-    ([(10, Ev.crash)] ++ (idxFrom 11 [freeEvB11, tickEvB11, touchEvB11])) := by
+    ([(10, Ev.crash)] ++ (idxFrom 21 [freeEvB11, tickEvB11, touchEvB11])) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
     have hc := evsCrashB11_cases hi
@@ -95,9 +95,14 @@ theorem heventsCrash1 : xCrashB11.EventsOf 1
     · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
       have hevm : e ∈ [freeEvB11, tickEvB11, touchEvB11] := List.mem_of_getElem? hj
       refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-      · show evsCrashB11[11 + j]? = some e
-        rw [List.getElem?_append_right (by omega)]
-        exact hj
+      · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+            spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash] ++
+          [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+            spawnEvB11, tickEvN, touchEvN] ++ [freeEvB11, tickEvB11, touchEvB11])[21 + j]?
+          = some e
+        have hbound : 21 ≤ 21 + j := by omega
+        rw [List.getElem?_append_right hbound]
+        simpa only [Nat.add_sub_cancel_left] using hj
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
         rcases hevm with rfl | rfl | rfl <;> rfl
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
@@ -110,24 +115,32 @@ theorem heventsCrash1 : xCrashB11.EventsOf 1
       · exact List.Pairwise.nil
     · apply List.Pairwise.cons
       · intro p hp
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl
+        obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
+        have hjlen : j < 2 := (List.getElem_of_getElem? hj).1
+        interval_cases j
         · exact Hb.po ⟨by omega, freeEvB11, tickEvB11, rfl, rfl, rfl, rfl, rfl⟩
         · exact Hb.po ⟨by omega, freeEvB11, touchEvB11, rfl, rfl, rfl, rfl, rfl⟩
       · apply List.Pairwise.cons
         · intro p hp
-          simp only [List.mem_singleton] at hp
-          subst hp
+          obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
+          have hjlen : j < 1 := (List.getElem_of_getElem? hj).1
+          interval_cases j
           exact Hb.po ⟨by omega, tickEvB11, touchEvB11, rfl, rfl, rfl, rfl, rfl⟩
         · exact List.Pairwise.nil
     · intro p hp q hq
       have hpeq : p = (10, Ev.crash) := List.mem_singleton.mp hp
       subst hpeq
       obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hq
-      have hevq : evsCrashB11[11 + j]? = some e := by
-        rw [List.getElem?_append_right (by omega)]
-        exact hj
-      exact ofList_wellFormed_any.crashOut 10 (11 + j) rfl ⟨e, hevq⟩ (by omega)
+      have hevq : evsCrashB11[21 + j]? = some e := by
+        have hbound : 21 ≤ 21 + j := by omega
+        show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+            spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash] ++
+          [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+            spawnEvB11, tickEvN, touchEvN] ++ [freeEvB11, tickEvB11, touchEvB11])[21 + j]?
+          = some e
+        rw [List.getElem?_append_right hbound]
+        simpa only [Nat.add_sub_cancel_left] using hj
+      exact ofList_wellFormed_any.crashOut 10 (21 + j) rfl ⟨e, hevq⟩ (by omega)
 
 /-- The events of any other context in `xCrashB11`: only the crash. -/
 theorem heventsCrashOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
