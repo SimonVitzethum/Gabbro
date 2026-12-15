@@ -145,7 +145,8 @@ theorem sj1_thread_append_stop1 {C : Code} (hF : SjInstrTableF C)
         exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
       exact sjTailForm_props1 htail
   have htail : StopTail (Execution.ofList (L ++ [.endCtx 1]) dom0 dur) hw 1 0 t [] := by
-    refine ⟨fun p hp => by cases hp, fun p hp => by cases hp, fun p hp => by cases hp⟩
+    exact ⟨fun p hp => (List.not_mem_nil p hp).elim, fun p hp => (List.not_mem_nil p hp).elim,
+    fun p hp => (List.not_mem_nil p hp).elim⟩
   exact Thread.stop 0 hown hins (hdomZ _) htail
 
 end Gabbro.Core.Goal.M1.Spawn5
