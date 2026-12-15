@@ -39,7 +39,7 @@ theorem raceB14_spawn {i c₀ c d : Nat} (h : evsRaceB14[i]? = some (.spawn c₀
     exact ⟨rfl, rfl, rfl, rfl⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
-  · simp only [storeEvB12, reduceCtorEq] at hcase
+  · simp only [storeEvB14C0, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [storeEvB14, reduceCtorEq] at hcase
@@ -59,7 +59,7 @@ theorem raceB14_dom1_13 : xRaceB14.DomainAt 1 13 0 := by
 /-- Happens-before bound for the race execution: from an
     index before `13`, reaching at or past `13` starts at or before
     the spawn at `7`. -/
-theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
+theorem hbRaceB14_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
     j < 13 ∨ i ≤ 7 := by
   intro i j h
   induction h with
@@ -221,7 +221,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨c, c', p, evi, -⟩ := hh
         have hic := evsRaceB14_cases evi
@@ -229,7 +229,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨c, d, hh', a, e, evi, -, -⟩ := hh
         have hic := evsRaceB14_cases evi
@@ -237,7 +237,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨⟨e, -⟩, evj⟩ := hh
         have hjc := evsRaceB14_cases evj
@@ -245,7 +245,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨c, d, hh', e, evi, -, -⟩ := hh
         have hic := evsRaceB14_cases evi
@@ -253,7 +253,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨c, hh', d, sz, a, c2, b, s, g, o, l, kd, p, du, ly, evi, -, -, -, -⟩ := hh
         have hic := evsRaceB14_cases evi
@@ -261,7 +261,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨c, q, m, evi, -, -⟩ := hh
         have hic := evsRaceB14_cases evi
@@ -269,7 +269,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨evi, evj, -⟩ := hh
         exact (raceB14_no_crash evi).elim
@@ -283,7 +283,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
         first
           | exact Or.inr (by omega)
-          | simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          | simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
               tickEvN, touchEvN, reduceCtorEq] at hcase
     · obtain ⟨c, c', -, evj, -⟩ := h
       have hjc := evsRaceB14_cases evj
@@ -291,7 +291,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-        simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+        simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
           tickEvN, touchEvN, reduceCtorEq] at hcase
     · obtain ⟨-, hpre⟩ := h
       rcases hpre with hpre | hpre2
@@ -302,7 +302,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-            simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+            simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
               tickEvN, touchEvN, reduceCtorEq] at hcase
         · obtain ⟨c₁, hh', a, rfl⟩ := hor
           have hic := evsRaceB14_cases evi
@@ -310,7 +310,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-            simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+            simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
               tickEvN, touchEvN, reduceCtorEq] at hcase
         · obtain ⟨c₁, hh', rfl⟩ := hor
           have hic := evsRaceB14_cases evi
@@ -318,7 +318,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
             ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-            simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+            simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
               tickEvN, touchEvN, reduceCtorEq] at hcase
       · obtain ⟨c, c', hs, c'', evi, -⟩ := hpre2
         have hic := evsRaceB14_cases evi
@@ -326,7 +326,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
-          simp only [allocEv16, spawnEvB11, storeEvB12, storeEvB14, tickEvB11, touchEvB11,
+          simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
   | trans h1 h2 ih1 ih2 =>
     intro hi
@@ -340,7 +340,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 13 →
 /-- The first store at `10` does not happen-before the second store at `13`. -/
 theorem raceB14_not_hb_10_13 : ¬ Hb xRaceB14 10 13 := by
   intro h
-  have hb := hbEraseB12_bound h (by omega)
+  have hb := hbRaceB14_bound h (by omega)
   rcases hb with hb | hb <;> omega
 
 /-- The second store at `13` does not happen-before the first store at `10`. -/
