@@ -351,7 +351,9 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     · have hpc112 : (u.ctl 0).pc = 112 := by omega
-      obtain ⟨hinv, hform⟩ := act_stop112 hM hu rfl hpc112 hinstr hexec
+      obtain ⟨hinv, hform⟩ := act_stop112
+        (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
+        (rd := iS.readsArrival) hM hu rfl hpc112 hinstr hexec
       exact ⟨⟨hinv.started, hinv.ended, hinv.pcRange, hinv.dom, hinv.startDom, hinv.cells,
         hinv.disjoint, hinv.support, hinv.durRegion, hinv.labs, hinv.rel, hinv.reg0, hinv.regVals,
         hinv.capLive1, hinv.capDistinct, hinv.content, hinv.marked, hinv.askedCount, hinv.noncesWeak,
