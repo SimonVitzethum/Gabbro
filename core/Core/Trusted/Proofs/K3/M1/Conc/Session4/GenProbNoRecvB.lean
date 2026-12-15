@@ -53,6 +53,8 @@ theorem valid_newEvent_no_recv_sessGen {M : CodeModel} {txt : String}
     rw [fillB_event_last hlt, hevsize]
   obtain ⟨-, -, hrecvB, -, -, -⟩ := hxfill
   have hlt2 := (hrecvB ((A hs).size - 1) c { m with payload := 2 ^ 64 } hevfill).2
+  have hp : ({ m with payload := 2 ^ 64 } : Message).payload = 2 ^ 64 := rfl
+  rw [hp] at hlt2
   exact absurd hlt2 (by omega)
 
 /-- No reached execution of a session adversary contains an answer. -/
@@ -74,7 +76,7 @@ theorem no_recv_lastExec_sessGen {M : CodeModel} {txt : String}
       intro i c m hi
       have hlast : lastExec (M.initDom txt)
           (hs ++ [match rndB (M.decl txt) (M.initDom txt) hs (A hs) with
-            | some _ => fillB (M.initDom txt) hs (A hs) 0 | none => A hs]) = A hs := by
+            | some _ => fillB (M.initDom txt) hs (A hs) d | none => A hs]) = A hs := by
         simp only [rndB_none_f1 hrandom, lastExec, List.getLast?_append,
           List.getLast?_singleton, Option.some_or, Option.getD_some]
       rw [hlast] at hi
