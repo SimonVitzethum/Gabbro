@@ -118,7 +118,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonex hblockedx hcodei henc
-              hexec hbl hmf hsp (S.SStep.exec hk hdonex hblockedx hcodei henc hexec hbl hmf hsp) rfl
+              hexec hbl hmf hsp (S.SStep.exec hk hdonex hblockedx hcodei henc hexec hbl hmf hsp) rfl rfl
       | call hk hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans =>
           by_cases hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1]
           · exact endsHistInv_preserved_call_draw hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
