@@ -11,7 +11,7 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The privacy refuter text for NV:290/292 kind `3`: the shared ask/take/payload/
-  send body, declaring a privacy bound on question `0` only (parameters `1/100`),
+  send body, declaring a privacy bound on question `0` only (parameters `(4, 2)`),
   where the body instructions sit at addresses `1` to `5`. The guessing refuter
   of kind `4` follows in `Prob34TextG` with its own header.
 -/
@@ -22,8 +22,8 @@ def r34S : List Stmt :=
   [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
     .send (.num 0) (.num 2) 0 0 false none, .jump 4]
 
-/-- The privacy header: a privacy bound `(1, 100)` on question `0` only. -/
-def r34pD : List DeclLine := [.privacy 0 1 100]
+/-- The privacy header: a privacy bound `(4, 2)` on question `0` only. -/
+def r34pD : List DeclLine := [.privacy 0 4 2]
 
 /-- The privacy refuter text. -/
 def r34p : String := printTextOf r34pD r34S
@@ -59,7 +59,7 @@ theorem r34p_declPrintable : ∀ d ∈ r34pD, DeclPrintable d := by
 
 theorem r34p_decls : DeclsWellFormed r34p := by
   refine declsWellFormed_printTextOf r34p_declPrintable r34_textOk r34p_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r34_h54 <;>
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r34_h54 <;>
     ((repeat intro) <;> simp_all only [r34pD, r34S, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.privacy.injEq,
@@ -257,6 +257,5 @@ theorem r34p_qlabel {M : CodeModel} : ∀ q, (M.decl r34p).qlabel q = 0 := by
   show (Decl.ofText r34p).qlabel q = 0
   simp only [r34p, decl_qlabel_printTextOf r34p_declPrintable r34_textOk r34p_ne]
   simp only [r34pD, List.foldl_cons, List.foldl_nil]
-  rfl
 
 end Gabbro.Core.Goal.M1.RefNamed
