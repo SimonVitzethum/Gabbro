@@ -133,6 +133,103 @@ theorem swapIdx_lt {p a b : Nat} (h : a < b) (hpair : ¬ (a = p ∧ b = p + 1)) 
           rw [if_neg ha1, if_neg ha2, if_neg hb1, if_neg hb2]
           exact h
 
+/-- The swap index is monotone away from the swapped pair. -/
+theorem swapIdx_mono {p a b : Nat} (h : a ≤ b) (hpair : ¬ (a = p ∧ b = p + 1)) :
+    swapIdx p a ≤ swapIdx p b := by
+  rcases eq_or_lt_of_le h with rfl | hlt
+  · exact le_refl _
+  · exact le_of_lt (swapIdx_lt hlt hpair)
+
+/-- The untimed event at a swapped index in the swapped execution is the
+    untimed event at the original index. -/
+theorem event_swapIdx_map {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {pre suf : List Ev} {f : Ev} {c d d' : Nat} {rd : Bool}
+    (hwf : x.WellFormed) (hL : evList x = pre ++ [f, .tick c d rd] ++ suf) :
+    ∀ i, i < x.size →
+      ((Execution.ofList (pre ++ [.tick c d' rd, f] ++ suf) dom dur).event
+        (swapIdx pre.length i)).map Ev.untimed = (x.event i).map Ev.untimed := by
+  have hsize : x.size = pre.length + 2 + suf.length := by
+    rw [← evList_length hwf, hL]
+    simp only [List.length_append, List.length_cons, List.length_nil]
+  have hevL : ∀ i, i < x.size → (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? = x.event i := by
+    intro i hi
+    rw [← hL]
+    exact evList_getElem? hwf hi
+  intro i hi
+  rw [ofList_event]
+  by_cases hi1 : i = pre.length
+  · subst hi1
+    have hσ : swapIdx pre.length pre.length = pre.length + 1 := by
+      simp only [swapIdx, ↓reduceIte]
+    rw [hσ, getElem?_swap_right]
+    have h2 := hevL pre.length hi
+    rw [getElem?_swap_left] at h2
+    rw [← h2]
+  · by_cases hi2 : i = pre.length + 1
+    · subst hi2
+      have hσ : swapIdx pre.length (pre.length + 1) = pre.length := by
+        have hne : ¬ (pre.length + 1 = pre.length) := by omega
+        simp only [swapIdx, hne, ↓reduceIte]
+      rw [hσ, getElem?_swap_left]
+      have h2 := hevL (pre.length + 1) hi
+      rw [getElem?_swap_right] at h2
+      rw [← h2]
+      simp only [Option.map_some, Ev.untimed]
+    · have hσ : swapIdx pre.length i = i := by
+        simp only [swapIdx]
+        rw [if_neg hi1, if_neg hi2]
+      rw [hσ]
+      have hlt : i < pre.length ∨ pre.length + 1 < i := by omega
+      rcases hlt with hlt | hgt
+      · have e1 : (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? = pre[i]? := by
+          rw [List.append_assoc, List.getElem?_append_left (l₁ := pre) (by omega)]
+        have e2 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[i]? = pre[i]? := by
+          rw [List.append_assoc, List.getElem?_append_left (l₁ := pre) (by omega)]
+        rw [e2, ← e1]
+        exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
+      · have e1 : (pre ++ [f, Ev.tick c d rd] ++ suf)[i]? =
+            suf[i - (pre.length + 2)]? := by
+          rw [List.getElem?_append_right (l₁ := pre ++ [f, Ev.tick c d rd]) (i := i) (by
+              simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
+          simp only [List.length_append, List.length_cons, List.length_nil]
+        have e2 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[i]? =
+            suf[i - (pre.length + 2)]? := by
+          rw [List.getElem?_append_right (l₁ := pre ++ [Ev.tick c d' rd, f]) (i := i) (by
+              simp only [List.length_append, List.length_cons, List.length_nil]; omega)]
+          simp only [List.length_append, List.length_cons, List.length_nil]
+        rw [e2, ← e1]
+        exact congrArg (fun o => o.map Ev.untimed) (hevL i hi)
+
+/-- The event at a swapped index, read untimed, with its context and hardware
+    flag, is the original event there. -/
+theorem event_swapIdx_some {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {pre suf : List Ev} {f : Ev} {c d d' : Nat} {rd : Bool}
+    (hwf : x.WellFormed) (hL : evList x = pre ++ [f, .tick c d rd] ++ suf)
+    {i : Nat} {e : Ev} (hev : x.event i = some e) :
+    ∃ e', (Execution.ofList (pre ++ [.tick c d' rd, f] ++ suf) dom dur).event
+        (swapIdx pre.length i) = some e' ∧
+      e'.untimed = e.untimed ∧ e'.ctx = e.ctx ∧ e'.ofHw = e.ofHw := by
+  have hi : i < x.size := (hwf.domain i).mp (by rw [hev]; rfl)
+  have hmap := event_swapIdx_map hwf hL i hi
+  rw [hev] at hmap
+  have hex : ∃ e', (Execution.ofList (pre ++ [.tick c d' rd, f] ++ suf) dom dur).event
+      (swapIdx pre.length i) = some e' := by
+    cases h2 : (Execution.ofList (pre ++ [.tick c d' rd, f] ++ suf) dom dur).event
+        (swapIdx pre.length i) with
+    | none =>
+      rw [h2] at hmap
+      simp only [Option.map_none, Option.map_some, Option.some.injEq] at hmap
+      cases hmap
+    | some e' => exact ⟨e', rfl⟩
+  obtain ⟨e', hev'⟩ := hex
+  have hu : e'.untimed = e.untimed := by
+    rw [hev'] at hmap
+    simp only [Option.map_some, Option.some.injEq] at hmap
+    exact hmap
+  refine ⟨e', hev', hu, ?_, ?_⟩
+  · rw [← ctx_untimed e', ← ctx_untimed e, hu]
+  · rw [← ofHw_untimed_swap e', ← ofHw_untimed_swap e, hu]
+
 /-- Happens-before transports along a tick swap over clean forms, away from
     the swapped pair itself. -/
 theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
