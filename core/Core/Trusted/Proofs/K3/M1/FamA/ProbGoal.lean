@@ -363,10 +363,13 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     (hE : ∀ q, M.elaborate q = elaborateText q)
     {h : Hw} (hrows : M.rowsHold p_det h) (hc : h.cpuFaults = false) :
     DeterministicRuns (M.execsA p_det h) (M.decl p_det).outside := by
-  have hf : h.faults = false :=
-    (f1_rowsHold_faultfree hrows.1 (by rw [pDet_rowsOf hE];
-      exact List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl))
-      (by rw [pDet_rowsOf hE]; exact List.mem_cons_self)).1
+  have h3mem : 3 ∈ M.rowsOf p_det := by
+    rw [pDet_rowsOf hE]
+    exact List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl)
+  have h7mem : 7 ∈ M.rowsOf p_det := by
+    rw [pDet_rowsOf hE]
+    exact List.mem_cons_self
+  have hf : h.faults = false := (f1_rowsHold_faultfree hrows.1 h3mem h7mem).1
   have hF : F1Facts (M.code p_det) (M.decl p_det) 1 0 :=
     f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1
   have hu0 : F1Inv (M.decl p_det) 1 (M.init p_det) :=
