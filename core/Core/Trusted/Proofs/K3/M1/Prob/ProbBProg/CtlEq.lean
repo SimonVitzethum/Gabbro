@@ -46,9 +46,9 @@ theorem view_eq_of_ctlEqCore {a b : TCtl} (h : CtlEqCore a b) (ins : Instr) :
 theorem touchOf_eq_of_ctlEqCore {a b a' b' : TCtl} (h : CtlEqCore a a')
     (h' : CtlEqCore b b') (ins : Instr) : a.touchOf b ins = a'.touchOf b' ins := by
   obtain ⟨hpc, hreg, hcap, hmsg, -, -, -⟩ := h
-  obtain ⟨hpc', -, -, -, -, -, -⟩ := h'
+  obtain ⟨hpc', hreg', -, -, -, -, -⟩ := h'
   cases ins <;> simp only [TCtl.touchOf, TCtl.touchAddr, TCtl.cellBases, TCtl.addr,
-    TCtl.takenPayload, hpc, hreg, hcap, hpc', hmsg]
+    TCtl.takenPayload, hpc, hreg, hcap, hpc', hreg', hmsg]
 
 theorem fitsB_ctlEqCore {x : Execution} {code : Code} {hw : Hw} {c i : Nat}
     {fw : List (Nat × Nat)} {ch : TChoice} {a b : TCtl} (h : CtlEqCore a b) :
