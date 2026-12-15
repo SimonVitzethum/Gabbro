@@ -184,7 +184,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   obtain ⟨tspawn, htspawn, hentry0⟩ := hspawnthread
   have hstarts : S.STrace.starts [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)] 3 1 :=
-    ⟨s3, 0, 3, t3.args, 1, [], htr3, by rw [hthreads1none],
+    ⟨s3, 0, 3, t3.args, 1, [], htr3, by simp only [hthreads1none, Option.isNone_none],
       by simp only [htr4, htspawn, Option.bind_some, Option.isSome_some]⟩
   have hprint1 : ∀ d ∈ ([DeclLine.switch 10022 10022] : List DeclLine),
       DeclPrintable d := by
