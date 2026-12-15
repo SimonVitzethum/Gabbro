@@ -144,11 +144,11 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact generic_answer_spawn pow64_pair.2)
   set s4 := S.callState S.genericOs hw s3 0 t3 1 [] with hs4def
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 0 := by
-    refine ⟨⟨0, fun q => if q = .rsp then S.word 0 else
-      S.word (S.genericOs.spawnRegs 3 t3.args t3.reg t3.flags q),
-      S.genericOs.spawnFlags 3 t3.args t3.reg t3.flags, [], false, 0, false⟩, ?_, rfl⟩
-    simp only [hs4def, S.callState, hstopS, hrngS, hspawnSome, hthreads1none,
-      Option.isNone_none, ↓reduceIte, hargs3, hrax3]
+    rw [hs4def]
+    simp only [S.callState, hstopS, hspawnSome, Option.map_none, ↓reduceIte]
+    rw [if_pos (⟨by rw [hthreads1none], hlt1⟩ :
+      (s3.threads 1).isNone ∧ ∀ j', j' < 1 → (s3.threads j').isSome = true)]
+    exact ⟨_, rfl, rfl⟩
   have hstep4 : S.SStep (M.simage (rText [.switch 10022 10022])).code S.genericOs hw s4 (.evict 0) _ :=
     S.SStep.evict
   have hrun : S.SRun (M.simage (rText [.switch 10022 10022])) S.genericOs hw (S.SState.start S.genericOs)
@@ -333,11 +333,11 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact generic_answer_spawn pow64_pair.2)
   set s4 := S.callState S.genericOs hw s3 0 t3 1 [] with hs4def
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 999 := by
-    refine ⟨⟨999, fun q => if q = .rsp then S.word 0 else
-      S.word (S.genericOs.spawnRegs 3 t3.args t3.reg t3.flags q),
-      S.genericOs.spawnFlags 3 t3.args t3.reg t3.flags, [], false, 999, false⟩, ?_, rfl⟩
-    simp only [hs4def, S.callState, hstopS, hrngS, hspawnSome, hthreads1none,
-      Option.isNone_none, ↓reduceIte, hargs3, hrax3]
+    rw [hs4def]
+    simp only [S.callState, hstopS, hspawnSome, Option.map_none, ↓reduceIte]
+    rw [if_pos (⟨by rw [hthreads1none], hlt1⟩ :
+      (s3.threads 1).isNone ∧ ∀ j', j' < 1 → (s3.threads j').isSome = true)]
+    exact ⟨_, rfl, rfl⟩
   have hstep4 : S.SStep (M.simage (rText [.switch 10023 10023])).code S.genericOs hw s4 (.evict 0) _ :=
     S.SStep.evict
   have hrun : S.SRun (M.simage (rText [.switch 10023 10023])) S.genericOs hw (S.SState.start S.genericOs)
