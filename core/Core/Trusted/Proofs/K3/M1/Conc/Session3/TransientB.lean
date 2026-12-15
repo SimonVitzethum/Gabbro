@@ -61,13 +61,14 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         have hevZ : (evList y ++ tail)[j]? = some (.recv c msg) := by
           rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj)]
           obtain ⟨e, he, hi'⟩ := getElem_evList hWF hj
-          rw [← hev] at hi'
+          have hee : e = Ev.recv c msg := Option.some.inj (he.symm.trans hev)
+          rw [hee] at hi'
           exact hi'
         rw [← hview]
         have hsilZ : Silent (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
             h.hash c i t2 (Instr.take 1 0)
-            { t2 with msg := fun r => if r = 1 then some (j, msg) else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1 } :=
+            { t2 with msg := (fun r => if r = 1 then some (j, msg) else t2.msg r),
+              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), pc := t2.pc + 1 } :=
           Silent.take 1 0 j msg hevZ hqid
             (by
               exact sess_hb_append hWF hcls hHoffY hj hi hHb)
@@ -114,16 +115,16 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         have htouch : t2.touchOf {t2 with msg := fun r => if r = 1 then some (j, msg)
               else t2.msg r,
-            msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
-            t.touchOf {t with msg := fun r => if r = 1 then some (j, msg) else t.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) := by
+            msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), pc := t2.pc + 1} (Instr.take 1 0) =
+            t.touchOf {t with msg := (fun r => if r = 1 then some (j, msg) else t.msg r),
+              msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r), pc := t.pc + 1} (Instr.take 1 0) := by
           have h1 : t2.touchOf {t2 with msg := fun r => if r = 1 then some (j, msg)
                 else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
+              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), pc := t2.pc + 1} (Instr.take 1 0) =
               (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [], 0⟩ : Touch) := rfl
           have h2 : t.touchOf {t with msg := fun r => if r = 1 then some (j, msg)
                 else t.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) =
+              msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r), pc := t.pc + 1} (Instr.take 1 0) =
               (⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [], 0⟩ : Touch) := rfl
           rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
@@ -145,8 +146,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         rw [← hview]
         have hsilZ : Silent (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
             h.hash c i t2 (Instr.take 1 0)
-            { t2 with msg := fun r => if r = 1 then none else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1 } :=
+            { t2 with msg := (fun r => if r = 1 then none else t2.msg r),
+              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), pc := t2.pc + 1 } :=
           Silent.takeNone 1 0 (fun j' msg' hev' hqid' hHb' => by
             have hj'lt : j' < y.size := Nat.lt_trans
               ((ofList_wellFormed_any (evs := evList y ++ tail)
@@ -169,15 +170,15 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               sess_hb_append hWF hcls hHoffY hj'lt hklt hk1,
               sess_hb_append hWF hcls hHoffY hklt hi hk2⟩)
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
-        have htouch : t2.touchOf {t2 with msg := fun r => if r = 1 then none else t2.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
-            t.touchOf {t with msg := fun r => if r = 1 then none else t.msg r,
-              msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) := by
-          have h1 : t2.touchOf {t2 with msg := fun r => if r = 1 then none else t2.msg r,
-                msgLab := fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r, pc := t2.pc + 1} (Instr.take 1 0) =
+        have htouch : t2.touchOf {t2 with msg := (fun r => if r = 1 then none else t2.msg r),
+              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), pc := t2.pc + 1} (Instr.take 1 0) =
+            t.touchOf {t with msg := (fun r => if r = 1 then none else t.msg r),
+              msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r), pc := t.pc + 1} (Instr.take 1 0) := by
+          have h1 : t2.touchOf {t2 with msg := (fun r => if r = 1 then none else t2.msg r),
+                msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), pc := t2.pc + 1} (Instr.take 1 0) =
               (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [], 0⟩ : Touch) := rfl
-          have h2 : t.touchOf {t with msg := fun r => if r = 1 then none else t.msg r,
-                msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r, pc := t.pc + 1} (Instr.take 1 0) =
+          have h2 : t.touchOf {t with msg := (fun r => if r = 1 then none else t.msg r),
+                msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r), pc := t.pc + 1} (Instr.take 1 0) =
               (⟨t.pc, t.pc + 1, 0, t.reg, t.reg, [], 0⟩ : Touch) := rfl
           rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         rw [htouch]
