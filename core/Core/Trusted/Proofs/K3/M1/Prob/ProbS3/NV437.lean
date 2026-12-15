@@ -251,25 +251,26 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hpick : schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k) = (some ev, st'))
     (hdraw : S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)) = none)
-    (hevthread : (some ev).bind S.SEv.thread = some 0)
+    {inc : Nat}
+    (hsteps_inc : S.stepsOfS (M.simage p_ends) os 0
+      (endsSchedPath M os hw hos k ++ [(some ev, st')]) =
+        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) + inc)
     (hfa_match : (match some ev with
       | some (.call _ n args r _) =>
         if (M.simage p_ends).io.input n args = some 0 then some r else none
       | _ => none) = none)
     (hevnotbad : ev ≠ .crash ∧ ∀ a v, ev ≠ .fault a v)
-    (hofferst' : st'.offer = (S.lastS os (endsSchedPath M os hw hos k)).offer)
     (htnext : st'.threads 0 = some t'') :
     S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos (k + 1)) ∧
       endsInv (S.lastS os (endsSchedPath M os hw hos (k + 1))) ∧
       S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos (k + 1)) =
-        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) + 1 ∧
+        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) + inc ∧
       S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos (k + 1)) =
         S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) ∧
       (∀ ch ∈ endsSchedPath M os hw hos (k + 1), ch.1 ≠ some .crash ∧
         ∀ a v, ch.1 ≠ some (.fault a v)) ∧
-      (S.lastS os (endsSchedPath M os hw hos (k + 1))).offer =
-        (S.lastS os (endsSchedPath M os hw hos k)).offer ∧
+      (S.lastS os (endsSchedPath M os hw hos (k + 1))).offer = st'.offer ∧
       (∀ t', (S.lastS os (endsSchedPath M os hw hos (k + 1))).threads 0 = some t' → t' = t'') := by
   have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
     rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
@@ -315,9 +316,8 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       cases h1none
     · rw [hpick_eq] at hstepk
       exact endsInv_step hE hf ht hos0 hhw hinv hstepk
-  · rw [hpath_pick, hpick_eq, stepsOfS_append]
-    simp only [hevthread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
-      ↓reduceIte]
+  · rw [hpath_pick, hpick_eq]
+    exact hsteps_inc
   · have hchoice1 : (S.pickS (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
           ((fun j => if j = 4 then 1 else 0) k)).1 = some ev := by
@@ -347,7 +347,7 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       subst hch
       exact ⟨fun hh => hevnotbad.1 (Option.some.inj hh),
         fun a v hh => hevnotbad.2 a v (Option.some.inj hh)⟩
-  · rw [hlaststate, hofferst']
+  · rw [hlaststate]
   · intro t' ht'
     rw [hlaststate, htnext] at ht'
     exact (Option.some.inj ht').symm
@@ -381,7 +381,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (endsSchedPath M os hw hos (k + 1)) ∧
       endsInv (S.lastS os (endsSchedPath M os hw hos (k + 1))) ∧
       S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos (k + 1)) =
-        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) + 1 ∧
+        S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) + inc ∧
       S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos (k + 1)) = some 1 ∧
       (∀ ch ∈ endsSchedPath M os hw hos (k + 1), ch.1 ≠ some .crash ∧
         ∀ a v, ch.1 ≠ some (.fault a v)) ∧
@@ -465,5 +465,24 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   · intro t' ht'
     rw [hlaststate, htnext] at ht'
     exact (Option.some.inj ht').symm
+
+/-- The invariant of the schedule path of `p_ends` after `k` filled picks: reached, the
+    state invariant, the step count (the offer step does not count), the first answer,
+    no crash or fault choice, the stage `rip` and blocking state, and the offer. -/
+def endsSchedPathInv (M : CodeModel) (os : S.Os) (hw : S.SHw)
+    (hos : S.OsOk S.genericContract os) (k : Nat) : Prop :=
+  S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+      (endsSchedPath M os hw hos k) ∧
+    endsInv (S.lastS os (endsSchedPath M os hw hos k)) ∧
+    S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) =
+      k - (if 4 ≤ k then 1 else 0) ∧
+    (k ≤ 4 → S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) = none) ∧
+    (4 < k → S.firstAnswerS (M.simage p_ends) 0 (endsSchedPath M os hw hos k) = some 1) ∧
+    (∀ ch ∈ endsSchedPath M os hw hos k, ch.1 ≠ some .crash ∧
+      ∀ a v, ch.1 ≠ some (.fault a v)) ∧
+    (∀ t, (S.lastS os (endsSchedPath M os hw hos k)).threads 0 = some t →
+      t.done = false ∧ t.rip = stageRip k ∧ (k = 2 → t.blocked = false) ∧
+      ((k = 3 ∨ k = 4) → t.blocked = true)) ∧
+    (S.lastS os (endsSchedPath M os hw hos k)).offer = if k = 4 then [(0, 0)] else []
 
 end Gabbro.Core.Goal.M1

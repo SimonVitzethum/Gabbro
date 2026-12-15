@@ -309,3 +309,4 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresTail1
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresTail2
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.ExpPos
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Step
