@@ -149,7 +149,8 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (t := (t1.atJoin (M.code rB6).joinAt))
       0 1 0 0 true none none rfl using 2
     rw [ht1def]
-    simp only [sendEvB6, TCtl.next, TCtl.atJoin, TCtl.putRel, TCtl.put, TCtl.init, ↓reduceIte,
+    simp only [sendEvB6, joinLabel, TCtl.next, TCtl.atJoin, TCtl.putRel, TCtl.put, TCtl.init,
+      ↓reduceIte,
       TCtl.ctlLab, List.filter_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero, Bool.true_and,
       Bool.and_true, show (1 : Nat) % 2 ^ 64 = 1 from rfl, show ¬ (0 : Nat) = 1 by omega]
   have hthread : Thread xSendB6 (M.code rB6) h 0 (TCtl.init (M.code rB6) 0)
