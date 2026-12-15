@@ -20,7 +20,7 @@ open Gabbro.Core.Goal
 
 /-- The other contexts keep program counter `3` after a control update at context `0`. -/
 theorem pcRange_other {u : CSys} {X : Ctl} (hu : PBigInv u) {c : Ctx} (hc : c ≠ 0) :
-    ((upd u.ctl 0 X) c).pc = 3 := by
+    ((upd u.ctl 0 X) c).pc = pBigBase := by
   rw [updAtOther _ _ hc]
   exact hu.pcRange.2.2 c hc
 
