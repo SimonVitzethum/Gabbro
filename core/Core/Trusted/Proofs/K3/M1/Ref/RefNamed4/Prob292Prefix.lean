@@ -301,7 +301,7 @@ theorem eventsOfPrefix_zero (n : Nat) :
       simp only [loopPairs, suffixPairs, List.getElem_map, List.getElem_range',
         Nat.zero_add, Nat.one_mul]
     rw [hgi, hgj]
-    refine hpo hij ?_ ?_ ?_ ?_ ?_
+    refine hpo (ea := loopEv i) (eb := loopEv j) hij ?_ ?_ ?_ ?_ ?_
     · simp only [loopEvs, List.getElem?_map, List.getElem?_range, hin, ↓reduceIte,
         Option.map_some]
     · simp only [loopEvs, List.getElem?_map, List.getElem?_range, hjn, ↓reduceIte,
