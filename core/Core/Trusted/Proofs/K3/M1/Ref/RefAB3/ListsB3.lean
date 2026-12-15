@@ -43,8 +43,8 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
     (hAccess : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
       evs[i]? = some (.access hh e a d) → (M.decl p).outside e.ctx = true →
       e.value < 2 ^ 64)
-    (hAlloc : ∀ (i c base size gen owner label kind purpose du : Nat)
-      (ly : Nat → Option (Nat × Nat)),
+    (hAlloc : ∀ (i c base size gen owner label purpose du : Nat)
+      (kind : CellKind) (ly : Nat → Option (Nat × Nat)),
       evs[i]? = some (.alloc c base size gen owner label kind purpose du ly) →
       (M.decl p).outside c = true →
       label = (M.decl p).clearance c ∧ owner = M.initDom p c) :
@@ -72,7 +72,7 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
     fun i c base size gen owner label kind purpose du ly hi =>
-      hAlloc i c base size gen owner label kind purpose du ly hi⟩
+      hAlloc i c base size gen owner label purpose du kind ly hi⟩
   · funext c
     show (0 : Nat) = M.initDom p c
     exact (hdoms c).symm
@@ -133,7 +133,10 @@ theorem threadSend29 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
     Thread xPlain (M.code r29) hw 0 (TCtl.init (M.code r29) 0)
       [(0, sendEvN), (1, tickEvN), (2, touchEvN)] := by
   have hcode : M.code r29 = elaborateText r29 :=
-    code_eq_elaborate hE (devices_printNil r29_textOk r29_ne)
+    code_eq_elaborate hE (by
+      show devicesOfText (printTextOf r29D r29S) = []
+      rw [devicesOfText_printTextOf r29_declPrintable r29_textOk r29_ne]
+      rfl)
   have hpc : (TCtl.init (M.code r29) 0).pc = 2 := by
     show (M.code r29).entry 0 = 2
     rw [hcode]
@@ -203,8 +206,8 @@ theorem k3m1_nv230_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r29 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 28 True := by
-  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
-      hmcaE, hholds⟩ :=
+  obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _,
+      htcellE, _, hmcaE, hholds⟩ :=
     refHwExists
   have hdur : ∀ ins w v, h.dur ins w v = 1 := fun ins w v => by rw [hdurE]
   have htouch : ∀ w ins t, h.touch w ins t = 0 := fun w ins t => by rw [htouchE]
@@ -254,7 +257,10 @@ theorem k3m1_nv230_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (mem4_runtime hmem4)
       (fun i l v hi => mem4_no_fault hmem4 hi)
       (fun i hi => mem4_no_crash hmem4 hi)
-      (fun i cell w hi => mem4_no_noise hmem4 hi)
+      (fun i cell w hi => by
+        have hm := List.mem_of_getElem? hi
+        simp only [evsPlain, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false, sendEvN, tickEvN, touchEvN, reduceCtorEq] at hm)
       (fun i l hi => mem4_no_writeBack hmem4 hi)
       (fun i c c' hs hi => mem4_no_preempt hmem4 hi)
       (fun i c m hi => (mem4_no_recv hmem4 hi).elim)
