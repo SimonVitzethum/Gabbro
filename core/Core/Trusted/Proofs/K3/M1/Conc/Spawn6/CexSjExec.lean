@@ -255,8 +255,12 @@ theorem sjCex_eventsOf_zero :
         (List.mem_cons_of_mem _ List.mem_cons_self)))
     · have he : e = .spawn 0 1 0 := Option.some.inj hi.symm
       subst he
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      exact List.mem_cons_self
     · have he : e = .endCtx 1 := Option.some.inj hi.symm
       subst he
       rcases hdisj with ⟨hctx, -⟩ | hcr
@@ -264,9 +268,13 @@ theorem sjCex_eventsOf_zero :
       · cases hcr
     · have he : e = .tick 0 1 false := Option.some.inj hi.symm
       subst he
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        List.mem_cons_self))))))
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      exact List.mem_cons_self
     · have he : e = .tick 1 1 false := Option.some.inj hi.symm
       subst he
       rcases hdisj with ⟨hctx, -⟩ | hcr
@@ -274,9 +282,14 @@ theorem sjCex_eventsOf_zero :
       · cases hcr
     · have he : e = .touch 0 0 0 := Option.some.inj hi.symm
       subst he
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self)))))))
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      apply List.mem_cons_of_mem
+      exact List.mem_cons_self
     · have he : e = .touch 1 0 0 := Option.some.inj hi.symm
       subst he
       rcases hdisj with ⟨hctx, -⟩ | hcr
