@@ -63,7 +63,7 @@ theorem filterMap_range_getElem? {f : Nat → Option Ev} :
         exact hget i hin
       · have hi2 : i = n := by omega
         rw [hi2, List.getElem?_append_right (l₁ := (List.range n).filterMap f) (i := n) (by rw [hlen])]
-        simp only [Nat.sub_self]
+        simp only [hlen, Nat.sub_self]
         cases hfn' : f n with
         | none =>
           rw [hfn'] at hfn
@@ -163,7 +163,8 @@ theorem foldl_take_swapIdx {α : Type} {step : α → Ev → α} {init : α} {pr
       have h1 : (pre ++ [t', f] ++ suf).take (pre.length + 1) = pre ++ [t'] := by
         rw [List.append_assoc, List.take_append,
           List.take_of_length_le (by omega : pre.length ≤ pre.length + 1)]
-        simp only [Nat.add_sub_cancel_left, List.take_cons, List.take_nil, List.nil_append]
+        simp only [Nat.add_sub_cancel_left, List.cons_append]
+        rfl
       have h2 : (pre ++ [f, t] ++ suf).take pre.length = pre := by
         rw [List.append_assoc, List.take_append_of_le_length (le_refl _),
           List.take_of_length_le (le_refl _)]
