@@ -64,7 +64,7 @@ theorem sj_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
 theorem sj_table_spawn {C : Code} (hInstr : SjInstrTable C) :
     ∀ pc i, C.instr pc = some i → (∃ r d, i = .spawn r d) → pc = 3 := by
   intro pc i hi hsp
-  rcases hInstr pc i hi with ⟨hpc, -⟩ | ⟨hpc, hi2⟩ | ⟨hpc, -⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ |
+  rcases hInstr pc i hi with ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, -⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ |
     ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩
   · obtain ⟨r, d, hid⟩ := hsp
     rw [hi2] at hid
@@ -406,11 +406,11 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         intro i d hi2
         exact hevOf.1 i _ hi2 (Or.inl ⟨rfl, rfl⟩)
       exact spawnOnce_execution (sj_table_spawn hInstr) (sj_table_step hInstr)
-        (Or.inr (Or.inl rfl)) (by
+        (Or.inr (Or.inr rfl)) (by
           intro pc hpre hpost
           rcases hpre with rfl | rfl | rfl <;>
             rcases hpost with h | h | h | h | h | h <;> omega)
-        (by rw [hentry0 0 (by omega)]; exact Or.inl rfl) hx2.1.1 hth hevOf.2.2 hevOf.2.1
+        (by rw [hentry0 0 (by omega)]; exact Or.inl rfl) hx.1.1 hth hevOf.2.2 hevOf.2.1
         hmem i j 0 0 hi hj hij
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
