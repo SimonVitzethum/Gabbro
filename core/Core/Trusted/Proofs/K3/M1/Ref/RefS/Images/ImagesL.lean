@@ -173,7 +173,6 @@ theorem inOutAdv_valid {img : S.SImage} {hw : S.SHw}
             fun party a hv => by rw [hp2] at hv; exact S.SEv.noConfusion hv⟩
         · have hev : (inOutChoice hw v j).1 = none := by
             rw [inOutChoice_ge7 j hge]
-            rfl
           rw [hev] at hj
           cases hj
   · intro h d hreach hd
@@ -258,6 +257,7 @@ theorem inOutAdv_probS {img : S.SImage} {hw : S.SHw}
     fun h => inOutChoice_draw_none hio hrandom h.length
   simp only [S.probS]
   rw [expOfG_inOutHist hdraw]
+  classical
   show (if (∃ b t, S.SObs.out 0 0 (S.word 1) b t ∈
       S.observe img hw 0 (S.traceOf S.genericOs (inOutHistFrom (inOutAdv hw v) [] 7))) then
       (1 : ℚ) else 0) = if v = 1 then 1 else 0
