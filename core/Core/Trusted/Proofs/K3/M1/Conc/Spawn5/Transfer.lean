@@ -204,11 +204,9 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
           | nil =>
             show y.size ≤ (Execution.ofList (evList y ++ []) dom0 dur).size
             rw [List.append_nil, ofList_size, length_evList hWF]
-            exact Nat.le_refl _
           | cons e es =>
             show y.size ≤ (evList y).length
             rw [length_evList hWF]
-            exact Nat.le_refl _
         exact domainAt_append_at_size hWF hHoffY hdomEq tail' hdomc0
           (hspawnY0 hB') (hspawnZ0 tail' hforms' hB') (hswitchY0 hB')
           (hswitchZ tail' hforms' hB') hdm hj
@@ -454,7 +452,8 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
           (List.mem_cons_of_mem _ hp))
       obtain ⟨q, hq, hltq, hqc⟩ := hend p hpmem hpe
       rcases List.mem_cons.mp hq with rfl | hq1
-      · have hHb := (List.pairwise_cons.mp hpair).1 p hp
+      · have hHb := (List.pairwise_cons.mp hpair).1 p
+          (List.mem_append_right _ (List.mem_cons_of_mem _ hp))
         have hlt := hWF.hbForward _ _ hHb
         exact absurd hltq (by omega)
       rcases List.mem_append.mp hq1 with hqev | hq2
