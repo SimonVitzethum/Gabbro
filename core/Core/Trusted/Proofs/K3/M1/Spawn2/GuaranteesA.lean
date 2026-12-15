@@ -202,8 +202,8 @@ theorem pm_confinement_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       ∀ k st, (CEv.emit e)[k]? = some st →
         confinementAt (u.ref.after ((CEv.emit e).take k)) st := by
     intro u hu e v hstep k st hk
-    obtain ⟨-, -, -, -, -, -, -, -, -, -, hspw⟩ := hu
     obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hstep
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, hspw⟩ := hu
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
       ⟨d, cell, w, rfl, -, hst2⟩ | ⟨d, cell, w, rfl, hpcp, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
       ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
