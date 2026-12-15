@@ -26,16 +26,8 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hk : s.threads k = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
     (hcode : (M.simage p_big).code t.rip = some i)
     (hexec : S.Exec hw s.starts s.mem t i t' m')
-    (hst' : s' = ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
-      match i with
-      | .xchg o _ | .cmpxchg o _ => (S.wordsOf (t.addr o) 8).map
-          (fun w => (some k, w, S.read64 s.mem w, [])) ++ s.stale
-      | .lfence => s.stale.map fun e => (e.1, e.2.1, e.2.2.1, k :: e.2.2.2)
-      | _ => s.stale, s.starts,
-      match i with
-      | .div r => ((t.reg .rdx * S.wordMod + t.reg .rax) / t.reg r,
-          (t.reg .rdx * S.wordMod + t.reg .rax) % t.reg r)
-      | _ => s.quot, s.flushing, s.mapped, s.offer⟩) :
+    (hthreads : s'.threads = fun j => if j = k then some t' else s.threads j)
+    (hflushing : s'.flushing = s.flushing) :
     bigInv s' ∧ bigClass (.exec k t.rip) := by
   obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
   have hk0 : k = 0 := by
@@ -60,13 +52,14 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       tg ≠ 374 := by
     intro cc tg htg
     exact bigTargets_facts ((bigTemplate_facts ho).2.2 cc tg (by rw [htg]))
-  rw [hst']
-  refine ⟨⟨?_, ?_, hinv_flushing⟩, ⟨rfl, hrip8⟩⟩
+  refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
   · intro j hj
+    rw [hthreads]
     change (if j = 0 then some t' else s.threads j) = none
     rw [if_neg hj]
     exact hinv_threads j hj
   · intro t'' ht''
+    rw [hthreads] at ht''
     change (if (0 : Nat) = 0 then some t' else s.threads 0) = some t'' at ht''
     simp only [↓reduceIte, Option.some.injEq] at ht''
     subst ht''
@@ -514,5 +507,8 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           change t.done = true at hd
           rw [hdone] at hd
           cases hd
+  · intro x hx
+    rw [hflushing] at hx
+    exact hinv_flushing x hx
 
 end Gabbro.Core.Goal.M1
