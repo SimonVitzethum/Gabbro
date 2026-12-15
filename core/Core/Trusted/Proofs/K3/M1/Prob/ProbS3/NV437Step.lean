@@ -132,9 +132,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -173,9 +174,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     have hblocked1false : t.blocked = false := by
       cases hb : t.blocked with
       | false => rfl
@@ -226,9 +228,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.wait 0) ≠ .crash ∧ ∀ a v, (S.SEv.wait 0) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     have htnext : ((⟨fun j => if j = 0 then some { t with blocked := true }
         else (S.lastS os (endsSchedPath M os hw hos 2)).threads j,
         (S.lastS os (endsSchedPath M os hw hos 2)).mem,
@@ -285,9 +288,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.offer 0 (t.reg .rax)) ≠ .crash ∧
         ∀ a v, (S.SEv.offer 0 (t.reg .rax)) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     have htnext : ({ S.lastS os (endsSchedPath M os hw hos 3) with
         offer := (0, t.reg .rax) :: (S.lastS os (endsSchedPath M os hw hos 3)).offer } :
         S.SState).threads 0 = some t := ht0
@@ -404,9 +408,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -445,9 +450,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -486,9 +492,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
@@ -534,9 +541,10 @@ theorem endsSchedPath_succ_early {M : CodeModel} {os : S.Os} {hw : S.SHw}
           if (M.simage p_ends).io.input n args = some 0 then some r else none
         | _ => none) = none := rfl
     have hevnotbad : (S.SEv.exec 0 t.rip) ≠ .crash ∧ ∀ a v, (S.SEv.exec 0 t.rip) ≠ .fault a v :=
-      by constructor
-      · intro hh; cases hh
-      · intro a v hh; cases hh
+      by
+        constructor
+        · intro hh; cases hh
+        · intro a v hh; cases hh
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_succ_execState hE hf ht hos
       hos0 hhw hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad
     refine ⟨hr, hi, ?_, ?_, ?_, hnotb, ?_, ?_⟩
