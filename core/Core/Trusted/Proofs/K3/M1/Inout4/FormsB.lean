@@ -146,12 +146,13 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           rw [← ofList_append_event hWF tail hi]
           exact hiEv
         exact (bformInout_not_access (hcls _ _ hiy) rfl).elim
-      · rw [hHoffY]
-        exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff hWF tail hi hj).mp hh)))
-      · have hjy : y.event j = some (.spawn c c' d) := by
-          rw [← ofList_append_event hWF tail hj]
+      · refine Hb.sw (Or.inr (Or.inl ?_))
+        rw [hHoffY]
+        exact (canonical_append_iff hWF tail hi hj).mp hh
+      · have hiy : y.event i = some (.spawn c c' d) := by
+          rw [← ofList_append_event hWF tail hi]
           exact hsp
-        exact (bformInout_not_spawn (hcls _ _ hjy) rfl).elim
+        exact (bformInout_not_spawn (hcls _ _ hiy) rfl).elim
       · have hiy : y.event i = some (.endCtx c') := by
           rw [← ofList_append_event hWF tail hi]
           exact hEnd
