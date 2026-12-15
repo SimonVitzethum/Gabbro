@@ -237,7 +237,9 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
     (fun k hk => (hne k hk).symm)
   constructor <;> intro hh
   · obtain ⟨hlt, hdisj⟩ := hh
+  simp only [] at hdisj
     refine ⟨hlt, ?_⟩
+    simp only []
     rcases hdisj with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
     · obtain ⟨c1, c2, ll, rank, e1, e2, hk⟩ := h1
       refine Or.inl ⟨c1, c2, ll, rank, ?_, ?_, ?_⟩
@@ -341,7 +343,9 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
         · subst hj; rw [hlenm] at e2; simp only [reduceCtorEq] at e2
         · rw [← hne j hj]; exact e2
   · obtain ⟨hlt, hdisj⟩ := hh
+  simp only [] at hdisj
     refine ⟨hlt, ?_⟩
+    simp only []
     rcases hdisj with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
     · obtain ⟨c1, c2, ll, rank, e1, e2, hk⟩ := h1
       refine Or.inl ⟨c1, c2, ll, rank, ?_, ?_, ?_⟩
