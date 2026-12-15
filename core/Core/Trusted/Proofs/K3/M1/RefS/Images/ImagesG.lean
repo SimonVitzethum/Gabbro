@@ -244,6 +244,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           by_cases hj : j = 0
           · subst hj
             simp only [↓reduceIte, hbuf]
+            rfl
           · simp only [hj, ↓reduceIte]
             have hj0 := hthreads j
             simp only [if_neg hj] at hj0
@@ -370,7 +371,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           show thr.args.getD 0 0 = 0
           show thr.reg .rdi = 0
           exact hrdi
-        · intro r2 args r3 ps2 heq
+        · intro args r ps heq
           rw [hraxe] at heq
           cases heq
       · rw [hrip, hcode2] at hcode
@@ -453,8 +454,11 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         rw [hrip, h5] at hcode
         cases hcode
   | evict =>
-      exact ⟨seen, ⟨thr, hthreads, hphase⟩, fun r args ps heq => by cases heq,
-        fun args r ps heq => by cases heq⟩
+      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+      · intro r args ps heq
+        cases heq
+      · intro args r ps heq
+        cases heq
   | crash hcr =>
       rw [hcrashes] at hcr
       cases hcr
@@ -465,14 +469,23 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       rw [hcpu] at hcpu'
       cases hcpu'
   | spec hk hdone hblocked htrans =>
-      exact ⟨seen, ⟨thr, hthreads, hphase⟩, fun r args ps heq => by cases heq,
-        fun args r ps heq => by cases heq⟩
+      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+      · intro r args ps heq
+        cases heq
+      · intro args r ps heq
+        cases heq
   | outside hv =>
-      exact ⟨seen, ⟨thr, hthreads, hphase⟩, fun r args ps heq => by cases heq,
-        fun args r ps heq => by cases heq⟩
+      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+      · intro r args ps heq
+        cases heq
+      · intro args r ps heq
+        cases heq
   | outsideRead =>
-      exact ⟨seen, ⟨thr, hthreads, hphase⟩, fun r args ps heq => by cases heq,
-        fun args r ps heq => by cases heq⟩
+      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+      · intro r args ps heq
+        cases heq
+      · intro args r ps heq
+        cases heq
   | sampled hcond hrun' hv hcast =>
       exfalso
       rw [hsamp, hspec] at hcond
@@ -500,8 +513,11 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         rw [hrip, h5] at hcode
         cases hcode
   | flushDone hf =>
-      exact ⟨seen, ⟨thr, hthreads, hphase⟩, fun r args ps heq => by cases heq,
-        fun args r ps heq => by cases heq⟩
+      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+      · intro r args ps heq
+        cases heq
+      · intro args r ps heq
+        cases heq
   | wait hk hdone hcode hblocks hblocked =>
       obtain ⟨rfl, rfl⟩ := hk0t hk
       rcases hphase with ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
@@ -559,20 +575,20 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         ⟨hrip, -, -, -, -, -, -⟩ | ⟨r', hrb, hrip, -, -, -, -, -, -⟩ |
         ⟨r', hrb, hrip, -, -, -, -, -, -⟩ | ⟨r', hrb, hrip, -, -, -, -, -, -⟩ | ⟨r', hrb, hrip, hseen⟩
       · rw [hrip, hcode0] at hcode
-        rcases hcode with h | h <;> rw [hcode0] at h <;> cases h
+        rcases hcode with h | h <;> cases h
       · rw [hrip, hcode1] at hcode
-        rcases hcode with h | h <;> rw [hcode1] at h <;> cases h
+        rcases hcode with h | h <;> cases h
       · rw [hrip, hcode1] at hcode
-        rcases hcode with h | h <;> rw [hcode1] at h <;> cases h
+        rcases hcode with h | h <;> cases h
       · rw [hrip, hcode2] at hcode
-        rcases hcode with h | h <;> rw [hcode2] at h <;> cases h
+        rcases hcode with h | h <;> cases h
       · rw [hrip, hcode3] at hcode
-        rcases hcode with h | h <;> rw [hcode3] at h <;> cases h
+        rcases hcode with h | h <;> cases h
       · rw [hrip, hcode4] at hcode
-        rcases hcode with h | h <;> rw [hcode4] at h <;> cases h
+        rcases hcode with h | h <;> cases h
       · have h5 := hcode5 5 (Nat.le_refl 5)
         rw [hrip, h5] at hcode
-        rcases hcode with h | h <;> rw [h5] at h <;> cases h
+        rcases hcode with h | h <;> cases h
   | outsideOffer hk hdone hcode hblocks =>
       obtain ⟨rfl, rfl⟩ := hk0t hk
       rcases hphase with ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
@@ -582,10 +598,16 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         ⟨r', hrb, hrip, hraxe, -, -, -, -, hseen⟩ | ⟨r', hrb, hrip, hseen⟩
       · rw [hrip, hcode0] at hcode
         cases hcode
-      · exact ⟨none, ⟨thr, hthreads, hphase⟩, fun r args ps heq => by cases heq,
-          fun args r ps heq => by cases heq⟩
-      · exact ⟨none, ⟨thr, hthreads, hphase⟩, fun r args ps heq => by cases heq,
-          fun args r ps heq => by cases heq⟩
+      · refine ⟨none, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+        · intro r args ps heq
+          cases heq
+        · intro args r ps heq
+          cases heq
+      · refine ⟨none, ⟨thr, hthreads, hphase⟩, ?_, ?_⟩
+        · intro r args ps heq
+          cases heq
+        · intro args r ps heq
+          cases heq
       · rw [hrip, hcode2] at hcode
         cases hcode
       · rw [hrip, hcode3] at hcode
