@@ -76,6 +76,10 @@ theorem transientB_det_sessGen_emit_step {C : Code}
   obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ |
     ⟨hpc1, rins⟩) := hInstr t.pc ins hinstr
   · subst rins
+    have hestores : e.stores = [] := by
+      cases hem with
+      | send q p label channel released auth ai hAuth => rfl
+    rw [hestores] at ih
     cases h2 with
     | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 _ _ hsil2 _ =>
         obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
@@ -137,6 +141,10 @@ theorem transientB_det_sessGen_emit_step {C : Code}
           exact hinstr
         exact (hnotfits2 ⟨.send 0 2 0 0 false none, hinstr2, htrans, hpass⟩).elim
   · subst rins
+    have hestores : e.stores = [] := by
+      cases hem with
+      | ask qq => rfl
+    rw [hestores] at ih
     cases h2 with
     | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 _ _ hsil2 _ =>
         obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
@@ -197,6 +205,10 @@ theorem transientB_det_sessGen_emit_step {C : Code}
   · rw [rins] at hem
     cases hem
   · subst rins
+    have hestores : e.stores = [] := by
+      cases hem with
+      | send q p label channel released auth ai hAuth => rfl
+    rw [hestores] at ih
     cases h2 with
     | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 _ _ hsil2 _ =>
         obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
