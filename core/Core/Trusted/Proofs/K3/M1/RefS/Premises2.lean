@@ -358,7 +358,8 @@ theorem no_large_switch_declLines :
     rfl | rfl | rfl | rfl | rfl | rfl
   · intro N _ hmem
     rw [p0_declLines] at hmem
-    exact absurd hmem (List.not_mem_nil _)
+    simp only [List.mem_nil_iff] at hmem
+    exact False.elim hmem
   · intro N _ hmem
     rw [pDet_text.1] at hmem
     simp only [pDetD, List.mem_singleton] at hmem
@@ -401,7 +402,8 @@ theorem no_large_switch_declLines :
     rcases hmem with h | h <;> cases h
   · intro N _ hmem
     rw [pInout_text.1] at hmem
-    exact absurd hmem (List.not_mem_nil _)
+    simp only [pInoutD, List.mem_nil_iff] at hmem
+    exact False.elim hmem
   · intro N _ hmem
     rw [pSessA_text.1] at hmem
     simp only [pSessAD, List.mem_singleton] at hmem
@@ -412,7 +414,8 @@ theorem no_large_switch_declLines :
     cases hmem
   · intro N _ hmem
     rw [pMem_text.1] at hmem
-    exact absurd hmem (List.not_mem_nil _)
+    simp only [pMemD, List.mem_nil_iff] at hmem
+    exact False.elim hmem
   · intro N _ hmem
     rw [pSpawnJoin_text.1] at hmem
     simp only [pSpawnJoinD, List.mem_singleton] at hmem
@@ -440,7 +443,7 @@ theorem refS_text_ne_L {ds : List DeclLine} {N : Nat} (hN : 10000 ≤ N)
   have hmem : DeclLine.switch N N ∈ declLines q := by
     rw [← heq, rText_declLines hds]
     simp only [List.mem_append, List.mem_singleton]
-    exact Or.inr rfl
+    exact Or.inr trivial
   exact no_large_switch_declLines q hq N hN hmem
 
 /-- No refuter text is a program text of `M1`. -/
@@ -450,7 +453,6 @@ theorem refS_refTexts_ne_L :
   simp only [refPairs, List.mem_map, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at hp
   obtain ⟨⟨t, g⟩, hmem, rfl⟩ := hp
-  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
