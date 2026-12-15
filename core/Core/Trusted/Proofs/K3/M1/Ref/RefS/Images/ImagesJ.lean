@@ -185,16 +185,15 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
   have htr6 : tr[6]? = some (s6, S.SEv.call 0 (t5.reg .rax) t5.args 0 []) := rfl
   have hop6 : tr.op img 6 = none := by
     have hann4 : img.ann 4 = none := hann 4
-    simp only [S.STrace.op, htr6, ht5, ht5rip, hann4]
+    simp only [S.STrace.op, htr6, ht5, ht5rip, hann4, Option.bind_some, Option.map_none]
   have houtObs : outObs ∈ S.observations img hw 0 tr := by
     apply List.mem_flatMap.mpr
-    refine ⟨6, List.mem_range.mpr (by rw [htrdef]; simp only [List.length_cons,
-      List.length_nil]), ?_⟩
+    refine ⟨6, List.mem_range.mpr (by rw [htrdef]; simp only [List.length_cons, List.length_nil]; omega), ?_⟩
     have hout1 : S.genericContract.io.output 1 t5.args =
         some (t5.args.getD 0 0, t5.args.getD 1 0, t5.args.getD 2 0) := rfl
     have hin1 : S.genericContract.io.input 1 t5.args = none := rfl
     have hch : t5.args.getD 0 0 &&& 0 = t5.args.getD 0 0 := by
-      rw [hargs0]
+      rw [hargs0]; rfl
     have hopneg : ¬ (tr.op img 6 =
           some S.SOpV.released ∧
         ∃ c, tr.ctx img 6 0 = some c ∧
