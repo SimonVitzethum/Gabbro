@@ -31,8 +31,10 @@ theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
     M.execsB t h (prefixExec n) := by
   have hconst : (M.code t).instr 1 = some (.const 0 7) := by
     rw [hcode 1]
+    exact rfl
   have hjump : (M.code t).instr 2 = some (.jump 1) := by
     rw [hcode 2]
+    exact rfl
   refine ⟨⟨prefixExec_wellFormed n, ?_, runtimePrefix n, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
     ?_, ?_, ?_, ?_, ?_⟩
   · funext c
@@ -51,7 +53,7 @@ theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
     by_cases hc : c = 0
     · subst hc
       refine ⟨loopPairs n, eventsOfPrefix_zero n, fun _ => ⟨?_, ?_, ?_, ?_⟩,
-        fun ho => absurd ho (hout 0)⟩
+        fun ho => by rw [hout 0] at ho; cases ho⟩
       · exact threadLoop hconst hjump hdur htouch htc hentry n
       · intro hne
         exact (hne rfl).elim
@@ -60,14 +62,15 @@ theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
       · intro j c₀ hs hj
         exact (noLoop_preempt hj).elim
     · refine ⟨[], eventsOfPrefix_ne n hc, fun _ => ⟨Thread.done _, ?_, ?_, ?_⟩,
-        fun ho => absurd ho (hout c)⟩
-      · intro p hp
+        fun ho => by rw [hout c] at ho; cases ho⟩
+      · intro _ p hp _
         exact absurd hp List.not_mem_nil
       · intro j c₀ hs hj
         exact (noLoop_preempt hj).elim
       · intro j c₀ hs hj
         exact (noLoop_preempt hj).elim
   · rw [hdurable]
+    exact rfl
   · intro i c m hi
     exact (noLoop_recv hi).elim
   · intro i hh e a d hi _
