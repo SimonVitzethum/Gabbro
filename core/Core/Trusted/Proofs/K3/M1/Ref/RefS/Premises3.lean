@@ -6,6 +6,7 @@ public import Core.Trusted.Proofs.K3.M1.Programs
 public import Core.Trusted.Proofs.K3.M1.Programs2
 public import Core.Trusted.Proofs.K3.M1.ProgramsB
 public import Core.Trusted.Proofs.K3.M1.Big
+public import Core.Trusted.Proofs.K3.M1.Model.Model
 public import Core.Trusted.Proofs.K3.Text
 
 @[expose] public section
@@ -69,99 +70,149 @@ theorem refS_premises_erfuellbar :
   · exact ⟨rfl, rfl, refTemplate_235_2⟩
   · exact ⟨rfl, rfl, refTemplate_235_6⟩
 
-/-- The eighteen program texts of `M1`. -/
-def refLTexts : List String :=
-  [p0, p_det, p_fault, p_share, p_secret, p_blind, p_ends, p_term, p_priv,
-    p_guess, p_out, p_inout, p_sessA, p_sessB, p_mem, p_spawnjoin, p_preempt, p_big]
+/-- `true` exactly when `d` is no same-domain switch with a tag of at least `10000`:
+    the bound is a property of the line itself, so adding a non-switch header line
+    (or a switch with a small tag) to a program header keeps the check of that header
+    `true` without touching the proofs below. -/
+def smallSwitchB : DeclLine → Bool
+  | .switch a b => decide (a < 10000) && decide (b < 10000)
+  | .constTime n => true
+  | .budget d n => true
+  | .memLimit d n => true
+  | .holdLimit l n => true
+  | .outside c n => true
+  | .domain c d => true
+  | .row i => true
+  | .recover atoms => true
+  | .release c ch => true
+  | .level d n => true
+  | .deterministic => true
+  | .random q ws => true
+  | .ends c n p r => true
+  | .terminates c => true
+  | .expected c b => true
+  | .privacy q p r => true
+  | .guess q p r k => true
+  | .protocol ch ts => true
+  | .share d n => true
+  | .device dev c params => true
+  | .deviceBase b => true
+  | .session ch q side ts => true
+  | .sends c chs => true
+  | .asks c qs => true
+  | .faults k pt => true
+  | .os n => true
+  | .label q n => true
+  | .durable base size => true
+  | .entry c line => true
 
-/-- No program text of `M1` declares a same-domain switch with a large tag: every
-    header is one of the explicit small lists. -/
+/-- A line passing `smallSwitchB` is no same-domain switch with a large tag. -/
+theorem smallSwitchB_ne {d : DeclLine} (hd : smallSwitchB d = true) {N : Nat}
+    (hN : 10000 ≤ N) : d ≠ DeclLine.switch N N := by
+  intro heq
+  cases d with
+  | switch a b =>
+      injection heq with ha hb
+      simp only [smallSwitchB, Bool.and_eq_true, decide_eq_true_eq] at hd
+      obtain ⟨hlo, -⟩ := hd
+      omega
+  | constTime n => cases heq
+  | budget d n => cases heq
+  | memLimit d n => cases heq
+  | holdLimit l n => cases heq
+  | outside c n => cases heq
+  | domain c d => cases heq
+  | row i => cases heq
+  | recover atoms => cases heq
+  | release c ch => cases heq
+  | level d n => cases heq
+  | deterministic => cases heq
+  | random q ws => cases heq
+  | ends c n p r => cases heq
+  | terminates c => cases heq
+  | expected c b => cases heq
+  | privacy q p r => cases heq
+  | guess q p r k => cases heq
+  | protocol ch ts => cases heq
+  | share d n => cases heq
+  | device dev c params => cases heq
+  | deviceBase b => cases heq
+  | session ch q side ts => cases heq
+  | sends c chs => cases heq
+  | asks c qs => cases heq
+  | faults k pt => cases heq
+  | os n => cases heq
+  | label q n => cases heq
+  | durable base size => cases heq
+  | entry c line => cases heq
+
+/-- A header whose lines all pass `smallSwitchB` contains no large-tag switch. -/
+theorem no_large_switch_of_all {ds : List DeclLine} (hall : ds.all smallSwitchB = true)
+    {N : Nat} (hN : 10000 ≤ N) : DeclLine.switch N N ∉ ds := by
+  intro hmem
+  exact smallSwitchB_ne (List.all_eq_true.mp hall _ hmem) hN rfl
+
+/-- A text whose declarations are `ds` with `ds.all smallSwitchB = true` declares no
+    large-tag switch. For a concrete header the `all` check is `rfl`, so a header
+    change by a non-switch line (or a small switch) needs no proof change. -/
+theorem no_large_switch_of_declLines_eq {q : String} {ds : List DeclLine}
+    (hdecl : declLines q = ds) (hall : ds.all smallSwitchB = true)
+    {N : Nat} (hN : 10000 ≤ N) : DeclLine.switch N N ∉ declLines q := by
+  rw [hdecl]
+  exact no_large_switch_of_all hall hN
+
+/-- No program text of `L` (the model list itself) declares a same-domain switch with
+    a large tag: every header line passes `smallSwitchB`. -/
 theorem no_large_switch_declLines :
-    ∀ q ∈ refLTexts, ∀ N, 10000 ≤ N → DeclLine.switch N N ∉ declLines q := by
+    ∀ q ∈ L, ∀ N, 10000 ≤ N → DeclLine.switch N N ∉ declLines q := by
   intro q hq
-  simp only [refLTexts, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hq
+  simp only [L, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl
-  · intro N _ hmem
-    rw [p0_declLines] at hmem
-    simp only [List.mem_nil_iff] at hmem
-  · intro N _ hmem
-    rw [pDet_text.1] at hmem
-    simp only [pDetD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N _ hmem
-    rw [pFault_text.1] at hmem
-    simp only [pFaultD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N _ hmem
-    rw [pShare_text.1] at hmem
-    simp only [pShareD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N _ hmem
-    rw [pSecret_text.1] at hmem
-    simp only [pSecretD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N _ hmem
-    rw [pBlind_text.1] at hmem
-    simp only [pBlindD, List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hmem
-    rcases hmem with h | h <;> cases h
-  · intro N _ hmem
-    rw [pEnds_text.1] at hmem
-    simp only [pEndsD, List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hmem
-    rcases hmem with h | h <;> cases h
-  · intro N _ hmem
-    rw [pTerm_text.1] at hmem
-    simp only [pTermD, List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hmem
-    rcases hmem with h | h | h <;> cases h
-  · intro N _ hmem
-    rw [pPriv_text.1] at hmem
-    simp only [pPrivD, List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hmem
-    rcases hmem with h | h | h <;> cases h
-  · intro N _ hmem
-    rw [pGuess_text.1] at hmem
-    simp only [pGuessD, List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hmem
-    rcases hmem with h | h | h <;> cases h
-  · intro N _ hmem
-    rw [pOut_text.1] at hmem
-    simp only [pOutD, List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hmem
-    rcases hmem with h | h <;> cases h
-  · intro N _ hmem
-    rw [pInout_text.1] at hmem
-    simp only [pInoutD, List.mem_nil_iff] at hmem
-  · intro N _ hmem
-    rw [pSessA_text.1] at hmem
-    simp only [pSessAD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N _ hmem
-    rw [pSessB_text.1] at hmem
-    simp only [pSessBD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N _ hmem
-    rw [pMem_text.1] at hmem
-    simp only [pMemD, List.mem_nil_iff] at hmem
-  · intro N _ hmem
-    rw [pSpawnJoin_text.1] at hmem
-    simp only [pSpawnJoinD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N _ hmem
-    rw [pPreempt_text.1] at hmem
-    simp only [pPreemptD, List.mem_singleton] at hmem
-    cases hmem
-  · intro N hN hmem
-    rw [pBig_text.1] at hmem
-    simp only [pBigD, List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hmem
-    rcases hmem with h | h | h
-    · injection h with h1 h2
-      omega
-    · injection h with h1 h2
-      omega
-    · cases h
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · intro N hN
+    exact no_large_switch_of_declLines_eq p0_declLines rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pDet_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pFault_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pShare_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pSecret_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pBlind_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pInout_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pMem_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pBig_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pSpawnJoin_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pPreempt_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pSessA_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pSessB_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq Session2.pSessC_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pEnds_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pTerm_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pPriv_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pGuess_text.1 rfl hN
+  · intro N hN
+    exact no_large_switch_of_declLines_eq pOut_text.1 rfl hN
 
 /-- A switch-tagged refuter text is no program text of `M1`: its declarations
     contain its large switch tag, which no program header does. -/
 theorem refS_text_ne_L {ds : List DeclLine} {N : Nat} (hN : 10000 ≤ N)
     (hds : ∀ d ∈ ds ++ [DeclLine.switch N N], DeclPrintable d) {q : String}
-    (hq : q ∈ refLTexts) : rText (ds ++ [DeclLine.switch N N]) ≠ q := by
+    (hq : q ∈ L) : rText (ds ++ [DeclLine.switch N N]) ≠ q := by
   intro heq
   have hmem : DeclLine.switch N N ∈ declLines q := by
     rw [← heq, rText_declLines hds]
@@ -171,7 +222,7 @@ theorem refS_text_ne_L {ds : List DeclLine} {N : Nat} (hN : 10000 ≤ N)
 
 /-- No refuter text is a program text of `M1`. -/
 theorem refS_refTexts_ne_L :
-    ∀ p ∈ refPairs.map Prod.fst, ∀ q ∈ refLTexts, p ≠ q := by
+    ∀ p ∈ refPairs.map Prod.fst, ∀ q ∈ L, p ≠ q := by
   intro p hp q hq
   simp only [refPairs, List.mem_map, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at hp
