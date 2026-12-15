@@ -304,7 +304,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
       subst hpp
       have hsucc : SessGenBInv outFirst { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨_, rfl, hins, rfl, hpc⟩)))))))))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
@@ -320,7 +320,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
       have hsucc : SessGenBInv outFirst { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1,
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩))))))))))⟩
+            (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩))))))))))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · exact Or.inr (Or.inr (Or.inl ⟨hw.dur qd.ins qd.w qd.view, qd.ins.readsArrival,
