@@ -99,7 +99,8 @@ theorem k3m1_nv161 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · refine ⟨(t + 26) + 26 * (0 + 2), ?_⟩
         have hb : 5 ≤ chainB ((t + 26) + 26 * (0 + 2)) := by
           rw [chainB_add26_mul _ _ ht0]
-          exact le_trans (by omega) (Nat.le_add_right _ _)
+          exact le_trans (show (5 : Nat) ≤ 13 * (0 + 2) by omega)
+            (Nat.le_add_right _ _)
         show (chainDlvC (chainB ((t + 26) + 26 * (0 + 2))) 5).isSome = true
         simp only [chainDlvC, hb, ↓reduceIte, Option.isSome_some]
       · have h17le : 17 ≤ 6 + 13 * rr + 11 := by
@@ -142,7 +143,7 @@ theorem k3m1_nv161 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have e3 : 13 * (rr + 1) = 13 + 13 * rr := by
           rw [Nat.mul_add, Nat.mul_one, Nat.add_comm (13 * rr) 13]
         calc 13 * rr + 11 ≤ 13 + 13 * rr := by
-              rw [Nat.add_comm (13 * rr) 11, Nat.add_comm (13 * rr) 13]
+              rw [Nat.add_comm (13 * rr) 11]
               exact Nat.add_le_add_right (by omega) _
           _ = 13 * (rr + 1) := e3.symm
           _ ≤ chainC (t + 26) + 13 * (rr + 1) := Nat.le_add_left _ _
