@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Session.Decl
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Common
 
 @[expose] public section
 

@@ -1,12 +1,12 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Model.DeclRefuters
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Continues280
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
-public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowA
-public import Core.Trusted.Proofs.K3.M1.RefNamed.Site327Text
-public import Core.Trusted.Proofs.K3.M1.RefNamed2.Progress277Text
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Continues280
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Easy1
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Easy2a
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.FlowA
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed.Site327Text
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed2.Progress277Text
 
 @[expose] public section
 
