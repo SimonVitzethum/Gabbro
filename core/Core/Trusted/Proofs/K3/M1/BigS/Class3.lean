@@ -284,7 +284,8 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
             rw [if_neg hr]
           · rfl
       · exact hinv_flushing
-  | flushDone k a hmem =>
+  | flushDone hmem =>
+      rename_i k a
       refine ⟨⟨hinv_threads, hinv0, ?_⟩, True.intro⟩
       intro x hx
       change x ∈ s.flushing.erase (k, a) at hx
