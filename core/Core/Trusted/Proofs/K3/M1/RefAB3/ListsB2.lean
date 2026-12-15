@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefAB3.ListsB1
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
