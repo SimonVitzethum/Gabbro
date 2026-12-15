@@ -67,13 +67,31 @@ theorem ev34val_cases5 (v i : Nat) :
     ev34val v i = askEv34 ∨ ev34val v i = tickEv34 ∨ ev34val v i = touchEv34 ∨
     ev34val v i = recvEv34 v ∨ ev34val v i = tickTEv34 ∨ ev34val v i = sendEv34 v := by
   unfold ev34val
-  repeat' split <;> first
-    | exact Or.inl rfl
-    | exact Or.inr (Or.inl rfl)
-    | exact Or.inr (Or.inr (Or.inl rfl))
-    | exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+  split
+  · exact Or.inl rfl
+  · split
+    · exact Or.inr (Or.inl rfl)
+    · split
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · split
+        · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        · split
+          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+          · split
+            · exact Or.inr (Or.inr (Or.inl rfl))
+            · split
+              · exact Or.inr (Or.inl rfl)
+              · split
+                · exact Or.inr (Or.inr (Or.inl rfl))
+                · split
+                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+                  · split
+                    · exact Or.inr (Or.inl rfl)
+                    · split
+                      · exact Or.inr (Or.inr (Or.inl rfl))
+                      · split
+                        · exact Or.inr (Or.inl rfl)
+                        · exact Or.inr (Or.inr (Or.inl rfl))
 
 theorem ev34val_ctx (v i : Nat) : (ev34val v i).ctx = 0 ∧ (ev34val v i).ofHw = false := by
   rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] <;>
