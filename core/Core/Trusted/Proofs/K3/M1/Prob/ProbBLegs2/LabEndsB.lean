@@ -83,28 +83,27 @@ theorem thread_ends_send_label {C : Code}
           ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
           hInstr 3 ins (hins' 3 hpc) <;> first | exact h2 | cases h1
       rw [hie] at hs
-      have hmsgLab' : ∀ r, ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ } : TCtl).msgLab r = 0 := by
+      cases hs with
+      | take m q j msg hev hqid _ _ _ =>
+        refine ih hcontinv ⟨fun r => hlab r, ?_, fun e he => hctl e (List.mem_filter.mp he).1⟩
         intro r
-        cases hs with
-        | take m q j msg hev hqid _ _ _ =>
-          by_cases hr1 : r = 1
-          · subst hr1
-            show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
-            rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
-            decide
-          · simp only [hr1, ↓reduceIte]
-            exact hmsgLab r
-        | takeNone m q _ =>
-          by_cases hr1 : r = 1
-          · subst hr1
-            show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
-            rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
-            decide
-          · simp only [hr1, ↓reduceIte]
-            exact hmsgLab r
-      exact ih hcontinv ⟨fun r => hlab r, hmsgLab',
-        fun e he => hctl e (List.mem_filter.mp he).1⟩
+        by_cases hr1 : r = 1
+        · subst hr1
+          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
+          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+          decide
+        · simp only [hr1, ↓reduceIte]
+          exact hmsgLab r
+      | takeNone m q _ =>
+        refine ih hcontinv ⟨fun r => hlab r, ?_, fun e he => hctl e (List.mem_filter.mp he).1⟩
+        intro r
+        by_cases hr1 : r = 1
+        · subst hr1
+          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
+          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+          decide
+        · simp only [hr1, ↓reduceIte]
+          exact hmsgLab r
     · rw [ho] at hown; cases hown
     · have hie : ins = .msgPayload 2 1 := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
@@ -129,6 +128,7 @@ theorem thread_ends_send_label {C : Code}
               fun p => p.2.label) ((t.atJoin C.joinAt).msgLab 1))
               (t.atJoin C.joinAt).ctlLab = 0
             rw [hmsglabel, show (t.atJoin C.joinAt).msgLab 1 = 0 from hmsgLab 1, hctlLab]
+            decide
           · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
             exact hlab r
       exact ih hcontinv ⟨hlab', fun r => hmsgLab r,
@@ -176,28 +176,27 @@ theorem thread_ends_send_label {C : Code}
           ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
           hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
       rw [hie] at hs
-      have hmsgLab' : ∀ r, ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ } : TCtl).msgLab r = 0 := by
+      cases hs with
+      | take m q j msg hev hqid _ _ _ =>
+        refine ih hcontinv ⟨fun r => hlab r, ?_, fun e he => hctl e (List.mem_filter.mp he).1⟩
         intro r
-        cases hs with
-        | take m q j msg hev hqid _ _ _ =>
-          by_cases hr1 : r = 1
-          · subst hr1
-            show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
-            rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
-            decide
-          · simp only [hr1, ↓reduceIte]
-            exact hmsgLab r
-        | takeNone m q _ =>
-          by_cases hr1 : r = 1
-          · subst hr1
-            show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
-            rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
-            decide
-          · simp only [hr1, ↓reduceIte]
-            exact hmsgLab r
-      exact ih hcontinv ⟨fun r => hlab r, hmsgLab',
-        fun e he => hctl e (List.mem_filter.mp he).1⟩
+        by_cases hr1 : r = 1
+        · subst hr1
+          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
+          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+          decide
+        · simp only [hr1, ↓reduceIte]
+          exact hmsgLab r
+      | takeNone m q _ =>
+        refine ih hcontinv ⟨fun r => hlab r, ?_, fun e he => hctl e (List.mem_filter.mp he).1⟩
+        intro r
+        by_cases hr1 : r = 1
+        · subst hr1
+          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
+          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+          decide
+        · simp only [hr1, ↓reduceIte]
+          exact hmsgLab r
     · rw [ho] at hown; cases hown
     · have hie : ins = .stop := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
