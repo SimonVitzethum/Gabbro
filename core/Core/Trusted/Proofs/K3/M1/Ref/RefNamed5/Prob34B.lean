@@ -96,8 +96,30 @@ theorem ev34val_cases5 (v i : Nat) :
                         · rw [hm3]
                           exact Or.inr (Or.inl rfl)
                         · have hm4 : (i - 8) % 5 = 4 := by
-                            have hlt := Nat.mod_lt (i - 8) (Nat.zero_lt_succ 4)
-                            omega
+                            have hlt : (i - 8) % 5 < 5 :=
+                              Nat.mod_lt _ (Nat.zero_lt_succ 4)
+                            cases h : (i - 8) % 5 with
+                            | zero => exact absurd h hm0
+                            | succ n =>
+                              cases n with
+                              | zero => exact absurd h hm1
+                              | succ n =>
+                                cases n with
+                                | zero => exact absurd h hm2
+                                | succ n =>
+                                  cases n with
+                                  | zero => exact absurd h hm3
+                                  | succ n =>
+                                    cases n with
+                                    | zero => rfl
+                                    | succ n =>
+                                      rw [h] at hlt
+                                      simp only [Nat.succ_lt_succ] at hlt
+                                      simp only [Nat.succ_lt_succ] at hlt
+                                      simp only [Nat.succ_lt_succ] at hlt
+                                      simp only [Nat.succ_lt_succ] at hlt
+                                      simp only [Nat.succ_lt_succ] at hlt
+                                      exact absurd hlt (Nat.not_lt_zero n)
                           rw [hm4]
                           exact Or.inr (Or.inr (Or.inl rfl))
 
