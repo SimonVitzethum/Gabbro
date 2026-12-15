@@ -192,7 +192,7 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
               rcases hkcases with hk | hk | hk | hk | hk | hk | hk | hk <;> subst hk <;> rfl
             · left
               have hk17eq : k = (k - 17) + 17 :=
-                (Nat.sub_add_cancel (show 17 ≤ k from Nat.le_of_not_le hk16)).symm
+                (Nat.sub_add_cancel (show 17 ≤ k from Nat.lt_of_not_le hk16)).symm
               have htmp : stageRip ((k - 17) + 17) = 9 + (k - 17) % 8 := rfl
               rwa [← hk17eq] at htmp
           rw [hripk] at hripL
@@ -364,7 +364,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
       intro h _
       by_cases hh : S.WithoutEndS (M.simage p_ends) S.genericOs 0 100 (S.beforeHwS h)
       · rw [if_pos hh]; exact zero_le_one
-      · rw [if_neg hh]; exact le_refl 0
+      · rw [if_neg hh]
     have hpos : ∀ h ws, S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h) = some ws →
         0 < (ws.sum : ℚ) := by
@@ -388,12 +388,31 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
               by_cases hq : (M.simage p_ends).io.input n0 args0 = some 0
               · have hinput : (M.simage p_ends).io.input n0 args0 = some 0 := hq
                 have hrq : (M.simage p_ends).decl.random 0 = [1, 1] := pEnds_decl.2
-                simp only [S.drawS, hA1, hinput, hrq, ↓reduceIte] at hdraw
+                have hdraw2 : S.drawS (M.simage p_ends)
+                    (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h) = some [1, 1] := by
+                  show (match (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h).1 with
+                    | some (.call _ n args _ _) => match (M.simage p_ends).io.input n args with
+                      | some q => if (M.simage p_ends).decl.random q = [] then none
+                        else some ((M.simage p_ends).decl.random q)
+                      | none => none
+                    | _ => none) = some [1, 1]
+                  simp only [hA1, hinput, hrq, ↓reduceIte]
+                rw [hdraw2] at hdraw
                 injection hdraw with hws'
                 subst hws'
                 exact_mod_cast (show (0 : Nat) < 2 by decide)
               · by_cases hinput : (M.simage p_ends).io.input n0 args0 = none
-                · simp only [S.drawS, hA1, hinput, ↓reduceIte] at hdraw
+                · have hdraw0 : S.drawS (M.simage p_ends)
+                      (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h) = none := by
+                    show (match (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h).1 with
+                      | some (.call _ n args _ _) => match (M.simage p_ends).io.input n args with
+                        | some q => if (M.simage p_ends).decl.random q = [] then none
+                          else some ((M.simage p_ends).decl.random q)
+                        | none => none
+                      | _ => none) = none
+                    simp only [hA1, hinput]
+                  rw [hdraw0] at hdraw
+                  cases hdraw
                 · have hinput' : ∃ q, (M.simage p_ends).io.input n0 args0 = some q := by
                     cases hio2 : (M.simage p_ends).io.input n0 args0 with
                     | none => exact absurd hio2 hinput
@@ -403,7 +422,17 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
                     ends_random_decl hf q
                   by_cases hq0 : q = 0
                   · subst hq0
-                    simp only [S.drawS, hA1, hq2, pEnds_decl.2, ↓reduceIte] at hdraw
+                    have hdraw2 : S.drawS (M.simage p_ends)
+                        (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h) =
+                        some [1, 1] := by
+                      show (match (schedPick (M.simage p_ends) S.genericOs hw hos 999 0 h).1 with
+                        | some (.call _ n args _ _) => match (M.simage p_ends).io.input n args with
+                          | some q => if (M.simage p_ends).decl.random q = [] then none
+                            else some ((M.simage p_ends).decl.random q)
+                          | none => none
+                        | _ => none) = some [1, 1]
+                      simp only [hA1, hq2, pEnds_decl.2, ↓reduceIte]
+                    rw [hdraw2] at hdraw
                     injection hdraw with hws'
                     subst hws'
                     exact_mod_cast (show (0 : Nat) < 2 by decide)
