@@ -114,7 +114,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
     have hupI : ∀ j ev, j < i → x.event j = some ev → BEventFormMem base ev :=
       fun j ev hj hev => hup j ev (lt_of_lt_of_le hj hiK) hev
     obtain ⟨hsucc, hsucc2, hheadAllocBefore, hheadAllowed⟩ :=
-      thread_mem_emit F hown hins hem hdm hc0 hdur hupI ht ht2 hpastAt hsinceAt
+      thread_mem_emit (evs := evs) F hown hins hem hdm hc0 hdur hupI ht ht2 hpastAt hsinceAt
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
     · exact ⟨hheadAllowed, hheadAllocBefore⟩
