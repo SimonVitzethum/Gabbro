@@ -85,13 +85,12 @@ theorem k3m1_nv230_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have h0 := elaborateText_printTextOf_instr rB5_textOk rB5_ne (i := 0)
       (s := .const (.num 0) 1) (by simp only [rB5S, List.getElem?_cons_zero])
     simpa only [rB5, elaborateStmt, elaborateOperand, List.length_nil] using h0
-  have hpc1 : ((((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).put 0 1
-      ((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).ctlLab).next).pc = 1 := by
+  set t1 : TCtl := ((((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).put 0 1
+    ((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).ctlLab).next) with ht1def
+  have hpc1 : t1.pc = 1 := by
     show (TCtl.init (M.code rB5) 0).pc + 1 = 1
     rw [hpc]
-  have hinstr1 : (M.code rB5).instr
-        ((((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).put 0 1
-          ((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).ctlLab).next).pc =
+  have hinstr1 : (M.code rB5).instr t1.pc =
       some (.grant 0 0 none) := by
     rw [hpc1, hcode]
     have h0 := elaborateText_printTextOf_instr rB5_textOk rB5_ne (i := 1)
@@ -125,22 +124,18 @@ theorem k3m1_nv230_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu4 : xGrantB5.uarchAt 4 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  have hemits1 : Emits xGrantB5 h
-      (fun ins' => h.dur ins' 0
-        ((((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).put 0 1
-          ((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).ctlLab).next).view ins'))
-      0 2 ((((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).put 0 1
-        ((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).ctlLab).next)
-      (.grant 0 0 none) grantEvB5
-      (((((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).put 0 1
-        ((TCtl.init (M.code rB5) 0).atJoin (M.code rB5).joinAt).ctlLab).next).next) :=
+  have hemits1 : Emits xGrantB5 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
+      (t1.atJoin (M.code rB5).joinAt) (.grant 0 0 none) grantEvB5
+      ((t1.atJoin (M.code rB5).joinAt).next) :=
     Emits.grant 0 0 none none rfl
+  have hthread1 : Thread xGrantB5 (M.code rB5) h 0 t1
+      (idxFrom 2 [grantEvB5, tickEvN, touchEvN]) :=
+    thread_emit_tick_touch0 rfl hinstr1 hemits1 hdom2 hu3 (hdur _ _ _) rfl
+      (htouch _ _ _) (tcell 0) (Thread.done _)
   have hthread : Thread xGrantB5 (M.code rB5) h 0 (TCtl.init (M.code rB5) 0)
       (idxFrom 0 evsGrantB5) :=
     thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 1) hdom0 hu0 (hdur _ _ _) rfl
-      (htouch _ _ _) (tcell 0)
-      (thread_emit_tick_touch0 rfl hinstr1 hemits1 hdom2 hu3 (hdur _ _ _) rfl
-        (htouch _ _ _) (tcell 0) (Thread.done _))
+      (htouch _ _ _) (tcell 0) hthread1
   have hout0 : (M.decl rB5).outside 0 = false := by
     show (Decl.ofText (printTextOf [] rB5S)).outside 0 = false
     rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) rB5_textOk rB5_ne]
