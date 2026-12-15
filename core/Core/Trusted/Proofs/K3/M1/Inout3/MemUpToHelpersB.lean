@@ -69,7 +69,7 @@ theorem cellsAt_live {x : Execution} :
       intro k hak hki hk
       rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hki) with h | h
       · exact hnc k hak h hk
-      · rw [← h] at hk
+      · rw [h] at hk
         rw [hev0] at hk
         exact he0crash (Option.some.inj hk)
     cases hev : x.event i with
@@ -81,7 +81,7 @@ theorem cellsAt_live {x : Execution} :
       intro k hak hki hk
       rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hki) with h | h
       · exact hnc k hak h hk
-      · rw [← h] at hk
+      · rw [h] at hk
         rw [hev] at hk
         cases hk
     | some e =>
@@ -212,17 +212,17 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
-          ⟨l, heq1⟩ <;> rw [heq1] at heq <;> cases heq
+          ⟨l, heq1⟩ <;> cases heq1
       · intro c2 h heq
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
-          ⟨l, heq1⟩ <;> rw [heq1] at heq <;> cases heq
+          ⟨l, heq1⟩ <;> cases heq1
       · intro c2 h heq
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
-          ⟨l, heq1⟩ <;> rw [heq1] at heq <;> cases heq
+          ⟨l, heq1⟩ <;> cases heq1
     obtain ⟨a, c', owner, label, kind, purpose, dur, ly, ha, hai, hnc⟩ :=
       cellsAt_live i b sz gen st hcell hst hends
     rcases hup a _ hai ha with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
@@ -325,6 +325,7 @@ theorem mem_crash_tail_conv {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j →
       (j, ev) ∈ ((i, e0) :: evs) ∨ j ≤ memHeadIdx x ((i, e0) :: evs)) :
     ∀ k a, x.event k = some .crash → (k ≤ a ∨ i ≤ k) →
       (k ≤ a ∨ memHeadIdx x evs ≤ k) := by
+  have hmi : memHeadIdx x ((i, e0) :: evs) = i := rfl
   intro k a hk hle
   rcases hle with h | h
   · exact Or.inl h
@@ -337,6 +338,7 @@ theorem mem_crash_tail_conv {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j →
       · cases evs with
         | nil => cases hmem
         | cons q qs =>
+          have hmq : memHeadIdx x (q :: qs) = q.1 := rfl
           rcases List.mem_cons.mp hmem with h1 | h1
           · have h3 : k = q.1 := congrArg Prod.fst h1
             omega
