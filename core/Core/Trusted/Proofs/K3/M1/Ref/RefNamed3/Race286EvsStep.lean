@@ -138,8 +138,11 @@ theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, applyOpt,
     Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
-    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or,
+    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, noCap,
+    r286race_entry_all hE, Nat.reduceAdd,
     show ¬ ((0 : Nat) = 1) by omega, show ¬ ((1 : Nat) = 0) by omega,
+    show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
+    show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl]
 
 /-- The store of context `0` in trace A reads as the relaxed write of `1` at word `0`. -/
@@ -155,8 +158,11 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, r286raceSendStep, applyOpt,
     Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
-    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or,
+    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, noCap,
+    r286race_entry_all hE, Nat.reduceAdd,
     show ¬ ((0 : Nat) = 1) by omega, show ¬ ((1 : Nat) = 0) by omega,
+    show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
+    show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl]
 
 /-- The store of context `0` in trace B reads as the relaxed write of `1` at word `0`. -/
@@ -171,8 +177,12 @@ theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceSpawnStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set,
     Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
-    Nat.or_zero, Nat.zero_or, show ¬ ((0 : Nat) = 1) by omega,
-    show ¬ ((1 : Nat) = 0) by omega, show ((1 : Nat) % 2 ^ 64 = 1) by rfl,
+    Nat.or_zero, Nat.zero_or, noCap, r286race_entry_all hE, Nat.reduceAdd,
+    show ¬ ((0 : Nat) = 1) by omega,
+    show ¬ ((1 : Nat) = 0) by omega, show ¬ ((2 : Nat) = 1) by omega,
+    show ¬ ((2 : Nat) = 0) by omega, show ¬ ((1 : Nat) = 2) by omega,
+    show ¬ ((0 : Nat) = 2) by omega,
+    show ((1 : Nat) % 2 ^ 64 = 1) by rfl,
     show ((0 : Nat) % 2 ^ 64 = 0) by rfl]
 
 /-- Trace A as an execution. -/
