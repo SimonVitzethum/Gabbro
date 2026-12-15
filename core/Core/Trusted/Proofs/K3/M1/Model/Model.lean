@@ -231,7 +231,7 @@ theorem spawnJoinSegs_join : String.join [spawnJoinSegHead, spawnJoinSegTail] = 
   have hjoin : String.join [spawnJoinSegHead, spawnJoinSegTail] =
       spawnJoinSegHead ++ spawnJoinSegTail := by
     rw [String.join_cons, String.join_cons, String.join_nil]
-    exact String.append_eq_left_iff.mpr rfl
+    exact congrArg (fun t => spawnJoinSegHead ++ t) (String.append_eq_left_iff.mpr rfl)
   show String.join [spawnJoinSegHead, spawnJoinSegTail] =
     printTextOf pSpawnJoinD pSpawnJoinS
   rw [hjoin, spawnJoinSegHead, spawnJoinSegTail, ← h, String.append_assoc]
@@ -253,7 +253,7 @@ theorem preemptSegs_join : String.join [preemptSegHead, preemptSegTail] = p_pree
   have hjoin : String.join [preemptSegHead, preemptSegTail] =
       preemptSegHead ++ preemptSegTail := by
     rw [String.join_cons, String.join_cons, String.join_nil]
-    exact String.append_eq_left_iff.mpr rfl
+    exact congrArg (fun t => preemptSegHead ++ t) (String.append_eq_left_iff.mpr rfl)
   show String.join [preemptSegHead, preemptSegTail] =
     printTextOf pPreemptD pPreemptS
   rw [hjoin, preemptSegHead, preemptSegTail, ← h, String.append_assoc]
