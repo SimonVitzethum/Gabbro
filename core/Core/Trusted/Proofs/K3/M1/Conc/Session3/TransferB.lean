@@ -124,7 +124,8 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
       cases hs
     · -- Take.
       subst rins
-      · exact sess_thread_transfer_take_corner F hc hyE hdone ht' hpc1 hown hEvEmpty
+      by_cases hEvEmpty : evs = []
+      · exact sess_thread_transfer_take_corner F hc hyE hdone (w := w) ht' hpc1 hown hEvEmpty
       · -- Normal: the take step has events after it.
         obtain ⟨p0, evs1, rfl⟩ : ∃ p0 evs1, evs = p0 :: evs1 :=
           List.exists_cons_of_ne_nil hEvEmpty

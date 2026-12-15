@@ -51,7 +51,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
         (idxList (evList y).length tail) ∧
       (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧ P tail)
-    {t : TCtl} {evs : List (Nat × Ev)} (ht : SessBInv t) (hpc1 : t.pc = 2)
+    {t : TCtl} {evs : List (Nat × Ev)} {w : Nat} (ht : SessBInv t) (hpc1 : t.pc = 2)
     (hown : t.owed = none) (hEvEmpty : evs = []) :
     ∃ tu tail, CtrlRel t tu ∧
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
