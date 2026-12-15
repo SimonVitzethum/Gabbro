@@ -36,7 +36,9 @@ theorem sessC_io_output4_none {M : CodeModel} {hw : S.SHw} {t0 : S.Thread}
       (cSegThreadAt hw t0 4).args = none := by
   have h4 := cSegThreadAt_regs (hw := hw) h0 4 (by omega)
   have hrax : (cSegThreadAt hw t0 4).reg .rax = 0 := by
-    simpa only [↓reduceIte] using h4.1
+    have h := h4.1
+    rw [if_neg (by omega)] at h
+    exact h
   simp only [CodeModel.simage, pSessC_scontract, hrax]
   rfl
 
@@ -47,7 +49,9 @@ theorem sessC_io_input4 {M : CodeModel} {hw : S.SHw} {t0 : S.Thread}
       (cSegThreadAt hw t0 4).args = some 0 := by
   have h4 := cSegThreadAt_regs (hw := hw) h0 4 (by omega)
   have hrax : (cSegThreadAt hw t0 4).reg .rax = 0 := by
-    simpa only [↓reduceIte] using h4.1
+    have h := h4.1
+    rw [if_neg (by omega)] at h
+    exact h
   simp only [CodeModel.simage, pSessC_scontract, hrax, S.Thread.args, h4.2.1]
   rfl
 
@@ -81,7 +85,9 @@ theorem sessB_io_output4_none {M : CodeModel} {hw : S.SHw} {t0 : S.Thread}
       (bSegThreadAt hw t0 4).args = none := by
   have h4 := bSegThreadAt_regs (hw := hw) h0 4 (by omega)
   have hrax : (bSegThreadAt hw t0 4).reg .rax = 0 := by
-    simpa only [↓reduceIte] using h4.1
+    have h := h4.1
+    rw [if_neg (by omega)] at h
+    exact h
   simp only [CodeModel.simage, Session.pSessB_scontract, hrax]
   rfl
 
@@ -92,12 +98,14 @@ theorem sessB_io_input4 {M : CodeModel} {hw : S.SHw} {t0 : S.Thread}
       (bSegThreadAt hw t0 4).args = some 0 := by
   have h4 := bSegThreadAt_regs (hw := hw) h0 4 (by omega)
   have hrax : (bSegThreadAt hw t0 4).reg .rax = 0 := by
-    simpa only [↓reduceIte] using h4.1
+    have h := h4.1
+    rw [if_neg (by omega)] at h
+    exact h
   simp only [CodeModel.simage, Session.pSessB_scontract, hrax, S.Thread.args, h4.2.1]
   rfl
 
 /-- The output call of a `p_sessB` loop round has no io input. -/
-theorem sessB_io_input11_none {M : CodeModel} {hw : S.SHw} {t0 : S.Thread}
+theorem sessB_io_input11_none' {M : CodeModel} {hw : S.SHw} {t0 : S.Thread}
     (h0 : BLoopThreadInv t0) :
     (M.simage p_sessB).io.input ((bSegThreadAt hw t0 11).reg .rax)
       (bSegThreadAt hw t0 11).args = none := by
@@ -219,7 +227,7 @@ theorem sendsOn_cPref {M : CodeModel} {hw : S.SHw} {n i ch v : Nat}
   have hev : cEvAt hw i = .call k nn args r ps :=
     congrArg Prod.snd (Option.some.inj hi)
   rcases cEvAt_call_cases hev with ⟨rfl, -, rfl, rfl, -, -⟩ |
-    ⟨rr, -, -, -, -, -, -⟩ | ⟨rr, rfl, -, rfl, rfl, -, -⟩
+    ⟨rr, -, -, rfl, rfl, -, -⟩ | ⟨rr, rfl, -, rfl, rfl, -, -⟩
   · rw [sessC_io_output5] at ho
     simp only [Option.some.injEq, Prod.mk.injEq] at ho
     obtain ⟨rfl, -, rfl⟩ := ho
@@ -246,7 +254,7 @@ theorem sendsOn_bPref {M : CodeModel} {hw : S.SHw} {n i ch v : Nat}
   rw [bPref_getElem hin] at hi
   have hev : bEvAt hw i = .call k nn args r ps :=
     congrArg Prod.snd (Option.some.inj hi)
-  rcases bEvAt_call_cases hev with ⟨rr, -, -, -, -, -, -⟩ | ⟨rr, rfl, -, rfl, rfl, -, -⟩
+  rcases bEvAt_call_cases hev with ⟨rr, -, -, rfl, rfl, -, -⟩ | ⟨rr, rfl, -, rfl, rfl, -, -⟩
   · rw [sessB_io_output4_none (bRoundThread_inv hw rr)] at ho
     cases ho
   · rw [sessB_io_output11' (bRoundThread_inv hw rr)] at ho
@@ -299,7 +307,7 @@ theorem recvsOn_bPref {M : CodeModel} {hw : S.SHw} {n j ch v : Nat}
   · rw [sessB_io_input4 (bRoundThread_inv hw rr)] at hin2
     injection hin2 with hch
     exact ⟨rr, rfl, hch.symm, hv⟩
-  · rw [sessB_io_input11_none (bRoundThread_inv hw rr)] at hin2
+  · rw [sessB_io_input11_none' (bRoundThread_inv hw rr)] at hin2
     cases hin2
 
 /-- `p_sessC` sends `0` on channel `0` at step `5` of any long enough prefix. -/
