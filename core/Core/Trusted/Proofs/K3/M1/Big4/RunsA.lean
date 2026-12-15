@@ -416,19 +416,19 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
         hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
     · exact Or.inr (Or.inl ⟨cap, ev, a, dur, rfl, hctx, hkind, horder, hrf, hlabel0, ha, hdur,
-        hvalue, hconf⟩))
+        hvalue, hconf⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨base, size, label, kind, purpose, dur, layout, exec, rfl,
         hdur, hkind, hpos, hexec, hlabel, hdurreg, hdisj, hfree, hlayout, hbaseal, hsizeal,
-        hfit⟩)))
+        hfit⟩))
     · have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨dd, cap, a, rfl, hdne, ha, husable⟩)))))))
+        ⟨dd, cap, a, rfl, hdne, ha, husable⟩))))))
       exact Or.inl ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
         hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
         hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
     · have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨dd, cap, rfl, hdne, husable⟩)))))))
+        ⟨dd, cap, rfl, hdne, husable⟩))))))
       exact Or.inl ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
