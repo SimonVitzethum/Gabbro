@@ -308,7 +308,7 @@ theorem priv_reg9_two_of_pc {u : CSys} (hu : InvPriv u)
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
-    ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ <;> omega
+    ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ <;> first | exact hreg | omega
 
 theorem priv_instr_at14 : (elaborateText p_priv).instr 14 = some (.take 1 9) := by
   rw [priv_instr_elab]
