@@ -264,3 +264,4 @@ theorem endsAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
   · intro u m d hu hst hm hd
     obtain ⟨hstep, hinv, -, -⟩ := ends_recv_facts hf hc hu hst hm hd
     exact ⟨Or.inl hstep, hinv⟩
+
