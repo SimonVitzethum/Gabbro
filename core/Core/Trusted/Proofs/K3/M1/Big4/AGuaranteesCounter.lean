@@ -27,7 +27,7 @@ open Gabbro.Core.Goal
 -/
 
 /-- Every row `p_big` selects lies in the list the reference hardware satisfies,
-    with row `16` for the confinement of context `1`. -/
+    with row `32` for the confinement of context `1` and row `304` for the page bound. -/
 theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big) :
     i ∈ ([32, 304, 3, 5, 7, 10, 12, 15] : List Nat) := by
   unfold CodeModel.rowsOf at hi
@@ -68,8 +68,8 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
       cases hi
 
 /-- A hardware choice satisfying the selected rows of `p_big`: the reference
-    hardware of the named refuters, with context `1` confined (row `16`) and
-    page size `512`. -/
+    hardware of the named refuters, with context `1` confined (row `32`) and
+    page size `512`, within the page bound of row `304`. -/
 theorem pBig_rowsHold_witness {M : CodeModel} :
     ∃ h, M.rowsHold p_big h ∧ h.faults = false ∧ h.cpuFaults = false ∧
       h.confined 1 = true ∧ h.pageWords = 512 := by
@@ -87,9 +87,12 @@ theorem pBig_rowsHold_witness {M : CodeModel} :
   intro i hi
   have hi' := pBig_rowsOf_subset hi
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi'
-  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · show h.confined (16 / 16) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true
+  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · show h.confined (32 / 32) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true
     exact ⟨rfl, by rw [hpage0]; omega, hflush⟩
+  · show h.pageWords ≤ 2 ^ (304 / 32)
+    rw [hpage0]
+    decide
   · exact hrows0 3 List.mem_cons_self
   · exact hrows0 5 (List.mem_cons_of_mem _ List.mem_cons_self)
   · exact hrows0 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
