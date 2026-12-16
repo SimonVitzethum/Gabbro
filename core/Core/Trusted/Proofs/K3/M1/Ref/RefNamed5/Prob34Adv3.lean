@@ -384,17 +384,8 @@ theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
   have e0 : (x34 0 3).event 0 = some askEv34 := x34_event_lt (by decide)
   have e1 : (x34 0 3).event 1 = some tickEv34 := x34_event_lt (by decide)
   have e2 : (x34 0 3).event 2 = some touchEv34 := x34_event_lt (by decide)
-  have hrecv : (x34 0 3).countEv (fun e => match e with
-      | .recv c' m' => c' == 0 && m'.qid == (⟨0, 1, 0⟩ : Message).qid | _ => false) = 0 := by
-    simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
-      e0, e1, e2, askEv34, tickEv34, touchEv34, show (⟨0, 1, 0⟩ : Message).qid = 0 from rfl]
-    rfl
-  have hask : (x34 0 3).countEv (fun e => match e with
-      | .ask c' q => c' == 0 && q == (⟨0, 1, 0⟩ : Message).qid | _ => false) = 1 := by
-    simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
-      e0, e1, e2, askEv34, tickEv34, touchEv34, show (⟨0, 1, 0⟩ : Message).qid = 0 from rfl]
-    rfl
-  rw [hrecv, hask]
+  simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
+    e0, e1, e2, askEv34, tickEv34, touchEv34, show (⟨0, 1, 0⟩ : Message).qid = 0 from rfl]
   exact Nat.zero_lt_one
 
 /-- `adv34 0` and `adv34 1` differ only in the forced answer payload. -/
