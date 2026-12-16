@@ -34,7 +34,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hplat' : h'.PlatformOk :=
     platformOk_with hplat false false true false false (fun _ => true)
   have hblind' : h'.blindHost = false := hblind
-  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 16] : List Nat), (catalogue i).holds h' := by
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h' := by
     intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -49,7 +49,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         | exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
             (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
               (List.mem_cons_of_mem _ List.mem_cons_self)))))
-        | exact hholds 16 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        | exact hholds 32 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
             (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
               (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
   have hdur : ∀ ins w v, h'.dur ins w v = 1 := fun ins w v => by
