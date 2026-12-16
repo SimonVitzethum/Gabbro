@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Step
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437.NV437Step
 
 @[expose] public section
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemStuckA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.System.SystemStuckA
 
 @[expose] public section
 

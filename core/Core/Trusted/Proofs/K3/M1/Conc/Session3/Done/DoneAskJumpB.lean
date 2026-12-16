@@ -1,8 +1,8 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeNTB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeExB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Done.DoneTakeB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Done.DoneTakeNTB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Done.DoneTakeExB
 
 @[expose] public section
 

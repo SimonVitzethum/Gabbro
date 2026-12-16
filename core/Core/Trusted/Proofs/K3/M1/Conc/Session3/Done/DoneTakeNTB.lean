@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneAppendB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Done.DoneAppendB
 
 @[expose] public section
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneTakeNTB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Done.DoneTakeNTB
 
 @[expose] public section
 
