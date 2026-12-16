@@ -88,14 +88,6 @@ theorem big_ctxOf {M : CodeModel} (a : Nat) :
   simp only [CodeModel.simage, CodeModel.sdeclOf, S.Rules.image, hent, S.Rules.ctxOf,
     List.find?_nil, Option.map_none]
 
-/-- `p_big` declares no outside party. -/
-theorem big_outside_false {M : CodeModel} (c : Nat) :
-    (M.sdeclOf p_big).outside c = false := by
-  simp only [CodeModel.sdeclOf]
-  show (Decl.ofText (printTextOf pBigD pBigS)).outside c = false
-  rw [decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-  simp only [pBigD, List.any_cons, List.any_nil, Bool.false_or]
-
 /-- `p_big` declares no device. -/
 theorem big_device_false {M : CodeModel} (c : Nat) :
     (M.sdeclOf p_big).device c = false := by
@@ -104,35 +96,5 @@ theorem big_device_false {M : CodeModel} (c : Nat) :
     rw [devicesOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     rfl
   simp only [CodeModel.sdeclOf, hdev, List.any_nil]
-
-/-- The `Confined` leg of the image of `p_big` fails at every give to context `1` in a run:
-    the only thread is thread `0` at entry `0`, whose context is `0`, and context `1` is
-    neither outside nor a device. (The `Grant` and `Share` segments emit such a give; reaching
-    one is the straight-line run through the template, not exhibited here.) -/
-theorem k3m1_big_not_confined_of_give {M : CodeModel}
-    (hS : M.srules.forms p_big = [p_big])
-    (hT : M.srules.template p_big = bigTemplate)
-    {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p_big) os)
-    (hhw : M.hwOkS p_big hw)
-    {tr : S.STrace} {s : S.SState}
-    (hrun : S.SRun (M.simage p_big) os hw (S.SState.start os) tr s)
-    {i k base : Nat} {keep w : Bool}
-    (hthread : tr.thread i = some k)
-    (hop : tr.op (M.simage p_big) i = some (S.SOpV.give 1 base keep w)) :
-    ¬ S.Confined tr (M.simage p_big) hw := by
-  apply not_confined_of_give hthread hop (big_outside_false 1) (big_device_false 1)
-  intro s0 e j t hi ht
-  obtain ⟨-, hentries⟩ := big_run_class hS hT hos hhw tr s hrun
-  obtain ⟨hinv, -⟩ := hentries i s0 e hi
-  by_cases hj : j = 0
-  · subst hj
-    obtain ⟨hentry, -⟩ := hinv.2.1 t ht
-    refine Or.inl ?_
-    rw [hentry, big_ctxOf]
-    simp only [↓reduceIte]
-    intro hcon
-    injection hcon with hcon'; cases hcon'
-  · rw [hinv.1 j hj] at ht
-    cases ht
 
 end Gabbro.Core.Goal.M1

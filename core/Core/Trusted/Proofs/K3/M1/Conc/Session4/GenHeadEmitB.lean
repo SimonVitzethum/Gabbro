@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.Couple.GenCoupleDefB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleDefB
 
 @[expose] public section
 
@@ -115,11 +115,11 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
     (F : SessGenFacts outFirst M txt) {hw : Hw} (hc : hw.cpuFaults = false)
     {z : Execution}
     (hNoRecv : ∀ j c m, z.event j ≠ some (.recv c m))
-    {N : Nat} {t : TCtl} {eh : List (Nat × Ev)} {v : Nat}
+    {N : Nat} {t : TCtl} {eh : List (Nat × Ev)}
     (hth : Thread z (M.code txt) hw 0 t eh) (ht : SessGenBInvD outFirst hw t)
     (hpair : eh.Pairwise (fun p q => p.1 < q.1)) (hmin : ∀ p ∈ eh, N ≤ p.1)
-    (hmem : (N, .send 0 ⟨0, 0, v⟩ 0 false none) ∈ eh) :
-    (sessGenPhase t = 4 ∨ sessGenPhase t = 1 ∧ outFirst = true) ∧ v = 0 := by
+    (hmem : (N, .send 0 ⟨0, 0, 0⟩ 0 false none) ∈ eh) :
+    sessGenPhase t = 4 ∨ sessGenPhase t = 1 ∧ outFirst = true := by
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
@@ -176,18 +176,15 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
-        refine ⟨Or.inr ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩, ?_⟩
+        refine Or.inr ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
         by_cases ho : outFirst = true
         · exact ho
         · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
           subst hf
           have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 N
-              (t.atJoin (M.code txt).joinAt) (.ask 0) (.send 0 ⟨0, 0, v⟩ 0 false none) t' :=
+              (t.atJoin (M.code txt).joinAt) (.ask 0) (.send 0 ⟨0, 0, 0⟩ 0 false none) t' :=
             hem
           cases hem'
-        cases hem with
-        | send q p label channel released auth ai hAuth =>
-            exact (sessGenBInvD_reg_zero ht) 2
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
             joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
@@ -209,10 +206,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
             joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
         cases hem
       · subst rins
-        refine ⟨Or.inl (by simp only [sessGenPhase, hown, hpc1]), ?_⟩
-        cases hem with
-        | send q p label channel released auth ai hAuth =>
-            exact htreg 2
+        exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
       · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
           .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
             joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))

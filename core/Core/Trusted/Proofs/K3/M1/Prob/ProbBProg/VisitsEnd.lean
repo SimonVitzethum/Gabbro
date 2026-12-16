@@ -158,7 +158,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     obtain ⟨hInvSucc, hPotSucc, hTickEq, heNe⟩ := hemitInvPotTick hown hinstr hem htT
     have hinstrAt : code.instr (t.atJoin code.joinAt).pc = some ins := hinstr
     obtain ⟨t'', hem0, hRelSucc⟩ :=
-      hemitConv (hRelTJoin heq ht htT) htT ht hem hinstrAt
+      hemitConv (hRelTJoin heq ht htT) (hInvCtl (hRelTJoin heq ht htT) ht) ht hem hinstrAt
     have hRelSuccOwed : CtlRelT { t'' with owed := some ⟨ins, t0.view ins,
         t0.touchOf t'' ins, hw.timingCell dm, w, false⟩ }
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
@@ -257,7 +257,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     refine ⟨u, Visits.spec dm (by rw [howned]; exact hown) hdom
       (hpcEq.trans hpc.symm) hn
       (transientB_ctlRelT hnotpick hclock hload halloc hallocS hallocP hpass hemitConvT
-        htrans heq) hvis, huInv, fun hnc => ?_⟩
+        htrans ⟨⟨rfl, heq.1.2⟩, heq.2⟩) hvis, huInv, fun hnc => ?_⟩
     rcases hpotcond (fun p hp => hnc p (List.mem_cons_of_mem _ hp)) with hle | hBad
     · refine Or.inl ?_
       have hnt : ticksOf ((i, .spec 0 pc n (hw.timingCell dm) w sc ds) :: evs) =
