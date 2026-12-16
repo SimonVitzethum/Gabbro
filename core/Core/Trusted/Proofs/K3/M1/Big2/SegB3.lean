@@ -34,11 +34,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
         hpc.le.trans (Nat.le_add_right (pBigBase + 7) 9)⟩)
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-    have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := by
-      intro p hp
-      have h512 := hSuppSz p hp
-      rw [h512]
-      exact ⟨Nat.succ_pos 511, le_refl 512⟩
+    have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := hSuppSz
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen10 : hSuppL.length ≤ pBigBase + 7 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 28 := by
@@ -179,7 +175,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           · exact hcell10
           · exact congrArg Cell.kind hcell10eq
           · exact congrArg Cell.purpose hcell10eq
-          · exact (congrArg Cell.size hcell10eq).trans hsize
+          · exact (by rw [(congrArg Cell.size hcell10eq).trans hsize]; exact ⟨Nat.succ_pos 511, le_refl 512⟩)
       · exact ⟨fun _ => hu.capDistinct.1 (by omega), fun _ => Ne.symm hhlivekne,
           fun _ => Ne.symm hbase3ne2, fun h => absurd h (by omega)⟩
       · refine ⟨fun h => absurd h (by omega), ?_⟩

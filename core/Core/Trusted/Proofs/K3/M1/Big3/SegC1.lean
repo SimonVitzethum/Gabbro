@@ -104,11 +104,7 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   | allocFail k sizeR label kind purpose layout exec hfail =>
     exfalso
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-    have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := by
-      intro p hp
-      have h512 := hSuppSz p hp
-      rw [h512]
-      exact ⟨Nat.succ_pos 511, le_refl 512⟩
+    have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := hSuppSz
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 14 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 42 := by
@@ -183,7 +179,7 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · exact hcell17
         · exact congrArg Cell.kind hcell17eq
         · exact congrArg Cell.purpose hcell17eq
-        · exact (congrArg Cell.size hcell17eq).trans hsize
+        · exact (by rw [(congrArg Cell.size hcell17eq).trans hsize]; exact ⟨Nat.succ_pos 511, le_refl 512⟩)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
