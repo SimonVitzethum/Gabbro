@@ -40,7 +40,7 @@ theorem sImageList_length (img : S.SImage) (os : S.Os) (hw : S.SHw) :
     everywhere, strictly increasing on the image). -/
 theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOkS p hw ∧
     hw.pageBytes = 4096 ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false ∧
-    (∃ i ∈ M.rowsOfS p, i % 16 = 5) ∧
+    (∃ i ∈ M.rowsOfS p, i % 32 = 5) ∧
     ∃ i j, i < j ∧ ((M.simage p).code i).isSome ∧ ((M.simage p).code j).isSome ∧
       hw.retAddr i < hw.retAddr j := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar

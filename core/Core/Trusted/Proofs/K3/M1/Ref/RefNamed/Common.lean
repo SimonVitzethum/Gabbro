@@ -142,12 +142,12 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
       ds.length ≤ l ∧ l < ds.length + ss.length)
     (h19 : ∀ n, DeclLine.constTime n ∈ ds → 0 < n ∧ n < 2 ^ 64)
     (h20 : ∀ i, DeclLine.row i ∈ ds → i < 2 ^ 64 ∧
-      ((i % 16 = 4 ∨ i % 16 = 6) → 0 < i / 16))
+      ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32))
     (h21 : ∀ n i, DeclLine.constTime n ∈ ds → DeclLine.row i ∈ ds →
-      (i % 16 = 6 → i / 16 = n) ∧ (i % 16 = 4 → n ≤ i / 16))
+      (i % 32 = 6 → i / 32 = n) ∧ (i % 32 = 4 → n ≤ i / 32))
     (h22 : ∀ i j, DeclLine.row i ∈ ds → DeclLine.row j ∈ ds →
-      (i % 16 = 6 → j % 16 = 6 → i / 16 = j / 16) ∧
-      (i % 16 = 6 → j % 16 = 4 → i / 16 ≤ j / 16))
+      (i % 32 = 6 → j % 32 = 6 → i / 32 = j / 32) ∧
+      (i % 32 = 6 → j % 32 = 4 → i / 32 ≤ j / 32))
     (h23 : ∀ c n, DeclLine.budget c n ∈ ds → c < 2 ^ 64 ∧ n < 2 ^ 64)
     (h24 : ∀ d n, DeclLine.memLimit d n ∈ ds → d < 2 ^ 64 ∧ n < 2 ^ 64)
     (h25 : ∀ l n, DeclLine.holdLimit l n ∈ ds → l < 2 ^ 64 ∧ n < 2 ^ 64)

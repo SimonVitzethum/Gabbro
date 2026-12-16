@@ -314,8 +314,8 @@ theorem pGuess_sites : sitesOf p_guess =
   sitesOf_printTextOf pGuess_textOk pGuess_ne
 
 /-- The header of `p_out`: context `1` is outside with clearance `0`, and catalogue
-    row `16` is selected. -/
-def pOutD : List DeclLine := [.outside 1 0, .row 16]
+    row `32` (the confinement of outside party `1`) is selected. -/
+def pOutD : List DeclLine := [.outside 1 0, .row 32]
 
 /-- The body of `p_out`: allocate a 512-word cell, grant it to context `1`, store
     sequentially ordered, then send in a loop whose head is at body index `6`. -/
@@ -354,7 +354,7 @@ theorem pOut_code : ∀ i s, pOutS[i]? = some s →
       some (elaborateStmt (namedRegs p_out) s) :=
   fun i s hs => elaborateText_printTextOf_instr pOut_textOk pOut_ne hs
 
-theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [16] ∧
+theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32] ∧
     osOfText p_out = 0 ∧ entriesOfText p_out = [] ∧ durableOfText p_out = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_out, declLines_printTextOf pOut_declPrintable pOut_textOk pOut_ne,

@@ -191,7 +191,7 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
   | .allocP _ _ pages .. => v.reg pages * pw
   | _ => 0
 
-/-- The one catalogue of rows. Row `i` is read as `i = 16 * arg + kind`: kind 0 confines the outside
+/-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines the outside
     party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
     pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
     translation complete before the revocation does: the device's own translation cache, as PCIe ATS keeps
@@ -246,15 +246,17 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     MMIO data, CacheOut/L1DES, SRBDS/CrossTalk where a key store or a random source uses the shared staging
     buffer), cache-tag based forwarding (L1TF/Foreshadow), the transient scheduler attacks of AMD (TSA-SQ,
     TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
-    prediction (SLAP, FLOP) and forwarding stale data of another context. -/
+    prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
+    hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
+    that a page allocation of it has room in the address word. Kinds 17 to 31 are no rows yet. -/
 def catalogue (i : Nat) : Row :=
-  match i % 16 with
-  | 0 => ⟨"confined", fun h => h.confined (i / 16) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
-  | 1 => ⟨"isolated", fun h => h.isolated (i / 16) = true⟩
-  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 16 → h.timingCell d ≠ h.timingCell (i / 16)) ∧
-      h.outsideTouches (h.timingCell (i / 16)) = false⟩
+  match i % 32 with
+  | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
+  | 1 => ⟨"isolated", fun h => h.isolated (i / 32) = true⟩
+  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 32 → h.timingCell d ≠ h.timingCell (i / 32)) ∧
+      h.outsideTouches (h.timingCell (i / 32)) = false⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
-  | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16 * (1 + allocWords h.pageWords ins v)⟩
+  | 4 => ⟨"bounded", fun h => 0 < i / 32 ∧ ∀ ins w v, h.dur ins w v ≤ i / 32 * (1 + allocWords h.pageWords ins v)⟩
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
@@ -270,7 +272,7 @@ def catalogue (i : Nat) : Row :=
         (∀ m q, ins = .take m q → h.blindHost = true ∧ t.before q = t'.before q) →
         t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → h.touch w ins t = h.touch w ins t') ∧
       h.storeBypass = false⟩
-  | 6 => ⟨"compare", fun h => 0 < i / 16 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
+  | 6 => ⟨"compare", fun h => 0 < i / 32 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 32⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
@@ -281,6 +283,7 @@ def catalogue (i : Nat) : Row :=
   | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
   | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
+  | 16 => ⟨"pageBound", fun h => h.pageWords ≤ 2 ^ (i / 32)⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

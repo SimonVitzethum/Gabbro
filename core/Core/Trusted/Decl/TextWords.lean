@@ -233,7 +233,7 @@ def osOfText (text : String) : Nat :=
 def rowsOfText (text : String) : List Nat :=
   (declLines text).filterMap fun d => match d with
     | .row i => some i
-    | .constTime n => some (16 * n + 6)
+    | .constTime n => some (32 * n + 6)
     | _ => none
 
 end Gabbro.Core.Ref

@@ -164,7 +164,7 @@ theorem hw_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
 theorem hw_of_rows {M : CodeModel} {ds : List DeclLine} {rows : List Nat}
     (hrows : M.rowsOfS (rText ds) = rows)
     (hsub : ∀ i ∈ rows, i = 7 ∨ i = 3 ∨ i = 22)
-    (hconf : ∀ c, ¬ ∃ i ∈ rows, i % 16 = 0 ∧ i / 16 = c)
+    (hconf : ∀ c, ¬ ∃ i ∈ rows, i % 32 = 0 ∧ i / 32 = c)
     {T : List (S.SInstr × Option S.SOp)} (hforms : M.srules.forms (rText ds) = [rText ds])
     (hT : M.srules.template (rText ds) = T) (hN : T.length ≤ 2 ^ 32) :
     ∃ hw, M.hwOkS (rText ds) hw ∧ hw.bufLimit = some 0 ∧ hw.crashes = false ∧

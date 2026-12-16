@@ -18,7 +18,7 @@ open Gabbro.Core.S
     `h3`). -/
 theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : Nat}
     (hrows : M.rowsOfS p = rows) (hsub : ∀ i ∈ rows, i = 7 ∨ i = 3 ∨ i = 22)
-    (hconf : ∀ c, ¬ ∃ i ∈ rows, i % 16 = 0 ∧ i / 16 = c)
+    (hconf : ∀ c, ¬ ∃ i ∈ rows, i % 32 = 0 ∧ i / 32 = c)
     (hcode : ∀ a, (∃ i, (M.simage p).code a = some i) → a < N)
     (hN : N ≤ 2 ^ 32) {crashes faults : Bool}
     (h3 : 3 ∈ rows → faults = false) :
