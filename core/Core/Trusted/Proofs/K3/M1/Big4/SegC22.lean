@@ -169,7 +169,7 @@ theorem act_ctEq84 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hreg2 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 2 = 7 := hu.regVals.1 (by omega)
   have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 0 := hu.regVals.2.1 (by omega)
   have hloclt : ((u.ctl 0).cap 1).loc < 2 ^ 64 :=
-    Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega)) hfit
+    Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (by omega)) hfit
   have haddr : (((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3 =
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc := by
     show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc +
@@ -241,7 +241,7 @@ theorem act_ctEq84 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       show cell.layout ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc -
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
       simp only [Nat.sub_self]
-      exact hlayout 0
+      exact hlayout 0 (by omega)
     · simp only [hl2, hl3, hcapLab1, hctlLab0, joinLabel_zero_zero]
     · intro _
       exact hreg2
