@@ -385,14 +385,14 @@ theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
   have e1 : (x34 0 3).event 1 = some tickEv34 := x34_event_lt (by decide)
   have e2 : (x34 0 3).event 2 = some touchEv34 := x34_event_lt (by decide)
   have hrecv : (x34 0 3).countEv (fun e => match e with
-      | .recv c' m' => c' == 0 && m'.qid == 0 | _ => false) = 0 := by
+      | .recv c' m' => c' == 0 && m'.qid == (⟨0, 1, 0⟩ : Message).qid | _ => false) = 0 := by
     simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
-      e0, e1, e2, askEv34, tickEv34, touchEv34]
+      e0, e1, e2, askEv34, tickEv34, touchEv34, show (⟨0, 1, 0⟩ : Message).qid = 0 from rfl]
     rfl
   have hask : (x34 0 3).countEv (fun e => match e with
-      | .ask c' q => c' == 0 && q == 0 | _ => false) = 1 := by
+      | .ask c' q => c' == 0 && q == (⟨0, 1, 0⟩ : Message).qid | _ => false) = 1 := by
     simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
-      e0, e1, e2, askEv34, tickEv34, touchEv34]
+      e0, e1, e2, askEv34, tickEv34, touchEv34, show (⟨0, 1, 0⟩ : Message).qid = 0 from rfl]
     rfl
   rw [hrecv, hask]
   exact Nat.zero_lt_one
@@ -436,9 +436,8 @@ theorem adv34_neighbour :
         simp only [hn3, hans, ↓reduceIte]
       simp only [adv34, hstep0, hstep1]
   · left
-    have hstep : ∀ f, advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size f =
-        ev34val 0 (lastExec (fun _ => 0) hh).size := by
-      intro f
+    have hstep : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 1 =
+        advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 0 := by
       unfold advStep34
       simp only [hn3, ↓reduceIte]
     simp only [adv34, hstep]
