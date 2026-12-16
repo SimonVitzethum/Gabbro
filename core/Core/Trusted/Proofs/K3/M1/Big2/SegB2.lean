@@ -35,11 +35,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
         hpc.le.trans (Nat.le_add_right (pBigBase + 5) 11)⟩)
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-    have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := by
-      intro p hp
-      have h512 := hSuppSz p hp
-      rw [h512]
-      exact ⟨Nat.succ_pos 511, le_refl 512⟩
+    have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := hSuppSz
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 5 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 26 := by
@@ -123,7 +119,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         · exact hcell8
         · exact congrArg Cell.kind hcell8eq
         · exact congrArg Cell.purpose hcell8eq
-        · exact (congrArg Cell.size hcell8eq).trans hsize
+        · exact (by rw [(congrArg Cell.size hcell8eq).trans hsize]; exact ⟨Nat.succ_pos 511, le_refl 512⟩)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
