@@ -336,7 +336,9 @@ private meta def dataDecisionErrors (full : Bool)
           tested := tested.insert goal result
           pure result
       unless allowed do
-        errors := errors.push s!"data decision in {name} decides a proposition outside the small finite fragment"
+        let shown := (toString (← ppExpr goal)).take 600
+        errors := errors.push
+          s!"data decision in {name} decides a proposition outside the small finite fragment: {shown}"
         break
   for key in dataDecisionAllowlist do
     if present.contains key.1 && !exempted.contains key then
