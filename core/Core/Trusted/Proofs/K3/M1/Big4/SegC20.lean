@@ -175,7 +175,8 @@ theorem act_share {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
     (hpc : pBigBase + 71 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 75)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
-    (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
+    (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
       u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
     (∀ st, r = some st → PBigForm u.ref st) := by
@@ -190,7 +191,7 @@ theorem act_share {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
-    exact act_share75 hM hu rfl h hinstr' hexec
+    exact act_share75 hM hu rfl h hinstr' hexec hpw
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
