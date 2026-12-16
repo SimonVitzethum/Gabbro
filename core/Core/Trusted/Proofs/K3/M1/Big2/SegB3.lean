@@ -89,13 +89,17 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have hprem := hdisj ((u.ctl 0).cap 1).loc cellk hcellk (fun hs => by rw [hlivek] at hs; cases hs)
       rw [heq, hsize] at hprem
       have hpos := hsizek.1
-      rcases hprem with h | h <;> omega
+      rcases hprem with h | h
+      · exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right hpos))
+      · exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right (by decide)))
     have hbase3ne2 : base ≠ ((u.ctl 0).cap 2).loc := by
       intro heq
       have hprem := hdisj ((u.ctl 0).cap 2).loc celln hcelln (fun hs => by rw [hliven] at hs; cases hs)
       rw [heq, hsize] at hprem
       have hpos := hsizen.1
-      rcases hprem with h | h <;> omega
+      rcases hprem with h | h
+      · exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right hpos))
+      · exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right (by decide)))
     have hprem3 := hdisj ((u.ctl 0).cap 2).loc celln hcelln (fun hs => by rw [hliven] at hs; cases hs)
     rw [hsize] at hprem3
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
