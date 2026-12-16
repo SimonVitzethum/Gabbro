@@ -29,7 +29,7 @@ open Gabbro.Core.Goal
 /-- Every row `p_big` selects lies in the list the reference hardware satisfies,
     with row `16` for the confinement of context `1`. -/
 theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big) :
-    i ∈ ([32, 976, 3, 5, 7, 10, 12, 15] : List Nat) := by
+    i ∈ ([32, 304, 3, 5, 7, 10, 12, 15] : List Nat) := by
   unfold CodeModel.rowsOf at hi
   rw [pBig_text.2.1] at hi
   simp only [List.mem_append] at hi

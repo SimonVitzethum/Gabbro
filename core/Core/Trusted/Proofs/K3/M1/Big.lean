@@ -23,10 +23,11 @@ open Gabbro.Core.Ref
 /-- The header of `p_big`: both domain switches, channel `0` released, context `1`
     declared an outside party with clearance `0`, so the grant and the share of the
     prologue pass their handle to a declared outside party, catalogue row `32`, which
-    confines that outside party to the pages of the cells it holds, and row `976`, which
-    bounds the page size by `2 ^ 30` words, so the page allocations of the prologue have
-    room in the address word on every admitted hardware. -/
-def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0, .row 32, .row 976]
+    confines that outside party to the pages of the cells it holds, and row `304`, which
+    bounds the page size by `2 ^ 9` words (4 KiB pages), so the page cells of the prologue
+    are at most 512 words long, as every other cell of it, and have room on every admitted
+    hardware. -/
+def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0, .row 32, .row 304]
 
 /-- The base address of the body of `p_big`: the length of its header. Every phase window
     and every segment lemma of `p_big` is stated relative to this address, so a change of
@@ -133,10 +134,11 @@ theorem pBigAllocFailSeg_textOk : ∀ s ∈ pBigAllocFailSeg, StmtTextOk s := by
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
 
-/-- The `Grant` segment of `p_big`: a cell of one whole page (`allocP`, status in register `3`, which the next
-    line overwrites), page aligned and a whole number of pages long on every hardware, is passed to the outside
-    party `1` and not freed here, since the grant takes the handle out of context `0`. -/
-def pBigGrantSeg : List Stmt := [.const (.num 0) 1, .allocP (.num 1) (.num 3) (.num 0) 0 0, .const (.num 3) 1,
+/-- The `Grant` segment of `p_big`: a cell of one whole page (`allocP` with the page count `1` in register `8`
+    and its status in register `9`, which `p_big` never reads), page aligned and a whole number of pages long on
+    every hardware, is passed to the outside party `1` and not freed here, since the grant takes the handle out of
+    context `0`. -/
+def pBigGrantSeg : List Stmt := [.const (.num 8) 1, .allocP (.num 1) (.num 9) (.num 8) 0 0, .const (.num 3) 1,
     .grant (.num 1) (.num 3) none]
 
 theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
@@ -153,7 +155,7 @@ theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
     by context `0`, which takes the outside party's mapping away. A free would end the
     cell while the outside party still holds its handle, and a confined write after the
     free would name a cell that is no longer live. -/
-def pBigShareSeg : List Stmt := [.const (.num 0) 1, .allocP (.num 1) (.num 3) (.num 0) 0 0, .const (.num 3) 1,
+def pBigShareSeg : List Stmt := [.const (.num 8) 1, .allocP (.num 1) (.num 9) (.num 8) 0 0, .const (.num 3) 1,
     .share (.num 1) (.num 3), .revoke (.num 1)]
 
 theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
@@ -399,7 +401,7 @@ theorem pBig_code : ∀ i s, pBigS[i]? = some s →
       some (elaborateStmt (namedRegs p_big) s) :=
   fun i s hs => elaborateText_printTextOf_instr pBig_textOk pBig_ne hs
 
-theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [32, 976] ∧
+theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [32, 304] ∧
     osOfText p_big = 0 ∧ entriesOfText p_big = [] ∧ durableOfText p_big = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_big, declLines_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
