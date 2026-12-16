@@ -26,13 +26,13 @@ def PBigForm (s : State) (r : Step) : Prop :=
   r = .crash ∨
   (∃ l, r = .writeBack l) ∨
   (∃ cap ev a d cell, r = .access 0 cap ev a d ∧ a = none ∧ Usable s 0 cap ∧
-    s.cells cap.loc = some cell ∧ cell.kind = .data ∧ cell.size = 512 ∧ cell.label = 0 ∧
+    s.cells cap.loc = some cell ∧ cell.kind = .data ∧ (0 < cell.size ∧ cell.size ≤ 512) ∧ cell.label = 0 ∧
     cell.exec = false ∧ cell.layout (ev.loc - cap.loc) = some (0, 1) ∧ ev.loc = cap.loc ∧
     ev.ty = 0 ∧ ev.width = 1 ∧ ev.order = .sc ∧ ev.label = 0 ∧
     (ev.kind = .write → ev.value = 7) ∧ s.durRegion = none) ∨
   (∃ base size label kind purpose d layout exec, r = .alloc 0 base size label kind purpose d
-      layout exec ∧ size = 512 ∧ label = 0 ∧ exec = false ∧
-      (∀ off, layout off = some (0, 1)) ∧ base + 512 ≤ 2 ^ 64 ∧
+      layout exec ∧ (0 < size ∧ size ≤ 512) ∧ label = 0 ∧ exec = false ∧
+      (∀ off, off < size → layout off = some (0, 1)) ∧ base + size ≤ 2 ^ 64 ∧
       ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
         (kind = .nonce ∧ purpose = 0)) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
@@ -49,20 +49,20 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (∃ dst cap, r = .share 0 dst cap ∧ dst = 1 ∧ Usable s 0 cap) ∨
   (∃ key nloc purpose alg d cell ncell ncap, r = .crypto 0 key (some nloc) purpose alg d ∧
     alg = none ∧ purpose = 3 ∧ Usable s 0 key ∧ s.cells key.loc = some cell ∧
-    cell.kind = .key ∧ cell.purpose = 3 ∧ cell.size = 512 ∧ s.cells nloc = some ncell ∧
-    ncell.kind = .nonce ∧ ncell.size = 512 ∧ Usable s 0 ncap ∧ ncap.loc = nloc ∧
+    cell.kind = .key ∧ cell.purpose = 3 ∧ (0 < cell.size ∧ cell.size ≤ 512) ∧ s.cells nloc = some ncell ∧
+    ncell.kind = .nonce ∧ (0 < ncell.size ∧ ncell.size ≤ 512) ∧ Usable s 0 ncap ∧ ncap.loc = nloc ∧
     ((key.loc, key.gen), s.word nloc) ∉ s.noncesSeen ∧
     (key.loc, key.gen) ∉ s.keysOnce) ∨
   (∃ key purpose d cell, r = .crypto 0 key none purpose none d ∧ purpose = 3 ∧
-    s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = 3 ∧ cell.size = 512 ∧
+    s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = 3 ∧ (0 < cell.size ∧ cell.size ≤ 512) ∧
     (key.loc, key.gen) ∉ s.keysOnce ∧ (key.loc, key.gen) ∉ s.keysUsed) ∨
   (∃ key dest dcell dcap, r = .wrap 0 key dest ∧
-    (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.size = 512) ∧
-    s.cells dest = some dcell ∧ dcell.kind = .data ∧ dcell.size = 512 ∧
+    (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ (0 < cell.size ∧ cell.size ≤ 512)) ∧
+    s.cells dest = some dcell ∧ dcell.kind = .data ∧ (0 < dcell.size ∧ dcell.size ≤ 512) ∧
     s.inDurable dest = false ∧ Usable s 0 dcap ∧ dcap.loc = dest ∧ dcap.write = true) ∨
   (∃ a b d, r = .ctEq 0 a b d ∧
-    (∃ cell, s.cells a.loc = some cell ∧ cell.kind = .data ∧ cell.size = 512) ∧
-    (∃ cell, s.cells b.loc = some cell ∧ cell.kind = .data ∧ cell.size = 512) ∧
+    (∃ cell, s.cells a.loc = some cell ∧ cell.kind = .data ∧ (0 < cell.size ∧ cell.size ≤ 512)) ∧
+    (∃ cell, s.cells b.loc = some cell ∧ cell.kind = .data ∧ (0 < cell.size ∧ cell.size ≤ 512)) ∧
     s.word a.loc = 7 ∧ s.word b.loc = 7) ∨
   (∃ o, r = .fence 0 o ∧ o = .sc) ∨
   (r = .lockAcquire 0 0 0) ∨ (r = .lockWait 0 0) ∨ (r = .lockRelease 0 0) ∨

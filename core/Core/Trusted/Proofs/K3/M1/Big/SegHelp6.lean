@@ -98,11 +98,13 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   have hlab0 : ∀ r, r ≠ 9 → ((l0.set rn val lb).next).lab r = 0 := by
     intro r hr9
     by_cases hr : r = rn
-    · show (l0.set rn val lb).lab r = 0
+    · try intro hr9
+      show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [hr, updAtSelf]
       exact hlb
-    · show (l0.set rn val lb).lab r = 0
+    · try intro hr9
+      show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
       exact (hu.labs 0 r).1 hr9
@@ -235,11 +237,13 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   have hlab0 : ∀ r, r ≠ 9 → ((l0.setRel rn val lb).next).lab r = 0 := by
     intro r hr9
     by_cases hr : r = rn
-    · show (l0.setRel rn val lb).lab r = 0
+    · try intro hr9
+      show (l0.setRel rn val lb).lab r = 0
       simp only [Ctl.setRel, Ctl.set]
       rw [hr, updAtSelf]
       exact hlb
-    · show (l0.setRel rn val lb).lab r = 0
+    · try intro hr9
+      show (l0.setRel rn val lb).lab r = 0
       simp only [Ctl.setRel, Ctl.set]
       rw [updAtOther _ _ hr, hl0]
       exact (hu.labs 0 r).1 hr9
@@ -341,7 +345,8 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0
+      · try intro hr9
+        show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1 hr9
       · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0

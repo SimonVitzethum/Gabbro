@@ -75,7 +75,8 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show (l0.next).lab r = 0
+      · try intro hr9
+        show (l0.next).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1 hr9
       · show (l0.next).capLab r = 0
@@ -278,7 +279,8 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show (l0.next).lab r = 0
+      · try intro hr9
+        show (l0.next).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1 hr9
       · show (l0.next).capLab r = 0
@@ -350,7 +352,8 @@ theorem inv_wrapStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : C
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show (l0.next).lab r = 0
+      · try intro hr9
+        show (l0.next).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1 hr9
       · show (l0.next).capLab r = 0
