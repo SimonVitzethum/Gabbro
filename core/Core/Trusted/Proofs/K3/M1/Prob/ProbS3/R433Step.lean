@@ -363,7 +363,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · have hc : (M.simage r433).code t.rip = some (.movRI .rdi 0) := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
-            injection hcodei
+            injection hcodei with h1
+            injection h1
           · have hc : (M.simage r433).code t.rip = some (.movRI .rax 0) := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
@@ -379,8 +380,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · have hc : (M.simage r433).code t.rip = none := by
               rw [r433_code_table hf ht, h]; rfl
             rw [hc] at hcodei
-            injection hcodei with h1
-            injection h1
+            cases hcodei
         rcases hrip24 with hrip2 | hrip4
         · have hrip2' : t.rip = 2 := hrip2
           have hrax0 : t.reg .rax = 0 := hrax2c hrip2'
