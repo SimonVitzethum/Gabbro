@@ -86,7 +86,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       have hpos := hsizek.1
       rcases hprem with h | h
       · exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right hpos))
-      · exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right (by decide)))
+      · exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right (Nat.succ_pos 511)))
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
