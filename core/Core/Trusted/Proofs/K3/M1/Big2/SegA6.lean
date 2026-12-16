@@ -68,7 +68,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         have h2 : ((pBigBase + 5 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 16)
             ∨ (pBigBase + 19 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched
-            5 8).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 103)) := h
+            5 9).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 103)) := h
         exact absurd h2 (by omega)
       · intro h
         have h2 : (pBigBase + 104 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc) := h
