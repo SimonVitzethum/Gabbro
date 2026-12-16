@@ -68,11 +68,11 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   · rfl
   · have hf1 := thread_head_ask_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf2 with hph2 | ⟨hph2, hf2⟩
+    rcases hf2.1 with hph2 | ⟨hph2, hout2⟩
     · simp only [SessGenBRel, hf1.1, hph2] at hrel
       exact absurd hrel (by omega)
-    · rw [hf1.2] at hf2
-      cases hf2
+    · rw [hf1.2] at hout2
+      cases hout2
   · have hf1 := thread_head_ask_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_tick_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf2 with ⟨-, -, hph2, -⟩ | ⟨-, -, hph2, -⟩ | ⟨-, -, hph2 | hph2⟩ |
@@ -81,23 +81,23 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
       exact absurd hrel (by omega)
   · have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_ask_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with hph1 | ⟨hph1, hf1⟩
+    rcases hf1.1 with hph1 | ⟨hph1, hout1⟩
     · simp only [SessGenBRel, hph1, hf2.1] at hrel
       exact absurd hrel (by omega)
-    · rw [hf2.2] at hf1
-      cases hf1
+    · rw [hf2.2] at hout1
+      cases hout1
   · have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with hph1 | ⟨hph1, hf1⟩ <;> rcases hf2 with hph2 | ⟨hph2, hf2⟩
-    · rfl
+    rcases hf1.1 with hph1 | ⟨hph1, -⟩ <;> rcases hf2.1 with hph2 | ⟨hph2, -⟩
+    · rw [hf1.2, hf2.2]
     · simp only [SessGenBRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
     · simp only [SessGenBRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
-    · rfl
+    · rw [hf1.2, hf2.2]
   · have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_tick_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with hph1 | ⟨hph1, -⟩ <;>
+    rcases hf1.1 with hph1 | ⟨hph1, -⟩ <;>
       rcases hf2 with ⟨-, -, hph2, -⟩ | ⟨-, -, hph2, -⟩ | ⟨-, -, hph2 | hph2⟩ |
         ⟨-, -, hph2 | hph2⟩ | ⟨-, -, hph2⟩ | ⟨-, -, hph2 | hph2⟩ <;>
       simp only [SessGenBRel, hph1, hph2] at hrel <;>
@@ -110,7 +110,7 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
       exact absurd hrel (by omega)
   · have hf1 := thread_head_tick_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf2 with hph2 | ⟨hph2, -⟩ <;>
+    rcases hf2.1 with hph2 | ⟨hph2, -⟩ <;>
       rcases hf1 with ⟨-, -, hph1, -⟩ | ⟨-, -, hph1, -⟩ | ⟨-, -, hph1 | hph1⟩ |
         ⟨-, -, hph1 | hph1⟩ | ⟨-, -, hph1⟩ | ⟨-, -, hph1 | hph1⟩ <;>
       simp only [SessGenBRel, hph1, hph2] at hrel <;>
@@ -228,83 +228,21 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
       rw [hcell1, hcell2]
       exact uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)
     rw [← hu] at htr2
+    have hmatch : pc = pc' →
+        Ev.spec 0 pc n cell w sc ds = Ev.spec 0 pc' n' cell' w' sc ds' := by
+      intro hpcEq
+      obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
+        htr1 htr2 hpcEq (sessGenBInvD_reg_zero ht) (sessGenBInvD_reg_zero ht2)
+        ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
+      rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
     rcases sessGenPhase_none_pre ht hown1 with ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ |
-      ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩
-      · rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ |
-          ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩
-· have hpcEq : pc = pc' := by rw [hpc1, hpcn1, ← hpcn2, ← hpc2]
-            obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
-              htr1 htr2 hpcEq (sessGenBInvD_reg_zero ht) (sessGenBInvD_reg_zero ht2)
-              ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
-            rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-      · rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ |
-          ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· have hpcEq : pc = pc' := by rw [hpc1, hpcn1, ← hpcn2, ← hpc2]
-            obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
-              htr1 htr2 hpcEq (sessGenBInvD_reg_zero ht) (sessGenBInvD_reg_zero ht2)
-              ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
-            rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-      · rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ |
-          ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· have hpcEq : pc = pc' := by rw [hpc1, hpcn1, ← hpcn2, ← hpc2]
-            obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
-              htr1 htr2 hpcEq (sessGenBInvD_reg_zero ht) (sessGenBInvD_reg_zero ht2)
-              ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
-            rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-      · rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ |
-          ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· have hpcEq : pc = pc' := by rw [hpc1, hpcn1, ← hpcn2, ← hpc2]
-            obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
-              htr1 htr2 hpcEq (sessGenBInvD_reg_zero ht) (sessGenBInvD_reg_zero ht2)
-              ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
-            rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-      · rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ |
-          ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩ | ⟨hph2, hpcn2⟩
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· simp only [SessGenBRel, hph1, hph2] at hrel
-            exact absurd hrel (by omega)
-· have hpcEq : pc = pc' := by rw [hpc1, hpcn1, ← hpcn2, ← hpc2]
-            obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
-              htr1 htr2 hpcEq (sessGenBInvD_reg_zero ht) (sessGenBInvD_reg_zero ht2)
-              ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
-            rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
+      ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ <;>
+      rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ |
+        ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ <;>
+      first
+        | exact hmatch (by omega)
+        | (simp only [SessGenBRel, hph1n, hph2n] at hrel;
+            exact absurd hrel (by omega))
   · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
