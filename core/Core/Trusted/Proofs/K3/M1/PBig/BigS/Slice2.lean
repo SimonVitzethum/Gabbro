@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.BigS.Slice
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Slice
 
 @[expose] public section
 

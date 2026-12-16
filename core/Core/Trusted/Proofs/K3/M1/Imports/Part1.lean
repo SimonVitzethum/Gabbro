@@ -1,7 +1,7 @@
 /-
-  File:      Core/Trusted/Proofs/K3/M1/Imports1.lean
-  Subject:   The first block of imports of the proofs for the model M1, moved out of `All.lean` to keep it below the
-             file size limit. `All.lean` imports this module publicly; the import set is unchanged.
+  File:      Core/Trusted/Proofs/K3/M1/Imports/Part1.lean
+  Subject:   Block 1 of the imports of the proofs for the model M1, split to keep every file below the size
+             limit. `M1/All.lean` imports every block publicly.
 -/
 module
 public import Core.Trusted.Proofs.K3.M1.PrintHeads
@@ -454,28 +454,3 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjThread1B
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjRunsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjSecureB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThread2B
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmThreadB
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmRunsB
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmSecureB
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.SpawnPc
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.SpawnOnce
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjGuaranteesB
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmHoldsB
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PmGuaranteesB
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn5.ReadRunIdx
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.Nv488B
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenRunsB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenThreadB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenClassB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenAskB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenGuaranteesB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenLegsB
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjExec
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjThread
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjLeg
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexSjInv
-public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Untimed
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadExec
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadThread
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadLeg
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn6.CexBadSwap

@@ -418,6 +418,12 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
       ⟨_hpc, hcontra⟩) :=
       F.instrCases t.pc (.allocS k st size label kind purpose layout exec) hinstr <;>
       simp only [reduceCtorEq] at hcontra
+  | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr htail =>
+    intro t2 _ _ _ _ _ _ _ _ _
+    obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
+      ⟨_hpc, hcontra⟩) :=
+      F.instrCases t.pc (.allocP k st pages label purpose) hinstr <;>
+      simp only [reduceCtorEq] at hcontra
   | @squash done fw t w ch sc hfit =>
     intro t2 hpc _ _ _ _ _ _ _ _
     refine TransientB.squash ?_
@@ -453,7 +459,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
       exact ⟨ins, hins, hps⟩
     | alloc base =>
       rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
-        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
+        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩ |
+        ⟨k, st, pages, label, purpose, hins⟩
       · obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
           ⟨_hpc, hcontra⟩) :=
           F.instrCases t2.pc (.alloc k size label kind purpose layout exec) hins <;>
@@ -461,6 +468,10 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
       · obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
           ⟨_hpc, hcontra⟩) :=
           F.instrCases t2.pc (.allocS k st size label kind purpose layout exec) hins <;>
+          simp only [reduceCtorEq] at hcontra
+      · obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩ |
+          ⟨_hpc, hcontra⟩) :=
+          F.instrCases t2.pc (.allocP k st pages label purpose) hins <;>
           simp only [reduceCtorEq] at hcontra
     | current a =>
       obtain ⟨r, k, off, order, ty, width, hins⟩ := hFz.1
