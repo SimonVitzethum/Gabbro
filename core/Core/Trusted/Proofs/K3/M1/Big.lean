@@ -392,14 +392,14 @@ theorem pBig_textOk : ∀ s ∈ pBigS, StmtTextOk s := by
 theorem pBig_declPrintable : ∀ d ∈ pBigD, DeclPrintable d := by
   intro d hd
   simp only [pBigD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pBig_code : ∀ i s, pBigS[i]? = some s →
     (elaborateText p_big).instr (pBigD.length + i) =
       some (elaborateStmt (namedRegs p_big) s) :=
   fun i s hs => elaborateText_printTextOf_instr pBig_textOk pBig_ne hs
 
-theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [16] ∧
+theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [32, 976] ∧
     osOfText p_big = 0 ∧ entriesOfText p_big = [] ∧ durableOfText p_big = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_big, declLines_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
