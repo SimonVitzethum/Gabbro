@@ -89,9 +89,9 @@ theorem pTerm_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simp only [pTermD, List.length_cons, List.length_nil] at h
   exact h
 
-/-- Every context enters `p_priv` at its first body line `3`. -/
+/-- Every context enters `p_priv` at its first body line `4`. -/
 theorem pPriv_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_priv).entry c = 3 := by
+    ∀ c, (M.code p_priv).entry c = 4 := by
   intro c
   rw [pPriv_code_eq hE, p_priv]
   have h := entry_printTextOf_default pPriv_declPrintable pPriv_textOk pPriv_ne c
@@ -99,9 +99,9 @@ theorem pPriv_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simp only [pPrivD, List.length_cons, List.length_nil] at h
   exact h
 
-/-- Every context enters `p_guess` at its first body line `3`. -/
+/-- Every context enters `p_guess` at its first body line `4`. -/
 theorem pGuess_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_guess).entry c = 3 := by
+    ∀ c, (M.code p_guess).entry c = 4 := by
   intro c
   rw [pGuess_code_eq hE, p_guess]
   have h := entry_printTextOf_default pGuess_declPrintable pGuess_textOk pGuess_ne c

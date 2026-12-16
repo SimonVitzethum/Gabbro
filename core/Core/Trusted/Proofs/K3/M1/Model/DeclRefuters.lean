@@ -33,8 +33,8 @@ def lHeaders : List (List DeclLine) :=
    [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)]],
    [.random 0 [1, 1], .ends 0 100 1 2],
    [.random 0 [1, 1], .terminates 0, .expected 0 1000],
-   [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1]],
-   [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2],
+   [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1],
+   [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1],
    [.outside 1 0, .row 32]]
 
 /-- The header of `p_det` is its deterministic line. -/
@@ -90,13 +90,13 @@ theorem declLines_p_ends : declLines p_ends = [.random 0 [1, 1], .ends 0 100 1 2
 theorem declLines_p_term : declLines p_term =
     [.random 0 [1, 1], .terminates 0, .expected 0 1000] := pTerm_text.1
 
-/-- The header of `p_priv` is its privacy and random lines. -/
+/-- The header of `p_priv` is its privacy, random and os lines. -/
 theorem declLines_p_priv : declLines p_priv =
-    [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1]] := pPriv_text.1
+    [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1] := pPriv_text.1
 
-/-- The header of `p_guess` is its random and guess lines. -/
+/-- The header of `p_guess` is its random, guess and os lines. -/
 theorem declLines_p_guess : declLines p_guess =
-    [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2] := pGuess_text.1
+    [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1] := pGuess_text.1
 
 /-- The header of `p_out` is its outside and row lines. -/
 theorem declLines_p_out : declLines p_out = [.outside 1 0, .row 32] := pOut_text.1
