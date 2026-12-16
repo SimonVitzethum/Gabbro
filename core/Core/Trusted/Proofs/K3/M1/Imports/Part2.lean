@@ -214,3 +214,11 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Fault314Main
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Main
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309Main
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale310Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Adv
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Adv2
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34B
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34B2
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34TextG
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34TextP
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Thread
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Thread2

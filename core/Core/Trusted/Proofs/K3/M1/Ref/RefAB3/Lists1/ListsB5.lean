@@ -31,14 +31,14 @@ theorem mem_idxFrom {n : Nat} {es : List Ev} {p : Nat × Ev} :
     · intro h
       exact absurd h List.not_mem_nil
     · rintro ⟨k, e, hk, -⟩
-      simp at hk
+      simp only [List.getElem?_nil, reduceCtorEq] at hk
   | cons e es ih =>
     simp only [idxFrom, List.mem_cons]
     constructor
     · rintro (rfl | h)
-      · exact ⟨0, e, rfl, by simp⟩
+      · exact ⟨0, e, rfl, by rw [Nat.add_zero]⟩
       · obtain ⟨k, e', hk, rfl⟩ := (ih (n := n + 1)).mp h
-        refine ⟨k + 1, e', by simp [hk], ?_⟩
+        refine ⟨k + 1, e', by rw [List.getElem?_cons_succ]; exact hk, ?_⟩
         show (n + 1 + k, e') = (n + (k + 1), e')
         rw [Nat.add_assoc, Nat.add_comm 1 k]
     · rintro ⟨k, e', hk, rfl⟩
@@ -47,11 +47,11 @@ theorem mem_idxFrom {n : Nat} {es : List Ev} {p : Nat × Ev} :
         left
         simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
         subst hk
-        simp
+        simp only [Nat.add_zero]
       | succ k =>
         right
         apply (ih (n := n + 1)).mpr
-        refine ⟨k, e', by simpa using hk, ?_⟩
+        refine ⟨k, e', by rwa [List.getElem?_cons_succ] at hk, ?_⟩
         show (n + (k + 1), e') = (n + 1 + k, e')
         rw [Nat.add_assoc, Nat.add_comm 1 k]
 
@@ -71,15 +71,16 @@ theorem pairwise_idxFrom_hb {pre es : List Ev} {dom : Ctx → Nat} {dur : Option
     have hf' : ∀ e' ∈ es, e'.ofHw = false :=
       fun e' he' => hf e' (List.mem_cons_of_mem e he')
     have htail := ih (pre := pre ++ [e]) hctx' hf'
-    rw [show (pre ++ [e]).length = pre.length + 1 from by simp] at htail
-    rw [show (pre ++ [e]) ++ es = pre ++ e :: es from by simp [List.append_assoc]] at htail
+    rw [show (pre ++ [e]).length = pre.length + 1 from by
+      simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add]] at htail
+    rw [show (pre ++ [e]) ++ es = pre ++ e :: es from by rw [List.append_assoc]; rfl] at htail
     refine List.Pairwise.cons ?_ htail
     intro q hq
     obtain ⟨k, e', hk, rfl⟩ := mem_idxFrom.mp hq
     have hlt : pre.length < pre.length + 1 + k := by omega
     have hhead : (pre ++ e :: es)[pre.length]? = some e := by
-      rw [List.getElem?_append_right (by simp)]
-      simp
+      rw [List.getElem?_append_right (Nat.le_refl _)]
+      simp only [Nat.sub_self, List.getElem?_cons_zero]
     have hmem1 : e ∈ e :: es := List.mem_cons_self
     have hmem2 : e' ∈ e :: es :=
       List.mem_cons_of_mem e (List.mem_of_getElem? hk)
@@ -88,7 +89,7 @@ theorem pairwise_idxFrom_hb {pre es : List Ev} {dom : Ctx → Nat} {dur : Option
       by
         rw [List.getElem?_append_right (by omega),
           show pre.length + 1 + k - pre.length = k + 1 from by omega]
-        simp [hk],
+        rw [List.getElem?_cons_succ]; exact hk,
       (hctx e hmem1).trans (hctx e' hmem2).symm, hf e hmem1, hf e' hmem2⟩
 
 /-- The indexed list of a whole execution is its `EventsOf` list for context
@@ -98,13 +99,13 @@ theorem eventsOf_idxFrom_zero {es : List Ev} {dom : Ctx → Nat} {dur : Option (
     (Execution.ofList es dom dur).EventsOf 0 (idxFrom 0 es) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi _
-    exact mem_idxFrom.mpr ⟨i, e, hi, by simp⟩
+    exact mem_idxFrom.mpr ⟨i, e, hi, by rw [Nat.zero_add]⟩
   · intro p hp
     obtain ⟨k, e, hk, rfl⟩ := mem_idxFrom.mp hp
     have hem : e ∈ es := List.mem_of_getElem? hk
-    refine ⟨by simp only [Nat.zero_add]; exact hk, Or.inl ⟨by simp [hctx e hem], hf e hem⟩⟩
+    refine ⟨by simp only [Nat.zero_add]; exact hk, Or.inl ⟨by simp only [hctx e hem], hf e hem⟩⟩
   · have h := pairwise_idxFrom_hb (pre := []) (dom := dom) (dur := dur) hctx hf
-    simpa using h
+    simpa only [List.length_nil, List.nil_append] using h
 
 /-- Context `0` is in its starting domain at every index of a list without
     switches and spawns. -/
