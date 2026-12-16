@@ -29,7 +29,7 @@ def BInv (code : Code) (F : Nat → TCtl → Prop) (t : TCtl) : Prop :=
 /-- Closing the branches at a join address keeps a generic B invariant, given that
     the facts `F` are stable under closing. -/
 theorem bInv_atJoin {code : Code} {F : Nat → TCtl → Prop} {t : TCtl}
-    (hF : ∀ {u : TCtl}, F u.pc u → F (u.atJoin code.joinAt).pc (u.atJoin code.joinAt u))
+    (hF : ∀ {u : TCtl}, F u.pc u → F (u.atJoin code.joinAt).pc (u.atJoin code.joinAt))
     (ht : BInv code F t) : BInv code F (t.atJoin code.joinAt) := by
   obtain ⟨ins, hins, hfacts⟩ := ht
   exact ⟨ins, hins, hF hfacts⟩
