@@ -21,3 +21,4 @@ public import Core.Trusted.Proofs.K3.M1.Inout4.ProgressB
 public import Core.Trusted.Proofs.K3.M1.Inout4.SuccB
 public import Core.Trusted.Proofs.K3.M1.Inout4.TransferB
 public import Core.Trusted.Proofs.K3.M1.Inout4.TransientB2
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.AGuaranteesCounter
