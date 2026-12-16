@@ -84,7 +84,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       have hprem := hdisj ((u.ctl 0).cap 1).loc cellk hcellk (fun hs => by rw [hlivek] at hs; cases hs)
       rw [heq, hsize] at hprem
       have hpos := hsizek.1
-      omega
+      rcases hprem with h | h <;> omega
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
