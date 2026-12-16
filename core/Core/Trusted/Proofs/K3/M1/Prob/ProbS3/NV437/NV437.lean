@@ -400,7 +400,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     intro ws hws
     injection hws with hws'
     subst hws'
-    exact ⟨by decide, by decide⟩
+    exact ⟨Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩
   have hpick_eq : S.pickS (M.simage p_ends) os hw
         (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
         ((fun j => if j = 4 then 1 else 0) k) =

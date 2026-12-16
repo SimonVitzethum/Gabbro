@@ -357,7 +357,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hbefore120]
       refine ⟨Or.inl ?_, Or.inl ⟨0, t120, ht120, hdone120, ?_⟩⟩
       · rw [hsteps120]
-        decide
+        exact Nat.le_of_ble_eq_true rfl
       · rw [hentry120]; exact hctx0
     have hf0 : ∀ h, S.ReachedS (M.simage p_ends) S.genericOs hw
         (schedPick (M.simage p_ends) S.genericOs hw hos 999 0) h →
@@ -393,7 +393,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
         intro ws hws
         injection hws with hws'
         subst hws'
-        exact ⟨by decide, by decide⟩
+        exact ⟨Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩
       · rw [hdrawk, if_neg hk4]
         intro ws hws
         cases hws

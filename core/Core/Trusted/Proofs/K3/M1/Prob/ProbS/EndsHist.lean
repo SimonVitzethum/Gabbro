@@ -165,7 +165,7 @@ theorem stepsOfS_append {img : S.SImage} {os : S.Os} {c : Nat}
   rw [List.length_append, List.length_singleton, List.range_succ, List.filter_append,
     List.length_append]
   have hget : (h ++ [ch])[h.length]? = some ch := by
-    rw [List.getElem?_append_right (by simp)]
+    rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_cons_zero]
   have htake : (h ++ [ch]).take h.length = h := List.take_left' rfl
   simp only [List.filter_cons, List.filter_nil, hget, htake]

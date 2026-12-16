@@ -53,7 +53,7 @@ theorem stopped_append {img : S.SImage} {os : S.Os} {h : List S.SChoice} {ch : S
       simp only [List.length_append, List.length_singleton] at hlen
       omega
     subst hilen
-    rw [List.getElem?_append_right (by simp)] at hi
+    rw [List.getElem?_append_right (Nat.le_refl _)] at hi
     simp only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at hi
     subst hi
     rcases hstopcall with ⟨k, n, args, r, ps, hch1, hstops⟩ | ⟨k, hch1⟩
