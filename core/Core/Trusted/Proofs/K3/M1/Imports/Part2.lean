@@ -208,3 +208,10 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessStep
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Guess.GuessGuaranteesRest
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.Code3
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.BlindSched
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists3.ListsB45
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Fault314Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale309Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Stale310Main
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Adv3

@@ -267,10 +267,10 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA20
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA21
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA22
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA23
-public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB1
-public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB2
-public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB3
-public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.ListsB4
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists1.ListsB1
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists1.ListsB2
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists1.ListsB3
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists1.ListsB4
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.Decl
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.Code
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.CodePreempt
