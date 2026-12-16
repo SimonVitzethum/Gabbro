@@ -74,7 +74,7 @@ def SilentObl (code : Code) (F : Nat → TCtl → Prop) {x : Execution}
 theorem bInv_silent_step {code : Code} {F : Nat → TCtl → Prop} {x : Execution}
     {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hs : Silent x hashf c n (t.atJoin code.joinAt) ins t')
-    (hobl : SilentObl code F t ins) :
+    (hobl : SilentObl code F (x := x) (hashf := hashf) (c := c) (n := n) t ins) :
     ∀ (v : View) (tc : Touch) (cell w : Nat),
       BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ } :=
   hobl t' hs
