@@ -110,7 +110,7 @@ theorem act_revoke65 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have hlen22 : 2 * hSuppL.length + 2 ≤ 138 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 62) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 138 := by decide
+          _ ≤ 138 := by have h6 := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 138 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (138 : Nat) * 512 ≤ 256 * 512 :=
