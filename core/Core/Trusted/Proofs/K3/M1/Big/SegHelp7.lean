@@ -175,7 +175,7 @@ theorem inv_crash {u : CSys}
       obtain ⟨c0, -, rfl⟩ := hfreed b cell hb
       exact (hst rfl).elim
   · intro c' r
-    refine ⟨rfl, rfl, rfl, ?_⟩
+    refine ⟨fun _ => rfl, rfl, rfl, ?_⟩
     intro e he
     cases he
   · refine ⟨?_, ?_⟩

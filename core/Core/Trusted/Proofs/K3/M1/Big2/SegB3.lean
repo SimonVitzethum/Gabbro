@@ -87,33 +87,17 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     have hhlivekne : base ≠ ((u.ctl 0).cap 1).loc := by
       intro heq
       have hprem := hdisj ((u.ctl 0).cap 1).loc cellk hcellk (fun hs => by rw [hlivek] at hs; cases hs)
-      rw [hsizek, hsize] at hprem
-      rw [heq] at hprem
-      rcases hprem with h | h
-      · have hle : (512 : Nat) ≤ 0 := by
-          rw [← Nat.add_le_add_iff_left (n := ((u.ctl 0).cap 1).loc)]
-          exact h
-        exact absurd (Nat.eq_zero_of_le_zero hle) (Nat.succ_ne_zero 511)
-      · have hle : (512 : Nat) ≤ 0 := by
-          rw [← Nat.add_le_add_iff_left (n := ((u.ctl 0).cap 1).loc)]
-          exact h
-        exact absurd (Nat.eq_zero_of_le_zero hle) (Nat.succ_ne_zero 511)
+      rw [heq, hsize] at hprem
+      have hpos := hsizek.1
+      omega
     have hbase3ne2 : base ≠ ((u.ctl 0).cap 2).loc := by
       intro heq
       have hprem := hdisj ((u.ctl 0).cap 2).loc celln hcelln (fun hs => by rw [hliven] at hs; cases hs)
-      rw [hsizen, hsize] at hprem
-      rw [heq] at hprem
-      rcases hprem with h | h
-      · have hle : (512 : Nat) ≤ 0 := by
-          rw [← Nat.add_le_add_iff_left (n := ((u.ctl 0).cap 2).loc)]
-          exact h
-        exact absurd (Nat.eq_zero_of_le_zero hle) (Nat.succ_ne_zero 511)
-      · have hle : (512 : Nat) ≤ 0 := by
-          rw [← Nat.add_le_add_iff_left (n := ((u.ctl 0).cap 2).loc)]
-          exact h
-        exact absurd (Nat.eq_zero_of_le_zero hle) (Nat.succ_ne_zero 511)
+      rw [heq, hsize] at hprem
+      have hpos := hsizen.1
+      omega
     have hprem3 := hdisj ((u.ctl 0).cap 2).loc celln hcelln (fun hs => by rw [hliven] at hs; cases hs)
-    rw [hsizen, hsize] at hprem3
+    rw [hsize] at hprem3
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
         (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
         p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
