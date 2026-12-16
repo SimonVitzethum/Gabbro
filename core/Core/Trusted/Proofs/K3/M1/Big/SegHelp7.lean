@@ -68,7 +68,8 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show l0.lab r = 0
+      · try intro hr9
+        show l0.lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1 hr9
       · show l0.capLab r = 0

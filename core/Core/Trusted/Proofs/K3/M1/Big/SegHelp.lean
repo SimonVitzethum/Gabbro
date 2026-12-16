@@ -146,11 +146,13 @@ theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w
   have hlab0 : ∀ r, r ≠ 9 → ((l0.set rn val lb).next).lab r = 0 := by
     intro r hr9
     by_cases hr : r = rn
-    · show (l0.set rn val lb).lab r = 0
+    · try intro hr9
+      show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [hr, updAtSelf]
       exact hlb
-    · show (l0.set rn val lb).lab r = 0
+    · try intro hr9
+      show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
       exact (hu.labs 0 r).1 hr9
