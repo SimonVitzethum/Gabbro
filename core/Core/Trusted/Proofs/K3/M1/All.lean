@@ -482,3 +482,16 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Swap.Hb
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.CtlEq
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.VisitsEnd
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBProg.TransientRel
+public import Core.Trusted.Proofs.K3.M1.BigS.Template
+public import Core.Trusted.Proofs.K3.M1.BigS.Template2
+public import Core.Trusted.Proofs.K3.M1.BigS.Slice
+public import Core.Trusted.Proofs.K3.M1.BigS.Slice2
+public import Core.Trusted.Proofs.K3.M1.BigS.Facts
+public import Core.Trusted.Proofs.K3.M1.BigS.FactsB
+public import Core.Trusted.Proofs.K3.M1.BigS.Facts2
+public import Core.Trusted.Proofs.K3.M1.BigS.Facts3
+public import Core.Trusted.Proofs.K3.M1.BigS.Facts4
+public import Core.Trusted.Proofs.K3.M1.BigS.Class
+public import Core.Trusted.Proofs.K3.M1.BigS.Class2
+public import Core.Trusted.Proofs.K3.M1.BigS.Class3
+public import Core.Trusted.Proofs.K3.M1.BigS.Blockers
