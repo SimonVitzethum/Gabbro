@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Premises2
 public import Core.Trusted.Proofs.K3.M1.Programs
 public import Core.Trusted.Proofs.K3.M1.Programs2
 public import Core.Trusted.Proofs.K3.M1.ProgramsB
-public import Core.Trusted.Proofs.K3.M1.Big
+public import Core.Trusted.Proofs.K3.M1.PBig.Big
 public import Core.Trusted.Proofs.K3.M1.Model.Model
 public import Core.Trusted.Proofs.K3.Text
 
