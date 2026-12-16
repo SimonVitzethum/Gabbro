@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsGuarantees
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepExecEarly
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepExecMid
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.StepExecLate

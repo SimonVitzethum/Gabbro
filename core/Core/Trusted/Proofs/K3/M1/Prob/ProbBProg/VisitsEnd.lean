@@ -97,6 +97,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     (hload : ∀ pc r k off o ty w, code.instr pc ≠ some (.load r k off o ty w))
     (halloc : ∀ pc k s l kd p la ex, code.instr pc ≠ some (.alloc k s l kd p la ex))
     (hallocS : ∀ pc k st s l kd p la ex, code.instr pc ≠ some (.allocS k st s l kd p la ex))
+    (hallocP : ∀ pc k st pg l p, code.instr pc ≠ some (.allocP k st pg l p))
     (hpass : ∀ {pc ins}, code.instr pc = some ins → ins.passable = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x code hw 0 t evs →
       ∀ {t0 : TCtl}, CtlRelT t0 t → Inv x t0 →
@@ -255,7 +256,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
       (end_property_tail (by intro hh; cases hh) hEnd)
     refine ⟨u, Visits.spec dm (by rw [howned]; exact hown) hdom
       (hpcEq.trans hpc.symm) hn
-      (transientB_ctlRelT hnotpick hclock hload halloc hallocS hpass hemitConvT
+      (transientB_ctlRelT hnotpick hclock hload halloc hallocS hallocP hpass hemitConvT
         htrans heq) hvis, huInv, fun hnc => ?_⟩
     rcases hpotcond (fun p hp => hnc p (List.mem_cons_of_mem _ hp)) with hle | hBad
     · refine Or.inl ?_

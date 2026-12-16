@@ -204,6 +204,10 @@ theorem transientB_append_gen {C : Code}
     rcases hTable t.pc (.allocS k st size label kind purpose layout exec) hinstr with
       ⟨r, v, hh⟩ | ⟨q, p, lb, ch, rel, hh⟩ | ⟨r, d, hh⟩ | ⟨r, hh⟩ | ⟨r, hh⟩ | ⟨k0, hh⟩ |
       hh <;> cases hh
+  | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr htail =>
+    rcases hTable t.pc (.allocP k st pages label purpose) hinstr with
+      ⟨r, v, hh⟩ | ⟨q, p, lb, ch, rel, hh⟩ | ⟨r, d, hh⟩ | ⟨r, hh⟩ | ⟨r, hh⟩ | ⟨k0, hh⟩ |
+      hh <;> cases hh
   | @squash done fw t w ch sc hfit =>
     refine TransientB.squash ?_
     intro hFz
@@ -232,11 +236,15 @@ theorem transientB_append_gen {C : Code}
       exact ⟨ins, hins, hps⟩
     | alloc base =>
       rcases hFz with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
-        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
+        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩ |
+        ⟨k, st, pages, label, purpose, hins⟩
       · rcases hTable t.pc (.alloc k size label kind purpose layout exec) hins with
           ⟨r, v, hh⟩ | ⟨q, p, lb, ch, rel, hh⟩ | ⟨r, d, hh⟩ | ⟨r, hh⟩ | ⟨r, hh⟩ | ⟨k0, hh⟩ |
           hh <;> cases hh
       · rcases hTable t.pc (.allocS k st size label kind purpose layout exec) hins with
+          ⟨r, v, hh⟩ | ⟨q, p, lb, ch, rel, hh⟩ | ⟨r, d, hh⟩ | ⟨r, hh⟩ | ⟨r, hh⟩ | ⟨k0, hh⟩ |
+          hh <;> cases hh
+      · rcases hTable t.pc (.allocP k st pages label purpose) hins with
           ⟨r, v, hh⟩ | ⟨q, p, lb, ch, rel, hh⟩ | ⟨r, d, hh⟩ | ⟨r, hh⟩ | ⟨r, hh⟩ | ⟨k0, hh⟩ |
           hh <;> cases hh
     | current a =>

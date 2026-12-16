@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.BigS.Facts4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Facts4
 
 @[expose] public section
 

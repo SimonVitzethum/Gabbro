@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.BigS.Facts
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Facts
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section

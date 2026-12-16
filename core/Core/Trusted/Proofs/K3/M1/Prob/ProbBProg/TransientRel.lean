@@ -26,6 +26,7 @@ theorem transientB_ctlRelT {x : Execution} {code : Code} {hw : Hw} {c i : Nat}
     (hload : ∀ pc r k off o ty w, code.instr pc ≠ some (.load r k off o ty w))
     (halloc : ∀ pc k s l kd p la ex, code.instr pc ≠ some (.alloc k s l kd p la ex))
     (hallocS : ∀ pc k st s l kd p la ex, code.instr pc ≠ some (.allocS k st s l kd p la ex))
+    (hallocP : ∀ pc k st pg l p, code.instr pc ≠ some (.allocP k st pg l p))
     (hpass : ∀ {pc ins}, code.instr pc = some ins → ins.passable = false)
     (hemitConvT : ∀ {s s0 t' ins e w}, CtlRelT s0 s →
         Emits x hw (fun ins' => hw.dur ins' w (s.view ins')) c i s ins e t' →
@@ -112,6 +113,9 @@ theorem transientB_ctlRelT {x : Execution} {code : Code} {hw : Hw} {c i : Nat}
   | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr _ ih =>
     intro t0 _
     exact (hallocS t.pc k st size label kind purpose layout exec hinstr).elim
+  | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr _ ih =>
+    intro t0 _
+    exact (hallocP t.pc k st pages label purpose hinstr).elim
   | @squash done fw t w ch sc hnf =>
     intro t0 hRel
     exact TransientB.squash (fun hf => hnf ((fitsB_ctlEqCore hRel.1).mp hf))

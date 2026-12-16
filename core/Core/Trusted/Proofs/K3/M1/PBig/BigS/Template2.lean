@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.BigS.Template
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Template
 
 @[expose] public section
 

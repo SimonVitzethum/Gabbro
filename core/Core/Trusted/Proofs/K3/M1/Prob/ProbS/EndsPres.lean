@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsGuarantees
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresBase
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresExec
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresCallDraw
