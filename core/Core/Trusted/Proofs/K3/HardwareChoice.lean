@@ -15,8 +15,8 @@ open Gabbro.Core.Axiomatic
     image of `p0`. -/
 theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     h.faults = false ∧ h.cpuFaults = false ∧ hw.pageBytes = 4096 ∧
-    hw.bufLimit = some 0 ∧ (∀ i ∈ M0.rowsOfS p0, i % 16 ≠ 5 ∧ i % 16 ≠ 10 ∧
-      i % 16 ≠ 15 ∧ i % 16 ≠ 12) := by
+    hw.bufLimit = some 0 ∧ (∀ i ∈ M0.rowsOfS p0, i % 32 ≠ 5 ∧ i % 32 ≠ 10 ∧
+      i % 32 ≠ 15 ∧ i % 32 ≠ 12) := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,

@@ -11,14 +11,14 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
-/-- A hardware of S for a refuter text: the rows it selects are among `7`, `3` and `22`
+/-- A hardware of S for a refuter text: the rows it selects are among `7`, `3` and `38`
     (none confined), or exactly the given list `rows` with those properties; the image
     code lies below `N ≤ 2 ^ 32`; crashes and faults of the hardware are the given
     Booleans (row `3` holds only when faults are off, which the caller ensures through
     `h3`). -/
 theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : Nat}
-    (hrows : M.rowsOfS p = rows) (hsub : ∀ i ∈ rows, i = 7 ∨ i = 3 ∨ i = 22)
-    (hconf : ∀ c, ¬ ∃ i ∈ rows, i % 16 = 0 ∧ i / 16 = c)
+    (hrows : M.rowsOfS p = rows) (hsub : ∀ i ∈ rows, i = 7 ∨ i = 3 ∨ i = 38)
+    (hconf : ∀ c, ¬ ∃ i ∈ rows, i % 32 = 0 ∧ i / 32 = c)
     (hcode : ∀ a, (∃ i, (M.simage p).code a = some i) → a < N)
     (hN : N ≤ 2 ^ 32) {crashes faults : Bool}
     (h3 : 3 ∈ rows → faults = false) :

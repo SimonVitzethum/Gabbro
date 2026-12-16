@@ -303,7 +303,7 @@ theorem rowsHold_printNil {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ss : List Stmt} (hss : ∀ s ∈ ss, StmtTextOk s)
     (hne : ([] : List DeclLine).length + ss.length ≠ 0)
     {h : Hw} (hplat : h.PlatformOk) (hblind : h.blindHost = false)
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 16] : List Nat), (catalogue i).holds h) :
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h) :
     M.rowsHold (printTextOf [] ss) h := by
   refine rowsHold_of ?_ hplat ?_
   · intro i hi
