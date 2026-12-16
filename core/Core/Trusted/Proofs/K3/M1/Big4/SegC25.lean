@@ -36,7 +36,7 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   have hreg0 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
   obtain ⟨hrel6t, hreg6lt⟩ := hu.rel.2 (by omega)
   have hrel6t' : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 = true := hrel6t
-  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 := (hu.labs 0 0).1
+  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 := (hu.labs 0 0).1 (by decide)
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
@@ -236,8 +236,8 @@ theorem act_hash92 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).next).pc = (u.ctl 0).pc + 1 := rfl
-  have hl5 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 := (hu.labs 0 5).1
-  have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 := (hu.labs 0 6).1
+  have hl5 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 := (hu.labs 0 5).1 (by decide)
+  have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 := (hu.labs 0 6).1 (by decide)
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)

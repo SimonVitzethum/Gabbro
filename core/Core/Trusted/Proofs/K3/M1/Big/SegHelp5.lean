@@ -197,7 +197,7 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
       refine ⟨?_, ?_, ?_, ?_⟩
       · show (l0.next).lab r = 0
         rw [hl0]
-        exact (hu.labs 0 r).1
+        exact (hu.labs 0 r).1 hr9
       · show (l0.next).capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1

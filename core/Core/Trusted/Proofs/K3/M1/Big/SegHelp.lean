@@ -143,8 +143,8 @@ theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 := by
-    intro r
+  have hlab0 : ∀ r, r ≠ 9 → ((l0.set rn val lb).next).lab r = 0 := by
+    intro r hr9
     by_cases hr : r = rn
     · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
@@ -153,7 +153,7 @@ theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w
     · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
-      exact (hu.labs 0 r).1
+      exact (hu.labs 0 r).1 hr9
   have hrel0 : ∀ r, r ≠ 6 → ((l0.set rn val lb).next).rel r = false := by
     intro r hr6
     by_cases hr : r = rn
@@ -214,7 +214,8 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ t)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.branched rn t),
-      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hrn9 : rn ≠ 9 := by decide) :
     PBigInv ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.branched rn t),
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
@@ -225,7 +226,7 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
   have hentry0 : (l0.lab rn ||| ((l0.ctl.find? fun e => e.2 == l0.pc).map Prod.fst).getD 0) = 0 := by
     have hlab : l0.lab rn = 0 := by
       rw [hl0]
-      exact (hu.labs 0 rn).1
+      exact (hu.labs 0 rn).1 hrn9
     rw [hlab]
     cases hfind : (l0.ctl.find? fun e => e.2 == l0.pc) with
     | none =>
@@ -268,7 +269,7 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
       refine ⟨?_, ?_, ?_, hctl0⟩
       · show (l0.branched rn t).lab r = 0
         rw [hl0]
-        exact (hu.labs 0 r).1
+        exact (hu.labs 0 r).1 hr9
       · show (l0.branched rn t).capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1

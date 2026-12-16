@@ -95,8 +95,8 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     show (Step.apply u.ref st).cells x.1 = some cell
     rw [hfcells]
     exact hc0
-  have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 := by
-    intro r
+  have hlab0 : ∀ r, r ≠ 9 → ((l0.set rn val lb).next).lab r = 0 := by
+    intro r hr9
     by_cases hr : r = rn
     · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
@@ -105,7 +105,7 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
-      exact (hu.labs 0 r).1
+      exact (hu.labs 0 r).1 hr9
   have hrel0 : ∀ r, r ≠ 6 → ((l0.set rn val lb).next).rel r = false := by
     intro r hr6
     by_cases hr : r = rn
@@ -232,8 +232,8 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     intro x hx
     have hx' : x ∈ (Step.apply u.ref st).keysOnce := hx
     exact hweakKO x hx'
-  have hlab0 : ∀ r, ((l0.setRel rn val lb).next).lab r = 0 := by
-    intro r
+  have hlab0 : ∀ r, r ≠ 9 → ((l0.setRel rn val lb).next).lab r = 0 := by
+    intro r hr9
     by_cases hr : r = rn
     · show (l0.setRel rn val lb).lab r = 0
       simp only [Ctl.setRel, Ctl.set]
@@ -242,7 +242,7 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     · show (l0.setRel rn val lb).lab r = 0
       simp only [Ctl.setRel, Ctl.set]
       rw [updAtOther _ _ hr, hl0]
-      exact (hu.labs 0 r).1
+      exact (hu.labs 0 r).1 hr9
   have hrel0 : ∀ r, r ≠ 6 → ((l0.setRel rn val lb).next).rel r = false := by
     intro r hr6'
     by_cases hr : r = rn
@@ -309,7 +309,8 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
       (joinLabel (l0.lab sizeR) l0.ctlLab)).pc)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)),
-      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hsz9 : sizeR ≠ 9 := by decide) :
     PBigInv ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)),
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
@@ -342,14 +343,14 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
       refine ⟨?_, ?_, ?_, ?_⟩
       · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0
         rw [hl0]
-        exact (hu.labs 0 r).1
+        exact (hu.labs 0 r).1 hr9
       · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0
         by_cases hr : r = k
         · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
           rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 := by
             rw [hl0]
-            exact (hu.labs 0 sizeR).1
+            exact (hu.labs 0 sizeR).1 hsz9
           rw [hlab0, hctlLab]
           exact joinLabel_zero_zero
         · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
