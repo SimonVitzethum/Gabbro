@@ -333,7 +333,6 @@ theorem adv34_valid {M : CodeModel} {h : Hw} {t : String} {b : Nat}
     · rw [hlast, hn3, hv0, hfill]
       apply x34_extends_of_agree
       intro i hi
-      rw [hv0]
       exact ev34val_indep (by omega) (fun hs => by omega) d
     · simp only [hfill, hlast, x34_size, hn3]
     · rw [hfill]
@@ -355,7 +354,7 @@ theorem adv34_valid {M : CodeModel} {h : Hw} {t : String} {b : Nat}
     refine ⟨?_, ?_, ?_⟩
     · rw [hlast, hfill, happ]
       exact x34_extends_succ v hh.length
-    · simp only [hfill, happ, hlast, x34_size]
+    · rw [hfill, happ, hlast, x34_size, x34_size]
     · rw [hfill, happ]
       exact hexecs v _ hvlt
 
@@ -377,6 +376,7 @@ theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
   have hv0 : v = 0 := hv3 hlen3.le
   rw [hlast, hlen3, hv0]
   have hcm : c = 0 ∧ m = ⟨0, 1, 0⟩ := by
+    rw [hv0, hlen3] at hne
     have h2 : ev34val 0 3 = Ev.recv c m := hne
     simp only [show ev34val 0 3 = recvEv34 0 from rfl, recvEv34, Ev.recv.injEq] at h2
     exact ⟨h2.1.symm, h2.2.symm⟩
@@ -385,12 +385,12 @@ theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
   have e1 : (x34 0 3).event 1 = some tickEv34 := x34_event_lt (by decide)
   have e2 : (x34 0 3).event 2 = some touchEv34 := x34_event_lt (by decide)
   have hrecv : (x34 0 3).countEv (fun e => match e with
-      | .recv c' m' => c' == c && m'.qid == m.qid | _ => false) = 0 := by
+      | .recv c' m' => c' == 0 && m'.qid == 0 | _ => false) = 0 := by
     simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
       e0, e1, e2, askEv34, tickEv34, touchEv34]
     rfl
   have hask : (x34 0 3).countEv (fun e => match e with
-      | .ask c' q => c' == c && q == m.qid | _ => false) = 1 := by
+      | .ask c' q => c' == 0 && q == 0 | _ => false) = 1 := by
     simp only [Execution.countEv, x34_size, show List.range 3 = [0, 1, 2] from rfl,
       e0, e1, e2, askEv34, tickEv34, touchEv34]
     rfl
@@ -420,9 +420,10 @@ theorem adv34_neighbour :
           Execution.ofList (evListOf (lastExec (fun _ => 0) hh) ++ [Ev.recv 0 ⟨0, 1, 1⟩])
             (fun _ => 0) (lastExec (fun _ => 0) hh).durRegion := by
         simp only [adv34, hstep1]
-      refine ⟨hans, 0, ⟨0, 1, 0⟩, ⟨0, 1, 1⟩, ?_, rfl, rfl, ?_⟩
+      refine ⟨hans, 0, ⟨0, 1, 0⟩, ⟨0, 1, 1⟩, ?_, rfl, rfl, rfl, ?_⟩
       · rw [newEvent_adv34, hstep0]
       · rw [hadv0, hadv1]
+        simp only [ofList_size]
         exact ofList_recv_replace rfl rfl
     · left
       have hstep0 : advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size 0 =
@@ -435,7 +436,12 @@ theorem adv34_neighbour :
         simp only [hn3, hans, ↓reduceIte]
       simp only [adv34, hstep0, hstep1]
   · left
-    simp only [adv34, hn3, ↓reduceIte]
+    have hstep : ∀ f, advStep34 (lastExec (fun _ => 0) hh) (lastExec (fun _ => 0) hh).size f =
+        ev34val 0 (lastExec (fun _ => 0) hh).size := by
+      intro f
+      unfold advStep34
+      simp only [hn3, ↓reduceIte]
+    simp only [adv34, hstep]
 
 
 end Gabbro.Core.Goal.M1.RefNamed
