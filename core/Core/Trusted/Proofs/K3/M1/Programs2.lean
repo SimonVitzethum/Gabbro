@@ -157,18 +157,26 @@ theorem pTerm_sites : sitesOf p_term =
     (pTermS.map fun s => joinWords (printStmt s)).flatMap lineSites :=
   sitesOf_printTextOf pTerm_textOk pTerm_ne
 
-/-- The header of `p_priv`: question `0` has privacy parameters `(4, 2)`, and
-    questions `1` and `2` are fair coins. -/
-def pPrivD : List DeclLine := [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1]]
+/-- The header of `p_priv`: question `0` has privacy parameters `(4, 2)`,
+    questions `1` and `2` are fair coins, and the host is the blind one (`os 1`,
+    which selects catalogue rows `5` and `15` through `rowsOf`). -/
+def pPrivD : List DeclLine := [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1]
 
-/-- The body of `p_priv`: ask all three questions once, send `B1 ∧ (A ∨ B2)` once on
-    channel `0`, and stop. -/
+/-- The body of `p_priv`: the question numbers `0`, `1`, `2` are set by `const` into
+    the dedicated registers `7`, `8`, `9`; ask all three questions once, reduce the
+    private answer `A` to its low bit (`land` with the constant-`1` register `8`),
+    send `B1 ∧ ((A ∧ 1) ∨ B2)` once on channel `0` after clearing every register
+    except the payload register `6` by `const 0`, and stop. -/
 def pPrivS : List Stmt :=
-  [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .ask (.num 1), .take (.num 1) (.num 1), .msgPayload (.num 3) (.num 1),
-    .ask (.num 2), .take (.num 1) (.num 2), .msgPayload (.num 4) (.num 1),
-    .arith .lor (.num 5) (.num 2) (.num 4), .arith .land (.num 6) (.num 3) (.num 5),
-    .send (.num 0) (.num 6) 0 0 false none, .stop]
+  [.const (.num 7) 0, .const (.num 8) 1, .const (.num 9) 2,
+    .ask (.num 7), .take (.num 1) (.num 7), .msgPayload (.num 2) (.num 1),
+    .ask (.num 8), .take (.num 1) (.num 8), .msgPayload (.num 3) (.num 1),
+    .ask (.num 9), .take (.num 1) (.num 9), .msgPayload (.num 4) (.num 1),
+    .arith .land (.num 5) (.num 2) (.num 8), .arith .lor (.num 5) (.num 5) (.num 4),
+    .arith .land (.num 6) (.num 3) (.num 5),
+    .const (.num 0) 0, .const (.num 1) 0, .const (.num 5) 0, .const (.num 2) 0,
+    .const (.num 3) 0, .const (.num 4) 0, .const (.num 7) 0, .const (.num 8) 0,
+    .const (.num 9) 0, .send (.num 0) (.num 6) 0 0 false none, .stop]
 
 /-- The private probabilistic program. -/
 def p_priv : String := printTextOf pPrivD pPrivS
@@ -179,15 +187,20 @@ theorem pPriv_ne : pPrivD.length + pPrivS.length ≠ 0 := by
 theorem pPriv_declPrintable : ∀ d ∈ pPrivD, DeclPrintable d := by
   intro d hd
   simp only [pPrivD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl
   · exact True.intro
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
+  · exact True.intro
 
 theorem pPriv_textOk : ∀ s ∈ pPrivS, StmtTextOk s := by
   intro s hs
   simp only [pPrivS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
   · exact stmtTextOk_ask
   · exact stmtTextOk_take
   · exact stmtTextOk_msgPayload
@@ -199,6 +212,16 @@ theorem pPriv_textOk : ∀ s ∈ pPrivS, StmtTextOk s := by
   · exact stmtTextOk_msgPayload
   · exact stmtTextOk_arith
   · exact stmtTextOk_arith
+  · exact stmtTextOk_arith
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
   · exact stmtTextOk_send_none
   · exact stmtTextOk_stop
 
@@ -208,7 +231,7 @@ theorem pPriv_code : ∀ i s, pPrivS[i]? = some s →
   fun i s hs => elaborateText_printTextOf_instr pPriv_textOk pPriv_ne hs
 
 theorem pPriv_text : declLines p_priv = pPrivD ∧ rowsOfText p_priv = [] ∧
-    osOfText p_priv = 0 ∧ entriesOfText p_priv = [] ∧ durableOfText p_priv = none := by
+    osOfText p_priv = 1 ∧ entriesOfText p_priv = [] ∧ durableOfText p_priv = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_priv, declLines_printTextOf pPriv_declPrintable pPriv_textOk pPriv_ne,
       rowsOfText_printTextOf pPriv_declPrintable pPriv_textOk pPriv_ne,
@@ -238,17 +261,24 @@ theorem pPriv_sites : sitesOf p_priv =
     (pPrivS.map fun s => joinWords (printStmt s)).flatMap lineSites :=
   sitesOf_printTextOf pPriv_textOk pPriv_ne
 
-/-- The header of `p_guess`: questions `0` and `1` are fair coins, and question `0`
-    is guessable from the answers within parameters `(1, 2, 2)`. -/
-def pGuessD : List DeclLine := [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2]
+/-- The header of `p_guess`: questions `0` and `1` are fair coins, question `0`
+    is guessable from the answers within parameters `(1, 2, 2)`, and the host is
+    the blind one (`os 1`, which selects catalogue rows `5` and `15` through
+    `rowsOf`). -/
+def pGuessD : List DeclLine := [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1]
 
-/-- The body of `p_guess`: ask both questions once, send the xor of the two payloads
-    (as addition modulo `2`, there being no xor operation), and stop. -/
+/-- The body of `p_guess`: the question numbers `0` and `1` are set by `const` into
+    the dedicated registers `7` and `8`; ask both questions once, send the parity
+    of the two payloads (`land` with `1` of their sum, which is their xor on the
+    low bit, there being no xor operation) once on channel `0` after clearing
+    every register except the payload register `6` by `const 0`, and stop. -/
 def pGuessS : List Stmt :=
-  [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .ask (.num 1), .take (.num 1) (.num 1), .msgPayload (.num 3) (.num 1),
-    .const (.num 7) 2, .arith .add (.num 6) (.num 2) (.num 3),
-    .arith .mod (.num 6) (.num 6) (.num 7),
+  [.const (.num 7) 0, .const (.num 8) 1,
+    .ask (.num 7), .take (.num 1) (.num 7), .msgPayload (.num 2) (.num 1),
+    .ask (.num 8), .take (.num 1) (.num 8), .msgPayload (.num 3) (.num 1),
+    .arith .add (.num 6) (.num 2) (.num 3), .arith .land (.num 6) (.num 6) (.num 8),
+    .const (.num 0) 0, .const (.num 1) 0, .const (.num 2) 0, .const (.num 3) 0,
+    .const (.num 7) 0, .const (.num 8) 0,
     .send (.num 0) (.num 6) 0 0 false none, .stop]
 
 /-- The guessing probabilistic program. -/
@@ -260,24 +290,33 @@ theorem pGuess_ne : pGuessD.length + pGuessS.length ≠ 0 := by
 theorem pGuess_declPrintable : ∀ d ∈ pGuessD, DeclPrintable d := by
   intro d hd
   simp only [pGuessD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
+  · exact True.intro
   · exact True.intro
 
 theorem pGuess_textOk : ∀ s ∈ pGuessS, StmtTextOk s := by
   intro s hs
   simp only [pGuessS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact stmtTextOk_ask
-  · exact stmtTextOk_take
-  · exact stmtTextOk_msgPayload
-  · exact stmtTextOk_ask
-  · exact stmtTextOk_take
-  · exact stmtTextOk_msgPayload
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_ask
+  · exact stmtTextOk_take
+  · exact stmtTextOk_msgPayload
+  · exact stmtTextOk_ask
+  · exact stmtTextOk_take
+  · exact stmtTextOk_msgPayload
   · exact stmtTextOk_arith
   · exact stmtTextOk_arith
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
   · exact stmtTextOk_send_none
   · exact stmtTextOk_stop
 
@@ -287,7 +326,7 @@ theorem pGuess_code : ∀ i s, pGuessS[i]? = some s →
   fun i s hs => elaborateText_printTextOf_instr pGuess_textOk pGuess_ne hs
 
 theorem pGuess_text : declLines p_guess = pGuessD ∧ rowsOfText p_guess = [] ∧
-    osOfText p_guess = 0 ∧ entriesOfText p_guess = [] ∧ durableOfText p_guess = none := by
+    osOfText p_guess = 1 ∧ entriesOfText p_guess = [] ∧ durableOfText p_guess = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_guess, declLines_printTextOf pGuess_declPrintable pGuess_textOk pGuess_ne,
       rowsOfText_printTextOf pGuess_declPrintable pGuess_textOk pGuess_ne,
