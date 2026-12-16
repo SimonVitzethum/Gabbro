@@ -13,8 +13,10 @@ open Gabbro.Core.Goal
 /-!
   The reachable-state invariant of machine A at `p_big` (assignment K3-W3): context `0`
   alone started, at a body address, in the domain its segment dictates; every cell a
-  512-word non-executable cell of label `0` in one of the three kinds the program allocates,
-  live cells disjoint with a finite support list; register, handle, content, mark, ticket
+  non-executable cell of label `0` of at most 512 words (a page cell is one page of at most
+  `2 ^ 9` words, row `304`) in one of the three kinds the program allocates, live cells
+  disjoint with a finite support list; register `9` takes the status of the page allocations
+  and is never read, so it alone may carry a label; register, handle, content, mark, ticket
   and nonce facts indexed by the program counter ranges of the segments that establish
   them. Body addresses are relative to `pBigBase`, the header length: the body
   starts at `pBigBase` and its last form, `stop`, stands at `pBigBase + 109`.
@@ -24,7 +26,7 @@ open Gabbro.Core.Goal
 def CapLive (s : State) (cap : Cap) (kind : Kind) (purpose : Nat) : Prop :=
   Usable s 0 cap ∧ cap.write = true ∧
     ∃ cell, s.cells cap.loc = some cell ∧ cell.kind = kind ∧ cell.purpose = purpose ∧
-      cell.size = 512
+      0 < cell.size ∧ cell.size ≤ 512
 
 /-- The invariant of the states reachable at `p_big`. -/
 structure PBigInv (u : CSys) : Prop where
@@ -36,17 +38,17 @@ structure PBigInv (u : CSys) : Prop where
     if c = 0 then (if (u.ctl 0).pc ≤ pBigBase + 103 then 0 else if (u.ctl 0).pc ≤ pBigBase + 104 then 1 else 0)
     else 0
   startDom : ∀ c, u.ref.startDom c = 0
-  cells : ∀ b cell, u.ref.cells b = some cell → cell.size = 512 ∧ cell.label = 0 ∧
-    cell.exec = false ∧ (∀ off, cell.layout off = some (0, 1)) ∧ b + 512 ≤ 2 ^ 64 ∧
+  cells : ∀ b cell, u.ref.cells b = some cell → (0 < cell.size ∧ cell.size ≤ 512) ∧ cell.label = 0 ∧
+    cell.exec = false ∧ (∀ off, off < cell.size → cell.layout off = some (0, 1)) ∧ b + cell.size ≤ 2 ^ 64 ∧
     ((cell.kind = .data ∧ cell.purpose = 0) ∨ (cell.kind = .key ∧ cell.purpose = 3) ∨
       (cell.kind = .nonce ∧ cell.purpose = 0))
   disjoint : ∀ b b' cell cell', u.ref.cells b = some cell → u.ref.cells b' = some cell' →
-    b ≠ b' → cell.state ≠ .freed → cell'.state ≠ .freed → b + 512 ≤ b' ∨ b' + 512 ≤ b
-  support : ∃ L : List (Nat × Nat), L.Nodup ∧ (∀ p ∈ L, p.2 = 512) ∧
+    b ≠ b' → cell.state ≠ .freed → cell'.state ≠ .freed → b + cell.size ≤ b' ∨ b' + cell'.size ≤ b
+  support : ∃ L : List (Nat × Nat), L.Nodup ∧ (∀ p ∈ L, 0 < p.2 ∧ p.2 ≤ 512) ∧
     L.length ≤ (u.ctl 0).pc ∧ ∀ b cell, u.ref.cells b = some cell → cell.state ≠ .freed →
       (b, cell.size) ∈ L
   durRegion : u.ref.durRegion = none
-  labs : ∀ c r, (u.ctl c).lab r = 0 ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
+  labs : ∀ c r, (r ≠ 9 → (u.ctl c).lab r = 0) ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
     ∀ e ∈ (u.ctl c).ctl, e.1 = 0
   rel : (∀ c r, r ≠ 6 → (u.ctl c).rel r = false) ∧
     (pBigBase + 84 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 86 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64)
