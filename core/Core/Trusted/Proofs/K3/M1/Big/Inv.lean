@@ -245,7 +245,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       cases hb
   · rfl
   · intro c r
-    refine ⟨rfl, rfl, rfl, ?_⟩
+    refine ⟨fun _ => rfl, rfl, rfl, ?_⟩
     intro e he
     cases he
   · refine ⟨?_, ?_⟩
