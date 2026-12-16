@@ -9,35 +9,40 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 
-/-- Preservation by an allocation of a 512-word cell: the new cell has the allocated
+/-- A cell size of `512` words is positive and at most `512`. -/
+theorem sz512_of_eq {x : Nat} (h : x = 512) : 0 < x ∧ x ≤ 512 := by
+  rw [h]
+  exact ⟨Nat.succ_pos 511, le_refl 512⟩
+
+/-- Preservation by an allocation of a cell of at most 512 words: the new cell has the allocated
     fields, live cells stay disjoint, the support list gains the new extent, generations
     at the base increase, the control gains the new handle, and the phase bundle at the
     new state is supplied by the caller. Also returns the step form of the alloc step. -/
 theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR label kind
     purpose base d w : Nat} {layout : Nat → Option (Nat × Nat)} {execFlag : Bool}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
-    (hsize : l0.reg sizeR = 512) (hlabel : label = 0)
+    {sz : Nat} (hsz : 0 < sz ∧ sz ≤ 512) (hlabel : label = 0)
     (hkind : (kindOf kind = .data ∧ purpose = 0) ∨ (kindOf kind = .key ∧ purpose = 3) ∨
       (kindOf kind = .nonce ∧ purpose = 0))
-    (hlayout : ∀ off, layout off = some (0, 1)) (hexec : execFlag = false)
+    (hlayout : ∀ off, off < sz → layout off = some (0, 1)) (hexec : execFlag = false)
     (hdisj : ∀ b cell0, u.ref.cells b = some cell0 → cell0.state ≠ .freed →
-      b + cell0.size ≤ base ∨ base + l0.reg sizeR ≤ b)
+      b + cell0.size ≤ base ∨ base + sz ≤ b)
     (hfreebase : ∀ cell0, u.ref.cells base = some cell0 → cell0.state = .freed)
-    (hfit : base + l0.reg sizeR ≤ 2 ^ 64)
+    (hfit : base + sz ≤ 2 ^ 64)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref
-        (.alloc c base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag))
+        (.alloc c base sz label (kindOf kind) purpose d layout execFlag))
         (.tick c d rd),
       upd u.ctl c ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
         true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)), upd u.uarch c w,
       u.timeline ++ [(c, u.ref.dom c, d)]⟩)
     (hsz9 : sizeR ≠ 9 := by decide) :
     PBigInv ⟨Step.apply (Step.apply u.ref
-        (.alloc c base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag))
+        (.alloc c base sz label (kindOf kind) purpose d layout execFlag))
         (.tick c d rd),
       upd u.ctl c ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
         true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)), upd u.uarch c w,
       u.timeline ++ [(c, u.ref.dom c, d)]⟩ ∧
-    PBigForm u.ref (.alloc c base (l0.reg sizeR) label (kindOf kind) purpose d layout
+    PBigForm u.ref (.alloc c base sz label (kindOf kind) purpose d layout
       execFlag) := by
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
@@ -45,9 +50,9 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hcells : ∀ b, (Step.apply u.ref
-      (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells b =
+      (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells b =
       upd u.ref.cells base (some
-          { size := l0.reg sizeR, owner := u.ref.dom 0,
+          { size := sz, owner := u.ref.dom 0,
             gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
             kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
             exec := execFlag }) b :=
@@ -57,14 +62,14 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     exact ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hweakN : ∀ x ∈ u.ref.noncesSeen, ∃ cell,
       (Step.apply u.ref
-        (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells
         x.1.1 = some cell ∧ x.1.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
     by_cases hx1 : x.1.1 = base
     · rw [hcells, hx1, updAtSelf]
       refine ⟨{
-          size := l0.reg sizeR, owner := u.ref.dom 0,
+          size := sz, owner := u.ref.dom 0,
             gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
             kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
             exec := execFlag }, rfl, ?_⟩
@@ -83,14 +88,14 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       exact hc0
   have hweakKU : ∀ x ∈ u.ref.keysUsed, ∃ cell,
       (Step.apply u.ref
-        (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells
         x.1 = some cell ∧ x.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysUsedWeak x hx
     by_cases hx1 : x.1 = base
     · rw [hcells, hx1, updAtSelf]
       refine ⟨{
-          size := l0.reg sizeR, owner := u.ref.dom 0,
+          size := sz, owner := u.ref.dom 0,
             gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
             kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
             exec := execFlag }, rfl, ?_⟩
@@ -109,14 +114,14 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       exact hc0
   have hweakKO : ∀ x ∈ u.ref.keysOnce, ∃ cell,
       (Step.apply u.ref
-        (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells
         x.1 = some cell ∧ x.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysOnceWeak x hx
     by_cases hx1 : x.1 = base
     · rw [hcells, hx1, updAtSelf]
       refine ⟨{
-          size := l0.reg sizeR, owner := u.ref.dom 0,
+          size := sz, owner := u.ref.dom 0,
             gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
             kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
             exec := execFlag }, rfl, ?_⟩
@@ -142,7 +147,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     exact hu.started c'
   · intro b cell hb
     have hb' : (Step.apply u.ref
-        (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells b =
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells b =
         some cell := hb
     rw [hcells] at hb'
     by_cases hb1 : b = base
@@ -150,17 +155,16 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       rw [updAtSelf] at hb'
       simp only [Option.some.injEq] at hb'
       subst hb'
-      refine ⟨⟨show 0 < l0.reg sizeR by rw [hsize]; omega, show l0.reg sizeR ≤ 512 by rw [hsize]⟩,
-        hlabel, hexec, fun off _ => hlayout off, ?_, hkind⟩
+      refine ⟨hsz, hlabel, hexec, hlayout, ?_, hkind⟩
       exact hfit
     · rw [updAtOther _ _ hb1] at hb'
       exact hu.cells b cell hb'
   · intro b b' cell cell' hb hb' hne hst hst'
     have hb1' : (Step.apply u.ref
-        (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells b =
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells b =
         some cell := hb
     have hb2' : (Step.apply u.ref
-        (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells b' =
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells b' =
         some cell' := hb'
     rw [hcells] at hb1' hb2'
     by_cases hb1 : b = base
@@ -169,7 +173,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       · subst hb1
         rw [updAtSelf] at hb1'
         rw [updAtOther _ _ hb2] at hb2'
-        have hcs : cell.size = l0.reg sizeR := by
+        have hcs : cell.size = sz := by
           simp only [Option.some.injEq] at hb1'
           rw [← hb1']
         have hprem := hdisj b' cell' hb2' hst'
@@ -180,7 +184,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       · subst hb2
         rw [updAtSelf] at hb2'
         rw [updAtOther _ _ hb1] at hb1'
-        have hcs : cell'.size = l0.reg sizeR := by
+        have hcs : cell'.size = sz := by
           simp only [Option.some.injEq] at hb2'
           rw [← hb2']
         have hprem := hdisj b cell hb1' hst
@@ -190,7 +194,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       · rw [updAtOther _ _ hb1] at hb1'
         rw [updAtOther _ _ hb2] at hb2'
         exact hu.disjoint b b' cell cell' hb1' hb2' hne hst hst'
-  · refine ⟨(base, 512) :: hSuppL.filter (fun p => p.1 ≠ base), ?_, ?_, ?_, ?_⟩
+  · refine ⟨(base, sz) :: hSuppL.filter (fun p => p.1 ≠ base), ?_, ?_, ?_, ?_⟩
     · refine List.nodup_cons.mpr ⟨?_, hSuppN.filter _⟩
       intro hmem
       have h2 := (List.mem_filter.mp hmem).2
@@ -199,11 +203,11 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     · intro p hp
       simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
-      · exact ⟨Nat.succ_pos 511, le_refl 512⟩
+      · exact hsz
       · exact hSuppSz p (List.mem_filter.mp hp).1
     · have hflen : (hSuppL.filter (fun p => p.1 ≠ base)).length ≤ hSuppL.length :=
         List.length_filter_le _ _
-      show ((base, 512) :: hSuppL.filter (fun p => p.1 ≠ base)).length ≤
+      show ((base, sz) :: hSuppL.filter (fun p => p.1 ≠ base)).length ≤
         ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).pc
       simp only [List.length_cons]
@@ -215,7 +219,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       omega
     · intro b cell hb hst
       have hb' : (Step.apply u.ref
-          (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells b =
+          (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells b =
           some cell := hb
       rw [hcells] at hb'
       by_cases hb1 : b = base
@@ -223,7 +227,6 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
         rw [updAtSelf] at hb'
         simp only [Option.some.injEq] at hb'
         subst hb'
-        rw [hsize]
         exact List.mem_cons_self
       · rw [updAtOther _ _ hb1] at hb'
         have hcell := hu.cells b cell hb'
@@ -292,8 +295,8 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     rw [hl0] at hm
     exact hm
   · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))
-    refine ⟨base, l0.reg sizeR, label, kindOf kind, purpose, d, layout, execFlag, rfl,
-      ⟨by rw [hsize]; omega, by rw [hsize]⟩, hlabel, hexec, fun off _ => hlayout off, ?_, hkind, hdisj, hfreebase,
+    refine ⟨base, sz, label, kindOf kind, purpose, d, layout, execFlag, rfl,
+      hsz, hlabel, hexec, hlayout, ?_, hkind, hdisj, hfreebase,
       hu.durRegion⟩
     exact hfit
 

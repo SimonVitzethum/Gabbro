@@ -73,7 +73,9 @@ structure PBigInv (u : CSys) : Prop where
       (pBigBase + 52 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 53) ∨ (u.ctl 0).pc = pBigBase + 59 ∨
       (u.ctl 0).pc = pBigBase + 65 ∨
       (pBigBase + 81 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 83)) → (u.ctl 0).reg 3 = 0) ∧
-    ((u.ctl 0).pc = pBigBase + 70 ∨ (u.ctl 0).pc = pBigBase + 74 → (u.ctl 0).reg 3 = 1) ∧
+    ((u.ctl 0).pc = pBigBase + 68 ∨ (u.ctl 0).pc = pBigBase + 69 ∨ (u.ctl 0).pc = pBigBase + 70 ∨
+      (u.ctl 0).pc = pBigBase + 72 ∨ (u.ctl 0).pc = pBigBase + 73 ∨ (u.ctl 0).pc = pBigBase + 74 →
+      (u.ctl 0).reg 3 = 1) ∧
     ((u.ctl 0).pc = pBigBase + 1 ∨ (u.ctl 0).pc = pBigBase + 102 → (u.ctl 0).reg 5 = 1)
   capLive1 : ((u.ctl 0).pc = pBigBase + 15 ∨ (pBigBase + 20 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 24) ∨
       (pBigBase + 27 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 31) ∨ (u.ctl 0).pc = pBigBase + 34 ∨
