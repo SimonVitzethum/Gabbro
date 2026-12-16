@@ -47,8 +47,8 @@ theorem act_swap32 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) = _
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
-  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1
-  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 := (hu.labs 0 3).1
+  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1 (by decide)
+  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 := (hu.labs 0 3).1 (by decide)
   have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 := (hu.labs 0 1).2.1
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
@@ -147,7 +147,7 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) = _
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
-  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 := (hu.labs 0 3).1
+  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 := (hu.labs 0 3).1 (by decide)
   have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 := (hu.labs 0 1).2.1
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
@@ -234,7 +234,7 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0
-    · have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1
+    · have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1 (by decide)
       simp only [hl2, hl3, hcapLab1, hctlLab0, joinLabel_zero_zero]
     · intro h
       cases h

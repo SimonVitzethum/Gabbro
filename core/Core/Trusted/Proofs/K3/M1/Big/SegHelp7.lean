@@ -31,7 +31,8 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
         msg := upd l0.msg m (newestReceived u.ref c (l0.reg q)),
         msgLab := upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab),
         taken := upd l0.taken m u.ref.received.length, pc := l0.pc + 1 },
-      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hq9 : q ≠ 9 := by decide) :
     PBigInv ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c { l0 with
         msg := upd l0.msg m (newestReceived u.ref c (l0.reg q)),
@@ -69,7 +70,7 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
       refine ⟨?_, ?_, ?_, ?_⟩
       · show l0.lab r = 0
         rw [hl0]
-        exact (hu.labs 0 r).1
+        exact (hu.labs 0 r).1 hr9
       · show l0.capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
@@ -78,7 +79,7 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
           rw [hr, updAtSelf]
           have hlab0 : l0.lab q = 0 := by
             rw [hl0]
-            exact (hu.labs 0 q).1
+            exact (hu.labs 0 q).1 hq9
           rw [hlab0, hctlLab]
           exact joinLabel_zero_zero
         · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0

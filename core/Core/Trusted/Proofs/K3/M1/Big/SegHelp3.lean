@@ -29,7 +29,8 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
         (.tick c d rd),
       upd u.ctl c ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
         true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)), upd u.uarch c w,
-      u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
+      u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hsz9 : sizeR ≠ 9 := by decide) :
     PBigInv ⟨Step.apply (Step.apply u.ref
         (.alloc c base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag))
         (.tick c d rd),
@@ -236,7 +237,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0
         rw [hl0]
-        exact (hu.labs 0 r).1
+        exact (hu.labs 0 r).1 hr9
       · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0
         by_cases hr : r = k
@@ -246,7 +247,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
           rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 := by
             rw [hl0]
-            exact (hu.labs 0 sizeR).1
+            exact (hu.labs 0 sizeR).1 hsz9
           rw [hlab0, hctlLab]
           exact joinLabel_zero_zero
         · show upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
