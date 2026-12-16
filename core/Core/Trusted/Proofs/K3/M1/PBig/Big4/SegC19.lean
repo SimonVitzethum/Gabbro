@@ -107,11 +107,10 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     rw [hkp]
     exact Nat.pow_pos (by decide)
   have hk9 : kp ≤ 9 := by
-    refine Nat.le_of_not_lt (fun hk => ?_)
-    have h10 : 2 ^ 10 ≤ 2 ^ kp := Nat.pow_le_pow_right (by decide) hk
-    rw [← hkp] at h10
-    have h1024 : (2 : Nat) ^ 10 = 1024 := rfl
-    omega
+    have h29 : 2 ^ kp ≤ 2 ^ 9 := by
+      rw [← hkp]
+      exact hple
+    exact (Nat.pow_le_pow_iff_right (by omega)).mp h29
   have hpwdvd : 512 % h.pageWords = 0 := by
     rw [hkp]
     exact Nat.mod_eq_zero_of_dvd (Nat.pow_dvd_pow 2 hk9)
@@ -132,10 +131,12 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           _ ≤ 158 := by have h6 := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 158 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle3 : (158 : Nat) * 512 ≤ 2 ^ 64 := by
-        rw [show (158 : Nat) * 512 = 80896 from rfl]
-        exact le_trans (show (80896 : Nat) ≤ 2 ^ 17 by rw [show (2 : Nat) ^ 17 = 131072 from rfl]; omega) (Nat.pow_le_pow_right (by omega) (by omega))
-      exact le_trans hle1 hle3
+      have hle2 : (158 : Nat) * 512 ≤ 256 * 512 :=
+        Nat.mul_le_mul (by omega) (le_refl 512)
+      have hle3 : (256 : Nat) * 512 ≤ 2 ^ 64 := by
+        rw [show (256 : Nat) * 512 = 2 ^ 17 from rfl]
+        exact Nat.pow_le_pow_right (by omega) (by omega)
+      exact le_trans hle1 (le_trans hle2 hle3)
     obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, -⟩ :=
       allocBasis_exists (pw := h.pageWords) hSuppN
         (fun b cell hb hst => hSuppLive b cell hb hst) hSuppSz hfitB2 hu.durRegion
@@ -148,9 +149,9 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         rw [hsz]
         rcases hdisjB b cell hb hst with h1 | h1
         · exact Or.inl h1
-        · exact Or.inr (by omega)
+        · exact Or.inr (le_trans (Nat.add_le_add_left hple _) h1)
       · rw [hsz]
-        omega
+        exact le_trans (Nat.add_le_add_left hple _) hfitB
       · intro b n hb
         rw [hu.durRegion] at hb
         cases hb
