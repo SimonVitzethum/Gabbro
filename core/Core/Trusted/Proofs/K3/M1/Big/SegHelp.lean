@@ -267,7 +267,8 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, hctl0⟩
-      · show (l0.branched rn t).lab r = 0
+      · intro hr9
+        show (l0.branched rn t).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1 hr9
       · show (l0.branched rn t).capLab r = 0
