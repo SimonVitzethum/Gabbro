@@ -22,17 +22,19 @@ open Gabbro.Core.Ref
 
 /-- The header of `p_big`: both domain switches, channel `0` released, context `1`
     declared an outside party with clearance `0`, so the grant and the share of the
-    prologue pass their handle to a declared outside party, and catalogue row `16`,
-    which confines that outside party to the pages of the cells it holds. -/
-def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0, .row 16]
+    prologue pass their handle to a declared outside party, catalogue row `32`, which
+    confines that outside party to the pages of the cells it holds, and row `976`, which
+    bounds the page size by `2 ^ 30` words, so the page allocations of the prologue have
+    room in the address word on every admitted hardware. -/
+def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .outside 1 0, .row 32, .row 976]
 
 /-- The base address of the body of `p_big`: the length of its header. Every phase window
     and every segment lemma of `p_big` is stated relative to this address, so a change of
     the header shifts nothing else. -/
 def pBigBase : Nat := pBigD.length
 
-/-- The base address of `p_big` is `5`. -/
-theorem pBigBase_eq : pBigBase = 5 := by
+/-- The base address of `p_big` is `6`. -/
+theorem pBigBase_eq : pBigBase = 6 := by
   simp only [pBigBase, pBigD, List.length_cons, List.length_nil]
 
 /-- An allocation pair around one operation on its handle: allocate a 512-word cell,
@@ -74,7 +76,7 @@ theorem allocOpBody_textOk {op : Stmt} (hop : StmtTextOk op) :
   · exact hop
 
 /-- The `Branch` segment of `p_big`. -/
-def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) 8, .arith .div (.num 6) (.num 5) (.num 5),
+def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) 9, .arith .div (.num 6) (.num 5) (.num 5),
     .arith .add (.num 6) (.num 5) (.num 5)]
 
 theorem pBigBranchSeg_textOk : ∀ s ∈ pBigBranchSeg, StmtTextOk s := by
