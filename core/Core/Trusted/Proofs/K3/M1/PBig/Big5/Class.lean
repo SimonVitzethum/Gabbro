@@ -1,0 +1,283 @@
+module
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.RunsA
+public import Core.Trusted.Goal.Statement
+@[expose] public section
+namespace Gabbro.Core.Goal.M1
+open Gabbro.Core.Ref
+open Gabbro.Core.Goal
+/-!
+  Family classification hypotheses for the A guarantees of `p_big` (assignment K3-BA2):
+  the escape-free, state-tied step classification `PBigStepClass` (the per-step form of
+  the escape-free `pBig_a_class` that K3-BA1 is to deliver, over the extended step form
+  `PBigFormX`), the precise harmlessness conditions `PBigEnvOk` for the outside steps of
+  context `1` (an access only inside a live cell held by context `1`, an allocation only
+  of at most 512 words disjoint from every live cell), and the run-global segment-order
+  conditions `PBigRunOk`. Nothing here changes `PBigForm`, `PBigInv` or the classification
+  in `Big4/RunsA.lean`; the extra per-step facts of `PBigExtra` are exactly the state facts
+  the guarantee legs read at the steps where `PBigForm` alone states none (faithfulness of
+  an access, the lock ticket facts, the leak facts at an end, the secret writes at a domain
+  switch, the mark at a requirement, the page filling of a cell passed to the outside
+  party, and the since-start origin of every handle a program step uses).
+-/
+
+/-- The part of outside clearance a grant or a share to an outside party must show. -/
+def PBigOutsidePart (h : Hw) (s : State) (d : Ctx) (cap : Cap) : Prop :=
+  (Decl.ofText p_big).outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧
+    Flows ((s.cells cap.loc).elim 0 Cell.label) ((Decl.ofText p_big).clearance d) ∧
+    (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
+    ∀ cell, s.cells cap.loc = some cell → cap.loc % h.pageWords = 0 ∧ cell.size % h.pageWords = 0
+
+/-- The extra state facts at a step that the A guarantees read and `PBigForm` does not state. -/
+def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
+  match r with
+  | .alloc .. => True
+  | .free .. => True
+  | .access c _ ev _ _ => ev.ctx = c ∧
+      (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
+        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
+      (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
+  | .send .. => True
+  | .recv .. => True
+  | .grant _ d cap _ => PBigOutsidePart h s d cap
+  | .quarantine .. => True
+  | .endCtx c => leakFreeAt s (.endCtx c)
+  | .spawn .. => True
+  | .join .. => True
+  | .switchDomain c _ => ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
+  | .clockRead .. => True
+  | .crypto .. => True
+  | .wrap .. => True
+  | .lockAcquire c l rk => lockDisciplineAt s (.lockAcquire c l rk)
+  | .lockRelease c l => lockDisciplineAt s (.lockRelease c l)
+  | .ask c q => s.askedBy.count (c, q) ≤ s.received.countP (fun p => p.1 == c && p.2.qid == q)
+  | .ctEq .. => True
+  | .protect .. => True
+  | .fence .. => True
+  | .revoke .. => True
+  | .erase .. => True
+  | .mark .. => True
+  | .require _ p => p ∈ s.marked
+  | .persist .. => True
+  | .crash => True
+  | .clause .. => True
+  | .share _ d cap => PBigOutsidePart h s d cap
+  | .fault .. => True
+  | .lockWait c l => lockDisciplineAt s (.lockWait c l)
+  | .tick .. => True
+  | .touch .. => True
+  | .spec .. => True
+  | .noise .. => True
+  | .writeBack .. => True
+  | .glitch .. => True
+  | .preempt .. => True
+  | .allocFail .. => True
+
+/-- Every handle a step of a program context uses names a cell created in this start. -/
+def PBigExtraCap (s : State) (r : Step) : Prop :=
+  ∀ cap, r.capUsed = some cap → (Decl.ofText p_big).outside r.ctx = false →
+    cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen
+
+/-- The extended classified form of a step at `p_big` under hardware `h`. -/
+def PBigFormX (h : Hw) (s : State) (r : Step) : Prop :=
+  PBigForm s r ∧ PBigExtra h s r ∧ PBigExtraCap s r
+
+/-- The harmless form of an outside step of context `1` at `p_big`: an access only inside
+    a live non-key cell held by context `1` at a layout slot ending inside the cell, and an
+    allocation only of at most 512 words, disjoint from every live cell and from the durable
+    region (or exactly it). -/
+def PBigEnvOk (h : Hw) (s : State) (r : Step) : Prop :=
+  (∃ cap ev dur, r = .access 1 cap ev none dur ∧ ev.ctx = 1 ∧ ev.kind = .write ∧
+    ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ dur = 0 ∧ ev.value < 2 ^ 64 ∧
+    cap ∈ s.held 1 ∧ cap.write = true ∧ (cap.loc, cap.gen) ∉ s.revoked ∧
+    ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cell.kind ≠ .key ∧
+      cap.gen = cell.gen ∧ cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧
+      cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) ∧
+      ev.loc - cap.loc + ev.width ≤ cell.size) ∨
+  (∃ base size label kind purpose dur layout exec,
+    r = .alloc 1 base size label kind purpose dur layout exec ∧ dur = 0 ∧ kind = .data ∧
+    purpose = 0 ∧ 0 < size ∧ size ≤ 512 ∧ exec = false ∧ label = 0 ∧ layout = rawLayout size ∧
+    base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
+    (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
+      b + cell.size ≤ base ∨ base + size ≤ b) ∧
+    (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
+    ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n))
+
+/-- The escape-free step classification at `p_big` under hardware `h`, tied to the state
+    before the step: an invariant step either keeps the invariant with every emitted step
+    in extended classified form at that state, or it is a harmless outside step of
+    context `1` in the form `PBigEnvOk` and still keeps the invariant. -/
+def PBigStepClass {M : CodeModel} (h : Hw) : Prop :=
+  ∀ {s : CSys} {e : Option CEv} {v : CSys}, PBigInv s →
+    CStep (M.code p_big) (M.decl p_big) h s e v →
+    (PBigInv v ∧ ∀ st ∈ CEv.emit e, PBigFormX h s.ref st) ∨
+    (∃ r, e = some (.env r) ∧ PBigEnvOk h s.ref r ∧ PBigInv v)
+
+/-- The race-relevant interactions of two steps of a run, without the happens-before
+    clauses of `StepRace`. -/
+def PBigRaceRaw (init : State) (run : Run) (i j : Nat) : Prop :=
+  (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
+    run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
+    (e1.order.atomic = false ∨ e2.order.atomic = false)) ∨
+  (∃ u e, (run[i]?).bind Step.capUsed = some u ∧ (run[j]?).bind Step.capEnded = some e ∧
+    u.loc = e.loc ∧ u.gen = e.gen ∧ i < j) ∨
+  (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧
+    e.loc = dest ∧ i < j) ∨
+  (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.erase c' e) ∧
+    e.loc = v.loc ∧ e.gen = v.gen) ∨
+  (∃ ri l c2 v2 e2 a2 d2, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧
+    run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e2.loc = l ∧ (e2.kind.writes = true ∨ ri.WritesMem l)) ∨
+  (∃ ri rj l, run[i]? = some ri ∧ run[j]? = some rj ∧ ri.WritesMem l ∧ (rj.ReadsMem l ∨ rj.WritesMem l) ∧
+    i ≠ j) ∨
+  (∃ c a b d e, run[i]? = some (.ctEq c a b d) ∧ (run[j]?).bind Step.capEnded = some e ∧
+    ((e.loc = a.loc ∧ e.gen = a.gen) ∨ (e.loc = b.loc ∧ e.gen = b.gen)) ∧ i < j) ∨
+  (∃ c key n p al d e, run[i]? = some (.crypto c key (some n) p al d) ∧
+    (run[j]?).bind Step.capEnded = some e ∧ e.loc = n ∧ i < j) ∨
+  (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧
+    run[j]? = some (.erase c' e) ∧ e.loc ≤ l ∧
+    l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size)
+
+/-- A step of context `1` stands at an index of the run. -/
+def PBigCtx1At (run : Run) (i : Nat) : Prop :=
+  ∃ r, run[i]? = some r ∧ r.ctx = 1
+
+/-- The run-global segment-order conditions at `p_big` that no per-step form states:
+    every race-relevant interaction involving a step of the outside party `1` has a crash
+    between the two steps (which orders them by happens-before); after a wrap, a later
+    read, comparison or persist of its destination is preceded by a converging step; every
+    requirement is preceded by its mark with no crash between; and a second acquisition of
+    a lock is preceded by a release or a crash. -/
+def PBigRunOk (init : State) (run : Run) : Prop :=
+  (∀ i j, i ≠ j → (PBigCtx1At run i ∨ PBigCtx1At run j) → PBigRaceRaw init run i j →
+    ∃ k, ((i < k ∧ k < j) ∨ (j < k ∧ k < i)) ∧ run[k]? = some .crash) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
+      (authBy₀ : Option Msg) (dur₀ : Nat),
+    run[i]? = some (Step.wrap c₀ key₀ dest) → run[j]? = some (Step.access c₁ via₀ ev authBy₀ dur₀) →
+    i < j → ev.loc = dest → ev.kind ≠ .write →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ run[k]? = some r ∧
+      r.writeConverges (init.after (run.take k)) dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat),
+    run[i]? = some (Step.wrap c₀ key₀ dest) → run[j]? = some (Step.ctEq c₂ a b dur₁) →
+    i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ run[k]? = some r ∧
+      r.writeConverges (init.after (run.take k)) dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (via : Cap),
+    run[i]? = some (Step.wrap c₀ key₀ dest) → run[j]? = some (Step.persist c₂ via) →
+    i < j → via.loc = dest →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ run[k]? = some r ∧
+      r.writeConverges (init.after (run.take k)) dest) ∧
+  (∀ i c p, run[i]? = some (.require c p) → ∃ j c', run[j]? = some (.mark c' p) ∧ j < i ∧
+    ∀ k, j < k → k < i → run[k]? ≠ some .crash) ∧
+  (∀ i j c c' l r r', i < j → run[i]? = some (.lockAcquire c l r) →
+    run[j]? = some (.lockAcquire c' l r') →
+    (∃ t, i < t ∧ t < j ∧ run[t]? = some (.lockRelease c l)) ∨
+    ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash)
+
+/-- `AllSteps` on the empty run. -/
+theorem pBig_allSteps_nil {s : State} {P : State → Step → Prop} : AllSteps s [] P := by
+  intro k st hk
+  simp only [List.getElem?_nil] at hk
+  cases hk
+
+/-- `AllSteps` on a cons run, from the head step and the tail. -/
+theorem pBig_allSteps_cons {s : State} {r : Step} {rs : Run} {P : State → Step → Prop}
+    (h1 : P s r) (h2 : AllSteps (r.apply s) rs P) : AllSteps s (r :: rs) P := by
+  intro k st hk
+  cases k with
+  | zero =>
+    have hkr : st = r := by
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
+      exact hk.symm
+    subst hkr
+    exact h1
+  | succ k =>
+    have hk' : rs[k]? = some st := hk
+    have htake : (r :: rs).take (k + 1) = r :: rs.take k := by
+      simp only [List.take_succ_cons]
+    rw [htake]
+    exact h2 k st hk'
+
+/-- `AllSteps` on an append run, from the two parts. -/
+theorem pBig_allSteps_append {s : State} {l1 l2 : Run} {P : State → Step → Prop}
+    (h1 : AllSteps s l1 P) (h2 : AllSteps (s.after l1) l2 P) :
+    AllSteps s (l1 ++ l2) P := by
+  induction l1 generalizing s with
+  | nil =>
+    simp only [List.nil_append]
+    exact h2
+  | cons r rs ih =>
+    simp only [List.cons_append]
+    refine pBig_allSteps_cons ?_ (ih ?_ ?_)
+    · exact h1 0 r rfl
+    · intro k st hk
+      exact h1 (k + 1) st hk
+    · exact h2
+
+/-- The reference state after a step of machine A is the state after its emitted steps. -/
+theorem pBig_ref_after_emit {code : Code} {decl : Decl} {h : Hw} {u : CSys} {e : Option CEv}
+    {v : CSys} (hstep : CStep code decl h u e v) :
+    v.ref = u.ref.after (CEv.emit e) := by
+  have htoList : ∀ (r : Option Step) (s : State), s.after r.toList = applyOpt s r := by
+    intro r s
+    cases r with
+    | none => rfl
+    | some r => rfl
+  cases hstep with
+  | act hfin hout hstarted hended hinstr hexec =>
+    simp only [State.after, CEv.emit, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    rw [show List.foldl Step.apply u.ref (Option.toList _) = applyOpt u.ref _ from
+      htoList _ _]
+    rfl
+  | env hfin hout => rfl
+  | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
+  | noise hfin htouches => rfl
+  | glitch hfin hcpu hout hstarted hended => rfl
+
+/-- The start state of machine A at `p_big` is the reference start state. -/
+theorem pBig_init_ref {M : CodeModel} : (M.init p_big).ref = M.start p_big := by
+  simp only [CodeModel.init, CodeModel.start, codeInit]
+
+/-- A tick of context `0` is in extended classified form at every state. -/
+theorem pBigFormX_tick {h : Hw} {s : State} {d : Nat} {rd : Bool} :
+    PBigFormX h s (.tick 0 d rd) := by
+  refine ⟨Or.inl ⟨0, d, rd, rfl, rfl⟩, trivial, ?_⟩
+  intro cap hcap
+  cases hcap
+
+/-- A touch of context `0` is in extended classified form at every state. -/
+theorem pBigFormX_touch {h : Hw} {s : State} {cell w : Nat} :
+    PBigFormX h s (.touch 0 cell w) := by
+  refine ⟨Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩), trivial, ?_⟩
+  intro cap hcap
+  cases hcap
+
+/-- Taking `n` of an append of length at least `n` is taking `n` of the first list. -/
+theorem pBig_take_append_of_le {α : Type} {l1 l2 : List α} {n : Nat}
+    (hn : n ≤ l1.length) : (l1 ++ l2).take n = l1.take n := by
+  induction l1 generalizing n with
+  | nil =>
+    simp only [List.length_nil] at hn
+    have hn0 : n = 0 := by omega
+    subst hn0
+    rfl
+  | cons a l ih =>
+    cases n with
+    | zero => rfl
+    | succ k =>
+      simp only [List.cons_append, List.take_succ_cons]
+      rw [ih (by simp only [List.length_cons] at hn ⊢; omega)]
+
+/-- Taking a whole list and then `k` more of an append. -/
+theorem pBig_take_append_length_add {α : Type} (L T : List α) (k : Nat) :
+    (L ++ T).take (L.length + k) = L ++ T.take k := by
+  induction L generalizing k with
+  | nil => simp only [List.length_nil, Nat.zero_add, List.nil_append]
+  | cons a L ih =>
+    simp only [List.cons_append, List.length_cons]
+    rw [show L.length + 1 + k = (L.length + k) + 1 by omega, List.take_succ_cons, ih]
+
+/-- The state after an append is the state after the two parts in order. -/
+theorem pBig_after_append {s : State} {l1 l2 : Run} :
+    s.after (l1 ++ l2) = (s.after l1).after l2 := by
+  simp only [State.after, List.foldl_append]
+
+end Gabbro.Core.Goal.M1
