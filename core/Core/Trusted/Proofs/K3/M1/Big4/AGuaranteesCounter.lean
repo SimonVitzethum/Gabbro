@@ -92,7 +92,6 @@ theorem pBig_rowsHold_witness {M : CodeModel} :
     exact ⟨rfl, by rw [hpage0]; omega, hflush⟩
   · show h.pageWords ≤ 2 ^ (304 / 32)
     rw [hpage0]
-    decide
   · exact hrows0 3 List.mem_cons_self
   · exact hrows0 5 (List.mem_cons_of_mem _ List.mem_cons_self)
   · exact hrows0 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
