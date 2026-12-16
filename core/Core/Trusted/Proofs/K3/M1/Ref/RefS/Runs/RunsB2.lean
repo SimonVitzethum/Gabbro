@@ -279,15 +279,15 @@ theorem ref232_15 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro d hd c l h
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
-  have hrowsText : rowsOfText (rText [.constTime 1, .switch 10015 10015]) = [22] := by
-    show rowsOfText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send]) = [22]
+  have hrowsText : rowsOfText (rText [.constTime 1, .switch 10015 10015]) = [38] := by
+    show rowsOfText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send]) = [38]
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     rfl
   have hfaults : (Decl.ofText (rText [.constTime 1, .switch 10015 10015])).faults = none := by
     show (Decl.ofText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.constTime 1, .switch 10015 10015]) = [7, 22, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.constTime 1, .switch 10015 10015]) = [7, 38, 7, 3] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_of_rows hrows
