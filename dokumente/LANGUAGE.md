@@ -463,7 +463,8 @@ A carrier in `dma`, and every cell a program grants or shares to an outside part
 pages (`alloc pages`, the kernel instruction `allocP`): its base is page aligned and its size a whole number of
 pages, whatever the page size of the hardware, which the program does not know. The checker refuses a grant or
 share to an outside party of a cell that is not page aligned and a whole number of pages long on every hardware the
-program admits (`outsideClearAt`).
+program admits (`outsideClearAt`). The page size is any power of two unless the program bounds it: `declare pagebound N` selects
+the hardware row that admits only pages of at most `2 ^ N` words, so that a page allocation can be shown to have room.
 
 **Aliasing is decided at calls, not by an alias analysis.**
 
