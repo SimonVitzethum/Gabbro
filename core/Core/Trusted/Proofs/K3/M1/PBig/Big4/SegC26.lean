@@ -111,7 +111,7 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       have hlen22 : 2 * hSuppL.length + 2 ≤ 196 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 91) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 196 := by decide
+          _ ≤ 196 := by have h6 := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 196 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (196 : Nat) * 512 ≤ 256 * 512 :=

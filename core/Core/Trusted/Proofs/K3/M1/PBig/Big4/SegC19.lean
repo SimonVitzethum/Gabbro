@@ -129,12 +129,12 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       have hlen22 : 2 * hSuppL.length + 2 ≤ 158 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 72) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 158 := by decide
+          _ ≤ 158 := by have h6 := pBigBase_eq; omega
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 158 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle3 : (158 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (158 : Nat) * 512 = 80896 from rfl]
-        exact le_trans (show (80896 : Nat) ≤ 2 ^ 17 by decide) (Nat.pow_le_pow_right (by omega) (by omega))
+        exact le_trans (show (80896 : Nat) ≤ 2 ^ 17 by rw [show (2 : Nat) ^ 17 = 131072 from rfl]; omega) (Nat.pow_le_pow_right (by omega) (by omega))
       exact le_trans hle1 hle3
     obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, -⟩ :=
       allocBasis_exists (pw := h.pageWords) hSuppN
