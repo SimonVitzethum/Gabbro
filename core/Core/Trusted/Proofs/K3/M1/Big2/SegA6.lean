@@ -57,7 +57,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         rw [updAtOther _ _ hc']
         exact hu.pcRange.2.2 c' hc'
       · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5
-          8).pc ≤ pBigBase + 103 then 0
+          9).pc ≤ pBigBase + 103 then 0
           else if ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 104 then
           1 else 0) else 0
         exact dom_convert hu.dom (by omega) (by omega)
@@ -84,7 +84,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 47 ∨
           pBigBase + 51 ≤ ((((u.ctl 0).atJoin
           (elaborateText p_big))).branched 5 9).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5
-          8).pc ≤ pBigBase + 54 ∨
+          9).pc ≤ pBigBase + 54 ∨
           pBigBase + 58 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ∧ ((((u.ctl
           0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 60 ∨
           pBigBase + 64 ≤ ((((u.ctl 0).atJoin (elaborateText
@@ -102,7 +102,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc = pBigBase + 39 ∨
           pBigBase + 45 ≤ ((((u.ctl 0).atJoin
           (elaborateText p_big))).branched 5 9).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5
-          8).pc ≤ pBigBase + 46 ∨
+          9).pc ≤ pBigBase + 46 ∨
           pBigBase + 52 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ∧ ((((u.ctl
           0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 53 ∨ ((((u.ctl 0).atJoin (elaborateText
           p_big))).branched 5 9).pc = pBigBase + 59 ∨
@@ -134,7 +134,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 54 ∨
           pBigBase + 57 ≤ ((((u.ctl 0).atJoin
           (elaborateText p_big))).branched 5 9).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5
-          8).pc ≤ pBigBase + 60 ∨
+          9).pc ≤ pBigBase + 60 ∨
           pBigBase + 63 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 9).pc ∧ ((((u.ctl
           0).atJoin (elaborateText p_big))).branched 5 9).pc ≤ pBigBase + 66 ∨
           pBigBase + 69 ≤ ((((u.ctl 0).atJoin (elaborateText

@@ -111,16 +111,16 @@ theorem act_swap29 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hlen8 : hSuppL.length ≤ pBigBase + 26 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 64 := by
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 66 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 26) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 64 := by decide
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 64 * 512 :=
+          _ ≤ 66 := by decide
+      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 66 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (64 : Nat) * 512 ≤ 64 * 512 :=
+      have hle2 : (66 : Nat) * 512 ≤ 128 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
-      have hle3 : (64 : Nat) * 512 ≤ 2 ^ 64 := by
-        rw [show (64 : Nat) * 512 = 2 ^ 15 from rfl]
+      have hle3 : (128 : Nat) * 512 ≤ 2 ^ 64 := by
+        rw [show (128 : Nat) * 512 = 2 ^ 16 from rfl]
         exact Nat.pow_le_pow_right (by omega) (by omega)
       exact le_trans hle1 (le_trans hle2 hle3)
     obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, hdurB⟩ :=
