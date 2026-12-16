@@ -173,6 +173,7 @@ theorem pBigInv_same_ref_ctl {u v : CSys} (hu : PBigInv u) (href : v.ref = u.ref
     speaks of. -/
 theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512)
     {u : CSys} (hu : PBigInv u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code p_big) (M.decl p_big) h u e v) :
     (PBigInv v ∧ PBigEvForm u e ∧ (∀ st ∈ CEv.emit e, PBigForm u.ref st)) ∨
@@ -274,13 +275,13 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     by_cases h13 : (u.ctl 0).pc ≤ pBigBase + 70
     · obtain ⟨hinv, hform⟩ := act_grant
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
-          (rd := iS.readsArrival) hM hu rfl ⟨by omega, h13⟩ hinstr hexec
+          (rd := iS.readsArrival) hM hu rfl ⟨by omega, h13⟩ hinstr hexec hpw
       exact Or.inl ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h14 : (u.ctl 0).pc ≤ pBigBase + 75
     · obtain ⟨hinv, hform⟩ := act_share
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
-          (rd := iS.readsArrival) hM hu rfl ⟨by omega, h14⟩ hinstr hexec
+          (rd := iS.readsArrival) hM hu rfl ⟨by omega, h14⟩ hinstr hexec hpw
       exact Or.inl ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     by_cases h15 : (u.ctl 0).pc ≤ pBigBase + 85
@@ -458,7 +459,8 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     or some event of the run is an outside access or allocation of the declared
     outside party `1`. -/
 theorem pBig_a_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
-    (hc : h.cpuFaults = false) (hf : h.faults = false) :
+    (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, PBigInv s →
     ReachesBy (CStep (M.code p_big) (M.decl p_big) h) s es u →
     (PBigInv u ∧ (∀ e ∈ es, ∃ s, PBigEvForm s e ∧
@@ -473,7 +475,7 @@ theorem pBig_a_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     intro e he
     cases he
   | cons e hstep _ ih =>
-    rcases cstep_pBig_class hM hc hf hs hstep with
+    rcases cstep_pBig_class hM hc hf hpw hs hstep with
       (⟨hinv, hev, hemit⟩ | ⟨cap, ev, a, dur, heq, _h1, _h2, _h3, _h4, _h5, _h6, _h7, _h8, _h9⟩ |
         ⟨base, size, label, kind, purpose, dur, layout, exec, heq, _h1, _h2, _h3, _h4, _h5, _h6,
           _h7, _h8, _h9, _h10, _h11, _h12⟩)
