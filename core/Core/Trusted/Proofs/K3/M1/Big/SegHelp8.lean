@@ -21,12 +21,18 @@ theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
     PBigInv ⟨R, upd C 0 (lA.set 9 val lb), U, T⟩ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, hlabs, hrel, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
     h22, h23, h24, h25, h26, h27⟩ := hu
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15, h16, h17, h18, h19, h20,
-    h21, h22, h23, h24, h25, h26, h27⟩
+  refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩
+  · intro c hc
+    have hp := h3.2.2 c hc
+    dsimp only at hp ⊢
+    rw [updAtOther _ _ hc] at hp ⊢
+    exact hp
   · intro c r
     by_cases hc : c = 0
     · subst hc
       have hl := hlabs 0 r
+      dsimp only at hl ⊢
       rw [updAtSelf] at hl
       rw [updAtSelf]
       refine ⟨fun hr9 => ?_, hl.2.1, hl.2.2.1, hl.2.2.2⟩
@@ -34,6 +40,7 @@ theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
       rw [updAtOther _ _ hr9]
       exact hl.1 hr9
     · have hl := hlabs c r
+      dsimp only at hl ⊢
       rw [updAtOther _ _ hc] at hl
       rw [updAtOther _ _ hc]
       exact hl
@@ -41,6 +48,7 @@ theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
     by_cases hc : c = 0
     · subst hc
       have hl := hrel.1 0 r hr6
+      dsimp only at hl ⊢
       rw [updAtSelf] at hl
       rw [updAtSelf]
       show upd lA.rel 9 false r = false
@@ -49,6 +57,7 @@ theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
       · rw [updAtOther _ _ hr9]
         exact hl
     · have hl := hrel.1 c r hr6
+      dsimp only at hl ⊢
       rw [updAtOther _ _ hc] at hl
       rw [updAtOther _ _ hc]
       exact hl
