@@ -353,16 +353,17 @@ theorem pGuess_sites : sitesOf p_guess =
   sitesOf_printTextOf pGuess_textOk pGuess_ne
 
 /-- The header of `p_out`: context `1` is outside with clearance `0`, and catalogue
-    row `32` (the confinement of outside party `1`) is selected. -/
-def pOutD : List DeclLine := [.outside 1 0, .row 32]
+    rows `32` (the confinement of outside party `1`) and `304` (pages of at most `2 ^ 9`
+    words) are selected. -/
+def pOutD : List DeclLine := [.outside 1 0, .row 32, .row 304]
 
-/-- The body of `p_out`: allocate a 512-word cell, grant it to context `1`, store
-    sequentially ordered, then send in a loop whose head is at body index `6`. -/
+/-- The body of `p_out`: allocate one whole page (`allocP`, page count `1` in register `3`, status in
+    register `9`), store `7` sequentially ordered at its first word while the program still holds it, grant
+    it to context `1` (register `3`), then send in a loop whose head is at body index `6` (address `9`). -/
 def pOutS : List Stmt :=
-  [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
-    .grant (.num 1) (.num 3) none, .const (.num 2) 7,
-    .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
-    .send (.num 0) (.num 0) 0 0 false none, .jump 8]
+  [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .const (.num 0) 0,
+    .const (.num 2) 7, .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
+    .grant (.num 1) (.num 3) none, .send (.num 0) (.num 0) 0 0 false none, .jump 9]
 
 /-- The outside program. -/
 def p_out : String := printTextOf pOutD pOutS
@@ -373,18 +374,18 @@ theorem pOut_ne : pOutD.length + pOutS.length ≠ 0 := by
 theorem pOut_declPrintable : ∀ d ∈ pOutD, DeclPrintable d := by
   intro d hd
   simp only [pOutD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl <;> exact True.intro
 
 theorem pOut_textOk : ∀ s ∈ pOutS, StmtTextOk s := by
   intro s hs
   simp only [pOutS, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
-  · exact stmtTextOk_alloc
+  · exact stmtTextOk_allocP
   · exact stmtTextOk_const
-  · exact stmtTextOk_grant_none
   · exact stmtTextOk_const
   · exact stmtTextOk_store
+  · exact stmtTextOk_grant_none
   · exact stmtTextOk_send_none
   · exact stmtTextOk_jump
 
@@ -393,7 +394,7 @@ theorem pOut_code : ∀ i s, pOutS[i]? = some s →
       some (elaborateStmt (namedRegs p_out) s) :=
   fun i s hs => elaborateText_printTextOf_instr pOut_textOk pOut_ne hs
 
-theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32] ∧
+theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32, 304] ∧
     osOfText p_out = 0 ∧ entriesOfText p_out = [] ∧ durableOfText p_out = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_out, declLines_printTextOf pOut_declPrintable pOut_textOk pOut_ne,
