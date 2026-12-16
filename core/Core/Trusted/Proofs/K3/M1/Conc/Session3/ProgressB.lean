@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneFirstB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Done.DoneFirstB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Transfer.TransferB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.PhaseB
 
 @[expose] public section

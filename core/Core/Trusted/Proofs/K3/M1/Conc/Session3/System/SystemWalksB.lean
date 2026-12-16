@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsBClass
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemWalksA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.System.SystemWalksA
 
 @[expose] public section
 

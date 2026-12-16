@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.TransferEmitEndB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Transfer.TransferEmitEndB
 
 @[expose] public section
 

@@ -1,9 +1,9 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleMiscB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleSpecB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleTouchB
-public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenCoupleTickB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.Couple.GenCoupleMiscB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.Couple.GenCoupleSpecB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.Couple.GenCoupleTouchB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.Couple.GenCoupleTickB
 
 @[expose] public section
 

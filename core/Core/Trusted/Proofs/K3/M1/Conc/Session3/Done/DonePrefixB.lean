@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.DoneAskJumpB
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.Done.DoneAskJumpB
 public import Core.Trusted.Proofs.K3.PG.CtrlRelB
 
 @[expose] public section

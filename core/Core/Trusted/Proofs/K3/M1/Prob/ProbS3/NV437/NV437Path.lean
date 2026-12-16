@@ -1,8 +1,8 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Late3
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437.NV437Late3
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsBound
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437Pos
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437.NV437Pos
 public import Core.Trusted.Proofs.Platform.S.Contract
 
 @[expose] public section

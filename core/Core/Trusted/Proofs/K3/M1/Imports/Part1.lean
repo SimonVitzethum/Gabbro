@@ -202,9 +202,9 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbGoal
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsProgA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbSharesA
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemWalksA
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemStuckA
-public import Core.Trusted.Proofs.K3.M1.Conc.Session3.SystemExtA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.System.SystemWalksA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.System.SystemStuckA
+public import Core.Trusted.Proofs.K3.M1.Conc.Session3.System.SystemExtA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.RunsBClass
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.LegsB
