@@ -111,7 +111,7 @@ theorem act_allocFree36 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       have hlen22 : 2 * hSuppL.length + 2 ≤ 80 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 33) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 80 := by rw [pBigBase_eq]; exact Nat.le_of_ble_eq_true rfl
+          _ ≤ 80 := by rw [pBigBase_eq]; try exact Nat.le_of_ble_eq_true rfl
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 80 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (80 : Nat) * 512 ≤ 128 * 512 :=
