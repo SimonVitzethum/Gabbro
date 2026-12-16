@@ -128,7 +128,7 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       have hlen22 : 2 * hSuppL.length + 2 ≤ 150 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 68) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 150 := by rw [pBigBase_eq]; exact Nat.le_of_ble_eq_true rfl
+          _ ≤ 150 := by rw [pBigBase_eq]; try exact Nat.le_of_ble_eq_true rfl
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 150 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (150 : Nat) * 512 ≤ 256 * 512 :=

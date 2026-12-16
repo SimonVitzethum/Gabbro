@@ -110,7 +110,7 @@ theorem act_access22 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have hlen22 : 2 * hSuppL.length + 2 ≤ 52 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 19) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 52 := by rw [pBigBase_eq]; exact Nat.le_of_ble_eq_true rfl
+          _ ≤ 52 := by rw [pBigBase_eq]; try exact Nat.le_of_ble_eq_true rfl
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 52 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (52 : Nat) * 512 ≤ 64 * 512 :=
