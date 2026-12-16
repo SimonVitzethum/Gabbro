@@ -150,8 +150,8 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       rw [updAtSelf] at hb'
       simp only [Option.some.injEq] at hb'
       subst hb'
-      refine ⟨⟨by rw [hsize]; omega, by rw [hsize]⟩, hlabel, hexec, fun off _ => hlayout off, ?_, hkind⟩
-      rw [hsize]
+      refine ⟨⟨show 0 < l0.reg sizeR by rw [hsize]; omega, show l0.reg sizeR ≤ 512 by rw [hsize]⟩,
+        hlabel, hexec, fun off _ => hlayout off, ?_, hkind⟩
       exact hfit
     · rw [updAtOther _ _ hb1] at hb'
       exact hu.cells b cell hb'
@@ -169,18 +169,24 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       · subst hb1
         rw [updAtSelf] at hb1'
         rw [updAtOther _ _ hb2] at hb2'
+        have hcs : cell.size = l0.reg sizeR := by
+          simp only [Option.some.injEq] at hb1'
+          rw [← hb1']
         have hprem := hdisj b' cell' hb2' hst'
         rcases hprem with h | h
         · exact Or.inr h
-        · exact Or.inl h
+        · exact Or.inl (by rw [hcs]; exact h)
     · by_cases hb2 : b' = base
       · subst hb2
         rw [updAtSelf] at hb2'
         rw [updAtOther _ _ hb1] at hb1'
+        have hcs : cell'.size = l0.reg sizeR := by
+          simp only [Option.some.injEq] at hb2'
+          rw [← hb2']
         have hprem := hdisj b cell hb1' hst
         rcases hprem with h | h
         · exact Or.inl h
-        · exact Or.inr h
+        · exact Or.inr (by rw [hcs]; exact h)
       · rw [updAtOther _ _ hb1] at hb1'
         rw [updAtOther _ _ hb2] at hb2'
         exact hu.disjoint b b' cell cell' hb1' hb2' hne hst hst'
@@ -193,7 +199,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     · intro p hp
       simp only [List.mem_cons] at hp
       rcases hp with rfl | hp
-      · exact ⟨by decide, le_refl _⟩
+      · exact ⟨Nat.succ_pos 511, le_refl 512⟩
       · exact hSuppSz p (List.mem_filter.mp hp).1
     · have hflen : (hSuppL.filter (fun p => p.1 ≠ base)).length ≤ hSuppL.length :=
         List.length_filter_le _ _
@@ -228,7 +234,8 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+      · intro hr9
+        show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1 hr9
@@ -285,9 +292,9 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     rw [hl0] at hm
     exact hm
   · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))
-    refine ⟨base, l0.reg sizeR, label, kindOf kind, purpose, d, layout, execFlag, rfl, hsize,
-      hlabel, hexec, hlayout, ?_, hkind, hdisj, hfreebase, hu.durRegion⟩
-    rw [hsize] at hfit
+    refine ⟨base, l0.reg sizeR, label, kindOf kind, purpose, d, layout, execFlag, rfl,
+      ⟨by rw [hsize]; omega, by rw [hsize]⟩, hlabel, hexec, fun off _ => hlayout off, ?_, hkind, hdisj, hfreebase,
+      hu.durRegion⟩
     exact hfit
 
 end Gabbro.Core.Goal.M1
