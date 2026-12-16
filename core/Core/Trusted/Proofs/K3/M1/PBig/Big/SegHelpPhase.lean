@@ -145,7 +145,7 @@ theorem mod_two_pow64_of_lt512 {n : Nat} (h : n < 512) : n % 2 ^ 64 = n := by
       exact Nat.lt_add_of_pos_right (Nat.succ_pos 511)
     have h2 : (1024 : Nat) ≤ 2 ^ 64 := by
       show (2 : Nat) ^ 10 ≤ 2 ^ 64
-      exact Nat.pow_le_pow_right (by omega) (by omega)
+      exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl)
     exact Nat.lt_of_lt_of_le h1 h2
   exact Nat.mod_eq_of_lt (h.trans h512)
 
@@ -158,7 +158,7 @@ theorem mod_two_pow64_512 : (512 : Nat) % 2 ^ 64 = 512 := by
     exact Nat.lt_add_of_pos_right (Nat.succ_pos 511)
   have h2 : (1024 : Nat) ≤ 2 ^ 64 := by
     show (2 : Nat) ^ 10 ≤ 2 ^ 64
-    exact Nat.pow_le_pow_right (by omega) (by omega)
+    exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl)
   exact Nat.lt_of_lt_of_le h1 h2
 
 /-- Assemble the phase bundle at a state from its components at a named program counter

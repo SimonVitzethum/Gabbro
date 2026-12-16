@@ -40,14 +40,14 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have hlen22 : 2 * hSuppL.length + 2 ≤ 28 := by
         calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 7) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen10) 2
-          _ ≤ 28 := by have h6 := pBigBase_eq; omega
+          _ ≤ 28 := by rw [pBigBase_eq]; exact Nat.le_of_ble_eq_true rfl
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 28 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (28 : Nat) * 512 ≤ 32 * 512 :=
-        Nat.mul_le_mul (by omega) (le_refl 512)
+        Nat.mul_le_mul (Nat.le_of_ble_eq_true rfl) (le_refl 512)
       have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
-        exact Nat.pow_le_pow_right (by omega) (by omega)
+        exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl)
       exact le_trans hle1 (le_trans hle2 hle3)
     obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, hdurB⟩ :=
       allocBasis_exists (pw := h.pageWords) hSuppN
