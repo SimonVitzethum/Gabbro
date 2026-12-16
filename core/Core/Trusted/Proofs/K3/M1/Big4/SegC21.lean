@@ -213,12 +213,12 @@ theorem act_ctEq80 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     refine ⟨?_, ?_⟩
-    · exact (inv_allocStep hu rfl rfl hsize rfl (Or.inl ⟨rfl, rfl⟩) (fun _ => rfl) rfl
+    · exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hphase).1
     · intro st hst
       simp only [Option.some.injEq] at hst
       subst hst
-      exact (inv_allocStep hu rfl rfl hsize rfl (Or.inl ⟨rfl, rfl⟩) (fun _ => rfl) rfl
+      exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hphase).2
 /-- Act classification at program counter `81` of `p_big`: the second allocation. -/
 theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
@@ -389,11 +389,11 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     refine ⟨?_, ?_⟩
-    · exact (inv_allocStep hu rfl rfl hsize rfl (Or.inl ⟨rfl, rfl⟩) (fun _ => rfl) rfl
+    · exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hphase).1
     · intro st hst
       simp only [Option.some.injEq] at hst
       subst hst
-      exact (inv_allocStep hu rfl rfl hsize rfl (Or.inl ⟨rfl, rfl⟩) (fun _ => rfl) rfl
+      exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hphase).2
 end Gabbro.Core.Goal.M1

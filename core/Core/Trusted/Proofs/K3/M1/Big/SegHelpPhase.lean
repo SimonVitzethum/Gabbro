@@ -186,7 +186,8 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
         (pBigBase + 52 ≤ q ∧ q ≤ pBigBase + 53) ∨ q = pBigBase + 59 ∨ q = pBigBase + 65 ∨
         (pBigBase + 81 ≤ q ∧ q ≤ pBigBase + 83)) →
         (v.ctl 0).reg 3 = 0) ∧
-      ((q = pBigBase + 70 ∨ q = pBigBase + 74) → (v.ctl 0).reg 3 = 1))
+      ((q = pBigBase + 68 ∨ q = pBigBase + 69 ∨ q = pBigBase + 70 ∨ q = pBigBase + 72 ∨ q = pBigBase + 73 ∨
+        q = pBigBase + 74) → (v.ctl 0).reg 3 = 1))
     (hreg5 : (q = pBigBase + 1 ∨ q = pBigBase + 102) → (v.ctl 0).reg 5 = 1)
     (hcapLive : ((q = pBigBase + 15 ∨ (pBigBase + 20 ≤ q ∧ q ≤ pBigBase + 24) ∨
     (pBigBase + 27 ≤ q ∧ q ≤ pBigBase + 31) ∨ q = pBigBase + 34 ∨

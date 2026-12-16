@@ -214,12 +214,12 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     refine ⟨?_, ?_⟩
-    · exact (inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
+    · exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hphase).1
     · intro st hst
       simp only [Option.some.injEq] at hst
       subst hst
-      exact (inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
+      exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hphase).2
 /-- Act classification at program counter `95` of `p_big`: the data constant. -/
 theorem act_mac95 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}

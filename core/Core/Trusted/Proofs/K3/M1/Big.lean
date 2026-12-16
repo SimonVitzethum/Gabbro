@@ -134,11 +134,11 @@ theorem pBigAllocFailSeg_textOk : ∀ s ∈ pBigAllocFailSeg, StmtTextOk s := by
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
 
-/-- The `Grant` segment of `p_big`: a cell of one whole page (`allocP` with the page count `1` in register `8`
+/-- The `Grant` segment of `p_big`: a cell of one whole page (`allocP` with the page count `1` in register `3`
     and its status in register `9`, which `p_big` never reads), page aligned and a whole number of pages long on
-    every hardware, is passed to the outside party `1` and not freed here, since the grant takes the handle out of
-    context `0`. -/
-def pBigGrantSeg : List Stmt := [.const (.num 8) 1, .allocP (.num 1) (.num 9) (.num 8) 0 0, .const (.num 3) 1,
+    every hardware, is passed to the outside party `1` (register `3` again) and not freed here, since the grant
+    takes the handle out of context `0`. -/
+def pBigGrantSeg : List Stmt := [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .const (.num 3) 1,
     .grant (.num 1) (.num 3) none]
 
 theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
@@ -155,7 +155,7 @@ theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
     by context `0`, which takes the outside party's mapping away. A free would end the
     cell while the outside party still holds its handle, and a confined write after the
     free would name a cell that is no longer live. -/
-def pBigShareSeg : List Stmt := [.const (.num 8) 1, .allocP (.num 1) (.num 9) (.num 8) 0 0, .const (.num 3) 1,
+def pBigShareSeg : List Stmt := [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .const (.num 3) 1,
     .share (.num 1) (.num 3), .revoke (.num 1)]
 
 theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
