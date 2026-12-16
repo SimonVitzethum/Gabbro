@@ -24,6 +24,7 @@ public import Core.Trusted.Platform.Devices
     declare partitioned D          the program selects the row giving domain D its own timing cell
     declare reliable               the program selects the row for reliable memory
     declare bounded N              the program selects the row bounding every instruction by N
+    declare pagebound N            the program selects the row bounding the page size by 2 ^ N words
     declare dataindependent        the program selects the row for timing independent of values
     declare reliablecompute        the program selects the row for reliable registers and execution units
                                    (needed by every program that accesses memory: a glitched register breaks
@@ -339,10 +340,11 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "terminates".toList then some (.terminates n)
           else if k == "devicebase".toList then some (.deviceBase n)
           else if k == "os".toList then some (.os n)
-          else if k == "confined".toList then some (.row (16 * n))
-          else if k == "isolated".toList then some (.row (16 * n + 1))
-          else if k == "partitioned".toList then some (.row (16 * n + 2))
-          else if k == "bounded".toList then some (.row (16 * n + 4))
+          else if k == "confined".toList then some (.row (32 * n))
+          else if k == "isolated".toList then some (.row (32 * n + 1))
+          else if k == "partitioned".toList then some (.row (32 * n + 2))
+          else if k == "bounded".toList then some (.row (32 * n + 4))
+          else if k == "pagebound".toList then some (.row (32 * n + 16))
           else declList k [a]
       | none => declList k [a]
   | [k, a, b] =>
