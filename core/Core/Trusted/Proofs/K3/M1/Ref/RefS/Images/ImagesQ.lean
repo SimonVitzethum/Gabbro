@@ -23,7 +23,7 @@ open Gabbro.Core.S
 theorem phase10_rip_le {s : S.SState} (hs : Phase10 s) {t : S.Thread}
     (ht : s.threads 0 = some t) : t.rip ≤ 4 := by
   obtain ⟨t0, b0, hthreads, hbuf0, hdone0, hblocked0, hentry0, hflushing0, -, -, hphase⟩ := hs
-  have ht0 : t = t0 := Option.some.inj (ht.symm.trans ((hthreads 0).trans (by simp)))
+  have ht0 : t = t0 := Option.some.inj (ht.symm.trans ((hthreads 0).trans (by simp only [↓reduceIte])))
   subst ht0
   rcases hphase with ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ <;> omega
 
