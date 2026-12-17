@@ -61,10 +61,12 @@ open Gabbro.Core.Axiomatic
     over B; the entry, boundedness and closedness legs, the device tail and the text leg, each broken by a refused
     well-formed text (the text leg by a text that does not strip); durable mappability on S, broken by a refused
     well-formed text that declares an empty durable region; the definitional conjuncts (the unconditional elaboration
-    and site-map pinning, the unconditional `Splits` of the rules and the image length bound, which depends on the
+    and site-map pinning, `AdmissibleStart (M.start p)` (definitional, since `M.start` is the empty start by
+    definition), the unconditional `Splits` of the rules and the image length bound, which depends on the
     rules' templates rather than on a text alone) carry no program refuter, and pinning the rules' templates to
-    reference rules is M0.2; every refuter here is over a well-formed text except the `DeclsWellFormed` refuter and the
-    text-leg refuter; the `WaitsOn`/`StuckOn`
+    reference rules is M0.2; every refuter here is over a well-formed text except the `DeclsWellFormed` refuter, the
+    text-leg refuter, the plain-`alloc`-line and halt-entry text refuters and the plain-`alloc`-in-code refuters
+    (a well-formed text has no plain `alloc` line, so no well-formed text carries one in its code); the `WaitsOn`/`StuckOn`
     extension conjuncts are sub-conjuncts of the system legs and are refuted with them; an accepted program with a
     secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked

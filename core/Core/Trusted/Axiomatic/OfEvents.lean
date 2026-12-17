@@ -33,9 +33,9 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
     ((∃ c c' l rank, event i = some (.lockRelease c l) ∧ event j = some (.lockAcquire c' l rank) ∧
       ∀ k, i < k → k < j → ∀ c'' r, event k ≠ some (.lockRelease c'' l) ∧ event k ≠ some (.lockAcquire c'' l r)) ∨
     (∃ c c' p, event i = some (.mark c p) ∧ event j = some (.require c' p)) ∨
-    (∃ c d h a e, event i = some (.grant c d h a _) ∧ event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h a shp e, event i = some (.grant c d h a shp) ∧ event j = some e ∧ e.ctx = d) ∨
     ((∃ e, event i = some e) ∧ event j = some .crash) ∨
-    (∃ c d h e, event i = some (.share c d h _) ∧ event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h shp e, event i = some (.share c d h shp) ∧ event j = some e ∧ e.ctx = d) ∨
     (∃ (c : Ctx) (h : Handle) (d sz a shp : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat →
       Option (Nat × Nat))),
       event i = some (.free c h d shp) ∧ a < i ∧

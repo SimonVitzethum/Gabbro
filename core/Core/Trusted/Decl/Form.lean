@@ -345,9 +345,8 @@ def addrOfText (text : String) (l : Nat) : Nat :=
 def lineOfAddr (text : String) (pc : Nat) : Option Nat := ((placed text)[pc]?).bind Prod.snd
 
 /-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or unclosed
-    line has none); a jump/branch only where its target reaches an instruction, or the end of the placed
-    program: the halt address just past the last line (a fall-through reaches it too, and a target on a
-    trailing empty line is that address), where execution stands still with no instruction. An allocation
+    line has none); a jump/branch only where its target reaches an instruction (never the halt address just
+    past the last line, where no instruction stands). An allocation
     without a failure channel (`alloc`, whose failure leaves only an empty handle no instruction can test) is
     not read: the provider may refuse any allocation, so a program allocates with a status (`allocS`,
     `allocP`) and branches on it. -/
@@ -355,10 +354,8 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
   match f with
   | .empty => true
   | .bad => false
-  | .atom (.jump t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome ∨
-      addrIn sizes t = (placed text).length
-  | .atom (.branch _ t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome ∨
-      addrIn sizes t = (placed text).length
+  | .atom (.jump t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
+  | .atom (.branch _ t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
   | .atom (.alloc ..) => false
   | .atom _ => true
   | .assign _ _ => true
@@ -368,8 +365,8 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
   | .endL => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
 
 /-- A text is well formed: it strips, its declarations are well formed, every line past the header is read
-    completely, and every declared entry reaches an instruction or the halt address at the end of the
-    placed program. Named registers elaborate above every numeric register (`namedRegs`), so the two
+    completely, and every declared entry reaches an instruction (never the halt address at the end of the
+    placed program). Named registers elaborate above every numeric register (`namedRegs`), so the two
     never collide and no text is refused for the collision. -/
 def WellFormedText (text : String) : Prop :=
   (stripText? 0 text.toList).isSome ∧ DeclsWellFormed text ∧
@@ -377,7 +374,6 @@ def WellFormedText (text : String) : Prop :=
     lineReads text (lineForms text)
       ((lineForms text).map (LineForm.size (namedRegs text) (tempBase text))) i f = true) ∧
   ∀ c l, (c, l) ∈ entriesOfText text →
-    ((placed text)[addrOfText text l]?.bind Prod.fst).isSome = true ∨
-      addrOfText text l = (placed text).length
+    ((placed text)[addrOfText text l]?.bind Prod.fst).isSome = true
 
 end Gabbro.Core.Ref

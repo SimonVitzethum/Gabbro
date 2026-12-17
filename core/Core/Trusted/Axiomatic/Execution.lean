@@ -47,7 +47,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧ e.ofHw = false) ∨
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧ i < j) ∨
   (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
-      ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a, e = .grant c₁ c' h a _) ∨ ∃ c₁ h, e = .share c₁ c' h _)) ∨
+      ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a shp, e = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp, e = .share c₁ c' h shp)) ∨
     (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c'))))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
@@ -75,9 +75,9 @@ structure Execution.WellFormed (x : Execution) : Prop where
   handoffShape : ∀ i j, x.handoff i j →
     (∃ c c' l rank, x.event i = some (.lockRelease c l) ∧ x.event j = some (.lockAcquire c' l rank)) ∨
     (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨
-    (∃ c d h a e, x.event i = some (.grant c d h a _) ∧ x.event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h a shp e, x.event i = some (.grant c d h a shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
-    (∃ c d h e, x.event i = some (.share c d h _) ∧ x.event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h shp e, x.event i = some (.share c d h shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d shp, x.event i = some (.free c h d shp)) ∧
       ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp))
       ∨
@@ -163,7 +163,7 @@ def Execution.shapeAt (x : Execution) : Nat → Nat
 ends or is forced out, or the machine crashes
     (a crash loses every handle, as in A). -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
-  (∃ d a, x.event l = some (.grant c d h a _)) ∨
+  (∃ d a shp, x.event l = some (.grant c d h a shp)) ∨
   (∃ d shp, x.event l = some (.free c h d shp)) ∨
   x.event l = some (.quarantine c h) ∨
   x.event l = some (.revoke c h) ∨
@@ -181,7 +181,7 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
     x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)
     ∧
       h.write = true) ∨
-  (∃ d a, x.event s = some (.grant d c h a _)) ∨ (∃ d, x.event s = some (.share d c h _)) ∨
+  (∃ d a shp, x.event s = some (.grant d c h a shp)) ∨ (∃ d shp, x.event s = some (.share d c h shp)) ∨
   (∃ h0, x.event s = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
   (∃ c' hs, x.event s = some (.preempt c c' hs) ∧ c' ≠ c ∧ h ∈ hs)
 
