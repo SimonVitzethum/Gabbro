@@ -222,11 +222,13 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) 1 25
       ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt) (.free 1) freeEvB11
       (((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt).next) := by
-    have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) :=
-      Or.inr ⟨fun a s o l kd pu st hc => by
-        have hAt : xCrashB11.cellsAt 25 0 = some (512, 1, CellState.live) := rfl
-        exact absurd hc.2.1 (by rw [hAt]; simp only [Option.some.injEq, Prod.mk.injEq];
-          intro h; exact absurd h.2.1 (by decide)), rfl⟩
+    have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) := by
+      refine Or.inr ⟨?_, rfl⟩
+      intro a s o l kd pu st hc
+      have hAt : xCrashB11.cellsAt 25 0 = some (512, 1, CellState.live) := rfl
+      rw [hAt] at hc
+      simp only [Option.some.injEq, Prod.mk.injEq] at hc
+      exact absurd hc.2.1.2.1 (by decide)
     convert Emits.free (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) (c := 1) (i := 25)
       (t := ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt)) 1 (1 <<< 64) hcell using 2
