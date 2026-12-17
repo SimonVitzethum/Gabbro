@@ -37,9 +37,9 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     refine ⟨hUs, ?_, cell, hcell, le_of_eq hloc.symm, ?_, hwrite, ?_, fun _ => hexec, ?_⟩
     · have hb := hbound cell hcell
       have hs := hsize.1
-      omega
+      show False
     · have hs := hsize.1
-      omega
+      show False
     · rw [hty, hwidth]
       exact hlayout
     · have hs := hsize.1
