@@ -220,9 +220,9 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 15 →
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
+      · simp only [spawnEvB11, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
-      · simp only [spawnEvB11, reduceCtorEq] at hcase
       · exact Or.inl (by omega)
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
