@@ -14,6 +14,10 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- An execution stands for itself allocator-wise: equal requests at equal places get equal answers. -/
+theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x :=
+  fun i a b ha hb _ => congrArg Prod.snd (ha.symm.trans hb)
+
 /-- The execution with one answer of label `1` and payload `v` to context `0`. -/
 def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v⟩] (fun _ => 0)
 
@@ -66,9 +70,6 @@ theorem noninterferent_satisfiable (hw : Hw) :
     fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, (sameAlloc_refl _),
       rfl, rfl, rfl, rfl, rfl⟩⟩
 
-/-- An execution stands for itself allocator-wise: equal requests at equal places get equal answers. -/
-theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x :=
-  fun i a b ha hb _ => congrArg Prod.snd (ha.symm.trans hb)
 
 /-- An execution whose only event is a transient run of length `3` with the empty script. -/
 def specExec : Execution := Execution.ofList [.spec 0 0 3 0 0 [] 0] (fun _ => 0)
