@@ -85,12 +85,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -118,12 +118,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -151,12 +151,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -184,12 +184,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -217,12 +217,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -250,12 +250,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -283,12 +283,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -316,12 +316,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -349,12 +349,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -382,12 +382,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -415,12 +415,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -448,12 +448,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
@@ -480,12 +480,12 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
       | (intro lk rk he; cases he <;> omega) | (intro r he; cases he)
       | (intro r he; cases he)
       | (intro he; cases he <;> omega)
-      | (intro r tg he; cases he <;> first
+      | (intro r tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, rfl, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, rfl, by omega⟩)
-          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩))
-      | (intro tg he; cases he <;> first
+          | exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)))
+      | (intro tg he; cases he <;> (first
           | exact Or.inl ⟨by omega, by omega⟩ | exact Or.inr (Or.inl ⟨by omega, by omega⟩)
-          | exact Or.inr (Or.inr (by omega)))
+          | exact Or.inr (Or.inr (by omega))))
       | (intro hpc; first
           | exact ⟨_, 8, 0, _, _, _, (fun _ => some (0, 1)), false, rfl, rfl, rfl⟩
           | (exfalso; omega))
