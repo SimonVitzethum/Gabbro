@@ -226,6 +226,123 @@ theorem thread_big_emit {M : CodeModel} (F : PBigFacts M)
   exact ⟨hstep.1, fun q hq => ih
     (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq⟩
 
+
+/-- The tick step of the thread classification for `p_big`. -/
+theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)}
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hown : t.owed = some pd)
+    (ih : BInv (M.code p_big) PBigPcFacts
+      { t with owed := some { pd with ticked := true } } →
+      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+    ∀ q ∈ (i, .tick c (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) :: evs,
+      AllowedBEvBig hw.pageWords c q.2 := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htick : BInv (M.code p_big) PBigPcFacts
+      { t with owed := some { pd with ticked := true } } :=
+    ⟨ins0, hins0, pcFacts_tick hf hown⟩
+  intro q hq
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur pd.ins pd.w pd.view, pd.ins.readsArrival, rfl⟩))))))))))))))))))))))))))))
+  · exact ih htick q hq
+
+/-- The touch step of the thread classification for `p_big`. -/
+theorem thread_big_touch {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)}
+    (ht : BInv (M.code p_big) PBigPcFacts t)
+    (ih : BInv (M.code p_big) PBigPcFacts { t with owed := none } →
+      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+    ∀ q ∈ (i, .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: evs,
+      AllowedBEvBig hw.pageWords c q.2 := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htoch : BInv (M.code p_big) PBigPcFacts { t with owed := none } :=
+    ⟨ins0, hins0, pcFacts_touch hf⟩
+  intro q hq
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pd.cell, hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch, rfl⟩)))))))))))))))))))))))))))))
+  · exact ih htoch q hq
+
+/-- The transient-run step of the thread classification for `p_big`. -/
+theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
+    {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)}
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpcEq : pc = t.pc)
+    (ih : BInv (M.code p_big) PBigPcFacts t →
+      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+    ∀ q ∈ (i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs,
+      AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · obtain ⟨hlo, hhi⟩ := pBigBInv_pc_range F.elaborateEq ht
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
+  · exact ih ht q hq
+
+
+/-- The stop step of the thread classification for `p_big`. -/
+theorem thread_big_stop {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm : Nat}
+    (htail : StopTail x hw c dm t evs) :
+    ∀ q ∈ (i, .endCtx c) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+  · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩)))))))))))))))))))))))))))))
+
+/-- The stop-then-crash step of the thread classification for `p_big`. -/
+theorem thread_big_stopCrash {M : CodeModel} (F : PBigFacts M)
+    {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} {dm : Nat}
+    (htail : StopTail x hw c dm t evs)
+    (ih : BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
+      ∀ q ∈ rest, AllowedBEvBig hw.pageWords c q.2) :
+    ∀ q ∈ (i, .endCtx c) :: (evs ++ (k, .crash) :: rest),
+      AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+  · rcases List.mem_append.mp hq with hq | hq
+    · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩)))))))))))))))))))))))))))))
+    · simp only [List.mem_cons] at hq
+      rcases hq with rfl | hq
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+      · exact ih (pBigBInv_init F.elaborateEq c) q hq
+
+/-- The answer step of the thread classification for `p_big`. -/
+theorem thread_big_answer {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)}
+    (ht : BInv (M.code p_big) PBigPcFacts t)
+    (ih : BInv (M.code p_big) PBigPcFacts t →
+      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+    ∀ q ∈ (i, .recv c m) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
+  · exact ih ht q hq
+
+/-- The crash step of the thread classification for `p_big`. -/
+theorem thread_big_crash {M : CodeModel} (F : PBigFacts M)
+    {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {i : Nat} {evs : List (Nat × Ev)}
+    (ih : BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
+      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+    ∀ q ∈ (i, .crash) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+  · exact ih (pBigBInv_init F.elaborateEq c) q hq
+
 /-- Thread classification for `p_big` over machine B: every event of a thread
     starting from an invariant control is allowed, under hardware whose
     registers do not fault, whose page size is nonzero, and in an execution
@@ -258,97 +375,25 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     · exact ih (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq
   | @tick t pd i evs hown htk hu _ ih =>
     intro ht q hq
-    obtain ⟨ins0, hins0, hf⟩ := ht
-    have htick : BInv (M.code p_big) PBigPcFacts
-        { t with owed := some { pd with ticked := true } } :=
-      ⟨ins0, hins0, pcFacts_tick hf hown⟩
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr 
-          (Or.inl ⟨hw.dur pd.ins pd.w pd.view, pd.ins.readsArrival, rfl⟩))))))))))))))))))))))))))))
-    · exact ih htick q hq
+    exact thread_big_tick ht hown ih q hq
   | @touch t pd i evs hown htk _ ih =>
     intro ht q hq
-    obtain ⟨ins0, hins0, hf⟩ := ht
-    have htoch : BInv (M.code p_big) PBigPcFacts { t with owed := none } :=
-      ⟨ins0, hins0, pcFacts_touch hf⟩
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inl ⟨pd.cell, hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch, rfl⟩)))))))))))))))))))))))))))))
-    · exact ih htoch q hq
+    exact thread_big_touch ht ih q hq
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · obtain ⟨hlo, hhi⟩ := pBigBInv_pc_range F.elaborateEq ht
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-            (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact ⟨hlo,
-              hhi⟩⟩))))))))))))))))))))))))))))))))
-    · exact ih ht q hq
+    exact thread_big_spec F ht hpcEq ih q hq
   | @stop t i evs dm hown hins hdom htail =>
     intro _ q hq
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
-    · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩)))))))))))))))))))))))))))))
+    exact thread_big_stop htail q hq
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro _ q hq
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
-    · rcases List.mem_append.mp hq with hq | hq
-      · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-            (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩)))))))))))))))))))))))))))))
-      · simp only [List.mem_cons] at hq
-        rcases hq with rfl | hq
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-        · exact ih (pBigBInv_init F.elaborateEq c) q hq
+    exact thread_big_stopCrash F htail ih q hq
   | @answer t i m evs _ ih =>
     intro ht q hq
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
-    · exact ih ht q hq
+    exact thread_big_answer ht ih q hq
   | @crash t i evs _ ih =>
     intro _ q hq
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-    · exact ih (pBigBInv_init F.elaborateEq c) q hq
+    exact thread_big_crash F ih q hq
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
     cases hg
