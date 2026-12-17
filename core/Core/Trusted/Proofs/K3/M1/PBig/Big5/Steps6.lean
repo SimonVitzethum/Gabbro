@@ -135,7 +135,7 @@ theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} 
         ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
         ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
         ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ |
-        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
@@ -330,13 +330,16 @@ theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   cases r with
   | send c m ch rl a =>
     rcases pBig_send_formX hf with ⟨hc, hch, hrl, ha, hqid, hlab⟩ |
-      ⟨hc, hch, hrl, ha, hqid, hlab⟩ <;> subst hc <;> subst hch
+      ⟨hc, hch, hrl, ha, hqid, hlab⟩ | ⟨hc, hch, hrl, ha, hqid, hlab⟩ <;> subst hc <;> subst hch
     · subst hrl
       intro hr
       cases hr
     · subst hrl
       intro _
       exact F.release00
+    · subst hrl
+      intro hr
+      cases hr
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
@@ -401,7 +404,7 @@ theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
         ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
         ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
         ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ |
-        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
