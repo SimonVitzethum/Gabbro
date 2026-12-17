@@ -320,7 +320,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
       Silent x hashf c n t (.take m q) { t with
         msg := fun r => if r = m then none else t.msg r,
-        msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t.lab q) 0) t.ctlLab else t.msgLab r,
         pc := t.pc + 1 }
   | hash (r a b : Reg) :
       Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (joinLabel (t.lab a) (t.lab b))
