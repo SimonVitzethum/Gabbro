@@ -69,8 +69,7 @@ theorem bigAnns_op (off label kind purpose : Nat)
       [S.SOp.alloc .rbp .rdi label kind purpose] ++ bigAnns memOps ++
       bigAnns tailOps := by
   simp only [opSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
-    List.filterMap_cons, List.filterMap_nil, List.append_assoc]
-  rfl
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.nil_append, List.append_nil]
 
 theorem bigAnns_page (off label purpose : Nat)
     (memOps tailOps : List (S.SInstr × Option S.SOp)) :
@@ -78,8 +77,7 @@ theorem bigAnns_page (off label purpose : Nat)
       [S.SOp.alloc .rbp .rdi label 0 purpose] ++ bigAnns memOps ++
       bigAnns tailOps := by
   simp only [pageSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
-    List.filterMap_cons, List.filterMap_nil, List.append_assoc]
-  rfl
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.nil_append, List.append_nil]
 
 theorem bigAnns_allocFree (off : Nat) :
     bigAnns (bigAllocFreeSegT off) =
