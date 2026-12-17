@@ -105,7 +105,7 @@ theorem sessGenBInvD_emit_ask {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
   have hpcnext : t.next.pc = 5 := by
-    show t.pc + 1 = 2
+    show t.pc + 1 = 5
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
   · exact Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩)
@@ -145,7 +145,7 @@ theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
   have hpcnext : t.next.pc = 5 := by
-    show t.pc + 1 = 2
+    show t.pc + 1 = 5
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
   · exact Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩)
@@ -185,7 +185,7 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
   have hpcnext : t.next.pc = 8 := by
-    show t.pc + 1 = 5
+    show t.pc + 1 = 8
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
   · apply Or.inr
@@ -315,7 +315,7 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
   have hmsg1 : t.msg 1 = none := hmsg 1
   have hctlLab : t.ctlLab = 0 := by
     simp only [TCtl.ctlLab, h5, List.foldl_nil]
-  have hpc4 : t.pc + 1 = 4 := by rw [hpc]
+  have hpc4 : t.pc + 1 = 7 := by rw [hpc]
   have hregpost : ∀ r, ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
       (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
         t.ctlLab)).next).reg r = 0 := by
@@ -419,7 +419,7 @@ theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
         cellBases_sessGen_other (Or.inr (Or.inr rfl))
       have htaken : ∀ u : TCtl, u.takenPayload (.jump 5) = 0 :=
         fun u => takenPayload_sessGen (Or.inr (Or.inr (Or.inr rfl)))
-      have hpcpost : ({ t with pc := 5 } : TCtl).pc = 2 := rfl
+      have hpcpost : ({ t with pc := 5 } : TCtl).pc = 5 := rfl
       simp only [TCtl.touchOf, hpc, hpcpost, hfreg, hfregpost, htaddr, hcell, htaken]
 
 end Gabbro.Core.Goal.M1.Session4
