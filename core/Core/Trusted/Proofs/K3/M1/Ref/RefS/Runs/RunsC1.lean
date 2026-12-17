@@ -186,7 +186,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by decide)
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10005 10005])) S.genericOs hw

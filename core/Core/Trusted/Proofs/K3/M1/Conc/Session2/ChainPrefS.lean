@@ -404,7 +404,7 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     induction r with
     | zero =>
       simp only [cRoundState, cS6, cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState,
-        S.SState.stopped, S.genericOs, ↓reduceIte, List.not_mem_nil, not_false_eq_true]
+        S.SState.stopped, S.genericOs, S.SState.start, ↓reduceIte, List.not_mem_nil, not_false_eq_true]
     | succ r ih =>
       show (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 13).stopping = []
       rw [cSegStateAt_stopping (cRoundThread_inv hw r) 13 (by omega), ih]
