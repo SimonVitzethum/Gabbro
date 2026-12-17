@@ -287,19 +287,19 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
               spawnEvB11, tickEvN, touchEvN] ++ [freeEvB11, tickEvB11, touchEvB11])[0 + j]?
             = some e
           have hbound1 : 0 + j < (([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-              tickEvN, touchEvN,
+              tickEvN, touchEvN, tickEvN, touchEvN,
               spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]) ++
               [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
                 spawnEvB11, tickEvN, touchEvN]).length := by
             show 0 + j < 25
             omega
           have hbound2 : 0 + j < ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-              tickEvN, touchEvN,
+              tickEvN, touchEvN, tickEvN, touchEvN,
               spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length := by
             show 0 + j < 13
             omega
           have hbound3 : 0 + j < [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-              tickEvN, touchEvN,
+              tickEvN, touchEvN, tickEvN, touchEvN,
               spawnEvB11, tickEvN, touchEvN].length := by
             show 0 + j < 12
             omega
@@ -316,7 +316,7 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
     · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
       have hjlen : j < 12 := (List.getElem_of_getElem? hj).1
       have hevm : e ∈ [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN,
-          touchEvN, spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
+          touchEvN, tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
       refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
       · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash] ++
@@ -324,7 +324,7 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
             spawnEvB11, tickEvN, touchEvN] ++ [freeEvB11, tickEvB11, touchEvB11])[13 + j]?
           = some e
         have hbound1 : 13 + j < (([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-            tickEvN, touchEvN,
+            tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]) ++
             [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
               spawnEvB11, tickEvN, touchEvN]).length := by
