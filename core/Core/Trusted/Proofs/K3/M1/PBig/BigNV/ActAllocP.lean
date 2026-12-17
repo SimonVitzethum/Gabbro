@@ -35,7 +35,7 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         (.allocP k st pg lb pu) r l' ∧
       (((u.ctl 0).pc ≠ pBigBase + 1 → (t.ctl 0).pc = (u.ctl 0).pc + 1) ∧
         ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 7)) := by
-  have hb : pBigBase = 6 := pBigBase_eq
+  have hb := pBigBase_eq
   obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
   have hlen : L.length ≤ pBigBase + 95 := le_trans hlenL hpc95
   have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 :=
