@@ -282,13 +282,15 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hl4t2 : t2.lab 4 = 0 := by
     rw [ht2def]
     simp only [TCtl.put, ↓reduceIte, if_true, TCtl.atJoin, ht1def, TCtl.next, TCtl.put, TCtl.init,
-      TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right]
+      TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right,
+      show xClkB7.shapeAt 2 = 0 from rfl]
   have hctl2b : t2b.ctl = [(0, 2)] := by
     rw [ht2bdef]
     simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init,
       TCtl.ctlLab, List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true,
       List.find?_nil, Option.map_none, Option.getD_none, hl4t2, Nat.or_zero,
-      joinLabel_zero_right, show (M.code rB7).entry 0 = 0 from hpc]
+      joinLabel_zero_right, show xClkB7.shapeAt 2 = 0 from rfl,
+      show (M.code rB7).entry 0 = 0 from hpc]
   have hj2 : (M.code rB7).joinAt 2 = some 6 := by rw [hcode]; exact rB7_joinAt2
   have hatJoin2b : ((t2b).atJoin (M.code rB7).joinAt).ctl = [(0, 2)] := by
     show List.filter (fun e => (M.code rB7).joinAt e.2 != some t2b.pc) t2b.ctl = [(0, 2)]
@@ -321,7 +323,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hc)
       rfl using 2
     simp only [allocEvB7, hdur, hreg3, hlab3, hctlLab1, cellKindOf, CellKind.withExec,
-      joinLabel_zero_right, joinLabel_zero_left]
+      joinLabel_zero_right, joinLabel_zero_left, show xClkB7.shapeAt 2 = 0 from rfl]
   have hemits2 : Emits xClkB7 h (fun ins' => h.dur ins' 0 (t2b.view ins')) 0 7
       (t2b.atJoin (M.code rB7).joinAt) (.clock 2) clockEvB7 t3 :=
     Emits.clock 2 3 hclock
@@ -336,7 +338,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [storeEvB7, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.branched, TCtl.put,
       TCtl.init, TCtl.addr, wrapLoc, ↓reduceIte, if_true, TCtl.ctlLab, List.filter_cons,
       List.filter_nil, List.foldl_cons, List.foldl_nil, List.find?_nil, Option.map_none,
-      Option.getD_none, hj2, hpc2b, hpc3, hl4t2,
+      Option.getD_none, hj2, hpc2b, hpc3, hl4t2, show xClkB7.shapeAt 2 = 0 from rfl,
       show ((some (6 : Nat)) != some 4) = true from rfl,
       show ((some (6 : Nat)) != some 5) = true from rfl,
       Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.or_self,
