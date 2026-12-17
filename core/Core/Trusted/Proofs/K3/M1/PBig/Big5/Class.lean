@@ -32,7 +32,8 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   match r with
   | .alloc _ _ _ _ _ _ _ layout _ => ∀ off ty w, layout off = some (ty, w) → 0 < w
   | .free .. => True
-  | .access c via ev _ _ => (ev.kind.writes = true → via.write = true) ∧ ev.ctx = c ∧
+  | .access c via ev _ _ => (ev.kind.writes = true → via.write = true) ∧
+      (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) ∧ ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
         (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
@@ -46,8 +47,9 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .switchDomain c _ => SecretsErased (Decl.ofText p_big).outside s (s.dom c) ∧
       ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
   | .clockRead .. => True
-  | .crypto .. => True
-  | .wrap _ _ dest => ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ cell.exec = false
+  | .crypto c key .. => Usable s c key
+  | .wrap c key dest => Usable s c key ∧
+      ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ cell.exec = false
   | .lockAcquire c l rk => lockDisciplineAt s (.lockAcquire c l rk)
   | .lockRelease c l => lockDisciplineAt s (.lockRelease c l)
   | .ask c q => s.askedBy.count (c, q) ≤ s.received.countP (fun p => p.1 == c && p.2.qid == q)
