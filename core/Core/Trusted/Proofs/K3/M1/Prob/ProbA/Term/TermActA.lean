@@ -18,13 +18,13 @@ theorem term_act_ask {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
-        ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 13) ∨
-        ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 7) ∨
-        ((u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 13)) ∧
-      (((u.ctl 0).pc = 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
-        ((u.ctl 0).pc ≠ 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
-      (((u.ctl 0).pc = 13 → v.ref.ended 0 = true) ∧
-        ((u.ctl 0).pc ≠ 13 → v.ref.ended 0 = u.ref.ended 0)))
+        ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
+        ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 11) ∨
+        ((u.ctl 0).pc = 17 ∧ (v.ctl 0).pc = 17)) ∧
+      (((u.ctl 0).pc = 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
+        ((u.ctl 0).pc ≠ 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
+      (((u.ctl 0).pc = 17 → v.ref.ended 0 = true) ∧
+        ((u.ctl 0).pc ≠ 17 → v.ref.ended 0 = u.ref.ended 0)))
 := by
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
@@ -83,13 +83,13 @@ theorem term_act_const3 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
-        ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 13) ∨
-        ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 7) ∨
-        ((u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 13)) ∧
-      (((u.ctl 0).pc = 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
-        ((u.ctl 0).pc ≠ 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
-      (((u.ctl 0).pc = 13 → v.ref.ended 0 = true) ∧
-        ((u.ctl 0).pc ≠ 13 → v.ref.ended 0 = u.ref.ended 0)))
+        ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
+        ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 11) ∨
+        ((u.ctl 0).pc = 17 ∧ (v.ctl 0).pc = 17)) ∧
+      (((u.ctl 0).pc = 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
+        ((u.ctl 0).pc ≠ 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
+      (((u.ctl 0).pc = 17 → v.ref.ended 0 = true) ∧
+        ((u.ctl 0).pc ≠ 17 → v.ref.ended 0 = u.ref.ended 0)))
 := by
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
@@ -172,13 +172,13 @@ theorem term_act_const4 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
-        ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 13) ∨
-        ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 7) ∨
-        ((u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 13)) ∧
-      (((u.ctl 0).pc = 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
-        ((u.ctl 0).pc ≠ 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
-      (((u.ctl 0).pc = 13 → v.ref.ended 0 = true) ∧
-        ((u.ctl 0).pc ≠ 13 → v.ref.ended 0 = u.ref.ended 0)))
+        ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
+        ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 11) ∨
+        ((u.ctl 0).pc = 17 ∧ (v.ctl 0).pc = 17)) ∧
+      (((u.ctl 0).pc = 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
+        ((u.ctl 0).pc ≠ 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
+      (((u.ctl 0).pc = 17 → v.ref.ended 0 = true) ∧
+        ((u.ctl 0).pc ≠ 17 → v.ref.ended 0 = u.ref.ended 0)))
 := by
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
@@ -257,13 +257,13 @@ theorem term_act_const5 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
-        ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 13) ∨
-        ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 7) ∨
-        ((u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 13)) ∧
-      (((u.ctl 0).pc = 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
-        ((u.ctl 0).pc ≠ 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
-      (((u.ctl 0).pc = 13 → v.ref.ended 0 = true) ∧
-        ((u.ctl 0).pc ≠ 13 → v.ref.ended 0 = u.ref.ended 0)))
+        ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
+        ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 11) ∨
+        ((u.ctl 0).pc = 17 ∧ (v.ctl 0).pc = 17)) ∧
+      (((u.ctl 0).pc = 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
+        ((u.ctl 0).pc ≠ 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
+      (((u.ctl 0).pc = 17 → v.ref.ended 0 = true) ∧
+        ((u.ctl 0).pc ≠ 17 → v.ref.ended 0 = u.ref.ended 0)))
 := by
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
@@ -342,13 +342,13 @@ theorem term_act_take {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
-        ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 13) ∨
-        ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 7) ∨
-        ((u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 13)) ∧
-      (((u.ctl 0).pc = 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
-        ((u.ctl 0).pc ≠ 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
-      (((u.ctl 0).pc = 13 → v.ref.ended 0 = true) ∧
-        ((u.ctl 0).pc ≠ 13 → v.ref.ended 0 = u.ref.ended 0)))
+        ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
+        ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 11) ∨
+        ((u.ctl 0).pc = 17 ∧ (v.ctl 0).pc = 17)) ∧
+      (((u.ctl 0).pc = 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
+        ((u.ctl 0).pc ≠ 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
+      (((u.ctl 0).pc = 17 → v.ref.ended 0 = true) ∧
+        ((u.ctl 0).pc ≠ 17 → v.ref.ended 0 = u.ref.ended 0)))
 := by
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
