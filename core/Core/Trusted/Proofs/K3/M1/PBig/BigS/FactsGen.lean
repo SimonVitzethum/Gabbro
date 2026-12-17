@@ -16,6 +16,38 @@ open Gabbro.Core.S
 -/
 
 
+/-- The guard instructions are encodable. -/
+theorem bigGuard_encodable {f : Nat} {x : S.SInstr × Option S.SOp}
+    (hx : x ∈ bigGuard f) : x.1.encodable = true := by
+  have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
+  have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
+  simp only [bigGuard, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
+
+/-- The guard's conditional jumps target `f`, and it holds no unconditional jump. -/
+theorem bigGuard_jumps {f : Nat} {x : S.SInstr × Option S.SOp} (hx : x ∈ bigGuard f) :
+    (∀ t, x.1 = S.SInstr.jmp t → t = f) ∧ (∀ cc t, x.1 = S.SInstr.jcc cc t → t = f) := by
+  simp only [bigGuard, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
+    injection ht with _ ht'
+    exact ht'.symm
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
+    injection ht with _ ht'
+    exact ht'.symm
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
+    injection ht with _ ht'
+    exact ht'.symm
+/-- Facts of the `Access` memory operations. -/
+
 /-- The facts supplied for each operation list of a pair segment. -/
 def PairListFacts (l : List (S.SInstr × Option S.SOp)) : Prop :=
   ∀ y ∈ l, y.1.encodable = true ∧ (∀ t, y.1 ≠ S.SInstr.jmp t) ∧
