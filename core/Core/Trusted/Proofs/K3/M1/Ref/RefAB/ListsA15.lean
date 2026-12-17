@@ -360,7 +360,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                     rw [hcapLab2,
                       (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 0 |>.trans (hlab1 0),
                       (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
-                      joinLabel_zero_right])))))
+                      hshapeLab1, joinLabel_zero_right])))))
         have hctlLabL : ((v6.ctl 0).atJoin (M.code r5)).ctlLab = 1 <<< 64 :=
           hctlLabV6
         simp only [Ctl.addr, hcapL, hreg2L, hlab2L, hcapLabL,
