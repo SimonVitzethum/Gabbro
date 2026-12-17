@@ -60,8 +60,11 @@ theorem act_ctEq87 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hcapdata := hu.capLive1.1 (by omega)
   obtain ⟨husable1, hwrite1, cell1, hcell1, hkind1, hpurp1, hsize1⟩ := hcapdata
   have hdist : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc ≠
-      (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc := hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain
-          ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc := hu.capDistinct.2.2.2 ⟨by omega, by
+        intro hcap4
+        obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega)
+        rw [hcap4] at hw4
+        exact absurd hw4 (by decide)⟩
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
       p_big)).cap 1) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
