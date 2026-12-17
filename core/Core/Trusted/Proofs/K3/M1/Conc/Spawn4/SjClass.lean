@@ -58,7 +58,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj0.2.2.2.2.2.2, List.foldl_nil]
   have hregA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 =
-      if (u.ctl 0).pc = 1 then 0 else 1 := by
+      if (u.ctl 0).pc = 4 then 0 else 1 := by
     rw [haj0.2.1 0]
     have hreg := sj_reg_zero hu'
     rw [hreg]
