@@ -98,6 +98,7 @@ theorem thread305 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
 theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r305 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level := by
   obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
     hholds⟩ := refHwExists
@@ -186,7 +187,8 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [durableOfText_printTextOf r305_declPrintable r305_textOk r305_ne]
       rfl
   refine ⟨r305, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r305_wellFormed, hrows, (hholds 3 List.mem_cons_self), ?_⟩
+    r305_wellFormed, hrows, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   intro hfk
   have hpcInit : (TCtl.init (M.code r305) 0).pc = 0 := by
     simp only [TCtl.init, r305_entry hE]

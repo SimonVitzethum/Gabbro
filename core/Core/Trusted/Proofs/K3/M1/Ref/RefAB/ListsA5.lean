@@ -168,12 +168,14 @@ theorem r0_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
 theorem k3m1_nv228_j0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r0 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 0 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r0, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   obtain ⟨d1, cell1, w1, d2, cell2, w2, vis2, rd2, u, hreach, hcells, hheld, -⟩ :=
     r0_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩
@@ -190,12 +192,14 @@ theorem k3m1_nv228_j0 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem k3m1_nv228_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r0 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 21 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r0, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   obtain ⟨d1, cell1, w1, d2, cell2, w2, vis2, rd2, u, hreach, hcells, -, -⟩ :=
     r0_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩
@@ -205,9 +209,10 @@ theorem k3m1_nv228_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
         .touch 0 cell1 w1]).cells noCap.loc = some cell ∧
       noCap.loc ≤ 99999 ∧
-      cell.layout (99999 - noCap.loc) = some (0, 1) ∧ (false = true → cell.exec = false) :=
+      cell.layout (99999 - noCap.loc) = some (0, 1) ∧ (false = true → cell.exec = false) ∧
+        0 < 1 ∧ 99999 - noCap.loc + 1 ≤ cell.size :=
     h21 2 (r0LoadStep d2) (by rfl)
-  obtain ⟨cell, hcell, -, -, -⟩ := h0
+  obtain ⟨cell, hcell, -, -, -, -, -⟩ := h0
   rw [hcells] at hcell
   have hnone : (none : Option Cell) = some cell := hcell
   cases hnone
@@ -216,12 +221,14 @@ theorem k3m1_nv228_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem k3m1_nv228_j30 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r0 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 30 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r0, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   obtain ⟨d1, cell1, w1, d2, cell2, w2, vis2, rd2, u, hreach, -, -, hsince⟩ :=
     r0_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩

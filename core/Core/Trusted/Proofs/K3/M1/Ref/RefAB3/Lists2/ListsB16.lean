@@ -115,6 +115,7 @@ theorem evsAlloc16_cases {i : Nat} {e : Ev} (h : evsAlloc16[i]? = some e) :
 theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r16 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 19 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -347,7 +348,8 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi hout =>
         absurd hout (by rw [houtall c]; exact Bool.false_ne_true))
   refine ⟨r16, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r16_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xAlloc16, hexecs, ?_⟩
+    r16_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xAlloc16, hexecs, ?_⟩
   intro hg
   have h19 : MemoryWithin xAlloc16 (M.decl r16).memLimit := hg
   have hlim : (M.decl r16).memLimit 0 = some 1 := by
