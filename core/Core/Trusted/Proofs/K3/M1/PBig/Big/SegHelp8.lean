@@ -10,19 +10,25 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 
 /-!
-  Register `9` of `p_big` takes the status of its page allocations and is never read. Setting it keeps the
-  invariant: no field of `PBigInv` reads register `9` but the labels, which exempt it, and the release flags,
-  which `Ctl.set` clears for it.
+  A status register of `p_big` takes the result of an allocation (`allocS` into register
+  `8`, `allocP` into register `9`). Setting it keeps the invariant: no field of `PBigInv`
+  reads a status register but the labels, which lie in `{0, 1 <<< 64}`, and the release
+  flags, which `Ctl.set` clears; the failure facts at the new state are supplied by the
+  caller, which knows the allocation outcome.
 -/
 
-/-- Setting register `9` of context `0` keeps the invariant. -/
-theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (Ctx × Domain × Nat)} {lA : Ctl}
-    {val lb : Nat} (hu : PBigInv ⟨R, upd C 0 lA, U, T⟩) :
-    PBigInv ⟨R, upd C 0 (lA.set 9 val lb), U, T⟩ := by
+/-- Setting a status register of context `0` keeps the invariant, given the stored label
+    lies in `{0, 1 <<< 64}` and the failure facts at the new state. -/
+theorem pBigInv_setSt {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (Ctx × Domain × Nat)} {lA : Ctl}
+    {st val lb : Nat} (hu : PBigInv ⟨R, upd C 0 lA, U, T⟩)
+    (hlb : lb = 0 ∨ lb = 1 <<< 64)
+    (hfail : PBigFailAt ((upd C 0 (lA.set st val lb) 0).pc)
+      ⟨R, upd C 0 (lA.set st val lb), U, T⟩) :
+    PBigInv ⟨R, upd C 0 (lA.set st val lb), U, T⟩ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, hlabs, hrel, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
-    h22, h23, h24, h25, h26, h27⟩ := hu
+    h22, h23, h24, h25, h26, h27, h28⟩ := hu
   refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail⟩
   · intro c hc
     have hp := h3.2.2 c hc
     dsimp only at hp ⊢
@@ -35,10 +41,13 @@ theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
       dsimp only at hl ⊢
       rw [updAtSelf] at hl
       rw [updAtSelf]
-      refine ⟨fun hr9 => ?_, hl.2.1, hl.2.2.1, hl.2.2.2⟩
-      show upd lA.lab 9 lb r = 0
-      rw [updAtOther _ _ hr9]
-      exact hl.1 hr9
+      refine ⟨?_, hl.2.1, hl.2.2.1, hl.2.2.2⟩
+      show upd lA.lab st lb r = 0 ∨ upd lA.lab st lb r = 1 <<< 64
+      by_cases hr : r = st
+      · rw [hr, updAtSelf]
+        exact hlb
+      · rw [updAtOther _ _ hr]
+        exact hl.1
     · have hl := hlabs c r
       dsimp only at hl ⊢
       rw [updAtOther _ _ hc] at hl
@@ -51,10 +60,10 @@ theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
       dsimp only at hl ⊢
       rw [updAtSelf] at hl
       rw [updAtSelf]
-      show upd lA.rel 9 false r = false
-      by_cases hr9 : r = 9
-      · rw [hr9, updAtSelf]
-      · rw [updAtOther _ _ hr9]
+      show upd lA.rel st false r = false
+      by_cases hr : r = st
+      · rw [hr, updAtSelf]
+      · rw [updAtOther _ _ hr]
         exact hl
     · have hl := hrel.1 c r hr6
       dsimp only at hl ⊢
