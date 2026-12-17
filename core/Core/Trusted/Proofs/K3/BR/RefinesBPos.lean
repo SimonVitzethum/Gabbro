@@ -37,7 +37,8 @@ theorem unitPath_append_zero {M : IdealRun.Impl} {c : Nat}
     or the run end ends it suspended, and the jump's touch closes it. Continued by `ihmain`. -/
 theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      phaseOf s = .p0 → Path (MB0 h) (fun _ _ => True) s ls' t →
+      phaseOf s = .p0 → (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
+      Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
         (MB0 h).equiv t' t ∧ Hoist (MB0 h) obs (ls'.filter (MB0 h).shown)) :
     ∀ (ls : List (Option (MB0 h).Label)) {s0 s t : List Ev} {φ : BPhaseL}
@@ -45,6 +46,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
       UnitPath (MB0 h) 0 (unitPredB (MB0 h) 0) s0
         (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) :: acc) s 1 →
       phaseOf s0 = .p0 → phaseOf s = φ → φ ≠ .p0 → openInstr (fun _ => false) s 0 = true →
+      (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       acc.length + ls.length + 1 = N → Path (MB0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s0 obs t' ∧
         (MB0 h).equiv t' t ∧
@@ -54,7 +56,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
   intro ls
   induction ls with
   | nil =>
-    intro s0 s t φ acc hup _ _ _ _ _ hpath
+    intro s0 s t φ acc hup _ _ _ _ _ _ hpath
     rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
     · by_cases hdone : Done (MB0 h) 0 s
       · have hunit : IsUnit (MB0 h) 0 s0
@@ -76,7 +78,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         rw [List.append_nil, List.append_nil]; exact Hoist.refl _
     · cases hls
   | cons l ls ih =>
-    intro s0 s t φ acc hup hφ0 hφs hφne hopen hlen hpath
+    intro s0 s t φ acc hup hφ0 hφs hφne hopen hnoans hlen hpath
     rcases Path.inv hpath with ⟨h1, -⟩ | ⟨l', u, ms, hls, hstep, -, hpathrest⟩
     · cases h1
     · injection hls with hl1 hls2
@@ -115,6 +117,15 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         intro ev hform hne hcr
         rw [hcr] at hform
         exact hne hform.symm
+      have hnoans_snoc : ∀ {ev : Ev}, e.untimed = ev → (ev.ctx == 0 && ev.readsAnswer) = false →
+          ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false := by
+        intro ev hform hev
+        have hctx : (e.ctx == 0) = (ev.ctx == 0) := by rw [← ctx_untimed, hform]
+        have hra : e.readsAnswer = ev.readsAnswer := by
+          rw [← hform]
+          cases e <;> rfl
+        rw [List.any_append, hnoans]
+        simp only [List.any_cons, List.any_nil, hctx, hra, hev, Bool.or_false, Bool.false_or]
       have heq : (((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) ::
             (acc ++ ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)] :
               List (Option (MB0 h).Label)))) :
@@ -135,9 +146,10 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
       have mid_case : ∀ {φ' : BPhaseL},
           (MB0 h).actor s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) = none →
           (MB0 h).midCan s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) 0 = true →
+          ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false →
           phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → e ≠ .crash →
           SegResultB h s0 s acc e ls t := by
-        intro φ' hactor hmid hφ' hne' hcr'
+        intro φ' hactor hmid hnoans' hφ' hne' hcr'
         have hup1 := unitPath_append_zero hup hstep
           (show unitPredB (MB0 h) 0 s
             ((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) from
@@ -149,7 +161,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             rw [hmid] at hh2
             simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true] at hh2))
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-          ih hup1 hφ0 hφ' hne' (openInstr_snoc_true hopen hcr') hlen' hpathrest
+          ih hup1 hφ0 hφ' hne' (openInstr_snoc_true hopen hcr') hnoans' hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have append_ctx : ∀ {ev : Ev}, e.untimed = ev →
           (MB0 h).actor s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) = some 0 →
@@ -181,7 +193,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ih hup1 hφ0 hφ' hne'
             (openInstr_snoc_true hopen (hcr_of_form htick (by
-              intro hcontra; cases hcontra))) hlen' hpathrest
+              intro hcontra; cases hcontra))) (hnoans_snoc htick rfl) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have touch_case : ∀ {φ' : BPhaseL}, (∃ cell wv, e.untimed = .touch 0 cell wv) →
           phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → SegResultB h s0 s acc e ls t := by
@@ -193,12 +205,13 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ih hup1 hφ0 hφ' hne'
             (openInstr_snoc_true hopen (hcr_of_form htouch (by
-              intro hcontra; cases hcontra))) hlen' hpathrest
+              intro hcontra; cases hcontra))) (hnoans_snoc htouch rfl) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have crash_case : e.untimed = .crash → phaseOf (s ++ [e]) = .p0 →
           SegResultB h s0 s acc e ls t := by
         intro hcrash hφu0
-        obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls hlenlt hφu0 hpathrest
+        obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
+          ihmain ls hlenlt hφu0 (hnoans_snoc hcrash rfl) hpathrest
         have hv : e.shown (fun _ => false) none s = true := hv_of_form hcrash (shown_crash s)
         have hactor := actor_none hcrash rfl
         have hshown_crash : (MB0 h).shown
@@ -251,7 +264,8 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
@@ -262,7 +276,8 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
@@ -274,7 +289,8 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .pj1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · have hv : e.shown (fun _ => false) none s = false := hv_of_form hspec (shown_spec s 1 n cell wv sc ds)
@@ -298,7 +314,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
               ih hup1 hφ0 hφu' (by intro hcontra; cases hcontra)
                 (openInstr_snoc_true hopen (hcr_of_form hspec (by
-                  intro hcontra; cases hcontra))) hlen' hpathrest
+                  intro hcontra; cases hcontra))) (hnoans_snoc hspec rfl) hlen' hpathrest
             exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
           · exact crash_case hcrash
               (by rw [hφstep hcrash]; exact phaseStep_crash _)
@@ -319,7 +335,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               ⟨(by intro hcon; cases hcon), ⟨1, hup1, le_refl 1⟩,
                 done_p0_mb0 hf hc hφu0⟩
             obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-              ihmain ls hlenlt hφu0 hpathrest
+              ihmain ls hlenlt hφu0 (hnoans_snoc htouch rfl) hpathrest
             refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc)
               hrun', hequiv', ?_⟩
             have hshown_touch : (MB0 h).shown
@@ -353,34 +369,37 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             exact eR ▸ hoist_append_left hhoist'
           · have hφu' : phaseOf (s ++ [e]) = .pj2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
               (by rw [hφstep hcrash]; exact phaseStep_crash _)
       · have hφu' : phaseOf (s ++ [e]) = φ := by rw [hφstep hnoise]; cases φ <;> rfl
         exact mid_case (actor_none hnoise rfl)
-          (by rw [hnoise, midCan_label_noise]; exact hopen) hφu' hφne
+          (by rw [hnoise, midCan_label_noise]; exact hopen) (hnoans_snoc hnoise rfl) hφu' hφne
           (hcr_of_form hnoise (by intro hcontra; cases hcontra))
       · have hφu' : phaseOf (s ++ [e]) = φ := by rw [hφstep hwb]; cases φ <;> rfl
         exact mid_case (actor_none hwb rfl)
-          (by rw [hwb, midCan_label_writeBack]; exact hopen) hφu' hφne
+          (by rw [hwb, midCan_label_writeBack]; exact hopen) (hnoans_snoc hwb rfl) hφu' hφne
           (hcr_of_form hwb (by intro hcontra; cases hcontra))
 /-- Every run at `p0` from a prefix at phase `p0` groups into ideal units and environment steps. -/
 
 theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ (ls : List (Option (MB0 h).Label)) {s t : List Ev}, phaseOf s = .p0 →
+      (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
         (MB0 h).equiv t' t ∧ Hoist (MB0 h) obs (ls.filter (MB0 h).shown) := by
   have key : ∀ (N : Nat) (ls : List (Option (MB0 h).Label)) {s t : List Ev},
-      ls.length = N → phaseOf s = .p0 → Path (MB0 h) (fun _ _ => True) s ls t →
+      ls.length = N → phaseOf s = .p0 → (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
+      Path (MB0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
         (MB0 h).equiv t' t ∧ Hoist (MB0 h) obs (ls.filter (MB0 h).shown) := by
     intro N
     induction N using Nat.strong_induction_on with
     | _ N ihN =>
-      intro ls s t hlen hphase hpath
+      intro ls s t hlen hphase hnoans hpath
       rcases Path.inv hpath with ⟨rfl, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
       · exact ⟨s, [], IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
           (fun c hc => absurd hc List.not_mem_nil), implB_lawful.1 s, Hoist.refl []⟩
@@ -391,28 +410,39 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           omega
         have ihmain : ∀ (ls'' : List (Option (MB0 h).Label)) {s' t' : List Ev},
             ls''.length < N → phaseOf s' = .p0 →
+            (s'.any fun e => e.ctx == 0 && e.readsAnswer) = false →
             Path (MB0 h) (fun _ _ => True) s' ls'' t' →
             ∃ t'' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t'') [] s' obs t'' ∧
               (MB0 h).equiv t'' t' ∧ Hoist (MB0 h) obs (ls''.filter (MB0 h).shown) :=
-          fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hp''
+          fun ls'' _ _ hlt hu'' hna'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hna'' hp''
         have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
             (MB0 h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           intro ev hform hof
           have hh : (implB (EB0 h) (fun _ => false) none).actor s
               (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
-            rw [actor_label, ← ofEnv_untimed, hform, hof]
-            rfl
-          exact hh
+          rw [actor_label, ← ofEnv_untimed, hform, hof]
+          rfl
+        exact hh
+      have hnoans_snoc : ∀ {ev : Ev}, e.untimed = ev → (ev.ctx == 0 && ev.readsAnswer) = false →
+          ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false := by
+        intro ev hform hev
+        have hctx : (e.ctx == 0) = (ev.ctx == 0) := by rw [← ctx_untimed, hform]
+        have hra : e.readsAnswer = ev.readsAnswer := by
+          rw [← hform]
+          cases e <;> rfl
+        rw [List.any_append, hnoans]
+        simp only [List.any_cons, List.any_nil, hctx, hra, hev, Bool.or_false, Bool.false_or]
         have env_case : ∀ {ev : Ev}, e.untimed = ev →
             ev.ofEnv (fun _ => false) = true → phaseOf (s ++ [e]) = .p0 →
+            ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false →
             ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
               (MB0 h).equiv t' t ∧
               Hoist (MB0 h) obs
                 ((((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) :: ls')).filter
                   (MB0 h).shown) := by
-          intro ev hform hof hφu
+          intro ev hform hof hφu hna
           have hactor := actor_none hform hof
-          obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls' hlen' hφu hpathrest
+          obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls' hlen' hφu hna hpathrest
           refine ⟨t', _, IRun.cons (IStep.env hstep hactor) (fun c _ hc => by cases hc)
             hrun', hequiv', ?_⟩
           have stepA : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) :: ls').filter
@@ -462,7 +492,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               | _ => simp only [Ev.untimed, reduceCtorEq] at hsend
             rw [hsend, hv]
             refine seg_auxB hf hc ihmain ls' hup0 hphase hφu
-              (by intro hcontra; cases hcontra) hopen_u ?_ hpathrest
+              (by intro hcontra; cases hcontra) hopen_u (hnoans_snoc hsend rfl) ?_ hpathrest
             have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) :
                 Option (MB0 h).Label) :: ls').length =
                 ls'.length + 1 :=
@@ -471,16 +501,21 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             omega
           · exact env_case hrecv rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
+              (hnoans_snoc hrecv rfl)
           · exact env_case hspec rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; rfl)
+              (hnoans_snoc hspec rfl)
           · exact env_case hcrash rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact phaseStep_crash _)
+              (hnoans_snoc hcrash rfl)
         · exact env_case hnoise rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hnoise]; rfl)
+            (hnoans_snoc hnoise rfl)
         · exact env_case hwb rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hwb]; rfl)
-  intro ls s t hphase hpath
-  exact key ls.length ls rfl hphase hpath
+            (hnoans_snoc hwb rfl)
+  intro ls s t hphase hnoans hpath
+  exact key ls.length ls rfl hphase hnoans hpath
 /-- The B leg of `GabbroGoal` holds for `M0` at `p0`: every accepted program under rows-holding hardware refines. -/
 theorem implB_refines_p0 : ∀ p h, M0.accepts p → M0.rowsHold p h →
     IdealRun.RefinesIdeal (implB (fun x => ∃ w, M0.execsB p
@@ -494,6 +529,6 @@ theorem implB_refines_p0 : ∀ p h, M0.accepts p → M0.rowsHold p h →
   rw [hout, hdur]
   refine ⟨implB_lawful, fun ls t hpath => ?_⟩
   obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
-    refinesB_aux hf hc ls (s := []) (t := t) rfl hpath
+    refinesB_aux hf hc ls (s := []) (t := t) rfl rfl hpath
   exact ⟨t', obs, hrun, hequiv, hhoist⟩
 end Gabbro.Core.Goal

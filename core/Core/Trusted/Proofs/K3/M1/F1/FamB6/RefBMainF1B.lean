@@ -28,18 +28,19 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false) :
     ∀ (ls : List (Option (f1MB M p h).Label)) {s t : List Ev}, phaseOf s = .p0 →
+      (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (f1MB M p h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s obs t' ∧
         (f1MB M p h).equiv t' t ∧ Hoist (f1MB M p h) obs (ls.filter (f1MB M p h).shown) := by
   have key : ∀ (N : Nat) (ls : List (Option (f1MB M p h).Label)) {s t : List Ev},
-      ls.length = N → phaseOf s = .p0 →
+      ls.length = N → phaseOf s = .p0 → (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (f1MB M p h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s obs t' ∧
         (f1MB M p h).equiv t' t ∧ Hoist (f1MB M p h) obs (ls.filter (f1MB M p h).shown) := by
     intro N
     induction N using Nat.strong_induction_on with
     | _ N ihN =>
-      intro ls s t hlen hphase hpath
+      intro ls s t hlen hphase hnoans hpath
       rcases Path.inv hpath with ⟨rfl, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
       · exact ⟨s, [], IRun.nil (M := f1MB M p h) (E := fun c => ¬ Done (f1MB M p h) c s) s
           (fun c hc => absurd hc List.not_mem_nil), implB_lawful.1 s, Hoist.refl []⟩
@@ -51,10 +52,11 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
           omega
         have ihmain : ∀ (ls'' : List (Option (f1MB M p h).Label)) {s' t' : List Ev},
             ls''.length < N → phaseOf s' = .p0 →
+            (s'.any fun e => e.ctx == 0 && e.readsAnswer) = false →
             Path (f1MB M p h) (fun _ _ => True) s' ls'' t' →
             ∃ t'' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t'') [] s' obs t'' ∧
               (f1MB M p h).equiv t'' t' ∧ Hoist (f1MB M p h) obs (ls''.filter (f1MB M p h).shown) :=
-          fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hp''
+          fun ls'' _ _ hlt hu'' hna'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hna'' hp''
         have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
             (f1MB M p h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           intro ev hform hof
@@ -63,16 +65,26 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             rw [actor_label, ← ofEnv_untimed, hform, hof]
             rfl
           exact hh
+        have hnoans_snoc : ∀ {ev : Ev}, e.untimed = ev → (ev.ctx == 0 && ev.readsAnswer) = false →
+            ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false := by
+          intro ev hform hev
+          have hctx : (e.ctx == 0) = (ev.ctx == 0) := by rw [← ctx_untimed, hform]
+          have hra : e.readsAnswer = ev.readsAnswer := by
+            rw [← hform]
+            cases e <;> rfl
+          rw [List.any_append, hnoans]
+          simp only [List.any_cons, List.any_nil, hctx, hra, hev, Bool.or_false, Bool.false_or]
         have env_case : ∀ {ev : Ev}, e.untimed = ev →
             ev.ofEnv (fun _ => false) = true → phaseOf (s ++ [e]) = .p0 →
+            ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false →
             ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s obs t' ∧
               (f1MB M p h).equiv t' t ∧
               Hoist (f1MB M p h) obs
                 ((((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :: ls')).filter
                   (f1MB M p h).shown) := by
-          intro ev hform hof hφu
+          intro ev hform hof hφu hna
           have hactor := actor_none hform hof
-          obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls' hlen' hφu hpathrest
+          obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls' hlen' hφu hna hpathrest
           refine ⟨t', _, IRun.cons (IStep.env hstep hactor) (fun c _ hc => by cases hc)
             hrun', hequiv', ?_⟩
           have stepA : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :: ls').filter
@@ -124,7 +136,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
               | _ => simp only [Ev.untimed, reduceCtorEq] at hsend
             rw [hsend, hv]
             refine f1_seg_auxB hInstr hentry hout hlabel hcpu ihmain ls' hup0 hphase hφu
-              (by intro hcontra; cases hcontra) hopen_u ?_ hpathrest
+              (by intro hcontra; cases hcontra) hopen_u (hnoans_snoc hsend rfl) ?_ hpathrest
             have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :
                 Option (f1MB M p h).Label) :: ls').length =
                 ls'.length + 1 :=
@@ -133,18 +145,24 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             omega
           · exact env_case hrecv rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
+              (hnoans_snoc hrecv rfl)
           · exact env_case hspec rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; rfl)
+              (hnoans_snoc hspec rfl)
           · exact env_case hcrash rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact phaseStep_crash _)
+              (hnoans_snoc hcrash rfl)
         · exact env_case hfault rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hfault]; rfl)
+            (hnoans_snoc hfault rfl)
         · exact env_case hnoise rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hnoise]; rfl)
+            (hnoans_snoc hnoise rfl)
         · exact env_case hwb rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hwb]; rfl)
-  intro ls s t hphase hpath
-  exact key ls.length ls rfl hphase hpath
+            (hnoans_snoc hwb rfl)
+  intro ls s t hphase hnoans hpath
+  exact key ls.length ls rfl hphase hnoans hpath
 
 /-- The B leg of `RefinesIdeal` at a family program, in the exact form of the second
     conjunct of `LegsGoal:38-40`. -/
@@ -161,7 +179,7 @@ theorem f1_refinesIdealB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab 
   rw [hout', hdurable]
   refine ⟨implB_lawful, fun ls t hpath => ?_⟩
   obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
-    f1_refinesB_aux hInstr hentry hout hlabel hcpu ls (s := []) (t := t) rfl hpath
+    f1_refinesB_aux hInstr hentry hout hlabel hcpu ls (s := []) (t := t) rfl rfl hpath
   exact ⟨t', obs, hrun, hequiv, hhoist⟩
 
 end Gabbro.Core.Goal.M1.FamB6
