@@ -53,8 +53,7 @@ theorem obl_r86 {M : CodeModel} (hM : M.elaborate = elaborateText)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
-          simp only [hreg0A, hlab0A, hrel6A, hctlLabA, hai, Bool.true_and,
-            Bool.true_eq_true, ↓reduceIte, joinLabel_zero_zero], hreg6A⟩))))))))))))))))))))))))))), ?_⟩
+          simp only [hreg0A, hlab0A, hrel6A, hctlLabA, hai, Bool.true_and, ↓reduceIte, joinLabel_zero_zero], hreg6A⟩)))))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
