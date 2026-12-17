@@ -103,16 +103,16 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
                   have htouch : hw.touch w (.branch 8 (base + 4))
                       (touchOf l (l.branched 8 (base + 4)) (.branch 8 (base + 4))) =
                       hw.touch w (.branch 8 (base + 4))
-                      (touchOf l2 (l2.branched 8 (base + 4)) (.branch 8 (base + 4))) :=
-                    congrArg (hw.touch w (.branch 8 (base + 4))) (by
-                      have htaddr : touchAddr l (.branch 8 (base + 4)) =
-                          touchAddr l2 (.branch 8 (base + 4)) := by
-                        simp only [touchAddr]
-                        exact hpc
-                      have hbases : cellBases l (.branch 8 (base + 4)) =
-                          cellBases l2 (.branch 8 (base + 4)) := rfl
-                      exact (Touch.mk.injEq).mpr ⟨hpc, rfl, htaddr, funext hreg, funext hreg,
-                        hbases, rfl⟩)
+                      (touchOf l2 (l2.branched 8 (base + 4)) (.branch 8 (base + 4))) := by
+                    have htaddr : touchAddr l (.branch 8 (base + 4)) =
+                        touchAddr l2 (.branch 8 (base + 4)) := by
+                      simp only [touchAddr]
+                      exact hpc
+                    have hbases : cellBases l (.branch 8 (base + 4)) =
+                        cellBases l2 (.branch 8 (base + 4)) := rfl
+                    congr 1
+                    simp only [touchOf, Touch.mk.injEq]
+                    exact ⟨hpc, rfl, htaddr, funext hreg, funext hreg, hbases, rfl⟩
                   rw [← htouch] at htail2
                   obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg hcap hctl' hlab
                   exact ⟨by rw [hn], hw2, by
