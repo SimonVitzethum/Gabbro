@@ -238,8 +238,8 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
           refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, shp, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, heA, ?_⟩, shp2, ev_of_run hrj, h1, h2⟩)))))⟩))
+            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
+              ⟨c', _, _, _, _, _, _, _, heA, ?_⟩, _, ev_of_run hrj, h1, h2⟩)))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai' heq'
           have ha'l : a' < run.length := (reading_at heq').1
           have heq'' : (readRun (State.empty dom dR) [] run)[a']? =

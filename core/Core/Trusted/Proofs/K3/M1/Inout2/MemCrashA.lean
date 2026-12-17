@@ -22,8 +22,8 @@ def MemCrashPred (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (s : State
     (st : Step) : Prop :=
   (outside st.ctx = false → ∀ cap, st.capUsed = some cap →
     cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
-  ∀ c base size label kind purpose d ly ex b n,
-    st = .alloc c base size label kind purpose d ly ex → dur = some (b, n) →
+  ∀ c base size label kind purpose d ly ex shp b n,
+    st = .alloc c base size label kind purpose d ly ex shp → dur = some (b, n) →
     base < b + n → b < base + size → base = b ∧ size = n
 
 /-- A live cell of an invariant state at an address at or after the allocation line
