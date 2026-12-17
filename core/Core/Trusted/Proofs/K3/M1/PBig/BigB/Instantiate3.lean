@@ -113,7 +113,7 @@ theorem pBig_instrCases_of_elaborate_lo {M : CodeModel} (hM : M.elaborate = elab
     (pBigBase + 47 ≤ pc ∧ pc < pBigBase + 52) ∨ (pBigBase + 52 ≤ pc ∧ pc < pBigBase + 60) ∨
     (pBigBase + 60 ≤ pc ∧ pc < pBigBase + 69) ∨ (pBigBase + 69 ≤ pc ∧ pc < pBigBase + 78) ∨
     (pBigBase + 78 ≤ pc ∧ pc < pBigBase + 86) := by omega
-  rcases hrange with ⟨hlo, hhi⟩ |
+  rcases hrange with ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
   · obtain h := pBig_instrCases_branch hM ⟨hlo, hhi⟩ hins
@@ -254,7 +254,7 @@ theorem pBig_instrCases_of_elaborate_hi {M : CodeModel} (hM : M.elaborate = elab
     (pBigBase + 135 ≤ pc ∧ pc < pBigBase + 137) ∨ (pBigBase + 137 ≤ pc ∧ pc < pBigBase + 139) ∨
     (pBigBase + 139 ≤ pc ∧ pc < pBigBase + 141) ∨ (pBigBase + 141 ≤ pc ∧ pc < pBigBase + 143) ∨
     (pBigBase + 143 ≤ pc ∧ pc < pBigBase + 147) ∨ (pBigBase + 147 ≤ pc ∧ pc < pBigBase + 148) := by omega
-  rcases hrange with ⟨hlo, hhi⟩ |
+  rcases hrange with ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
