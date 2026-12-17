@@ -27,7 +27,7 @@ open Gabbro.Core.Axiomatic
 structure SessGenFacts (outFirst : Bool) (M : CodeModel) (txt : String) : Prop where
   codeEq : M.code txt = elaborateText txt
   entryEq : ∀ c, (M.code txt).entry c = 4
-  instrFirst : (M.code txt).instr 7 =
+  instrFirst : (M.code txt).instr 4 =
     if outFirst then some (.send 0 2 0 0 false none) else some (.ask 0)
   instrTake : (M.code txt).instr 5 = some (.take 1 0)
   instrMsg : (M.code txt).instr 6 = some (.msgPayload 2 1)
