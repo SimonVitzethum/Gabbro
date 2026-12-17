@@ -257,7 +257,7 @@ theorem allowed_spec {pw : Nat} {c : Ctx} {pc n cell w : Nat} {sc : List TChoice
 /-- Ending a context is allowed. -/
 theorem allowed_endCtx {pw : Nat} {c : Ctx} :
     AllowedBEvBig pw c (.endCtx c) := by
-  simp only [AllowedBEvBig]
+  unfold AllowedBEvBig
   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
 
 /-- The tick step of the thread classification for `p_big`. -/
@@ -314,7 +314,7 @@ theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
 
 
 /-- The stop step of the thread classification for `p_big`. -/
-theorem thread_big_stop {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
+theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm : Nat}
     (htail : StopTail x hw c dm t evs) :
     ∀ q ∈ (i, .endCtx c) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
