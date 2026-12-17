@@ -185,7 +185,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     ∀ i e, x.event i = some e → BEventFormBig h.pageWords e := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   obtain ⟨-, hpw0⟩ := F.rowsPw h hrows
-  have hcell0 : ∀hh lb, x.CellLabel hh lb → lb = 0 ∨ lb = 1 <<< 64 :=
+  have hcell0 : ∀ i hh lb, x.CellLabel i hh lb → lb = 0 ∨ lb = 1 <<< 64 :=
     pBig_cellLabel_zero F hcpu hx
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
   have hrecv0 : ∀ i c m, x.event i = some (.recv c m) →
