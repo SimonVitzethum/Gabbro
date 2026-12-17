@@ -236,7 +236,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       ∀ j, (s.threads j).isNone = true → (∀ j' < j, (s.threads j').isSome = true) →
         r = j ∧ j < 2 ^ 64 - 1)
     (hrword : r < 2 ^ 64)
-    (hans : os.answer (t.reg .rax) t.args (t.view s.mem) s.mapped r []) :
+    (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r []) :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.call 0 (u.reg .rax) u.args r []) s'_next ∧
       stateEqMod (S.callState os hw s 0 t r []) s'_next ∧
       ∀ (rest tr' : S.STrace) (c : Nat),

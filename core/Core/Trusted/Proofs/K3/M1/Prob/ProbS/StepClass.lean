@@ -44,12 +44,12 @@ theorem hwOkS_facts {M : CodeModel} {p : String} {hw : S.SHw}
 
 /-- An operating system keeping the generic contract stores nothing on any call. -/
 theorem os_ps_nil {os : S.Os} (hos : S.OsOk S.genericContract os) :
-    ∀ n args view mapped r ps, os.answer n args view mapped r ps → ps = [] := by
-  intro n args view mapped r ps hans
+    ∀ hist n args view mapped r ps, os.answer hist n args view mapped r ps → ps = [] := by
+  intro hist n args view mapped r ps hans
   cases ps with
   | nil => rfl
   | cons p ps =>
-      obtain ⟨-, -, a, len, hfills, -⟩ := hos.stores n args view mapped r (p :: ps) hans p
+      obtain ⟨-, -, a, len, hfills, -⟩ := hos.stores hist n args view mapped r (p :: ps) hans p
         List.mem_cons_self
       cases hfills
 
