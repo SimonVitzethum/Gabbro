@@ -361,7 +361,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨f, hends, hb⟩ := h6.1 7 0 ⟨0, 0, true⟩ rfl hholds hcond
   have hf : f < 7 := ofList_wellFormed_any.hbForward f 7 hb
   interval_cases f <;>
-    rcases hends with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩ <;>
+    rcases hends with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩ <;>
     simp only [show xLeak2.event 0 = some tickEvN from rfl,
       show xLeak2.event 1 = some touchEvN from rfl,
       show xLeak2.event 2 = some allocEv16 from rfl,
