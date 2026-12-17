@@ -225,6 +225,7 @@ theorem forward_aux {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | flushDone k a => simp only [sClassP0] at hclass
       | wait k => simp only [sClassP0] at hclass
       | offer k n => simp only [sClassP0] at hclass
+      | stopNow j k => simp only [sClassP0] at hclass
 
 /-- The forward direction of `SRealises` at `p0`: a run of the image under a host keeping
     its contract and hardware its rows admit is explained by a run of A with the same
