@@ -153,11 +153,11 @@ theorem sj_readOf_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText)
     have h0 : (M.decl p_spawnjoin).outside c = false := pSpawnJoin_declAt.1 c
     rw [h0] at hout
     cases hout
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     have h0 : (M.decl p_spawnjoin).outside c = false := pSpawnJoin_declAt.1 c
     rw [h0] at hout
     cases hout
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     have h0 : (M.decl p_spawnjoin).outside c = false := pSpawnJoin_declAt.1 c
     rw [h0] at hout
     cases hout
@@ -167,15 +167,15 @@ theorem k3m1_spawnjoin_secureA {M : CodeModel} (hE : M.elaborate = elaborateText
     (hrows : M.rowsHold p_spawnjoin h) (ℓ : Nat) :
     M.SecureA p_spawnjoin h ℓ := by
   intro tr htr
-  refine ⟨tr, htr, sj_readOf_secretsZero hE hrows ℓ htr, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨tr, htr, sj_readOf_secretsZero hE hrows ℓ htr, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, sj_readOf_secretsZero hE hrows ℓ hz, rfl, rfl, rfl, rfl,
-      rfl⟩
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, sj_readOf_secretsZero hE hrows ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl,
+      rfl, rfl⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1
