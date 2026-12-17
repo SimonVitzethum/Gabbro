@@ -374,7 +374,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Emits.clock 2 3 hclock
   have hemits3 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t3.view ins')) 0 10
       (t3.atJoin (M.code rB13).joinAt) (.store 1 0 2 .sc 0 1 none) storeEvB13
-      ((t3.atJoin (M.code rB13).joinAt).next) := by convert Emits.store (x := xEraseB13) (hw := h)
+      ((t3.atJoin (M.code rB13).joinAt).next) := by
+        convert Emits.store (x := xEraseB13) (hw := h)
       (dur := fun ins' => h.dur ins' 0 (t3.view ins')) (c := 0) (i := 10)
       (t := (t3.atJoin (M.code rB13).joinAt))
       1 0 2 .sc 0 1 none none rfl using 2
