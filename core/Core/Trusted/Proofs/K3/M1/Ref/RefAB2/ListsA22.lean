@@ -90,7 +90,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (.touch 1 cellS1 wS1),
           (.tick 0 dJ (Instr.jump 14).readsArrival),
           (.touch 0 cellJ wJ),
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0),
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0),
           (.tick 0 dS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival),
           (.touch 0 cellS0 wS0)] := rfl
   have hlen2 : (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
@@ -177,7 +177,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have h24 : (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
         wJ visS0 dS0 cellS0 wS0)))[26]? =
-      some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0) := by
+      some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0) := by
     rw [hrun, hem1, hem2]
     rfl
   have stepHb_lt' : ∀ i j, StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
@@ -234,7 +234,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hlt := stepHb_lt' _ _ hhb
     omega
   exact h10.1 21 26 (Or.inl ⟨1, ⟨0, 0, true⟩, ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩, none, dS1,
-    0, ⟨0, 0, true⟩, ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩, none, dS0,
+    0, ⟨0, 0, true⟩, ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩, none, dS0,
     h19, h24, ⟨rfl, show (1 : Nat) ≠ 0 by omega, Or.inl rfl⟩, Or.inl rfl, hno19, hno24⟩)
 
 end Gabbro.Core.Goal.M1.RefAB2

@@ -20,7 +20,7 @@ def r10Evs2 (dP cellP wP : Nat) (visS1 : Bool) (dS1 cellS1 wS1 : Nat)
     some (.act 1 (some (.access 1 ⟨0, 0, true⟩ ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none dS1))
       visS1 dS1 cellS1 wS1 (Instr.store 1 6 2 .na 0 1 none).readsArrival),
     some (.act 0 none false dJ cellJ wJ (Instr.jump 14).readsArrival),
-    some (.act 0 (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0))
+    some (.act 0 (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0))
       visS0 dS0 cellS0 wS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival)]
 
 /-- The second half of the race run: from the state `a7` of the first half,
@@ -230,7 +230,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hpcb2 : (b2.ctl 0).pc = 10 := by
     rw [hctl0b2]
     exact hpc7
-  have hctl0b2ctl : (b2.ctl 0).ctl = [(1 <<< 64, 3)] := by
+  have hctl0b2ctl : (b2.ctl 0).ctl = [(0, 3)] := by
     rw [hctl0b2]
     exact hctl7
   have hstart0b2 : b2.ref.started 0 = true := by
@@ -259,13 +259,13 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (by rw [hpcb2]; exact hinstrJ) hexecJ
   have hpcJ : (b3.ctl 0).pc = 14 := by
     rw [hvctlJ]
-  have hctlJ : (b3.ctl 0).ctl = [(1 <<< 64, 3)] := by
+  have hctlJ : (b3.ctl 0).ctl = [(0, 3)] := by
     rw [hvctlJ]
-    show ((b2.ctl 0).atJoin (M.code r10)).ctl = [(1 <<< 64, 3)]
-    show List.filter (fun e => (M.code r10).joinAt e.2 != some (b2.ctl 0).pc) (b2.ctl 0).ctl = [(1 <<< 64, 3)]
+    show ((b2.ctl 0).atJoin (M.code r10)).ctl = [(0, 3)]
+    show List.filter (fun e => (M.code r10).joinAt e.2 != some (b2.ctl 0).pc) (b2.ctl 0).ctl = [(0, 3)]
     simp only [hctl0b2ctl, List.filter_cons, List.filter_nil, hj3, hpcb2]; rfl
-  have hatJoinB3ctl : ((b3.ctl 0).atJoin (M.code r10)).ctl = [(1 <<< 64, 3)] := by
-    show List.filter (fun e => (M.code r10).joinAt e.2 != some (b3.ctl 0).pc) (b3.ctl 0).ctl = [(1 <<< 64, 3)]
+  have hatJoinB3ctl : ((b3.ctl 0).atJoin (M.code r10)).ctl = [(0, 3)] := by
+    show List.filter (fun e => (M.code r10).joinAt e.2 != some (b3.ctl 0).pc) (b3.ctl 0).ctl = [(0, 3)]
     simp only [hctlJ, List.filter_cons, List.filter_nil, hj3, hpcJ]; rfl
   have hstartJ0 : b3.ref.started 0 = true := by
     rw [hrefJ]
@@ -291,10 +291,10 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       show ((b2.ctl 0).atJoin (M.code r10)).reg 6 = 0
       rw [hctl0b2]
       exact hreg6a7)
-  have hlab2b3 : ((b3.ctl 0).atJoin (M.code r10)).lab 2 = 1 <<< 64 :=
+  have hlab2b3 : ((b3.ctl 0).atJoin (M.code r10)).lab 2 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.1 2 |>.trans (by
       rw [hvctlJ]
-      show ((b2.ctl 0).atJoin (M.code r10)).lab 2 = 1 <<< 64
+      show ((b2.ctl 0).atJoin (M.code r10)).lab 2 = 0
       rw [hctl0b2]
       exact hlab2a7)
   have hlab6b3 : ((b3.ctl 0).atJoin (M.code r10)).lab 6 = 0 :=
@@ -309,8 +309,8 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       show ((b2.ctl 0).atJoin (M.code r10)).capLab 1 = 0
       rw [hctl0b2]
       exact hcapLab1a7)
-  have hctlLabB3 : ((b3.ctl 0).atJoin (M.code r10)).ctlLab = 1 <<< 64 := by
-    show List.foldl (fun a e => a ||| e.1) 0 (((b3.ctl 0).atJoin (M.code r10)).ctl) = 1 <<< 64
+  have hctlLabB3 : ((b3.ctl 0).atJoin (M.code r10)).ctlLab = 0 := by
+    show List.foldl (fun a e => a ||| e.1) 0 (((b3.ctl 0).atJoin (M.code r10)).ctl) = 0
     rw [hatJoinB3ctl]
     simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
   have hinstrS0 : (M.code r10).instr 14 =
@@ -329,7 +329,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (h.dur (.store 1 6 2 .na 0 1 none) (b3.uarch (h.timingCell (b3.ref.dom 0)))
         (ctlView (b3.ctl 0) (.store 1 6 2 .na 0 1 none)))
       b3.wallTimeline (.store 1 6 2 .na 0 1 none)
-      (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0))
+      (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0))
       ((((b3.ctl 0).atJoin (M.code r10)).next)) := by
     have h0 := Exec.store (hw := h) (s := b3.ref) (c := 0)
       (l := (b3.ctl 0).atJoin (M.code r10))
@@ -343,7 +343,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     exact h0
   obtain ⟨b, hstepS0, -, -, hrefS0⟩ := act_from (M := M) (p := r10) (h := h)
     (u := b3) (c := 0) (instr := .store 1 6 2 .na 0 1 none)
-    (r := some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0))
+    (r := some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0))
     (l := ((((b3.ctl 0).atJoin (M.code r10)).next)))
     (not_codeFinal_of hstartJ0 hendJ0 hout0) hout0 hstartJ0 hendJ0
     (by rw [hpcJ]; exact hinstrS0) hexecS0
@@ -357,7 +357,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (.tick 0 (h.dur (.jump 14) (b2.uarch (h.timingCell (b2.ref.dom 0)))
         (ctlView (b2.ctl 0) (.jump 14))) (Instr.jump 14).readsArrival) := hrefJ
   have hrefS0' : b.ref = Step.apply (Step.apply b3.ref
-        (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0))
+        (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0))
       (.tick 0 dS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival) := hrefS0
   have hafter2 : ∀ es : List (Option CEv),
       emitted CEv.emit es =
@@ -382,7 +382,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (h.touch (b2.uarch (h.timingCell (b2.ref.dom 0))) (.jump 14)
               (touchOf (b2.ctl 0) ({ ((b2.ctl 0).atJoin (M.code r10)) with pc := 14 })
                 (.jump 14)))),
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0),
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0),
           (.tick 0 dS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival),
           (.touch 0 (h.timingCell (b3.ref.dom 0))
             (h.touch (b3.uarch (h.timingCell (b3.ref.dom 0))) (.store 1 6 2 .na 0 1 none)
