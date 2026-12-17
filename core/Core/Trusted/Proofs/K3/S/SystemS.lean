@@ -254,7 +254,7 @@ theorem prematureStop_refutable :
   let s : S.SState := ⟨fun i => if i = 0 then some t0 else if i = 1 then some t1 else none,
     fun _ => 0, fun _ => 0, [], 0, (0, 0), [], [], [], [], []⟩
   refine ⟨S.genericOs, S.shwZero, s, S.callState S.genericOs S.shwZero s 0 t0 0 [], 0, 1, ?_, ?_, ?_⟩
-  · refine S.SStep.call (by rfl) rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine S.SStep.call (t := t0) (k := 0) (r := 0) (ps := []) (by rfl) rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · decide
     · intro h
       cases h
