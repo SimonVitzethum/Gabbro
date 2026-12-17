@@ -75,20 +75,27 @@ theorem implB_mid_grouping_erfuellbar :
       fun i hi => by
         have hi' : i < 4 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
+  have hmid : (implB (⟨fun _ => none, fun _ => 0⟩ : Code)
+        (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+          Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+        (fun _ => false) none).midCan
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]
+      (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false])) 0 = true := by
+    have hnr : ¬ ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0 := by
+      intro h
+      induction h with
+      | here hi _ => cases hi
+      | step _ _ ih => exact ih
+      | stepT _ ih => exact ih
+    show (0 == 0 && openInstr (fun _ => false)
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] 0 &&
+      !readsAnswerSinceCrash [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] 0 &&
+      !decide (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)) = true
+    rw [decide_eq_false hnr]
+    rfl
   refine ⟨List.cons_ne_nil _ _, ⟨1, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
-    (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr (by
-      have hnr : ¬ ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0 := by
-        intro h
-        induction h with
-        | here hi _ => cases hi
-        | step _ _ ih => exact ih
-        | stepT _ ih => exact ih
-      show (0 == 0 && openInstr (fun _ => false)
-          [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] 0 &&
-        !readsAnswerSinceCrash [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] 0 &&
-        !decide (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)) = true
-      rw [decide_eq_false hnr]
-      rfl)))⟩)
+    (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), Nat.le_refl _⟩, ?_⟩
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs

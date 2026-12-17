@@ -77,7 +77,7 @@ def occursEvs : List Ev :=
     .endCtx 2,
     .join 0 2,
     .endCtx 99,
-    .lockWait 0 7,
+    .lockWait 0 0,
     .clockRead 0 0,
     .lockAcquire 0 0 5,
     .lockRelease 0 0,

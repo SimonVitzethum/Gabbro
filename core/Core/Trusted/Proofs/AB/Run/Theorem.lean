@@ -442,7 +442,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hconf _ _ _ _ _ (hep ▸ hpe)).2⟩))))
+            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩))))
       | share c' d cap shp =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, hshp, hdev⟩ := ho
@@ -452,7 +452,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, shp, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hsh _ _ _ _ (hep ▸ hpe)).2⟩))))
+            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩))))
       | writeBack l =>
         rw [hr] at hep
         have h2 := hpc.2
