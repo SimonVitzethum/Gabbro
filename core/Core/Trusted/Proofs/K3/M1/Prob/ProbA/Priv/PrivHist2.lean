@@ -181,12 +181,13 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             omega
           · rw [asksBy_append]
             have hge : 1 ≤ asksBy 0 0 h0 := by
-              apply hask0
-              try rw [hAdv] at hle
-              try rw [hlast] at hle
-              rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
-              · omega
-              · omega
+              by_cases hpc14 : 14 ≤ (u.ctl 0).pc
+              · exact hask0 hpc14
+              · rw [hAdv] at hle
+                rw [hlast] at hle
+                rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+                · omega
+                · exact absurd h1 (by omega)
             omega
         · intro hle
           by_cases hpc10 : (u.ctl 0).pc = 16
@@ -202,12 +203,13 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             omega
           · rw [asksBy_append]
             have hge : 1 ≤ asksBy 0 1 h0 := by
-              apply hask1
-              try rw [hAdv] at hle
-              try rw [hlast] at hle
-              rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
-              · omega
-              · omega
+              by_cases hpc17 : 17 ≤ (u.ctl 0).pc
+              · exact hask1 hpc17
+              · rw [hAdv] at hle
+                rw [hlast] at hle
+                rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+                · omega
+                · exact absurd h1 (by omega)
             omega
         · intro hle
           by_cases hpc13 : (u.ctl 0).pc = 19
@@ -223,12 +225,13 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             omega
           · rw [asksBy_append]
             have hge : 1 ≤ asksBy 0 2 h0 := by
-              apply hask2
-              try rw [hAdv] at hle
-              try rw [hlast] at hle
-              rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
-              · omega
-              · omega
+              by_cases hpc20 : 20 ≤ (u.ctl 0).pc
+              · exact hask2 hpc20
+              · rw [hAdv] at hle
+                rw [hlast] at hle
+                rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+                · omega
+                · exact absurd h1 (by omega)
             omega
       | some m =>
         have hAdv : privAdv hw (M.init p_priv) a h0 = recvChoice u 0 m :=

@@ -274,7 +274,7 @@ theorem pBig_pageWords_bound {M : CodeModel} {h : Hw} (hrows : M.rowsHold p_big 
   have h304 : 304 ∈ M.rowsOf p_big := by
     unfold CodeModel.rowsOf
     rw [pBig_text.2.1]
-    exact List.mem_append_left _ List.mem_cons_self
+    exact List.mem_cons_self
   have hle : h.pageWords ≤ 512 := hrows1 304 h304
   obtain ⟨k, -, hk⟩ := hplat.2.1
   exact ⟨⟨k, hk⟩, hle⟩
