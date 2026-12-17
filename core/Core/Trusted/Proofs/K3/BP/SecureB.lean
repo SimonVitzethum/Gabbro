@@ -41,10 +41,10 @@ theorem execsB_secretsZero_p0 {h : Hw} (hrows : M0.rowsHold p0 h) (ℓ : Nat) {x
   · intro i c b sz g o l k pu du ly shp hev hout _
     rcases hform i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
 
@@ -53,10 +53,10 @@ theorem execsB_secretsZero_p0 {h : Hw} (hrows : M0.rowsHold p0 h) (ℓ : Nat) {x
 theorem k3_secureB {h : Hw} (hrows : M0.rowsHold p0 h) (ℓ : Nat) :
     M0.Secure p0 h ℓ (M0.execsB p0 h) := by
   intro x hx
-  refine ⟨x, hx, execsB_secretsZero_p0 hrows ℓ hx, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨x, hx, execsB_secretsZero_p0 hrows ℓ hx, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
-    exact ⟨z, hz, hext, execsB_secretsZero_p0 hrows ℓ hz, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z, hz, hext, execsB_secretsZero_p0 hrows ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
   · intro z' hz' hext
-    exact ⟨z', hz', hext, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z', hz', hext, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal
