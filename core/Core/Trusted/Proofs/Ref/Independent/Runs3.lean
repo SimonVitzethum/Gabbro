@@ -172,9 +172,11 @@ theorem indep_erasure : IndependentLeg 5 := by
     exact Bool.false_ne_true ((h 4 _ rfl).1 1
       { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0,
         state := .freed, layout := secretLayout, exec := false }
-      (by simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte]) rfl (by decide) 0 1
-      (by simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte]; exact List.Mem.head _)
-      (by omega) (by decide))
+      (by simp only [runErasure, State.after, Step.apply, State.empty, upd, decide_true,
+        ↓reduceIte]) rfl (by decide) 0 1
+      (by simp only [runErasure, State.after, Step.apply, State.empty, upd, decide_true,
+        ↓reduceIte]; exact List.Mem.head _)
+      (Nat.le_refl 1) (by decide))
   · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
@@ -223,13 +225,12 @@ theorem indep_erasure : IndependentLeg 5 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | (refine ⟨List.Mem.head _, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte])
-      | (simp only [leakFreeAt]
+      | (simp only [memorySafeAt, Usable, Step.apply, State.empty, upd, decide_true, ↓reduceIte]
+         exact ⟨List.Mem.head _, _, rfl, rfl, rfl, rfl⟩)
+      | (simp only [leakFreeAt, Step.apply, State.empty, upd, decide_true, ↓reduceIte,
+           List.mem_filter, List.mem_singleton]
          refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
          intro cap hc
-         simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
-           List.mem_singleton] at hc
          obtain ⟨h1, h2⟩ := hc
          exact ((of_decide_eq_true h2) h1).elim)
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
