@@ -21,10 +21,10 @@ theorem ends_act_r_form {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     {d cell w : Nat} {rd : Bool} (hu : InvEnds u)
     (hs : CStep (elaborateText p_ends) (Decl.ofText p_ends) hw u
       (some (.act 0 r vv d cell w rd)) v) :
-    ((u.ctl 0).pc = 3 → r = none) ∧ ((u.ctl 0).pc = 4 → r = none) ∧
-    ((u.ctl 0).pc = 5 → r = none) ∧ ((u.ctl 0).pc = 7 → r = none) ∧
-    ((u.ctl 0).pc = 8 → ∃ m ch rel au, r = some (.send 0 m ch rel au)) ∧
-    ((u.ctl 0).pc = 9 → r = none) := by
+    ((u.ctl 0).pc = 7 → r = none) ∧ ((u.ctl 0).pc = 8 → r = none) ∧
+    ((u.ctl 0).pc = 9 → r = none) ∧ ((u.ctl 0).pc = 11 → r = none) ∧
+    ((u.ctl 0).pc = 12 → ∃ m ch rel au, r = some (.send 0 m ch rel au)) ∧
+    ((u.ctl 0).pc = 13 → r = none) := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
