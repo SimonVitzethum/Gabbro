@@ -27,8 +27,10 @@ open Gabbro.Core.Axiomatic
 theorem rowsHold_inout_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_inout h := by
   obtain ⟨h0, hh0⟩ := p0_rowsHold_witness
-  have hrows : M.rowsOf p_inout = [7, 3, 18] :=
-    rowsOf_inout hE (ds := []) (fun d hd => by cases hd) (fun d hd => by cases hd)
+  have hrows : M.rowsOf p_inout = [7, 3, 18] := by
+    show rowsOfText p_inout = [7, 3, 18]
+    rw [pInout_text.2.1]
+    rfl
   have hblind : h0.blindHost =
       ((S.osCatalogue (osOfText p_inout)).map fun c => c.io.blind).getD false := by
     have h0b := hh0.2.2
@@ -38,9 +40,11 @@ theorem rowsHold_inout_witness {M : CodeModel} (hE : M.elaborate = elaborateText
   refine ⟨h0, ⟨fun i hi => ?_, hh0.2.1, hblind⟩⟩
   rw [hrows] at hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl
+  rcases hi with rfl | rfl | rfl
   · exact hh0.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
   · exact hh0.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+  · exact hh0.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self))
 
 /-- An event read from an allowed step occurs in the read run. -/
 theorem mem_readRun_inout {s : State} {rs : Run} (hallow : ∀ r ∈ rs, AllowedStepInout r)
