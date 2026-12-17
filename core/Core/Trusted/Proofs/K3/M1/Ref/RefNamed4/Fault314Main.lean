@@ -42,7 +42,7 @@ theorem evs314_cases {i : Nat} {e : Ev} (h : evs314[i]? = some e) :
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr rfl)
 
-theorem no314_alloc {i c b s g o l p du : Nat} {k : CellKind}
+theorem no314_alloc {i c b s g o l p du shp : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
     (hi : evs314[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evs314_cases hi
@@ -153,7 +153,7 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
       have hc := evs314_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
-    · obtain ⟨c, hh, d, sz, a, c2, b, s2, g, o, l, k, p2, du, ly, -, -, -, hj, -⟩ := h
+    · obtain ⟨c, hh, d, sz, a, shp, c2, b, s2, g, o, l, k, p2, du, ly, -, -, -, shp2, hj, -, -⟩ := h
       exact no314_alloc hj
     · obtain ⟨c, q, m, hi, -⟩ := h
       have hc := evs314_cases hi
@@ -181,7 +181,7 @@ theorem y314_wellFormed : y314.WellFormed :=
 /-- The runtime of the mark execution: no allocation, access, lock or crash
     occurs, so every runtime clause is vacuous. -/
 theorem runtime314 : Runtime y314 := by
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       y314.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => no314_alloc hk
@@ -200,10 +200,10 @@ theorem runtime314 : Runtime y314 := by
       y314.event k = some (.lockAcquire c l r) → False :=
     fun hk => no314_lockAcquire hk
   refine ⟨⟨fun a b s g o l k p hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, shp, ha⟩ := hc
       exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-    by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
+    by obtain ⟨c, du, ly, shp, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ _ _ ha _ =>
       (hnoAlloc ha).elim,
     ?_, fun j hh e a d w hj => (hnoAcc hj).elim,
     fun i j c c' l r r' hi => (hnoAcq hi).elim,

@@ -75,7 +75,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     (hjc : run[j]? ≠ some Step.crash) (hjp : ∀ c c', run[j]? ≠ some (Step.preempt c c')) : ¬ stepSync run i j := by
   rintro ⟨_, h⟩
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
-    ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ |
     ⟨c, c', _, hjp', _⟩ | ⟨_, _, _, h1, _⟩
   all_goals first
     | (rw [hi] at h1; cases h1; done)
