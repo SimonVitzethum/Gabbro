@@ -484,95 +484,58 @@ theorem sysStep_sendLive_erfuellbar :
     0, 1, 0, by decide, by decide, rfl, rfl⟩
 
 
-/-- Code: send question `0`, set register `0` to `1`, send again (now question `1`). -/
-def swapCode : Code :=
-  { instr := fun pc => if pc = 0 then some (.send 0 1 0 0 false none)
-      else if pc = 1 then some (.const 0 1)
-      else if pc = 2 then some (.send 0 1 0 0 false none) else none, entry := fun _ => 0 }
-
-/-- A start state of `swapCode` with context `0` running and none ended. -/
-def swapState : CSys :=
-  { ref := { State.empty (fun _ => 0) with started := fun _ => true },
-    ctl := fun c => Ctl.init swapCode c, uarch := fun _ => 0, timeline := [] }
-
-/-- Without the `authenticLink` row the wire may deliver linked messages out of order: the two
-    sends of the swap program (questions `0`, then `1`) are delivered `1` before `0`, so the
-    delivered sequence does not walk the session the sends were made in. -/
-theorem swapWire_refutable :
+/-- Without the `authenticLink` row the wire may deliver linked messages out of order: given the
+    two sends (questions `0`, then `1`, payloads `0`, then `1`) and the peer's two receives in the
+    swapped order, the buffer run realising them is a system run whose delivered sequence does not
+    walk the session the sends were made in. -/
+theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : Nat → Hw}
+    {u0 : Nat → CSys} (hauth : ∀ k, (hws k).authenticLink = false)
+    (hsend0 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (u0 0)
+      (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d c w false)) v)
+    (hconst0 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (Classical.choose hsend0)
+      (some (.act 0 none false d c w true)) v)
+    (hconst1 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (Classical.choose hconst0)
+      (some (.act 0 none false d c w true)) v)
+    (hsend1 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (Classical.choose hconst1)
+      (some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d c w false)) v)
+    (hrecv1 : ∃ v, CStep (codes 1) (decls 1) (hws 1) (u0 1)
+      (some (.env (.recv 0 ⟨0, 0, 1⟩))) v)
+    (hrecv0 : ∃ v, CStep (codes 1) (decls 1) (hws 1) (Classical.choose hrecv1)
+      (some (.env (.recv 0 ⟨0, 0, 0⟩))) v)
+    (hend0 : (u0 1).ref.ended 0 = false) (hend1 : (Classical.choose hrecv1).ref.ended 0 = false)
+    (hqlab : (decls 1).qlabel 0 = 0) :
     ∃ (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv),
-      state 0 = ((fun _ => swapState), []) ∧
-      (∀ t, SysStep (fun k => if k = 0 then swapCode else sendCode) (fun _ => probDecl [])
-        (fun _ => plainHw) 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] (state t) (label t) (state (t + 1))) ∧
-      label 3 1 = some (.env (.recv 0 ⟨1, 0, 0⟩)) ∧
-      label 4 1 = some (.env (.recv 0 ⟨0, 0, 0⟩)) ∧
+      (∀ t, SysStep codes decls hws 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] (state t) (label t)
+        (state (t + 1))) ∧
+      label 4 1 = some (.env (.recv 0 ⟨0, 0, 1⟩)) ∧
+      label 5 1 = some (.env (.recv 0 ⟨0, 0, 0⟩)) ∧
       walksSession [(0, false, 0, 1), (1, false, 1, 0)] 0 [(false, 1), (false, 0)] = false := by
-  have hfin0 : ¬ CodeFinal (probDecl []) swapState := by
-    intro hfin
-    exact Bool.false_ne_true (hfin 0 rfl rfl)
-  obtain ⟨v1, d0, c0, w0, hv1, hv1pc, hv1st, hv1en⟩ : ∃ v d cell w,
-      CStep swapCode (probDecl []) plainHw swapState
-        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 1 ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false :=
-    ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
-      (u := swapState) (c := 0) (i := .send 0 1 0 0 false none) hfin0 rfl rfl rfl rfl
-      (Exec.send 0 1 0 0 false none), rfl, rfl, rfl⟩
-  have hfin1 : ¬ CodeFinal (probDecl []) v1 := by
-    intro hfin
-    exact Bool.false_ne_true (hv1en.symm.trans (hfin 0 hv1st rfl))
-  obtain ⟨v2, d1, c1, w1, hv2, hv2pc, hv2st, hv2en, hv2reg⟩ : ∃ v d cell w,
-      CStep swapCode (probDecl []) plainHw v1
-        (some (.act 0 none false d cell w true)) v ∧
-      (v.ctl 0).pc = 2 ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false ∧ (v.ctl 0).reg 0 = 1 :=
-    ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
-      (u := v1) (c := 0) (i := .const 0 1) hfin1 (by rw [hv1pc]) hv1st hv1en rfl
-      (Exec.const 0 1), rfl, rfl, rfl, rfl⟩
-  have hfin2 : ¬ CodeFinal (probDecl []) v2 := by
-    intro hfin
-    exact Bool.false_ne_true (hv2en.symm.trans (hfin 0 hv2st rfl))
-  obtain ⟨v3, d2, c2, w2, hv3⟩ : ∃ v d cell w,
-      CStep swapCode (probDecl []) plainHw v2
-        (some (.act 0 (some (.send 0 ⟨1, 0, 0⟩ 0 false none)) true d cell w false)) v :=
-    ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
-      (u := v2) (c := 0) (i := .send 0 1 0 0 false none) hfin2 (by rw [hv2pc]) hv2st hv2en rfl
-      (Exec.send 0 1 0 0 false none)⟩
-  have houtside : ∀ (m : Msg) (u : CSys), u = swapState →
-      OutsideStep (probDecl []) plainHw plainHw.confined plainHw.faults plainHw.crashes
-        swapState.ref (.recv 0 m) := by
-    intro m u hu
-    subst hu
-    exact ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩
-  obtain ⟨r1, hr1, hr1en⟩ : ∃ v, CStep sendCode (probDecl []) plainHw swapState
-      (some (.env (.recv 0 ⟨1, 0, 0⟩))) v ∧ v.ref.ended 0 = false :=
-    ⟨_, CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
-      (u := swapState) (r := .recv 0 ⟨1, 0, 0⟩) (Or.inl hfin0)
-      (houtside ⟨1, 0, 0⟩ swapState rfl), rfl⟩
-  have hfinR : ¬ CodeFinal (probDecl []) r1 := by
-    intro hfin
-    exact Bool.false_ne_true (hr1en.symm.trans (hfin 0 (by
-      cases hr1
-      rfl) rfl))
-  obtain ⟨r2, hr2⟩ : ∃ v, CStep sendCode (probDecl []) plainHw r1
-      (some (.env (.recv 0 ⟨0, 0, 0⟩))) v :=
-    ⟨_, CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
-      (u := r1) (r := .recv 0 ⟨0, 0, 0⟩) (Or.inl hfinR)
-      (by cases hr1; exact ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)⟩
-  refine ⟨fun t => if t = 0 then ((fun _ => swapState), [])
-      else if t = 1 then (upd (fun _ => swapState) 0 v1, [(1, 0, ⟨0, 0, 0⟩)])
-      else if t = 2 then (upd (upd (fun _ => swapState) 0 v1) 0 v2, [(1, 0, ⟨0, 0, 0⟩)])
-      else if t = 3 then (upd (upd (upd (fun _ => swapState) 0 v1) 0 v2) 0 v3,
-        [(1, 0, ⟨0, 0, 0⟩), (1, 0, ⟨1, 0, 0⟩)])
-      else if t = 4 then (upd (fun _ => swapState) 1 r1, [(1, 0, ⟨0, 0, 0⟩)])
-      else (upd (fun _ => swapState) 1 r2, []),
+  obtain ⟨v1, d0, c0, w0, hv1⟩ := hsend0
+  obtain ⟨v2, d1, c1, w1, hv2⟩ := hconst0
+  obtain ⟨v3, d2, c2, w2, hv3⟩ := hconst1
+  obtain ⟨v4, d3, c3, w3, hv4⟩ := hsend1
+  obtain ⟨r1, hr1⟩ := hrecv1
+  obtain ⟨r2, hr2⟩ := hrecv0
+  refine ⟨fun t => if t = 0 then (u0, [])
+      else if t = 1 then (upd u0 0 v1, [(1, 0, ⟨0, 0, 0⟩)])
+      else if t = 2 then (upd (upd u0 0 v1) 0 v2, [(1, 0, ⟨0, 0, 0⟩)])
+      else if t = 3 then (upd (upd (upd u0 0 v1) 0 v2) 0 v3, [(1, 0, ⟨0, 0, 0⟩)])
+      else if t = 4 then (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4,
+        [(1, 0, ⟨0, 0, 0⟩), (1, 0, ⟨0, 0, 1⟩)])
+      else if t = 5 then (upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r1,
+        [(1, 0, ⟨0, 0, 0⟩)])
+      else (upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r2, []),
     fun t => if t = 0 then only 0 (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d0 c0 w0 false))
       else if t = 1 then only 0 (some (.act 0 none false d1 c1 w1 true))
-      else if t = 2 then only 0 (some (.act 0 (some (.send 0 ⟨1, 0, 0⟩ 0 false none)) true d2 c2 w2 false))
-      else if t = 3 then only 1 (some (.env (.recv 0 ⟨1, 0, 0⟩)))
-      else if t = 4 then only 1 (some (.env (.recv 0 ⟨0, 0, 0⟩)))
+      else if t = 2 then only 0 (some (.act 0 none false d2 c2 w2 true))
+      else if t = 3 then only 0 (some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d3 c3 w3 false))
+      else if t = 4 then only 1 (some (.env (.recv 0 ⟨0, 0, 1⟩)))
+      else if t = 5 then only 1 (some (.env (.recv 0 ⟨0, 0, 0⟩)))
       else fun _ => none,
-    rfl, ?_, rfl, rfl, rfl⟩
+    ?_, rfl, rfl, rfl⟩
   intro t
-  rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ 5 ≤ t) with
-    rfl | rfl | rfl | rfl | rfl | ht5
+  rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ 6 ≤ t) with
+    rfl | rfl | rfl | rfl | rfl | rfl | ht6
   · simp only []
     refine SysStep.sendIns (by decide) hv1 ?_
     exact rfl
@@ -580,21 +543,31 @@ theorem swapWire_refutable :
     refine SysStep.solo (by decide) hv2 ?_ ?_
     · rfl
     · intro h
+      exact absurd h (by decide)
+  · simp only []
+    refine SysStep.solo (by decide) hv3 ?_ ?_
+    · rfl
+    · intro h
       cases h
   · simp only []
-    refine SysStep.sendIns (by decide) hv3 ?_
+    refine SysStep.sendIns (by decide) hv4 ?_
     exact rfl
   · simp only []
-    refine SysStep.deliverBuf (by decide) (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ rfl hr1
-    intro h
-    cases h
+    refine SysStep.deliverBuf (by decide) (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ ?_ ?_
+    · intro h
+      exact absurd h (by decide)
+    · exact hend0
+    · rw [hqlab] at hr1 ⊢
+      exact hr1
   · simp only []
-    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ hr1en hr2
-    intro h
-    cases h
+    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ hend1 ?_
+    · intro h
+      exact absurd h (by decide)
+    · rw [hqlab] at hr2 ⊢
+      exact hr2
   · simp only [show ¬ ((t : Nat) = 0) by omega, show ¬ ((t : Nat) = 1) by omega,
       show ¬ ((t : Nat) = 2) by omega, show ¬ ((t : Nat) = 3) by omega,
-      show ¬ ((t : Nat) = 4) by omega, ↓reduceIte]
+      show ¬ ((t : Nat) = 4) by omega, show ¬ ((t : Nat) = 5) by omega, ↓reduceIte]
     exact SysStep.wait
 
 end Gabbro.Core.Ref
