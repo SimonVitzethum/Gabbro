@@ -72,7 +72,9 @@ theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
     (pc + 1 = base + 102 ∧ K = 1 ∧ st = 9) ∨ (pc + 1 = base + 109 ∧ K = 1 ∧ st = 8) ∨
     (pc + 1 = base + 112 ∧ K = 4 ∧ st = 8) ∨ (pc + 1 = base + 129 ∧ K = 1 ∧ st = 8) := by
   unfold LinkPairB at h
-  omega
+  rcases h with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+    | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+    | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ <;> omega
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
     body address (a jump or a taken branch). -/
 theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
@@ -160,8 +162,7 @@ theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | exact absurd h1 (by omega)
            | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
-    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
-       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
          | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
@@ -241,8 +242,7 @@ theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | exact absurd h1 (by omega)
            | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
-    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
-       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
          | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
@@ -322,8 +322,7 @@ theorem genB_silent_c {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | exact absurd h1 (by omega)
            | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
-    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
-       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
          | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
@@ -403,8 +402,7 @@ theorem genB_silent_d {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | exact absurd h1 (by omega)
            | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
-    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
-       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
          | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
