@@ -20,12 +20,12 @@ open Gabbro.Core.S
   excluded here (that needs the guard-pc register facts of the `Swap` segment).
 -/
 
-/-- The call numbers of `bigCallTable` are among `0, 1, 2, 4, 6, 7`. -/
+/-- The call numbers of `bigCallTable` are among `0, 1, 2, 4, 7`. -/
 theorem bigCallTable_num_cases {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
-    n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 6 ∨ n = 7 := by
+    n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 7 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
-    hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with _ h2 <;> omega
+    hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with _ h2 <;> omega
 
 /-- Every call number is a word. -/
 theorem bigCallTable_num_lt {a n : Nat} (hp : (a, n) ∈ bigCallTable) : n < 2 ^ 64 := by
@@ -34,10 +34,10 @@ theorem bigCallTable_num_lt {a n : Nat} (hp : (a, n) ∈ bigCallTable) : n < 2 ^
   omega
 
 /-- The exit call site is the only call site with number `4`. -/
-theorem bigCallTable_num4 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 4) : a = 438 := by
+theorem bigCallTable_num4 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 4) : a = 448 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
-    hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
+    hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
     simp only [bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
@@ -45,10 +45,10 @@ theorem bigCallTable_num4 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 4
       bigOffAuth, bigOffTail] at h1 <;> omega
 
 /-- The input call site is the only call site with number `0`. -/
-theorem bigCallTable_num0 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 0) : a = 427 := by
+theorem bigCallTable_num0 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 0) : a = 437 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
-    hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
+    hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
     simp only [bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
@@ -59,7 +59,7 @@ theorem bigCallTable_num0 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 0
 theorem bigCallTable_fst_pos {a n : Nat} (hp : (a, n) ∈ bigCallTable) : 0 < a := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
-    hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
+    hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
     simp only [bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
@@ -68,13 +68,13 @@ theorem bigCallTable_fst_pos {a n : Nat} (hp : (a, n) ∈ bigCallTable) : 0 < a 
 
 /-- The addresses of the call table, as a disjunction of numerals. -/
 theorem bigCallTable_fst_cases {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
-    a = 15 ∨ a = 32 ∨ a = 49 ∨ a = 71 ∨ a = 88 ∨ a = 93 ∨ a = 115 ∨ a = 140 ∨ a = 157 ∨
-    a = 177 ∨ a = 197 ∨ a = 218 ∨ a = 238 ∨ a = 257 ∨ a = 261 ∨ a = 279 ∨ a = 283 ∨
-    a = 301 ∨ a = 303 ∨ a = 307 ∨ a = 323 ∨ a = 375 ∨ a = 382 ∨ a = 427 ∨ a = 436 ∨
-    a = 438 := by
+    a = 15 ∨ a = 32 ∨ a = 49 ∨ a = 71 ∨ a = 89 ∨ a = 94 ∨ a = 117 ∨ a = 143 ∨ a = 161 ∨
+    a = 182 ∨ a = 203 ∨ a = 225 ∨ a = 246 ∨ a = 270 ∨ a = 291 ∨ a = 316 ∨ a = 332 ∨ a = 266 ∨
+    a = 312 ∨ a = 384 ∨ a = 391 ∨ a = 437 ∨ a = 446 ∨
+    a = 448 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
-    hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 _ <;>
+    hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 _ <;>
     simp only [bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
@@ -87,20 +87,20 @@ theorem bigCallTable_succ_not_mem {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
   intro b m hq hcontra
   have ha := bigCallTable_fst_cases hp
   have hb := bigCallTable_fst_cases hq
-  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
 
 /-- Every jump target is below the template length, not the division address `8` and not the
-    input call site `427`. -/
+    input call site `437`. -/
 theorem bigTargets_facts {t : Nat} (ht : t ∈ bigJumpTargets) :
-    t < 439 ∧ t ≠ 8 ∧ t ≠ 427 := by
+    t < 449 ∧ t ≠ 8 ∧ t ≠ 437 := by
   simp only [bigJumpTargets, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at ht
-  rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+  rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact ⟨by omega, by omega, by omega⟩
 
 /-- The contract `p_big` selects is the generic one (text fact `osOfText p_big = 0`). -/
@@ -122,13 +122,13 @@ theorem big_hwOkS_facts {M : CodeModel} {hw : S.SHw} (hhw : M.hwOkS p_big hw) :
 
 /-- The reachable-state invariant for runs of the image of `p_big`: only thread `0`, entry `0`,
     at a template address other than `8`, `.rax` staged at call sites while not done, blocked
-    only at the input call `427`, and word-aligned flushes of thread `0`. -/
+    only at the input call `437`, and word-aligned flushes of thread `0`. -/
 def bigInv (s : S.SState) : Prop :=
   (∀ j, j ≠ 0 → s.threads j = none) ∧
-  (∀ t, s.threads 0 = some t → t.entry = 0 ∧ t.rip ≤ 439 ∧ t.rip ≠ 8 ∧
+  (∀ t, s.threads 0 = some t → t.entry = 0 ∧ t.rip ≤ 449 ∧ t.rip ≠ 8 ∧
     (t.done = false → ∀ p ∈ bigCallTable, t.rip = p.1 → t.reg .rax = p.2) ∧
-    (t.blocked = true → t.rip = 427) ∧
-    (t.done = true → t.rip = 439 ∨ ((∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.buf = []))) ∧
+    (t.blocked = true → t.rip = 437) ∧
+    (t.done = true → t.rip = 449 ∨ ((∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.buf = []))) ∧
   (∀ x ∈ s.flushing, x.1 = 0 ∧ x.2 % 8 = 0)
 
 /-- The classification of a step event of the image of `p_big` (weak form: traps admitted). -/
@@ -194,7 +194,7 @@ theorem big_inv_start (os : S.Os) : bigInv (S.SState.start os) := by
       rfl
     subst ht0
     have hrip0 : (S.Thread.start os.startRegs os.startFlags).rip = 0 := rfl
-    refine ⟨rfl, Nat.zero_le 439, by omega, ?_, ?_, ?_⟩
+    refine ⟨rfl, Nat.zero_le 449, by omega, ?_, ?_, ?_⟩
     · intro _ p hp hrip
       have hpos := bigCallTable_fst_pos (a := p.1) (n := p.2) (by
         have h2 : (p.1, p.2) ∈ bigCallTable := by
@@ -231,7 +231,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       cases hk
   subst hk0
   obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-  have hrip_lt : t.rip < 439 := by
+  have hrip_lt : t.rip < 449 := by
     by_contra hc
     have hnone : bigTemplate[t.rip]? = none :=
       List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
@@ -258,7 +258,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           simp only [↓reduceIte, Option.some.injEq] at ht''
           subst ht''
           refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-          · show tg ≤ 439
+          · show tg ≤ 449
             omega
           · show tg ≠ 8
             exact hk439.2.1
@@ -295,7 +295,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           simp only [↓reduceIte, Option.some.injEq] at ht''
           subst ht''
           refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-          · show tg ≤ 439
+          · show tg ≤ 449
             omega
           · show tg ≠ 8
             exact hk439.2.1
@@ -328,7 +328,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           simp only [↓reduceIte, Option.some.injEq] at ht''
           subst ht''
           refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-          · show t.rip + 1 ≤ 439
+          · show t.rip + 1 ≤ 449
             omega
           · show t.rip + 1 ≠ 8
             by_cases h7 : t.rip = 7
