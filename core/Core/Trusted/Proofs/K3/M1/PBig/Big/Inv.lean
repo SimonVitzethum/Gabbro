@@ -54,7 +54,20 @@ def PBigFailAt (q : Nat) (u : CSys) : Prop :=
   (q = pBigBase + 21 ∧ (u.ctl 0).reg 8 = 0 →
     (u.ctl 0).cap 2 = noCap ∨ (u.ctl 0).cap 3 = noCap) ∧
   (q = pBigBase + 123 ∧ (u.ctl 0).rel 6 = false →
-    (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).lab 6 = 0))
+    (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).lab 6 = 0) ∧
+  ((q = pBigBase + 6 ∨ q = pBigBase + 9 ∨ q = pBigBase + 12 ∨ q = pBigBase + 24 ∨
+    q = pBigBase + 31 ∨ q = pBigBase + 40 ∨ q = pBigBase + 49 ∨ q = pBigBase + 54 ∨
+    q = pBigBase + 62 ∨ q = pBigBase + 71 ∨ q = pBigBase + 80 ∨ q = pBigBase + 88 ∨
+    q = pBigBase + 109 ∨ q = pBigBase + 112 ∨ q = pBigBase + 129) →
+    (u.ctl 0).reg 8 = 0 ∨ (u.ctl 0).reg 8 = 1) ∧
+  ((q = pBigBase + 7 ∨ q = pBigBase + 10 ∨ q = pBigBase + 13 ∨ q = pBigBase + 25 ∨
+    q = pBigBase + 32 ∨ q = pBigBase + 41 ∨ q = pBigBase + 50 ∨ q = pBigBase + 55 ∨
+    q = pBigBase + 63 ∨ q = pBigBase + 72 ∨ q = pBigBase + 81 ∨ q = pBigBase + 89 ∨
+    q = pBigBase + 110 ∨ q = pBigBase + 113 ∨ q = pBigBase + 130) →
+    (u.ctl 0).reg 8 = 0) ∧
+  ((q = pBigBase + 96 ∨ q = pBigBase + 102) →
+    (u.ctl 0).reg 9 = 0 ∨ (u.ctl 0).reg 9 = 1) ∧
+  ((q = pBigBase + 97 ∨ q = pBigBase + 103) → (u.ctl 0).reg 9 = 0))
 
 /-- The invariant of the states reachable at `p_big`. -/
 structure PBigInv (u : CSys) : Prop where
@@ -117,15 +130,28 @@ structure PBigInv (u : CSys) : Prop where
       (pBigBase + 98 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 99) ∨
       (pBigBase + 104 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 106) ∨
       (pBigBase + 111 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 119) ∨
-      (u.ctl 0).pc = pBigBase + 122 → CapLive u.ref ((u.ctl 0).cap 1) .data 0) ∧
+      (u.ctl 0).pc = pBigBase + 122 ∨
+      ((u.ctl 0).pc = pBigBase + 24 ∨ (u.ctl 0).pc = pBigBase + 31 ∨
+        (u.ctl 0).pc = pBigBase + 40 ∨ (u.ctl 0).pc = pBigBase + 49 ∨
+        (u.ctl 0).pc = pBigBase + 54 ∨ (u.ctl 0).pc = pBigBase + 62 ∨
+        (u.ctl 0).pc = pBigBase + 71 ∨ (u.ctl 0).pc = pBigBase + 80 ∨
+        (u.ctl 0).pc = pBigBase + 88 ∨ (u.ctl 0).pc = pBigBase + 109) ∧
+        (u.ctl 0).reg 8 = 1) ∨
+      (((u.ctl 0).pc = pBigBase + 96 ∨ (u.ctl 0).pc = pBigBase + 102) ∧
+        (u.ctl 0).reg 9 = 1) → CapLive u.ref ((u.ctl 0).cap 1) .data 0) ∧
     ((pBigBase + 8 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 16) ∨
     (u.ctl 0).pc = pBigBase + 20 ∨ (u.ctl 0).pc = pBigBase + 21 ∨
+    (((u.ctl 0).pc = pBigBase + 6 ∨ (u.ctl 0).pc = pBigBase + 129) ∧
+      (u.ctl 0).reg 8 = 1) ∨
     (pBigBase + 131 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 133) →
       CapLive u.ref ((u.ctl 0).cap 1) .key 3) ∧
-    (pBigBase + 114 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 120 → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
+    (((pBigBase + 114 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 120) ∨
+    ((u.ctl 0).pc = pBigBase + 112 ∧ (u.ctl 0).reg 8 = 1)) → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
     ((pBigBase + 11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17) ∨
-    (u.ctl 0).pc = pBigBase + 20 → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧
-    (pBigBase + 14 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 18 → CapLive u.ref ((u.ctl 0).cap 3) .data 0)
+    (u.ctl 0).pc = pBigBase + 20 ∨
+    ((u.ctl 0).pc = pBigBase + 9 ∧ (u.ctl 0).reg 8 = 1)) → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧
+    (((pBigBase + 14 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 18) ∨
+    ((u.ctl 0).pc = pBigBase + 12 ∧ (u.ctl 0).reg 8 = 1)) → CapLive u.ref ((u.ctl 0).cap 3) .data 0)
   capDistinct : ((pBigBase + 11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 16 →
       ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 2).loc) ∧
     (pBigBase + 14 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 16 →
@@ -428,6 +454,8 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     refine ⟨fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
       fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
       fun h => absurd h.1 (by omega), fun h => absurd h (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega)⟩
+      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
 
 end Gabbro.Core.Goal.M1
