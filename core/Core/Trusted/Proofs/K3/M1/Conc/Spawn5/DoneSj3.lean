@@ -123,7 +123,7 @@ theorem sjInstrTable_of_F {C : Code} (hF : SjInstrTableF C) : SjInstrTable C := 
     rw [sj_instr9 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))))
   by_cases h13 : pc = 13
   · subst h13
     rw [sj_instr10 hF] at hi
