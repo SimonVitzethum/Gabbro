@@ -27,7 +27,7 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hx : M.execsB p h x) : x.SecretsZero (M.decl p).outside (M.decl p).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → PmBEventForm qlab e :=
     pm_b_class hInstr hentry0 hentry2 hout hlabel hcpu hx
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, hl, -⟩ |
@@ -58,6 +58,24 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · cases heq
     · cases heq
   · intro i hh e a d hev _ _ _
+    rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
+      ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
+      ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      cases heq
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
+      ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
+      ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      cases heq
+  · intro i c d hh a hev hout _ _
+    rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
+      ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
+      ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      cases heq
+  · intro i c d hh hev hout _
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |

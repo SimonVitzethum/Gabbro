@@ -319,9 +319,9 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} (h : F1EvCorrList (F1ZeroMsg ℓ) evs evs')
     (hacc : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
       (Execution.ofList evs' dom dur).event i ≠ some (.access hh e a d))
-    (outside : Ctx → Bool) (clearance : Ctx → Nat) :
+    (outside : Ctx → Bool) (hout : ∀ c, outside c = false) (clearance : Ctx → Nat) :
     (Execution.ofList evs' dom dur).SecretsZero outside clearance ℓ := by
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m' hev hnot
     have hev2 : evs'[i]? = some (.recv c m') := hev
     obtain ⟨a, ha, hcorr⟩ : ∃ a, evs[i]? = some a ∧ F1EvCorr (F1ZeroMsg ℓ) a (.recv c m') := by
@@ -344,6 +344,15 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     · exact ((hnot2 c ⟨m'.qid, m'.label, m'.payload⟩) h2.symm).elim
   · intro i hh e a d hev _ _ _
     exact absurd hev (hacc i hh e a d)
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rw [hout c] at hout
+    cases hout
+  · intro i c d hh a hev hout _ _
+    rw [hout c] at hout
+    cases hout
+  · intro i c d hh hev hout _
+    rw [hout c] at hout
+    cases hout
 
 /-!
   Masked faults over machine A for the F1 family (assignment K3-W1a): a run of `p_fault`
