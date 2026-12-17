@@ -181,8 +181,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
               rcases (show k = 0 ∨ k = 1 ∨ k = 2 by omega) with rfl | rfl | rfl
               · cases hk
                 refine Or.inr (Or.inr (Or.inl ?_))
-                show PBigFormX h s.ref st0
-                exact hform _ (show st0 ∈ CEv.emit (some (.act 0 (some st0) vis d cell w rd)) by
+                exact hform _ (show st ∈ CEv.emit (some (.act 0 (some st) vis d cell w rd)) by
                   rw [hemit]; exact List.mem_cons_self)
               · cases hk
                 exact Or.inl ⟨d, rd, rfl⟩
@@ -196,8 +195,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             subst hk0
             cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
-            show PBigFormX h s.ref r
-            exact hform _ (show r ∈ CEv.emit (some (.env r)) by
+            exact hform _ (show st ∈ CEv.emit (some (.env st)) by
               rw [hemit]; exact List.mem_cons_self)
           | spec c pc n cell w sc ds =>
             have hemit : CEv.emit (some (.spec c pc n cell w sc ds)) =
@@ -208,7 +206,6 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             subst hk0
             cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
-            show PBigFormX h s.ref (Step.spec c pc n cell w sc ds)
             exact hform _ (show Step.spec c pc n cell w sc ds ∈ CEv.emit
               (some (.spec c pc n cell w sc ds)) by rw [hemit]; exact List.mem_cons_self)
           | noise cell w =>
@@ -219,7 +216,6 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             subst hk0
             cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
-            show PBigFormX h s.ref (Step.noise cell w)
             exact hform _ (show Step.noise cell w ∈ CEv.emit (some (.noise cell w)) by
               rw [hemit]; exact List.mem_cons_self)
           | glitch c pc r' vv cap =>
@@ -231,7 +227,6 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             subst hk0
             cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
-            show PBigFormX h s.ref (Step.glitch c pc r' vv cap)
             exact hform _ (show Step.glitch c pc r' vv cap ∈ CEv.emit
               (some (.glitch c pc r' vv cap)) by rw [hemit]; exact List.mem_cons_self)
       · subst heq
