@@ -67,14 +67,14 @@ theorem cellSizeIn_alloc {h : Handle} {sz : Nat} :
         · rw [if_pos hbg] at hx'
           cases hx'
           obtain ⟨rfl, rfl⟩ := hbg
-          exact ⟨0, c, o, lb, k, p, du, ly, shp, rfl⟩
+          exact ⟨0, c, o, lb, k, p, du, shp, ly, rfl⟩
         · rw [if_neg hbg] at hx'
           cases hx'
       | _ => cases hx
     | none =>
       rw [hx] at hs
-      obtain ⟨n, c', o', lb', k', p', du', shp', hn⟩ := ih hs
-      exact ⟨n + 1, c', o', lb', k', p', du', shp', hn⟩
+      obtain ⟨n, c', o', lb', k', p', du', shp', ly', hn⟩ := ih hs
+      exact ⟨n + 1, c', o', lb', k', p', du', shp', ly', hn⟩
 
 variable {R evs : List Ev} {dom : Ctx → Nat}
 
@@ -87,7 +87,7 @@ theorem covers_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {h : Han
     rw [hs] at hc
     change (decide (h.base ≤ l) && decide (l < h.base + sz)) = true at hc
     rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hc
-    obtain ⟨n, c, o, lb, k, p, du, ly, shp, hn⟩ := cellSizeIn_alloc evs hs
+    obtain ⟨n, c, o, lb, k, p, du, shp, ly, hn⟩ := cellSizeIn_alloc evs hs
     have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
     exact ⟨n, sz, o, lb, k, p, ⟨c, du, ly, shp, by show R[n]? = _; rw [hpre n hnl, hn]⟩, hc.1, hc.2⟩
 
@@ -226,7 +226,7 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
   cases hsz : cellSizeIn evs h with
   | none => rw [hsz] at hs; cases hs
   | some sz =>
-    obtain ⟨n, c, o, lb, k, p, du, ly, shp, hn⟩ := cellSizeIn_alloc evs hsz
+    obtain ⟨n, c, o, lb, k, p, du, shp, ly, hn⟩ := cellSizeIn_alloc evs hsz
     have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
     obtain ⟨m, size, owner, label, kind, purpose, ⟨c', dur, ly', q', hm⟩, h1, h2⟩ := hc
     have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly shp) := by
