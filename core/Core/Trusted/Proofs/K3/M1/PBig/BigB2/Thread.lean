@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Labels
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg14
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg15
 
 @[expose] public section
 
@@ -12,11 +12,9 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Thread classification for `p_big` over machine B (assignment K3-BB1, step
-  2): the obligations of all 110 body instructions, dispatched by
+  2): the obligations of all 148 body instructions, dispatched by
   `PBigFacts.instrCases`, and the classification of every event of a thread
   starting from an invariant control, by induction on the thread derivation.
-  The facts are read from `PBigFacts` alone, so the classification stands
-  when the text of `p_big` changes its header or its grant and share lines.
 -/
 
 /-- The instruction obligations at every address of `p_big`. -/
@@ -24,139 +22,180 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {dur : Instr → Nat}
     (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0) :
+    (hpw0 : hw.pageWords ≠ 0) {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0) :
     ∀ (t : TCtl) (ins : Instr) (n i : Nat) (c : Ctx),
       BInv (M.code p_big) PBigPcFacts t →
-      (M.code p_big).instr t.pc = some ins →
+      (M.code p_big).instr t.pc = some ins → i < N →
       SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hw.hash) (c := c) (n := n)
         t ins ∧
       EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
         (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t ins := by
-  intro t ins n i c ht hins
+  intro t ins n i c ht hins hiN
   rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-  · exact obl_b0 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_b1 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_b2 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_b3 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c4 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c5 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c6 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c7 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c8 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c9 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c10 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c11 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c12 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c13 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c14 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c15 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c16 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c17 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_a18 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_a19 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_a20 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_a21 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_a22 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_a23 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_a24 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_s25 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_s26 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_s27 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_s28 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_s29 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_s30 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_s31 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c32 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c33 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c34 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c35 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c36 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c37 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c38 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c39 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_c40 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_e41 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_e42 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_e43 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_e44 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_e45 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_e46 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_e47 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_p48 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_p49 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_p50 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_p51 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_p52 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_p53 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_p54 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q55 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q56 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q57 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q58 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q59 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q60 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q61 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q62 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q63 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q64 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q65 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_q66 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g67 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g68 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g69 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g70 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g71 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g72 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g73 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g74 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_g75 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k76 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k77 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k78 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k79 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k80 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k81 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k82 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k83 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k84 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_k85 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r86 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r87 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r88 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r89 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r90 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r91 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r92 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r93 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_r94 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f95 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f96 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f97 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f98 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f99 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f100 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f101 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f102 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f103 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_f104 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_t105 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_t106 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_t107 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_t108 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
-  · exact obl_t109 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+  · exact obl_b0 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_b1 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_b2 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_b3 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c4 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c5 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c6 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j7 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c8 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c9 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j10 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c11 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c12 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j13 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c14 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c15 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c16 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c17 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c18 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j19 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c20 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_c21 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a22 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a23 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a24 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j25 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a26 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_f27 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_f28 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a29 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a30 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a31 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j32 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a33 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a34 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a35 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a36 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a37 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s38 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s39 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s40 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j41 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s42 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s43 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s44 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s45 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_s46 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a47 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a48 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a49 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j50 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a51 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_q52 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_q53 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_q54 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j55 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_q56 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_q57 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_q58 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_q59 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e60 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e61 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e62 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j63 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e64 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e65 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e66 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e67 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_e68 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p69 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p70 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p71 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j72 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p73 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p74 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p75 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p76 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_p77 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_o78 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_o79 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_o80 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j81 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_o82 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_o83 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_o84 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_o85 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_v86 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_v87 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_v88 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j89 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_v90 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_v91 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_v92 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_v93 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_g94 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_g95 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_g96 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j97 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_g98 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_g99 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h100 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h101 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h102 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j103 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h104 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h105 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h106 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k107 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k108 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k109 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j110 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k111 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k112 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j113 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k114 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k115 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k116 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k117 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k118 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k119 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k120 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j121 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k122 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_d123 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h124 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h125 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_h126 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m127 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m128 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m129 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_j130 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m131 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m132 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m133 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_f134 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_l135 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_l136 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m137 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_m138 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a139 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_a140 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_w141 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_w142 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_t143 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_t144 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_t145 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_t146 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_t147 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
 
 
 /-- Ticking the owed instruction keeps the pc-indexed facts. -/
@@ -189,44 +228,35 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw}
     (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0) {c : Ctx} {t t' : TCtl} {ins : Instr}
+    (hpw0 : hw.pageWords ≠ 0) {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0)
+    {c : Ctx} {t t' : TCtl} {ins : Instr}
     {evs : List (Nat × Ev)} {dm w : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t)
     (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c (nextIndex x evs) (t.atJoin (M.code p_big).joinAt) ins t')
     (ih : BInv (M.code p_big) PBigPcFacts
       { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
-    ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq
-  have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 t ins
-    (nextIndex x evs) 0 c ht hins).1
+      evs.Pairwise (fun p q => p.1 < q.1) →
+      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2) :
+    evs.Pairwise (fun p q => p.1 < q.1) →
+    ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  intro hincr q hq hqN
+  have hnN : nextIndex x evs < N := by
+    cases hev : evs with
+    | nil =>
+      rw [hev] at hq
+      cases hq
+    | cons p rest =>
+      rw [hev] at hincr
+      show p.1 < N
+      rcases List.mem_cons.mp hq with rfl | hq'
+      · exact hqN
+      · have hlt := (List.Pairwise_cons.mp hincr).1 q hq'
+        omega
+  have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 hshape0 t ins
+    (nextIndex x evs) (nextIndex x evs) c ht hins hnN).1
   exact ih (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
-    (hw.timingCell dm) w rfl) q hq
-
-/-- The emitting step of the thread classification for `p_big`. -/
-theorem thread_big_emit {M : CodeModel} (F : PBigFacts M)
-    {x : Execution} {hw : Hw}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
-    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0) {c : Ctx} {t t' : TCtl} {ins : Instr}
-    {i : Nat} {e : Ev} {evs : List (Nat × Ev)} {dm w : Nat}
-    (ht : BInv (M.code p_big) PBigPcFacts t)
-    (hins : (M.code p_big).instr t.pc = some ins)
-    (hem : Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i
-      (t.atJoin (M.code p_big).joinAt) ins e t')
-    (ih : BInv (M.code p_big) PBigPcFacts
-      { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
-    AllowedBEvBig hw.pageWords c e ∧
-    ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2 := by
-  have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F
-    hcell0 hrecv0 hpw0 t ins (nextIndex x evs) i c ht hins).2
-  have hstep := bInv_emit_step hem hobl
-  exact ⟨hstep.1, fun q hq => ih
-    (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq⟩
-
-
+    (hw.timingCell dm) w rfl) hincr q hq hqN
 
 /-- A tick event is allowed. -/
 theorem allowed_tick {pw : Nat} {c : Ctx} {d : Nat} {rd : Bool} :
@@ -242,117 +272,81 @@ theorem allowed_touch {pw : Nat} {c : Ctx} {cell w : Nat} :
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))))))))))))))))))))))))
 
-/-- A received answer is allowed. -/
-theorem allowed_recv {pw : Nat} {c : Ctx} {m : Message} :
-    AllowedBEvBig pw c (.recv c m) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
-
-/-- A crash is allowed. -/
-theorem allowed_crash {pw : Nat} {c : Ctx} :
-    AllowedBEvBig pw c .crash :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-
-/-- A transient run in the body is allowed. -/
-theorem allowed_spec {pw : Nat} {c : Ctx} {pc n cell w : Nat} {sc : List TChoice}
-    {ds : Nat} (hrange : pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) :
-    AllowedBEvBig pw c (.spec c pc n cell w sc ds) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hrange⟩))))))))))))))))))))))))))))))))
-
-/-- The last seventeen allowed forms, ending a context among them. -/
-theorem allowed_endCtx_tail {pw : Nat} {c : Ctx} :
-    (  Ev.endCtx c = .fence c .sc ∨
-  Ev.endCtx c = .lockAcquire c 0 0 ∨
-  Ev.endCtx c = .lockWait c 0 ∨
-  Ev.endCtx c = .lockRelease c 0 ∨
-  Ev.endCtx c = .mark c 0 ∨
-  Ev.endCtx c = .require c 0 ∨
-  Ev.endCtx c = .clause c true ∨
-  (∃ d, Ev.endCtx c = .switchDomain c d ∧ (d = 0 ∨ d = 1)) ∨
-  Ev.endCtx c = .ask c 0 ∨
-  (∃ v, Ev.endCtx c = .send c ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
-  (∃ v, Ev.endCtx c = .send c ⟨0, 0, v⟩ 0 false none) ∨
-  (∃ d rd, Ev.endCtx c = .tick c d rd) ∨
-  (∃ cell w, Ev.endCtx c = .touch c cell w) ∨
-  (∃ m, Ev.endCtx c = .recv c m) ∨
-  Ev.endCtx c = .crash ∨
-  (∃ pc n cell w sc ds, Ev.endCtx c = .spec c pc n cell w sc ds ∧
-    pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) ∨
-  Ev.endCtx c = .endCtx c) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-  (Or.inr (Or.inr (rfl))))))))))))))))
-
 /-- Ending a context is allowed. -/
 theorem allowed_endCtx {pw : Nat} {c : Ctx} :
     AllowedBEvBig pw c (.endCtx c) :=
-  (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (allowed_endCtx_tail (pw := pw)))))))))))))))))))
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))))
 
 /-- The tick step of the thread classification for `p_big`. -/
 theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)}
+    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t) (hown : t.owed = some pd)
     (ih : BInv (M.code p_big) PBigPcFacts
       { t with owed := some { pd with ticked := true } } →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+      evs.Pairwise (fun p q => p.1 < q.1) →
+      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
+    (hincr : ((i, .tick c (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) :: evs).Pairwise
+      (fun p q => p.1 < q.1)) :
     ∀ q ∈ (i, .tick c (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) :: evs,
-      AllowedBEvBig hw.pageWords c q.2 := by
+      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
   have htick : BInv (M.code p_big) PBigPcFacts
       { t with owed := some { pd with ticked := true } } :=
     bInv_tick ht hown (pcFacts_tick (bInv_facts ht) hown)
-  intro q hq
+  intro q hq hqN
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact allowed_tick
-  · exact ih htick q hq
+  · exact ih htick (List.Pairwise_cons.mp hincr).2 q hq hqN
 
 /-- The touch step of the thread classification for `p_big`. -/
 theorem thread_big_touch {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)}
+    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t) (hown : t.owed = some pd)
     (ih : BInv (M.code p_big) PBigPcFacts { t with owed := none } →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+      evs.Pairwise (fun p q => p.1 < q.1) →
+      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
+    (hincr : ((i, .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: evs).Pairwise
+      (fun p q => p.1 < q.1)) :
     ∀ q ∈ (i, .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: evs,
-      AllowedBEvBig hw.pageWords c q.2 := by
+      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
   have htoch : BInv (M.code p_big) PBigPcFacts { t with owed := none } :=
     bInv_touch ht hown (pcFacts_touch (bInv_facts ht))
-  intro q hq
+  intro q hq hqN
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact allowed_touch
-  · exact ih htoch q hq
+  · exact ih htoch (List.Pairwise_cons.mp hincr).2 q hq hqN
 
 /-- The transient-run step of the thread classification for `p_big`. -/
 theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)}
+    {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} {N dm : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpcEq : pc = t.pc)
     (ih : BInv (M.code p_big) PBigPcFacts t →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+      evs.Pairwise (fun p q => p.1 < q.1) →
+      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
+    (hincr : ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs).Pairwise
+      (fun p q => p.1 < q.1)) :
     ∀ q ∈ (i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs,
-      AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq
+      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq hqN
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · obtain ⟨hlo, hhi⟩ := pBigBInv_pc_range F.elaborateEq ht
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
     ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
-  · exact ih ht q hq
-
+  · exact ih ht (List.Pairwise_cons.mp hincr).2 q hq hqN
 
 /-- The stop step of the thread classification for `p_big`. -/
 theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm : Nat}
+    {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm N : Nat}
     (htail : StopTail x hw c dm t evs) :
-    ∀ q ∈ (i, .endCtx c) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq
+    ∀ q ∈ (i, .endCtx c) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq _
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -372,13 +366,19 @@ theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
 /-- The stop-then-crash step of the thread classification for `p_big`. -/
 theorem thread_big_stopCrash {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} {dm : Nat}
+    {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} {dm N : Nat}
     (htail : StopTail x hw c dm t evs)
     (ih : BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
-      ∀ q ∈ rest, AllowedBEvBig hw.pageWords c q.2) :
+      rest.Pairwise (fun p q => p.1 < q.1) →
+      ∀ q ∈ rest, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
+    (hincr : ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)).Pairwise
+      (fun p q => p.1 < q.1)) :
     ∀ q ∈ (i, .endCtx c) :: (evs ++ (k, .crash) :: rest),
-      AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq
+      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  have hrest : rest.Pairwise (fun p q => p.1 < q.1) :=
+    (List.Pairwise_cons.mp
+      ((List.pairwise_append.mp (List.Pairwise_cons.mp hincr).2).2.1)).2
+  intro q hq hqN
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -400,89 +400,97 @@ theorem thread_big_stopCrash {M : CodeModel} (F : PBigFacts M)
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-      · exact ih (pBigBInv_init F.elaborateEq c) q hq
+      · exact ih (pBigBInv_init F.elaborateEq c) hrest q hq hqN
 
 /-- The answer step of the thread classification for `p_big`. -/
 theorem thread_big_answer {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)}
+    {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} {N : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t)
     (ih : BInv (M.code p_big) PBigPcFacts t →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
-    ∀ q ∈ (i, .recv c m) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq
+      evs.Pairwise (fun p q => p.1 < q.1) →
+      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
+    (hincr : ((i, .recv c m) :: evs).Pairwise (fun p q => p.1 < q.1)) :
+    ∀ q ∈ (i, .recv c m) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq hqN
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
-  · exact ih ht q hq
+  · exact ih ht (List.Pairwise_cons.mp hincr).2 q hq hqN
 
 /-- The crash step of the thread classification for `p_big`. -/
 theorem thread_big_crash {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {c : Ctx}
-    {i : Nat} {evs : List (Nat × Ev)}
+    {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
     (ih : BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
-    ∀ q ∈ (i, .crash) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq
+      evs.Pairwise (fun p q => p.1 < q.1) →
+      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
+    (hincr : ((i, .crash) :: evs).Pairwise (fun p q => p.1 < q.1)) :
+    ∀ q ∈ (i, .crash) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq hqN
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-  · exact ih (pBigBInv_init F.elaborateEq c) q hq
+  · exact ih (pBigBInv_init F.elaborateEq c) (List.Pairwise_cons.mp hincr).2 q hq hqN
 
-/-- Thread classification for `p_big` over machine B: every event of a thread
-    starting from an invariant control is allowed, under hardware whose
-    registers do not fault, whose page size is nonzero, and in an execution
-    whose cells all have label `0` and whose answers all have label `0` and a
-    word payload. -/
+/-- Thread classification for `p_big` over machine B: every event below `N`
+    of a thread starting from an invariant control is allowed, in an execution
+    whose cells and answers have label `0` and whose memory shape is `0`. -/
 theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) (hpw0 : hw.pageWords ≠ 0)
     (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    {c : Ctx} :
+    {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0) {c : Ctx} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code p_big) hw c t evs →
+      evs.Pairwise (fun p q => p.1 < q.1) →
       BInv (M.code p_big) PBigPcFacts t →
-      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2 := by
+      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
   intro t evs hth
   induction hth with
   | done t =>
-    intro _ q hq
+    intro _ _ q hq _
     cases hq
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
-    intro ht q hq
-    exact thread_big_silent F hcell0 hrecv0 hpw0 ht hins hs ih q hq
+    intro ht hincr q hq hqN
+    exact thread_big_silent F hcell0 hrecv0 hpw0 hshape0 ht hins hs ih hincr q hq hqN
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
-    intro ht q hq
-    have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F hcell0 hrecv0 hpw0 t ins (nextIndex x
-    evs) i c ht hins).2
+    intro ht hincr q hq hqN
+    have hiN : i < N := by
+      rcases List.mem_cons.mp hq with rfl | hq'
+      · exact hqN
+      · have hlt := (List.Pairwise_cons.mp hincr).1 q hq'
+        omega
+    have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F hcell0 hrecv0 hpw0
+      hshape0 t ins (nextIndex x evs) i c ht hins hiN).2
     have hstep := bInv_emit_step hem hobl
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hq
+    rcases List.mem_cons.mp hq with rfl | hq
     · exact hstep.1
-    · exact ih (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq
+    · exact ih (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl)
+        (List.Pairwise_cons.mp hincr).2 q hq hqN
   | @tick t pd i evs hown htk hu _ ih =>
-    intro ht q hq
-    exact thread_big_tick (x := x) ht hown ih q hq
+    intro ht hincr q hq hqN
+    exact thread_big_tick (x := x) ht hown ih hincr q hq hqN
   | @touch t pd i evs hown htk _ ih =>
-    intro ht q hq
-    exact thread_big_touch (x := x) ht hown ih q hq
+    intro ht hincr q hq hqN
+    exact thread_big_touch (x := x) ht hown ih hincr q hq hqN
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
-    intro ht q hq
-    exact thread_big_spec (x := x) F ht hpcEq ih q hq
+    intro ht hincr q hq hqN
+    exact thread_big_spec (x := x) F ht hpcEq ih hincr q hq hqN
   | @stop t i evs dm hown hins hdom htail =>
-    intro _ q hq
-    exact thread_big_stop htail q hq
+    intro _ _ q hq hqN
+    exact thread_big_stop htail q hq hqN
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
-    intro _ q hq
-    exact thread_big_stopCrash F htail ih q hq
+    intro _ hincr q hq hqN
+    exact thread_big_stopCrash F htail ih hincr q hq hqN
   | @answer t i m evs _ ih =>
-    intro ht q hq
-    exact thread_big_answer (x := x) ht ih q hq
+    intro ht hincr q hq hqN
+    exact thread_big_answer (x := x) ht ih hincr q hq hqN
   | @crash t i evs _ ih =>
-    intro _ q hq
-    exact thread_big_crash (x := x) F ih q hq
+    intro _ hincr q hq hqN
+    exact thread_big_crash (x := x) F ih hincr q hq hqN
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
     cases hg
