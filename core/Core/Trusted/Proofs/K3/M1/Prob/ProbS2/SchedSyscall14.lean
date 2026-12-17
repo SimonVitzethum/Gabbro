@@ -21,6 +21,7 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) (privA : Nat)
     {h : List S.SChoice} {t : S.Thread} {d : Nat}
     (ht0 : (S.lastS os h).threads 0 = some t)
+    (hstopping : (S.lastS os h).stopping = [])
     (hd : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 privA h)) d)
     (hbuf : t.buf = []) (hrip16 : t.rip ≤ 16)
@@ -100,7 +101,7 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (S.callState os hw (S.lastS os h) 0 t
           (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
             (S.lastS os h).mapped) [])
-      refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
       · exact hstops_ne (by omega) _
       · intro hsp
         rw [hspawn_none (by omega)] at hsp
@@ -125,6 +126,7 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) (privA : Nat)
     {h : List S.SChoice} {t : S.Thread} {d : Nat}
     (ht0 : (S.lastS os h).threads 0 = some t)
+    (hstopping : (S.lastS os h).stopping = [])
     (hd : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 privA h)) d)
     (hbuf : t.buf = []) (hrip16 : t.rip ≤ 16)
@@ -204,7 +206,7 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (S.callState os hw (S.lastS os h) 0 t
           (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
             (S.lastS os h).mapped) [])
-      refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
       · exact hstops_ne (by omega) _
       · intro hsp
         rw [hspawn_none (by omega)] at hsp
