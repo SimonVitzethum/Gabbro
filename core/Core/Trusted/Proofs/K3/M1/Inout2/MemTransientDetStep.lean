@@ -112,6 +112,7 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
                         cellBases l2 (.branch 8 (base + 4)) := rfl
                     congr 1
                     simp only [touchOf, Touch.mk.injEq]
+                    exact ⟨hpc, rfl, htaddr, funext hreg, funext hreg, hbases, hreg 8⟩
                   rw [← htouch] at htail2
                   obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg hcap hctl' hlab
                   exact ⟨by rw [hn], hw2, by
@@ -146,7 +147,7 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
                         cellBases l2 (.branch 8 (base + 4)) := rfl
                     congr 1
                     simp only [touchOf, Touch.mk.injEq]
-                    exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg, hbases, rfl⟩
+                    exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg, hbases, hreg 8⟩
                   rw [← htouch] at htail2
                   obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg hcap hctl' hlab
                   exact ⟨by rw [hn], hw2, by
