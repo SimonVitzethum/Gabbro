@@ -325,9 +325,9 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega), fun h => absurd h (by omega), ?_, fun h => absurd h (by omega)⟩
+      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (Or.inl ⟨by rw [hpc]; omega, by rw [hpc]; omega⟩), fun h => absurd h (by omega), ?_, fun h => absurd h (by omega)⟩
         intro _
-        rcases hu.failCase.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
+        rcases hu.failCase.2.2.1 (by rw [hpc]; exact Or.inl rfl) with ⟨h1, -⟩ | ⟨-, h2⟩
         · exact (hregn h1).elim
         · exact h2
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
@@ -355,7 +355,7 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         exact absurd h (by omega)
       · intro _
         refine Or.inl ⟨hregn, ?_⟩
-        rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
+        rcases hu.failCase.2.2.1 (by rw [hpc]; exact Or.inl rfl) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
         · exact hcap
         · have h01 : (0 : Nat) = 1 := hregn.symm.trans hreg1
           exact absurd h01 (by decide)
@@ -435,41 +435,41 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hinstr
   cases hexec
   have hpcnew : ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21}).pc = pBigBase + 21 := rfl
+  have hfailJ : PBigFailAt (pBigBase + 21)
+      ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21}),
+      upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
+    unfold PBigFailAt
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      refine Or.inl ?_
+      rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
+      · exact hcap
+      · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.1 (by omega)
+        have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
+        exact absurd h01 (by decide)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
+    · intro h
+      exact absurd h (by omega)
   refine ⟨?_, fun st hst => by cases hst⟩
-    have hfailJ : PBigFailAt (pBigBase + 21)
-        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21}),
-        upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      unfold PBigFailAt
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        refine Or.inl ?_
-        rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
-        · exact hcap
-        · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.1 (by omega)
-          have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
-          exact absurd h01 (by decide)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
   · show (u.ctl 0).pc ≤ pBigBase + 21
     omega
