@@ -45,7 +45,8 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
     · exact ⟨m + 1, by omega⟩
-    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; try unfold TCtl.branched at hpre; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -61,7 +62,6 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -166,7 +166,8 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
     · exact ⟨m + 1, by omega⟩
-    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; try unfold TCtl.branched at hpre; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -182,7 +183,6 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -287,7 +287,8 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
     · exact ⟨m + 1, by omega⟩
-    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; try unfold TCtl.branched at hpre; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -303,7 +304,6 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -408,7 +408,8 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
     · exact ⟨m + 1, by omega⟩
-    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; try unfold TCtl.branched at hpre; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -424,7 +425,6 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc (fun k hk => by rcases hk with hk | ⟨r, hk⟩ <;> cases hk <;> omega)
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
