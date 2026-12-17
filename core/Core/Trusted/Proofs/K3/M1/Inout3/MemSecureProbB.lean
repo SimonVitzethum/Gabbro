@@ -38,6 +38,7 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
     · cases heq
+    · cases heq
       refine (hnot ?_).elim
       rw [hl]
       simp only [Flows, Nat.zero_and]
