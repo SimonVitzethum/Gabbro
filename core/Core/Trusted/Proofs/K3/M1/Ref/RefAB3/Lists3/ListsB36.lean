@@ -302,7 +302,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ <;>
-        simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
+        simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, spawnEvB11, tickEvN, touchEvN,
           reduceCtorEq] at hcase
   have hu0 : xEraseB13.uarchAt 0 (h.timingCell 0) = 0 := rfl
   have hu3 : xEraseB13.uarchAt 3 (h.timingCell 0) = 0 := by
@@ -377,7 +377,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht2bdef]
     simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init,
       TCtl.ctlLab, List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true,
-      List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero]
+      List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero,
+      joinLabel_zero_right, show (M.code rB13).entry 0 = 0 from hpc]
   have hj2 : (M.code rB13).joinAt 2 = some 7 := by rw [hcode]; exact rB13_joinAt2
   have hatJoin2b : ((t2b).atJoin (M.code rB13).joinAt).ctl = [(1 <<< 64, 2)] := by
     show List.filter (fun e => (M.code rB13).joinAt e.2 != some t2b.pc) t2b.ctl = [(1 <<< 64, 2)]
