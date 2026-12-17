@@ -125,8 +125,8 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
 /-- The step `r` ends the cell `(base, g)` in the reading. -/
 theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
     ∃ hf : f < run.length, ∃ c via, via.loc = base ∧ via.gen = g ∧
-      ((∃ d, run[f] = .free c via d) ∨ run[f] = .quarantine c via ∨ run[f] = .revoke c via) := by
-  rcases h with ⟨c, h, d, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩
+      ((∃ d shp, run[f] = .free c via d shp) ∨ run[f] = .quarantine c via ∨ run[f] = .revoke c via) := by
+  rcases h with ⟨c, h, d, shp, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
     refine ⟨hk, ?_⟩
@@ -134,7 +134,7 @@ theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (read
     | free c' via d' shp =>
       rw [hr] at hstep
       cases hstep
-      all_goals exact ⟨_, via, hb, hg, Or.inl ⟨_, rfl⟩⟩
+      all_goals exact ⟨_, via, hb, hg, Or.inl ⟨_, shp, rfl⟩⟩
     | quarantine c' via =>
       rw [hr] at hstep
       cases hstep
