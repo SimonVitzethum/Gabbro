@@ -138,11 +138,156 @@ theorem alloc_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
   · rw [href]
     rfl
 
+/-- Allocating `512` words at base `0` with a status register, from a state with no
+    cells, no durable region and register `0` holding `512`: the allocation step at
+    base `0`, the handle in register `1`, status `1` in register `st`, and the
+    successor reference state. -/
+theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
+    {entry label st : Nat}
+    (hout0 : (M.decl p).outside 0 = false)
+    (hfin : ¬ CodeFinal (M.decl p) u)
+    (hstart : u.ref.started 0 = true) (hend : u.ref.ended 0 = false)
+    (hpc : (u.ctl 0).pc = entry) (hctl : (u.ctl 0).ctl = [])
+    (hinstr : (M.code p).instr entry =
+      some (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false))
+    (hreg0 : ((u.ctl 0).atJoin (M.code p)).reg 0 = 512)
+    (hpage : h.pageWords = 512) (hcells : u.ref.cells = fun _ => none)
+    (hdurR : u.ref.durRegion = none) :
+    ∃ v cell w, CStep (M.code p) (M.decl p) h u
+        (some (.act 0 (some (.alloc 0 0 512 label .data 0
+            (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+              (u.uarch (h.timingCell (u.ref.dom 0)))
+              (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+            (fun _ => some (0, 1)) false))
+          (visibleTo u.ref (some (.alloc 0 0 512 label .data 0
+            (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+              (u.uarch (h.timingCell (u.ref.dom 0)))
+              (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+            (fun _ => some (0, 1)) false)))
+          (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+            (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+          cell w (Instr.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false).readsArrival)) v ∧
+      (v.ctl 0).cap 1 = ⟨0, 0, true⟩ ∧ (v.ctl 0).pc = entry + 1 ∧ (v.ctl 0).ctl = [] ∧
+      (∀ r, (v.ctl 0).reg r =
+        if r = st then 1 % 2 ^ 64 else ((u.ctl 0).atJoin (M.code p)).reg r) ∧
+      (∀ r, (v.ctl 0).lab r =
+        if r = st then joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)
+        else ((u.ctl 0).atJoin (M.code p)).lab r) ∧
+      (v.ctl 0).capLab 1 = joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab) ∧
+      v.ref = Step.apply (Step.apply u.ref
+        (.alloc 0 0 512 label .data 0
+          (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+            (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+          (fun _ => some (0, 1)) false))
+        (.tick 0 (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+            (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+          (Instr.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false).readsArrival) := by
+  have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p))
+      (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+        (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+      u.wallTimeline (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+      (some (.alloc 0 0 512 label .data 0
+        (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+          (u.uarch (h.timingCell (u.ref.dom 0)))
+          (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+        (fun _ => some (0, 1)) false))
+      ((((((u.ctl 0).atJoin (M.code p)).withCap 1
+        ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
+        (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab))).set st 1
+        (joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)))) := by
+    have hsize : 0 < ((u.ctl 0).atJoin (M.code p)).reg 0 := by rw [hreg0]; omega
+    have hover : ∀ b cell, u.ref.cells b = some cell → cell.state ≠ .freed →
+        b + cell.size ≤ 0 ∨ 0 + ((u.ctl 0).atJoin (M.code p)).reg 0 ≤ b := by
+      intro b cell hb _
+      have hb' : (none : Option Cell) = some cell := by
+        rw [← hb, hcells]
+      cases hb'
+    have hcellbase : ∀ cell, u.ref.cells 0 = some cell → cell.state = .freed := by
+      intro cell hb
+      have hb' : (none : Option Cell) = some cell := by
+        rw [← hb, hcells]
+      cases hb'
+    have h0 := Exec.allocS (hw := h) (s := u.ref) (c := 0)
+      (l := (u.ctl 0).atJoin (M.code p))
+      (d := h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+        (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+      (tl := u.wallTimeline) 1 st 0 label 0 0 (fun _ => some (0, 1)) false 0
+      hsize (fun _ _ => Nat.zero_mod _) hover hcellbase (by omega)
+      (fun b n hb => by rw [hdurR] at hb; cases hb)
+    rw [hreg0] at h0
+    exact h0
+  obtain ⟨v, hstep, hvctl, -, href⟩ := act_from (M := M) (p := p) (h := h)
+    (u := u) (c := 0) (instr := .allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+    (r := some (.alloc 0 0 512 label .data 0
+      (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
+        (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
+      (fun _ => some (0, 1)) false))
+    (l := ((((((u.ctl 0).atJoin (M.code p)).withCap 1
+      ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
+      (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab))).set st 1
+      (joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)))))
+    hfin hout0 hstart hend (by rw [hpc]; exact hinstr) hexec
+  refine ⟨v, _, _, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hvctl]
+    show upd ((u.ctl 0).atJoin (M.code p)).cap 1
+        ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩ 1 = ⟨0, 0, true⟩
+    rw [updAtSelf, hcells]
+    rfl
+  · rw [hvctl]
+    show ((u.ctl 0).atJoin (M.code p)).pc + 1 = entry + 1
+    rw [(ctl_atJoin_fields hctl (M.code p)).1, hpc]
+  · rw [hvctl]
+    exact (ctl_atJoin_fields hctl (M.code p)).2.2.2.2.2.2.2.2.2.1
+  · intro r
+    rw [hvctl]
+    show upd ((u.ctl 0).atJoin (M.code p)).reg st (1 % 2 ^ 64) r =
+      if r = st then 1 % 2 ^ 64 else ((u.ctl 0).atJoin (M.code p)).reg r
+    by_cases hr : r = st
+    · subst hr
+      rw [updAtSelf]
+      simp only [↓reduceIte]
+    · rw [updAtOther _ _ hr]
+      simp only [hr, ↓reduceIte]
+  · intro r
+    rw [hvctl]
+    show upd ((u.ctl 0).atJoin (M.code p)).lab st
+        (joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)) r =
+      if r = st then joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)
+      else ((u.ctl 0).atJoin (M.code p)).lab r
+    by_cases hr : r = st
+    · subst hr
+      rw [updAtSelf]
+      simp only [↓reduceIte]
+    · rw [updAtOther _ _ hr]
+      simp only [hr, ↓reduceIte]
+  · rw [hvctl]
+    show upd (((u.ctl 0).atJoin (M.code p)).withCap 1
+        ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).capLab 1
+        (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) 1 =
+      joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab)
+    rw [updAtSelf]
+  · rw [href]
+    rfl
+
 /-- The header of the memory-limit refuter: domain `0` may hold `1` word. -/
 def r16D : List DeclLine := [.memLimit 0 1]
 
-/-- Its body: size `512`, then allocate it. -/
-def r16S : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false]
+/-- Its body: size `512`, allocate it with the status in register `2`, branch on
+    the status to the stop at line `4` (on failure the branch falls through to the
+    stop there as well, past the end of the body). -/
+def r16S : List Stmt := [.const (.num 0) 512, .allocS (.num 1) (.num 2) (.num 0) 0 0 0 false,
+  .branch (.num 2) 4, .stop]
 
 /-- The memory-limit refuter text. -/
 def r16 : String := printTextOf r16D r16S
@@ -162,9 +307,17 @@ theorem r16_textOk : ∀ s ∈ r16S, StmtTextOk s := by
   rcases h2 with h | h
   · subst h
     exact stmtTextOk_const
-  · have h3 := List.mem_singleton.mp h
-    subst h3
-    exact stmtTextOk_alloc
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with h | h
+    · subst h
+      exact stmtTextOk_allocS
+    · have h4 := List.mem_cons.mp h
+      rcases h4 with h | h
+      · subst h
+        exact stmtTextOk_branch
+      · have h5 := List.mem_singleton.mp h
+        subst h5
+        exact stmtTextOk_stop
 
 theorem r16_decls : DeclsWellFormed r16 := by
   refine declsWellFormed_printTextOf r16_declPrintable r16_textOk r16_ne
@@ -189,16 +342,29 @@ theorem r16_decls : DeclsWellFormed r16 := by
         (have h512 := pow64_ge_512; omega))
 
 theorem r16_wellFormed : WellFormedText r16 := by
-  refine wellFormedText_printTextOf r16_declPrintable r16_textOk r16_ne r16_decls ?_ ?_
+  refine wellFormedText_printTextOf r16_declPrintable r16_textOk r16_ne r16_decls (by rfl) ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h
     · subst h
       rcases hst with h | ⟨r, h⟩ <;> cases h
-    · have h3 := List.mem_singleton.mp h
-      subst h3
-      rcases hst with h | ⟨r, h⟩ <;> cases h
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with h | h
+      · subst h
+        rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have h4 := List.mem_cons.mp h
+        rcases h4 with h | h
+        · subst h
+          rcases hst with h | ⟨r, h⟩
+          · cases h
+          · cases h
+            left
+            constructor <;>
+              simp only [r16D, r16S, List.length_cons, List.length_nil] <;> omega
+        · have h5 := List.mem_singleton.mp h
+          subst h5
+          rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r16D, List.mem_singleton, List.not_mem_nil, or_false] at hl
     exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
@@ -253,10 +419,10 @@ theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc1' : (v1.ctl 0).pc = 2 := by
     simpa only [show (1 : Nat) + 1 = 2 from rfl] using hpc1
   have hinstr1 : (M.code r16).instr (v1.ctl 0).pc =
-      some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
+      some (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false) := by
     rw [hpc1', hcode]
     have h0 := elaborateText_printTextOf_instr r16_textOk r16_ne (i := 1)
-      (s := .alloc (.num 1) (.num 0) 0 0 0 false)
+      (s := .allocS (.num 1) (.num 2) (.num 0) 0 0 0 false)
       (by simp only [r16S, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [r16, elaborateStmt, elaborateOperand,
       show r16D.length + 1 = 2 from rfl] using h0
@@ -281,11 +447,11 @@ theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hdurR1 : v1.ref.durRegion = none := by
     rw [href1]
     exact hdurn
-  set d2 := h.dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
+  set d2 := h.dur (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false)
       (v1.uarch (h.timingCell (v1.ref.dom 0)))
-      (ctlView (v1.ctl 0) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) with hd2def
+      (ctlView (v1.ctl 0) (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false)) with hd2def
   obtain ⟨v2, cell2, w2, hstep2, -, -, -, -, -, -, -⟩ :=
-    alloc_act (M := M) (p := r16) (h := h) (u := v1) (entry := 2) (label := 0)
+    allocS_act (M := M) (p := r16) (h := h) (u := v1) (entry := 2) (label := 0) (st := 2)
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
       (by rw [← hpc1']; exact hinstr1) hreg01 hpage hcells1 hdurR1
   refine ⟨r16, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
