@@ -186,7 +186,10 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
       show (0 : Nat) % 2 ^ 64 = 0 from rfl, show ¬ (0 : Nat) = 1 by omega,
       show ¬ (1 : Nat) = 0 by omega, show ¬ (2 : Nat) = 1 by omega,
       show ¬ (0 : Nat) = 2 by omega, show ¬ (1 : Nat) = 2 by omega,
-      show ¬ (0 : Nat) = 3 by omega, show ¬ (2 : Nat) = 3 by omega]
+      show ¬ (0 : Nat) = 3 by omega, show ¬ (2 : Nat) = 3 by omega,
+      show ¬ (1 : Nat) = 3 by omega, show (M.code rB12).entry 0 = 1 from hpc0,
+      show ((some (9 : Nat)) != some 6) = true from rfl,
+      show ((some (9 : Nat)) != some 7) = true from rfl]
   exact thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (eraseB12_dom 0) rfl
     (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
     (thread_emit_tick_touch0 rfl hinstr1 hemits1 (eraseB12_dom 2) hu3 (hdur _ _ _) rfl
