@@ -90,15 +90,17 @@ theorem pcFacts_branched {r k : Nat} {t : TCtl} {ins : Instr}
     receives the answer, its label joins the question register's label, and the
     address advances. -/
 def takeSucc (t : TCtl) (m q j : Nat) (msg : Message) (pc : Nat) : TCtl :=
-  { t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-    msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-    pc := pc + 1 }
+  { t with
+      msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
+      msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
+      pc := pc + 1 }
 
 /-- The successor control of an untaken answer of `p_big`. -/
 def takeNoneSucc (t : TCtl) (m q pc : Nat) : TCtl :=
-  { t with msg := fun q0 => if q0 = m then none else t.msg q0,
-    msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-    pc := pc + 1 }
+  { t with
+      msg := fun q0 => if q0 = m then none else t.msg q0,
+      msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
+      pc := pc + 1 }
 
 /-- A taken answer and advance keep the pc-indexed facts at the successor. -/
 theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Instr}
@@ -143,6 +145,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
     PBigPcFacts (pc + 1)
       { takeSucc t m q j msg pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  unfold takeSucc
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
@@ -227,6 +230,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
     PBigPcFacts (pc + 1)
       { takeNoneSucc t m q pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  unfold takeNoneSucc
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
