@@ -100,7 +100,7 @@ def switchEvB13 : Ev := .switchDomain 0 1
 
 /-- The allocation event of the erasure refuter: `512` words at base
     `0`, label `1`. -/
-def allocEvB13 : Ev := .alloc 0 0 512 0 0 1 .data 0 1 (fun _ => some (0, 1))
+def allocEvB13 : Ev := .alloc 0 0 512 0 0 1 .data 0 1 (fun _ => some (0, 1)) 0
 
 /-- The events of the erasure refuter: constant, allocation, clock,
     store and switch, each with tick and touch. -/

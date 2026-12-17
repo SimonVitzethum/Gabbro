@@ -150,7 +150,7 @@ theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
       (s₀.after (run.take (a + 1 + d))).creator base
           (((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) = c ∨
       ∃ k c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂, a < k ∧ k < a + 1 + d ∧
-        run[k]? = some (.alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂) ∧
+        run[k]? = some (.alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp) ∧
         ((s₀.after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1) =
           ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) := by
   have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1

@@ -28,7 +28,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
   intro lb hlb
   rcases hlb with ⟨a, size, owner, kind, purpose, c₁, d₁, y₁, ha⟩ | ⟨hnone, _⟩
   · have ha' : (readX dom dR run).event a =
-        some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁) := by
+        some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp) := by
       rw [← hgen]
       exact ha
     by_cases hna : a = n

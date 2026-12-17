@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 /-- The run that breaks currency alone: an access on a stale answer. -/
 def runCurrent : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
@@ -33,7 +33,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
     (i = 3 ∧ v = Ev.recv 0 ⟨0, 9, 0⟩) ∨
     (i = 4 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
     Ev.ask 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩,
     Ev.recv 0 ⟨0, 9, 0⟩,
@@ -125,7 +125,7 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   · exact h.1
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,

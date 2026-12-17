@@ -82,7 +82,7 @@ theorem extraTyped : ∀ j, j < 16 → j + 19 ≠ 26 → (bExtraList (xCell 0 0 
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem typed_erfuellbar : ∃ x : Execution, Typed x :=
-  ⟨Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)),
+  ⟨Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
     .access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] (fun _ => 0), typed_of rfl⟩
 
 theorem indepTyped : (∀ j, j < bLegCount → j ≠ 26 → (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD j True) ∧

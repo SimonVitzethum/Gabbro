@@ -19,7 +19,7 @@ open Gabbro.Core.Ref
 /-- The run that breaks disjointness alone: two overlapping live allocations. -/
 def runDisjoint : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
      Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)]
     (fun _ => 0)
 
@@ -28,7 +28,7 @@ theorem runDisjoint_event : ∀ i v, runDisjoint.event i = some v →
     (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) ∨
     (i = 1 ∧ v = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
     Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)] : List Ev)[i]? = some v) := h
   have hlen : i < 2 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
@@ -83,7 +83,7 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
   · exact h.1
 theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
      Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)]
     (fun _ => 0) runDisjoint_sw
   exact w

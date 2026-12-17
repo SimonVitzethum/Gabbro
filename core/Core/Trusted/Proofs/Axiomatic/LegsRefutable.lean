@@ -117,7 +117,7 @@ theorem progressesB_refutable (hw : Hw) :
 
 /-- An execution whose one cell declares no slot and is read. -/
 def untypedAccess : Execution :=
-  Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none),
+  Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0,
     .access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] fun _ => 0
 
 /-- Typed memory can fail: the access goes to a cell whose layout declares no slot. -/
@@ -139,7 +139,7 @@ theorem typed_refutable : ¬ Typed untypedAccess := by
       rw [h1] at hn
       cases hn
     | succ n =>
-      change ([Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none),
+      change ([Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0,
         Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] : List Ev)[n + 2]? = some _ at hn
       rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_nil] at hn
       cases hn

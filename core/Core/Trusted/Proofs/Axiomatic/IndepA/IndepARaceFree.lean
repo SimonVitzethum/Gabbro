@@ -20,7 +20,7 @@ open Gabbro.Core.Ref
 /-- The run that breaks race freedom alone: a shared cell, an unordered read and write. -/
 def runRaceFree : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
      Ev.spawn 0 1 0,
      Ev.share 0 1 ⟨0, 0, true⟩,
      Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
@@ -35,7 +35,7 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
     (i = 3 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) ∨
     (i = 4 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
     Ev.spawn 0 1 0,
     Ev.share 0 1 ⟨0, 0, true⟩,
     Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
@@ -147,7 +147,7 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
   · exact h.1
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
      Ev.spawn 0 1 0,
      Ev.share 0 1 ⟨0, 0, true⟩,
      Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
