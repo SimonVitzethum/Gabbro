@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.PBig.Big2.SegB2b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big2.SegB2c
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.SegHelp4
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.SegHelp6
 @[expose] public section
