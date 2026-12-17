@@ -28,10 +28,10 @@ open Gabbro.Core.Goal
 def sessRemB (t : TCtl) : Nat :=
   match t.owed with
   | none =>
-    if t.pc = 4 then 1
-    else if t.pc = 3 then 3
-    else if t.pc = 2 then 5
-    else if t.pc = 5 then 7
+    if t.pc = 7 then 1
+    else if t.pc = 6 then 3
+    else if t.pc = 5 then 5
+    else if t.pc = 8 then 7
     else 8
   | some pd =>
     match pd.ins with
