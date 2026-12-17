@@ -145,7 +145,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     have hb_preempt : ∀ {t : Nat} {st : Step}, t < i → run[t]? = some st → st.ctx = c → st.ofHw = false →
         (∀ k, t < k → k < i → run[k]? ≠ some .crash) → Hb (readX dom dR run) t i := by
       intro t st ht hst hctx hof hnc
-      exact stepHb_read hR (StepHb.sync ⟨ht, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      exact stepHb_read hR (StepHb.sync ⟨ht, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨c₀, c, st, hri, hst, Or.inl ⟨hctx, hof⟩, hnc⟩)))))))))⟩)
     refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
     · by_cases hcr : (readX dom dR run).CrashBetween a i
