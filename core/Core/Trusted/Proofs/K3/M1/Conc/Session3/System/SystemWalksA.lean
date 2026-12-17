@@ -84,21 +84,23 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
       generalize hst1 : state (t + 1) = st1 at hs
       generalize hlab : label t = lb at hs
       cases hs
-      · exact Or.inl ⟨_, _, hlab⟩
-      · exact Or.inl ⟨_, _, hlab⟩
-      · exact Or.inl ⟨_, _, hlab⟩
-      · exact Or.inr hlab
-      · exact Or.inr hlab
-      · exact Or.inr hlab
-      · exact Or.inr hlab
-    rcases hlabform with ⟨k, e, rfl⟩ | rfl
-    · by_cases hk : k = 0
+      · exact Or.inl ⟨_, _, rfl⟩
+      · exact Or.inl ⟨_, _, rfl⟩
+      · exact Or.inl ⟨_, _, rfl⟩
+      · exact Or.inr rfl
+      · exact Or.inr rfl
+      · exact Or.inr rfl
+      · exact Or.inr rfl
+    rcases hlabform with ⟨k, e, hlab2⟩ | hlab2
+    · rw [hlab2]
+      by_cases hk : k = 0
       · right
         simp only [only, hk]
         exact if_neg (by omega)
       · left
         simp only [only, hk]
-    · exact Or.inl rfl
+    · rw [hlab2]
+      exact Or.inl rfl
   have h0f := hforms t 0 (show (0 : Nat) < 2 by omega)
   have h1f := hforms t 1 (show (1 : Nat) < 2 by omega)
   rcases h0f with h0n | h0form <;> rcases h1f with h1n | h1form
