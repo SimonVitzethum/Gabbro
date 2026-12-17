@@ -23,17 +23,17 @@ open Gabbro.Core.IdealRun
 
 /-- The program-counter behaviour of a classified step at `p_spawnjoin`. -/
 def SjPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
-  (l = some FamB.f1JumpLabel ∧ ((u.ctl 0).pc = 1 ∧ (v.ctl 0).pc = 2 ∨
-    (u.ctl 0).pc = 7 ∧ (v.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∧ (v.ctl 0).pc = 9)) ∨
-  (l = some sjSendLabel ∧ ((u.ctl 0).pc = 2 ∧ (v.ctl 0).pc = 3 ∨
-    (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7 ∨
-    (u.ctl 0).pc = 9 ∧ (v.ctl 0).pc = 10)) ∨
-  (l = some sjSpawnLabel ∧ (u.ctl 0).pc = 3 ∧ (v.ctl 0).pc = 4) ∨
-  (l = some sjJoinLabel ∧ (u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6) ∨
+  (l = some FamB.f1JumpLabel ∧ ((u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5 ∨
+    (u.ctl 0).pc = 10 ∧ (v.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 12)) ∨
+  (l = some sjSendLabel ∧ ((u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6 ∨
+    (u.ctl 0).pc = 7 ∧ (v.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∧ (v.ctl 0).pc = 10 ∨
+    (u.ctl 0).pc = 12 ∧ (v.ctl 0).pc = 13)) ∨
+  (l = some sjSpawnLabel ∧ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7) ∨
+  (l = some sjJoinLabel ∧ (u.ctl 0).pc = 8 ∧ (v.ctl 0).pc = 9) ∨
   (l = some sjEndLabel ∧ u.ref.started 1 = true ∧ u.ref.ended 1 = false ∧
-    (v.ctl 0).pc = (u.ctl 0).pc ∧ (v.ctl 1).pc = 8) ∨
+    (v.ctl 0).pc = (u.ctl 0).pc ∧ (v.ctl 1).pc = 11) ∨
   (∃ c m, l = some (.env (.recv c m), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 1 ∧ (v.ctl 1).pc = 8) ∨
+  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 4 ∧ (v.ctl 1).pc = 11) ∨
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
@@ -174,7 +174,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 2
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              3 := by
+              6 := by
             rw [updAtSelf]
             show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
             rw [haj0.1, hpc]
@@ -335,7 +335,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         subst hinstr
         cases hexec
         have hvpc1 : ((upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin))) 1).pc =
-            8 := by
+            11 := by
           simp only [upd, ↓reduceIte]
           exact haj1.1.trans hpc1
         have hvpc0 : ((upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin))) 0).pc =
@@ -362,10 +362,10 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       · have hlab : l = some (.env .crash, false) := by
           rw [hl]
           exact rfl
-        have hpc0 : ((Ctl.init (elaborateText p_spawnjoin)) 0).pc = 1 := by
+        have hpc0 : ((Ctl.init (elaborateText p_spawnjoin)) 0).pc = 4 := by
           simp only [Ctl.init, pSpawnJoin_entry_all,
-            show ¬ ((3 : Nat) = 4) by omega, ↓reduceIte]
-        have hpc1' : ((Ctl.init (elaborateText p_spawnjoin)) 1).pc = 8 := by
+            show ¬ ((0 : Ctx) = 1) by omega, ↓reduceIte]
+        have hpc1' : ((Ctl.init (elaborateText p_spawnjoin)) 1).pc = 11 := by
           simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
         apply Or.inl
