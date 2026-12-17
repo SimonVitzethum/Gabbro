@@ -315,7 +315,9 @@ theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       simp only [viewOf]
     · simp only [privPayload]
     · intro x y hx hy
-      simp only [allocOutcome] at hx
+      have h0 : allocOutcome ((none, lastState u0 h) : Choice).1 = none := rfl
+      rw [h0] at hx
+      cases hx
 
 /-- A draw-free deterministic continuation of a reached history is reached. -/
 theorem reached_iterHist_of_noDraw {decl : Decl} {u0 : CSys} {A : Adversary}
