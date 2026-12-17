@@ -57,7 +57,7 @@ theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     rotate_left 4
     · have hi1 := (xShB_cases i _ hs)
       have hj := xShB_cases j _ hj2
@@ -87,11 +87,11 @@ theorem xShB_noEndsLoses : (∀ f base gen, ¬ xShB.Ends f base gen) ∧
   constructor
   · intro f base gen hE
     simp only [Execution.Ends] at hE
-    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
 
 /-- The unheld share run is spatially safe: it has no access. -/
@@ -114,8 +114,8 @@ theorem xShB_temporal : Temporal xShB := by
   · intro f g base gen hf _
     exact (xShB_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, heq⟩ := hca
-    obtain ⟨c', dur', _, heq'⟩ := hcb
+    obtain ⟨c, dur, _, _, heq⟩ := hca
+    obtain ⟨c', dur', _, _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       rcases xShB_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
       · exact h
@@ -131,7 +131,7 @@ theorem xShB_disjointRace : Disjoint xShB ∧ RaceFree xShB := by
   have hsize : ∀ a b s g o l k p, xShB.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     rcases xShB_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
@@ -139,8 +139,8 @@ theorem xShB_disjointRace : Disjoint xShB ∧ RaceFree xShB := by
   refine ⟨?_, ?_⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, heq⟩ := ha
-    obtain ⟨c', dur', _, heq'⟩ := hb
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
     have ha0 : a = 0 := by
       rcases xShB_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
       · exact h
