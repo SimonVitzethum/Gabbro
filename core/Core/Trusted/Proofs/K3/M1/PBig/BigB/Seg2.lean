@@ -111,8 +111,8 @@ theorem obl_c5 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
         TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inl ⟨ba, gen, owner,
-        dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false), _, _, ?_, hb512,
-        Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
+        dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false),
+        (cellKindOf 0).withExec false, 0, ?_, hb512, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · refine bInv_of_pc_range hM
           (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
@@ -208,7 +208,8 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
         TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inl ⟨ba, gen, owner,
-        dur (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false), _, _, ?_, hb512,
+        dur (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false),
+        (cellKindOf 2).withExec false, 0, ?_, hb512,
         Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩, ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · refine bInv_of_pc_range hM
