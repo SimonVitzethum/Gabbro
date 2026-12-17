@@ -1,4 +1,5 @@
 module
+public import Core.Trusted.Code
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
