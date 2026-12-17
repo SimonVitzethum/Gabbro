@@ -111,9 +111,10 @@ theorem Emits.allocP_erfuellbar :
         (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
           (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))
           (joinLabel (t.lab pages) t.ctlLab))
-        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
-            capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)
-              else t.capLab r, pc := t.pc + 1 }).put st 1
+        (({ t with
+          cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
+          capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
+          pc := t.pc + 1 }).put st 1
           (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i))) ∧
       0 < t.reg pages * hw.pageWords := by
   have hx : ({ TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : TCtl).reg 0 *
@@ -143,9 +144,10 @@ theorem Emits.allocPFail_erfuellbar :
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
           (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false)
-        (({ t with cap := fun r => if r = k then noHandle else t.cap r,
-            capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)
-              else t.capLab r, pc := t.pc + 1 }).put st 0
+        (({ t with
+          cap := fun r => if r = k then noHandle else t.cap r,
+          capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
+          pc := t.pc + 1 }).put st 0
           (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i))) := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0), hwZero,
     fun _ => 0, 0, 1, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
