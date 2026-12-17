@@ -89,7 +89,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       ((u.ctl 0).atJoin (M.code p_big)).reg pg = 0 ∨
         ((u.ctl 0).atJoin (M.code p_big)).reg pg = 1)
     (hbranch : ∀ r t, i = .branch r t →
-      ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = (u.ctl 0).pc + 2 ∧
+      ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 9 ∧
         (u.ctl 0).pc = pBigBase + 1)
     (hlock96 : ∀ lk rk, i = .lock lk rk → (u.ctl 0).pc = pBigBase + 96)
     (hjump : ∀ t, i ≠ .jump t) (hjoin : ∀ r, i ≠ .join r)
@@ -100,7 +100,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       PBigInv t ∧ (t.ctl 0).pc = l'.pc ∧
       Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline i r l' ∧
       (((u.ctl 0).pc ≠ pBigBase + 1 → (t.ctl 0).pc = (u.ctl 0).pc + 1) ∧
-        ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = pBigBase + 3)) := by
+        ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 9)) := by
   have hb : pBigBase = 6 := pBigBase_eq
   have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by omega
   by_cases hpc1eq : (u.ctl 0).pc = pBigBase + 1
@@ -116,8 +116,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
       fun hne => (hne hpc1eq).elim, fun _ => by
         rw [hpcv]
-        show tb = pBigBase + 3
-        omega⟩
+        exact ht2⟩
   cases i with
   | const r n =>
     have hexec := @Exec.const h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))

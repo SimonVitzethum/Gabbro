@@ -139,7 +139,7 @@ theorem k3m1_nv491_big_redirect {M : CodeModel} (hM : M.elaborate = elaborateTex
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = (TChoice.redirect 0).ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 1 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 1 (by omega) (by have hb := pBigBase_eq; omega)
   have hstarted0 : u.ref.started 0 = true := by rw [hu.started 0]
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
   have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)
@@ -204,7 +204,7 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = (TChoice.alloc 0).ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by have hb := pBigBase_eq; omega)
   have hstarted0 : u.ref.started 0 = true := by rw [hu.started 0]
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
   have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)
@@ -248,7 +248,7 @@ theorem k3m1_nv491_big_forward {M : CodeModel} (hM : M.elaborate = elaborateText
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = (TChoice.forward 0).ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 22 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 22 (by omega) (by have hb := pBigBase_eq; omega)
   have hstarted0 : u.ref.started 0 = true := by rw [hu.started 0]
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
   have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)

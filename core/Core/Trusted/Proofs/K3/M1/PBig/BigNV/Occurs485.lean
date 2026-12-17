@@ -29,7 +29,7 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
         (Step.alloc 0 0 512 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
   have hb : pBigBase = 6 := pBigBase_eq
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[5]? = some (.alloc (.num 1) (.num 0) 0 1 3 false) := by
     rw [pBigS_cryptoWrap (show (1 : Nat) < 9 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -89,7 +89,7 @@ theorem k3m1_nv485_big_crypto {M : CodeModel} (hM : M.elaborate = elaborateText)
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.crypto 0 ⟨0, 0, true⟩ none 3 none 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 8 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 8 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[8]? = some (.crypto (.num 1) (some (.num 2)) 3 none) := by
     rw [pBigS_cryptoWrap (show (4 : Nat) < 9 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -117,7 +117,7 @@ theorem k3m1_nv485_big_wrap {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.wrap 0 ⟨0, 0, true⟩ 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 9 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 9 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[9]? = some (.wrap (.num 1) (.num 3)) := by
     rw [pBigS_cryptoWrap (show (5 : Nat) < 9 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -145,7 +145,7 @@ theorem k3m1_nv485_big_free {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.free 0 ⟨0, 0, true⟩ 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 10 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 10 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[10]? = some (.free (.num 1)) := by
     rw [pBigS_cryptoWrap (show (6 : Nat) < 9 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -174,7 +174,7 @@ theorem k3m1_nv485_big_allocFail {M : CodeModel} (hM : M.elaborate = elaborateTe
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.allocFail 0 0 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 17 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 17 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[17]? = some (.alloc (.num 1) (.num 0) 0 0 0 false) := by
     rw [pBigS_allocFail (show (1 : Nat) < 2 by omega)]
     simp only [pBigAllocFailSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -207,7 +207,7 @@ theorem k3m1_nv485_big_access_store {M : CodeModel} (hM : M.elaborate = elaborat
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩ none 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 22 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 22 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[22]? = some (.store (.num 1) (.num 3) (.num 2) .sc 0 1 none) := by
     rw [pBigS_access (show (4 : Nat) < 7 by omega)]
     simp only [pBigAccessSeg, allocPairBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -236,7 +236,7 @@ theorem k3m1_nv485_big_access_load {M : CodeModel} (hM : M.elaborate = elaborate
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.access 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .sc, 0, none, 1, 0, 0⟩ none 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 23 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 23 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[23]? = some (.load (.num 3) (.num 1) (.num 3) .sc 0 1) := by
     rw [pBigS_access (show (5 : Nat) < 7 by omega)]
     simp only [pBigAccessSeg, allocPairBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -264,7 +264,7 @@ theorem k3m1_nv485_big_tick {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.tick 0 0 false).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[0]? = some (.const (.num 5) 1) := by
     rw [pBigS_branch (show (0 : Nat) < 4 by omega)]
     simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -292,7 +292,7 @@ theorem k3m1_nv485_big_touch {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.touch 0 0 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega) (by omega)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[0]? = some (.const (.num 5) 1) := by
     rw [pBigS_branch (show (0 : Nat) < 4 by omega)]
     simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
