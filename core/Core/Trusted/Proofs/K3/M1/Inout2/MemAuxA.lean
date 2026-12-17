@@ -18,10 +18,10 @@ open Gabbro.Core.Axiomatic
 
 /-- The allocation step of `p_mem` (with every prior cell freed) keeps the reference
     invariant. -/
-theorem memRefInv_allocStep {s : State} (hs : MemRefInv s) {b d : Nat}
+theorem memRefInv_allocStep {s : State} (hs : MemRefInv s) {b d shp : Nat}
     (hb : b + 512 ≤ 2 ^ 64)
     (hfreed : ∀ l cell, s.cells l = some cell → cell.state = .freed) :
-    MemRefInv (Step.apply s (.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false)) := by
+    MemRefInv (Step.apply s (.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
   have hkeep : s.keeps 0 b 512 0 .data false = false := by
