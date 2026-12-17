@@ -62,8 +62,10 @@ theorem impl_mid_writeBack_unit_erfuellbar :
       · show h.faults = false
         exact hf
       · show h.imageIntact = true
-        exact hrows.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self))
+        have h18 : (18 : Nat) ∈ M0.rowsOf p0 := by
+          rw [p0_rowsOf]
+          exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+        exact hrows.1 18 h18
     · show h.blindHost = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
       exact (hrows.2.2)
   have hpc0 : ((M0.init p0).ctl 0).pc = 3 := by
