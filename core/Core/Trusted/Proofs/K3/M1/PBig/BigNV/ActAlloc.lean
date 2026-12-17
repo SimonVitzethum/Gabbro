@@ -182,8 +182,8 @@ theorem pBig_act_clock {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       rw [hiso] at hh
       cases hh
     have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
-      (h.dur (.clock r) (u.uarch (h.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.clock r))) u.wallTimeline r
+      (h.dur (.clock cr) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.clock cr))) u.wallTimeline cr
       (u.ref.elapsed (u.ref.dom 0)) hprem
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
@@ -194,8 +194,8 @@ theorem pBig_act_clock {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
           h.wall u.wallTimeline = h.wall u.wallTimeline) := by
       exact ⟨fun hh => (hiso hh).elim, fun _ => rfl⟩
     have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
-      (h.dur (.clock r) (u.uarch (h.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.clock r))) u.wallTimeline r
+      (h.dur (.clock cr) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.clock cr))) u.wallTimeline cr
       (h.wall u.wallTimeline) hprem
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
