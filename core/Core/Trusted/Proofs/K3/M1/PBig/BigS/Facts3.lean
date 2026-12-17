@@ -68,7 +68,7 @@ theorem bigLockSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     ∀ cc t, x.1 ≠ S.SInstr.jcc cc t := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   simp only [bigLockSegT, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl <;>
+  rcases hx with rfl | rfl <;>
     refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩ <;>
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
 
@@ -129,38 +129,25 @@ theorem bigTailSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩ <;>
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
 
-/-- Facts of the `CryptoWrap` segment: the three guarded allocations (jumps to the block
-    joins, guard jumps to the failure moves) and the five tail moves without jumps. -/
+/-- Facts of the `CryptoWrap` segment: the three guarded allocations (no unconditional jumps,
+    guard jumps to the exit at `off + 63` resp. the failure blocks at `off + 59` and
+    `off + 54`), the success tail and failure blocks (unconditional jumps to the exit). -/
 theorem bigCryptoWrapSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigCryptoWrapSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 17 ∨ t = off + 34 ∨ t = off + 51) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 ∨ t = off + 33 ∨ t = off + 50) := by
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 63) ∧
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 63 ∨ t = off + 59 ∨ t = off + 54) := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   simp only [bigCryptoWrapSegT, List.mem_append, List.mem_cons, List.mem_singleton,
     List.not_mem_nil, or_false, or_assoc] at hx
-  rcases hx with hx1 | hx2 | hx3 | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨(allocOneT_facts hx1).1, fun t ht => by
-      have h := (allocOneT_facts hx1).2.1 t ht
-      rw [h]
-      omega, fun cc t ht => by
-      have h := (allocOneT_facts hx1).2.2 cc t ht
-      rw [h]
-      omega⟩
-  · exact ⟨(allocOneT_facts hx2).1, fun t ht => by
-      have h := (allocOneT_facts hx2).2.1 t ht
-      rw [h]
-      omega, fun cc t ht => by
-      have h := (allocOneT_facts hx2).2.2 cc t ht
-      rw [h]
-      omega⟩
-  · exact ⟨(allocOneT_facts hx3).1, fun t ht => by
-      have h := (allocOneT_facts hx3).2.1 t ht
-      rw [h]
-      omega, fun cc t ht => by
-      have h := (allocOneT_facts hx3).2.2 cc t ht
-      rw [h]
-      omega⟩
+  rcases hx with hx1 | hx2 | hx3 | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl
+  · exact ⟨(allocOneT_facts hx1).1, fun t ht => ((allocOneT_facts hx1).2.1 t ht).elim,
+      fun cc t ht => Or.inl ((allocOneT_facts hx1).2.2 cc t ht)⟩
+  · exact ⟨(allocOneT_facts hx2).1, fun t ht => ((allocOneT_facts hx2).2.1 t ht).elim,
+      fun cc t ht => Or.inr (Or.inl ((allocOneT_facts hx2).2.2 cc t ht))⟩
+  · exact ⟨(allocOneT_facts hx3).1, fun t ht => ((allocOneT_facts hx3).2.1 t ht).elim,
+      fun cc t ht => Or.inr (Or.inr ((allocOneT_facts hx3).2.2 cc t ht))⟩
   · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
       fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
@@ -171,24 +158,48 @@ theorem bigCryptoWrapSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
       fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
       fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨by simp only [S.SInstr.encodable], fun t ht => ?_,
+      fun cc t ht => by injection ht⟩
+    injection ht with ht'
+    exact ht'.symm
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨by simp only [S.SInstr.encodable], fun t ht => ?_,
+      fun cc t ht => by injection ht⟩
+    injection ht with ht'
+    exact ht'.symm
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨by simp only [S.SInstr.encodable], fun t ht => ?_,
+      fun cc t ht => by injection ht⟩
+    injection ht with ht'
+    exact ht'.symm
 
-/-- Facts of the `CtEq` segment: encodable; unconditional jumps to the six joins, conditional
-    jumps to the two guard failure paths and the four guarded-operation joins. -/
+/-- Facts of the `CtEq` segment: encodable; the unconditional jumps (the success tail's and the
+    failure block's) target the exit at `off + 48`, and the conditional jumps are the two
+    guards, to the exit resp. the failure block at `off + 44`. -/
 theorem bigCtEqSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigCtEqSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 17 ∨ t = off + 33 ∨ t = off + 40 ∨
-      t = off + 46 ∨ t = off + 53 ∨ t = off + 59) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 ∨ t = off + 32 ∨ t = off + 39 ∨
-      t = off + 45 ∨ t = off + 52 ∨ t = off + 58) := by
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 48) ∧
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 48 ∨ t = off + 44) := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
   simp only [bigCtEqSegT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false, or_assoc] at hx
-  rcases hx with rfl | rfl | rfl | rfl | hg1 | rfl | rfl | rfl | rfl | rfl | rfl | hg2 |
+  rcases hx with rfl | rfl | rfl | rfl | hg1 | rfl | rfl | rfl | rfl | rfl | hg2 |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl <;> first
+    rfl | rfl | rfl | rfl <;> first
     | (refine ⟨bigGuard_encodable hg1, fun t ht => ?_,
         fun cc t ht => Or.inl ((bigGuard_jumps hg1).2 cc t ht)⟩
        simp only [bigGuard, List.mem_cons, List.mem_singleton, List.not_mem_nil,
@@ -196,7 +207,7 @@ theorem bigCtEqSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
        rcases hg1 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
          injection ht)
     | (refine ⟨bigGuard_encodable hg2, fun t ht => ?_,
-        fun cc t ht => Or.inr (Or.inl ((bigGuard_jumps hg2).2 cc t ht))⟩
+        fun cc t ht => Or.inr ((bigGuard_jumps hg2).2 cc t ht)⟩
        simp only [bigGuard, List.mem_cons, List.mem_singleton, List.not_mem_nil,
          or_false] at hg2
        rcases hg2 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
