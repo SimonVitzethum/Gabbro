@@ -76,7 +76,8 @@ def PBigPhase (u : CSys) : Prop :=
       ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 3).loc) ∧
     (pBigBase + 14 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17 →
       ((u.ctl 0).cap 2).loc ≠ ((u.ctl 0).cap 3).loc) ∧
-    (pBigBase + 114 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 119 →
+    ((pBigBase + 112 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 119) ∧
+      ((u.ctl 0).cap 4) ≠ noCap →
       ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 4).loc)) ∧
   (((pBigBase + 117 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 118) →
       u.ref.word ((u.ctl 0).cap 1).loc = 7 ∧
