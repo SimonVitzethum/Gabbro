@@ -215,204 +215,244 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
     intro htpc p base size gen owner label kind purpose d ly hp0 hp1
     cases hem with
     | @alloc _ _ _ _ _ _ _ ba gen owner _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
         exact pBig_alloc_label_instr F hins rfl
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @free _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @load _ _ _ _ _ _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @store _ _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @swap _ _ _ _ _ _ _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @fence _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @send _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @ask _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @grant _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @quarantine _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @revoke _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @erase _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @persist _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @protect _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @spawn _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @join _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @switchDomain _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @clock _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @crypto _ _ _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @wrap _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @lock _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @lockWait _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih htpc p base size gen owner label kind purpose d ly hp0 hp1
     | @unlock _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @ctEq _ _ _ _ _ _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @mark _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @require _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @assert _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @share _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @mac _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @preempt _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @allocFail _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @allocS _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
         exact (pBig_no_allocS F hins rfl).elim
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @allocSFail _ _ _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @allocP _ _ _ _ _ ba gen owner _ _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
         exact pBig_allocP_label_instr F hins rfl
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
     | @allocPFail _ _ _ _ _ =>
+      simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label kind purpose d ly hp0 hp1
   | @tick t pd i evs hown htk hu _ ih =>
     intro htpc p base size gen owner label kind purpose d ly hp0 hp1
+    simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc p base size gen owner label kind purpose d ly hp0 hp1
   | @touch t pd i evs hown htk _ ih =>
     intro htpc p base size gen owner label kind purpose d ly hp0 hp1
+    simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc p base size gen owner label kind purpose d ly hp0 hp1
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro htpc p base size gen owner label kind purpose d ly hp0 hp1
+    simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc p base size gen owner label kind purpose d ly hp0 hp1
   | @stop t i evs dm hown hins hdom htail =>
     intro _ p base size gen owner label kind purpose d ly hp0 hp1
+    simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · rcases htail.1 p hp0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ <;> rw [hm] at hp1 <;> cases hp1
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro _ p base size gen owner label kind purpose d ly hp0 hp1
+    simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · rcases List.mem_append.mp hp0 with hp1' | hp1'
@@ -424,11 +464,13 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
             rw [F.entryEq c]; omega) p base size gen owner label kind purpose d ly hp1' hp1
   | @answer t i m evs _ ih =>
     intro htpc p base size gen owner label kind purpose d ly hp0 hp1
+    simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc p base size gen owner label kind purpose d ly hp0 hp1
   | @crash t i evs _ ih =>
     intro _ p base size gen owner label kind purpose d ly hp0 hp1
+    simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih (show pBigBase ≤ (TCtl.init (M.code p_big) c).pc ∧
