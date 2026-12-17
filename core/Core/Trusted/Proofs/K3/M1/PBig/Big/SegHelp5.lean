@@ -278,7 +278,7 @@ theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w :
     by_cases hc' : c' = 0
     · subst hc'
       simp only [updAtSelf]
-      refine ⟨Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_⟩
+      refine ⟨rfl, rfl, rfl, ?_⟩
       intro e he
       cases he
     · simp only [updAtOther _ _ hc']
