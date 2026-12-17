@@ -38,7 +38,7 @@ theorem obl_r86 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hreg0A : (t.atJoin (M.code p_big).joinAt).reg 0 = 512 := h0sA (by omega)
   have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0 (by intro h; cases h)
-  obtain ⟨hrel6A, hreg6A⟩) := hrel6A (by omega)
+  obtain ⟨hrel6A, hreg6A⟩ := hrel6A (by omega)
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs
@@ -54,7 +54,7 @@ theorem obl_r86 {M : CodeModel} (hM : M.elaborate = elaborateText)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
           simp only [hreg0A, hlab0A, hrel6A, hctlLabA, hai, Bool.true_and,
-            Bool.true_eq_true, ↓reduceIte, joinLabel_zero_zero], hreg6A⟩)))))))))))))))))))))))))), ?_⟩
+            Bool.true_eq_true, ↓reduceIte, joinLabel_zero_zero], hreg6A⟩))))))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
