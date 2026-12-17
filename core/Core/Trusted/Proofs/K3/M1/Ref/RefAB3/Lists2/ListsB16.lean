@@ -79,7 +79,7 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
 /-- The allocation event of the memory refuter: `512` words at base `0`,
     generation `0`, owner `0`, label `0`, data, purpose `0`, duration
     `1`, with the flat layout. -/
-def allocEv16 : Ev := .alloc 0 0 512 0 0 0 .data 0 1 (fun _ => some (0, 1))
+def allocEv16 : Ev := .alloc 0 0 512 0 0 0 .data 0 1 (fun _ => some (0, 1)) 0
 
 /-- The events of the memory refuter: the constant's tick and touch,
     the allocation, its tick and touch. -/

@@ -41,15 +41,15 @@ def wrapDestH : Handle := ⟨2, 0, true⟩
     comparison or domain switch follows it, so the wrap read-back conjuncts are vacuous at the persist
     before it. -/
 def wrapEvs : List Ev :=
-  [.alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none), .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1)),
+  [.alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none) 0, .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
     .persist 0 wrapKeyH, .wrap 0 wrapKeyH 2, .erase 0 wrapDestH]
 
 /-- The wrap execution: the list above read as an event graph. -/
 def wrapX : Execution := Execution.ofList wrapEvs (fun _ => 0)
 
 theorem wrapX_cases : ∀ i (e : Ev), wrapX.event i = some e →
-    (i = 0 ∧ e = .alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none)) ∨
-    (i = 1 ∧ e = .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨
+    (i = 0 ∧ e = .alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none) 0) ∨
+    (i = 1 ∧ e = .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 2 ∧ e = .persist 0 wrapKeyH) ∨ (i = 3 ∧ e = .wrap 0 wrapKeyH 2) ∨
     (i = 4 ∧ e = .erase 0 wrapDestH) := by
   intro i e h
