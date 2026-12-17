@@ -38,14 +38,14 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
             (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
               (u.uarch (h.timingCell (u.ref.dom 0)))
               (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-            (fun _ => some (0, 1)) false
-            (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0) (((u.ctl 0).atJoin (M.code p)).ctlLab))))
+            (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+              (((u.ctl 0).atJoin (M.code p)).ctlLab))))
           (visibleTo u.ref (some (.alloc 0 0 512 label .data 0
             (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
               (u.uarch (h.timingCell (u.ref.dom 0)))
               (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-            (fun _ => some (0, 1)) false)
-            (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0) (((u.ctl 0).atJoin (M.code p)).ctlLab))))
+            (fun _ => some (0, 1)) false) (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+              (((u.ctl 0).atJoin (M.code p)).ctlLab))))
           (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
@@ -64,8 +64,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
           (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-          (fun _ => some (0, 1)) false
-          (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0) (((u.ctl 0).atJoin (M.code p)).ctlLab))))
+          (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+            (((u.ctl 0).atJoin (M.code p)).ctlLab))))
         (.tick 0 (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
@@ -79,8 +79,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
         (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
           (u.uarch (h.timingCell (u.ref.dom 0)))
           (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-        (fun _ => some (0, 1)) false
-        (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0) (((u.ctl 0).atJoin (M.code p)).ctlLab))))
+        (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab))))
       ((((((u.ctl 0).atJoin (M.code p)).withCap 1
         ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
         (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
@@ -115,8 +115,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
       (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
         (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-      (fun _ => some (0, 1)) false
-      (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0) (((u.ctl 0).atJoin (M.code p)).ctlLab))))
+      (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab))))
     (l := ((((((u.ctl 0).atJoin (M.code p)).withCap 1
       ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
       (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
