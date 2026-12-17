@@ -111,25 +111,9 @@ theorem holds_of_mem_ite {C : Prop} [Decidable C] {l : List Nat} {h : Hw}
     cases hi
 
 open Classical in
-/-- The trusted rows of a printed text, expanded. -/
+/-- The trusted rows of a printed text are exactly the rows its text selects. -/
 theorem rowsOf_printTextOf_eq {M : CodeModel} {ds : List DeclLine} {ss : List Stmt} :
-    M.rowsOf (printTextOf ds ss) =
-      rowsOfText (printTextOf ds ss) ++
-        (if (∃ pc r k d pu, (M.code (printTextOf ds ss)).instr pc =
-              some (.mac r k d pu)) ∨
-            (∃ pc k n pu al, (M.code (printTextOf ds ss)).instr pc =
-              some (.crypto k n pu al)) ∨
-            (∃ pc k d, (M.code (printTextOf ds ss)).instr pc = some (.wrap k d)) ∨
-            (∃ pc k sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.alloc k sz lb 1 pu ly ex)) ∨
-            ∃ pc k st sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
-        (if ∃ pc r a b, (M.code (printTextOf ds ss)).instr pc =
-            some (.ctEq r a b) then [5, 15] else []) ++
-        (if ((S.osCatalogue (osOfText (printTextOf ds ss))).map
-            fun c => c.io.blind).getD false = true then [5, 15] else []) ++
-        [7] ++
-        (if (M.decl (printTextOf ds ss)).faults = none then [3] else []) :=
+    M.rowsOf (printTextOf ds ss) = rowsOfText (printTextOf ds ss) :=
   rfl
 
 /-- The keyed-shape rows `5, 10, 12, 15` hold of the reference hardware. -/
@@ -161,28 +145,11 @@ theorem holds_of_mem_3 {C : Prop} [Decidable C] {h : Hw}
     omega)) hi
 
 open Classical in
-/-- Membership in the trusted rows of a printed text, expanded to its six parts. -/
+/-- Membership in the trusted rows of a printed text is membership in its selected rows. -/
 theorem rowsOf_mem_cases_disj {M : CodeModel} {ds : List DeclLine} {ss : List Stmt}
     {i : Nat} (hi : i ∈ M.rowsOf (printTextOf ds ss)) :
-    ((((i ∈ rowsOfText (printTextOf ds ss) ∨
-      i ∈ (if (∃ pc r k d pu, (M.code (printTextOf ds ss)).instr pc =
-              some (.mac r k d pu)) ∨
-            (∃ pc k n pu al, (M.code (printTextOf ds ss)).instr pc =
-              some (.crypto k n pu al)) ∨
-            (∃ pc k d, (M.code (printTextOf ds ss)).instr pc = some (.wrap k d)) ∨
-            (∃ pc k sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.alloc k sz lb 1 pu ly ex)) ∨
-            ∃ pc k st sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else [])) ∨
-      i ∈ (if ∃ pc r a b, (M.code (printTextOf ds ss)).instr pc =
-            some (.ctEq r a b) then [5, 15] else [])) ∨
-      i ∈ (if ((S.osCatalogue (osOfText (printTextOf ds ss))).map
-            fun c => c.io.blind).getD false = true then [5, 15] else [])) ∨
-      i ∈ [7]) ∨
-      i ∈ (if (M.decl (printTextOf ds ss)).faults = none then [3] else []) := by
-  rw [rowsOf_printTextOf_eq] at hi
-  repeat (rw [List.mem_append] at hi)
-  exact hi
+    i ∈ rowsOfText (printTextOf ds ss) :=
+  hi
 
 /-- Every catalogue row selected by the trusted rows of a printed text without a host
     line, on the reference hardware under any model pinned to the trusted elaboration,
@@ -196,21 +163,8 @@ theorem rowsOf_mem_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h)
     (hrow : ∀ i ∈ rowsOfText (printTextOf ds ss), (catalogue i).holds h)
     {i : Nat} (hi : i ∈ M.rowsOf (printTextOf ds ss)) :
-    (catalogue i).holds h := by
-  classical
-  have hdisj := rowsOf_mem_cases_disj hi
-  refine Or.elim hdisj (fun h => ?_) (fun h => ?_)
-  · refine Or.elim h (fun h => ?_) (fun h => ?_)
-    · refine Or.elim h (fun h => ?_) (fun h => ?_)
-      · refine Or.elim h (fun h => ?_) (fun h => ?_)
-        · refine Or.elim h (fun h => hrow i h)
-            (fun h => holds_of_mem_keys hholds h)
-        · exact holds_of_mem_5_15 hholds h
-      · exact holds_of_mem_5_15 hholds h
-    · simp only [List.mem_singleton] at h
-      subst h
-      exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-  · exact holds_of_mem_3 hholds h
+    (catalogue i).holds h :=
+  hrow i hi
 
 /-- The code of a printed text under a pinned model, with no declared devices, is its
     elaboration. -/
