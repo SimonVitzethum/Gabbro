@@ -96,7 +96,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
             exact Nat.add_le_add_left (by decide) _
       · exact ⟨fun _ => hu.capDistinct.1 (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h.2 (by intro hh; simp only [CSys.ctl, Ctl.set, updAtSelf, Nat.zero_mod] at hh; exact absurd hh (by decide))⟩
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
@@ -274,7 +274,14 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).word ((u.ctl 0).cap 2).loc = 0
         simp only [Step.apply]
         rw [if_neg]
-        · exact hu.content.2 (Or.inl (by omega))
+        · have hreg8old : (u.ctl 0).reg 8 = 1 := by
+            rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap2⟩ | ⟨hreg1, -⟩
+            · exfalso
+              obtain ⟨-, hwrite2, -⟩ := hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
+              rw [hcap2] at hwrite2
+              exact absurd hwrite2 (by decide)
+            · exact hreg1
+          exact hu.content.2 ⟨⟨by omega, by omega⟩, hreg8old⟩
         · intro hcond
           obtain ⟨_, hb1, hb2⟩ := hcond
           rw [hsize] at hb2

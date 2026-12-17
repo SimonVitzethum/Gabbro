@@ -394,7 +394,7 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · exact h2
       · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by decide)
@@ -453,14 +453,14 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by decide)⟩
       · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun _ => hu.regVals.2.2 (by omega)⟩
+          fun _ => hu.regVals.2.2.1 (by omega)⟩
       · exact fun h => absurd h (by decide)
       · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun h => absurd h (by decide)⟩
       · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by decide)
@@ -471,8 +471,6 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
-/-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
-    segment on allocation failure. -/
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
 theorem act_grantJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
@@ -521,7 +519,7 @@ theorem act_grantJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
         fun h => absurd h (by decide)⟩
     · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
         fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
-    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
     · exact fun h => absurd h (by decide)
     · exact fun _ => hu.askedCount (by omega)
     · exact fun h => absurd h (by decide)

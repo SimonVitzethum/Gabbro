@@ -318,11 +318,42 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
   cases hexec with
   | branchTaken r t hregn =>
     have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 (pBigBase + 11)).pc = pBigBase + 11 := rfl
+    have hfailT : PBigFailAt (pBigBase + 11)
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 (pBigBase + 11)),
+        upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
+      unfold PBigFailAt
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro _
+        rcases hu.failCase.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨hreg1, hcap2⟩
+        · exact (hregn h1).elim
+        · exact Or.inr ⟨hreg1, hcap2⟩
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h.1 (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
     refine ⟨?_, fun st hst => by cases hst⟩
     refine inv_branch hu rfl rfl ?_ ?_
     · show (u.ctl 0).pc ≤ pBigBase + 11
       omega
-    · refine pBigPhase_intro (q := pBigBase + 11) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · refine pBigPhase_intro (q := pBigBase + 11) (hfail := hfailT) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
