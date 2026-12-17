@@ -49,7 +49,7 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
       exact hold cell h rfl rfl rfl rfl rfl rfl rfl rfl
     | true =>
       cases hr : run[n] with
-      | alloc c b size label kind purpose dur layout exec =>
+      | alloc c b size label kind purpose dur layout exec shp =>
         rw [hr, apply_alloc_cells] at h
         split at h
         · next hb =>
@@ -59,7 +59,7 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
           rw [readRun_get _ run n hnl, hr]
           rfl
         · exact hold cell h rfl rfl rfl rfl rfl rfl rfl rfl
-      | free c via dur =>
+      | free c via dur shp =>
         rw [hr, apply_free_cells] at h
         split at h
         · next hb =>
@@ -149,13 +149,13 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
     rw [after_succ _ run hnl]
     by_cases ht : touchesCells run[n] = true
     · cases hr : run[n] with
-      | alloc c b0 size label kind purpose dur layout exec =>
+      | alloc c b0 size label kind purpose dur layout exec shp =>
         rw [apply_alloc_cells]
         by_cases hb : b = b0
         · subst hb
           simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
         · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
-      | free c via dur =>
+      | free c via dur shp =>
         rw [apply_free_cells]
         by_cases hb : b = via.loc
         · subst hb

@@ -187,7 +187,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       have h1 := ho.1
       rw [show o = c from hctx, hc] at h1
       cases h1
-    | alloc o base size label kind purpose dur layout exec =>
+    | alloc o base size label kind purpose dur layout exec shp =>
       rw [hr] at ho hctx
       have h1 := ho.1
       rw [show o = c from hctx, hc] at h1

@@ -68,7 +68,7 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
   | false => exact ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg, hl⟩
   | true =>
     cases r with
-    | alloc c b size label kind purpose dur layout exec =>
+    | alloc c b size label kind purpose dur layout exec shp =>
       unfold Dead
       rw [apply_alloc_cells]
       split
@@ -79,7 +79,7 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
         show g ≤ cell.gen + 1
         omega
       · exact ⟨cell, hc, hg, hl⟩
-    | free c via dur =>
+    | free c via dur shp =>
       unfold Dead
       rw [apply_free_cells]
       split
@@ -131,7 +131,7 @@ theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (read
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
     refine ⟨hk, ?_⟩
     cases hr : run[f] with
-    | free c' via d' =>
+    | free c' via d' shp =>
       rw [hr] at hstep
       cases hstep
       all_goals exact ⟨_, via, hb, hg, Or.inl ⟨_, rfl⟩⟩

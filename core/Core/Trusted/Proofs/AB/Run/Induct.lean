@@ -140,7 +140,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           show ev.ctx ≠ c
           rw [hctxo]
           exact hoc
-        | alloc o base size label kind purpose dur layout exec =>
+        | alloc o base size label kind purpose dur layout exec shp =>
           have hout := ho.1
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
           refine simInv_other (fun e' he' => ?_) rfl rfl hinv

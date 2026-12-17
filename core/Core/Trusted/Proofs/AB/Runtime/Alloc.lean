@@ -25,7 +25,7 @@ theorem readStep_alloc_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx}
     ∃ label' kind' layout exec, r = .alloc c base size label' kind' purpose dur layout exec ∧
       gen = (s.cells base).elim 0 fun cell => cell.gen + 1 := by
   cases r with
-  | alloc c' b sz lb kd pp du layout exec =>
+  | alloc c' b sz lb kd pp du layout exec shp =>
     cases hr
     exact ⟨_, _, _, _, rfl, rfl⟩
   | _ => cases hr
@@ -76,7 +76,7 @@ theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step) (h : GenAtLeast b
   | false => exact ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg⟩
   | true =>
     cases r with
-    | alloc c b size label kind purpose dur layout exec =>
+    | alloc c b size label kind purpose dur layout exec shp =>
       unfold GenAtLeast
       rw [apply_alloc_cells]
       split
@@ -87,7 +87,7 @@ theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step) (h : GenAtLeast b
         show g ≤ cell.gen + 1
         omega
       · exact ⟨cell, hc, hg⟩
-    | free c via dur =>
+    | free c via dur shp =>
       unfold GenAtLeast
       rw [apply_free_cells]
       split
@@ -133,7 +133,7 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
   | false => exact Or.inl ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg, hsz, hst⟩
   | true =>
     cases r with
-    | alloc c b size label kind purpose dur layout exec =>
+    | alloc c b size label kind purpose dur layout exec shp =>
       left
       unfold Alive
       rw [apply_alloc_cells]
@@ -142,7 +142,7 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
         subst hb
         exact absurd (hms.2.1 cell hc) hst
       · exact ⟨cell, hc, hg, hsz, hst⟩
-    | free c via dur =>
+    | free c via dur shp =>
       by_cases hb : base = via.loc
       · subst hb
         obtain ⟨⟨_, cell', hc', _, hgen⟩, _⟩ := hms
@@ -356,7 +356,7 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.
       (r = .fault x.2 0) ∨
       (r = .crash ∧ s.inDurable x.2 = false) := by
   cases r with
-  | alloc c b size lb kd p du ly ex =>
+  | alloc c b size lb kd p du ly ex shp =>
     cases hk : s.keeps c b size lb kd ex with
     | true =>
       left
@@ -445,14 +445,14 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
       exact ⟨c1, h1, ho, hl, hs⟩
     | true =>
       cases st with
-      | alloc c b size lb kd p du ly ex =>
+      | alloc c b size lb kd p du ly ex shp =>
         rw [apply_alloc_cells]
         by_cases hb : base = b
         · subst hb
           exact absurd hget (hno (m + d) (by omega) (by omega) c size lb kd p du ly ex)
         · rw [if_neg hb]
           exact ⟨c1, h1, ho, hl, hs⟩
-      | free c via dur =>
+      | free c via dur shp =>
         rw [apply_free_cells]
         split
         · next hb =>

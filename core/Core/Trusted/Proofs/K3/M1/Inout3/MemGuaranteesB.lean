@@ -137,7 +137,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
           ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
           ⟨pc, n, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
         · have h2 : lb = 0 := congrArg (fun ev : Ev => match ev with
-            | .alloc _ _ _ _ _ l _ _ _ _ => l | _ => 0) heq3
+            | .alloc _ _ _ _ _ l _ _ _ _ shp => l | _ => 0) heq3
           rw [h2]
           show (0 : Nat) &&& 0 = 0
           rfl

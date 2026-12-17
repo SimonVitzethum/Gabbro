@@ -79,7 +79,7 @@ theorem occursTemporal : Temporal occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     cases ev with
-    | alloc _ _ _ _ _ _ _ _ _ => cases huses
+    | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
     | allocFail _ _ _ _ _ _ _ _ => cases huses
     | fault _ _ => cases huses
     | lockWait _ _ => cases huses
@@ -90,7 +90,7 @@ theorem occursTemporal : Temporal occursX := by
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
     | preempt _ _ _ => cases huses
-    | free cf hf df =>
+    | free cf hf df shp =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree i cf hf df hev
       subst h1

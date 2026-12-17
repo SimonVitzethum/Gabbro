@@ -32,7 +32,7 @@ theorem pBigCellsOk_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCellsOk s)
     (hf : PBigFormX h s r) : PBigCellsOk (r.apply s) := by
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     obtain ⟨hc, hlabel, hexec, hsize, hlayout, hfit, hkindord, hdisj, hfree, hdur, hwidth⟩ :=
       pBig_alloc_formX hf
     subst hc
@@ -77,7 +77,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
         · rw [updAtOther _ _ hb0] at hb
           rw [updAtOther _ _ hb'0] at hb'
           exact hok.2 b b' cell cell' hb hb' hne hst hst'
-  | free c via dur =>
+  | free c via dur shp =>
     obtain ⟨hc, hUs, hwrite⟩ := pBig_free_formX hf
     subst hc
     have hcells : (Step.apply s (.free 0 via dur 0)).cells =

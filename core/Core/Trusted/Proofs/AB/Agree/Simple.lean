@@ -67,7 +67,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
-    | free c' via d' =>
+    | free c' via d' shp =>
       cases hstep
       exact hms.2
     | _ => cases hstep
@@ -83,7 +83,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
-    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
       injection hstep with _ hb0 hs0
       subst hb0
       subst hs0
@@ -107,7 +107,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       generalize run[n] = rn
       intro hsn hmsn
       cases rn with
-      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
         injection hsn with _ _ hs0 _ _ _ _ _ _ hly0
         rw [hly0]
         exact hmsn.2.2.2.2.2.1
@@ -147,7 +147,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
         generalize run[n] = rn
         intro hsn hmsn
         cases rn with
-        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
           injection hsn with _ hb0 hs0 _ _ _ _ _ _ _
           rw [hb0, hs0]
           exact hmsn.2.2.2.2.1

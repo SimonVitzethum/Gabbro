@@ -251,7 +251,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h1 := ho.1
       rw [show o = c from hctx, hc] at h1
       cases h1
-    | alloc o base size label kind purpose dur layout exec =>
+    | alloc o base size label kind purpose dur layout exec shp =>
       rw [hr] at ho hctx
       have h1 := ho.1
       rw [show o = c from hctx, hc] at h1
@@ -418,7 +418,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         have h2 := hpc.2
         rw [hep] at h2
         cases h2
-      | alloc c' base size label kind purpose dur layout exec =>
+      | alloc c' base size label kind purpose dur layout exec shp =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hdur, hkind, hpos, hexec, _, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
         subst hdur hkind hexec hly

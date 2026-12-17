@@ -28,11 +28,11 @@ theorem ev_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : r
 theorem apply_cells_gen {base : Loc} (s : State) (r : Step) (h : ∀ sz, r.allocExtent ≠ some (base, sz)) :
     ((Step.apply s r).cells base).map Cell.gen = (s.cells base).map Cell.gen := by
   cases r with
-  | alloc c b size label kind purpose dur layout exec =>
+  | alloc c b size label kind purpose dur layout exec shp =>
     have hne : base ≠ b := fun he => h size (by rw [he]; rfl)
     show ((if base = b then _ else s.cells base).map Cell.gen) = _
     rw [if_neg hne]
-  | free c via dur =>
+  | free c via dur shp =>
     show ((if base = via.loc then _ else s.cells base).map Cell.gen) = _
     split
     · next he =>
@@ -76,7 +76,7 @@ theorem gen_last_alloc {dom : Ctx → Domain} {run : Run} {a : Nat} {base : Loc}
     generalize run[a] = r
     intro ha
     cases r with
-    | alloc c b size label kind purpose dur layout exec =>
+    | alloc c b size label kind purpose dur layout exec shp =>
       have ha' : (b, size) = (base, asz) := Option.some.inj ha
       injection ha' with hb _
       show ((if base = b then _ else _ : Option Cell).map Cell.gen) = _
@@ -119,7 +119,7 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) :
   intro r h
   cases r with
   | access c via ev a d => exact h
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     show ((decide (base ≤ l) && decide (l < base + size)) || false) = false
     rw [show (decide (base ≤ l) && decide (l < base + size)) = false from h]
     rfl
@@ -219,7 +219,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   | some ra =>
     rw [hra] at ha
     cases ra with
-    | alloc c' b' sz' label kind purpose dur layout exec =>
+    | alloc c' b' sz' label kind purpose dur layout exec shp =>
       have ha' : (b', sz') = (cap.loc, asz) := Option.some.inj ha
       injection ha' with hb' hs'
       have heA : (readX dom dR run).event a = some (.alloc c' b' sz'
@@ -232,7 +232,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       | some rj =>
         rw [hrj] at hJ
         cases rj with
-        | alloc c2 b2 s2 label2 kind2 purpose2 dur2 layout2 exec2 =>
+        | alloc c2 b2 s2 label2 kind2 purpose2 dur2 layout2 exec2 shp =>
           have hJ' : (b2, s2) = (b, s) := Option.some.inj hJ
           injection hJ' with hb2 hs2
           rw [← hb2] at h1

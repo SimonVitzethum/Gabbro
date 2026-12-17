@@ -141,7 +141,7 @@ theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
     ∀ b cell, (r.apply s).cells b = some cell → 0 < cell.size ∧ cell.size ≤ 1 ∧ b + cell.size ≤ 2 ^ 64 := by
   intro b cell hb
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     simp only [Step.apply, upd] at hb
     by_cases hbeq : b = base
     · rw [if_pos hbeq] at hb
@@ -154,7 +154,7 @@ theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
         Nat.le_of_ble_eq_true hleB, Nat.le_of_ble_eq_true hbndB⟩
     · rw [if_neg hbeq] at hb
       exact hs b cell hb
-  | free c via dur =>
+  | free c via dur shp =>
     simp only [Step.apply, upd] at hb
     by_cases hbeq : b = via.loc
     · rw [if_pos hbeq] at hb

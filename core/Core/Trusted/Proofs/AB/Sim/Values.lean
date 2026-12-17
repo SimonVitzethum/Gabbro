@@ -83,7 +83,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       have hU : (e.kind.writes && decide (e.loc = addr)) = true := hP.1
       rw [Bool.and_eq_true, decide_eq_true_eq] at hU
       exact Or.inl ⟨h, e, a, d, hx.symm, hU.1, hU.2, by simp only [valueIn, hev]⟩
-    | alloc c base size gen owner label kind purpose dur ly =>
+    | alloc c base size gen owner label kind purpose dur ly shp =>
       exact Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, hx.symm⟩,
         by simp only [valueIn, hev]⟩)
     | erase c h => exact Or.inr (Or.inl ⟨Or.inr ⟨c, h, hx.symm⟩, by simp only [valueIn, hev]⟩)

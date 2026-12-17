@@ -203,7 +203,7 @@ theorem crypto_keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
   rw [hk, take_succ_get hu, readRun_snoc, hru]
   have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
-  have hkeep := keepsIn_alloc hv.labels c base size lb kd p du ly ex
+  have hkeep := keepsIn_alloc hv.labels c base size lb kd p du ly ex shp
   rw [hd, hlen] at hkeep
   rw [hkeep]
 
@@ -236,7 +236,7 @@ theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domai
   | access c via ev a d =>
       simp only [Step.writeConverges] at hc
       exact Or.inl ⟨_, _, _, _, ev_of_run hr, hc.1, hc.2⟩
-  | alloc c base size lb kd p du ly ex =>
+  | alloc c base size lb kd p du ly ex shp =>
       simp only [Step.writeConverges] at hc
       exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hc.2.1, hc.2.2,
         fun hk => absurd ((crypto_keepsAt_run hR hr).mp hk) (by rw [hc.1]; exact Bool.false_ne_true)⟩))
