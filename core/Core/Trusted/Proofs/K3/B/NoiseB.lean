@@ -352,7 +352,7 @@ theorem xPlain_execsB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     the tick stays invisible, as no answer arrived before its reading point). -/
 theorem implB_mid_noise_erfuellbar :
     ∃ (x : Execution) (ls : List (Option (Ev × Bool))),
-      IsUnit (implB (fun y => y = x) (fun _ => false) none) 0 [] ls
+      IsUnit (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = x) (fun _ => false) none) 0 [] ls
         [sendEvN, noiseEvN, tickEvN, touchEvN] := by
   refine ⟨Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN] (fun _ => 0) none,
     [some (sendEvN.untimed, sendEvN.shown (fun _ => false) none []),
@@ -360,7 +360,7 @@ theorem implB_mid_noise_erfuellbar :
      some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, noiseEvN]),
      some (touchEvN.untimed, touchEvN.shown (fun _ => false) none
        [sendEvN, noiseEvN, tickEvN])], ?_⟩
-  have h1 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+  have h1 : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
         (fun _ => 0) none) (fun _ => false) none).step []
       (some (sendEvN.untimed, sendEvN.shown (fun _ => false) none []))
       [sendEvN] :=
@@ -368,7 +368,7 @@ theorem implB_mid_noise_erfuellbar :
       fun i hi => by
         have hi' : i < 1 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
-  have h2 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+  have h2 : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
         (fun _ => 0) none) (fun _ => false) none).step [sendEvN]
       (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN]))
       [sendEvN, noiseEvN] :=
@@ -376,7 +376,7 @@ theorem implB_mid_noise_erfuellbar :
       fun i hi => by
         have hi' : i < 2 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
-  have h3 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+  have h3 : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
         (fun _ => 0) none) (fun _ => false) none).step [sendEvN, noiseEvN]
       (some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, noiseEvN]))
       [sendEvN, noiseEvN, tickEvN] :=
@@ -384,7 +384,7 @@ theorem implB_mid_noise_erfuellbar :
       fun i hi => by
         have hi' : i < 3 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
-  have h4 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+  have h4 : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
         (fun _ => 0) none) (fun _ => false) none).step [sendEvN, noiseEvN, tickEvN]
       (some (touchEvN.untimed, touchEvN.shown (fun _ => false) none
         [sendEvN, noiseEvN, tickEvN]))
@@ -393,7 +393,7 @@ theorem implB_mid_noise_erfuellbar :
       fun i hi => by
         have hi' : i < 4 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
-  have hmid : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+  have hmid : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
         (fun _ => 0) none) (fun _ => false) none).midCan [sendEvN]
       (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN])) 0 = true :=
     rfl
