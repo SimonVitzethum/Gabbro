@@ -156,40 +156,40 @@ theorem actChoice_succ_pc {code : Code} {hw : Hw} {u : CSys} {i : Instr}
     taken payload. -/
 def endsFuel (u : CSys) : Nat :=
   match (u.ctl 0).pc with
-  | 2 => 0
-  | 3 => 4
-  | 4 => if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3
-  | 5 => if (u.ctl 0).reg 2 = 0 then 1 else 2
   | 6 => 0
-  | 7 => 1
-  | 8 => 0
-  | 9 => 2
+  | 7 => 4
+  | 8 => if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3
+  | 9 => if (u.ctl 0).reg 2 = 0 then 1 else 2
+  | 10 => 0
+  | 11 => 1
+  | 12 => 0
+  | 13 => 2
   | _ => 0
 
-theorem endsFuel_pc2 {u : CSys} (hpc : (u.ctl 0).pc = 2) : endsFuel u = 0 := by
+theorem endsFuel_pc2 {u : CSys} (hpc : (u.ctl 0).pc = 6) : endsFuel u = 0 := by
   simp only [endsFuel, hpc, ↓reduceIte]
 
-theorem endsFuel_pc3 {u : CSys} (hpc : (u.ctl 0).pc = 3) : endsFuel u = 4 := by
+theorem endsFuel_pc3 {u : CSys} (hpc : (u.ctl 0).pc = 7) : endsFuel u = 4 := by
   simp only [endsFuel, hpc, show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
 
-theorem endsFuel_pc4 {u : CSys} (hpc : (u.ctl 0).pc = 4) :
+theorem endsFuel_pc4 {u : CSys} (hpc : (u.ctl 0).pc = 8) :
     endsFuel u = if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3 := by
   simp only [endsFuel, hpc, show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
 
-theorem endsFuel_pc5 {u : CSys} (hpc : (u.ctl 0).pc = 5) :
+theorem endsFuel_pc5 {u : CSys} (hpc : (u.ctl 0).pc = 9) :
     endsFuel u = if (u.ctl 0).reg 2 = 0 then 1 else 2 := by
   simp only [endsFuel, hpc, show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
 
-theorem endsFuel_pc6 {u : CSys} (hpc : (u.ctl 0).pc = 6) : endsFuel u = 0 := by
+theorem endsFuel_pc6 {u : CSys} (hpc : (u.ctl 0).pc = 10) : endsFuel u = 0 := by
   simp only [endsFuel, hpc, show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
 
-theorem endsFuel_pc7 {u : CSys} (hpc : (u.ctl 0).pc = 7) : endsFuel u = 1 := by
+theorem endsFuel_pc7 {u : CSys} (hpc : (u.ctl 0).pc = 11) : endsFuel u = 1 := by
   simp only [endsFuel, hpc, show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
 
-theorem endsFuel_pc8 {u : CSys} (hpc : (u.ctl 0).pc = 8) : endsFuel u = 0 := by
+theorem endsFuel_pc8 {u : CSys} (hpc : (u.ctl 0).pc = 12) : endsFuel u = 0 := by
   simp only [endsFuel, hpc, show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
 
-theorem endsFuel_pc9 {u : CSys} (hpc : (u.ctl 0).pc = 9) : endsFuel u = 2 := by
+theorem endsFuel_pc9 {u : CSys} (hpc : (u.ctl 0).pc = 13) : endsFuel u = 2 := by
   simp only [endsFuel, hpc, show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
 
 /-- From an invariant, not ended state of `p_ends`, context `0` reaches a
