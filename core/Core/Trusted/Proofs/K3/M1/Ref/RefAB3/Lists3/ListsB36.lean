@@ -49,7 +49,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ((TCtl.init (M.code rB13) 0).atJoin (M.code rB13).joinAt).ctlLab).next) with ht1def
   have hpc1 : t1.pc = 1 := by show (TCtl.init (M.code rB13) 0).pc + 1 = 1; rw [hpc]
   have hinstr1 : (M.code rB13).instr t1.pc =
-      some (.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false) := by rw [hpc1, hcode]
+      some (.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false) := by
+    rw [hpc1, hcode]
     have h0 := elaborateText_printTextOf_instr rB13_textOk rB13_ne (i := 1)
       (s := .allocS (.num 1) (.num 3) (.num 0) 1 0 0 false)
       (by simp only [rB13S, List.getElem?_cons_succ, List.getElem?_cons_zero])
@@ -90,7 +91,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (joinLabel (1 <<< 64) ((t2b.atJoin (M.code rB13).joinAt).ctlLab))).next)) with ht3def
   have hpc3 : t3.pc = 5 := by show t2b.pc + 1 = 5; rw [hpc2b]
   have hinstr3 : (M.code rB13).instr t3.pc =
-      some (.store 1 0 2 .sc 0 1 none) := by rw [hpc3, hcode]
+      some (.store 1 0 2 .sc 0 1 none) := by
+    rw [hpc3, hcode]
     have h0 := elaborateText_printTextOf_instr rB13_textOk rB13_ne (i := 5)
       (s := .store (.num 1) (.num 0) (.num 2) .sc 0 1 none)
       (by simp only [rB13S, List.getElem?_cons_succ, List.getElem?_cons_succ,
