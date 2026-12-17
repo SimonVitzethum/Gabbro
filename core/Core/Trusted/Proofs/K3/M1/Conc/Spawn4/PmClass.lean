@@ -172,9 +172,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           cases hexec
           have hvpc : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 2
-                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 2 := by
+                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 5 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 2
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 2
@@ -199,9 +199,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 2
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
-              3 := by
+              6 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 2).pc =
               (u.ctl 2).pc := by
@@ -222,9 +222,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- spawn at 3
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
-              4 := by
+              10 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 4
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 10
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 2).pc =
               (u.ctl 2).pc := by
@@ -245,9 +245,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
                 (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
                 (joinLabel (1 <<< 64)
                   ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next) 0).pc
-              = 5 := by
+              = 8 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
@@ -271,9 +271,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           cases hexec
           have hvpc : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 0
-                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 6 := by
+                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 9 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 9
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 0
@@ -300,9 +300,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 6
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
-              7 := by
+              10 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 10
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 2).pc =
               (u.ctl 2).pc := by
@@ -323,7 +323,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- stop at 7 for context 0
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt))) 0).pc =
-              7 := by
+              10 := by
             simp only [upd, ↓reduceIte]
             exact haj0.1.trans hpc
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt))) 2).pc =
@@ -360,9 +360,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 8 for context 2
           cases hexec
           have hvpc : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 2).pc =
-              9 := by
+              12 := by
             rw [updAtSelf]
-            show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 9
+            show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 12
             rw [haj2.1, hpc]
           have hvpc0 : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc =
               (u.ctl 0).pc := by
