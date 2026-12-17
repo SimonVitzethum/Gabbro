@@ -205,7 +205,7 @@ theorem endsAdv_second {M : CodeModel} (hE : M.elaborate = elaborateText)
         ([endsAdv hw (M.init p_ends) []] ++
           [withDraw (Decl.ofText p_ends)
             (lastState (M.init p_ends) [endsAdv hw (M.init p_ends) []])
-            (endsAdv hw (M.init p_ends) [endsAdv hw (M.init p_ends) []]) d])).ctl 0).pc = 3 ∧
+            (endsAdv hw (M.init p_ends) [endsAdv hw (M.init p_ends) []]) d])).ctl 0).pc = 7 ∧
       (lastState (M.init p_ends)
         ([endsAdv hw (M.init p_ends) []] ++
           [withDraw (Decl.ofText p_ends)
@@ -233,7 +233,7 @@ theorem endsAdv_second {M : CodeModel} (hE : M.elaborate = elaborateText)
       hfirst.1]
   have hinv1 : InvEnds (lastState (M.init p_ends) h1) := by
     rw [hlast1]; exact hfirst.2.1
-  have hpc3 : ((lastState (M.init p_ends) h1).ctl 0).pc = 3 := by
+  have hpc3 : ((lastState (M.init p_ends) h1).ctl 0).pc = 7 := by
     rw [hlast1]; exact hfirst.2.2.1
   have hnew1 : newestReceived (lastState (M.init p_ends) h1).ref 0 0 = none := by
     rw [hlast1]; exact hfirst.2.2.2.1
