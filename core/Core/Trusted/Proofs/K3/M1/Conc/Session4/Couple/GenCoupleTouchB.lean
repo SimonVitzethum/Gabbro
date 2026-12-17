@@ -26,9 +26,9 @@ open Gabbro.Core.Goal.M1.FamB3
     bound on both sides, or stopping at the bound. -/
 theorem couple_touch_sessGen {C : Code} {outFirst : Bool}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2))
+      (pc = 4 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5))
     {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N : Nat}
     {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)}
     (ht : SessGenBInvD outFirst hw t) (hown : t.owed = some p) (htk : p.ticked = true)
@@ -51,9 +51,9 @@ theorem couple_touch_sessGen {C : Code} {outFirst : Bool}
       List.Sublist eh ((i, .touch 0 p.cell (hw.touch (z.uarchAt i p.cell) p.ins p.touch)) :: evs) ∧
       List.Sublist eh' evs' := by
   have hInstr6 : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six hInstr h
   by_cases hiN : i < N
   · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
@@ -69,19 +69,19 @@ theorem couple_touch_sessGen {C : Code} {outFirst : Bool}
           cases hs2
         · rw [rins2] at hs2
           cases hs2
-        · have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+        · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
           rcases sessGenPhase_touch_pre ht hown htk with ⟨hph1, -⟩ | ⟨hph1, -⟩ |
             ⟨hph1, -⟩ | ⟨hph1, -⟩ | ⟨hph1, -⟩ <;>
             simp only [SessGenBRel, hph1, hph2] at hrel <;>
             exact absurd hrel (by omega)
-        · have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+        · have hph2 : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
           rcases sessGenPhase_touch_pre ht hown htk with ⟨hph1, -⟩ | ⟨hph1, -⟩ |
             ⟨hph1, -⟩ | ⟨hph1, -⟩ | ⟨hph1, -⟩ <;>
             simp only [SessGenBRel, hph1, hph2] at hrel <;>
             exact absurd hrel (by omega)
         · rw [rins2] at hs2
           cases hs2
-        · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+        · have hph2 : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
           rcases sessGenPhase_touch_pre ht hown htk with ⟨hph1, -⟩ | ⟨hph1, -⟩ |
             ⟨hph1, -⟩ | ⟨hph1, -⟩ | ⟨hph1, -⟩ <;>
             simp only [SessGenBRel, hph1, hph2] at hrel <;>
