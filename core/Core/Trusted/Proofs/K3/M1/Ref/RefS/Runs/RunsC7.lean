@@ -97,7 +97,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rfl
   have hstep2 := step_call (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 (by
     rw [ht2facts.1]
-    exact hcode2) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode2)
     (by
       intro h
       rw [hrax2] at h
