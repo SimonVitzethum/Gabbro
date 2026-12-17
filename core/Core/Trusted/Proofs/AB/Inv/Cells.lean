@@ -196,17 +196,17 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     (hg : cap.gen = cell.gen) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CellLabel (toHandle cap)
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
-  obtain ⟨a, c', o, k, p, du, _, he⟩ := cells_created dom run n hn cap.loc cell hc
+  obtain ⟨a, c', o, k, p, du, shp, he⟩ := cells_created dom run n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
     unfold cellLabel
     rw [hc]
     rfl
   rw [hl]
-  refine Or.inl ⟨a, cell.size, o, k, p, c', du, cell.layout, ?_⟩
+  refine Or.inl ⟨a, cell.size, o, k, p, c', du, cell.layout, shp, ?_⟩
   show (readRun (State.empty dom dR) [] run)[a]? = _
   rw [he]
-  show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout) =
-    some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout)
+  show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
+    some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout shp)
   rw [hg]
 
 end Gabbro.Core.AB
