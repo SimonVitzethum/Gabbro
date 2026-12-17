@@ -56,7 +56,7 @@ theorem pBig_init_pc {M : CodeModel} (hM : M.elaborate = elaborateText) :
 /-- The conditions tuple of `pBig_cond_0` to `pBig_cond_3`, shared target type. -/
 theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     (hpw : h.pageWords = 512) (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ n, n ≤ 24 → (n < 2 ∨ 9 ≤ pBigBase + n) → ∃ u, PBigInv u ∧
+    ∀ n, n ≤ 24 → (n < 2 ∨ 7 ≤ pBigBase + n) → ∃ u, PBigInv u ∧
       Reaches (M.step p_big h) (M.init p_big) u ∧ (u.ctl 0).pc = pBigBase + n := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -67,7 +67,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     · subst hn0
       exact ⟨M.init p_big, pBigInv_init hM, Reaches.refl _, by
         simp only [pBig_init_pc hM, Nat.add_zero]⟩
-    by_cases hn3 : pBigBase + n = 9
+    by_cases hn3 : pBigBase + n = 7
     · obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega) (by omega)
       obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
       obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ :=
@@ -112,7 +112,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         (((u.ctl 0).atJoin (M.code p_big)).reg pg = 0 ∨
           ((u.ctl 0).atJoin (M.code p_big)).reg pg = 1)) ∧
       (∀ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t) →
-        ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 9 ∧
+        ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 7 ∧
           (u.ctl 0).pc = pBigBase + 1) ∧
       (∀ lk rk, (M.code p_big).instr (u.ctl 0).pc = some (.lock lk rk) →
         (u.ctl 0).pc = pBigBase + 96) ∧

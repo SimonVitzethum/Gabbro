@@ -34,7 +34,7 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline
         (.allocP k st pg lb pu) r l' ∧
       (((u.ctl 0).pc ≠ pBigBase + 1 → (t.ctl 0).pc = (u.ctl 0).pc + 1) ∧
-        ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 9)) := by
+        ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 7)) := by
   have hb : pBigBase = 6 := pBigBase_eq
   obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
   have hlen : L.length ≤ pBigBase + 95 := le_trans hlenL hpc95
