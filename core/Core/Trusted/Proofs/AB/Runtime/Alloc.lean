@@ -20,28 +20,28 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)}
 
 theorem readStep_alloc_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx}
-    {base size gen owner label : Nat} {kind : CellKind} {purpose dur : Nat} {ly : (Nat → Option (Nat × Nat))}
-    (hr : readStep s evs r = .alloc c base size gen owner label kind purpose dur ly) :
-    ∃ label' kind' layout exec, r = .alloc c base size label' kind' purpose dur layout exec ∧
+    {base size gen owner label shp : Nat} {kind : CellKind} {purpose dur : Nat} {ly : (Nat → Option (Nat × Nat))}
+    (hr : readStep s evs r = .alloc c base size gen owner label kind purpose dur ly shp) :
+    ∃ label' kind' layout exec shp', r = .alloc c base size label' kind' purpose dur layout exec shp' ∧
       gen = (s.cells base).elim 0 fun cell => cell.gen + 1 := by
   cases r with
   | alloc c' b sz lb kd pp du layout exec shp =>
     cases hr
-    exact ⟨_, _, _, _, rfl, rfl⟩
+    exact ⟨_, _, _, _, _, rfl, rfl⟩
   | _ => cases hr
 
-theorem readStep_free {s : State} {evs : List Ev} {c : Ctx} {via : Cap} {d : Nat} :
-    readStep s evs (.free c via d 0) = .free c (toHandle via) d := rfl
+theorem readStep_free {s : State} {evs : List Ev} {c : Ctx} {via : Cap} {d shp : Nat} :
+    readStep s evs (.free c via d shp) = .free c (toHandle via) d shp := rfl
 
 theorem apply_alloc_cells (s : State) (c : Ctx) (b size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
-    (layout : Nat → Option (Nat × Nat)) (exec : Bool) (x : Nat) :
-    (Step.apply s (.alloc c b size label kind purpose dur layout exec 0)).cells x =
+    (layout : Nat → Option (Nat × Nat)) (exec : Bool) (x shp : Nat) :
+    (Step.apply s (.alloc c b size label kind purpose dur layout exec shp)).cells x =
       if x = b then some ⟨size, s.dom c, (s.cells b).elim 0 (fun cell => cell.gen + 1), label, kind, purpose,
         .live, layout, exec⟩
       else s.cells x := rfl
 
-theorem apply_free_cells (s : State) (c : Ctx) (via : Cap) (dur x : Nat) :
-    (Step.apply s (.free c via dur 0)).cells x =
+theorem apply_free_cells (s : State) (c : Ctx) (via : Cap) (dur x shp : Nat) :
+    (Step.apply s (.free c via dur shp)).cells x =
       if x = via.loc then (s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed } else s.cells x :=
   rfl
 
@@ -206,26 +206,26 @@ theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a
 
 /-- The reading's allocation at `a` is the allocation of step `a`, which leaves its cell recorded, live, of
     its generation and extent. -/
-theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size gen owner label : Nat}
+theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size gen owner label shp : Nat}
     {kind : CellKind} {purpose dur : Nat} {ly : (Nat → Option (Nat × Nat))}
     (h : (readRun s₀ [] run)[a]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) :
-    ∃ ha : a < run.length, (∃ label' kind' layout exec,
-      run[a] = .alloc c base size label' kind' purpose dur layout exec) ∧
+    ∃ ha : a < run.length, (∃ label' kind' layout exec shp',
+      run[a] = .alloc c base size label' kind' purpose dur layout exec shp') ∧
       gen = ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
       Alive base gen size (s₀.after (run.take (a + 1))) := by
   obtain ⟨ha, he⟩ := reading_at h
-  obtain ⟨label', kind', layout, exec, hr, hgen⟩ := readStep_alloc_inv he.symm
-  refine ⟨ha, ⟨label', kind', layout, exec, hr⟩, hgen, ?_⟩
+  obtain ⟨label', kind', layout, exec, shp', hr, hgen⟩ := readStep_alloc_inv he.symm
+  refine ⟨ha, ⟨label', kind', layout, exec, shp', hr⟩, hgen, ?_⟩
   rw [after_succ s₀ run ha, hr]
   unfold Alive
   rw [apply_alloc_cells, if_pos rfl]
   exact ⟨_, rfl, hgen.symm, rfl, fun h => by cases h⟩
 
 theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base s₁ s₂ g o₁ o₂ l₁ l₂ : Nat}
-    {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ : Nat} {y₁ y₂ : (Nat → Option (Nat × Nat))} (hab : a < b)
-    (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁))
-    (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂)) : False := by
-  obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc ha
+    {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ q₁ q₂ : Nat} {y₁ y₂ : (Nat → Option (Nat × Nat))} (hab : a < b)
+    (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁))
+    (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂)) : False := by
+  obtain ⟨_, _, _, _, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc ha
   obtain ⟨hbl, _, hgb, _⟩ := reading_alloc hb
   have hge : GenAtLeast base g (s₀.after (run.take (a + 1))) := ⟨cell, hc, by omega⟩
   obtain ⟨cell', hc', hg'⟩ :=
