@@ -254,6 +254,12 @@ theorem pBlind_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
     M.rowsOf p_blind = [5, 15, 7, 3, 18] := by
   simp only [CodeModel.rowsOf, pBlind_text.2.1]
 
+/-- Rows `7` and `3` of the fault-free F1 programs hold only of fault-free hardware. -/
+theorem f1_rowsHold_faultfree {r : List Nat} {h : Hw}
+    (hr : ∀ i ∈ r, (catalogue i).holds h) (h3 : 3 ∈ r) (h7 : 7 ∈ r) :
+    h.faults = false ∧ h.cpuFaults = false :=
+  ⟨hr 3 h3, hr 7 h7⟩
+
 /-- Joint hardware for the F1 programs: platform-conformant, with the given
     fault-severity and blind-host settings, holding the blind, compute and image rows. -/
 theorem f1_hw_witness (bf bb : Bool) : ∃ h, h.PlatformOk ∧ h.faults = bf ∧
