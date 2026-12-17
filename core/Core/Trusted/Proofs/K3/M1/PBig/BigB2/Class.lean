@@ -195,8 +195,8 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     have hlab : labelOfText p_big m.qid = 0 := F.qlabelF m.qid
     rw [hl, hlab]
     exact ⟨rfl, hp⟩
+  have hwf : x.WellFormed := hexec.1
   obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
-  have hwf : x.WellFormed := hx.1.1
   have hshape : ∀ i, (∀ j e, j < i → x.event j = some e →
       BEventFormBig h.pageWords e) → x.shapeAt i = 0 := by
     intro i
@@ -230,9 +230,9 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
           rw [hstep]
           exact hi0
   intro i
-  induction i using Nat.strong_induction_on
-  rename_i i ih
-  intro e hi
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    intro e hi
     have hshape_lt : ∀ k, k < i + 1 → x.shapeAt k = 0 := by
       intro k hk
       by_cases hki : k = i
