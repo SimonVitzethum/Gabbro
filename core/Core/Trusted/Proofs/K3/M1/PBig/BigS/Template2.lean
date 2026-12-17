@@ -19,64 +19,69 @@ open Gabbro.Core.S
 /-- The `CryptoWrap` segment template: a key cell (kind `1`, purpose `3`) in `.rbp`, a nonce
     cell (kind `2`) in `.r12` and a data cell (kind `0`) in `.r13`, each by its own guarded
     mapping call; then the crypto mark (key `.rbp`, nonce `.r12`, purpose `3`) on a move, the
-    wrap mark (key `.rbp` into `.r13`) on a move, and the three finish moves. -/
+    wrap mark (key `.rbp` into `.r13`) on a move, and the three finish moves, then a jump to the
+    segment exit at `off + 63`. The guards jump to the failure blocks after that jump, as A
+    branches on the status register: the third allocation's guard to `off + 54`, which clears
+    `.r13` and the status and finishes `.r12` then `.rbp` (A frees the nonce cell, then the key
+    cell); the second allocation's guard to `off + 59`, which clears `.r12` and the status and
+    finishes `.rbp`; the first allocation's guard straight to the exit at `off + 63`, where
+    nothing is held yet. Each failure block ends in a jump to the exit. -/
 def bigCryptoWrapSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  allocOneT off .rbp 1 3 ++ allocOneT (off + 17) .r12 2 0 ++
-  allocOneT (off + 34) .r13 0 0 ++
+  allocOneT off (off + 63) .rbp 1 3 ++ allocOneT (off + 16) (off + 59) .r12 2 0 ++
+  allocOneT (off + 32) (off + 54) .r13 0 0 ++
   [(S.SInstr.movRI .r11 0, some (S.SOp.crypto .rbp (some .r12) 3)),
    (S.SInstr.movRI .r11 0, some (S.SOp.wrap .rbp .r13)),
    (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp true)),
    (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r12 true)),
-   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r13 true))]
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r13 true)),
+   (S.SInstr.jmp (off + 63), none),
+   (S.SInstr.movRI .r13 0, none), (S.SInstr.movRI .r8 0, none),
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r12 true)),
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp true)),
+   (S.SInstr.jmp (off + 63), none),
+   (S.SInstr.movRI .r12 0, none), (S.SInstr.movRI .r8 0, none),
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp true)),
+   (S.SInstr.jmp (off + 63), none)]
 
-theorem bigCryptoWrapSegT_length (off : Nat) : (bigCryptoWrapSegT off).length = 56 := by
+theorem bigCryptoWrapSegT_length (off : Nat) : (bigCryptoWrapSegT off).length = 63 := by
   simp only [bigCryptoWrapSegT, allocOneT_length, List.length_append, List.length_cons,
     List.length_nil]
 
-/-- The `CtEq` segment template: two allocations with independent guards, a guarded store into
-    each, the constant-time comparison (`ctBegin` move, both loads, compare, `setcc`, `ctEnd`
-    move), then both frees. Each failure move sets its handle register to `0` (A's `noCap`)
-    with no allocation mark (A emits `allocFail`, which carries no mark), and the zero handle
-    is what skips the guarded store and load below. -/
+/-- The `CtEq` segment template: two allocations with independent guards, as on A. The first
+    guard jumps straight to the segment exit at `off + 48` on failure (nothing held yet); the
+    second guard jumps to the failure block at `off + 44`, which clears `.r14` and the status
+    and finishes `.rbp` (A frees the first cell), then jumps to the exit. On success both stores
+    run, then the constant-time comparison (`ctBegin` move, both loads, compare, `setcc`,
+    `ctEnd` move) and both frees, then a jump to the exit. No handle-zero guard is needed on the
+    success path: a failed allocation never reaches the stores or loads, as on A. -/
 def bigCtEqSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
   [(S.SInstr.movRI .rbx 512, none), (S.SInstr.movRI .rdi 4096, none),
    (S.SInstr.movRI .rax 2, none), (S.SInstr.syscall, none)] ++
-  bigGuard (off + 16) ++
+  bigGuard (off + 48) ++
   [(S.SInstr.movRR .rbp .rax, some (S.SOp.alloc .rbp .rdi 0 0 0)),
-   (S.SInstr.jmp (off + 17), none),
-   (S.SInstr.movRI .rbp 0, none),
+   (S.SInstr.movRI .r8 1, none),
    (S.SInstr.movRI .rdi 4096, none), (S.SInstr.movRI .rax 2, none),
    (S.SInstr.syscall, none)] ++
-  bigGuard (off + 32) ++
+  bigGuard (off + 44) ++
   [(S.SInstr.movRR .r14 .rax, some (S.SOp.alloc .r14 .rdi 0 0 0)),
-   (S.SInstr.jmp (off + 33), none),
-   (S.SInstr.movRI .r14 0, none),
-   (S.SInstr.movRI .r12 7, none), (S.SInstr.movRI .r11 0, none),
-   (S.SInstr.cmp .rbp .r11, none), (S.SInstr.jcc .e (off + 39), none),
+   (S.SInstr.movRI .r8 1, none),
+   (S.SInstr.movRI .r12 7, none),
    (S.SInstr.store ⟨.rbp, 0⟩ .r12, some S.SOp.atomic),
-   (S.SInstr.jmp (off + 40), none),
-   (S.SInstr.movRI .r11 0, some S.SOp.atomic),
-   (S.SInstr.movRI .r11 0, none), (S.SInstr.cmp .r14 .r11, none),
-   (S.SInstr.jcc .e (off + 45), none),
    (S.SInstr.store ⟨.r14, 0⟩ .r12, some S.SOp.atomic),
-   (S.SInstr.jmp (off + 46), none),
-   (S.SInstr.movRI .r11 0, some S.SOp.atomic),
    (S.SInstr.movRI .r11 0, some S.SOp.ctBegin),
-   (S.SInstr.movRI .r11 0, none), (S.SInstr.cmp .rbp .r11, none),
-   (S.SInstr.jcc .e (off + 52), none),
    (S.SInstr.load .rcx ⟨.rbp, 0⟩, none),
-   (S.SInstr.jmp (off + 53), none),
-   (S.SInstr.movRI .rcx 0, none), (S.SInstr.movRI .r11 0, none),
-   (S.SInstr.cmp .r14 .r11, none), (S.SInstr.jcc .e (off + 58), none),
    (S.SInstr.load .rdx ⟨.r14, 0⟩, none),
-   (S.SInstr.jmp (off + 59), none),
-   (S.SInstr.movRI .rdx 0, none), (S.SInstr.movRI .r9 0, none),
+   (S.SInstr.movRI .r9 0, none),
    (S.SInstr.cmp .rcx .rdx, none), (S.SInstr.setcc .r9 .e, none),
    (S.SInstr.movRI .r11 0, some S.SOp.ctEnd),
    (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp true)),
-   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r14 true))]
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r14 true)),
+   (S.SInstr.jmp (off + 48), none),
+   (S.SInstr.movRI .r14 0, none), (S.SInstr.movRI .r8 0, none),
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp true)),
+   (S.SInstr.jmp (off + 48), none)]
 
-theorem bigCtEqSegT_length (off : Nat) : (bigCtEqSegT off).length = 65 := by
+theorem bigCtEqSegT_length (off : Nat) : (bigCtEqSegT off).length = 48 := by
   simp only [bigCtEqSegT, bigGuard_length, List.length_append, List.length_cons,
     List.length_nil]
 
@@ -107,14 +112,13 @@ def bigFenceSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
 theorem bigFenceSegT_length (off : Nat) : (bigFenceSegT off).length = 1 := by
   simp only [bigFenceSegT, List.length_cons, List.length_nil]
 
-/-- The `Lock` segment template: the first move realises the ticket wait (no mark on A either),
-    the second the acquisition, the third the release. -/
+/-- The `Lock` segment template: the two moves realise the acquisition and the release of
+    `lock 0 0` / `unlock 0` in A, with no waiting move before them. -/
 def bigLockSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  [(S.SInstr.movRI .r11 0, none),
-   (S.SInstr.movRI .r11 0, some (S.SOp.acquire 0 0)),
+  [(S.SInstr.movRI .r11 0, some (S.SOp.acquire 0 0)),
    (S.SInstr.movRI .r11 0, some (S.SOp.release 0))]
 
-theorem bigLockSegT_length (off : Nat) : (bigLockSegT off).length = 3 := by
+theorem bigLockSegT_length (off : Nat) : (bigLockSegT off).length = 2 := by
   simp only [bigLockSegT, List.length_cons, List.length_nil]
 
 /-- The `Mark` segment template. -/
@@ -187,43 +191,43 @@ def bigOffBranch : Nat := 0
 def bigOffCryptoWrap : Nat := 12
 
 /-- The start address of the first `AllocFree` segment in `bigTemplate`. -/
-def bigOffAllocFree1 : Nat := 68
+def bigOffAllocFree1 : Nat := 75
 
 /-- The start address of the `AllocFail` segment in `bigTemplate`. -/
-def bigOffAllocFail : Nat := 86
+def bigOffAllocFail : Nat := 95
 
 /-- The start address of the `Access` segment in `bigTemplate`. -/
-def bigOffAccess : Nat := 91
+def bigOffAccess : Nat := 101
 
 /-- The start address of the `Swap` segment in `bigTemplate`. -/
-def bigOffSwap : Nat := 114
+def bigOffSwap : Nat := 124
 
 /-- The start address of the second `AllocFree` segment in `bigTemplate`. -/
-def bigOffAllocFree2 : Nat := 140
+def bigOffAllocFree2 : Nat := 150
 
 /-- The start address of the `Quarantine` segment in `bigTemplate`. -/
-def bigOffQuarantine : Nat := 158
+def bigOffQuarantine : Nat := 170
 
 /-- The start address of the `Erase` segment in `bigTemplate`. -/
-def bigOffErase : Nat := 179
+def bigOffErase : Nat := 192
 
 /-- The start address of the `Persist` segment in `bigTemplate`. -/
-def bigOffPersist : Nat := 200
+def bigOffPersist : Nat := 214
 
 /-- The start address of the `Protect` segment in `bigTemplate`. -/
-def bigOffProtect : Nat := 222
+def bigOffProtect : Nat := 237
 
 /-- The start address of the `Revoke` segment in `bigTemplate`. -/
-def bigOffRevoke : Nat := 243
+def bigOffRevoke : Nat := 259
 
 /-- The start address of the `Grant` segment in `bigTemplate`. -/
-def bigOffGrant : Nat := 267
+def bigOffGrant : Nat := 284
 
 /-- The start address of the `Share` segment in `bigTemplate`. -/
-def bigOffShare : Nat := 288
+def bigOffShare : Nat := 305
 
 /-- The start address of the `CtEq` segment in `bigTemplate`. -/
-def bigOffCtEq : Nat := 313
+def bigOffCtEq : Nat := 330
 
 /-- The start address of the `Released` segment in `bigTemplate`. -/
 def bigOffReleased : Nat := 378
@@ -235,10 +239,10 @@ def bigOffHash : Nat := 385
 def bigOffMac : Nat := 388
 
 /-- The start address of the `Fence` segment in `bigTemplate`. -/
-def bigOffFence : Nat := 409
+def bigOffFence : Nat := 410
 
 /-- The start address of the `Lock` segment in `bigTemplate`. -/
-def bigOffLock : Nat := 410
+def bigOffLock : Nat := 411
 
 /-- The start address of the `Mark` segment in `bigTemplate`. -/
 def bigOffMark : Nat := 413
@@ -331,17 +335,17 @@ theorem k3m1_big_image_ann {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   rw [k3m1_big_code_list hS hT]
 
 /-- The call sites of `bigTemplate` as (address, call number): every mapping call `2` at its
-    segment head (+3; the three `CryptoWrap` calls at +3, +20, +37 and the second `CtEq` call
-    at +19), the revoke call `7` at `+23` of `Revoke` and `+24` of `Share`, the output calls
+    segment head (+3; the three `CryptoWrap` calls at +3, +19, +35 and the second `CtEq` call
+    at +18), the revoke call `7` at `+21` of `Revoke` and of `Share`, the output calls
     `1`, the input call `0` and the exit call `4`. -/
 def bigCallTable : List (Nat × Nat) :=
-  [(bigOffCryptoWrap + 3, 2), (bigOffCryptoWrap + 20, 2), (bigOffCryptoWrap + 37, 2),
+  [(bigOffCryptoWrap + 3, 2), (bigOffCryptoWrap + 19, 2), (bigOffCryptoWrap + 35, 2),
    (bigOffAllocFree1 + 3, 2), (bigOffAllocFail + 3, 2), (bigOffAccess + 3, 2),
    (bigOffSwap + 3, 2), (bigOffAllocFree2 + 3, 2), (bigOffQuarantine + 3, 2),
    (bigOffErase + 3, 2), (bigOffPersist + 3, 2), (bigOffProtect + 3, 2),
    (bigOffRevoke + 3, 2), (bigOffGrant + 3, 2), (bigOffShare + 3, 2),
-   (bigOffCtEq + 3, 2), (bigOffCtEq + 19, 2), (bigOffRevoke + 23, 7),
-   (bigOffShare + 24, 7),
+   (bigOffCtEq + 3, 2), (bigOffCtEq + 18, 2), (bigOffRevoke + 21, 7),
+   (bigOffShare + 21, 7),
    (bigOffReleased + 6, 1), (bigOffMac + 3, 2),
    (bigOffAuth + 2, 0), (bigOffAuth + 11, 1), (bigOffTail + 1, 4)]
 

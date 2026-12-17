@@ -38,7 +38,7 @@ theorem big_slice_branch (k : Nat) (hk : k < 12) :
   exact big_slice_flatten hpre (by rw [bigBranchSegT_length]; exact hk)
 
 /-- Slice of the `CryptoWrap` segment. -/
-theorem big_slice_cryptoWrap (k : Nat) (hk : k < 56) :
+theorem big_slice_cryptoWrap (k : Nat) (hk : k < 63) :
     bigTemplate[bigOffCryptoWrap + k]? = (bigCryptoWrapSegT bigOffCryptoWrap)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch].flatten).length = bigOffCryptoWrap := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
@@ -47,7 +47,7 @@ theorem big_slice_cryptoWrap (k : Nat) (hk : k < 56) :
   exact big_slice_flatten hpre (by rw [bigCryptoWrapSegT_length]; exact hk)
 
 /-- Slice of the first `AllocFree` segment. -/
-theorem big_slice_allocFree1 (k : Nat) (hk : k < 18) :
+theorem big_slice_allocFree1 (k : Nat) (hk : k < 20) :
     bigTemplate[bigOffAllocFree1 + k]? = (bigAllocFreeSegT bigOffAllocFree1)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap].flatten).length = bigOffAllocFree1 := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
@@ -56,7 +56,7 @@ theorem big_slice_allocFree1 (k : Nat) (hk : k < 18) :
   exact big_slice_flatten hpre (by rw [bigAllocFreeSegT_length]; exact hk)
 
 /-- Slice of the `AllocFail` segment. -/
-theorem big_slice_allocFail (k : Nat) (hk : k < 5) :
+theorem big_slice_allocFail (k : Nat) (hk : k < 6) :
     bigTemplate[bigOffAllocFail + k]? = (bigAllocFailSegT bigOffAllocFail)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap,
       bigAllocFreeSegT bigOffAllocFree1].flatten).length =
@@ -91,7 +91,7 @@ theorem big_slice_swap (k : Nat) (hk : k < 26) :
   exact big_slice_flatten hpre (by rw [bigSwapSegT_length]; exact hk)
 
 /-- Slice of the second `AllocFree` segment. -/
-theorem big_slice_allocFree2 (k : Nat) (hk : k < 18) :
+theorem big_slice_allocFree2 (k : Nat) (hk : k < 20) :
     bigTemplate[bigOffAllocFree2 + k]? = (bigAllocFreeSegT bigOffAllocFree2)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -103,7 +103,7 @@ theorem big_slice_allocFree2 (k : Nat) (hk : k < 18) :
   exact big_slice_flatten hpre (by rw [bigAllocFreeSegT_length]; exact hk)
 
 /-- Slice of the `Quarantine` segment. -/
-theorem big_slice_quarantine (k : Nat) (hk : k < 21) :
+theorem big_slice_quarantine (k : Nat) (hk : k < 22) :
     bigTemplate[bigOffQuarantine + k]? = (bigQuarantineSegT bigOffQuarantine)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -117,7 +117,7 @@ theorem big_slice_quarantine (k : Nat) (hk : k < 21) :
   exact big_slice_flatten hpre (by rw [bigQuarantineSegT_length]; exact hk)
 
 /-- Slice of the `Erase` segment. -/
-theorem big_slice_erase (k : Nat) (hk : k < 21) :
+theorem big_slice_erase (k : Nat) (hk : k < 22) :
     bigTemplate[bigOffErase + k]? = (bigEraseSegT bigOffErase)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -131,7 +131,7 @@ theorem big_slice_erase (k : Nat) (hk : k < 21) :
   exact big_slice_flatten hpre (by rw [bigEraseSegT_length]; exact hk)
 
 /-- Slice of the `Persist` segment. -/
-theorem big_slice_persist (k : Nat) (hk : k < 22) :
+theorem big_slice_persist (k : Nat) (hk : k < 23) :
     bigTemplate[bigOffPersist + k]? = (bigPersistSegT bigOffPersist)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -146,7 +146,7 @@ theorem big_slice_persist (k : Nat) (hk : k < 22) :
   exact big_slice_flatten hpre (by rw [bigPersistSegT_length]; exact hk)
 
 /-- Slice of the `Protect` segment. -/
-theorem big_slice_protect (k : Nat) (hk : k < 21) :
+theorem big_slice_protect (k : Nat) (hk : k < 22) :
     bigTemplate[bigOffProtect + k]? = (bigProtectSegT bigOffProtect)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -162,7 +162,7 @@ theorem big_slice_protect (k : Nat) (hk : k < 21) :
   exact big_slice_flatten hpre (by rw [bigProtectSegT_length]; exact hk)
 
 /-- Slice of the `Revoke` segment. -/
-theorem big_slice_revoke (k : Nat) (hk : k < 24) :
+theorem big_slice_revoke (k : Nat) (hk : k < 25) :
     bigTemplate[bigOffRevoke + k]? = (bigRevokeSegT bigOffRevoke)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,

@@ -18,12 +18,12 @@ open Gabbro.Core.S
 
 /-- Every system call of the `Protect` segment range is at its call site. -/
 theorem big_syscall_at_protect {a : Nat} (h1 : bigOffProtect ≤ a)
-    (h2 : a < bigOffProtect + 21)
+    (h2 : a < bigOffProtect + 22)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffProtect + k := ⟨a - bigOffProtect, by omega⟩
   rw [big_slice_protect k (by omega)] at h
-  have hk : k < 21 := by omega
+  have hk : k < 22 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -38,7 +38,7 @@ theorem big_syscall_at_protect {a : Nat} (h1 : bigOffProtect ≤ a)
        done)
 
 /-- Every system call of the `Revoke` segment range is at a call site (map `2` or revoke `7`). -/
-theorem big_syscall_at_revoke {a : Nat} (h1 : bigOffRevoke ≤ a) (h2 : a < bigOffRevoke + 24)
+theorem big_syscall_at_revoke {a : Nat} (h1 : bigOffRevoke ≤ a) (h2 : a < bigOffRevoke + 25)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffRevoke + k := ⟨a - bigOffRevoke, by omega⟩
@@ -71,7 +71,7 @@ theorem big_syscall_at_grant {a : Nat} (h1 : bigOffGrant ≤ a) (h2 : a < bigOff
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffGrant + k := ⟨a - bigOffGrant, by omega⟩
   rw [big_slice_grant k (by omega)] at h
-  have hk : k < 21 := by omega
+  have hk : k < 22 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -114,12 +114,12 @@ theorem big_syscall_at_share {a : Nat} (h1 : bigOffShare ≤ a) (h2 : a < bigOff
        done)
 
 /-- Every system call of the `CtEq` segment range is at a call site (both map calls). -/
-theorem big_syscall_at_ctEq {a : Nat} (h1 : bigOffCtEq ≤ a) (h2 : a < bigOffCtEq + 65)
+theorem big_syscall_at_ctEq {a : Nat} (h1 : bigOffCtEq ≤ a) (h2 : a < bigOffCtEq + 48)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffCtEq + k := ⟨a - bigOffCtEq, by omega⟩
   rw [big_slice_ctEq k (by omega)] at h
-  have hk : k < 65 := by omega
+  have hk : k < 48 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -167,12 +167,12 @@ theorem big_syscall_at_hash {a : Nat} (h1 : bigOffHash ≤ a) (h2 : a < bigOffHa
        done)
 
 /-- Every system call of the `Mac` segment range is at its call site. -/
-theorem big_syscall_at_mac {a : Nat} (h1 : bigOffMac ≤ a) (h2 : a < bigOffMac + 21)
+theorem big_syscall_at_mac {a : Nat} (h1 : bigOffMac ≤ a) (h2 : a < bigOffMac + 22)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffMac + k := ⟨a - bigOffMac, by omega⟩
   rw [big_slice_mac k (by omega)] at h
-  have hk : k < 21 := by omega
+  have hk : k < 22 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -199,12 +199,12 @@ theorem big_syscall_at_fence {a : Nat} (h1 : bigOffFence ≤ a) (h2 : a < bigOff
        done)
 
 /-- Every system call of the `Lock` segment range is a call site (the segment has none). -/
-theorem big_syscall_at_lock {a : Nat} (h1 : bigOffLock ≤ a) (h2 : a < bigOffLock + 3)
+theorem big_syscall_at_lock {a : Nat} (h1 : bigOffLock ≤ a) (h2 : a < bigOffLock + 2)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffLock + k := ⟨a - bigOffLock, by omega⟩
   rw [big_slice_lock k (by omega)] at h
-  have hk : k < 3 := by omega
+  have hk : k < 2 := by omega
   interval_cases k <;> first
     | (injection h with hh'
        cases hh'
@@ -305,25 +305,25 @@ theorem big_syscall_at {a : Nat} (h : (bigTemplate[a]?).map Prod.fst = some S.SI
     simp only [Option.map_none] at h
     cases h
   have hseg : (bigOffBranch ≤ a ∧ a < bigOffBranch + 12) ∨
-      (bigOffCryptoWrap ≤ a ∧ a < bigOffCryptoWrap + 56) ∨
-      (bigOffAllocFree1 ≤ a ∧ a < bigOffAllocFree1 + 18) ∨
-      (bigOffAllocFail ≤ a ∧ a < bigOffAllocFail + 5) ∨
+      (bigOffCryptoWrap ≤ a ∧ a < bigOffCryptoWrap + 63) ∨
+      (bigOffAllocFree1 ≤ a ∧ a < bigOffAllocFree1 + 20) ∨
+      (bigOffAllocFail ≤ a ∧ a < bigOffAllocFail + 6) ∨
       (bigOffAccess ≤ a ∧ a < bigOffAccess + 23) ∨
       (bigOffSwap ≤ a ∧ a < bigOffSwap + 26) ∨
-      (bigOffAllocFree2 ≤ a ∧ a < bigOffAllocFree2 + 18) ∨
-      (bigOffQuarantine ≤ a ∧ a < bigOffQuarantine + 21) ∨
-      (bigOffErase ≤ a ∧ a < bigOffErase + 21) ∨
-      (bigOffPersist ≤ a ∧ a < bigOffPersist + 22) ∨
-      (bigOffProtect ≤ a ∧ a < bigOffProtect + 21) ∨
-      (bigOffRevoke ≤ a ∧ a < bigOffRevoke + 24) ∨
+      (bigOffAllocFree2 ≤ a ∧ a < bigOffAllocFree2 + 20) ∨
+      (bigOffQuarantine ≤ a ∧ a < bigOffQuarantine + 22) ∨
+      (bigOffErase ≤ a ∧ a < bigOffErase + 22) ∨
+      (bigOffPersist ≤ a ∧ a < bigOffPersist + 23) ∨
+      (bigOffProtect ≤ a ∧ a < bigOffProtect + 22) ∨
+      (bigOffRevoke ≤ a ∧ a < bigOffRevoke + 25) ∨
       (bigOffGrant ≤ a ∧ a < bigOffGrant + 21) ∨
       (bigOffShare ≤ a ∧ a < bigOffShare + 25) ∨
-      (bigOffCtEq ≤ a ∧ a < bigOffCtEq + 65) ∨
+      (bigOffCtEq ≤ a ∧ a < bigOffCtEq + 48) ∨
       (bigOffReleased ≤ a ∧ a < bigOffReleased + 7) ∨
       (bigOffHash ≤ a ∧ a < bigOffHash + 3) ∨
-      (bigOffMac ≤ a ∧ a < bigOffMac + 21) ∨
+      (bigOffMac ≤ a ∧ a < bigOffMac + 22) ∨
       (bigOffFence ≤ a ∧ a < bigOffFence + 1) ∨
-      (bigOffLock ≤ a ∧ a < bigOffLock + 3) ∨
+      (bigOffLock ≤ a ∧ a < bigOffLock + 2) ∨
       (bigOffMark ≤ a ∧ a < bigOffMark + 2) ∨
       (bigOffAssert ≤ a ∧ a < bigOffAssert + 2) ∨
       (bigOffSwitch ≤ a ∧ a < bigOffSwitch + 18) ∨
