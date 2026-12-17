@@ -88,6 +88,7 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨cell, w, hev⟩) <;>
       simp only [linkStep, sessLink, h0n, hev, List.nil_append, List.append_nil] <;>
       first
+        | trivial
         | exact Or.inl rfl
         | exact Or.inr (Or.inl rfl)
         | exact Or.inr (Or.inr rfl)
@@ -97,6 +98,7 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨cell, w, hev⟩) <;>
       simp only [linkStep, sessLink, h1n, hev, List.nil_append, List.append_nil] <;>
       first
+        | trivial
         | exact Or.inl rfl
         | exact Or.inr (Or.inl rfl)
         | exact Or.inr (Or.inr rfl)
@@ -110,6 +112,7 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨pc', n', cell', w', sc', ds', hev', -⟩ | ⟨cell', w', hev'⟩) <;>
       simp only [linkStep, sessLink, hev, hev', List.nil_append, List.append_nil] <;>
       first
+        | trivial
         | exact Or.inl rfl
         | exact Or.inr (Or.inl rfl)
         | exact Or.inr (Or.inr rfl)
