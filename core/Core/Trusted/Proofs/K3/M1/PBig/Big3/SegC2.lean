@@ -279,10 +279,10 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         noCap).withCapLab 1 (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).pc := by omega
-    have hlbF : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
-        (elaborateText p_big))).ctlLab)) u.ref.shapeLab = 0 := by
-      have h1 : ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) = 0 := (hu.labs 0 0).1
-      have h2 : ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 :=
+    have hlbF : joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)) (((((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab))) u.ref.shapeLab = 0 := by
+      have h1 : (((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)) = 0 := (hu.labs 0 0).1
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 :=
         ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
       exact joinLabel_eq_zero (joinLabel_eq_zero h1 h2) hu.shapeLab
     have hfailF : PBigFailAt (pBigBase + 29)
@@ -290,9 +290,9 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
             noCap).withCapLab 1 (joinLabel (joinLabel ((((u.ctl 0).atJoin
                 (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
                 (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 0
-                    (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText
-                    p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-                    p_big))).ctlLab)) u.ref.shapeLab)),
+                    (joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText
+                    p_big))).lab 0)) (((((u.ctl 0).atJoin (elaborateText
+                    p_big))).ctlLab))) u.ref.shapeLab)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -332,8 +332,8 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
           (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
               (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 0
-      (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
-          (elaborateText p_big))).ctlLab)) u.ref.shapeLab)), upd u.uarch 0 w,
+      (joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)) (((((u.ctl 0).atJoin
+          (elaborateText p_big))).ctlLab))) u.ref.shapeLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 29) (hfail := hfailF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
