@@ -150,7 +150,7 @@ theorem step_call_one {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
   have hrword : r < 2 ^ 64 := hos.answerWord s.hist 1 t.args (t.view s.mem) s.mapped r [] hans
   have hstep : S.SStep (M0.simage p0).code os hw s (.call 0 (t.reg .rax) t.args r [])
       (S.callState os hw s 0 t r []) := by
-    refine S.SStep.call ht0 hdone hcode ?_ ?_ ?_ ?_ hrword ?_ ?_
+    refine S.SStep.call ht0 hdone hcode ?_ ?_ ?_ ?_ hrword ?_ ?_ ?_
     · rw [hrax1]
       exact hstops1 t.args 0
     · intro hsp
