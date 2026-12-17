@@ -38,9 +38,11 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) i (touchOf (u.ctl 0) l i))
         i.readsArrival)) v ∧ PBigInv v ∧ (v.ctl 0).pc = l.pc := by
-  have hstarted0 : u.ref.started 0 = true := by rw [hu.started 0]
+  have hstarted0 : u.ref.started 0 = true := by
+    rw [hu.started 0]
+    rfl
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 hpc109
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
     have hend := hfin 0 hstarted0 hout0
@@ -62,13 +64,13 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))]⟩ :=
     CStep.act hfin hout0 hstarted0 hended0 hinstr hexec
   have hpw' : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512 :=
-    ⟨⟨9, by rw [hpw]⟩, by omega⟩
+    ⟨⟨9, by omega⟩, by omega⟩
   refine ⟨_, hstep, ?_, rfl⟩
   rcases cstep_pBig_class hM hc hf hpw' hu hstep with (⟨hinv, -, -⟩ | h2 | h3)
   · exact hinv
-  · obtain ⟨-, -, -, -, heq, -⟩ := h2
+  · obtain ⟨-, -, -, -, heq, -, -, -, -, -, -, -, -, -⟩ := h2
     simp only [reduceCtorEq] at heq
-  · obtain ⟨-, -, -, -, -, -, -, -, heq, -⟩ := h3
+  · obtain ⟨-, -, -, -, -, -, -, -, heq, -, -, -, -, -, -, -, -, -, -, -⟩ := h3
     simp only [reduceCtorEq] at heq
 
 /-- The next acting step at `p_big` from an invariant state at body offset at most
@@ -125,13 +127,13 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | arith o r a b =>
     have hexec := @Exec.arith h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline o r a b
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | jump t => exact (hjump t rfl).elim
   | branch r t =>
     obtain ⟨-, -, hpcb⟩ := hbranch r t rfl
@@ -149,7 +151,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
     · have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg sz := by omega
       have halign : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg sz →
           ((u.ctl 0).atJoin (M.code p_big)).reg sz % h.pageWords = 0 →
@@ -179,104 +181,104 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | free k =>
     have hexec := @Exec.free h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | load r k off order ty width =>
     have hexec := @Exec.load h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r k off order ty width
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | store k off v order ty width auth =>
     have hexec := @Exec.store h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k off v order ty width auth
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | swap r k off v order ty width =>
     have hexec := @Exec.swap h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r k off v order ty width
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | fence order =>
     have hexec := @Exec.fence h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline order
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | send qid payload label channel released auth =>
     have hexec := @Exec.send h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline
       qid payload label channel released auth
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | ask qid =>
     have hexec := @Exec.ask h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline qid
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | take m qid =>
     have hexec := @Exec.take h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline m qid
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | grant k dst auth =>
     have hexec := @Exec.grant h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k dst auth
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | pick k ii =>
     have hexec := @Exec.pick h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k ii
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | quarantine k =>
     have hexec := @Exec.quarantine h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | revoke k =>
     have hexec := @Exec.revoke h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | erase k =>
     have hexec := @Exec.erase h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | persist k =>
     have hexec := @Exec.persist h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | protect k =>
     have hexec := @Exec.protect h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | spawn r dom =>
     have hexec := @Exec.spawn h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r dom
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | join r => exact (hjoin r rfl).elim
   | stop => exact (hstop rfl).elim
   | switchDomain dom =>
@@ -284,39 +286,53 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | clock r =>
     by_cases hiso : h.isolated (u.ref.dom 0) = true
-    · have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r
-        (u.ref.elapsed (u.ref.dom 0)) ⟨fun _ => rfl, fun hh => by rw [hiso] at hh; cases hh⟩
+    · have hprem : (h.isolated (u.ref.dom 0) = true →
+          u.ref.elapsed (u.ref.dom 0) = u.ref.elapsed (u.ref.dom 0)) ∧
+          (h.isolated (u.ref.dom 0) = false →
+            u.ref.elapsed (u.ref.dom 0) = h.wall u.wallTimeline) := by
+        refine ⟨fun _ => rfl, fun hh => ?_⟩
+        rw [hiso] at hh
+        cases hh
+      have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r
+        (u.ref.elapsed (u.ref.dom 0)) hprem
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
-    · have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r
-        (h.wall u.wallTimeline) ⟨fun hh => by rw [hiso] at hh; cases hh, fun _ => rfl⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
+    · have hprem : (h.isolated (u.ref.dom 0) = true →
+          h.wall u.wallTimeline = u.ref.elapsed (u.ref.dom 0)) ∧
+          (h.isolated (u.ref.dom 0) = false →
+            h.wall u.wallTimeline = h.wall u.wallTimeline) := by
+        refine ⟨fun hh => ?_, fun _ => rfl⟩
+        rw [hiso] at hh
+        cases hh
+      have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r
+        (h.wall u.wallTimeline) hprem
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | hash r a b =>
     have hexec := @Exec.hash h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r a b
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | crypto key nonce purpose algo =>
     have hexec := @Exec.crypto h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline key nonce purpose algo
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | wrap key dest =>
     have hexec := @Exec.wrap h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline key dest
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | lock lk rk =>
     obtain h96 := hlock96 lk rk rfl
     exfalso
@@ -326,61 +342,61 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | ctEq r a b =>
     have hexec := @Exec.ctEq h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r a b
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | mark pp =>
     have hexec := @Exec.mark h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline pp
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | require pp =>
     have hexec := @Exec.require h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline pp
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | assert r =>
     have hexec := @Exec.assert h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | msgPayload r m =>
     have hexec := @Exec.msgPayload h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r m
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | share k dst =>
     have hexec := @Exec.share h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline k dst
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | msgPresent r m =>
     have hexec := @Exec.msgPresent h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r m
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | mac r key data purpose =>
     have hexec := @Exec.mac h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline r key data purpose
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | flushTiming =>
     have hexec := @Exec.flushTiming h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) _ u.wallTimeline
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | preempt r => exact (hpreempt r rfl).elim
   | allocS k st sz lb kd pu ly ex =>
     obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
@@ -395,7 +411,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
     · have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg sz := by omega
       have halign : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg sz →
           ((u.ctl 0).atJoin (M.code p_big)).reg sz % h.pageWords = 0 →
@@ -425,7 +441,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
   | allocP k st pg lb pu =>
     obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
     have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by omega
@@ -439,7 +455,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
     · have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg pg := by omega
       have hbase0 : base % h.pageWords = 0 := by
         apply hbaseAlign
@@ -467,6 +483,6 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun _ => by rw [hpcv], fun h1c => (hpc1eq h1c).elim⟩
+        fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
 
 end Gabbro.Core.Goal.M1
