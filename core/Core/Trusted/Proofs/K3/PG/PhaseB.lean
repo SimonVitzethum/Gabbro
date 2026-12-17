@@ -136,12 +136,12 @@ theorem ttCount_add_one_le_remB {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Exe
       rcases bPhase_tick_pre ht hown htk with ⟨hph, hpc⟩ | ⟨hph, hpc⟩
       · have hrt : remB t = 5 := by simp only [remB, hph]
         have hrs : remB {t with owed := some {p with ticked := true}} = 4 := by
-          simp only [remB, bPhase, hpc, ite_true]
+          simp only [remB, bPhase, hpc, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
         rw [hfilter, hrt]
         omega
       · have hrt : remB t = 3 := by simp only [remB, hph]
         have hrs : remB {t with owed := some {p with ticked := true}} = 2 := by
-          simp only [remB, bPhase, hpc, ite_true]
+          simp only [remB, bPhase, hpc, ↓reduceIte]
         rw [hfilter, hrt]
         omega
   | @touch t p i evs hown htk hsub ih =>
@@ -156,12 +156,12 @@ theorem ttCount_add_one_le_remB {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Exe
       rcases bPhase_touch_pre ht hown htk with ⟨hph, hpc⟩ | ⟨hph, hpc⟩
       · have hrt : remB t = 4 := by simp only [remB, hph]
         have hrs : remB {t with owed := none} = 3 := by
-          simp only [remB, bPhase, hpc]
+          simp only [remB, bPhase, hpc, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
         rw [hfilter, hrt]
         omega
       · have hrt : remB t = 2 := by simp only [remB, hph]
         have hrs : remB {t with owed := none} = 1 := by
-          simp only [remB, bPhase, hpc]
+          simp only [remB, bPhase, hpc, ↓reduceIte]
         rw [hfilter, hrt]
         omega
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htrans hsub ih =>
