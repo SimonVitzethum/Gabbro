@@ -28,8 +28,8 @@ theorem f1_allowed_fault_payload {lbl ch : Nat} {qlab : Nat → Nat} {r : Step}
 /-- An allowed step is no allocation. -/
 theorem f1_allowed_ne_alloc {lbl ch : Nat} {qlab : Nat → Nat} {r : Step}
     (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {base size purpose dur : Nat}
-    {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} :
-    r ≠ .alloc c base size label kind purpose dur layout exec := by
+    {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Nat} :
+    r ≠ .alloc c base size label kind purpose dur layout exec shp := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
@@ -125,7 +125,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     have hall : f1AllowedStep lbl ch qlab (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact f1_allowed_fault_payload hall hrstep
-  · intro i c base size gen owner label kind purpose dur ly hi _
+  · intro i c base size gen owner label kind purpose dur ly shp hi _
     have hR : (AB.readRun (M.start p) [] (emitted CEv.emit es))[i]? =
         some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
