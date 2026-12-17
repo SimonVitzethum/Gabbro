@@ -477,7 +477,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
              simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
     · obtain ⟨hz1, hzw, hzi⟩ := hz
       rcases hz1 with hz1 | hz1
-      ·       obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hez, -, -, -⟩ := hz1
+      · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hez, -, -, -⟩ := hz1
         interval_cases z <;>
           first
             | (rw [show xEraseB13.event 11 = some tickEvN from rfl] at hez
