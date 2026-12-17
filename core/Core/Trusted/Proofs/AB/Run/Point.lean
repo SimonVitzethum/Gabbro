@@ -163,6 +163,81 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
     | _ =>
       exact ih (by omega)
 
+/-- The label of the youngest creation at `b` in the reading of a prefix is the label of the cell recorded
+    there: an allocation creates it with that label, and no other step changes a cell's label. -/
+theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
+    ∀ τ, τ ≤ run.length → ∀ b,
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel b τ =
+        (((State.empty dom dR).after (run.take τ)).cells b).elim 0 Cell.label := by
+  intro τ
+  induction τ with
+  | zero => intro _ b; rfl
+  | succ τ ih =>
+    intro hτ b
+    have hτlt : τ < run.length := by omega
+    have hev := reading_at_step (s₀ := State.empty dom dR)
+      (List.getElem?_eq_getElem hτlt)
+    rw [after_succ _ run hτlt]
+    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ =
+        some (readStep ((State.empty dom dR).after (run.take τ))
+          (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) := hev
+    unfold Execution.youngestAllocLabel
+    rw [hev']
+    cases hstep : run[τ] with
+    | alloc c base size label kind purpose dur layout exec shp =>
+      by_cases hb : base = b
+      · subst hb
+        simp only [readStep, Step.apply, upd, ↓reduceIte]
+      · simp only [readStep, Step.apply, upd, if_neg hb]
+        exact ih (by omega) b
+    | free c via dur shp =>
+      simp only [readStep, Step.apply, upd]
+      by_cases hb : via.loc = b
+      · subst hb
+        simp only [↓reduceIte, Option.map_some]
+      · simp only [if_neg hb]
+        exact ih (by omega) b
+    | quarantine c via =>
+      simp only [readStep, Step.apply, upd]
+      by_cases hb : via.loc = b
+      · subst hb
+        simp only [↓reduceIte, Option.map_some]
+      · simp only [if_neg hb]
+        exact ih (by omega) b
+    | revoke c via =>
+      simp only [readStep, Step.apply, upd]
+      by_cases hb : via.loc = b
+      · subst hb
+        simp only [↓reduceIte, Option.map_some]
+      · simp only [if_neg hb]
+        exact ih (by omega) b
+    | crash =>
+      simp only [readStep, Step.apply, Option.map_some]
+      exact ih (by omega) b
+    | _ =>
+      exact ih (by omega) b
+
+/-- The label B reads through a handle in the reading of a prefix is the label A reads through it: both
+    are the label of the recorded cell while it lives with the handle's generation, and the top label
+    otherwise (`cellsAt_after` and `youngestAllocLabel_after_take`). -/
+theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
+    ∀ τ, τ ≤ run.length → ∀ cap,
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).createdLabelAt
+          (toHandle cap) τ =
+        cellLabel ((State.empty dom dR).after (run.take τ)) cap := by
+  intro τ hτ cap
+  unfold Execution.createdLabelAt
+  rw [cellsAt_after dom dom run τ hτ cap.loc]
+  cases hc : ((State.empty dom dR).after (run.take τ)).cells cap.loc with
+  | none =>
+    simp only [cellLabel, hc]
+    rfl
+  | some cell =>
+    simp only [cellLabel, hc, Option.map_some, toHandle]
+    by_cases hg : cell.gen = cap.gen ∧ cell.state ≠ .freed
+    · rw [if_pos hg, if_pos hg, youngestAllocLabel_after_take τ hτ cap.loc, hc]
+    · rw [if_neg hg, if_neg hg]
+
 /-- The facts of an event-producing step of a started context `c` at `τ`. -/
 theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
     {τ : Nat} (hτ : τ < run.length) {c : Ctx} {e : Ev}
@@ -232,6 +307,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' τ (Nat.le_of_lt hτ) hc' e heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
   shapeEq := shapeLab_after_take τ (Nat.le_of_lt hτ)
+  createdLab := fun cap => createdLabelAt_after_take τ (Nat.le_of_lt hτ) cap
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
     word (zero, with no certainly surviving update, when it names none). -/
