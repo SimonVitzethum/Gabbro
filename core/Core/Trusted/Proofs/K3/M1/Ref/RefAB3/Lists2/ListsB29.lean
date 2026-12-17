@@ -89,7 +89,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ((TCtl.init (M.code rB11) 0).atJoin (M.code rB11).joinAt).ctlLab).next) with ht1def
   have hpc1' : t1.pc = 2 := by show (TCtl.init (M.code rB11) 0).pc + 1 = 2; rw [hpc0]
   have hinstr1 : (M.code rB11).instr t1.pc =
-      some (.allocS 1 3 0 0 0 0 (fun _ => some (0, 1)) false) := by rw [hpc1', hcode]
+      some (.allocS 1 3 0 0 0 0 (fun _ => some (0, 1)) false) := by
+    rw [hpc1', hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 1)
       (s := .allocS (.num 1) (.num 3) (.num 0) 0 0 0 false)
       (by simp only [rB11S, List.getElem?_cons_succ, List.getElem?_cons_zero])
