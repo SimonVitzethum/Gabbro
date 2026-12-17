@@ -25,6 +25,7 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
   intro K hK lb _
   exfalso
   have hentry : (TCtl.init (M.code p_big) c).pc = pBigBase := pBig_entry F.elaborateEq c
+  rw [hentry] at hK
   rcases hK with h | ⟨st, hp, -⟩
   · rcases h with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> omega
   · rcases hp with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
@@ -56,17 +57,14 @@ theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+  all_goals have hpc' : t'.pc = t.pc + 1 ∨ ∃ n, t'.pc = pBigBase + n := by
+    cases hs
+    all_goals first
+      | exact Or.inl rfl
+      | exact Or.inr ⟨_, rfl⟩
   all_goals cases hs
   all_goals intro K hK lb hl
-  all_goals try unfold allocSSucc at hK
-  all_goals try unfold allocPSucc at hK
-  all_goals try unfold allocSucc at hK
-  all_goals try unfold TCtl.next at hK
-  all_goals try unfold TCtl.put at hK
-  all_goals try unfold TCtl.putRel at hK
-  all_goals try unfold TCtl.branched at hK
-  all_goals try unfold TCtl.cleared at hK
-  all_goals dsimp only at hK
+  all_goals rcases hpc' with hpc' | ⟨nn, hpc'⟩
   all_goals rcases hK with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨st, hpp, hreg⟩
   all_goals first
     | exact absurd hr (by omega)
@@ -111,17 +109,12 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+  all_goals have hpc' : t'.pc = t.pc + 1 ∨ ∃ n, t'.pc = pBigBase + n := by
+    cases hem
+    all_goals exact Or.inl rfl
   all_goals cases hem
   all_goals intro K hK lb hl
-  all_goals try unfold allocSSucc at hK
-  all_goals try unfold allocPSucc at hK
-  all_goals try unfold allocSucc at hK
-  all_goals try unfold TCtl.next at hK
-  all_goals try unfold TCtl.put at hK
-  all_goals try unfold TCtl.putRel at hK
-  all_goals try unfold TCtl.branched at hK
-  all_goals try unfold TCtl.cleared at hK
-  all_goals dsimp only at hK
+  all_goals rcases hpc' with hpc' | ⟨nn, hpc'⟩
   all_goals rcases hK with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨st, hpp, hreg⟩
   all_goals first
     | exact absurd hr (by omega)
@@ -400,7 +393,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
       hshape0 t ins (nextIndex x evs) i c ht hgenB hins hiN).2
     have hstep := bInv_emit_step hem hobl
     have hgen' : GenB x t'.pc t' :=
-      genB_emit F hgenB hins hem (hev i e (List.mem_cons_self _ _)) hall0
+      genB_emit F hgenB hins hem (hev i e List.mem_cons_self) hall0
     rcases List.mem_cons.mp hq with rfl | hq
     · exact hstep.1
     · exact ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
@@ -428,7 +421,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     intro hev hincr _ _ q hq hqN
     exact thread_big_stopCrash F htail
       (fun hincr' ht' hgenB' => ih (fun j e' hj => hev j e'
-        (List.mem_append_right _ (List.mem_cons_of_mem _ hj))) hincr' ht' hgenB') hincr q hq hqN
+        (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _ hj)))) hincr' ht' hgenB') hincr q hq hqN
   | @answer t i m evs _ ih =>
     intro hev hincr ht hgenB q hq hqN
     exact thread_big_answer (x := x) ht hgenB
