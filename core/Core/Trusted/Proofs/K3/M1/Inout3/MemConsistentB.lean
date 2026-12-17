@@ -268,6 +268,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
+      · cases heq
     have hctx2 : e2.ctx = 0 := by
       rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
@@ -277,6 +278,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · exact congrArg Ev.ctx heq
       · exact congrArg Ev.ctx heq
       · exact congrArg Ev.ctx heq
+      · cases heq
       · cases heq
       · cases heq
       · cases heq
@@ -359,7 +361,6 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n2, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
     · cases heq
-    · cases heq
       rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
         ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
         ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
@@ -378,6 +379,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq3
       · cases heq3
       · cases heq3
+    · cases heq
     · cases heq
       rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
         ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
