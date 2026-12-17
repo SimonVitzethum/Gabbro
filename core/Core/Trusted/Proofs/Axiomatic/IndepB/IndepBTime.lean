@@ -22,14 +22,14 @@ open Gabbro.Core.Ref
 def hT : Handle := ⟨5, 0, true⟩
 
 /-- The event list for constant-time independence: a cell and one mistimed comparison of it. -/
-def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) false 0, .ctEq 0 hT hT 1 none none]
+def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .ctEq 0 hT hT 1 none none]
 
 /-- The run for constant-time independence. -/
 def xTime : Execution := Execution.ofList evsT (fun _ => 0)
 
 /-- The events of the time run are its allocation and its comparison. -/
 theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
-    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) false 0) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1 none none) := by
+    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1 none none) := by
   intro i e h
   have h' : evsT[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
@@ -39,7 +39,7 @@ theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
 
 /-- Membership in the time list is the allocation or the comparison. -/
 theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT →
-    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) false 0 ∨ e = .ctEq 0 hT hT 1 none none := by
+    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .ctEq 0 hT hT 1 none none := by
   intro e he
   simp only [evsT, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
