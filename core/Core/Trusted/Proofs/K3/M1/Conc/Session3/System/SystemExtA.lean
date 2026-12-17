@@ -216,11 +216,12 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
           simp only [Option.some.injEq, reduceCtorEq] at hcrash
         · simp only [only, hkk, ↓reduceIte] at hcrash
           cases hcrash
-      · rw [sessExtState_m1, sessExtState_le (Nat.le_refl m)] at herase
+      · rw [sessExtState_m1, sessExtState_le (Nat.le_refl _)] at herase
+        simp only [] at herase hmem
         have hlen := congrArg List.length herase
         rw [List.length_erase_of_mem hmem] at hlen
-        have hpos : 0 < (state m).2.length := by
-          cases hb2 : (state m).2 with
+        have hpos : 0 < (state s).2.length := by
+          cases hb2 : (state s).2 with
           | nil => rw [hb2] at hmem; cases hmem
           | cons y ys => simp [hb2]
         omega
@@ -232,6 +233,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
         · simp only [only, hkk, ↓reduceIte] at hcrash
           cases hcrash
       · rw [sessExtState_m2, sessExtState_m1] at herase
+        simp only [] at herase hmem
         have hlen := congrArg List.length herase
         rw [List.length_erase_of_mem hmem] at hlen
         have hpos : 0 < (state m).2.length := by
@@ -246,9 +248,11 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
         · simp only [only, hkk, ↓reduceIte] at hcrash
           cases hcrash
       · rw [sessExtState_m3 (by omega : m + 3 ≤ m + 3), sessExtState_m2] at herase
+        simp only [] at herase
         have hlen := congrArg List.length herase
         simp only [List.length_append, List.length_singleton] at hlen
-        have hle := List.Sublist.length_le (List.erase_sublist (j, c, mm) (state m).2)
+        have hle : ((state m).2.erase (j, c, mm)).length ≤ (state m).2.length :=
+          List.Sublist.length_le List.erase_sublist
         omega
   · -- No extension step is a fault or a glitch.
     intro t kk ht1 ht2
