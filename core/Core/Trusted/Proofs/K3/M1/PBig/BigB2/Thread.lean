@@ -183,6 +183,49 @@ theorem pcFacts_touch {t : TCtl} (hf : PBigPcFacts t.pc t) :
   intro q hq
   cases hq
 
+
+/-- The silent step of the thread classification for `p_big`. -/
+theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
+    {x : Execution} {hw : Hw}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) {c : Ctx} {t t' : TCtl} {ins : Instr}
+    {evs : List (Nat × Ev)} {dm w : Nat}
+    (ht : BInv (M.code p_big) PBigPcFacts t)
+    (hins : (M.code p_big).instr t.pc = some ins)
+    (hs : Silent x hw.hash c (nextIndex x evs) (t.atJoin (M.code p_big).joinAt) ins t')
+    (ih : BInv (M.code p_big) PBigPcFacts
+      { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } →
+      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+    ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq
+  have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 t ins
+    (nextIndex x evs) 0 c ht hins).1
+  exact ih (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
+    (hw.timingCell dm) w rfl) q hq
+
+/-- The emitting step of the thread classification for `p_big`. -/
+theorem thread_big_emit {M : CodeModel} (F : PBigFacts M)
+    {x : Execution} {hw : Hw}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) {c : Ctx} {t t' : TCtl} {ins : Instr}
+    {i : Nat} {e : Ev} {evs : List (Nat × Ev)} {dm w : Nat}
+    (ht : BInv (M.code p_big) PBigPcFacts t)
+    (hins : (M.code p_big).instr t.pc = some ins)
+    (hem : Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i
+      (t.atJoin (M.code p_big).joinAt) ins e t')
+    (ih : BInv (M.code p_big) PBigPcFacts
+      { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } →
+      ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
+    AllowedBEvBig hw.pageWords c e ∧
+    ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2 := by
+  have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F
+    hcell0 hrecv0 hpw0 t ins (nextIndex x evs) i c ht hins).2
+  have hstep := bInv_emit_step hem hobl
+  exact ⟨hstep.1, fun q hq => ih
+    (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq⟩
+
 /-- Thread classification for `p_big` over machine B: every event of a thread
     starting from an invariant control is allowed, under hardware whose
     registers do not fault, whose page size is nonzero, and in an execution
@@ -203,9 +246,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     cases hq
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
     intro ht q hq
-    have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 t ins (nextIndex x evs) 0 c ht hins).1
-    exact ih (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
-      (hw.timingCell dm) w rfl) q hq
+    exact thread_big_silent F hcell0 hrecv0 hpw0 ht hins hs ih q hq
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
     intro ht q hq
     have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F hcell0 hrecv0 hpw0 t ins (nextIndex x
