@@ -46,7 +46,7 @@ theorem endsInvX_emit {C : Code}
     have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 6 ins (hins' 2 hpc) <;> first | exact h2 | cases h1
+        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem
     cases hem with
     | ask q =>
@@ -65,44 +65,44 @@ theorem endsInvX_emit {C : Code}
       · apply Or.inr
         apply Or.inl
         refine ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hreg, hmsg1⟩
-        show t.pc + 1 = 3
+        show t.pc + 1 = 7
         rw [hpc]
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 7 ins (hins' 3 hpc) <;> first | exact h2 | cases h1
+        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 8 ins (hins' 4 hpc) <;> first | exact h2 | cases h1
+        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .branch 2 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 9 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
+        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 11 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
+        hInstr 11 ins (hins' 11 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 10 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
+        hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · -- pc = 12, the send.
     have hie : ins = .send 0 0 0 0 false none := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 12 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
+        hInstr 12 ins (hins' 12 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem
     cases hem with
     | @send q p label channel released auth ai hAuth =>
@@ -132,13 +132,13 @@ theorem endsInvX_emit {C : Code}
         apply Or.inr
         apply Or.inl
         refine ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hreg, hmsg1, hbad⟩
-        show t.pc + 1 = 9
+        show t.pc + 1 = 13
         rw [hpc]
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .jump 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 13 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
+        hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
 

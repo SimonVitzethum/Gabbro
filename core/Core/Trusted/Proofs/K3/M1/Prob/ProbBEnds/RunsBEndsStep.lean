@@ -57,7 +57,7 @@ theorem endsInvX_silent {C : Code}
     have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 6 ins (hins' 2 hpc) <;> first | exact h2 | cases h1
+        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
@@ -65,7 +65,7 @@ theorem endsInvX_silent {C : Code}
     have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 7 ins (hins' 3 hpc) <;> first | exact h2 | cases h1
+        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     have hreg0 : t.reg 0 = 0 :=
       hregout 0 (fun h => Nat.succ_ne_zero 1 h.symm)
@@ -116,7 +116,7 @@ theorem endsInvX_silent {C : Code}
     have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 8 ins (hins' 4 hpc) <;> first | exact h2 | cases h1
+        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs with
     | msgPayload r m =>
@@ -144,7 +144,7 @@ theorem endsInvX_silent {C : Code}
     have hie : ins = .branch 2 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 9 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
+        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs with
     | branchTaken r k hr0 =>
@@ -192,14 +192,14 @@ theorem endsInvX_silent {C : Code}
         exact hlink j m' hjm'
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hr0, hmsg1⟩)))))))))
-        show t.pc + 1 = 6
+        show t.pc + 1 = 10
         rw [hpc]
   · rw [ho] at hown; cases hown
   · -- pc = 11, take 1 0 (loop take).
     have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 11 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
+        hInstr 11 ins (hins' 11 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     have hreg0 : t.reg 0 = 0 :=
       hregout 0 (fun h => Nat.succ_ne_zero 1 h.symm)
@@ -252,7 +252,7 @@ theorem endsInvX_silent {C : Code}
     have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 10 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
+        hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
@@ -260,7 +260,7 @@ theorem endsInvX_silent {C : Code}
     have hie : ins = .send 0 0 0 0 false none := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 12 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
+        hInstr 12 ins (hins' 12 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
@@ -268,7 +268,7 @@ theorem endsInvX_silent {C : Code}
     have hie : ins = .jump 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 13 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
+        hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs with
     | jump k =>
