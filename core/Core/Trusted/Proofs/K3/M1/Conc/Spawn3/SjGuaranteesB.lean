@@ -331,15 +331,15 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
     exact (hno_access i hh e a d hi).elim
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
-  · refine ⟨?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim,
-      fun i c d hh hi => (hno_share i c d hh hi).elim,
+  · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
+      fun i c d hh shp hi => (hno_share i c d hh shp hi).elim,
       fun i c c' d _ => hout c'⟩
     intro i c d hh hi
-    rcases hi with ⟨a, ha⟩ | ha
-    · exact (hno_grant i c d hh a ha).elim
-    · exact (hno_share i c d hh ha).elim
-  · intro i c d hh hi
-    exact (hno_share i c d hh hi).elim
+    rcases hi with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
+    · exact (hno_grant i c d hh a shp ha).elim
+    · exact (hno_share i c d hh shp ha).elim
+  · intro i c d hh shp hi
+    exact (hno_share i c d hh shp hi).elim
   · intro i c l rank lim hi
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
@@ -447,7 +447,7 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
         ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
-        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;> cases hu
+        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur
       cases hdur
