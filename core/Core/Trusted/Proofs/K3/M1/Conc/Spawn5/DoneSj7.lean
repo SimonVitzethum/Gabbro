@@ -33,7 +33,7 @@ theorem sj_done_append_none_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
         (idxList L.length tail) := by
   have ht' : SjBInv0 t := ht
   have hsend : ∀ {u : TCtl}, SjBInv0 u → u.owed = none →
-      (u.pc = 2 ∨ u.pc = 4 ∨ u.pc = 6 ∨ u.pc = 9) →
+      (u.pc = 5 ∨ u.pc = 7 ∨ u.pc = 9 ∨ u.pc = 12) →
       ∃ (tail : List Ev),
         (∀ e ∈ tail, SjTailForm e) ∧
         (∃ (k : Nat) (e : Ev), tail[k]? = some e ∧
