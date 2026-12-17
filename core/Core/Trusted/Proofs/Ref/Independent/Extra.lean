@@ -305,7 +305,7 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
 theorem extra_of_guarantees {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (h : RunGuarantees decl (State.empty dom) run hw) : RunGuaranteesExtra (State.empty dom) run :=
   ⟨disjointRun_of_memorySafe h.memorySafe, lockExclusive_of_discipline h.lockDiscipline,
-    typedRun_of_memorySafe h.memorySafe, askOnce_of_provenance h.askProvenance,
+    typedRun_of_memorySafe h.memorySafe (layout_pos_empty dom), askOnce_of_provenance h.askProvenance,
     spawnOnce_of_confinement h.confinement, stores_of_noDownFlow h.noDownFlow,
     shares_of_confinement h.confinement, reads_of_faithful h.faithful⟩
 
