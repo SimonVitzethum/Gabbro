@@ -5,10 +5,8 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread
 @[expose] public section
 
 namespace Gabbro.Core.Goal.M1.BigB
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 /-!
   Thread classification for `p_big` over machine B with the generation facts
   (`GenB` in `BigB/PcFacts.lean`): a handle used at its success-path addresses
@@ -17,7 +15,6 @@ open Gabbro.Core.Axiomatic
   is never used. The silent and emitting steps of the classification keep
   `GenB`, by `F.instrCases` on the address and the step constructors.
 -/
-
 /-- The starting control of `p_big` keeps the generation facts: at the entry
     address no handle register is used and no allocation has just happened. -/
 theorem genCapRangeB_ge {base pc K : Nat} (h : GenCapRangeB base pc K) :
@@ -192,7 +189,6 @@ theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
             omega
             assumption)
         | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
-
 /-- A silent step of `p_big` keeps the generation facts (address quarter b$). -/
 theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -279,7 +275,6 @@ theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
             omega
             assumption)
         | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
-
 /-- A silent step of `p_big` keeps the generation facts (address quarter c$). -/
 theorem genB_silent_c {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -452,7 +447,6 @@ theorem genB_silent_d {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
             omega
             assumption)
         | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
-
 theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
@@ -465,8 +459,6 @@ theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     · by_cases h3 : t.pc < pBigBase + 111
       · exact genB_silent_c F hgenB hins hs (by omega) h3
       · exact genB_silent_d F hgenB hins hs (by omega)
-
-
 /-- The silent step of the thread classification for `p_big`. -/
 theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw}
