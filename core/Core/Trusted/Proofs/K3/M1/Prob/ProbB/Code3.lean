@@ -42,7 +42,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 11 := by omega
+    have hpc' : pc = 10 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs1 : pGuessS[1]? = some (.const (.num 8) 1) := rfl
     rw [hs1] at hs
@@ -50,7 +50,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 12 := by omega
+    have hpc' : pc = 11 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs2 : pGuessS[2]? = some (.ask (.num 7)) := rfl
     rw [hs2] at hs
@@ -58,7 +58,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 13 := by omega
+    have hpc' : pc = 12 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs3 : pGuessS[3]? = some (.take (.num 1) (.num 7)) := rfl
     rw [hs3] at hs
@@ -66,7 +66,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 14 := by omega
+    have hpc' : pc = 13 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs4 : pGuessS[4]? = some (.msgPayload (.num 2) (.num 1)) := rfl
     rw [hs4] at hs
@@ -74,7 +74,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 15 := by omega
+    have hpc' : pc = 14 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs5 : pGuessS[5]? = some (.ask (.num 8)) := rfl
     rw [hs5] at hs
@@ -82,7 +82,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 16 := by omega
+    have hpc' : pc = 15 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs6 : pGuessS[6]? = some (.take (.num 1) (.num 8)) := rfl
     rw [hs6] at hs
@@ -90,7 +90,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 17 := by omega
+    have hpc' : pc = 16 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs7 : pGuessS[7]? = some (.msgPayload (.num 3) (.num 1)) := rfl
     rw [hs7] at hs
@@ -98,7 +98,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 18 := by omega
+    have hpc' : pc = 17 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs8 : pGuessS[8]? = some (.arith .add (.num 6) (.num 2) (.num 3)) := rfl
     rw [hs8] at hs
@@ -106,7 +106,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 19 := by omega
+    have hpc' : pc = 18 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs9 : pGuessS[9]? = some (.arith .land (.num 6) (.num 6) (.num 8)) := rfl
     rw [hs9] at hs
@@ -114,7 +114,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 20 := by omega
+    have hpc' : pc = 19 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs10 : pGuessS[10]? = some (.const (.num 0) 0) := rfl
     rw [hs10] at hs
@@ -122,7 +122,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 21 := by omega
+    have hpc' : pc = 20 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs11 : pGuessS[11]? = some (.const (.num 1) 0) := rfl
     rw [hs11] at hs
@@ -130,7 +130,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 22 := by omega
+    have hpc' : pc = 21 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs12 : pGuessS[12]? = some (.const (.num 2) 0) := rfl
     rw [hs12] at hs
@@ -138,7 +138,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 23 := by omega
+    have hpc' : pc = 22 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs13 : pGuessS[13]? = some (.const (.num 3) 0) := rfl
     rw [hs13] at hs
@@ -146,7 +146,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 24 := by omega
+    have hpc' : pc = 23 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs14 : pGuessS[14]? = some (.const (.num 7) 0) := rfl
     rw [hs14] at hs
@@ -154,7 +154,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 25 := by omega
+    have hpc' : pc = 24 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs15 : pGuessS[15]? = some (.const (.num 8) 0) := rfl
     rw [hs15] at hs
@@ -162,7 +162,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 26 := by omega
+    have hpc' : pc = 25 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
   · have hs16 : pGuessS[16]? = some (.send (.num 0) (.num 6) 0 0 false none) := rfl
     rw [hs16] at hs
@@ -170,7 +170,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 27 := by omega
+    have hpc' : pc = 26 := by omega
     simp only [hpc', hi2, Option.map_none, eq_self_iff_true, and_true, true_or, or_true]
   · have hs17 : pGuessS[17]? = some .stop := rfl
     rw [hs17] at hs
@@ -178,7 +178,7 @@ theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
     subst hs
     simp only [pGuessD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    have hpc' : pc = 28 := by omega
+    have hpc' : pc = 27 := by omega
     simp only [hpc', hi2, eq_self_iff_true, and_true, true_or, or_true]
 
 end Gabbro.Core.Goal.M1.ProbB
