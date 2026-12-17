@@ -51,7 +51,8 @@ theorem act_msgPayload110 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       congrFun atJoin_fields.2.2.2.2.2.1 1
     cases hm1 : (((u.ctl 0).atJoin (elaborateText p_big))).msg 1 with
     | none =>
-      simp only [hm1, Option.elim_none, hmsgLab, hctl, joinLabel_zero_zero]
+      simp only [hm1, Option.elim_none]
+      exact joinLabel_mem (joinLabel_mem (Or.inl rfl) hmsgLab) hctl
     | some mm =>
       have hm0 : mm.label = 0 := (hu.msgFacts mm (by rw [← hmsgEq]; exact hm1)).1
       simp only [hm1, Option.elim_some, hm0]
@@ -284,6 +285,7 @@ theorem act_stop112 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
+    refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
