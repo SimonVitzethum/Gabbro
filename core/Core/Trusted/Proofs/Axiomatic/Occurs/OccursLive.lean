@@ -25,7 +25,7 @@ theorem occursEndsCases : ∀ f base gen, occursX.Ends f base gen →
   rcases hf with hf | hf | hf
   · obtain ⟨c, h, d, shp, hev, hb, _⟩ := hf
     rcases uniqFree f c h d shp hev with ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ |
-      ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩
+      ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩
     · exact Or.inl ⟨hb.symm, rfl⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))
