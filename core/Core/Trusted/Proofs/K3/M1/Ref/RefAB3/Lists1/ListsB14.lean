@@ -23,7 +23,7 @@ open Gabbro.Core.Goal.M1.RefAB
     the read, freshness and coherence fields are vacuous, and the
     sequentially-consistent order is the index order. -/
 theorem runtime_of_classified_access {x : Execution} (hx : x.WellFormed)
-    (hnoAlloc : ∀ {k c base size gen owner label purpose du : Nat}
+    (hnoAlloc : ∀ {k c base size gen owner label purpose du shp : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
       x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
       False)
