@@ -278,7 +278,8 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (M.initDom p) := by
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
-  have hrows : M.rowsHold r290e h0 :=
+  set h0' : Hw := { h0 with freshRandom := false } with hh0'def
+  have hrows : M.rowsHold r290e h0' :=
     rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds hblindH
   have ht : ∀ c, (M.decl r290e).terminates c = false := by
     intro c
@@ -306,7 +307,7 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have honly : ProbOnly (M.decl r290e) 0 :=
     ⟨fun hk => (hk rfl).elim, fun _ => ht, fun _ => hx, fun _ => hpv, fun _ => hg⟩
-  have hexecs : ∀ n, M.execsB r290e h0 (prefixExec n) :=
+  have hexecs : ∀ n, M.execsB r290e h0' (prefixExec n) :=
     fun n => execsB_loop_prefix (r290e_code hE) r290e_outside (r290e_entry hE)
       r290e_domains r290e_durable_none hdur htouch htc n
   have hdom0 : M.initDom r290e = fun _ => 0 := funext r290e_domains
@@ -315,16 +316,16 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [decl_random_printTextOf r290e_declPrintable r290_textOk r290e_ne]
     simp only [r290eD, List.foldl_cons, List.foldl_nil]
     rfl
-  refine ⟨r290e, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
+  refine ⟨r290e, h0', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290e_wellFormed, hrows, honly, hcpuF, rfl, hrand, ?_⟩
   intro hPG
   rw [hdom0] at hPG
   obtain ⟨-, hpos⟩ := hPG
   obtain ⟨hendsB, -, -, -, -⟩ := hpos loopAdvB
-    (loopAdvB_valid hexecs) loopAdvB_once
+    (loopAdvB_valid hexecs) (fun _ => loopAdvB_once)
   have hb := hendsB 0 10 1 2 (by rw [hends]; exact List.mem_singleton_self _) 20
   have hp : probB (M.decl r290e) (fun _ => 0) loopAdvB
-      (fun hh => StepsWithoutEndB (M.execsB r290e h0) (M.decl r290e).outside
+      (fun hh => StepsWithoutEndB (M.execsB r290e h0') (M.decl r290e).outside
         (fun _ => 0) 0 10 (beforeHwB hh)) 20 = 1 :=
     probB_loop_eq_one (fun h' hr' hlen =>
       stepsB_of_reached hr' hlen (Nat.le_refl 10))
@@ -342,7 +343,8 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (M.initDom p) := by
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
-  have hrows : M.rowsHold r290t h0 :=
+  set h0' : Hw := { h0 with freshRandom := false } with hh0'def
+  have hrows : M.rowsHold r290t h0' :=
     rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds hblindH
   have hends : (M.decl r290t).ends = [] := by
     show (Decl.ofText (printTextOf r290tD r290S)).ends = []
@@ -369,21 +371,21 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have honly : ProbOnly (M.decl r290t) 1 :=
     ⟨fun _ => hends, fun hk => (hk rfl).elim, fun _ => hx, fun _ => hpv, fun _ => hg⟩
-  have hexecs : ∀ n, M.execsB r290t h0 (prefixExec n) :=
+  have hexecs : ∀ n, M.execsB r290t h0' (prefixExec n) :=
     fun n => execsB_loop_prefix (r290t_code hE) r290t_outside (r290t_entry hE)
       r290t_domains r290t_durable_none hdur htouch htc n
   have hdom0 : M.initDom r290t = fun _ => 0 := funext r290t_domains
-  refine ⟨r290t, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
+  refine ⟨r290t, h0', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290t_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   rw [hdom0] at hPG
   obtain ⟨-, hpos⟩ := hPG
   obtain ⟨-, htermB, -, -, -⟩ := hpos loopAdvB
-    (loopAdvB_valid hexecs) loopAdvB_once
+    (loopAdvB_valid hexecs) (fun _ => loopAdvB_once)
   obtain ⟨n, hn⟩ := htermB 0 ht (1 / 2) (by norm_num)
   have hb := hn (2 * n)
   have hp : probB (M.decl r290t) (fun _ => 0) loopAdvB
-      (fun hh => StepsWithoutEndB (M.execsB r290t h0) (M.decl r290t).outside
+      (fun hh => StepsWithoutEndB (M.execsB r290t h0') (M.decl r290t).outside
         (fun _ => 0) 0 n (beforeHwB hh)) (2 * n) = 1 :=
     probB_loop_eq_one (fun h' hr' hlen =>
       stepsB_of_reached hr' hlen (Nat.le_refl n))
@@ -401,7 +403,8 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (M.initDom p) := by
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
-  have hrows : M.rowsHold r290x h0 :=
+  set h0' : Hw := { h0 with freshRandom := false } with hh0'def
+  have hrows : M.rowsHold r290x h0' :=
     rowsHold_r290 (r290x_rowsOf hE) (r290x_os (M := M)) hplat hholds hblindH
   have hends : (M.decl r290x).ends = [] := by
     show (Decl.ofText (printTextOf r290xD r290S)).ends = []
@@ -428,17 +431,17 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have honly : ProbOnly (M.decl r290x) 2 :=
     ⟨fun _ => hends, fun _ => ht, fun hk => (hk rfl).elim, fun _ => hpv, fun _ => hg⟩
-  have hexecs : ∀ n, M.execsB r290x h0 (prefixExec n) :=
+  have hexecs : ∀ n, M.execsB r290x h0' (prefixExec n) :=
     fun n => execsB_loop_prefix (r290x_code hE) r290x_outside (r290x_entry hE)
       r290x_domains r290x_durable_none hdur htouch htc n
   have hdom0 : M.initDom r290x = fun _ => 0 := funext r290x_domains
-  refine ⟨r290x, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
+  refine ⟨r290x, h0', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290x_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   rw [hdom0] at hPG
   obtain ⟨-, hpos⟩ := hPG
   obtain ⟨-, -, hexpB, -, -⟩ := hpos loopAdvB
-    (loopAdvB_valid hexecs) loopAdvB_once
+    (loopAdvB_valid hexecs) (fun _ => loopAdvB_once)
   have hb := hexpB 0 1 hx 4
   have he : expB (M.decl r290x) (fun _ => 0) loopAdvB
       (fun hh => ((lastExec (fun _ => 0) (beforeHwB hh)).actsOf 0 : ℚ)) 4 = 2 :=
