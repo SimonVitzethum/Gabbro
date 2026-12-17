@@ -67,10 +67,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | arith o r a b =>
     have hexec := @Exec.arith h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.arith o r a b) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -78,41 +78,41 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | jump tg =>
     obtain ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec, hpc', href⟩ :=
       pBig_act_jump hM hpw hf hc hu hended0 hinstr
     exact ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he,
-      fun tg' he => by
+      (fun r tg he => by cases he),
+      (fun tg' he => by
         cases he
-        exact hpc',
+        exact hpc'),
       fun hne => (hne tg rfl).elim,
-      fun k st sz lb kd pu ly ex he => by cases he,
-      fun k st pg lb pu he => by cases he, href⟩
+      (fun k st sz lb kd pu ly ex he => by cases he),
+      (fun k st pg lb pu he => by cases he), href⟩
   | branch r tg =>
     obtain ⟨t, r', l', d, cell, w, hstep, hinv, hpcv, hexec, hbranch, href⟩ :=
       pBig_act_branch hM hpw hf hc hu hended0 hinstr
     exact ⟨t, r', l', d, cell, w, hstep, hinv, hpcv, hexec,
-      fun r tg' he => by
+      (fun r tg' he => by
         cases he
-        exact hbranch,
-      fun tg' he => by cases he,
+        exact hbranch),
+      (fun tg' he => by cases he),
       fun hne => (hne r tg rfl).elim,
-      fun k st sz lb kd pu ly ex he => by cases he,
-      fun k st pg lb pu he => by cases he, href⟩
+      (fun k st sz lb kd pu ly ex he => by cases he),
+      (fun k st pg lb pu he => by cases he), href⟩
   | alloc k sz lb kd pu ly ex =>
     obtain ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec, hpc', href⟩ :=
       pBig_act_alloc hM hpw hf hc hu hpc146 hended0 hinstr (halloc k sz lb kd pu ly ex rfl)
     exact ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he,
-      fun tg he => by cases he,
+      (fun r tg he => by cases he),
+      (fun tg he => by cases he),
       fun _ _ => hpc',
-      fun k' st' sz' lb' kd' pu' ly' ex' he => by cases he,
-      fun k' st' pg' lb' pu' he => by cases he, href⟩
+      (fun k' st' sz' lb' kd' pu' ly' ex' he => by cases he),
+      (fun k' st' pg' lb' pu' he => by cases he), href⟩
   | free k =>
     have hexec := @Exec.free h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.free k) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -120,10 +120,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | load r k off order ty width =>
     have hexec := @Exec.load h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.load r k off order ty width) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -131,10 +131,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | store k off v order ty width auth =>
     have hexec := @Exec.store h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.store k off v order ty width auth) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -142,10 +142,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | swap r k off v order ty width =>
     have hexec := @Exec.swap h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.swap r k off v order ty width) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -153,10 +153,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | fence order =>
     have hexec := @Exec.fence h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.fence order) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -164,10 +164,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | send qid payload label channel released auth =>
     have hexec := @Exec.send h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.send qid payload label channel released auth)
@@ -177,10 +177,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | ask qid =>
     have hexec := @Exec.ask h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.ask qid) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -188,10 +188,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | take m qid =>
     have hexec := @Exec.take h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.take m qid) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -199,10 +199,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | grant k dst auth =>
     have hexec := @Exec.grant h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.grant k dst auth) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -210,10 +210,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | pick k ii =>
     have hexec := @Exec.pick h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.pick k ii) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -221,10 +221,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | quarantine k =>
     have hexec := @Exec.quarantine h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.quarantine k) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -232,10 +232,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | revoke k =>
     have hexec := @Exec.revoke h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.revoke k) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -243,10 +243,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | erase k =>
     have hexec := @Exec.erase h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.erase k) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -254,10 +254,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | persist k =>
     have hexec := @Exec.persist h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.persist k) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -265,10 +265,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | protect k =>
     have hexec := @Exec.protect h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.protect k) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -276,10 +276,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | spawn r dom =>
     have hexec := @Exec.spawn h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.spawn r dom) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -287,10 +287,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | join r => exact (hjoin r rfl).elim
   | stop => exact (hstop rfl).elim
   | switchDomain dom =>
@@ -300,19 +300,19 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | clock cr =>
     obtain ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec, hpc', href⟩ :=
       pBig_act_clock hM hpw hf hc hu hended0 hinstr
     exact ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he,
-      fun tg he => by cases he,
+      (fun r tg he => by cases he),
+      (fun tg he => by cases he),
       fun _ _ => hpc',
-      fun k st sz lb kd pu ly ex he => by cases he,
-      fun k st pg lb pu he => by cases he, href⟩
+      (fun k st sz lb kd pu ly ex he => by cases he),
+      (fun k st pg lb pu he => by cases he), href⟩
   | hash r a b =>
     have hexec := @Exec.hash h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.hash r a b) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -320,10 +320,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | crypto key nonce purpose algo =>
     have hexec := @Exec.crypto h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.crypto key nonce purpose algo) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -331,10 +331,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | wrap key dest =>
     have hexec := @Exec.wrap h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.wrap key dest) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -342,10 +342,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | lock lk rk => exact (hlock lk rk rfl).elim
   | unlock lk =>
     have hexec := @Exec.unlock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
@@ -354,10 +354,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | ctEq r a b =>
     have hexec := @Exec.ctEq h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.ctEq r a b) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -365,10 +365,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | mark pp =>
     have hexec := @Exec.mark h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.mark pp) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -376,10 +376,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | require pp =>
     have hexec := @Exec.require h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.require pp) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -387,10 +387,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | assert r =>
     have hexec := @Exec.assert h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.assert r) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -398,10 +398,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | msgPayload r m =>
     have hexec := @Exec.msgPayload h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.msgPayload r m) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -409,10 +409,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | share k dst =>
     have hexec := @Exec.share h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.share k dst) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -420,10 +420,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | msgPresent r m =>
     have hexec := @Exec.msgPresent h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.msgPresent r m) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -431,10 +431,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | mac r key data purpose =>
     have hexec := @Exec.mac h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.mac r key data purpose) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -442,10 +442,10 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | flushTiming =>
     have hexec := @Exec.flushTiming h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur .flushTiming (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -453,31 +453,31 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he, fun tg he => by cases he,
+      (fun r tg he => by cases he), (fun tg he => by cases he),
         fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+        (fun k st sz lb kd pu ly ex he => by cases he),
+        (fun k st pg lb pu he => by cases he), hrefv⟩
   | preempt r => exact (hpreempt r rfl).elim
   | allocS k st sz lb kd pu ly ex =>
     obtain ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec, hpc', hstatus, href⟩ :=
       pBig_act_allocS hM hpw hf hc hu hpc146 hended0 hinstr
         (hallocS k st sz lb kd pu ly ex rfl)
     exact ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec,
-      fun r tg he => by cases he,
-      fun tg he => by cases he,
+      (fun r tg he => by cases he),
+      (fun tg he => by cases he),
       fun _ _ => hpc',
-      fun k' st' sz' lb' kd' pu' ly' ex' he hne => by
+      (fun k' st' sz' lb' kd' pu' ly' ex' he hne => by
         cases he
-        exact hstatus hne,
-      fun k' st' pg' lb' pu' he => by cases he, href⟩
+        exact hstatus hne),
+      (fun k' st' pg' lb' pu' he => by cases he), href⟩
   | allocP k st pg lb pu =>
     obtain ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec, hpc', hstatus, hrefp⟩ :=
       pBig_act_allocP hM hpw hf hc hu hpc146 hended0 hinstr (hallocP k st pg lb pu rfl)
     exact ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec,
-      fun r' tg he => by cases he,
-      fun tg he => by cases he,
+      (fun r' tg he => by cases he),
+      (fun tg he => by cases he),
       fun _ _ => hpc',
-      fun k' st' sz' lb' kd' pu' ly' ex' he => by cases he,
+      (fun k' st' sz' lb' kd' pu' ly' ex' he => by cases he),
       (fun k' st' pg' lb' pu' he hne => by
         cases he
         exact hstatus hne), hrefp⟩
