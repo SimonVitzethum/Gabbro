@@ -100,9 +100,9 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inl rfl))
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr (Or.inr rfl))
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
+    · exact Or.inr (Or.inr (Or.inr rfl))
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
   have hnoAllocEv : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
@@ -266,7 +266,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (htouch _ _ _) (tcell 0)
       (thread_emit_tick_touch0 rfl hinstr1 hemits1 (hdom 2) hu3 (hdur _ _ _) rfl
         (htouch _ _ _) (tcell 0)
-        (thread_silent_tick_touch0 rfl hinstrB (Silent.branchTaken 2 4 hreg2t2) (hdom 2) hu5
+        (thread_silent_tick_touch0 rfl hinstrB (Silent.branchTaken 2 4 hreg2t2) (hdom 5) hu5
           (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
           (Thread.stop 0 rfl hinstr2 (hdom 7) htail)))
   have hout0 : (M.decl r2).outside 0 = false := by
@@ -338,11 +338,11 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEv16, Ev.alloc.injEq] at hcase
       obtain ⟨rfl, -⟩ := hcase
       exact Or.inl rfl
+    · simp only [tickEvN, reduceCtorEq] at hcase
+    · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [tickEvN, reduceCtorEq] at hcase
