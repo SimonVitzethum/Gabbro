@@ -286,3 +286,9 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg14
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Labels
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Class
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC21b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC22b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC23b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC26b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big2.SegB7b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big2.SegB2c

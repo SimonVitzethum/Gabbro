@@ -42,15 +42,15 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  have hctlLab : l0.ctlLab = 0 := by
+  have hctlLab : l0.ctlLab = 0 ∨ l0.ctlLab = 1 <<< 64 := by
     rw [hl0]
-    exact ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+    exact ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -68,22 +68,20 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · try intro hr9
-        show l0.lab r = 0
+      · show l0.lab r = 0 ∨ l0.lab r = 1 <<< 64
         rw [hl0]
-        exact (hu.labs 0 r).1 hr9
-      · show l0.capLab r = 0
+        exact (hu.labs 0 r).1
+      · show l0.capLab r = 0 ∨ l0.capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
       · by_cases hr : r = m
-        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0
+        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0 ∨ upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 1 <<< 64
           rw [hr, updAtSelf]
-          have hlab0 : l0.lab q = 0 := by
+          have hlab0 : l0.lab q = 0 ∨ l0.lab q = 1 <<< 64 := by
             rw [hl0]
-            exact (hu.labs 0 q).1 hq9
-          rw [hlab0, hctlLab]
-          exact joinLabel_zero_zero
-        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0
+            exact (hu.labs 0 q).1
+          exact joinLabel_mem hlab0 hctlLab
+        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0 ∨ upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 1 <<< 64
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -138,7 +136,7 @@ theorem inv_crash {u : CSys}
       subst hb
       exact ⟨c0, rfl, rfl⟩
   refine ⟨?_, ?_, ?_, ?_, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c'
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -152,15 +150,15 @@ theorem inv_crash {u : CSys}
       exact hentry c'
   · intro c'
     show (Step.apply u.ref .crash).dom c' =
-      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 103 then 0
-        else if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 104 then 1 else 0) else 0
+      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 141 then 0
+        else if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 142 then 1 else 0) else 0
     show u.ref.startDom c' =
-      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 103 then 0
-        else if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 104 then 1 else 0) else 0
+      if c' = 0 then (if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 141 then 0
+        else if (Ctl.init (elaborateText p_big) 0).pc ≤ pBigBase + 142 then 1 else 0) else 0
     rw [hentry 0, hu.startDom c']
     by_cases hc' : c' = 0
     · subst hc'
-      simp only [show (pBigBase ≤ pBigBase + 103) by omega, ↓reduceIte]
+      simp only [show (pBigBase ≤ pBigBase + 141) by omega, ↓reduceIte]
     · simp only [hc', ↓reduceIte]
   · intro b cell hb
     obtain ⟨c0, hc0, rfl⟩ := hfreed b cell hb
@@ -175,7 +173,7 @@ theorem inv_crash {u : CSys}
       obtain ⟨c0, -, rfl⟩ := hfreed b cell hb
       exact (hst rfl).elim
   · intro c' r
-    refine ⟨fun _ => rfl, rfl, rfl, ?_⟩
+    refine ⟨Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_⟩
     intro e he
     cases he
   · refine ⟨?_, ?_⟩
@@ -294,5 +292,14 @@ theorem inv_crash {u : CSys}
     cases hp
   · intro m hm
     cases hm
+  · unfold PBigFailAt
+    rw [hentry 0]
+    refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h.1 (by omega),
+      fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega)⟩
 
 end Gabbro.Core.Goal.M1

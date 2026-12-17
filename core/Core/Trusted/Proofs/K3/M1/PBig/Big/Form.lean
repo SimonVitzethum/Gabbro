@@ -28,7 +28,7 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (∃ cap ev a d cell, r = .access 0 cap ev a d ∧ a = none ∧ Usable s 0 cap ∧
     s.cells cap.loc = some cell ∧ cell.kind = .data ∧ (0 < cell.size ∧ cell.size ≤ 512) ∧ cell.label = 0 ∧
     cell.exec = false ∧ cell.layout (ev.loc - cap.loc) = some (0, 1) ∧ ev.loc = cap.loc ∧
-    ev.ty = 0 ∧ ev.width = 1 ∧ ev.order = .sc ∧ ev.label = 0 ∧
+    ev.ty = 0 ∧ ev.width = 1 ∧ ev.order = .sc ∧ (ev.label = 0 ∨ ev.label = 1 <<< 64) ∧
     (ev.kind = .write → ev.value = 7) ∧ s.durRegion = none) ∨
   (∃ base size label kind purpose d layout exec, r = .alloc 0 base size label kind purpose d
       layout exec ∧ (0 < size ∧ size ≤ 512) ∧ label = 0 ∧ exec = false ∧
@@ -38,7 +38,11 @@ def PBigForm (s : State) (r : Step) : Prop :=
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
         b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ s.durRegion = none) ∨
-  (∃ label kind purpose d layout exec, r = .allocFail 0 0 label kind purpose d layout exec) ∨
+  (∃ size label kind purpose d layout exec, r = .allocFail 0 size label kind purpose d layout exec ∧
+      size ≤ 512 ∧ label = 0 ∧ exec = false ∧
+      (∀ off, off < size → layout off = some (0, 1)) ∧
+      ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
+        (kind = .nonce ∧ purpose = 0))) ∨
   (∃ cap d, r = .free 0 cap d ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ cap, r = .erase 0 cap ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ cap, r = .quarantine 0 cap ∧ Usable s 0 cap) ∨
@@ -67,8 +71,9 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (r = .mark 0 0) ∨ (r = .require 0 0) ∨ (r = .clause 0 true) ∨
   (r = .switchDomain 0 1 ∧ s.dom 0 = 0) ∨ (r = .switchDomain 0 0 ∧ s.dom 0 = 1) ∨
   (r = .ask 0 0) ∨
-  (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ m.label = 0) ∨
-  (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ m.label = 0) ∨
+  (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ (m.label = 0 ∨ m.label = 1 <<< 64)) ∨
+  (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ (m.label = 0 ∨ m.label = 1 <<< 64)) ∨
+  (∃ m, r = .send 0 m 0 false none ∧ m.qid = 512 ∧ (m.label = 0 ∨ m.label = 1 <<< 64)) ∨
   (r = .endCtx 0)
 
 /-- The form of an event of a run at `p_big` from state `u`. -/
