@@ -77,13 +77,17 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
               have h3 : false = true := congrArg Handle.write h2
               cases h3)
             (i, e) hmem (Nat.le_refl i)
-          rcases hform with ⟨b, gen, owner, dd, hh, hb⟩ | ⟨b, g, dd, hh⟩ |
+          rcases hform with ⟨b, gen, owner, dd, hh, hb⟩ | ⟨dd, hh⟩ | ⟨b, g, dd, hh⟩ |
             ⟨b, g, rf, v, dd, hh⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | hh | ⟨m, hh⟩ | hh |
             ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
           · have hh' : e = .alloc e.ctx b 512 gen owner 0 .data 0 dd
                 (fun _ => some (0, 1)) 0 := hh
             rw [hh', hc0]
             exact Or.inl ⟨b, gen, owner, dd, rfl, hb⟩
+          · have hh' : e = .allocFail e.ctx 512 0 .data 0 dd
+                (fun _ => some (0, 1)) false := hh
+            rw [hh', hc0]
+            exact Or.inr (Or.inl ⟨dd, rfl⟩)
           · have hh' : e = .access ⟨b, g, true⟩ ⟨e.ctx, .write, b, .sc, 7, none, 1, 0, 0⟩
                 none dd := hh
             rw [hh', hc0]
@@ -119,7 +123,7 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
           have hsi : s < i := hbf hbHb
           rcases ih s hsi _ hs with ⟨b, gen, owner, dd, hh, -⟩ | ⟨d, hh⟩ | ⟨b, g, dd, hh⟩ |
             ⟨b, g, rf, v, dd, hh⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | hh | ⟨m, hh, -, -⟩ | hh |
-            ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨cell, w, hh⟩ | ⟨l, hh⟩ <;> cases hh
+            ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨cell, w, hh⟩ | ⟨l, hh⟩ <;> simp only [reduceCtorEq] at hh
   intro i e hi
   exact key i e hi
 
