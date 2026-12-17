@@ -66,9 +66,8 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
     intro hh
     cases hh
-  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10025 10025]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10025 10025]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, hne, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
       (fun i hi => by

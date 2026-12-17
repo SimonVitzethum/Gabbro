@@ -62,10 +62,8 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.faults 1 none, .switch 10007 10007] [p0Send])).faults = some (1, none)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10007 10007]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10007 10007]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
-    rfl
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
       (fun i hi => by
