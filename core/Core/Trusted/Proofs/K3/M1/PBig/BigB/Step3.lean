@@ -106,16 +106,16 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pend
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
     (hmsgv : msg.label = 0 ∧ msg.payload < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      (takeSucc t m q j msg pc).rel 6 = true ∧
-      (takeSucc t m q j msg pc).reg 6 < 2 ^ 64)
+      (takeSucc t m q j msg t.pc).rel 6 = true ∧
+      (takeSucc t m q j msg t.pc).reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
       pc + 1 = pBigBase + 18) →
-      (takeSucc t m q j msg pc).reg 0 = 0)
+      (takeSucc t m q j msg t.pc).reg 0 = 0)
     (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
       (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      (takeSucc t m q j msg pc).reg 0 = 512)
+      (takeSucc t m q j msg t.pc).reg 0 = 512)
     (h0t : (pBigBase + 104 ≤ pc + 1) →
-      (takeSucc t m q j msg pc).reg 0 = 0)
+      (takeSucc t m q j msg t.pc).reg 0 = 0)
     (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
       (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
       (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
@@ -125,7 +125,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pend
       (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
       (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
       (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      (takeSucc t m q j msg pc).reg 2 = 7)
+      (takeSucc t m q j msg t.pc).reg 2 = 7)
     (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
       (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
       pc + 1 = pBigBase + 39 ∨
@@ -133,15 +133,15 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pend
       (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      (takeSucc t m q j msg pc).reg 3 = 0)
+      (takeSucc t m q j msg t.pc).reg 3 = 0)
     (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      (takeSucc t m q j msg pc).reg 3 = 1)
+      (takeSucc t m q j msg t.pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      (takeSucc t m q j msg pc).reg 5 = 1) :
-    PBigPcFacts ({ takeSucc t m q j msg pc with owed := some pd } : TCtl).pc
-      { takeSucc t m q j msg pc with owed := some pd } := by
+      (takeSucc t m q j msg t.pc).reg 5 = 1) :
+    PBigPcFacts ({ takeSucc t m q j msg t.pc with owed := some pd } : TCtl).pc
+      { takeSucc t m q j msg t.pc with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   subst hpcEq
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
@@ -174,7 +174,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pend
       have h2 : mm = (j, msg) := Option.some.inj hmm.symm
       subst h2
       exact hmsgv
-    · have h1 : (takeSucc t m q j msg pc).msg 1 = t.msg 1 := by
+    · have h1 : (takeSucc t m q j msg t.pc).msg 1 = t.msg 1 := by
         show (if (1 : Nat) = m then some (j, msg) else t.msg 1) = t.msg 1
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
@@ -188,16 +188,16 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
     (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      (takeNoneSucc t m q pc).rel 6 = true ∧
-      (takeNoneSucc t m q pc).reg 6 < 2 ^ 64)
+      (takeNoneSucc t m q t.pc).rel 6 = true ∧
+      (takeNoneSucc t m q t.pc).reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
       pc + 1 = pBigBase + 18) →
-      (takeNoneSucc t m q pc).reg 0 = 0)
+      (takeNoneSucc t m q t.pc).reg 0 = 0)
     (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
       (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      (takeNoneSucc t m q pc).reg 0 = 512)
+      (takeNoneSucc t m q t.pc).reg 0 = 512)
     (h0t : (pBigBase + 104 ≤ pc + 1) →
-      (takeNoneSucc t m q pc).reg 0 = 0)
+      (takeNoneSucc t m q t.pc).reg 0 = 0)
     (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
       (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
       (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
@@ -207,7 +207,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
       (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
       (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
       (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      (takeNoneSucc t m q pc).reg 2 = 7)
+      (takeNoneSucc t m q t.pc).reg 2 = 7)
     (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
       (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
       pc + 1 = pBigBase + 39 ∨
@@ -215,15 +215,15 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
       (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      (takeNoneSucc t m q pc).reg 3 = 0)
+      (takeNoneSucc t m q t.pc).reg 3 = 0)
     (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      (takeNoneSucc t m q pc).reg 3 = 1)
+      (takeNoneSucc t m q t.pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      (takeNoneSucc t m q pc).reg 5 = 1) :
-    PBigPcFacts ({ takeNoneSucc t m q pc with owed := some pd } : TCtl).pc
-      { takeNoneSucc t m q pc with owed := some pd } := by
+      (takeNoneSucc t m q t.pc).reg 5 = 1) :
+    PBigPcFacts ({ takeNoneSucc t m q t.pc with owed := some pd } : TCtl).pc
+      { takeNoneSucc t m q t.pc with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   subst hpcEq
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
@@ -254,7 +254,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
         rw [if_pos rfl]
       rw [h1] at hmm
       cases hmm
-    · have h1 : (takeNoneSucc t m q pc).msg 1 = t.msg 1 := by
+    · have h1 : (takeNoneSucc t m q t.pc).msg 1 = t.msg 1 := by
         show (if (1 : Nat) = m then (none : Option (Nat × Message)) else t.msg 1) = t.msg 1
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
