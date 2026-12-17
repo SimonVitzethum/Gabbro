@@ -115,7 +115,7 @@ theorem rf_sameLoc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consist
           obtain ⟨h01, -, -⟩ := h01
           cases h01 with
           | inl h011 =>
-              obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, hz, -, -, -⟩ :=
+              obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, _shp, hz, -, -, -⟩ :=
                 h011
               rw [ha] at hz
               cases hz
@@ -162,7 +162,7 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
             obtain ⟨h01a, -, -⟩ := h01
             cases h01a with
             | inl h011 =>
-                obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, hz, -, -, -⟩ :=
+                obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, _shp, hz, -, -, -⟩ :=
                   h011
                 rw [hav] at hz
                 cases hz

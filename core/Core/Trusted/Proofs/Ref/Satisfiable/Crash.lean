@@ -20,7 +20,7 @@ def crashEv : Event :=
 
 /-- Allocate a cell, write `5`, persist the cell, crash. -/
 def crashRun : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .access 0 secretCap crashEv none 0, .persist 0 secretCap, .crash]
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .access 0 secretCap crashEv none 0, .persist 0 secretCap, .crash]
 
 /-- After a crash the word `1` holds `5`. -/
 def crashDecl : Decl := { trivialDecl with recover := fun img => img 1 == 5 }

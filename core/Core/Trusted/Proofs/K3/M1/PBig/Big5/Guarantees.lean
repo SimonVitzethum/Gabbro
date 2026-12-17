@@ -19,7 +19,7 @@ theorem pBig_requiredAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
     requiredAt s r := by
   cases r with
   | require c p => exact hf.2.1
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
@@ -65,7 +65,7 @@ theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
   | crash =>
     intro img _
     exact F.recoverAll img
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
@@ -138,7 +138,7 @@ theorem pBig_reachAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : S
     have hr2 : (M.decl p_big).reach c = some rr := hr
     rw [F.reachNone c] at hr2
     cases hr2
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
@@ -241,12 +241,12 @@ theorem pBig_grantStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap 
   intro s c dst cap a hf _ _
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
     ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
-    ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
-    ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
+    ⟨size, label, kind, purpose, dd', layout, exec, heq, -⟩ | ⟨cap', dd', shp, heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
     ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq |
-    heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
 
 /-- No share step is classified at `p_big` after the text repair: the share
@@ -258,12 +258,12 @@ theorem pBig_shareStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap 
   intro s c dst cap hf _ _
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
     ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
-    ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
-    ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
+    ⟨size, label, kind, purpose, dd', layout, exec, heq, -⟩ | ⟨cap', dd', shp, heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
     ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq |
-    heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
 
 /-- The page-word bound of a hardware choice satisfying the selected rows of
@@ -278,17 +278,32 @@ theorem pBig_pageWords_bound {M : CodeModel} {h : Hw} (hrows : M.rowsHold p_big 
   have hle : h.pageWords ≤ 512 := hrows1 304 h304
   exact ⟨hplat.2.1, hle⟩
 
-/-- The A guarantees of `p_big` over `pBig_a_class`-shaped classification: the
-    declaration facts and startedness premises are discharged from the text; the
-    step classification hypothesis is the escape-free per-step form whose
-    underlying `PBigForm` classification is `cstep_pBig_class`/`pBig_a_class`. -/
+/-- The A guarantees of `p_big`: the declaration facts and startedness premises
+    are discharged from the text, the step classification is discharged from
+    `cstep_pBig_class`, the residual extra facts and the residual run conditions
+    (see `PBigExtraOk` and `PBigRunOkResid` in `Big5/Class.lean`). -/
 theorem k3m1_pBig_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_big h → h.faults = false → h.cpuFaults = false →
-    ∀ (hclass : PBigStepClass (M := M) h) {es u},
+    ∀ (hextra : PBigExtraOk (M := M) h) {es u},
     ReachesBy (M.step p_big h) (M.init p_big) es u →
-    PBigRunOk (M.start p_big) (emitted CEv.emit es) →
+    PBigRunOkResid (M.start p_big) (emitted CEv.emit es) →
     M.AGuarantees p_big h es := by
-  intro h hrows hf hc hclass es u hr hrun
+  intro h hrows hf hc hextra es u hr hresid
+  have hclass : PBigStepClass (M := M) h :=
+    pBigStepClass_of_core_extra hE hc hf (pBig_pageWords_bound hrows) hextra
+  have hinv0 : PBigInv (M.init p_big) := pBigInv_init hE
+  have hctxne : ∀ {k : Nat} {st : Step}, (emitted CEv.emit es)[k]? = some st → st.ctx ≠ 1 := by
+    intro k st hk
+    have hall := (pBig_allSteps_reaches hclass (P := fun _ r => r.ctx ≠ 1)
+      (fun hf => pBigForm_ctx_ne_one hf.1) hinv0 hr).2
+    rw [pBig_init_ref] at hall
+    exact hall k st hk
+  have hrun : PBigRunOk (M.start p_big) (emitted CEv.emit es) := by
+    refine ⟨?_, hresid.1, hresid.2.1, hresid.2.2.1, hresid.2.2.2.1, hresid.2.2.2.2⟩
+    intro i j _ hctx1 _
+    rcases hctx1 with ⟨r, hr1, hctx⟩ | ⟨r, hr1, hctx⟩
+    · exact (hctxne hr1 hctx).elim
+    · exact (hctxne hr1 hctx).elim
   exact k3m1_pBigFam_aGuarantees hE h hrows hf hc
     ⟨pBigDeclFacts_of_text, hclass, pBig_grantStarted_vacuous, pBig_shareStarted_vacuous⟩ hr hrun
 

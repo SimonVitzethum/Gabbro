@@ -163,6 +163,13 @@ def allocBase : Option CEv → Option Nat
   | some (.act _ (some (.alloc _ base ..)) ..) => some base
   | _ => none
 
+/-- Whether the allocation a step makes succeeds (`true`) or is refused (`false`), if the step allocates: the
+    provider decides it, so it is the adversary's choice. -/
+def allocOutcome : Option CEv → Option Bool
+  | some (.act _ (some (.alloc ..)) ..) => some true
+  | some (.act _ (some (.allocFail ..)) ..) => some false
+  | _ => none
+
 /-- The context an act of the program is of, if the choice is one. -/
 def actOf : Option CEv → Option Ctx
   | some (.act c ..) => some c
@@ -199,7 +206,8 @@ noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : C
 
 /-- The adversary decides from its view only: on histories it cannot tell apart it makes the same decisions,
     as `PickMatch` reads them (which context acts, never what the program does there; the base of an
-    allocation; which register a fault strikes; every other step as the view shows it; which private answer
+    allocation and whether it is granted; which register a fault
+    strikes; every other step as the view shows it; which private answer
     arrives, never a random draw's value). Its view includes enabled changes. -/
 def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary) : Prop :=
   ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
@@ -208,7 +216,8 @@ def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : N
     (∀ x y, allocBase (A h).1 = some x → allocBase (A h').1 = some y → x = y) ∧
     glitchOf (A h).1 = glitchOf (A h').1 ∧
     (actOf (A h).1 = none → glitchOf (A h).1 = none → viewOf decl (A h) = viewOf decl (A h')) ∧
-    privPayload decl (A h).1 = privPayload decl (A h').1
+    privPayload decl (A h).1 = privPayload decl (A h').1 ∧
+    (∀ x y, allocOutcome (A h).1 = some x → allocOutcome (A h').1 = some y → x = y)
 
 /-- The answers to questions other than `q` that arrived in the history, in order. -/
 def answersBut (q : Nat) (h : List Choice) : List (Ctx × Msg) :=

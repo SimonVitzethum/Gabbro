@@ -284,7 +284,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rB12_wellFormed, hrowsH, xEraseB12, hexecs, ?_⟩
   intro hg
   have h32 : ErasesOrdered xEraseB12 := hg
-  have hcon := h32.1 12 15 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 1 <<< 64⟩ none 1
+  have hcon := h32.1 12 15 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
     1 noHandle rfl rfl rfl rfl
   rcases hcon with h | h
   · exact eraseB12_not_hb_10_13 h

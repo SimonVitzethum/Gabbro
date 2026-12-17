@@ -64,7 +64,7 @@ theorem refSatisfyingRunAll :
       Faithful (State.empty dom dur) steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
-  let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
+  let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false 0
   let accessStep : Step := .access 0 cap ev none 0
   let init : State := State.empty (fun _ => 0)
   let steps : Run := [allocStep, accessStep, .lockWait 0 1, .lockAcquire 0 1 0, .lockRelease 0 1, .crash]

@@ -58,11 +58,12 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
       else (t1.atJoin (M.code r2).joinAt).cap r,
     capLab := fun r => if r = 1 then
-        joinLabel ((t1.atJoin (M.code r2).joinAt).lab 0)
-          ((t1.atJoin (M.code r2).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code r2).joinAt).lab 0)
+          ((t1.atJoin (M.code r2).joinAt).ctlLab)) (xLeak2.shapeAt 2)
       else (t1.atJoin (M.code r2).joinAt).capLab r,
     pc := (t1.atJoin (M.code r2).joinAt).pc + 1 }).put 2 1
-    (joinLabel (1 <<< 64) ((t1.atJoin (M.code r2).joinAt).ctlLab)) with ht2def
+    (joinLabel (joinLabel ((t1.atJoin (M.code r2).joinAt).lab 0)
+      ((t1.atJoin (M.code r2).joinAt).ctlLab)) (xLeak2.shapeAt 2)) with ht2def
   have hpc2 : t2.pc = 2 := by
     show (TCtl.init (M.code r2) 0).pc + 1 + 1 = 2
     rw [hpc]
@@ -105,18 +106,18 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inr rfl))
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
-  have hnoAllocEv : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
+  have hnoAllocEv : ∀ {i c b s g o l p du shp : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsLeak2[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
-    intro i c b s g o l p du kd ly hi
+    intro i c b s g o l p du shp kd ly hi
     have hc := evsLeak2_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEv16, Ev.alloc.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
       refine ⟨rfl, by omega, ?_⟩
       have h512 := pow64_ge_512
       omega
@@ -220,6 +221,14 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
+  have hlab0 : (t1.atJoin (M.code r2).joinAt).lab 0 = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte, TCtl.init, TCtl.ctlLab,
+      List.filter_nil, List.foldl_nil]
+  have hctlLab1 : (t1.atJoin (M.code r2).joinAt).ctlLab = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, TCtl.ctlLab, TCtl.init,
+      List.filter_nil, List.foldl_nil]
   have hemits1 : Emits xLeak2 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code r2).joinAt) (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16 t2 := by
@@ -234,7 +243,8 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [show xLeak2.durRegion = none from rfl] at hc
         cases hc)
       rfl using 2
-    simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec]
+    simp only [allocEv16, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
+      joinLabel_zero_right, joinLabel_zero_left]
   have htail : StopTail xLeak2 h 0 0 t2b [(8, tickEvN), (9, touchEvN)] := by
     refine ⟨?_, ?_, ?_⟩
     · intro p hp
@@ -316,12 +326,12 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Hb.po ⟨by omega, allocEv16, endEvB6, rfl, rfl, rfl, rfl, rfl⟩
   have hholds : xLeak2.Holds 0 ⟨0, 0, true⟩ 7 := by
     refine ⟨2, hHb25, ?_, ?_⟩
-    · exact Or.inl ⟨512, 0, 0, .data, 0, 1, fun _ => some (0, 1), rfl, rfl⟩
+    · exact Or.inl ⟨512, 0, 0, .data, 0, 1, fun _ => some (0, 1), 0, rfl, rfl⟩
     · intro l hl1 hl2 hlose
       have hl3 : 2 < l := ofList_wellFormed_any.hbForward 2 l hl1
       have hl5 : l < 7 := ofList_wellFormed_any.hbForward l 7 hl2
       interval_cases l <;>
-        rcases hlose with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c0, hs, he⟩ |
+        rcases hlose with ⟨d, a, he⟩ | ⟨d, shp, he⟩ | he | he | he | he | he | ⟨c0, hs, he⟩ |
           ⟨d, he⟩ <;>
         simp only [show xLeak2.event 3 = some tickEvN from rfl,
           show xLeak2.event 4 = some touchEvN from rfl,
@@ -351,7 +361,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨f, hends, hb⟩ := h6.1 7 0 ⟨0, 0, true⟩ rfl hholds hcond
   have hf : f < 7 := ofList_wellFormed_any.hbForward f 7 hb
   interval_cases f <;>
-    rcases hends with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩ <;>
+    rcases hends with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩ <;>
     simp only [show xLeak2.event 0 = some tickEvN from rfl,
       show xLeak2.event 1 = some touchEvN from rfl,
       show xLeak2.event 2 = some allocEv16 from rfl,

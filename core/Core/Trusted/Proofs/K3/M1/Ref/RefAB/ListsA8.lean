@@ -57,8 +57,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
         if r = st then joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
           (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab
         else ((u.ctl 0).atJoin (M.code p)).lab r) ∧
-      (v.ctl 0).capLab 1 = joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-        (((u.ctl 0).atJoin (M.code p)).ctlLab) ∧
+      (v.ctl 0).capLab 1 = joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab ∧
       v.ref = Step.apply (Step.apply u.ref
         (.alloc 0 0 512 label .data 0
           (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
@@ -83,8 +83,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
           (((u.ctl 0).atJoin (M.code p)).ctlLab))))
       ((((((u.ctl 0).atJoin (M.code p)).withCap 1
         ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
-        (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-          (((u.ctl 0).atJoin (M.code p)).ctlLab))).set st 1
+        (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab)).set st 1
         (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
           (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))) := by
     have hsize : 0 < ((u.ctl 0).atJoin (M.code p)).reg 0 := by rw [hreg0]; omega
@@ -119,10 +119,10 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
         (((u.ctl 0).atJoin (M.code p)).ctlLab))))
     (l := ((((((u.ctl 0).atJoin (M.code p)).withCap 1
       ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
-      (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-        (((u.ctl 0).atJoin (M.code p)).ctlLab))).set st 1
       (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))))
+        (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))).set st 1
+      (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab)))
     hfin hout0 hstart hend (by rw [hpc]; exact hinstr) hexec
   refine ⟨v, _, _, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hvctl]
@@ -162,10 +162,10 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
   · rw [hvctl]
     show upd (((u.ctl 0).atJoin (M.code p)).withCap 1
         ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).capLab 1
-        (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-          (((u.ctl 0).atJoin (M.code p)).ctlLab)) 1 =
-      joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-        (((u.ctl 0).atJoin (M.code p)).ctlLab)
+        (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab) 1 =
+      joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab
     rw [updAtSelf]
   · rw [href]
     rfl

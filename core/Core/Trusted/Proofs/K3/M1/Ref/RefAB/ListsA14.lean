@@ -323,7 +323,7 @@ def r5Evs (dC cell1 w1 : Nat) (visA : Bool) (dA cell2 w2 : Nat) (visBr : Bool)
     (dStore cellStore wStore : Nat) (visSw : Bool) (dSw cellSw wSw : Nat) :
     List (Option CEv) :=
   [some (.act 0 none false dC cell1 w1 false),
-    some (.act 0 (some (.alloc 0 0 512 1 .data 0 dA (fun _ => some (0, 1)) false))
+    some (.act 0 (some (.alloc 0 0 512 1 .data 0 dA (fun _ => some (0, 1)) false 0))
       visA dA cell2 w2
       (Instr.allocS 1 5 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival),
     some (.act 0 none visBr dBr cellBr wBr (Instr.branch 5 5).readsArrival),
@@ -334,7 +334,7 @@ def r5Evs (dC cell1 w1 : Nat) (visA : Bool) (dA cell2 w2 : Nat) (visBr : Bool)
     some (.act 0 none visMsg dMsg cellMsg wMsg
       (Instr.msgPayload 2 4).readsArrival),
     some (.act 0 (some (.access 0 ⟨0, 0, true⟩
-        ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none dStore)) visStore dStore
+        ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none dStore)) visStore dStore
       cellStore wStore (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
     some (.act 0 (some (.switchDomain 0 1)) visSw dSw cellSw wSw
       (Instr.switchDomain 1).readsArrival)]

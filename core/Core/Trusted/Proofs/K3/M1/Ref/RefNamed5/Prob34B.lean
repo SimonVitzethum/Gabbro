@@ -141,7 +141,7 @@ theorem x34_event_cases {v n i : Nat} {e : Ev} (hi : (x34 v n).event i = some e)
   rw [x34_event_lt hlt] at hi
   exact (Option.some_inj.mp hi).symm
 
-theorem no34_alloc {v n i c b s g o l p du : Nat} {k : CellKind}
+theorem no34_alloc {v n i c b s g o l p du shp : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
     (hi : (x34 v n).event i = some (.alloc c b s g o l k p du ly shp)) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
@@ -307,15 +307,15 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
     simp only [ofList_event] at h ⊢
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ |
       ⟨c, d, hh, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, hh, e, hi, hj, he⟩ |
-      ⟨c, hh, d, sz, aa, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩,
-        hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
+      ⟨c, hh, d, sz, aa, shp, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩,
+        shp2, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
     · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, e, hi, hj, he⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hi⟩, hj⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, e, hi, hj, he⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨⟨c, hh, d, hi⟩, c2, b, s, g, o, l, k, p, du, ly, hj⟩)))))
+        ⟨⟨c, hh, d, shp, hi⟩, c2, b, s, g, o, l, k, p, du, ly, shp2, hj⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -330,7 +330,7 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
 /-- The runtime of a prefix execution: no allocation, access, lock, join or
     crash occurs. -/
 theorem runtime34 (v n : Nat) : Runtime (x34 v n) := by
-  have hnoAlloc : ∀ {k c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       (x34 v n).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => no34_alloc hk
@@ -349,10 +349,10 @@ theorem runtime34 (v n : Nat) : Runtime (x34 v n) := by
       (x34 v n).event k = some (.access hh e a d) → False :=
     fun hk => no34_access hk
   refine ⟨⟨fun a b s g o l k p hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, shp, ha⟩ := hc
       exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-    by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
+    by obtain ⟨c, du, ly, shp, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ _ _ ha _ =>
       (hnoAlloc ha).elim,
     ?_, fun j hh e a d w hj hrf => (hnoAccess hj).elim,
     fun i j c c' l r r' _ hi => (hnoAcq hi).elim,

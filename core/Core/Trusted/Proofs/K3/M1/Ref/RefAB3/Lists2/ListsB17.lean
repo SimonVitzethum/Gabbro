@@ -126,10 +126,10 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (by simp only [rB7S, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [rB7, elaborateStmt, elaborateOperand, List.length_nil, Option.map_none]
       using h0
-  have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
+  have hnoAlloc : ∀ {i c b s g o l p du shp : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsClkB7[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
-    intro i c b s g o l p du kd ly hi
+    intro i c b s g o l p du shp kd ly hi
     have hc := evsClkB7_cases hi
     rcases hc with hcase | hcase | hcase | hcase <;>
       simp only [clockEvB7, storeEvB7, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -293,7 +293,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have h20 : StoresWithinLabel xClkB7 := hg
   have hcell : xClkB7.CellLabel noHandle 0 :=
     Or.inr ⟨fun a s o l kd pu hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact hnoAlloc ha, rfl⟩
   have hflow := h20 3 noHandle ⟨0, .write, 0, .sc, 0, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl 0 hcell
   simp only [Nat.and_zero] at hflow

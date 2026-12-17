@@ -34,11 +34,9 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hreg0 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
-  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 =
-      1 <<< 64 := (hu.labs 0 0).1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab = 1 <<< 64 :=
-    ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 := (hu.labs 0 0).1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
+    ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
   · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
@@ -86,13 +84,12 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       have hif : (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
           else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 :=
         if_pos (by rw [hrel6t']; rfl)
-      exact joinLabel_mem (joinLabel_mem (joinLabel_mem (Or.inl rfl) hl0) (Or.inl hif)) hctlLab0
+      exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero rfl hl0) hif) hctlLab0
     · have hrel6f : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 = false := by
         cases hrv : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 with
         | false => rfl
         | true => exact (hrel6t' hrv).elim
-      have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 ∨
-          (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 1 <<< 64 := (hu.labs 0 6).1
+      have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 := (hu.labs 0 6).1
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -104,12 +101,10 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
           ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
           (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6f] <;> rfl, hreg0, ?_⟩
       · have hif : (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
-            else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 ∨
-            (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
-            else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 1 <<< 64 := by
+            else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 := by
           rw [hrel6f]
           exact hl6
-        exact joinLabel_mem (joinLabel_mem (joinLabel_mem (Or.inl rfl) hl0) hif) hctlLab0
+        exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero rfl hl0) hif) hctlLab0
 /-- Act classification at program counter `90` of `p_big`: the first hash constant. -/
 theorem act_hash90 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -138,7 +133,7 @@ theorem act_hash90 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_mem_of_mem
+  · exact ctlLab_eq_zero_of_all_zero
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 5 7 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
@@ -198,7 +193,7 @@ theorem act_hash91 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_mem_of_mem
+  · exact ctlLab_eq_zero_of_all_zero
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 0 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
@@ -260,20 +255,14 @@ theorem act_hash92 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).next).pc = (u.ctl 0).pc + 1 := rfl
-  have hl5 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 =
-      1 <<< 64 := (hu.labs 0 5).1
-  have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 =
-      1 <<< 64 := (hu.labs 0 6).1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab = 1 <<< 64 :=
-    ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  have hl5 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 := (hu.labs 0 5).1
+  have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 := (hu.labs 0 6).1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
+    ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 ∨
-    (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
-      ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 1 <<< 64 := by
-    exact joinLabel_mem (joinLabel_mem hl5 hl6) hctlLab0
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
+    exact joinLabel_eq_zero (joinLabel_eq_zero hl5 hl6) hctlLab0
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl hlb ?_ ?_
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 7

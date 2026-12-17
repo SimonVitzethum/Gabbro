@@ -26,7 +26,7 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
-        (Step.alloc 0 0 512 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
+        (Step.alloc 0 0 512 0 .data 0 0 (fun _ => some (0, 1)) false 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   have hb := pBigBase_eq
   obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by omega)
@@ -156,7 +156,7 @@ theorem k3m1_nv485_big_free {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hacc : M.accepts p_big) :
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
-      r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.free 0 ⟨0, 0, true⟩ 0).ctorIdx := by
+      r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.free 0 ⟨0, 0, true⟩ 0 0).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := pBig_reaches_pc hM hpw hf hc 16 (by omega) (by omega)
   have hs : pBigS[16]? = some (.free (.num 1)) := by
