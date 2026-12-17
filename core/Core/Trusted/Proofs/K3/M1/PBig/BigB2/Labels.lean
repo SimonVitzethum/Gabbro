@@ -214,7 +214,7 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
       cases hem
     intro htpc p base size gen owner label purpose d kind ly hp0 hp1
     cases hem with
-    | @alloc _ _ _ _ _ _ _ ba gen owner _ _ _ _ _ _ =>
+    | @alloc _ _ _ _ _ _ _ ba gn ow _ _ _ _ _ _ =>
       simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
@@ -413,7 +413,7 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
       · cases hp1
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) p base size gen owner label purpose d kind ly hp0 hp1
-    | @allocP _ _ _ _ _ ba gen owner _ _ _ _ _ _ =>
+    | @allocP _ _ _ _ _ ba gn ow _ _ _ _ _ _ =>
       simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
@@ -461,7 +461,8 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
         · cases hp1
         · exact ih (show pBigBase ≤ (TCtl.init (M.code p_big) c).pc ∧
             (TCtl.init (M.code p_big) c).pc ≤ pBigBase + 109 from by
-            rw [F.entryEq c]; omega) p base size gen owner label purpose d kind ly hp1' hp1
+            have hinitpc : (TCtl.init (M.code p_big) c).pc = pBigBase := F.entryEq c
+            omega) p base size gen owner label purpose d kind ly hp1' hp1
   | @answer t i m evs _ ih =>
     intro htpc p base size gen owner label purpose d kind ly hp0 hp1
     simp only [List.mem_cons] at hp0
