@@ -230,7 +230,8 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
       subst hins
       subst pc
       rw [← hs3]
-      repeat (first | exact Or.inl ⟨rfl, rfl⟩ | apply Or.inr | exact ⟨rfl, rfl⟩)
+      repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr) <;>
+        try exact ⟨rfl, rfl⟩
   · intro h hrows
     have hmac : ∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu) := by
       have hs : pBigS[132]? = some (.mac (.num 6) (.num 1) (.num 2) 3) := by
