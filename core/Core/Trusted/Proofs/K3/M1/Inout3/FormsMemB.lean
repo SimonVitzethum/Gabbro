@@ -92,8 +92,8 @@ theorem yFormMem_not_fault {e : Ev} (h : YEvFormMem e)
 theorem yFormMem_ne {e : Ev} (h : YEvFormMem e) :
     (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
-    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
-      ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;>
+    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ | ⟨b, g, rf, v, dd, rfl⟩ |
+      ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;>
     cases heq
 
 /-- A classified event of `p_mem` is no domain switch and no spawn. -/
@@ -121,7 +121,7 @@ theorem bformMem_alloc_fields {base : Nat} {e : Ev} (h : BEventFormMem base e)
     ⟨b2, g2, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
     ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ |
     ⟨cell, w, heq2⟩ | ⟨l2, heq2⟩
-  · have h3 : (Ev.alloc c b s g o l k p du ly : Ev) =
+  · have h3 : (Ev.alloc c b s g o l k p du ly shp : Ev) =
         .alloc 0 b2 512 gen2 owner2 0 .data 0 dd (fun _ => some (0, 1)) 0 :=
       heq.symm.trans heq2
     simp only [Ev.alloc.injEq] at h3
