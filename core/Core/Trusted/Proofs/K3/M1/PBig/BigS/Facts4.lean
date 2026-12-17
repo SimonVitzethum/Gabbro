@@ -22,42 +22,43 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
     (∀ t, x.1 = S.SInstr.jmp t → t ∈ bigJumpTargets) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t ∈ bigJumpTargets) := by
   have eBranch : bigOffBranch = 0 := rfl
-  have eAllocFree1 : bigOffAllocFree1 = 12 := rfl
-  have eAllocFail : bigOffAllocFail = 29 := rfl
-  have eAccess : bigOffAccess = 34 := rfl
-  have eSwap : bigOffSwap = 56 := rfl
-  have eAllocFree2 : bigOffAllocFree2 = 81 := rfl
-  have eQuarantine : bigOffQuarantine = 98 := rfl
-  have eErase : bigOffErase = 119 := rfl
-  have ePersist : bigOffPersist = 139 := rfl
-  have eProtect : bigOffProtect = 160 := rfl
-  have eRevoke : bigOffRevoke = 181 := rfl
-  have eGrant : bigOffGrant = 205 := rfl
-  have eShare : bigOffShare = 229 := rfl
-  have eCtEq : bigOffCtEq = 248 := rfl
-  have eReleased : bigOffReleased = 313 := rfl
-  have eHash : bigOffHash = 320 := rfl
-  have eMac : bigOffMac = 323 := rfl
-  have eFence : bigOffFence = 346 := rfl
-  have eLock : bigOffLock = 347 := rfl
-  have eMark : bigOffMark = 350 := rfl
-  have eAssert : bigOffAssert = 352 := rfl
-  have eSwitch : bigOffSwitch = 354 := rfl
-  have eAuth : bigOffAuth = 372 := rfl
-  have eTail : bigOffTail = 384 := rfl
+  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
+  have eAllocFree1 : bigOffAllocFree1 = 68 := rfl
+  have eAllocFail : bigOffAllocFail = 85 := rfl
+  have eAccess : bigOffAccess = 90 := rfl
+  have eSwap : bigOffSwap = 112 := rfl
+  have eAllocFree2 : bigOffAllocFree2 = 137 := rfl
+  have eQuarantine : bigOffQuarantine = 154 := rfl
+  have eErase : bigOffErase = 174 := rfl
+  have ePersist : bigOffPersist = 194 := rfl
+  have eProtect : bigOffProtect = 215 := rfl
+  have eRevoke : bigOffRevoke = 235 := rfl
+  have eGrant : bigOffGrant = 258 := rfl
+  have eShare : bigOffShare = 280 := rfl
+  have eCtEq : bigOffCtEq = 304 := rfl
+  have eReleased : bigOffReleased = 369 := rfl
+  have eHash : bigOffHash = 376 := rfl
+  have eMac : bigOffMac = 379 := rfl
+  have eFence : bigOffFence = 399 := rfl
+  have eLock : bigOffLock = 400 := rfl
+  have eMark : bigOffMark = 403 := rfl
+  have eAssert : bigOffAssert = 405 := rfl
+  have eSwitch : bigOffSwitch = 407 := rfl
+  have eAuth : bigOffAuth = 425 := rfl
+  have eTail : bigOffTail = 437 := rfl
   have lAccessMem : bigAccessMem.length = 3 := rfl
   have lAccessFail : bigAccessFail.length = 2 := rfl
   have lSwapMem : bigSwapMem.length = 6 := rfl
   have lSwapFail : bigSwapFail.length = 2 := rfl
   have lPairStore : bigPairStore.length = 2 := rfl
   have lPairFail : bigPairFail.length = 1 := rfl
-  have lMacMem : bigMacMem.length = 4 := rfl
-  have lMacFail : bigMacFail.length = 2 := rfl
+  have lMacMem : bigMacMem.length = 2 := rfl
+  have lMacFail : bigMacFail.length = 1 := rfl
   have lNil : ([] : List (S.SInstr × Option S.SOp)).length = 0 := rfl
   simp only [bigTemplate, bigSegList, List.flatten_cons, List.mem_append, or_assoc,
     List.flatten_nil, List.not_mem_nil, or_false] at hx
   rcases hx with hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx |
-    hx | hx | hx | hx | hx | hx | hx | hx | hx
+    hx | hx | hx | hx | hx | hx | hx | hx | hx | hx
   · exact ⟨(bigBranchSegT_facts hx).1, fun t ht => by
       have h := (bigBranchSegT_facts hx).2.1 t ht
       rw [h]
@@ -70,6 +71,16 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
       simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false]
       omega⟩
+  · exact ⟨(bigCryptoWrapSegT_facts hx).1, fun t ht => by
+      have h := (bigCryptoWrapSegT_facts hx).2.1 t ht
+      rcases h with rfl | rfl | rfl <;>
+        simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
+          List.not_mem_nil, or_false] <;> omega,
+    fun cc t ht => by
+      have h := (bigCryptoWrapSegT_facts hx).2.2 cc t ht
+      rcases h with rfl | rfl | rfl <;>
+        simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
+          List.not_mem_nil, or_false] <;> omega⟩
   · exact ⟨(bigAllocFreeSegT_facts hx).1, fun t ht => by
       have h := (bigAllocFreeSegT_facts hx).2.1 t ht
       rw [h]
@@ -179,22 +190,22 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
       have h := (bigGrantSegT_facts hx).2.1 t ht
       rw [h]
       simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] <;> omega,
+        List.not_mem_nil, or_false, List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigGrantSegT_facts hx).2.2 cc t ht
       rw [h]
       simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] <;> omega⟩
+        List.not_mem_nil, or_false, List.length_nil] <;> omega⟩
   · exact ⟨(bigShareSegT_facts hx).1, fun t ht => by
       have h := (bigShareSegT_facts hx).2.1 t ht
       rw [h]
       simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] <;> omega,
+        List.not_mem_nil, or_false, List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigShareSegT_facts hx).2.2 cc t ht
       rw [h]
       simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] <;> omega⟩
+        List.not_mem_nil, or_false, List.length_nil] <;> omega⟩
   · exact ⟨(bigCtEqSegT_facts hx).1, fun t ht => by
       have h := (bigCtEqSegT_facts hx).2.1 t ht
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;>
