@@ -85,7 +85,7 @@ theorem branch_taken_mem {M : CodeModel} {txt : String} {base : Nat}
     have hlivev : ∃ cell, v.ref.cells 0 = some cell ∧ cell.state = .live := by
       generalize hev : (some (.act 0 none false d cell w false) : Option CEv) = e at hstep
       cases hstep with
-      | act hfin hout hstarted hended hinstr hexec =>
+      | @act u₀ c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
         have hi : i = .branch 8 (base + 4) := by
           rw [hpc] at hinstr
           exact Option.some.inj (hinstr.symm.trans F.instrBranch)
@@ -96,6 +96,10 @@ theorem branch_taken_mem {M : CodeModel} {txt : String} {base : Nat}
           refine ⟨cellx, ?_, hstatex⟩
           simp only [Step.apply, applyOpt, State.charge]
           exact hcellx
+      | env h1 h2 => cases hev
+      | spec h1 h2 h3 h4 h5 h6 h7 => cases hev
+      | noise h1 h2 => cases hev
+      | glitch h1 h2 h3 h4 h5 => cases hev
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hcellInv⟩ := hinv
     rcases hcellInv.2 (by omega) with hsucc | hfail
     · obtain ⟨-, -, -, -, -, -, -, hpcne, -, -, -⟩ := hsucc
@@ -134,7 +138,7 @@ theorem alloc_live_mem {M : CodeModel} {txt : String} {base : Nat}
       (visibleTo u.ref (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false 0)))
       d cell w false) : Option CEv) = e at hstep
   cases hstep with
-  | act hfin hout hstarted hended hinstr hexec =>
+  | @act u₀ c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
     have hi : i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false := by
       rw [hpc] at hinstr
       exact Option.some.inj (hinstr.symm.trans F.instrAlloc)
@@ -143,6 +147,10 @@ theorem alloc_live_mem {M : CodeModel} {txt : String} {base : Nat}
     | allocS k st size label kind purpose layout exec base1 _ _ _ _ _ _ =>
       refine ⟨_, ?_, rfl⟩
       simp only [Step.apply, applyOpt, State.charge, upd]
+  | env h1 h2 => cases hev
+  | spec h1 h2 h3 h4 h5 h6 h7 => cases hev
+  | noise h1 h2 => cases hev
+  | glitch h1 h2 h3 h4 h5 => cases hev
 
 /-- Reading a run appends at the state and events the first part reaches. -/
 theorem readRun_append_mem {s : State} {acc : List Ev} {rs1 rs2 : Run} :
