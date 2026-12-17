@@ -20,70 +20,37 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
   | share c dst cap =>
     rcases pBig_share_formX hf with ⟨hc, -, hUs⟩ | ⟨hc, -, hUs⟩ <;> subst hc <;> exact hUs
   | spawn c c' d =>
-    rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
-      ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
-      ⟨m', heq, -⟩ | heq |
-      ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
-      ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨dst', cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
-      ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
-      ⟨o', heq, -⟩ | heq |
-      heq | heq |
-      heq | heq |
-      heq | ⟨heq, -⟩ |
-      ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-      heq |
-      ⟨dd''', cap', heq, -⟩ <;>
+    rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+        ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+        ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+        ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+        ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+        ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ |
+        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | join c c' =>
-    rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
-      ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
-      ⟨m', heq, -⟩ | heq |
-      ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
-      ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨dst', cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
-      ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
-      ⟨o', heq, -⟩ | heq |
-      heq | heq |
-      heq | heq |
-      heq | ⟨heq, -⟩ |
-      ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-      heq |
-      ⟨dd''', cap', heq, -⟩ <;>
+    rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+        ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+        ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+        ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+        ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+        ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ |
+        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | preempt c c' =>
-    rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
-      ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
-      ⟨m', heq, -⟩ | heq |
-      ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
-      ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨dst', cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
-      ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
-      ⟨o', heq, -⟩ | heq |
-      heq | heq |
-      heq | heq |
-      heq | ⟨heq, -⟩ |
-      ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-      heq |
-      ⟨dd''', cap', heq, -⟩ <;>
+    rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+        ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+        ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+        ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+        ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+        ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ |
+        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
   | free x1 x2 x3 => exact True.intro
