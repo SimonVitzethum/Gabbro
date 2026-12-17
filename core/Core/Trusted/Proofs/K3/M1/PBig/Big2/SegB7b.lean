@@ -143,7 +143,9 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
  (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).held 0
               = (u.ref.held 0).filter (fun x => x ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2)) := rfl
           have hheld1' : ((u.ctl 0).cap 1) ∈ (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap
-              2) d)).held 0 := by
+              2) d (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap
+              2)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin
+                  (elaborateText p_big))).ctlLab))).held 0 := by
             rw [hheldEq]
             refine List.mem_filter.mpr ⟨hheld1, ?_⟩
             simp only [decide_eq_true_eq]
