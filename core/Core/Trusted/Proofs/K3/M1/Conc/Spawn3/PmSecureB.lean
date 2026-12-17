@@ -69,13 +69,13 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
@@ -91,13 +91,13 @@ theorem pm_secureB {M : CodeModel} {p : String} {qlab : Nat → Nat}
     {ℓ : Nat} (hflows : ∀ q, Flows (qlab q) ℓ) :
     M.Secure p h ℓ (M.execsB p h) := by
   intro x hx
-  refine ⟨x, hx, pm_execsB_secretsZero hInstr hentry0 hentry2 hout hlabel hcpu ℓ hflows hx, rfl,
-    rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨x, hx, pm_execsB_secretsZero hInstr hentry0 hentry2 hout hlabel hcpu ℓ hflows hx, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+    rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
     exact ⟨z, hz, hext, pm_execsB_secretsZero hInstr hentry0 hentry2 hout hlabel hcpu ℓ hflows hz,
-      rfl, rfl, rfl, rfl, rfl⟩
+      (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
   · intro z' hz' hext
-    exact ⟨z', hz', hext, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z', hz', hext, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Secrecy over machine B at `p_preempt` (`k3m1_preempt_secureB`). -/
 theorem k3m1_preempt_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
