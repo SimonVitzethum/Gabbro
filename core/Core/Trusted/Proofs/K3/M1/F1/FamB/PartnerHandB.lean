@@ -107,8 +107,8 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
       show (x.event i).map (φ i) = some (φ i e)
       rw [hi1]
       rfl
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, φ j e,
-        (hshare i c d hh).mpr hi1, ?_, ?_⟩))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, shp, φ j e,
+        (hshare i c d hh shp).mpr hi1, ?_, ?_⟩))))
       · show (x.event j).map (φ j) = some (φ j e)
         rw [hi2]
         rfl
@@ -219,8 +219,8 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
       show (x.event i).map (φ i) = some (φ i e)
       rw [hi1]
       rfl
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, φ j e,
-        (hshare i c d hh).mpr hi1, ?_, ?_⟩))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, shp, φ j e,
+        (hshare i c d hh shp).mpr hi1, ?_, ?_⟩))))
       · show (x.event j).map (φ j) = some (φ j e)
         rw [hi2]
         rfl
