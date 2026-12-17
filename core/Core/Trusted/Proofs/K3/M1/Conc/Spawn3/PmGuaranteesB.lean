@@ -53,7 +53,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly,
+  have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly shp,
       x.event i ≠ some (.alloc c base size gen owner label kind purpose dur ly shp) := by
     intro i c base size gen owner label kind purpose dur ly hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
@@ -146,7 +146,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_free : ∀ i c hh d, x.event i ≠ some (.free c hh d shp) := by
+  have hno_free : ∀ i c hh d shp, x.event i ≠ some (.free c hh d shp) := by
     intro i c hh d hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |

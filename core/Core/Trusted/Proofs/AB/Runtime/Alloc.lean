@@ -185,7 +185,7 @@ theorem after_succ (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
 theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a base g sz : Nat}
     (h0 : Alive base g sz (s₀.after (run.take (a + 1)))) :
     ∀ k, a + 1 + k ≤ run.length → Alive base g sz (s₀.after (run.take (a + 1 + k))) ∨
-      (∃ f c via d, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d shp) ∧ via.loc = base ∧ via.gen = g) ∨
+      (∃ f c via d shp, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d shp) ∧ via.loc = base ∧ via.gen = g) ∨
       ∃ f, a < f ∧ f < a + 1 + k ∧ run[f]? = some .crash := by
   intro k
   induction k with
@@ -424,7 +424,7 @@ theorem lost_between {P : State → Prop} {init : State} {run : Run} {m : Nat} :
 /-- Without an allocation at its base, the cell recorded there keeps its owner, label and size. -/
 theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell} :
     ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
-      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? ≠ some (.alloc c base size lb kd p du ly ex shp)) →
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex shp, run[k]? ≠ some (.alloc c base size lb kd p du ly ex shp)) →
       ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧ cell'.owner = cell.owner ∧
         cell'.label = cell.label ∧ cell'.size = cell.size := by
   intro d

@@ -35,10 +35,10 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
   have hshare : ∀ k c d hh, (recvMap φ x).event k = some (.share c d hh) ↔
       x.event k = some (.share c d hh) :=
     fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hfree : ∀ k c hh d, (recvMap φ x).event k = some (.free c hh d shp) ↔
+  have hfree : ∀ k c hh d shp, (recvMap φ x).event k = some (.free c hh d shp) ↔
       x.event k = some (.free c hh d shp) :=
     fun k c hh d => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have halloc : ∀ k c b s g o l kk pp du ly,
+  have halloc : ∀ k c b s g o l kk pp du ly shp,
       (recvMap φ x).event k = some (.alloc c b s g o l kk pp du ly shp) ↔
         x.event k = some (.alloc c b s g o l kk pp du ly shp) :=
     fun k c b s g o l kk pp du ly =>
@@ -153,10 +153,10 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
   have hshare : ∀ k c d hh, (recvMap φ x).event k = some (.share c d hh) ↔
       x.event k = some (.share c d hh) :=
     fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hfree : ∀ k c hh d, (recvMap φ x).event k = some (.free c hh d shp) ↔
+  have hfree : ∀ k c hh d shp, (recvMap φ x).event k = some (.free c hh d shp) ↔
       x.event k = some (.free c hh d shp) :=
     fun k c hh d => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have halloc : ∀ k c b s g o l kk pp du ly,
+  have halloc : ∀ k c b s g o l kk pp du ly shp,
       (recvMap φ x).event k = some (.alloc c b s g o l kk pp du ly shp) ↔
         x.event k = some (.alloc c b s g o l kk pp du ly shp) :=
     fun k c b s g o l kk pp du ly =>

@@ -70,7 +70,7 @@ theorem pTerm_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     intro i l v hi
     rw [hevnone i] at hi
     cases hi
-  have hAlloc : ∀ i c base size gen owner label kind purpose du ly,
+  have hAlloc : ∀ i c base size gen owner label kind purpose du ly shp,
       (Execution.ofList ([] : List Ev) (M.initDom p_term) none).event i =
         some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p_term).outside c = true → label = (M.decl p_term).clearance c ∧

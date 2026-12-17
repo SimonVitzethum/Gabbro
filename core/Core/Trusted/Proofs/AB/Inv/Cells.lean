@@ -114,7 +114,7 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
     extent and label. -/
 theorem cells_created (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom dR).after (run.take n)).cells base = some cell →
-      ∃ a c' o k p du, a < n ∧
+      ∃ a c' o k p du shp, a < n ∧
         (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout shp) := by
   intro n hn base cell h
   obtain ⟨a, c', du, ha, he⟩ := cells_created_kind dom run n hn base cell h

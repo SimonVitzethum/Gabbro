@@ -114,7 +114,7 @@ theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 49 := by
   have hb2 : i < 49 := by rw [← occursLen]; exact hb
   exact hb2
 
-theorem allocCases : ∀ i c b s g o l k p d ly,
+theorem allocCases : ∀ i c b s g o l k p d ly shp,
     occursEvs[i]? = some (.alloc c b s g o l k p d ly shp) →
     c = 0 ∧ s = 1 ∧ g = 0 ∧ o = 0 ∧ l = 0 ∧ d = 0 ∧
     ((i = 1 ∧ b = 100 ∧ k = .data ∧ p = 0) ∨ (i = 2 ∧ b = 116 ∧ k = .data ∧ p = 0) ∨
@@ -178,7 +178,7 @@ theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqFree : ∀ i c h d, occursEvs[i]? = some (.free c h d shp) →
+theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
     i = 20 ∧ c = 0 ∧ h = occursHf ∧ d = 0 := by
   intro i c h d h
   have hb := occursEvLt i _ h

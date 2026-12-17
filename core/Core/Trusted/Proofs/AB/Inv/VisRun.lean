@@ -23,7 +23,7 @@ variable {dR : Option (Nat × Nat)}
 theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
     ∀ (evs : List Ev) (a : Nat) (c o lb pu du : Nat) (k : CellKind) (ly : (Nat → Option (Nat × Nat))),
       evs[a]? = some (.alloc c h.base sz h.gen o lb k pu du ly shp) →
-      (∀ i c' sz' o' lb' k' pu' du' ly', evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du' ly' shp) → i = a) →
+      (∀ i c' sz' o' lb' k' pu' du' ly' shp, evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du' ly' shp) → i = a) →
       cellSizeIn evs h = some sz := by
   intro evs
   induction evs with
