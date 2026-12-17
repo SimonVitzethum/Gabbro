@@ -134,15 +134,15 @@ theorem ends_rowsHold_faultfree {M : CodeModel} {h : Hw} (hE : M.elaborate = ela
     short path, `1` in the long loop. -/
 def endsB (u : CSys) : ℚ :=
   if u.ref.ended 0 then 0
-  else if (u.ctl 0).pc = 2 then 1 / 2
-  else if (u.ctl 0).pc = 3 then
+  else if (u.ctl 0).pc = 6 then 1 / 2
+  else if (u.ctl 0).pc = 7 then
     (match newestReceived u.ref 0 0 with
       | none => 1 / 2
       | some m => if m.payload = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 4 then
+  else if (u.ctl 0).pc = 8 then
     (if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 5 then (if (u.ctl 0).reg 2 = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 6 then 0
+  else if (u.ctl 0).pc = 9 then (if (u.ctl 0).reg 2 = 0 then 0 else 1)
+  else if (u.ctl 0).pc = 10 then 0
   else 1
 
 open Classical in
