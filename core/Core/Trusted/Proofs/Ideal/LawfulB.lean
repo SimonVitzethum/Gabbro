@@ -25,8 +25,8 @@ theorem ofEnv_untimed {outside : Ctx → Bool} (e : Ev) :
     syntactically (matches inlined from other definitions compile to different auxiliaries). -/
 def sharedPred (b : Nat) (e : Ev) : Bool :=
   match e with
-  | .share _ _ hh => hh.base == b
-  | .grant _ _ hh _ => hh.base == b
+  | .share _ _ hh _ => hh.base == b
+  | .grant _ _ hh _ _ => hh.base == b
   | .preempt _ _ hs => hs.any (fun hh => hh.base == b)
   | _ => false
 

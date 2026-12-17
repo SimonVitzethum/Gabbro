@@ -258,7 +258,7 @@ def authIdxB (x : Execution) (s : State) (c : Ctx) (l : Ctl) (pre : List Ev) : O
 def withAi (j : Option Nat) : Ev → Ev
   | .access h e _ d => .access h e j d
   | .send c m ch r _ => .send c m ch r j
-  | .grant c d h _ => .grant c d h j
+  | .grant c d h _ shp => .grant c d h j shp
   | .crypto c k n p _ du nf => .crypto c k n p j du nf
   | e => e
 

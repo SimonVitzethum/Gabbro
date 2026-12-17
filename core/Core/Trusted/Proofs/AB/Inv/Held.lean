@@ -28,8 +28,8 @@ theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
 def NewHeld (s : State) (c : Ctx) (cap : Cap) : Step → Prop
   | .alloc c' base _ _ _ _ _ _ _ shp =>
       c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
-  | .grant _ d cap' _ => d = c ∧ cap = cap'
-  | .share _ d cap' => d = c ∧ cap = cap'
+  | .grant _ d cap' _ _ => d = c ∧ cap = cap'
+  | .share _ d cap' _ => d = c ∧ cap = cap'
   | .protect c' via => c' = c ∧ cap = { via with write := false }
   | .preempt c₀ c' => c₀ = c ∧ c' ≠ c ∧ cap ∈ s.held c'
   | _ => False
