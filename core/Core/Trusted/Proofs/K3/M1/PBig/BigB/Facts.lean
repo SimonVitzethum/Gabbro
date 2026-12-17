@@ -215,18 +215,19 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
       ⟨pc - pBigBase, by omega, by omega⟩
     interval_cases k
     all_goals
-      have hs : pBigS[k]? = some ((pBigS[k]?).getD .stop) := by
-        cases h2 : pBigS[k]? with
+      obtain ⟨s, hs⟩ : ∃ s, pBigS[pc - pBigBase]? = some s := by
+        cases h2 : pBigS[pc - pBigBase]? with
         | none =>
           have hle := List.getElem?_eq_none_iff.mp h2
           rw [pBigS_length] at hle
-          omega
-        | some s => rfl
+          exact absurd hle (by omega)
+        | some s => exact ⟨s, rfl⟩
       have hi2 := pBig_instr_at hM hs
-      subst pc
+      rw [Nat.add_sub_cancel' hlo] at hi2
       rw [hi2] at hins
       injection hins with hins
       subst hins
+      subst pc
       repeat (first | exact Or.inl ⟨rfl, rfl⟩ | apply Or.inr)
       exact ⟨rfl, rfl⟩
   · intro h hrows
