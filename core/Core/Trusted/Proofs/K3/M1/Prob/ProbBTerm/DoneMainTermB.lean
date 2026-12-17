@@ -19,71 +19,71 @@ open Gabbro.Core.Goal
   execution, or the control is the initial one, which the ask appendage covers.
 -/
 
-/-- The instruction at address `3 + k` of `p_term` is the elaboration of its `k`-th body
+/-- The instruction at address `7 + k` of `p_term` is the elaboration of its `k`-th body
     line. -/
 theorem pTerm_instr_at {M : CodeModel} (hE : M.elaborate = elaborateText) {k : Nat} {s : Stmt}
     {ins : Instr} (hs : pTermS[k]? = some s)
     (hins : elaborateStmt (namedRegs p_term) s = some ins) :
-    (M.code p_term).instr (3 + k) = some ins := by
+    (M.code p_term).instr (7 + k) = some ins := by
   have h := pTerm_code k s hs
-  have hlen : pTermD.length = 3 := rfl
+  have hlen : pTermD.length = 7 := rfl
   rw [hlen, hins] at h
   rw [pTerm_code_eq hE]
   exact h
 
 /-- The ask at address `3` of `p_term`. -/
 theorem pTerm_instr_ask {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 3 = some (.ask 0) :=
+    (M.code p_term).instr 7 = some (.ask 0) :=
   pTerm_instr_at (k := 0) (s := .ask (.num 0)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The first constant at address `4` of `p_term`. -/
 theorem pTerm_instr_const4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 4 = some (.const 3 0) :=
+    (M.code p_term).instr 8 = some (.const 3 0) :=
   pTerm_instr_at (k := 1) (s := .const (.num 3) 0) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The second constant at address `5` of `p_term`. -/
 theorem pTerm_instr_const5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 5 = some (.const 4 10) :=
+    (M.code p_term).instr 9 = some (.const 4 10) :=
   pTerm_instr_at (k := 2) (s := .const (.num 4) 10) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The third constant at address `6` of `p_term`. -/
 theorem pTerm_instr_const6 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 6 = some (.const 5 1) :=
+    (M.code p_term).instr 10 = some (.const 5 1) :=
   pTerm_instr_at (k := 3) (s := .const (.num 5) 1) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The take at address `7` of `p_term`. -/
 theorem pTerm_instr_take {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 7 = some (.take 1 0) :=
+    (M.code p_term).instr 11 = some (.take 1 0) :=
   pTerm_instr_at (k := 4) (s := .take (.num 1) (.num 0)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The payload read at address `8` of `p_term`. -/
 theorem pTerm_instr_payload {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 8 = some (.msgPayload 2 1) :=
+    (M.code p_term).instr 12 = some (.msgPayload 2 1) :=
   pTerm_instr_at (k := 5) (s := .msgPayload (.num 2) (.num 1)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The loop branch at address `9` of `p_term`. -/
 theorem pTerm_instr_branch9 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 9 = some (.branch 2 13) :=
-  pTerm_instr_at (k := 6) (s := .branch (.num 2) 13) hE rfl (by simp only [elaborateStmt, elaborateOperand])
+    (M.code p_term).instr 13 = some (.branch 2 17) :=
+  pTerm_instr_at (k := 6) (s := .branch (.num 2) 17) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The counter increment at address `10` of `p_term`. -/
 theorem pTerm_instr_add {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 10 = some (.arith .add 3 3 5) :=
+    (M.code p_term).instr 14 = some (.arith .add 3 3 5) :=
   pTerm_instr_at (k := 7) (s := .arith .add (.num 3) (.num 3) (.num 5)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The round subtraction at address `11` of `p_term`. -/
 theorem pTerm_instr_sub {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 11 = some (.arith .sub 6 4 3) :=
+    (M.code p_term).instr 15 = some (.arith .sub 6 4 3) :=
   pTerm_instr_at (k := 8) (s := .arith .sub (.num 6) (.num 4) (.num 3)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The loop branch at address `12` of `p_term`. -/
 theorem pTerm_instr_branch12 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 12 = some (.branch 6 7) :=
-  pTerm_instr_at (k := 9) (s := .branch (.num 6) 7) hE rfl (by simp only [elaborateStmt, elaborateOperand])
+    (M.code p_term).instr 16 = some (.branch 6 11) :=
+  pTerm_instr_at (k := 9) (s := .branch (.num 6) 11) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- The stop at address `13` of `p_term`. -/
 theorem pTerm_instr_stop {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_term).instr 13 = some .stop :=
+    (M.code p_term).instr 17 = some .stop :=
   pTerm_instr_at (k := 10) (s := .stop) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- From a control standing at the take owing nothing, an answer to question `0` with
