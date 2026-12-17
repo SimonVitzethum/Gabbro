@@ -532,7 +532,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   exact key ls.length ls rfl hphase hpath
 /-- The B leg of `GabbroGoal` holds for `M0` at `p0`: every accepted program under rows-holding hardware refines. -/
 theorem implB_refines_p0 : ∀ p h, M0.accepts p → M0.rowsHold p h →
-    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M0.execsB p
+    IdealRun.RefinesIdeal (implB (M0.code p) (fun x => ∃ w, M0.execsB p
       {h with isolated := fun _ => false, wall := w} x) (M0.decl p).outside (durableOfText p)) [] := by
   intro p h hacc hrows
   have hp0 : p = p0 := (m0_accepts_iff p).mp hacc
@@ -543,6 +543,6 @@ theorem implB_refines_p0 : ∀ p h, M0.accepts p → M0.rowsHold p h →
   rw [hout, hdur]
   refine ⟨implB_lawful, fun ls t hpath => ?_⟩
   obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
-    refinesB_aux hf hc ls (s := []) (t := t) rfl rfl hpath
+    refinesB_aux hf hc ls (s := []) (t := t) rfl hpath
   exact ⟨t', obs, hrun, hequiv, hhoist⟩
 end Gabbro.Core.Goal
