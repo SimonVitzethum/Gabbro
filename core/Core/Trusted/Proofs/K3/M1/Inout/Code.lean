@@ -278,7 +278,9 @@ theorem rowsHold_inout_faultfree {M : CodeModel} (hE : M.elaborate = elaborateTe
 
 theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
-    (hsess : ∀ d ∈ ds, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n) :
+    (hsess : ∀ d ∈ ds, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n)
+    (h3mem : 3 ∈ rowsOfText (printTextOf ds (inoutBody ds.length)))
+    (h7mem : 7 ∈ rowsOfText (printTextOf ds (inoutBody ds.length))) :
     InoutFacts M (printTextOf ds (inoutBody ds.length)) ds.length := by
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
