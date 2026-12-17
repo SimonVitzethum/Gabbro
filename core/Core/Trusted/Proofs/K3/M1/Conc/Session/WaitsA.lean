@@ -229,7 +229,7 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   refine ⟨sessPair, fun _ => h, sessWiring, sessWaitState M vA vB,
     sessWaitLabel dA cA wA dB cB wB, 2, 0, [(0, 0), (1, 0)], sessWiring_ne,
     sessWiring_ranked, ?_, ?_, sessPair_dual, sessWaitState_zero, ?_, ?_, ?_, Or.inl rfl,
-    ?_, ?_⟩
+    ?_, ?_, ?_⟩
   · intro p hp
     simp only [sessPair, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
@@ -271,6 +271,7 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
     · exact absurd hcrash (hnotBroken s hs k hk2).1
     · rw [(hnotBroken s hs k hk2).2] at hdel
       cases hdel
+  · omega
   · intro hh
     cases hh
   · intro p hp
