@@ -129,9 +129,9 @@ abbrev LinkPair (pc K st : Nat) : Prop :=
     (its status register nonzero), every `CellLabel` of the handle in `K` is `0`. On a
     failure path the empty handle stands in `K` at the branch address with status `0`
     and is never used, so no fact is claimed there. -/
-def GenB (x : Execution) (pc : Nat) (t : TCtl) : Prop :=
+def GenB (x : Execution) (i pc : Nat) (t : TCtl) : Prop :=
   ∀ K, (GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0) →
-    ∀ lb, x.CellLabel (t.cap K) lb → lb = 0
+    ∀ lb, x.CellLabel i (t.cap K) lb → lb = 0
 
 /-- A starting control stands at the entry address of its code. -/
 theorem tcInit_pc (code : Code) (c : Ctx) :

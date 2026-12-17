@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 theorem obl_o78 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
+    (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 78)
@@ -76,7 +76,7 @@ theorem obl_o78 {M : CodeModel} (hM : M.elaborate = elaborateText)
 theorem obl_o79 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
+    (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 79)
@@ -174,7 +174,7 @@ theorem obl_o79 {M : CodeModel} (hM : M.elaborate = elaborateText)
 theorem obl_o80 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
+    (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 80)
@@ -245,7 +245,7 @@ theorem obl_o80 {M : CodeModel} (hM : M.elaborate = elaborateText)
 theorem obl_j81 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
+    (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 81)
@@ -292,7 +292,7 @@ theorem obl_j81 {M : CodeModel} (hM : M.elaborate = elaborateText)
 theorem obl_o82 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
+    (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 82)
@@ -347,7 +347,7 @@ theorem obl_o82 {M : CodeModel} (hM : M.elaborate = elaborateText)
 theorem obl_o83 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
+    (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 83)

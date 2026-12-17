@@ -141,7 +141,8 @@ def Hw.CryptoOk (h : Hw) : Prop :=
       h.mac (h.keyOf b'' g'') d = h.mac (h.keyOf b g) d ∧
       h.mac (h.keyOf b'' g'') d' ≠ h.mac (h.keyOf b g) d')
 
-/-- The platform assumptions beyond `CryptoOk`: a page is a power of two words, every instruction takes
+/-- The platform assumptions beyond `CryptoOk`: a page is a power of two words of exponent at most `63`
+    (one page lies in the address space), every instruction takes
     positive time, the unshared clock starts at zero and advances by every appended duration, devices write
     coherently with the revocation of their translations flushing every cache, and eight aligned bytes
     persist atomically. Beyond any predicate on `Hw` the platform also owes what the legs' header lists (the
@@ -152,7 +153,7 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     cache lines are 64 bytes. `CryptoOk` idealises over unbounded words; a realising hash and mac must be
     collision-resistant and unforgeable at their uses. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
-  h.CryptoOk ∧ (∃ k, h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
+  h.CryptoOk ∧ (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
     h.wall [] = 0 ∧ (∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧
     h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true ∧ h.persistAtomic8 = true
 

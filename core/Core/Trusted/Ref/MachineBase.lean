@@ -246,7 +246,8 @@ structure State where
       creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
     /-- The label of the memory shape so far: the union of the decision labels of every allocation and free so far
-    (the `shape` fields of their steps; outside parties and hardware contribute 0). Whether a further allocation
+    (the `shape` fields of their steps; an outside party's allocation contributes the label of its cell, its
+    clearance; hardware contributes 0). Whether a further allocation
     fits depends on the memory shape, so an allocation's status register carries this label. -/
   shapeLab : Label := 0
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative

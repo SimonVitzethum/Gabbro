@@ -51,6 +51,7 @@ def xCtEqB1 : Execution := Execution.ofList [ctEqEvB1, tickEvN, touchEvN] (fun _
 theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB1 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 1 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -76,8 +77,8 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu : xCtEqB1.uarchAt 1 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  have hcell : xCtEqB1.CellLabel noHandle (1 <<< 64) :=
-    Or.inr ⟨fun a s o l kd pu => not_created_three hclass, rfl⟩
+  have hcell : xCtEqB1.CellLabel 0 noHandle (1 <<< 64) :=
+    Or.inr ⟨fun a s o l kd pu st hc => not_created_three hclass hc.1, rfl⟩
   have hreads : ReadsAt xCtEqB1 0 0 none 0 := by
     refine ⟨rfl, fun u _ hb _ => ?_⟩
     exact absurd (ofList_wellFormed_any.hbForward u 0 hb) (Nat.not_lt_zero u)
@@ -118,7 +119,8 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB1 h xCtEqB1 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB1, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB1_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xCtEqB1, hexecs, ?_⟩
+    rB1_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xCtEqB1, hexecs, ?_⟩
   intro hg
   have h1 : Spatial xCtEqB1 := hg
   obtain ⟨n, size, owner, label, kind, purpose, hcreated, -, -⟩ :=
@@ -158,6 +160,7 @@ def xFreeB2 : Execution := Execution.ofList [freeEvB2, tickEvN, touchEvN] (fun _
 theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB2 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 2 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -182,9 +185,9 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu : xFreeB2.uarchAt 1 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  have hcell : xFreeB2.CellLabel noHandle (1 <<< 64) :=
-    Or.inr ⟨fun a size owner l kind purpose hc => by
-      obtain ⟨c, dur, ly, shp, he⟩ := hc
+  have hcell : xFreeB2.CellLabel 0 noHandle (1 <<< 64) :=
+    Or.inr ⟨fun a size owner l kind purpose st hc => by
+      obtain ⟨c, dur, ly, shp, he⟩ := hc.1
       exact three_no_alloc hclass he, rfl⟩
   have hemits : Emits xFreeB2 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB2) 0).view ins')) 0 0
@@ -219,7 +222,8 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB2 h xFreeB2 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB2, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB2_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xFreeB2, hexecs, ?_⟩
+    rB2_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xFreeB2, hexecs, ?_⟩
   intro hg
   have h2 : Temporal xFreeB2 := hg
   exact not_holds_three_zero ((h2.1 0 freeEvB2 0 noHandle rfl ⟨rfl, rfl⟩).1)

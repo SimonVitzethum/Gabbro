@@ -126,6 +126,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
         fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
       noLeak := ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
         fun i c l r hi => (hno_endCtx i c hi).elim,
+        fun i c d hh hi => (hno_switch i c d hi).elim,
+        fun i c d l r hi => (hno_switch i c d hi).elim,
         fun i c0 c hs l r hi => (hno_preempt i c0 c hs hi).elim⟩
       confined := fun i c d hh a hi => (hno_grant i c d hh a hi).elim
       lockDiscipline := ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,

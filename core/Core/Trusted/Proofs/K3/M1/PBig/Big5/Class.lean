@@ -44,8 +44,8 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .endCtx c => leakFreeAt s (.endCtx c)
   | .spawn .. => True
   | .join .. => True
-  | .switchDomain c _ => SecretsErased (Decl.ofText p_big).outside s (s.dom c) ∧
-      ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
+  | .switchDomain c d => SecretsErased (Decl.ofText p_big).outside s (s.dom c) ∧
+      (∀ w ∈ s.secretWrites, w.1 ≠ s.dom c) ∧ leakFreeAt s (.switchDomain c d)
   | .clockRead .. => True
   | .crypto c key .. => Usable s c key
   | .wrap c key dest => Usable s c key ∧
@@ -315,7 +315,7 @@ theorem pBig_after_append {s : State} {l1 l2 : Run} :
     (needs the requirement program counter), usability of a nonce-less crypto
     step (the with-nonce case is `pBigExtra_crypto_usable`, and the grant and
     share cases are vacuous since `PBigForm` has no grant or share case), and
-    `PBigExtraCap`'s since-start origin. -/
+    `PBigExtraCap`'s since-start origin; at a domain switch also leak freedom there. -/
 def PBigExtraOk {M : CodeModel} (h : Hw) : Prop :=
   ∀ {s : CSys} {e : Option CEv} {v : CSys}, PBigInv s →
     CStep (M.code p_big) (M.decl p_big) h s e v →

@@ -21,11 +21,13 @@ variable {dR : Option (Nat × Nat)}
 
 /-- Every handle names a cell label in B: the label its creation gave it, or the top label when no
     creation names its generation. -/
-theorem cellLabel_ex (x : Execution) (h : Handle) : ∃ lb, x.CellLabel h lb := by
-  by_cases hc : ∃ a size owner lb kind purpose, x.Created a h.base size h.gen owner lb kind purpose
-  · obtain ⟨a, size, owner, lb, kind, purpose, hcr⟩ := hc
-    exact ⟨lb, Or.inl ⟨a, size, owner, kind, purpose, hcr⟩⟩
-  · exact ⟨1 <<< 64, Or.inr ⟨fun a size owner l kind purpose hcr => hc ⟨a, size, owner, l, kind, purpose, hcr⟩, rfl⟩⟩
+theorem cellLabel_ex (x : Execution) (i : Nat) (h : Handle) : ∃ lb, x.CellLabel i h lb := by
+  by_cases hc : ∃ a size owner lb kind purpose st, x.Created a h.base size h.gen owner lb kind purpose ∧
+      x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed
+  · obtain ⟨a, size, owner, lb, kind, purpose, st, hcr, hcells, hst⟩ := hc
+    exact ⟨lb, Or.inl ⟨a, size, owner, kind, purpose, st, hcr, hcells, hst⟩⟩
+  · exact ⟨1 <<< 64, Or.inr ⟨fun a size owner l kind purpose st hcr =>
+      hc ⟨a, size, owner, l, kind, purpose, st, hcr⟩, rfl⟩⟩
 
 theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {t : TCtl} {e₀ : Ev} (dur : Instr → Nat)
@@ -97,7 +99,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | free k =>
-    obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) (t.cap k)
+    obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) τ (t.cap k)
     refine ⟨t.next, .free c (t.cap k) (dur (.free k))
       (joinLabel (joinLabel lb (t.capLab k)) t.ctlLab), ?_, rfl, fun w => Iff.rfl,
       fun du pre' => Iff.rfl, hnext.lab'⟩
@@ -109,7 +111,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
-    obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) (t.cap k)
+    obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) τ (t.cap k)
     refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (joinLabel lb (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.set r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
         rfl rfl rfl rfl rfl rfl rfl rfl⟩
@@ -136,7 +138,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
-    obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) (t.cap k)
+    obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) τ (t.cap k)
     refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (joinLabel lb (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.set r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
         rfl rfl rfl rfl rfl rfl rfl rfl⟩
@@ -261,8 +263,8 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
   | lockWait lk rank _ => exact ⟨_, readStep s pre _, Emits.lockWait lk rank, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.lab'⟩
   | unlock lk => exact ⟨_, readStep s pre _, Emits.unlock lk, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
   | ctEq r a b =>
-    obtain ⟨la, hla⟩ := cellLabel_ex (Execution.ofList evs domB dR) (t.cap a)
-    obtain ⟨lb, hlb⟩ := cellLabel_ex (Execution.ofList evs domB dR) (t.cap b)
+    obtain ⟨la, hla⟩ := cellLabel_ex (Execution.ofList evs domB dR) τ (t.cap a)
+    obtain ⟨lb, hlb⟩ := cellLabel_ex (Execution.ofList evs domB dR) τ (t.cap b)
     refine ⟨(t.putRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
       (joinLabel (joinLabel (joinLabel la lb) (joinLabel (t.capLab a) (t.capLab b))) t.ctlLab)).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.setRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)

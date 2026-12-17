@@ -80,7 +80,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
   have hrowsS : waitModel.rowsOfS p = [7, 7, 3] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hplat : h.PlatformOk := by
-    refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+    refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
     rw [List.foldl_append]
@@ -214,7 +214,7 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun _ k => waitModel.init ([waitTextA, waitTextB].getD k ""), fun _ _ => none, 0, 0,
     [(0, 0), (1, 0)], ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_,
-    waitsGroup_dual, rfl, fun _ => SysStep.wait, ?_, ?_, Or.inl rfl, ?_, ?_⟩
+    waitsGroup_dual, rfl, fun _ => SysStep.wait, ?_, ?_, Or.inl rfl, ?_, ?_, ?_⟩
   · intro hh
     cases hh
   · rw [List.mem_singleton] at hl
@@ -233,6 +233,7 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
     omega
   · intro s hs _
     omega
+  · exact Nat.zero_le 0
   · intro hh
     cases hh
   · intro p hp

@@ -153,12 +153,26 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
     · intro i c l r hi
+      refine ⟨?_, ?_⟩
+      · intro a ha hai
+        have hc := xBudget_cases i _ hi
+        rcases hc with ⟨_, heq⟩
+        cases heq
+      · intro w hw hwi
+        have hc := xBudget_cases i _ hi
+        rcases hc with ⟨_, heq⟩
+        cases heq
+    · intro i c d h hi hh
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c d l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xBudget_cases i _ hi
@@ -348,11 +362,22 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c d h a hi
       rw [xWfBad_event] at hi
       cases hi
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
       rw [xWfBad_event] at hi
       cases hi
     · intro i c l r hi
+      refine ⟨?_, ?_⟩
+      · intro a ha hai
+        rw [xWfBad_event] at hi
+        cases hi
+      · intro w hw hwi
+        rw [xWfBad_event] at hi
+        cases hi
+    · intro i c d h hi hh
+      rw [xWfBad_event] at hi
+      cases hi
+    · intro i c d l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rw [xWfBad_event] at hi

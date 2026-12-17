@@ -20,10 +20,10 @@ open Gabbro.Core.Axiomatic
 /-- Every execution of the ask-once family is secret-free at every level. -/
 theorem execsB_secretsZero_inout {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat)
-    {x : Execution} (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
+    {x : Execution} (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → BEventFormInout base e :=
     b_class_inout F hrows hx
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, hl, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
@@ -40,6 +40,18 @@ theorem execsB_secretsZero_inout {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
   · intro i hh e a d hev _ _ _
+    rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      cases heq
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      cases heq
+  · intro i c d hh a hev hout _ _
+    rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      cases heq
+  · intro i c d hh hev hout _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
       cases heq

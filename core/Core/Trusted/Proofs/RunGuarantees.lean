@@ -26,7 +26,7 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
   · intro k st hk; cases hk
   · intro k st hk; cases hk
   · intro k st hk; cases hk
-  · refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h
       rcases h with ⟨_,_,_,_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ |
         ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,hi,_⟩ | ⟨_,_,_,_,_,hi,_⟩ |
@@ -34,6 +34,7 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
     · intro i f c cap e hi; cases hi
     · intro i c d' z cz e hi; cases hi
     · intro w z c v ev a d cz e hi; cases hi
+    · intro i f c d' cap e hi; cases hi
   · intro d b hb'; rw [hb d] at hb'; cases hb'
   · unfold Required
     refine ⟨?_, ?_⟩

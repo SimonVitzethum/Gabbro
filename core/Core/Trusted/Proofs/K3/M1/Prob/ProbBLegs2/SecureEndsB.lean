@@ -20,10 +20,10 @@ open Gabbro.Core.Goal
 /-- Every execution of `p_ends` is secret-free at `ℓ`. -/
 theorem pEnds_execsB_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_ends h) (ℓ : Nat) {x : Execution}
-    (hx : M.execsB p_ends h x) : x.SecretsZero (M.decl p_ends).outside ℓ := by
+    (hx : M.execsB p_ends h x) : x.SecretsZero (M.decl p_ends).outside (M.decl p_ends).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → endsBEventForm e :=
     (pEnds_b_class hE hrows hx).1
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, hl, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
@@ -43,6 +43,18 @@ theorem pEnds_execsB_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateTe
     · cases heq
     · cases heq
   · intro i hh e a d hev _ _ _
+    rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh a hev hout _ _
+    rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh hev hout _
     rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq

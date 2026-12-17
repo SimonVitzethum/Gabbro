@@ -48,6 +48,7 @@ public import Core.Trusted.Proofs.Ref.Independent.Extra
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
 public import Core.Trusted.Proofs.Ref.Independent.Runs3
+public import Core.Trusted.Proofs.Ref.Independent.RunsErasure
 public import Core.Trusted.Proofs.Ref.Independent.CrashEffect
 public import Core.Trusted.Proofs.Ref.Independent.CrashDerived
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaMemorySafe
@@ -123,6 +124,7 @@ public import Core.Trusted.Proofs.AB.Agree.Life
 public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Memory
 public import Core.Trusted.Proofs.AB.Agree.Held
+public import Core.Trusted.Proofs.AB.NoLeakParts
 public import Core.Trusted.Proofs.AB.Agree.NoLeak
 public import Core.Trusted.Proofs.AB.Agree.CryptoFacts
 public import Core.Trusted.Proofs.AB.Agree.Crypto
@@ -175,6 +177,7 @@ public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.StatementBase
 public import Core.Trusted.Goal.StatementNonVacuous
+public import Core.Trusted.Goal.StatementNonVacuous2
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
@@ -359,6 +362,7 @@ public import Core.Trusted.Proofs.K3.BR.PhaseB
 public import Core.Trusted.Proofs.K3.BR.ThreadTrimB
 public import Core.Trusted.Proofs.K3.BR.PhaseCorrB
 public import Core.Trusted.Proofs.K3.BR.DoneB
+public import Core.Trusted.Proofs.K3.BR.SegB
 public import Core.Trusted.Proofs.K3.BR.RefinesBPos
 public import Core.Trusted.Proofs.K3.PG.PrefixB
 public import Core.Trusted.Proofs.K3.PG.FormsB

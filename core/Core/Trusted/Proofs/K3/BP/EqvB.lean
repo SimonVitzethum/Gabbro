@@ -312,7 +312,7 @@ theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
     (hform : ∀ i e, x.event i = some e → P0EventForm e)
     {outside : Ctx → Bool} {wall : List (Ctx × Nat) → Nat} {isolated : Nat → Bool}
     {ℓ : Nat} :
-    x.lowInputs outside wall isolated ℓ = x'.lowInputs outside wall isolated ℓ := by
+    x.lowInputs outside clearance wall isolated ℓ = x'.lowInputs outside clearance wall isolated ℓ := by
   have hsize := heqv.1
   have hev := heqv.2.1
   simp only [Execution.lowInputs, hsize]
