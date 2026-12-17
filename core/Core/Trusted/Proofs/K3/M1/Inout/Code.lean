@@ -220,7 +220,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
-  have hdev := devicesOfText_inout hds hsess (ds := ds)
+  have hdev := devicesOfText_inout hds (fun d hd => Or.inl (hsess d hd)) (ds := ds)
   have hcode : M.code (printTextOf ds (inoutBody ds.length)) =
       elaborateText (printTextOf ds (inoutBody ds.length)) := by
     simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
@@ -267,8 +267,6 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact key ds hsess
   simp only [CodeModel.rowsOf, hrowstext]
 
-/-- The facts of an ask-once text over a header of session lines only, under a model
-    elaborating by `elaborateText`. -/
 /-- Rows `7` and `3` selected by an ask-once text hold only of fault-free hardware. -/
 theorem rowsHold_inout_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ds : List DeclLine}
@@ -285,7 +283,7 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
-  have hdev := devicesOfText_inout hds hsess (ds := ds)
+  have hdev := devicesOfText_inout hds (fun d hd => Or.inl (hsess d hd)) (ds := ds)
   have hcode : M.code (printTextOf ds (inoutBody ds.length)) =
       elaborateText (printTextOf ds (inoutBody ds.length)) := by
     simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
