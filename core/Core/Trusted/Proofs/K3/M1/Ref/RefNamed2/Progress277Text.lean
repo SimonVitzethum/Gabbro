@@ -68,7 +68,7 @@ theorem r277_wellFormed : WellFormedText r277 := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact Or.inl ⟨by simp only [List.length_nil]; omega,
+        exact ⟨by simp only [List.length_nil]; omega,
           by simp only [r277S, List.length_cons, List.length_nil]; omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl

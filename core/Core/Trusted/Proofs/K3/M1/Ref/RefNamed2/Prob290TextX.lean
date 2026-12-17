@@ -48,7 +48,7 @@ theorem r290x_wellFormed : WellFormedText r290x := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact Or.inl ⟨by simp only [r290xD, List.length_cons, List.length_nil]; omega,
+        exact ⟨by simp only [r290xD, List.length_cons, List.length_nil]; omega,
           by simp only [r290xD, r290S, List.length_cons, List.length_nil]; omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
