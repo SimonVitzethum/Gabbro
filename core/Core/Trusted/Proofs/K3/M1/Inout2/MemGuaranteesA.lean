@@ -260,7 +260,9 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         fun i c d' z cz e hi _ _ =>
         absurd rfl (allowed_ne_switchDomain_mem (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c v ev a d cz e _ _ hj _ _ _ =>
-        absurd rfl (allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)))⟩
+        absurd rfl (allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj))),
+        fun i f c d' cap e hi _ _ _ _ _ =>
+        absurd rfl (allowed_ne_switchDomain_mem (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, hj, hconf, -, -, -⟩ |
         ⟨u1, e1, hu1, he1, -, -, -, -⟩ | ⟨c, key, dest, e1, hi, -, -, -, -⟩ |
         ⟨c, v, ev, a, d, c', e1, -, hj, -, -, -, -⟩ |
