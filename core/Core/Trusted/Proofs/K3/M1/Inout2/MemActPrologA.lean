@@ -233,8 +233,9 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
           · exact List.mem_cons_self
           · show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (1 % 2 ^ 64) 8 = 1
             rw [updAtSelf]
-            exact Nat.mod_eq_of_lt (by omega)
-          · omega
+          · intro hc
+            rw [hpc'] at hc
+            omega
           · intro _
             show (if u.ref.keeps 0 b 512 0 .data false = false ∧ b ≤ b ∧ b < b + 512
               then 0 else u.ref.word b) = 0
