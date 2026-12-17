@@ -78,12 +78,13 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     (hu : MemInv base u) (hev : @MemEvForm base u e) {n : Nat}
     (hn : n ≤ (CEv.emit e).length) : MemRefInv (u.ref.after ((CEv.emit e).take n)) := by
   obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcell⟩ := hu
-  rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, cell, w, rfl, hpc, hb⟩ |
+  rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, shp, cell, w, rfl, hpc, hb⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ | ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
@@ -93,13 +94,13 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     · exact memRefInv_tick href 0 d false
     · exact memRefInv_tick href 0 d false
   · have hemit : CEv.emit (some (.act 0 (some (.alloc 0 b 512 0 .data 0 d
-        (fun _ => some (0, 1)) false)) false d cell w false)) =
-        [.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false, .tick 0 d false,
+        (fun _ => some (0, 1)) false shp)) false d cell w false)) =
+        [.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false shp, .tick 0 d false,
           .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 3 := hn
     have halloc : MemRefInv (Step.apply u.ref (.alloc 0 b 512 0 .data 0 d
-        (fun _ => some (0, 1)) false)) :=
+        (fun _ => some (0, 1)) false shp)) :=
       memRefInv_allocStep href hb (hfreed (Or.inr hpc))
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href
@@ -128,8 +129,14 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
           .tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 3 := hn
-    have hcorr := hcell (by omega)
-    obtain ⟨b', g2, hcap1p, -, -, hb512, -, -⟩ := hcorr
+    have hsucc1 : ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ b + 512 ≤ 2 ^ 64 := by
+      rcases hcellInv.2 (by omega) with hs | hf
+      · obtain ⟨b', g', hcap1', -, -, hb512', -, -, -, -, -⟩ := hs
+        exact ⟨b', g', hcap1', hb512'⟩
+      · exfalso
+        rw [hcap] at hf
+        cases hf.1
+    obtain ⟨b', g2, hcap1p, hb512⟩ := hsucc1
     have hbb : b' = b := congrArg Cap.loc (hcap1p.symm.trans hcap)
     have hblt : b < 2 ^ 64 := by
       rw [← hbb]
@@ -149,8 +156,14 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
           .tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 3 := hn
-    have hcorr := hcell (by omega)
-    obtain ⟨b', g2, hcap1p, -, -, hb512, -, -⟩ := hcorr
+    have hsucc1 : ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ b + 512 ≤ 2 ^ 64 := by
+      rcases hcellInv.2 (by omega) with hs | hf
+      · obtain ⟨b', g', hcap1', -, -, hb512', -, -, -, -, -⟩ := hs
+        exact ⟨b', g', hcap1', hb512'⟩
+      · exfalso
+        rw [hcap] at hf
+        cases hf.1
+    obtain ⟨b', g2, hcap1p, hb512⟩ := hsucc1
     have hbb : b' = b := congrArg Cap.loc (hcap1p.symm.trans hcap)
     have hblt : b < 2 ^ 64 := by
       rw [← hbb]
@@ -221,6 +234,33 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href
     · exact href
+  · have hemit : CEv.emit (some (.act 0 (some (.allocFail 0 512 0 .data 0 d
+        (fun _ => some (0, 1)) false)) false d cell w false)) =
+        [.allocFail 0 512 0 .data 0 d (fun _ => some (0, 1)) false, .tick 0 d false,
+          .touch 0 cell w] := rfl
+    rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
+    rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
+    · exact href
+    · exact href
+    · exact memRefInv_tick href 0 d false
+    · exact memRefInv_tick href 0 d false
+  · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+        [.tick 0 d false, .touch 0 cell w] := rfl
+    rw [hemit] at hn ⊢
+    have hn2 : n ≤ 2 := hn
+    rcases (show n = 0 ∨ n = 1 ∨ n = 2 by omega) with rfl | rfl | rfl
+    · exact href
+    · exact memRefInv_tick href 0 d false
+    · exact memRefInv_tick href 0 d false
+  · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+        [.tick 0 d false, .touch 0 cell w] := rfl
+    rw [hemit] at hn ⊢
+    have hn2 : n ≤ 2 := hn
+    rcases (show n = 0 ∨ n = 1 ∨ n = 2 by omega) with rfl | rfl | rfl
+    · exact href
+    · exact memRefInv_tick href 0 d false
+    · exact memRefInv_tick href 0 d false
 
 /-- The reference invariant after any prefix of the emitted run of a `p_mem` run. -/
 theorem memRefInv_after_take_emitted {M : CodeModel} {txt : String} {base : Nat}
