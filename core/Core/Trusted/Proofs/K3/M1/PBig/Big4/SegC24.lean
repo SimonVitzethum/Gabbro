@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC23
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC23b
 import Mathlib.Tactic.IntervalCases
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
@@ -292,7 +292,7 @@ theorem act_ctEq88 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
 theorem act_ctEq {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 107 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 120)
+    (hpc : pBigBase + 107 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 122)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -313,7 +313,23 @@ theorem act_ctEq {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u 
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
+    exact act_ctEqBranch1 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_ctEqJump1 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
     exact act_ctEq81 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_ctEqBranch2 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_ctEqJump2 hM hu rfl h hinstr' hexec
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
@@ -342,4 +358,12 @@ theorem act_ctEq {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u 
       rw [h]
       exact hinstr
     exact act_ctEq88 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_ctEqJumpSucc hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_ctEqF1 hM hu rfl h hinstr' hexec
 end Gabbro.Core.Goal.M1
