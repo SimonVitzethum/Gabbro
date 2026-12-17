@@ -247,7 +247,7 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
       rw [hev] at hq
       cases hq
     | cons p rest =>
-      rw [hev] at hincr
+      rw [hev] at hincr hq
       show p.1 < N
       rcases List.mem_cons.mp hq with rfl | hq'
       · exact hqN
@@ -337,8 +337,8 @@ theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
   · obtain ⟨hlo, hhi⟩ := pBigBInv_pc_range F.elaborateEq ht
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
-    ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))))
+    (Or.inr     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
+    ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
   · exact ih ht (List.pairwise_cons.mp hincr).2 q hq hqN
 
 /-- The stop step of the thread classification for `p_big`. -/
@@ -351,7 +351,7 @@ theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
   rcases hq with rfl | hq
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))))
   · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -383,7 +383,7 @@ theorem thread_big_stopCrash {M : CodeModel} (F : PBigFacts M)
   rcases hq with rfl | hq
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))))
   · rcases List.mem_append.mp hq with hq | hq
     · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
