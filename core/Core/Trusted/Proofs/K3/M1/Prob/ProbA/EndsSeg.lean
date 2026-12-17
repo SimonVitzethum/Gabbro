@@ -441,15 +441,15 @@ theorem recvsBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
     an end witness exactly when the segment state has ended. -/
 def EndsSegInv (u0 : CSys) (h : List Choice) : Prop :=
   InvEnds (lastState u0 (beforeHw h)) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 2 → actsCount 0 (beforeHw h) = 0) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 3 → actsCount 0 (beforeHw h) ≤ 1) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 4 → actsCount 0 (beforeHw h) ≤ 2) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 5 → actsCount 0 (beforeHw h) ≤ 3) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 → actsCount 0 (beforeHw h) = 0) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 7 → actsCount 0 (beforeHw h) ≤ 1) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 8 → actsCount 0 (beforeHw h) ≤ 2) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 9 → actsCount 0 (beforeHw h) ≤ 3) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 10 ∧
       (lastState u0 (beforeHw h)).ref.ended 0 = false → actsCount 0 (beforeHw h) ≤ 4) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 10 ∧
       (lastState u0 (beforeHw h)).ref.ended 0 = true → actsCount 0 (beforeHw h) ≤ 5) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 2 →
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 →
     newestReceived (lastState u0 (beforeHw h)).ref 0 0 = none ∧
       asksBy 0 0 (beforeHw h) = 0) ∧
   ((lastState u0 (beforeHw h)).ref.ended 0 = true →
