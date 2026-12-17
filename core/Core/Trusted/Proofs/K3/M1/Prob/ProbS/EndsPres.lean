@@ -41,7 +41,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
   obtain ⟨hreach, hinv0, hcomp, hstop⟩ := hinv
   obtain ⟨t, ht0⟩ := hinv0.2.1
   obtain ⟨hentry, hbuf, hrip16, hblocked, hdonei, hrdi, hrax2, hrax8, hrax15, hr12i,
-    hraxlt, hrbx, hflags6, hloopi⟩ := hinv0.2.2 t ht0
+    hraxlt, hrbx, hflags6, hloopi⟩ := hinv0.2.2.1 t ht0
   obtain ⟨haiff, hav, harax, har12, haloop, hsteps⟩ := hcomp t ht0
   have hio : (M.simage p_ends).io = S.genericContract.io := by
     have h := (scontract_generic (M := M) pEnds_text.2.2.1 pEnds_text.2.2.2.2).1
