@@ -35,8 +35,9 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
       (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.const 5 1) := by
   obtain ⟨ins0, hins0, hf⟩ := ht
   have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
@@ -66,7 +67,6 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 5) = 1
         rw [if_pos rfl]
-        exact Nat.mod_eq_of_lt (by omega)
   · intro e t' hem
     cases hem
 
@@ -85,9 +85,10 @@ theorem obl_b1 {M : CodeModel} (hM : M.elaborate = elaborateText)
       (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.branch 5 (pBigBase + 3)) := by
   obtain ⟨ins0, hins0, hf⟩ := ht
   have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA
-  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by omega)
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by intro h; cases h)
   have hreg5A : (t.atJoin (M.code p_big).joinAt).reg 5 = 1 := h5A (by omega)
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
@@ -132,9 +133,10 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
       (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.arith .div 6 5 5) := by
   obtain ⟨ins0, hins0, hf⟩ := ht
   have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA
-  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by omega)
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by intro h; cases h)
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hlbA : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 5)
       ((t.atJoin (M.code p_big).joinAt).lab 5))
@@ -181,9 +183,10 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
       (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.arith .add 6 5 5) := by
   obtain ⟨ins0, hins0, hf⟩ := ht
   have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA
-  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by omega)
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by intro h; cases h)
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hlbA : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 5)
       ((t.atJoin (M.code p_big).joinAt).lab 5))
