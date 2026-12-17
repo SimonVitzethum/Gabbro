@@ -275,7 +275,7 @@ theorem f1_hw_witness (bf bb : Bool) : ∃ h, h.PlatformOk ∧ h.faults = bf ∧
     rw [List.foldl_append]
     exact Nat.le_refl _
   refine ⟨h, hplat, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl⟩
-  refine ⟨fun _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+  refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
 
 /-- Some hardware satisfies the rows of `p_det` (and faults and cpu faults are off). -/
 theorem pDet_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
