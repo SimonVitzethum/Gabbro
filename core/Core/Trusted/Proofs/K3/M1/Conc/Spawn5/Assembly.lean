@@ -87,8 +87,8 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
                 (hh.base ≤ e.loc → e.loc < hh.base + size →
                   ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
           q.2 = .crash ∨
-          (∃ base size gen owner label purpose shp, q.2 = .alloc c base size gen owner
-              label .data purpose 0 (rawLayout size) shp ∧
+          (∃ base size gen owner label purpose, q.2 = .alloc c base size gen owner
+              label .data purpose 0 (rawLayout size) 0 ∧
             (∀ b n, (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion =
               some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
             0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧
