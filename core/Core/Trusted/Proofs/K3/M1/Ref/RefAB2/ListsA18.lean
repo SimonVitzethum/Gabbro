@@ -106,18 +106,15 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
       hinstr1 hreg01 hpage hcells1 hdurR1
   have hshapeLab1 : a1.ref.shapeLab = 0 := by rw [href1]; rfl
-  have hshape0 : joinLabel (((a1.ctl 0).atJoin (M.code r10)).lab 0)
-      (((a1.ctl 0).atJoin (M.code r10)).ctlLab) = 0 := by
+  have hshape0 : joinLabel (((a1.ctl 0).atJoin (M.code r10)).lab 0) (((a1.ctl 0).atJoin (M.code r10)).ctlLab) = 0 := by
     rw [(Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 0 |>.trans (hlab1 0),
-      (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.2.2.2.2.2.2.2.2,
-      joinLabel_zero_left]
+      (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.2.2.2.2.2.2.2.2, joinLabel_zero_left]
   rw [hshape0] at hstep2 href2
   have hpc2' : (a2.ctl 0).pc = 3 := by
     simpa only [show (2 : Nat) + 1 = 3 from rfl] using hpc2
   have hlab7a2 : (a2.ctl 0).lab 7 = 0 := by
     rw [hlab2all 7]
-    simp only [↓reduceIte,
-      (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 0 |>.trans (hlab1 0),
+    simp only [↓reduceIte, (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 0 |>.trans (hlab1 0),
       (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.2.2.2.2.2.2.2.2,
       hshapeLab1, joinLabel_zero_right, joinLabel_zero_left]
   have hreg7ne : ((a2.ctl 0).atJoin (M.code r10)).reg 7 ≠ 0 := by
