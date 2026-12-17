@@ -232,14 +232,14 @@ theorem holdsH1grant : occursX.Holds 0 occursH1 14 := by
 theorem holdsHkeyWrap : occursX.Holds 0 occursHkey 15 := by
   refine ⟨9, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, _, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHkey l (Nat.lt_of_le_of_lt (Nat.zero_le _) (occursHbForward _ _ hsl)) (by have b := occursHbForward _ _ hli; omega))
 
 theorem holdsHkeyCrypto : occursX.Holds 0 occursHkey 16 := by
   refine ⟨9, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, _, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHkey l (Nat.lt_of_le_of_lt (Nat.zero_le _) (occursHbForward _ _ hsl)) (by have b := occursHbForward _ _ hli; omega))
 
