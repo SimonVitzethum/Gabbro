@@ -72,9 +72,12 @@ theorem sessC_rowsHold_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨fun i hi => ?_, hplat, ?_⟩
     · rw [hrows] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 (List.mem_cons_self)
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     · rw [hbh, hos]
       exact Session.sess_generic_blind_false.symm
   exact ⟨h, key (pSessC_rowsOf hE) pSessC_text.2.2.1,

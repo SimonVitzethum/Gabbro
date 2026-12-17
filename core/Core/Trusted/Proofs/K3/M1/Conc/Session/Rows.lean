@@ -121,18 +121,24 @@ theorem sess_rowsHold_exists {M : CodeModel} (hE : M.elaborate = elaborateText) 
     refine ⟨fun i hi => ?_, hplat, ?_⟩
     · rw [pSessA_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 (List.mem_cons_self)
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     · rw [hbh, pSessA_text.2.2.1]
       exact sess_generic_blind_false.symm
   have hB : M.rowsHold p_sessB h := by
     refine ⟨fun i hi => ?_, hplat, ?_⟩
     · rw [pSessB_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 (List.mem_cons_self)
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     · rw [hbh, pSessB_text.2.2.1]
       exact sess_generic_blind_false.symm
   exact ⟨h, hA, hB, hf, hcf, hcr, hpage, hspec, hbypass, hbsamp, hbar, hsf, hdur, htch⟩
