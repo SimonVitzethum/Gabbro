@@ -159,14 +159,14 @@ theorem blind_allocator_erfuellbar :
       have hx' : x = h.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hx).symm
       have hy' : y = h'.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hy).symm
       rw [hx', hy', hcount]
-    · intro x y hx hy
-      have hx' : x = true := Option.some.inj hx
-      have hy' : y = true := Option.some.inj hy
-      rw [hx', hy']
     · intro hn _
       have hact : actOf (allocAdv idleStart h).1 = some 0 := rfl
       rw [hact] at hn
       cases hn
+    · intro x y hx hy
+      have hx' : x = true := Option.some.inj hx
+      have hy' : y = true := Option.some.inj hy
+      rw [hx', hy']
   · exact ReachedG.step 0 (by intro ws hw; cases hw) ReachedG.nil
   · intro heq
     have hb := congrArg allocBase heq
