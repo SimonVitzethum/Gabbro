@@ -35,24 +35,6 @@ def pBigBase : Nat := pBigD.length
 theorem pBigBase_eq : pBigBase = 4 := by
   simp only [pBigBase, pBigD, List.length_cons, List.length_nil]
 
-/-- The form `.allocS (.num k) (.num st) (.num size) label kind purpose false` fits a
-    printed line. -/
-theorem stmtTextOk_allocS {k st size label kind purpose : Nat} :
-    StmtTextOk (.allocS (.num k) (.num st) (.num size) label kind purpose false) := by
-  refine ⟨?_, ?_⟩
-  · exact ⟨True.intro, True.intro, True.intro⟩
-  · intro w hw
-    simp only [printStmt, printOperand, execSuffix, List.mem_cons, List.not_mem_nil,
-      or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact wordOk_allocS_word
-    · exact wordOk_numWord k
-    · exact wordOk_numWord st
-    · exact wordOk_numWord size
-    · exact wordOk_numWord label
-    · exact wordOk_numWord kind
-    · exact wordOk_numWord purpose
-
 /-- An allocation pair around one operation on its handle: allocate a 512-word cell with
     status in register `8`, branch to the instruction after the jump on success (register
     `8` nonzero) and jump to `next` on failure without ever using the handle, store `7` in
