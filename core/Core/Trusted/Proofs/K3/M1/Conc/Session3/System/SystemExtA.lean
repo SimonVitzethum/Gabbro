@@ -324,7 +324,10 @@ theorem k3m1_sess_systemKept {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring
       (fun k => M.init (sessPair.getD k "")) := by
   intro state label h0 hstep
-  exact ⟨k3m1_sess_sysFlows hE hrows h0 hstep, k3m1_sess_sysWalks hE hrows h0 hstep,
-    k3m1_sess_sysStuck hE hrows h0 hstep, k3m1_sess_sysExtends hE hrows h0 hstep⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact k3m1_sess_sysFlows hE hrows h0 hstep
+  · exact k3m1_sess_sysWalks hE hrows h0 hstep
+  · exact k3m1_sess_sysStuck hE hrows h0 hstep
+  · exact k3m1_sess_sysExtends hE hrows h0 hstep
 
 end Gabbro.Core.Goal.M1.Session
