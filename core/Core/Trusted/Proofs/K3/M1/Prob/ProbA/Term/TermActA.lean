@@ -108,9 +108,9 @@ theorem term_act_const3 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       ⟨hpc, -, hmsg, hend, h3, h4, h5, -⟩ |
       ⟨hpc, -, hmsg, hend, h3, h4, h5, -⟩
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- const `3` at `4` to `5`
+    · -- const `3` at `8` to `9`
       rw [hpc, term_instr_elab] at hinstr
-      simp only [show ¬((4 : Nat) = 3) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((8 : Nat) = 7) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
@@ -198,9 +198,9 @@ theorem term_act_const4 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       ⟨hpc, -, hmsg, hend, h3, h4, h5, -⟩
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- const `4` at `5` to `6`
+    · -- const `4` at `9` to `10`
       rw [hpc, term_instr_elab] at hinstr
-      simp only [show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega,
+      simp only [show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega,
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -284,10 +284,10 @@ theorem term_act_const5 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- const `5` at `6` to `7`
+    · -- const `5` at `10` to `11`
       rw [hpc, term_instr_elab] at hinstr
-      simp only [show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega,
-        show ¬((6 : Nat) = 5) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
+        show ¬((10 : Nat) = 9) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
