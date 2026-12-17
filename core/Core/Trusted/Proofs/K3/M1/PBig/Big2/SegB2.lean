@@ -1,5 +1,7 @@
 module
 public import Core.Trusted.Proofs.K3.M1.PBig.Big2.SegB1
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.SegHelp4
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.SegHelp6
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.AllocBasis
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
@@ -190,13 +192,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
-        change ((upd u.ctl 0
-          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base,
-          (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel
-            ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-            ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))) c').pc = pBigBase
-        rw [updAtOther _ _ hc']
-        exact hu.pcRange.2.2 c' hc'
+        exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by omega)⟩
@@ -253,12 +249,10 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     refine ⟨?_, ?_⟩
     · exact (inv_allocSStepGen hu rfl rfl (sz512_of_eq hsize) rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hlbS hphase (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hphase).1
+        hdisj hfreebase hfit hlbS hphase).1
     · intro st hst
       simp only [Option.some.injEq] at hst
       subst hst
       exact (inv_allocSStepGen hu rfl rfl (sz512_of_eq hsize) rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hlbS hphase (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hphase).2
+        hdisj hfreebase hfit hlbS hphase).2
 end Gabbro.Core.Goal.M1
