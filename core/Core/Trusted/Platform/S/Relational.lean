@@ -18,7 +18,7 @@ def SEv.thread : SEv → Option Nat
   | .flush k _ => some k
   | .trap k => some k
   | .wait k => some k
-  | .stopNow _ k => some k
+  | .stopNow j _ => some j
   | _ => none
 
 /-- The runs of an image from its start under `os` and `hw`, along which the outside writes only through

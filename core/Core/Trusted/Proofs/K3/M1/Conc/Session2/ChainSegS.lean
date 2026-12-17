@@ -23,7 +23,8 @@ open Gabbro.Core.Axiomatic
 theorem step_exec_jmp {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     {s : S.SState} {t : S.Thread} {target : Nat}
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
-    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.jmp target)) :
+    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.jmp target))
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip) (stepState s { t with rip := target }) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some { t with rip := target } else s.threads j, s.mem, s.durable,
@@ -36,7 +37,7 @@ theorem step_exec_jmp {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0
         show ({ t with rip := target }).buf.length ≤ 1
         simp only [hbufT]
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
-        rcases h with h | h <;> cases h)
+        rcases h with h | h <;> cases h) hstopn
   exact hstep
 
 /-- A generic-host call answered `0` or `1` keeps every other thread. -/
