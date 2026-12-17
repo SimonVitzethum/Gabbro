@@ -191,7 +191,7 @@ def typedOk (evs : List Ev) : Bool :=
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
+  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
@@ -202,15 +202,15 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hfn : evs[n]? = some evs[n] := List.getElem?_eq_getElem hle
     rw [hfn] at hfit
     cases hfg : evs[n]
-    case alloc c b size g owner label kind purpose dur ly =>
+    case alloc c b size g owner label kind purpose dur ly shp =>
       rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      obtain ⟨⟨⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hwpos⟩, hcode⟩ := hfit
+      obtain ⟨⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hwpos⟩, hcode⟩ := hfit
       rw [hb, hg] at hfn
-      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
+      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
-  · intro i c hh d he
+  · intro i c hh d shp he
     have he' : evs[i]? = some (.free c hh d shp) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc; exact hc
@@ -319,14 +319,14 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
         · exact hcx
         · exfalso
           obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
-          obtain ⟨c0, du, ly, haev⟩ := hcr
+          obtain ⟨c0, du, ly, q, haev⟩ := hcr
           have ht : (readsB e l || writesB e l) = true := by
             rcases htouch with ht | ht
             · rw [readsB_of ht, Bool.true_or]
             · rw [writesB_of ht, Bool.or_true]
-          have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly ∈ evs :=
+          have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q ∈ evs :=
             List.mem_of_getElem? haev
-          have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly with
+          have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q with
               | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
                   (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
               | _ => false) = true := by
