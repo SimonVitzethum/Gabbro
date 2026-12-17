@@ -218,6 +218,10 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
           exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
   exact osOk_scontract_genericOs hos0 hdur0
+def execSucc (s : S.SState) (k : Nat) (t' : S.Thread) (m' : S.Bytes) : S.SState :=
+  ⟨fun j => if j = k then some t' else s.threads j, m', s.durable, s.stale, s.starts, s.quot,
+    s.flushing, s.mapped, s.offer⟩
+
 theorem execSucc_threads (s : S.SState) (k : Nat) (t' : S.Thread) (m' : S.Bytes) (j : Nat) :
     (execSucc s k t' m').threads j = if j = k then some t' else s.threads j := rfl
 
