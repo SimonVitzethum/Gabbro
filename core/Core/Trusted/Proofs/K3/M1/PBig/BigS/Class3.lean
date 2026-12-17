@@ -133,7 +133,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       | isFalse h => absurd hk (fun hh => by rw [hinv_threads k h] at hh; cases hh)
   cases hstep with
   | exec hk hdone hblocked hcode henc hexec _ _ _ _ =>
-      exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl rfl
+      exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl rfl rfl
   | drain hk hbuf =>
       rename_i k t p rest
       have hk0 : k = 0 := hk_of_thread hk
