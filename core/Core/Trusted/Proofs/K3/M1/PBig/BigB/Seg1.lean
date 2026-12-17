@@ -72,35 +72,47 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         · rw [if_neg hq5]
           exact hrelA q hq
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         show (if (0 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 0) = 0
         rw [if_neg (by omega)]
         exact h0zA (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
         show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 5) = 1
         rw [if_pos rfl]
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro h
+        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
         exact absurd h (by omega)
       · intro m hm
         exact hmsgA m hm
