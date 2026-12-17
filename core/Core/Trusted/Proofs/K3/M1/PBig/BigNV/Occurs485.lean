@@ -42,7 +42,20 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hreg : ((u.ctl 0).atJoin (M.code p_big)).reg 0 = 512 :=
     hu.reg0.2.1 (by omega)
   obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
-  have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by omega
+  have hlen : L.length ≤ pBigBase + 5 := le_trans hlenL hpcu.le
+  have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by
+    have hlen22 : 2 * L.length + 2 ≤ 22 :=
+      (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen) 2).trans
+        (by rw [hb]; exact Nat.le_of_ble_eq_true rfl)
+    have hle1 : (2 * L.length + 2) * 512 ≤ 22 * 512 :=
+      Nat.mul_le_mul hlen22 (le_refl 512)
+    have hle2 : (22 : Nat) * 512 ≤ 32 * 512 :=
+      Nat.mul_le_mul (Nat.le_of_ble_eq_true rfl) (le_refl 512)
+    have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
+      rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
+      exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl)
+        (Nat.le_of_ble_eq_true rfl)
+    exact le_trans hle1 (le_trans hle2 hle3)
   obtain ⟨base, hbaseAlign, hbaseDisj, hbaseFreed, hbaseBound, -⟩ :=
     allocBasis_exists (pw := h.pageWords) (L := L) hnd hliveL hszL hfit hu.durRegion
   have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg 0 := by omega
@@ -73,8 +86,13 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
       (ctlView (u.ctl 0) (.alloc 1 0 0 1 3 (fun _ => some (0, 1)) false)))
     u.wallTimeline 1 0 0 1 3 (fun _ => some (0, 1)) false base
     hpos halign hoverlap hbaseFreed hbound hdur2
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
@@ -102,8 +120,13 @@ theorem k3m1_nv485_big_crypto {M : CodeModel} (hM : M.elaborate = elaborateText)
     (h.dur (.crypto 1 (some 2) 3 none) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.crypto 1 (some 2) 3 none)))
     u.wallTimeline 1 (some 2) 3 none
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
@@ -130,8 +153,13 @@ theorem k3m1_nv485_big_wrap {M : CodeModel} (hM : M.elaborate = elaborateText)
     (h.dur (.wrap 1 3) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.wrap 1 3)))
     u.wallTimeline 1 3
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
@@ -158,8 +186,13 @@ theorem k3m1_nv485_big_free {M : CodeModel} (hM : M.elaborate = elaborateText)
     (h.dur (.free 1) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.free 1)))
     u.wallTimeline 1
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
@@ -191,8 +224,13 @@ theorem k3m1_nv485_big_allocFail {M : CodeModel} (hM : M.elaborate = elaborateTe
       (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)))
     u.wallTimeline 1 0 0 0 0 (fun _ => some (0, 1)) false (Or.inl hreg)
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
@@ -220,8 +258,13 @@ theorem k3m1_nv485_big_access_store {M : CodeModel} (hM : M.elaborate = elaborat
     (h.dur (.store 1 3 2 .sc 0 1 none) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.store 1 3 2 .sc 0 1 none)))
     u.wallTimeline 1 3 2 .sc 0 1 none
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
@@ -249,8 +292,13 @@ theorem k3m1_nv485_big_access_load {M : CodeModel} (hM : M.elaborate = elaborate
     (h.dur (.load 3 1 3 .sc 0 1) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.load 3 1 3 .sc 0 1)))
     u.wallTimeline 3 1 3 .sc 0 1
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
@@ -277,8 +325,13 @@ theorem k3m1_nv485_big_tick {M : CodeModel} (hM : M.elaborate = elaborateText)
     (h.dur (.const 5 1) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.const 5 1)))
     u.wallTimeline 5 1
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_none, List.nil_append, List.mem_cons,
@@ -305,8 +358,13 @@ theorem k3m1_nv485_big_touch {M : CodeModel} (hM : M.elaborate = elaborateText)
     (h.dur (.const 5 1) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.const 5 1)))
     u.wallTimeline 5 1
+  have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
+    rw [hpcu]
+    intro hh
+    have h5 := Nat.add_left_cancel hh
+    cases h5
   obtain ⟨v, hstep, -, -⟩ :=
-    pBig_act_of_exec hM hpw hf hc hu (by omega) hinstr hexec
+    pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
   have hstepM : M.step p_big h u _ v := hstep
   exact ⟨h, hacc, hrows, u, _, v, _, hreach, hstepM, by
     simp only [CEv.emit, Option.toList_none, List.nil_append, List.mem_cons,
