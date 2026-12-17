@@ -142,10 +142,10 @@ theorem step_call_one {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     exact p0_simage_code_table 6
   have hrax1 : t.reg .rax = 1 := hrax hrip
   obtain ⟨hspawn1, hstops1, -, hblocks1, hmaps1⟩ := p0_os_call1 hos
-  obtain ⟨r, ps, hans⟩ := hos.total 1 t.args (t.view s.mem) s.mapped
-  have hps : ps = [] := p0_os_call1_ps_nil hos t.args (t.view s.mem) s.mapped r ps hans
+  obtain ⟨r, ps, hans⟩ := hos.total s.hist 1 t.args (t.view s.mem) s.mapped
+  have hps : ps = [] := p0_os_call1_ps_nil hos s.hist t.args (t.view s.mem) s.mapped r ps hans
   subst hps
-  have hrword : r < 2 ^ 64 := hos.answerWord 1 t.args (t.view s.mem) s.mapped r [] hans
+  have hrword : r < 2 ^ 64 := hos.answerWord s.hist 1 t.args (t.view s.mem) s.mapped r [] hans
   have hstep : S.SStep (M0.simage p0).code os hw s (.call 0 (t.reg .rax) t.args r [])
       (S.callState os hw s 0 t r []) := by
     refine S.SStep.call ht0 hdone hcode ?_ ?_ ?_ ?_ hrword ?_ ?_

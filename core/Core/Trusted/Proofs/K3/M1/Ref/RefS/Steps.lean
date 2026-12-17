@@ -205,9 +205,10 @@ theorem step_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     {t : S.Thread} {d : S.GReg} {v : Nat} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.movRI d v))
     (henc : v < 2 ^ 64)
-    (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d v).next).buf.length ≤ n + 1) :
+    (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d v).next).buf.length ≤ n + 1)
+    (hstopn : k ∉ s.stopping) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k (t.set d v).next s.mem) := by
-  refine S.SStep.exec hk hdone hblocked hcode ?_ (S.Exec.movRI d v) hbuf ?_ ?_
+  refine S.SStep.exec hk hdone hblocked hcode ?_ (S.Exec.movRI d v) hbuf ?_ ?_ hstopn
   · simp only [S.SInstr.encodable, decide_eq_true_eq]
     exact henc
   · intro h
@@ -218,9 +219,10 @@ theorem step_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
 theorem step_movRR {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat}
     {t : S.Thread} {d src : S.GReg} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.movRR d src))
-    (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d (t.reg src)).next).buf.length ≤ n + 1) :
+    (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d (t.reg src)).next).buf.length ≤ n + 1)
+    (hstopn : k ∉ s.stopping) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k (t.set d (t.reg src)).next s.mem) := by
-  refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.movRR d src) hbuf ?_ ?_
+  refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.movRR d src) hbuf ?_ ?_ hstopn
   · intro h
     cases h
   · intro o r h
@@ -231,10 +233,11 @@ theorem step_load {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : 
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.load d o))
     (henc : o.encodable = true)
     (hbuf : ∀ n, hw.bufLimit = some n →
-      ((t.set d (S.read64 (t.view s.mem) (t.addr o))).next).buf.length ≤ n + 1) :
+      ((t.set d (S.read64 (t.view s.mem) (t.addr o))).next).buf.length ≤ n + 1)
+    (hstopn : k ∉ s.stopping) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k (t.set d (S.read64 (t.view s.mem) (t.addr o))).next s.mem) := by
-  refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.load d o) hbuf ?_ ?_
+  refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.load d o) hbuf ?_ ?_ hstopn
   · intro h
     cases h
   · intro o' r h
@@ -246,10 +249,11 @@ theorem step_store {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     (henc : o.encodable = true)
     (hbuf : ∀ n, hw.bufLimit = some n →
       ({ t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] } : S.Thread).buf.length ≤
-        n + 1) :
+        n + 1)
+    (hstopn : k ∉ s.stopping) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k { t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] } s.mem) := by
-  refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.store o r) hbuf ?_ ?_
+  refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.store o r) hbuf ?_ ?_ hstopn
   · intro h
     cases h
   · intro o' r' h
@@ -258,9 +262,10 @@ theorem step_store {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
 theorem step_jmp {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : Nat}
     {t : S.Thread} {target : Nat} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.jmp target))
-    (hbuf : ∀ n, hw.bufLimit = some n → ({ t with rip := target } : S.Thread).buf.length ≤ n + 1) :
+    (hbuf : ∀ n, hw.bufLimit = some n → ({ t with rip := target } : S.Thread).buf.length ≤ n + 1)
+    (hstopn : k ∉ s.stopping) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k { t with rip := target } s.mem) := by
-  refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.jmp target) hbuf ?_ ?_
+  refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.jmp target) hbuf ?_ ?_ hstopn
   · intro h
     cases h
   · intro o r h
@@ -270,10 +275,11 @@ theorem step_cmp {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : N
     {t : S.Thread} {a b : S.GReg} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.cmp a b))
     (hbuf : ∀ n, hw.bufLimit = some n → ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) } :
-      S.Thread).buf.length ≤ n + 1) :
+      S.Thread).buf.length ≤ n + 1)
+    (hstopn : k ∉ s.stopping) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k { t.next with flags := S.cmpFlags (t.reg a) (t.reg b) } s.mem) := by
-  refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.cmp a b) hbuf ?_ ?_
+  refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.cmp a b) hbuf ?_ ?_ hstopn
   · intro h
     cases h
   · intro o r h
@@ -291,39 +297,40 @@ theorem step_call {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : 
     (hblocks : os.blocks (t.reg .rax) t.args = true →
       t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer)
     (hr : r < 2 ^ 64) (hbytes : ∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256)
-    (hans : os.answer (t.reg .rax) t.args (t.view s.mem) s.mapped r ps) :
+    (hstopn : k ∉ s.stopping)
+    (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps) :
     S.SStep img.code os hw s (.call k (t.reg .rax) t.args r ps)
       (S.callState os hw s k t r ps) :=
-  S.SStep.call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans
+  S.SStep.call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans hstopn
 
-theorem generic_answer_input {args : List Nat} {view : S.Bytes} {mapped : List (Nat × Nat)}
-    {r : Nat} (hr : r < 2 ^ 64) : S.genericOs.answer 0 args view mapped r [] :=
+theorem generic_answer_input {hist : S.HostHist} {args : List Nat} {view : S.Bytes} {mapped : List (Nat × Nat)}
+    {r : Nat} (hr : r < 2 ^ 64) : S.genericOs.answer hist 0 args view mapped r [] :=
   ⟨rfl, by rw [if_pos rfl]; exact hr⟩
 
-theorem generic_answer_output_zero {args : List Nat} {view : S.Bytes}
+theorem generic_answer_output_zero {hist : S.HostHist} {args : List Nat} {view : S.Bytes}
     {mapped : List (Nat × Nat)} (h0 : args.getD 0 0 = 0) (h1 : args.getD 1 0 = 0)
-    (h4 : args.getD 4 0 = 0) : S.genericOs.answer 1 args view mapped 0 [] := by
+    (h4 : args.getD 4 0 = 0) : S.genericOs.answer hist 1 args view mapped 0 [] := by
   refine ⟨rfl, ?_⟩
   rw [if_neg (show ¬ ((1 : Nat) = 0) by omega), if_pos rfl, h0, h1, h4]
   rfl
 
-theorem generic_answer_spawn {args : List Nat} {view : S.Bytes} {mapped : List (Nat × Nat)}
-    {r : Nat} (hr : r < 2 ^ 64) : S.genericOs.answer 3 args view mapped r [] := by
+theorem generic_answer_spawn {hist : S.HostHist} {args : List Nat} {view : S.Bytes} {mapped : List (Nat × Nat)}
+    {r : Nat} (hr : r < 2 ^ 64) : S.genericOs.answer hist 3 args view mapped r [] := by
   refine ⟨rfl, ?_⟩
   rw [if_neg (show ¬ ((3 : Nat) = 0) by omega), if_neg (show ¬ ((3 : Nat) = 1) by omega),
     if_neg (show ¬ ((3 : Nat) = 2) by omega), if_pos rfl]
   exact hr
 
-theorem generic_answer_other {n : Nat} (h0 : n ≠ 0) (h1 : n ≠ 1) (h2 : n ≠ 2) (h3 : n ≠ 3)
+theorem generic_answer_other {hist : S.HostHist} {n : Nat} (h0 : n ≠ 0) (h1 : n ≠ 1) (h2 : n ≠ 2) (h3 : n ≠ 3)
     (h5 : n ≠ 5) {args : List Nat} {view : S.Bytes} {mapped : List (Nat × Nat)} :
-    S.genericOs.answer n args view mapped 0 [] := by
+    S.genericOs.answer hist n args view mapped 0 [] := by
   refine ⟨rfl, ?_⟩
   rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5]
 
-theorem generic_answer_map {args : List Nat} {view : S.Bytes} {mapped : List (Nat × Nat)}
+theorem generic_answer_map {hist : S.HostHist} {args : List Nat} {view : S.Bytes} {mapped : List (Nat × Nat)}
     {a : Nat} (ha1 : 2 ^ 32 ≤ a) (ha2 : a % 4096 = 0) (ha3 : a + args.getD 0 0 ≤ 2 ^ 47)
     (ha4 : ∀ a' len', (a', len') ∈ mapped → a + args.getD 0 0 ≤ a' ∨ a' + len' ≤ a) :
-    S.genericOs.answer 2 args view mapped a [] := by
+    S.genericOs.answer hist 2 args view mapped a [] := by
   refine ⟨rfl, ?_⟩
   rw [if_neg (show ¬ ((2 : Nat) = 0) by omega), if_neg (show ¬ ((2 : Nat) = 1) by omega),
     if_pos rfl]

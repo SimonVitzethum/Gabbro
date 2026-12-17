@@ -193,12 +193,12 @@ theorem p0_io_one : (M0.simage p0).io.output 1 = (fun args => some (args.getD 0 
 /-- A host keeping the contract of `p0` answers call `1` only with the empty list of stores: the
     contract's `fills` is nowhere. -/
 theorem p0_os_call1_ps_nil {os : S.Os} (hos : S.OsOk (M0.scontract p0) os) :
-    ∀ args view mapped r ps, os.answer 1 args view mapped r ps → ps = [] := by
-  intro args view mapped r ps hans
+    ∀ hist args view mapped r ps, os.answer hist 1 args view mapped r ps → ps = [] := by
+  intro hist args view mapped r ps hans
   cases ps with
   | nil => rfl
   | cons p ps =>
-      obtain ⟨-, -, a, len, hfills, -, -⟩ := hos.stores 1 args view mapped r (p :: ps) hans p (by
+      obtain ⟨-, -, a, len, hfills, -, -⟩ := hos.stores hist 1 args view mapped r (p :: ps) hans p (by
         simp only [List.mem_cons, eq_self_iff_true, true_or])
       have hio : (M0.scontract p0).io = S.genericContract.io := p0_scontract.1
       rw [hio] at hfills
