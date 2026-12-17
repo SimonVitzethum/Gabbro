@@ -332,9 +332,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [hpc, ends_instr_elab]
           simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 8 := by
+        have hpc1 : (u1.ctl 0).pc = 12 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 12
           rw [hpcA, hpc]
         simp only [endsFuel_pc4 hpc1, endsFuel_pc3 hpc]
         by_cases h0 : ((u1.ctl 0).msg 1).elim 0 Msg.payload = 0
@@ -393,7 +393,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           simp only [endsFuel_pc6 hpc1, endsFuel_pc5 hpc, h0, ↓reduceIte]
           omega
-        · have hpc1 : (u1.ctl 0).pc = 7 := by
+        · have hpc1 : (u1.ctl 0).pc = 11 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           simp only [endsFuel_pc7 hpc1, endsFuel_pc5 hpc, h0, ↓reduceIte]
@@ -407,9 +407,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
             show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 8 := by
+        have hpc1 : (u1.ctl 0).pc = 12 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 12
           rw [hpcA, hpc]
         simp only [endsFuel_pc8 hpc1, endsFuel_pc7 hpc]
         omega
@@ -422,9 +422,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
             show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
             show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
-        have hpc1 : (u1.ctl 0).pc = 7 := by
+        have hpc1 : (u1.ctl 0).pc = 11 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_ends)) (.jump 7)).pc = 7
+          show (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_ends)) (.jump 11)).pc = 11
           rfl
         simp only [endsFuel_pc7 hpc1, endsFuel_pc9 hpc]
         omega
