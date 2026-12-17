@@ -265,6 +265,43 @@ theorem pBig_step_reg9 {M : CodeModel} {n : Nat} {u t : CSys} {i : Instr}
 /-- One successor step in the reachability induction at an offset reached
     by a plain successor step (not a branch or jump landing): the step from
     `n - 1`. Separate lemma so this case has its own heartbeat budget. -/
+/-- The context is not ended at the stop address: the instruction there
+    is a send, which does not end it. -/
+theorem pBig_step_ended {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} {u t : CSys} {i : Instr} {r : Option Step} {d : Nat}
+    {l' : Ctl} (hu : PBigInv u)
+    (hpcu : (u.ctl 0).pc = pBigBase + 146)
+    (hi : (M.code p_big).instr (u.ctl 0).pc = some i)
+    (hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline
+      i r l')
+    (href : t.ref = Step.apply (applyOpt u.ref r) (.tick 0 d i.readsArrival)) :
+    t.ref.ended 0 = false := by
+  have hs146 : pBigS[146]? = some (.send (.num 0) (.num 2) 0 0 false none) := by
+    rw [pBigS_auth (show (3 : Nat) < 4 by omega)]
+    simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+  have hi146 : (M.code p_big).instr (pBigBase + 146) =
+      some (.send 0 2 0 0 false none) := by
+    have hh := pBig_instr_at hM hs146
+    simp only [elaborateStmt, elaborateOperand] at hh
+    exact hh
+  have hi_eq : i = .send 0 2 0 0 false none := by
+    rw [hpcu, hi146] at hi
+    simp only [Option.some.injEq] at hi
+    exact hi.symm
+  rw [hi_eq] at hexec
+  cases hexec
+  rw [href]
+  have hne147 : (u.ctl 0).pc ≠ pBigBase + 147 := by
+    rw [hpcu]
+    intro h
+    exact (by decide : (146 : Nat) ≠ 147) (Nat.add_left_cancel h)
+  exact hu.ended.2.1 hne147
+
+
+
+end Gabbro.Core.Goal.M1
+
+
 theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     {h : Hw} (hpw : h.pageWords = 512) (hf : h.faults = false)
     (hc : h.cpuFaults = false) {n : Nat} (hn147 : n ≤ 147)
@@ -320,27 +357,4 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     exact (hn135 hbad).elim
   · intro hn147
     subst hn147
-    have hs146 : pBigS[146]? = some (.send (.num 0) (.num 2) 0 0 false none) := by
-      rw [pBigS_auth (show (3 : Nat) < 4 by omega)]
-      simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi146 : (M.code p_big).instr (pBigBase + 146) =
-        some (.send 0 2 0 0 false none) := by
-      have hh := pBig_instr_at hM hs146
-      simp only [elaborateStmt, elaborateOperand] at hh
-      exact hh
-    have hi_eq : i = .send 0 2 0 0 false none := by
-      rw [hpcu, hi146] at hi
-      simp only [Option.some.injEq] at hi
-      exact hi.symm
-    rw [hi_eq] at hexec
-    cases hexec
-    rw [href]
-    have hne147 : (u.ctl 0).pc ≠ pBigBase + 147 := by
-      rw [hpcu]
-      intro h
-      exact (by decide : (146 : Nat) ≠ 147) (Nat.add_left_cancel h)
-    exact hu.ended.2.1 hne147
-
-
-
-end Gabbro.Core.Goal.M1
+    exact pBig_step_ended hM hu hpcu hi hexec href
