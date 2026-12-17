@@ -13,12 +13,11 @@ open Gabbro.Core.Axiomatic
   The event forms of `p_big` over machine B (assignment K3-BB1, step 2): every
   event a thread of `p_big` on hardware with page size `pw` can emit
   (`AllowedBEvBig`), and every event of an execution of `p_big`
-  (`BEventFormBig`): the events of context `0`, the events of the outside party
-  `1` (its page allocations, its confined writes through a writable handle, its
-  grants and shares to other contexts), crashes, transient runs at body
+  (`BEventFormBig`): the events of context `0`, crashes, transient runs at body
   addresses, hardware noise and write-backs. There is no catch-all disjunct:
   a fault or a glitch is excluded by the rows `p_big` selects, and no other
-  context acts, since no instruction of `p_big` spawns.
+  context acts, since no instruction of `p_big` spawns and no context is an
+  outside party (the fact `outsideF`, as at `p_mem`).
 -/
 
 /-- An event a thread of `p_big` can emit over machine B. -/
@@ -47,8 +46,6 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   (∃ h, e = .persist c h) ∨
   (∃ h, e = .revoke c h) ∨
   (∃ h, e = .protect c h) ∨
-  (∃ h, e = .grant c 1 h none) ∨
-  (∃ h, e = .share c 1 h) ∨
   (∃ key l v d nf, e = .crypto c key (some (l, v)) 3 none d nf) ∨
   (∃ key d, e = .crypto c key none 3 none d none) ∨
   (∃ key dest, e = .wrap c key dest) ∨
@@ -63,7 +60,7 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   (∃ d, e = .switchDomain c d ∧ (d = 0 ∨ d = 1)) ∨
   e = .ask c 0 ∨
   (∃ v, e = .send c ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
-  (∃ v, e = .send c ⟨0, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨
+  (∃ v, e = .send c ⟨0, 0, v⟩ 0 false none) ∨
   (∃ d rd, e = .tick c d rd) ∨
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
@@ -73,8 +70,8 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   e = .endCtx c
 
 /-- An event of an execution of `p_big` over machine B: a thread event of context
-    `0` (an answer at label `0` with a word payload), an event of the outside
-    party `1`, a crash, a hardware noise or a write-back. -/
+    `0` (an answer at label `0` with a word payload), a crash, a hardware
+    noise or a write-back. -/
 def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ base gen owner d kind purpose, e = .alloc 0 base 512 gen owner 0 kind purpose d
     (fun _ => some (0, 1)) ∧ base + 512 ≤ 2 ^ 64 ∧
@@ -100,8 +97,6 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ h, e = .persist 0 h) ∨
   (∃ h, e = .revoke 0 h) ∨
   (∃ h, e = .protect 0 h) ∨
-  (∃ h, e = .grant 0 1 h none) ∨
-  (∃ h, e = .share 0 1 h) ∨
   (∃ key l v d nf, e = .crypto 0 key (some (l, v)) 3 none d nf) ∨
   (∃ key d, e = .crypto 0 key none 3 none d none) ∨
   (∃ key dest, e = .wrap 0 key dest) ∨
@@ -116,7 +111,7 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ d, e = .switchDomain 0 d ∧ (d = 0 ∨ d = 1)) ∨
   e = .ask 0 0 ∨
   (∃ v, e = .send 0 ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
-  (∃ v, e = .send 0 ⟨0, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨
+  (∃ v, e = .send 0 ⟨0, 0, v⟩ 0 false none) ∨
   (∃ d rd, e = .tick 0 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -124,13 +119,6 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) ∨
   e = .endCtx 0 ∨
-  (∃ base size gen d, e = .alloc 1 base size gen 0 0 .data 0 d (rawLayout size) ∧
-    0 < size ∧ base % pw = 0 ∧ size % pw = 0 ∧ base + size ≤ 2 ^ 64) ∨
-  (∃ h loc v rf wd ty, e = .access h ⟨1, .write, loc, .rlx, v, rf, wd, ty, 0⟩ none 0 ∧
-    v < 2 ^ 64 ∧ h.write = true) ∨
-  (∃ d h, e = .grant 1 d h none ∧ d ≠ 1) ∨
-  (∃ d h, e = .share 1 d h ∧ d ≠ 1) ∨
-  (∃ m, e = .recv 1 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   (∃ cell w, e = .noise cell w) ∨
   ∃ l, e = .writeBack l
 
