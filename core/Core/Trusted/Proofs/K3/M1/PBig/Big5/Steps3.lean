@@ -133,7 +133,7 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   cases r with
   | send c m ch rl a =>
     rcases pBig_send_formX hf with ⟨hc, hch, -, -, -, hlab⟩ | ⟨hc, hch, -, -, -, hlab⟩ <;>
-      subst hc <;> subst hch <;> rw [hlab] <;> simp only [Flows, Nat.zero_and]
+      subst hc <;> subst hch <;> show Flows m.label 0 <;> rw [hlab] <;> simp only [Flows, Nat.zero_and]
   | access c via ev a d =>
     obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
     obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,
@@ -200,9 +200,10 @@ theorem pBig_cryptoHygienicAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
     exact ⟨hkeyEx, halg, hnonce, hkeysOnce, hkeysUsed⟩
   | wrap c key dest =>
     obtain ⟨hc, hUsK, hkeyex, hdestEx, hdurD, hdcapEx⟩ := pBig_wrap_formX hf
+    obtain ⟨cellK, hcellK, hkindK, hsizeK⟩ := hkeyex
     obtain ⟨cell, hcell, hkind, hsize, hlive, hexec⟩ := hdestEx
     subst hc
-    exact ⟨hkeyex, ⟨cell, hcell, hkind, hdurD, hdcapEx⟩⟩
+    exact ⟨⟨cellK, hcellK, hkindK, hsizeK.1⟩, ⟨cell, hcell, hkind, hdurD, hdcapEx⟩⟩
   | ctEq c a b d =>
     obtain ⟨hc, hUsA, hUsB, hA, hB, hwa, hwb⟩ := pBig_ctEq_formX hf
     obtain ⟨cellA, hcA, hkA, hsA⟩ := hA
