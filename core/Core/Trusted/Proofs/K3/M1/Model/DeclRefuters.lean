@@ -25,81 +25,58 @@ open Gabbro.Core.Goal.M1.RefNamed
 
 /-- The sixteen distinct headers of the nineteen texts of `L`. -/
 def lHeaders : List (List DeclLine) :=
-  [[], [.deterministic], [.faults 1 none], [.share 0 3], [.label 0 1],
-   [.os 1, .level 0 1], [.switch 0 1, .switch 1 0, .release 0 0, .row 304],
-   [.entry 1 8],
-   [.entry 2 8],
-   [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]],
-   [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)]],
-   [.random 0 [1, 1], .ends 0 100 1 2],
-   [.random 0 [1, 1], .terminates 0, .expected 0 1000],
-   [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1],
-   [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1],
-   [.outside 1 0, .row 32, .row 304]]
+  [[.row 7, .row 3, .row 18],
+   [.deterministic, .row 7, .row 3, .row 18],
+   [.faults 1 none, .row 7, .row 18],
+   [.share 0 3, .row 7, .row 3, .row 18],
+   [.label 0 1, .row 7, .row 3, .row 18],
+   [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18],
+   [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18],
+   [.entry 1 11, .row 7, .row 3, .row 18],
+   [.entry 2 11, .row 7, .row 3, .row 18],
+   [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18],
+   [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18],
+   [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17],
+   [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17],
+   [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
+   [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
+   [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18]]
 
-/-- The header of `p_det` is its deterministic line. -/
-theorem declLines_p_det : declLines p_det = [.deterministic] := pDet_text.1
+theorem declLines_p_det : declLines p_det = [.deterministic, .row 7, .row 3, .row 18] := pDet_text.1
 
-/-- The header of `p_fault` is its faults line. -/
-theorem declLines_p_fault : declLines p_fault = [.faults 1 none] := pFault_text.1
+theorem declLines_p_fault : declLines p_fault = [.faults 1 none, .row 7, .row 18] := pFault_text.1
 
-/-- The header of `p_share` is its share line. -/
-theorem declLines_p_share : declLines p_share = [.share 0 3] := pShare_text.1
+theorem declLines_p_share : declLines p_share = [.share 0 3, .row 7, .row 3, .row 18] := pShare_text.1
 
-/-- The header of `p_secret` is its label line. -/
-theorem declLines_p_secret : declLines p_secret = [.label 0 1] := pSecret_text.1
+theorem declLines_p_secret : declLines p_secret = [.label 0 1, .row 7, .row 3, .row 18] := pSecret_text.1
 
-/-- The header of `p_blind` is its os and level lines. -/
-theorem declLines_p_blind : declLines p_blind = [.os 1, .level 0 1] := pBlind_text.1
+theorem declLines_p_blind : declLines p_blind = [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18] := pBlind_text.1
 
-/-- The header of `p_inout` is empty. -/
-theorem declLines_p_inout : declLines p_inout = [] := pInout_text.1
+theorem declLines_p_inout : declLines p_inout = [.row 7, .row 3, .row 18] := pInout_text.1
 
-/-- The header of `p_mem` is empty. -/
-theorem declLines_p_mem : declLines p_mem = [] := pMem_text.1
+theorem declLines_p_mem : declLines p_mem = [.row 7, .row 3, .row 18] := pMem_text.1
 
-/-- The header of `p_big` is its switch, release and row lines. -/
-theorem declLines_p_big : declLines p_big =
-    [.switch 0 1, .switch 1 0, .release 0 0, .row 304] :=
-  pBig_text.1
+theorem declLines_p_big : declLines p_big = [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18] := pBig_text.1
 
-/-- The header of `p_spawnjoin` is its entry line. -/
-theorem declLines_p_spawnjoin : declLines p_spawnjoin = [.entry 1 8] :=
-  pSpawnJoin_text.1
+theorem declLines_p_spawnjoin : declLines p_spawnjoin = [.entry 1 11, .row 7, .row 3, .row 18] := pSpawnJoin_text.1
 
-/-- The header of `p_preempt` is its entry line. -/
-theorem declLines_p_preempt : declLines p_preempt = [.entry 2 8] := pPreempt_text.1
+theorem declLines_p_preempt : declLines p_preempt = [.entry 2 11, .row 7, .row 3, .row 18] := pPreempt_text.1
 
-/-- The header of `p_sessA` is its session line. -/
-theorem declLines_p_sessA : declLines p_sessA =
-    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]] := pSessA_text.1
+theorem declLines_p_sessA : declLines p_sessA = [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] := pSessA_text.1
 
-/-- The header of `p_sessB` is its session line. -/
-theorem declLines_p_sessB : declLines p_sessB =
-    [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)]] := pSessB_text.1
+theorem declLines_p_sessB : declLines p_sessB = [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] := pSessB_text.1
 
-/-- The header of `p_sessC` is its session line, as for `p_sessA`. -/
-theorem declLines_p_sessC : declLines Session2.p_sessC =
-    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]] := Session2.pSessC_text.1
+theorem declLines_p_sessC : declLines Session2.p_sessC = [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] := Session2.pSessC_text.1
 
-/-- The header of `p_ends` is its random and ends lines. -/
-theorem declLines_p_ends : declLines p_ends = [.random 0 [1, 1], .ends 0 100 1 2] :=
-  pEnds_text.1
+theorem declLines_p_ends : declLines p_ends = [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17] := pEnds_text.1
 
-/-- The header of `p_term` is its random, terminates and expected lines. -/
-theorem declLines_p_term : declLines p_term =
-    [.random 0 [1, 1], .terminates 0, .expected 0 1000] := pTerm_text.1
+theorem declLines_p_term : declLines p_term = [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17] := pTerm_text.1
 
-/-- The header of `p_priv` is its privacy, random and os lines. -/
-theorem declLines_p_priv : declLines p_priv =
-    [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1] := pPriv_text.1
+theorem declLines_p_priv : declLines p_priv = [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17] := pPriv_text.1
 
-/-- The header of `p_guess` is its random, guess and os lines. -/
-theorem declLines_p_guess : declLines p_guess =
-    [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1] := pGuess_text.1
+theorem declLines_p_guess : declLines p_guess = [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17] := pGuess_text.1
 
-/-- The header of `p_out` is its outside and row lines. -/
-theorem declLines_p_out : declLines p_out = [.outside 1 0, .row 32, .row 304] := pOut_text.1
+theorem declLines_p_out : declLines p_out = [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18] := pOut_text.1
 
 /-- The header of every text of `L` is one of the sixteen headers. -/
 theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders := by
@@ -113,71 +90,37 @@ theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders :
   · rw [declLines_p_fault]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))
   · rw [declLines_p_share]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_self)))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))
   · rw [declLines_p_secret]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_self))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))
   · rw [declLines_p_blind]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))
   · rw [declLines_p_inout]
     exact List.mem_cons_self
   · rw [declLines_p_mem]
     exact List.mem_cons_self
   · rw [declLines_p_big]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_self))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))
   · rw [declLines_p_spawnjoin]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_self)))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))
   · rw [declLines_p_preempt]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))
   · rw [declLines_p_sessA]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_self)))))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))
   · rw [declLines_p_sessB]
-    simp only [lHeaders, List.mem_cons, List.not_mem_nil, or_false, eq_self_iff_true,
-      or_true, true_or]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))
   · rw [declLines_p_sessC]
-    simp only [lHeaders, List.mem_cons, List.not_mem_nil, or_false, eq_self_iff_true,
-      or_true, true_or]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))
   · rw [declLines_p_ends]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))))
   · rw [declLines_p_term]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_self))))))))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))))
   · rw [declLines_p_priv]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))))))
   · rw [declLines_p_guess]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))))))
   · rw [declLines_p_out]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_self)))))))))))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))))))))
 
 /-- A text of `L` with an empty header is `p0`, `p_inout` or `p_mem`. -/
 theorem l_eq_of_declLines_nil {x : String} (hx : x ∈ L) (h : declLines x = []) :
@@ -185,7 +128,8 @@ theorem l_eq_of_declLines_nil {x : String} (hx : x ∈ L) (h : declLines x = [])
   simp only [L, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Or.inl rfl
+  · rw [p0_declLines] at h
+    simp only [List.cons_ne_nil] at h
   · rw [declLines_p_det] at h
     simp only [List.cons_ne_nil] at h
   · rw [declLines_p_fault] at h
@@ -196,8 +140,10 @@ theorem l_eq_of_declLines_nil {x : String} (hx : x ∈ L) (h : declLines x = [])
     simp only [List.cons_ne_nil] at h
   · rw [declLines_p_blind] at h
     simp only [List.cons_ne_nil] at h
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr rfl)
+  · rw [declLines_p_inout] at h
+    simp only [List.cons_ne_nil] at h
+  · rw [declLines_p_mem] at h
+    simp only [List.cons_ne_nil] at h
   · rw [declLines_p_big] at h
     simp only [List.cons_ne_nil] at h
   · rw [declLines_p_spawnjoin] at h
