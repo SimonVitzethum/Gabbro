@@ -97,6 +97,9 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> simp only [pBigBase_eq] at h <;> omega
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
+        dsimp only [] at h
+        simp only [updAtSelf] at h
+        rw [ha9'] at h
         omega
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)

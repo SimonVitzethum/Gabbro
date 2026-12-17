@@ -122,6 +122,9 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   cases hexec with
   | allocPFail k st pages label purpose =>
     have hpcnewF : ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc = (u.ctl 0).pc + 1 := rfl
+    have haF : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 9 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 96 := by
+      rw [updAtSelf]
+      exact hpcnewF.trans (by rw [hpc])
     have hlbF : joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 ∨
         joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 1 <<< 64 :=
       joinLabel_mem (Or.inr rfl) (ctlLab_mem_of_mem
@@ -172,8 +175,7 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
+      · refine ⟨?_, ?_, ?_⟩ <;> intro hh <;> dsimp only [] at hh <;> simp only [updAtSelf] at hh <;> rw [haF] at hh <;> omega
       · exact fun h => absurd h (by omega)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
@@ -215,6 +217,9 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
+    have haS : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 9 1 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 96 := by
+      rw [updAtSelf]
+      exact hpcnew.trans (by rw [hpc])
     have hlbS : joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 ∨
         joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 1 <<< 64 :=
       joinLabel_mem (Or.inr rfl) (ctlLab_mem_of_mem
@@ -445,8 +450,7 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
+      · refine ⟨?_, ?_, ?_⟩ <;> intro hh <;> dsimp only [] at hh <;> simp only [updAtSelf] at hh <;> rw [haS] at hh <;> omega
       · exact fun h => absurd h (by omega)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
