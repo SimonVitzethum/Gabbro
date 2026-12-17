@@ -87,7 +87,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         rw [← hem_def, ← hsm_def, ← hsm1_def] at hstepm
         clear_value em sm sm1
         cases hstepm with
-        | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
+        | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
             rename_i k t0 t' i m'
             rw [hsm_def] at ht hk hinv_m
             have hk0 : k = 0 := hk_of_thread m hk
@@ -155,7 +155,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
         | drain hk _ =>
             simp only [sClassP0] at hclass
-        | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
+        | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans hstopn =>
             rename_i k r t0 ps
             rw [hsm_def] at ht hk hinv_m
             have hk0 : k = 0 := hk_of_thread m hk
@@ -326,6 +326,8 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             simp only [sClassP0] at hclass
         | udTrap _ _ _ _ =>
             simp only [sClassP0] at hclass
+        | stopNow _ _ _ _ =>
+            simp only [sClassP0] at hclass
   have hFair1 := hFair.1 0 (fun n' => by
     obtain ⟨t, ht⟩ := hthread_exists n'
     exact ⟨n', Nat.le_refl n', enabled0_of_inv hos hhw (hinv_all n') (by rw [ht]; exact Option.isSome_some)⟩)
@@ -398,7 +400,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   rw [← hem_def, ← hsm_def, ← hsm1_def] at hstepm
   clear_value em sm sm1
   cases hstepm with
-  | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
+  | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
       rename_i k t0 t' i m'
       rw [hsm_def] at htm hk
       have hk0 : k = 0 := hk_of_thread m hk
@@ -417,7 +419,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       · exact absurd hrip6 (by rw [h8]; decide)
   | drain hk _ =>
       simp only [sClassP0] at hclass
-  | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
+  | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans hstopn =>
       rename_i k r t0 ps
       rw [hsm_def] at htm hk
       have hk0 : k = 0 := hk_of_thread m hk
@@ -471,6 +473,8 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   | outsideOffer _ _ _ _ =>
       simp only [sClassP0] at hclass
   | udTrap _ _ _ _ =>
+      simp only [sClassP0] at hclass
+  | stopNow _ _ _ _ =>
       simp only [sClassP0] at hclass
 
 end Gabbro.Core.Goal

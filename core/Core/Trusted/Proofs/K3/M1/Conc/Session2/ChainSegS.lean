@@ -360,8 +360,8 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     intro j hj
     interval_cases j <;>
       simp only [cSegStateAt, cSegS12, cSegS11, cSegS10, cSegS9, cSegS8, cSegS7, cSegS6, cSegS5,
-        cSegS4offer, cSegT9, stepState, S.callState, S.SState.stopped, S.genericOs, Thread.next,
-        Thread.set, S.word, ↓reduceIte, reduceCtorEq]
+        cSegS4offer, cSegT9, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next,
+        S.Thread.set, S.word, ↓reduceIte, reduceCtorEq]
   interval_cases j
   · exact step_exec_movRI hbuf (by omega) (hthj 0 (by omega)) (hdonebuf 0 (by omega)).1
       (hblockedF 0 (by omega) (by omega) (by omega)) (hdonebuf 0 (by omega)).2
