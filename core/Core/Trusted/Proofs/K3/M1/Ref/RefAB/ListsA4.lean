@@ -35,7 +35,7 @@ theorem r8_textOk : ∀ s ∈ r8S, StmtTextOk s := by
   rcases h1 with h | h <;> subst h <;> exact stmtTextOk_ask
 
 theorem r8_wellFormed : WellFormedText r8 :=
-  wellFormed_printNil r8_textOk r8_ne (fun t ht => by
+  wellFormed_printNil r8_textOk r8_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     have h1 : s = .ask (.num 0) ∨ s = .ask (.num 0) := by
       have h2 := List.mem_cons.mp hs

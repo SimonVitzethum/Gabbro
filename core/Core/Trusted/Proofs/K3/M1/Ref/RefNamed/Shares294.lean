@@ -66,7 +66,7 @@ theorem r294_decls : DeclsWellFormed r294 := by
 
 /-- `r294` is a well-formed text. -/
 theorem r294_wellFormed : WellFormedText r294 := by
-  refine wellFormedText_printTextOf r294_declPrintable r294_textOk r294_ne r294_decls
+  refine wellFormedText_printTextOf r294_declPrintable r294_textOk r294_ne r294_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht

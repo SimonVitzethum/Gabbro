@@ -36,7 +36,7 @@ theorem r0_textOk : ∀ s ∈ r0S, StmtTextOk s := by
     exact stmtTextOk_load
 
 theorem r0_wellFormed : WellFormedText r0 :=
-  wellFormed_printNil r0_textOk r0_ne (fun t ht => by
+  wellFormed_printNil r0_textOk r0_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h

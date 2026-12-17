@@ -105,7 +105,7 @@ theorem r265_decls : DeclsWellFormed r265 := by
 
 /-- `r265` is a well-formed text. -/
 theorem r265_wellFormed : WellFormedText r265 := by
-  refine wellFormedText_printTextOf r265_declPrintable r265_textOk r265_ne r265_decls
+  refine wellFormedText_printTextOf r265_declPrintable r265_textOk r265_ne r265_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
@@ -184,7 +184,7 @@ theorem r344_decls : DeclsWellFormed r344 := by
 
 /-- `r344` is a well-formed text. -/
 theorem r344_wellFormed : WellFormedText r344 := by
-  refine wellFormedText_printTextOf r344_declPrintable r344_textOk r344_ne r344_decls
+  refine wellFormedText_printTextOf r344_declPrintable r344_textOk r344_ne r344_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht

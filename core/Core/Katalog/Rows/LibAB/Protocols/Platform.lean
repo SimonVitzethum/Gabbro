@@ -83,23 +83,23 @@ theorem rng_protocol (q st : Nat) :
     a keyed hash of the register and the caller's nonce (no other use of a key), and publishes a quote only
     right after it computed it. -/
 theorem tpm_protocol (purpose : Nat) :
-    (tpmProgram purpose)[5]? = some (.alloc 1 1 0 1 purpose (fun _ => some (0, 1)) false) ∧
-    (tpmProgram purpose)[6]? = some (.alloc 2 1 0 0 0 (fun _ => some (0, 1)) false) ∧
-    onlyAt (tpmProgram purpose) (sameKind (.alloc 0 0 0 0 0 (fun _ => none) false)) [5, 6] = true ∧
+    (tpmProgram purpose)[5]? = some (.allocS 1 10 1 0 1 purpose (fun _ => some (0, 1)) false) ∧
+    (tpmProgram purpose)[8]? = some (.allocS 2 10 1 0 0 0 (fun _ => some (0, 1)) false) ∧
+    onlyAt (tpmProgram purpose) (sameKind (.allocS 0 0 0 0 0 0 (fun _ => none) false)) [5, 8] = true ∧
     onlyAt (tpmProgram purpose) (sameKind (.pick 0 0)) [4] = true ∧
-    onlyAt (tpmProgram purpose) (fun i => match i with | .store k .. => k == 2 | _ => false) [22] = true ∧
-    (tpmProgram purpose)[7]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[8]? = some (.branch 6 10) ∧
-    entersOnlyFrom (tpmProgram purpose) 8 8 [7] = true ∧ entersOnlyFrom (tpmProgram purpose) 10 24 [8] = true ∧
-    (tpmProgram purpose)[10]? = some (.arith .eq 7 6 1) ∧ (tpmProgram purpose)[11]? = some (.branch 7 19) ∧
-    entersOnlyFrom (tpmProgram purpose) 11 11 [10] = true ∧
-    entersOnlyFrom (tpmProgram purpose) 12 18 [11] = true ∧ entersOnlyFrom (tpmProgram purpose) 19 24 [11] = true ∧
-    (tpmProgram purpose)[13]? = some (.load 9 0 3 .na 0 1) ∧ (tpmProgram purpose)[14]? = some (.hash 8 8 9) ∧
-    (tpmProgram purpose)[15]? = some (.mac 8 1 8 purpose) ∧
-    onlyAt (tpmProgram purpose) (sameKind (.mac 0 0 0 0)) [15] = true ∧
+    onlyAt (tpmProgram purpose) (fun i => match i with | .store k .. => k == 2 | _ => false) [26] = true ∧
+    (tpmProgram purpose)[11]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[12]? = some (.branch 6 14) ∧
+    entersOnlyFrom (tpmProgram purpose) 12 12 [11] = true ∧ entersOnlyFrom (tpmProgram purpose) 14 28 [12] = true ∧
+    (tpmProgram purpose)[14]? = some (.arith .eq 7 6 1) ∧ (tpmProgram purpose)[15]? = some (.branch 7 23) ∧
+    entersOnlyFrom (tpmProgram purpose) 15 15 [14] = true ∧
+    entersOnlyFrom (tpmProgram purpose) 16 22 [15] = true ∧ entersOnlyFrom (tpmProgram purpose) 23 28 [15] = true ∧
+    (tpmProgram purpose)[17]? = some (.load 9 0 3 .na 0 1) ∧ (tpmProgram purpose)[18]? = some (.hash 8 8 9) ∧
+    (tpmProgram purpose)[19]? = some (.mac 8 1 8 purpose) ∧
+    onlyAt (tpmProgram purpose) (sameKind (.mac 0 0 0 0)) [19] = true ∧
     onlyAt (tpmProgram purpose) (sameKind (.crypto 0 none 0 none)) [] = true ∧
-    onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [14, 21] = true ∧
-    (tpmProgram purpose)[16]? = some (.store 0 5 8 .na 0 1 none) ∧
-    entersOnlyFrom (tpmProgram purpose) 16 16 [15] = true :=
+    onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [18, 25] = true ∧
+    (tpmProgram purpose)[20]? = some (.store 0 5 8 .na 0 1 none) ∧
+    entersOnlyFrom (tpmProgram purpose) 20 20 [19] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The persistence unit makes the region durable only on a request it read nonzero with acquire order, and

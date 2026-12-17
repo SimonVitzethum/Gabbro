@@ -65,7 +65,7 @@ theorem r337_decls : DeclsWellFormed r337 := by
 
 /-- `r337` is a well-formed text. -/
 theorem r337_wellFormed : WellFormedText r337 := by
-  refine wellFormedText_printTextOf r337_declPrintable r337_textOk r337_ne r337_decls
+  refine wellFormedText_printTextOf r337_declPrintable r337_textOk r337_ne r337_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
@@ -156,7 +156,7 @@ theorem r338_decls : DeclsWellFormed r338 := by
 
 /-- `r338` is a well-formed text: its jump targets the halt address at its end. -/
 theorem r338_wellFormed : WellFormedText r338 := by
-  refine wellFormedText_printTextOf r338_declPrintable r338_textOk r338_ne r338_decls
+  refine wellFormedText_printTextOf r338_declPrintable r338_textOk r338_ne r338_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
@@ -245,7 +245,7 @@ theorem r340_decls : DeclsWellFormed r340 := by
 
 /-- `r340` is a well-formed text: its branch targets the halt address at its end. -/
 theorem r340_wellFormed : WellFormedText r340 := by
-  refine wellFormedText_printTextOf r338_declPrintable r340_textOk r340_ne r340_decls
+  refine wellFormedText_printTextOf r338_declPrintable r340_textOk r340_ne r340_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
@@ -339,7 +339,7 @@ theorem r342_decls : DeclsWellFormed r342 := by
 
 /-- `r342` is a well-formed text. -/
 theorem r342_wellFormed : WellFormedText r342 := by
-  refine wellFormedText_printTextOf r342_declPrintable r342_textOk r342_ne r342_decls
+  refine wellFormedText_printTextOf r342_declPrintable r342_textOk r342_ne r342_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
