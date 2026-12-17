@@ -135,6 +135,74 @@ theorem bigAnns_mac (off : Nat) :
     List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
   rfl
 
+theorem bigAnns_access (off : Nat) :
+    bigAnns (bigAccessSegT off) =
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic, S.SOp.atomic,
+       S.SOp.atomic, S.SOp.finishRegion .rbp true] := by
+  simp only [bigAccessSegT, bigAnns_pair, bigAccessMem, bigAccessFail, bigAnns,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
+  rfl
+
+theorem bigAnns_swap (off : Nat) :
+    bigAnns (bigSwapSegT off) =
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic, S.SOp.atomic,
+       S.SOp.atomic, S.SOp.finishRegion .rbp true] := by
+  simp only [bigSwapSegT, bigAnns_pair, bigSwapMem, bigSwapFail, bigAnns,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
+  rfl
+
+theorem bigAnns_erase (off : Nat) :
+    bigAnns (bigEraseSegT off) =
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+       S.SOp.finishRegion .rbp true] := by
+  simp only [bigEraseSegT, bigAnns_pair, bigPairStore, bigPairFail, bigAnns,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
+  rfl
+
+theorem bigAnns_persist (off : Nat) :
+    bigAnns (bigPersistSegT off) =
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+       S.SOp.finishRegion .rbp true] := by
+  simp only [bigPersistSegT, bigAnns_pair, bigPairFail, bigAnns,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
+  rfl
+
+theorem bigAnns_ctEq (off : Nat) :
+    bigAnns (bigCtEqSegT off) =
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.alloc .r14 .rdi 0 0 0, S.SOp.atomic,
+       S.SOp.atomic, S.SOp.atomic, S.SOp.atomic, S.SOp.ctBegin, S.SOp.ctEnd,
+       S.SOp.finishRegion .rbp true, S.SOp.finishRegion .r14 true] := by
+  simp only [bigCtEqSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+    List.filterMap_cons, List.filterMap_nil]
+  rfl
+
+theorem bigAnns_hash (off : Nat) : bigAnns (bigHashSegT off) = [] := by
+  simp only [bigAnns, bigHashSegT, List.filterMap_cons, List.filterMap_nil, List.append_nil]
+
+theorem bigAnns_fence (off : Nat) : bigAnns (bigFenceSegT off) = [] := by
+  simp only [bigAnns, bigFenceSegT, List.filterMap_cons, List.filterMap_nil]
+
+theorem bigAnns_lock (off : Nat) :
+    bigAnns (bigLockSegT off) = [S.SOp.acquire 0 0, S.SOp.release 0] := by
+  simp only [bigAnns, bigLockSegT, List.filterMap_cons, List.filterMap_nil]
+  rfl
+
+theorem bigAnns_mark (off : Nat) :
+    bigAnns (bigMarkSegT off) = [S.SOp.mark 0, S.SOp.require 0] := by
+  simp only [bigAnns, bigMarkSegT, List.filterMap_cons, List.filterMap_nil]
+  rfl
+
+theorem bigAnns_assert (off : Nat) :
+    bigAnns (bigAssertSegT off) = [S.SOp.clause .r15] := by
+  simp only [bigAnns, bigAssertSegT, List.filterMap_cons, List.filterMap_nil]
+  rfl
+
+theorem bigAnns_switch (off : Nat) :
+    bigAnns (bigSwitchSegT off) = [S.SOp.switchDomain 1, S.SOp.switchDomain 0] := by
+  simp only [bigSwitchSegT, bigAnns_append, bigZeroMoves, bigAnns, List.filterMap_append,
+    List.filterMap_cons, List.filterMap_nil]
+  rfl
+
 theorem bigAnns_released (off : Nat) :
     bigAnns (bigReleasedSegT off) = [S.SOp.released] := by
   simp only [bigAnns, bigReleasedSegT, List.filterMap_cons, List.filterMap_nil]
