@@ -73,13 +73,13 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
     · cases heq
-    · cases heq
-    · cases heq
       rw [F.outsideF 0] at hout
       cases hout
     · cases heq
       rw [F.outsideF 0] at hout
       cases hout
+    · cases heq
+    · cases heq
     · cases heq
     · cases heq
     · cases heq
@@ -96,11 +96,7 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
     · cases heq
-      rw [F.outsideF 0] at hout
-      cases hout
     · cases heq
-      rw [F.outsideF 0] at hout
-      cases hout
     · cases heq
     · cases heq
     · cases heq
@@ -117,11 +113,7 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
     · cases heq
-      rw [F.outsideF 0] at hout
-      cases hout
     · cases heq
-      rw [F.outsideF 0] at hout
-      cases hout
     · cases heq
     · cases heq
     · cases heq
