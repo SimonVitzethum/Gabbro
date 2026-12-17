@@ -149,7 +149,7 @@ structure PBigInv (u : CSys) : Prop where
     ((u.ctl 0).pc = pBigBase + 112 ∧ (u.ctl 0).reg 8 = 1)) → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
     ((pBigBase + 11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17) ∨
     (u.ctl 0).pc = pBigBase + 20 ∨
-    ((u.ctl 0).pc = pBigBase + 9 ∧ (u.ctl 0).reg 8 = 1)) → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧
+    ((u.ctl 0).pc = pBigBase + 9 ∧ (u.ctl 0).reg 8 = 1) → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧
     (((pBigBase + 14 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 18) ∨
     ((u.ctl 0).pc = pBigBase + 12 ∧ (u.ctl 0).reg 8 = 1)) → CapLive u.ref ((u.ctl 0).cap 3) .data 0)
   capDistinct : ((pBigBase + 11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 16 →
