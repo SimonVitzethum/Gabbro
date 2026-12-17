@@ -44,12 +44,12 @@ theorem out_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- Context `0` is no outside party of `p_out`. -/
 theorem out_outside0 : (Decl.ofText p_out).outside 0 = false :=
-  pOut_decl.2.1 0 (by omega)
+  pOut_decl.2.1 0 (show (0 : Nat) ≠ 1 from Nat.zero_ne_one)
 
 /-- The faults declaration of `p_out` is absent. -/
 theorem out_faults_none : (Decl.ofText p_out).faults = none := by
-  simp only [p_out, decl_faults_printTextOf pOut_declPrintable pOut_textOk pOut_ne,
-    pOutD, List.foldl_cons, List.foldl_nil]
+  simp only [p_out, decl_faults_printTextOf pOut_declPrintable pOut_textOk pOut_ne]
+  simp only [pOutD, List.foldl_cons, List.foldl_nil]
 
 /-- Every instruction of `p_out` is one of its eighteen body lines. -/
 theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
@@ -87,133 +87,204 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inl ⟨hpc, hi2⟩)
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs2 : pOutS[2]? = some (.branch (.num 9) 7) := rfl
     rw [hs2] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs3 : pOutS[3]? = some (.jump 19) := rfl
     rw [hs3] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩)))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs4 : pOutS[4]? = some (.const (.num 0) 0) := rfl
     rw [hs4] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs5 : pOutS[5]? = some (.const (.num 2) 7) := rfl
     rw [hs5] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩)))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs6 : pOutS[6]? = some (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) := rfl
     rw [hs6] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand, Option.map_none] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs7 : pOutS[7]? = some (.const (.num 3) 1) := rfl
     rw [hs7] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩)))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs8 : pOutS[8]? = some (.grant (.num 1) (.num 3) none) := rfl
     rw [hs8] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand, Option.map_none] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨hpc, hi2⟩))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs9 : pOutS[9]? = some (.const (.num 3) 1) := rfl
     rw [hs9] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inl ⟨hpc, hi2⟩)))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs10 : pOutS[10]? = some (.allocP (.num 1) (.num 9) (.num 3) 0 0) := rfl
     rw [hs10] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs11 : pOutS[11]? = some (.branch (.num 9) 16) := rfl
     rw [hs11] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩)))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs12 : pOutS[12]? = some (.jump 19) := rfl
     rw [hs12] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩))))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs13 : pOutS[13]? = some (.const (.num 3) 1) := rfl
     rw [hs13] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩))))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs14 : pOutS[14]? = some (.share (.num 1) (.num 3)) := rfl
     rw [hs14] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨hpc, hi2⟩))))))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs15 : pOutS[15]? = some (.revoke (.num 1)) := rfl
     rw [hs15] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inl ⟨hpc, hi2⟩)))))))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs16 : pOutS[16]? = some (.send (.num 0) (.num 0) 0 0 false none) := rfl
     rw [hs16] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand, Option.map_none] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩)))))))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
   · have hs17 : pOutS[17]? = some (.jump 19) := rfl
     rw [hs17] at hs
     simp only [Option.some.injEq] at hs
     subst hs
     simp only [pOutD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr ⟨hpc, hi2⟩))))))))))))))
+    subst hpc
+    subst hi2
+    repeat (apply Or.inr)
+    first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact ⟨rfl, rfl⟩
 
 /-- The selected rows of `p_out` are `32`, `304`, and the forced rows `7` and `3`. -/
 theorem out_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -241,7 +312,8 @@ theorem out_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
       fun c => c.io.blind).getD false = false := by
     rw [pOut_text.2.2.1]
     rfl
-  simp only [CodeModel.rowsOf, pOut_text.2.1, hno, hnoct, hblind, out_faults_none,
+  have hfaults : (M.decl p_out).faults = none := out_faults_none
+  simp only [CodeModel.rowsOf, pOut_text.2.1, hno, hnoct, hblind, hfaults,
     Bool.false_eq_true, ↓reduceIte, List.nil_append, List.append_nil]
   rfl
 
@@ -251,8 +323,9 @@ theorem out_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
     ∃ h, M.rowsHold p_out h ∧ h.PlatformOk ∧ h.pageWords = 512 ∧
       h.faults = false ∧ h.cpuFaults = false := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
-  set h : Hw := { h0 with pageWords := 512, dur := fun _ _ _ => 1,
-    touch := fun _ _ _ => 0, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
     confined := fun _ => true, faults := false, cpuFaults := false, crashes := false,
     blindHost := false, dmaCoherent := true, iommuFlushOnRevoke := true,
     persistAtomic8 := true } with hhdef
