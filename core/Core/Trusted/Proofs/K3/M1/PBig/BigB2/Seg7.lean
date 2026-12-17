@@ -440,4 +440,3 @@ theorem obl_e47 {M : CodeModel} (hM : M.elaborate = elaborateText)
 
 end Gabbro.Core.Goal.M1.BigB
 
-end Gabbro.Core.Goal.M1.BigB
