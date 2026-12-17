@@ -258,171 +258,134 @@ theorem pBig_share_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
       | exact Or.inl ⟨rfl, hdst, hUs⟩
       | exact Or.inr ⟨rfl, hd, hUs⟩
 
-/-- Memory safety at a classified step of `p_big`. -/
-theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
-    memorySafeAt s r := by
-  cases r with
-  | alloc c base size label kind purpose dur layout exec =>
-    obtain ⟨hc, hlabel, hexec, hsize, hlayout, hfit, hkindord, hdisj, hfree, hdur, hwidth⟩ :=
-      pBig_alloc_formX hf
-    subst hc
-    exact ⟨hdisj, hfree, fun he => by
-      rw [hexec] at he
-      cases he, hsize.1, hfit, hwidth, fun b n hdn => by
-      rw [hdur] at hdn
-      cases hdn⟩
-  | free c cap dur =>
-    obtain ⟨hc, hUs, hwrite⟩ := pBig_free_formX hf
-    subst hc
-    exact ⟨hUs, hwrite⟩
-  | access c via ev a d =>
-    obtain ⟨hc, ha, hUs, cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty,
-      hwidth, horder, hevlab, hval, hdur, hwrite, hbound⟩ := pBig_access_formX hf
-    subst hc
-    exact ⟨hUs, by
-      have hb := hbound cell hcell
-      have hs := hsize.1
-      omega, cell, hcell, le_of_eq hloc.symm, by
-      have hs := hsize.1
-      omega, hwrite, by
-      rw [hty, hwidth]
-      exact hlayout, fun _ => hexec, by
-      have hs := hsize.1
-      rw [hloc, hwidth]
-      omega⟩
-  | grant c dst cap a =>
-    rcases pBig_grant_formX hf with ⟨hc, -, -, hUs⟩ | ⟨hc, -, -, hUs⟩ <;> subst hc
-    · exact hUs
-    · exact hUs
-  | quarantine c cap =>
-    obtain ⟨hc, hUs⟩ := by
-      have hq : PBigFormX h s (.quarantine c cap) := hf
-      exact pBig_usable_formX hq
-    subst hc
-    exact hUs
-  | crypto c key nonce purpose alg d =>
-    obtain ⟨hc, hpurp, halg, hUsK, hnonce, hkeysOnce, hkeysUsed, hkeycell⟩ :=
-      pBig_crypto_formX hf
-    subst hc
-    exact ⟨hUsK, hnonce⟩
-  | wrap c key dest =>
-    obtain ⟨hc, hUsK, hkeyex, cell, hcell, hkind, hsize, hlive, hexec, hdurD, dcap, hUsD,
-      hlocD, hwriteD⟩ := pBig_wrap_formX hf
-    subst hc
-    exact ⟨hUsK, cell, hcell, hlive, hsize.1, hexec, dcap, hUsD, hlocD, hwriteD⟩
-  | erase c via =>
-    obtain ⟨hc, hUs, hwrite⟩ := pBig_erase_formX hf
-    subst hc
-    exact ⟨hUs, hwrite⟩
-  | ctEq c a b d =>
-    obtain ⟨hc, hUsA, hUsB, ⟨cellA, hcA, -, hsA⟩, ⟨cellB, hcB, -, hsB⟩, hwa, hwb⟩ :=
-      pBig_ctEq_formX hf
-    subst hc
-    exact ⟨hUsA, hUsB, ⟨cellA, hcA, hsA.1⟩, ⟨cellB, hcB, hsB.1⟩⟩
-  | protect c via =>
-    have hq : PBigFormX h s (.protect c via) := hf
-    rcases hq.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
-      ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq |
-      ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
-      ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
-      ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, hUs, hwrite⟩ | ⟨dst', cap', aa, heq, -⟩ |
-      ⟨dst', cap', heq, -⟩ |
-      ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ |
-      ⟨key, purpose, dd', cell', heq, -⟩ | ⟨key, dest', dcell, dcap, heq, -⟩ |
-      ⟨aa, bb, dd', heq, -⟩ |
-      ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd', cap', aa, heq, -⟩ |
-      ⟨dd', cap', heq, -⟩ <;>
-      cases heq
-    exact ⟨hUs, hwrite⟩
-  | persist c via =>
-    have hq : PBigFormX h s (.persist c via) := hf
-    rcases hq.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
-      ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq |
-      ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
-      ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
-      ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, hUs⟩ |
-      ⟨cap', heq, -⟩ | ⟨dst', cap', aa, heq, -⟩ | ⟨dst', cap', heq, -⟩ |
-      ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ |
-      ⟨key, purpose, dd', cell', heq, -⟩ | ⟨key, dest', dcell, dcap, heq, -⟩ |
-      ⟨aa, bb, dd', heq, -⟩ |
-      ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd', cap', aa, heq, -⟩ |
-      ⟨dd', cap', heq, -⟩ <;>
-      cases heq
-    exact hUs
-  | revoke c via =>
-    have hq : PBigFormX h s (.revoke c via) := hf
-    rcases hq.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
-      ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq |
-      ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
-      ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
-      ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, hUs⟩ | ⟨dst', cap', aa, heq, -⟩ | ⟨dst', cap', heq, -⟩ |
-      ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ |
-      ⟨key, purpose, dd', cell', heq, -⟩ | ⟨key, dest', dcell, dcap, heq, -⟩ |
-      ⟨aa, bb, dd', heq, -⟩ |
-      ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd', cap', aa, heq, -⟩ |
-      ⟨dd', cap', heq, -⟩ <;>
-      cases heq
-    exact hUs
-  | share c dst cap =>
-    rcases pBig_share_formX hf with ⟨hc, -, hUs⟩ | ⟨hc, -, hUs⟩ <;> subst hc
-    · exact hUs
-    · exact hUs
-  | send .. => exact True.intro
-  | recv .. => exact True.intro
-  | endCtx .. => exact True.intro
-  | spawn .. => exact True.intro
-  | join .. => exact True.intro
-  | switchDomain .. => exact True.intro
-  | clockRead .. => exact True.intro
-  | lockAcquire .. => exact True.intro
-  | ask .. => exact True.intro
-  | fence .. => exact True.intro
-  | mark .. => exact True.intro
-  | require .. => exact True.intro
-  | crash .. => exact True.intro
-  | clause .. => exact True.intro
-  | share .. => exact True.intro
-  | fault .. => exact True.intro
-  | lockWait .. => exact True.intro
-  | lockRelease .. => exact True.intro
-  | tick .. => exact True.intro
-  | touch .. => exact True.intro
-  | spec .. => exact True.intro
-  | noise .. => exact True.intro
-  | writeBack .. => exact True.intro
-  | glitch .. => exact True.intro
-  | preempt .. => exact True.intro
-  | allocFail .. => exact True.intro
+/-- The components of a persist step in classified form at `p_big`. -/
+theorem pBig_persist_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
+    (hf : PBigFormX h s (.persist c via)) : c = 0 ∧ Usable s 0 via := by
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ |
+    ⟨c', cell', w', heq, -⟩ |
+    ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+    ⟨cell', w', heq⟩ |
+    ⟨m, heq, -⟩ |
+    heq |
+    ⟨l, heq⟩ |
+    ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base', size', label', kind', purpose', dd', layout', exec', heq, -⟩ |
+    ⟨label', kind', purpose', dd', layout', exec', heq⟩ |
+    ⟨cap', dd', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, hUs⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨dst', cap', aa, heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
+    ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ |
+    ⟨key', purpose', dd', cell', heq, -⟩ |
+    ⟨key', dest', dcell', dcap', heq, -⟩ |
+    ⟨aa', bb', dd', heq, -⟩ |
+    ⟨o', heq, -⟩ |
+    heq |
+    heq |
+    heq |
+    heq |
+    heq |
+    heq |
+    ⟨heq, -⟩ |
+    ⟨heq, -⟩ |
+    heq |
+    ⟨m', ch', heq, -⟩ |
+    ⟨m', heq, -⟩ |
+    heq |
+    ⟨dd'', cap', aa', heq, -⟩ |
+    ⟨dd'', cap', heq, -⟩ <;>
+    cases heq
+  exact ⟨rfl, hUs⟩
 
-/-- Memory safety at a harmless outside step at `p_big`. -/
-theorem pBig_memorySafeAt_envOk {h : Hw} {s : State} {r : Step} (he : PBigEnvOk h s r) :
-    memorySafeAt s r := by
-  rcases he with
-    ⟨cap, ev, dur, rfl, hctx, hkind, horder, hrf, hlabel, hdur0, hval, hheld, hwrite, hrev,
-      cell, hcell, hstate, hkind2, hexec, hbound, hgen, hle, hlt, hlayout, hend⟩ |
-    ⟨base, size, label, kind, purpose, dur, layout, exec, rfl, hdur0, hkind, hpurpose,
-      hsizepos, hsizele, hexec, hlabel0, hlayout, hbaseal, hsizeal, hfit, hdisj, hfree,
-      hdurreg⟩
-  · exact ⟨⟨hheld, cell, hcell, hstate, hgen⟩, hlt.trans_le hbound,
-      cell, hcell, hle, hlt, fun _ => hwrite, hlayout, fun _ => hexec, hend⟩
-  · exact ⟨hdisj, hfree, fun he2 => by
-        rw [hexec] at he2
-        cases he2, hsizepos, hfit, by
-        intro off ty w hoff
-        simp only [hlayout, rawLayout] at hoff
-        by_cases ho : off < size
-        · rw [if_pos ho] at hoff
-          cases hoff
-          omega
-        · rw [if_neg ho] at hoff
-          cases hoff, hdurreg⟩
+/-- The components of a revoke step in classified form at `p_big`. -/
+theorem pBig_revoke_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
+    (hf : PBigFormX h s (.revoke c via)) : c = 0 ∧ Usable s 0 via := by
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ |
+    ⟨c', cell', w', heq, -⟩ |
+    ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+    ⟨cell', w', heq⟩ |
+    ⟨m, heq, -⟩ |
+    heq |
+    ⟨l, heq⟩ |
+    ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base', size', label', kind', purpose', dd', layout', exec', heq, -⟩ |
+    ⟨label', kind', purpose', dd', layout', exec', heq⟩ |
+    ⟨cap', dd', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, hUs⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨dst', cap', aa, heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
+    ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ |
+    ⟨key', purpose', dd', cell', heq, -⟩ |
+    ⟨key', dest', dcell', dcap', heq, -⟩ |
+    ⟨aa', bb', dd', heq, -⟩ |
+    ⟨o', heq, -⟩ |
+    heq |
+    heq |
+    heq |
+    heq |
+    heq |
+    heq |
+    ⟨heq, -⟩ |
+    ⟨heq, -⟩ |
+    heq |
+    ⟨m', ch', heq, -⟩ |
+    ⟨m', heq, -⟩ |
+    heq |
+    ⟨dd'', cap', aa', heq, -⟩ |
+    ⟨dd'', cap', heq, -⟩ <;>
+    cases heq
+  exact ⟨rfl, hUs⟩
+
+/-- The components of a protect step in classified form at `p_big`. -/
+theorem pBig_protect_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
+    (hf : PBigFormX h s (.protect c via)) :
+    c = 0 ∧ Usable s 0 via ∧ via.write = true := by
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ |
+    ⟨c', cell', w', heq, -⟩ |
+    ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+    ⟨cell', w', heq⟩ |
+    ⟨m, heq, -⟩ |
+    heq |
+    ⟨l, heq⟩ |
+    ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base', size', label', kind', purpose', dd', layout', exec', heq, -⟩ |
+    ⟨label', kind', purpose', dd', layout', exec', heq⟩ |
+    ⟨cap', dd', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ |
+    ⟨cap', heq, hUs, hwrite⟩ |
+    ⟨dst', cap', aa, heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
+    ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ |
+    ⟨key', purpose', dd', cell', heq, -⟩ |
+    ⟨key', dest', dcell', dcap', heq, -⟩ |
+    ⟨aa', bb', dd', heq, -⟩ |
+    ⟨o', heq, -⟩ |
+    heq |
+    heq |
+    heq |
+    heq |
+    heq |
+    heq |
+    ⟨heq, -⟩ |
+    ⟨heq, -⟩ |
+    heq |
+    ⟨m', ch', heq, -⟩ |
+    ⟨m', heq, -⟩ |
+    heq |
+    ⟨dd'', cap', aa', heq, -⟩ |
+    ⟨dd'', cap', heq, -⟩ <;>
+    cases heq
+  exact ⟨rfl, hUs, hwrite⟩
 
 end Gabbro.Core.Goal.M1
