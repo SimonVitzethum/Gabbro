@@ -456,7 +456,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           have hactor := actor_none hform hof
           obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls' hlen' hφu
             (readsAnswerSinceCrash_snoc hrc (Or.inl (by
-              cases e <;> simp only [Ev.readsAnswer, ↓reduceCtorEq] <;> rw [hform] at hof <;>
+              cases e <;> simp only [Ev.readsAnswer, ↓reduceCtorEq] <;> rw [← hform] at hof <;>
                 simp only [Ev.untimed, Ev.ofEnv, ↓reduceCtorEq] at hof)))
             hpathrest
           refine ⟨t', _, IRun.cons (IStep.env hstep hactor) (fun c _ hc => by cases hc)
