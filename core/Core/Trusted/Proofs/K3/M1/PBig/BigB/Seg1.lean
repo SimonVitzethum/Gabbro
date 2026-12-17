@@ -50,33 +50,8 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @const r0 v0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-      show BInv (M.code p_big) PBigPcFacts
-        { ((t.atJoin (M.code p_big).joinAt).put 5 1
-            ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-          owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ }
-      refine bInv_succ hex2 (pcFacts_put_next (pc := t.pc) htA (Or.inr hctlLabA) (by omega) ?_ ?_ ?_ ?_
-        ?_ ?_ ?_ ?_)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        show (if (0 : Nat) = 5 then 1 % 2 ^ 64 else
-          (t.atJoin (M.code p_big).joinAt).reg 0) = 0
-        rw [if_neg (by omega)]
-        exact h0zA (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
-          (t.atJoin (M.code p_big).joinAt).reg 5) = 1
-        rw [if_pos rfl]
+      refine ⟨ins2, hex2, ?_⟩
+      exact htA
   · intro e t' hem
     cases hem
 
