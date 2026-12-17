@@ -90,7 +90,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     subst hpc
     subst hi2
     exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-  · have hs2 : pOutS[2]? = some (.branch (.num 9) 7) := rfl
+  · have hs2 : pOutS[2]? = some (.branch (.num 9) 10) := rfl
     rw [hs2] at hs
     simp only [Option.some.injEq] at hs
     subst hs
@@ -171,7 +171,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     subst hpc
     subst hi2
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))))
-  · have hs11 : pOutS[11]? = some (.branch (.num 9) 16) := rfl
+  · have hs11 : pOutS[11]? = some (.branch (.num 9) 19) := rfl
     rw [hs11] at hs
     simp only [Option.some.injEq] at hs
     subst hs

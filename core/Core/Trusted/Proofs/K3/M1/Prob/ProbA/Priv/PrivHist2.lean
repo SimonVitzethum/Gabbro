@@ -14,6 +14,13 @@ open Gabbro.Core.Ref
   `PrivHist.lean`): the full induction over reached histories.
 -/
 
+/-- An acting choice is never a view-receive, in general form. -/
+theorem actChoice_recvPred_gen {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {q : Nat} :
+    recvPred 0 q (viewOf decl (actChoice code hw u 0)) = false := by
+  cases hi2 : code.instr (u.ctl 0).pc with
+  | none => simp only [actChoice, hi2, viewOf, recvPred]
+  | some j => cases j <;> simp only [actChoice, hi2, execStepOf, viewOf, recvPred]
+
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
     view-receive counts, the form of the choices, and the asks made. -/
@@ -120,7 +127,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                 · exact h1
               · exact priv_actChoice_ended_stop hi his
               · omega
-            · have hpcne : (u.ctl 0).pc ≠ 29 := by
+            · have hpcne : (u.ctl 0).pc ≠ 35 := by
                 intro hpc29
                 exact his (priv_stop_of_pc29 hi hpc29)
               refine Or.inl ⟨?_, ?_⟩
@@ -135,10 +142,8 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               newestReceived u.ref 0 q := by
             simp only [newestReceived, hrec']
           have hvp : recvPred 0 q
-              (viewOf (Decl.ofText p_priv) (actChoice (elaborateText p_priv) hw u 0)) = false := by
-            cases hi2 : (elaborateText p_priv).instr (u.ctl 0).pc with
-            | none => simp only [actChoice, hi2, viewOf, recvPred]
-            | some j => cases j <;> simp only [actChoice, hi2, execStepOf, viewOf, recvPred]
+              (viewOf (Decl.ofText p_priv) (actChoice (elaborateText p_priv) hw u 0)) = false :=
+            actChoice_recvPred_gen
           have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
               (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
               recvEvCount (Decl.ofText p_priv) 0 q h0 := by
