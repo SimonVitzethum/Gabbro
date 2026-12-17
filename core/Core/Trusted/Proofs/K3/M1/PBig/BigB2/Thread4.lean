@@ -101,7 +101,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; try unfold TCtl.branched at h; try unfold TCtl.next at h; try unfold TCtl.put at h; try unfold TCtl.atJoin at h; try dsimp only at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -128,7 +128,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; try unfold TCtl.branched at hpp; try unfold TCtl.next at hpp; try unfold TCtl.put at hpp; try unfold TCtl.atJoin at hpp; try dsimp only at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -216,7 +216,7 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; try unfold TCtl.branched at h; try unfold TCtl.next at h; try unfold TCtl.put at h; try unfold TCtl.atJoin at h; try dsimp only at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -243,7 +243,7 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; try unfold TCtl.branched at hpp; try unfold TCtl.next at hpp; try unfold TCtl.put at hpp; try unfold TCtl.atJoin at hpp; try dsimp only at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -331,7 +331,7 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; try unfold TCtl.branched at h; try unfold TCtl.next at h; try unfold TCtl.put at h; try unfold TCtl.atJoin at h; try dsimp only at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -358,7 +358,7 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; try unfold TCtl.branched at hpp; try unfold TCtl.next at hpp; try unfold TCtl.put at hpp; try unfold TCtl.atJoin at hpp; try dsimp only at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -446,7 +446,7 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; try unfold TCtl.branched at h; try unfold TCtl.next at h; try unfold TCtl.put at h; try unfold TCtl.atJoin at h; try dsimp only at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -473,6 +473,6 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; try unfold TCtl.branched at hpp; try unfold TCtl.next at hpp; try unfold TCtl.put at hpp; try unfold TCtl.atJoin at hpp; try dsimp only at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 end Gabbro.Core.Goal.M1.BigB
