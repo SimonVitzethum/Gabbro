@@ -129,8 +129,8 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
     InvEnds v ∧
     (∀ r vv d cell w rd, e = some (.act 0 r vv d cell w rd) →
       newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧ u.ref.ended 0 = false ∧
-      ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = 4) ∧
-      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 7)) ∧
+      ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = 8) ∧
+      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 11)) ∧
     (∀ m, e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       (m.qid = 0 → newestReceived v.ref 0 0 = some m) ∧
       (m.qid ≠ 0 → newestReceived v.ref 0 0 = newestReceived u.ref 0 0)) ∧
