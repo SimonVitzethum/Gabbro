@@ -162,8 +162,9 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (by
         intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc)
       rfl using 2
-    simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0, hctl0,
-      hshape2, joinLabel, Nat.or_zero, Nat.zero_or]
+    all_goals
+      simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0, hctl0,
+        hshape2, joinLabel, Nat.or_zero, Nat.zero_or]
   have hemitsSpawn : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t3.view ins')) 0 9
       (t3.atJoin (M.code rB11).joinAt) (.spawn 2 0) spawnEvB11
       ((t3.atJoin (M.code rB11).joinAt).next) :=
@@ -221,8 +222,9 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (by
         intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc)
       rfl using 2
-    simp only [allocEvB11, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0, hctl0,
-      hshape15, joinLabel, Nat.or_zero, Nat.zero_or]
+    all_goals
+      simp only [allocEvB11, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0, hctl0,
+        hshape15, joinLabel, Nat.or_zero, Nat.zero_or]
   have hemitsSpawnPost : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t3post.view ins')) 0 22
       (t3post.atJoin (M.code rB11).joinAt) (.spawn 2 0) spawnEvB11
       ((t3post.atJoin (M.code rB11).joinAt).next) :=
