@@ -98,7 +98,8 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
         simp only [only, hk]
         exact if_neg (by omega)
       · left
-        simp only [only, hk]
+        simp only [only]
+        exact if_neg (fun h => hk h.symm)
     · rw [hlab2]
       exact Or.inl rfl
   have h0f := hforms t 0 (show (0 : Nat) < 2 by omega)
