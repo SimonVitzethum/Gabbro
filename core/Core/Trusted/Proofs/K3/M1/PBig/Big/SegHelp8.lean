@@ -20,14 +20,14 @@ open Gabbro.Core.Goal
 /-- Setting a status register of context `0` keeps the invariant, given the stored label
     lies in `{0, 1 <<< 64}` and the failure facts at the new state. -/
 theorem pBigInv_setSt {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (Ctx × Domain × Nat)} {lA : Ctl}
-    {st val lb : Nat} (hu : PBigInv ⟨R, upd C 0 lA, U, T⟩)
+    {st val lb : Nat} (hu : PBigInv ⟨R, upd C 0 lA, U, T⟩) (hst : st ≠ 6)
     (hlb : lb = 0 ∨ lb = 1 <<< 64)
     (hfail : PBigFailAt ((upd C 0 (lA.set st val lb) 0).pc)
       ⟨R, upd C 0 (lA.set st val lb), U, T⟩) :
     PBigInv ⟨R, upd C 0 (lA.set st val lb), U, T⟩ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, hlabs, hrel, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
     h22, h23, h24, h25, h26, h27, h28⟩ := hu
-  refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15, h16, h17,
+  refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, ?_⟩, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail⟩
   · intro c hc
     have hp := h3.2.2 c hc
@@ -53,6 +53,17 @@ theorem pBigInv_setSt {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List 
       rw [updAtOther _ _ hc] at hl
       rw [updAtOther _ _ hc]
       exact hl
+  · intro h
+    have hold := hrel.2 h
+    refine ⟨?_, ?_⟩
+    · show (lA.set st val lb).rel 6 = true
+      simp only [Ctl.set]
+      rw [updAtOther _ _ hst]
+      exact hold.1
+    · show (lA.set st val lb).reg 6 < 2 ^ 64
+      simp only [Ctl.set]
+      rw [updAtOther _ _ hst]
+      exact hold.2
   · intro c r hr6
     by_cases hc : c = 0
     · subst hc
