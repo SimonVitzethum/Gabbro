@@ -47,13 +47,13 @@ theorem ends_decl_rest : (∀ c, (Decl.ofText p_ends).terminates c = false) ∧
 
 /-- Every instruction of `p_ends`. -/
 theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i →
-    (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-    (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-    (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-    (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7) := by
+    (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+    (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
+    (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
+    (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) := by
   intro pc i hi
   rw [ends_instr_elab] at hi
-  by_cases hlt : pc < 10
+  by_cases hlt : pc < 14
   · interval_cases pc <;>
       norm_num at hi <;>
       first
@@ -74,14 +74,14 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi⟩))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩))))))
         | cases hi
-  · have n2 : ¬ pc = 2 := by omega
-    have n3 : ¬ pc = 3 := by omega
-    have n4 : ¬ pc = 4 := by omega
-    have n5 : ¬ pc = 5 := by omega
-    have n6 : ¬ pc = 6 := by omega
-    have n7 : ¬ pc = 7 := by omega
-    have n8 : ¬ pc = 8 := by omega
-    have n9 : ¬ pc = 9 := by omega
+  · have n2 : ¬ pc = 6 := by omega
+    have n3 : ¬ pc = 7 := by omega
+    have n4 : ¬ pc = 8 := by omega
+    have n5 : ¬ pc = 9 := by omega
+    have n6 : ¬ pc = 10 := by omega
+    have n7 : ¬ pc = 11 := by omega
+    have n8 : ¬ pc = 12 := by omega
+    have n9 : ¬ pc = 13 := by omega
     rw [if_neg n2, if_neg n3, if_neg n4, if_neg n5, if_neg n6, if_neg n7, if_neg n8, if_neg n9] at hi
     cases hi
 
@@ -115,8 +115,9 @@ theorem ends_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [h0]
     exact Bool.false_ne_true
   have hf' : (M.decl p_ends).faults = none := ends_decl_rest.2.2.2.2.1
-  simp only [CodeModel.rowsOf, pEnds_text.2.1, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos hf', List.append_nil, List.cons_append, List.nil_append]
+  show rowsOfText p_ends = [7, 3, 18, 17]
+  rw [pEnds_text.2.1, rowsOfText_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
+  rfl
 
 /-- Hardware satisfying the rows of `p_ends` has neither fault kind. -/
 theorem ends_rowsHold_faultfree {M : CodeModel} {h : Hw} (hE : M.elaborate = elaborateText)
