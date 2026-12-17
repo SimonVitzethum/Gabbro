@@ -455,7 +455,7 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
   · have hNot : ¬ (Execution.ofList evs dom dur).InputAt outside i := by
       intro hInput
       rcases hInput with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
-        ⟨c, _, _, _, _, _, _, _, _, _, hm, -⟩ | ⟨c, _, _, _, _, _, _, _, hm, -⟩ |
+        ⟨c, _, _, _, _, _, _, _, _, _, hm⟩ | ⟨c, _, _, _, _, _, _, _, hm⟩ |
         ⟨e1, he1, hout1, -⟩ | ⟨e1, j, he1, hreads, -⟩
       · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
       · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
@@ -469,7 +469,7 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
   · have hNot : ¬ (Execution.ofList evs dom dur).InputAt outside i := by
       intro hInput
       rcases hInput with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
-        ⟨c, _, _, _, _, _, _, _, _, _, hm, -⟩ | ⟨c, _, _, _, _, _, _, _, hm, -⟩ |
+        ⟨c, _, _, _, _, _, _, _, _, _, hm⟩ | ⟨c, _, _, _, _, _, _, _, hm⟩ |
         ⟨e1, he1, hout1, -⟩ | ⟨e1, j, he1, hreads, -⟩
       · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
       · rw [hev] at hm; simp only [Option.some.injEq, reduceCtorEq] at hm
