@@ -284,14 +284,14 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
     · exact True.intro
   · intro pc i hi t ht
     obtain (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) := p0_elaborate_instr_cases pc i hi
-    · have ht1 : t = 1 := List.mem_singleton.mp ht
-      subst ht1
+    · have ht4 : t = 4 := List.mem_singleton.mp ht
+      subst ht4
       rw [p0_elaborate_instr]
-      simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte, ↓reduceIte]
+      simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
       intro hcontra
       cases hcontra
-    · have ht0 : t = 0 := List.mem_singleton.mp ht
-      subst ht0
+    · have ht3 : t = 3 := List.mem_singleton.mp ht
+      subst ht3
       rw [p0_elaborate_instr]
       simp only [↓reduceIte]
       intro hcontra
@@ -299,29 +299,29 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
   · intro a ha
     rw [hbase] at ha
     rw [p0_elaborate_instr]
-    simp only [show a ≠ 0 by omega, show a ≠ 1 by omega, ↓reduceIte, ite_false]
+    simp only [show a ≠ 3 by omega, show a ≠ 4 by omega, ↓reduceIte, ite_false]
   · intro pc t _ hi
     obtain (⟨-, hcontra⟩ | ⟨-, hí⟩) := p0_code_instr_cases pc _ hi
     · cases hcontra
-    · have ht0 : t = 0 := by
+    · have ht3 : t = 3 := by
         cases hí
         rfl
-      rw [ht0, hbase]
+      rw [ht3, hbase]
       omega
   · intro pc r t _ hi
     obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;> cases hcontra
   · intro pc i hpc hi
-    have hpc0 : pc ≠ 0 := by omega
-    have hpc1 : pc ≠ 1 := by omega
+    have hpc3 : pc ≠ 3 := by omega
+    have hpc4 : pc ≠ 4 := by omega
     rw [p0_code_instr] at hi
-    simp only [hpc0, hpc1, ↓reduceIte] at hi
+    simp only [hpc3, hpc4, ↓reduceIte] at hi
     cases hi
 
 /-- The durable region of `p0` (none) is mappable on S, vacuously. -/
 theorem p0_durableMappable : durableMappableS p0 := by
   intro b n hb
   rw [p0_declsOf] at hb
-  cases hb
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq, reduceCtorEq] at hb
 
 /-- The accepted-program bundle of `GabbroGoal` for `p0`, excepting `SRealises` (assignment
     A9): the host contract is in the catalogue, the durable region is mappable, the image
