@@ -251,7 +251,7 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (ctlView (v2.ctl 0) (.branch 3 5)) with hdBdef
   set cellB := h.timingCell (v2.ref.dom 0) with hcellBdef
   set wB := h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.branch 3 5)
-      (touchOf (vb.ctl 0) (((v2.ctl 0).atJoin (M.code r18)).branched 3 5)
+      (touchOf (v2.ctl 0) (((v2.ctl 0).atJoin (M.code r18)).branched 3 5)
         (.branch 3 5)) with hwBdef
   have hinstrB : (M.code r18).instr (v2.ctl 0).pc = some (.branch 3 5) := by
     rw [hpc2', hcode]
@@ -275,14 +275,14 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
     hcapB 1 |>.trans ((ctl_atJoin_fields_gen (l := v2.ctl 0) (M.code r18)).2.2.2.1 1 |>.trans hcap2)
   have hstartB : vb.ref.started 0 = true := by
     rw [hrefB]
-    show (Step.apply v2.ref (.tick 0 _ _)).started 0 = true
+    show (Step.apply vb.ref (.tick 0 _ _)).started 0 = true
     rw [(apply_tick_fields _ 0 _ _).2.2.1]
-    exact hstart2
+    exact hstartB
   have hendB : vb.ref.ended 0 = false := by
     rw [hrefB]
-    show (Step.apply v2.ref (.tick 0 _ _)).ended 0 = false
+    show (Step.apply vb.ref (.tick 0 _ _)).ended 0 = false
     rw [(apply_tick_fields _ 0 _ _).2.2.2.1]
-    exact hend2
+    exact hendB
   have hinstr2 : (M.code r18).instr (vb.ctl 0).pc = some (.const 2 1) := by
     rw [hpcB, hcode]
     have h0 := elaborateText_printTextOf_instr r18_textOk r18_ne (i := 4)
@@ -341,14 +341,14 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨l3, hexec3⟩ := hexec3
   have hstart3 : v3.ref.started 0 = true := by
     rw [href3]
-    show (Step.apply v2.ref (.tick 0 _ _)).started 0 = true
+    show (Step.apply vb.ref (.tick 0 _ _)).started 0 = true
     rw [(apply_tick_fields _ 0 _ _).2.2.1]
-    exact hstart2
+    exact hstartB
   have hend3 : v3.ref.ended 0 = false := by
     rw [href3]
-    show (Step.apply v2.ref (.tick 0 _ _)).ended 0 = false
+    show (Step.apply vb.ref (.tick 0 _ _)).ended 0 = false
     rw [(apply_tick_fields _ 0 _ _).2.2.2.1]
-    exact hend2
+    exact hendB
   obtain ⟨v4, hstep4, -, -, -⟩ := act_from (M := M) (p := r18) (h := h)
     (u := v3) (c := 0) (instr := .grant 1 2 none)
     (r := some (.grant 0 1 ⟨0, 0, true⟩ none)) (l := l3)
@@ -385,8 +385,8 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
             (touchOf (vb.ctl 0)
               (Ctl.next (((vb.ctl 0).atJoin (M.code r18)).set 2 1
                 (((vb.ctl 0).atJoin (M.code r18)).ctlLab))) (.const 2 1)))] = v3.ref := by
-    show Step.apply (Step.apply (Step.apply (Step.apply (Step.apply (Step.apply
-        (Step.apply (M.start r18)
+    show Step.apply (Step.apply (Step.apply (Step.apply (Step.apply (Step.apply (Step.apply (Step.apply
+            (Step.apply (M.start r18)
           (.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
             (ctlView ((M.init r18).ctl 0) (.const 0 512))) false))
           (.touch 0 cell1 w1))
