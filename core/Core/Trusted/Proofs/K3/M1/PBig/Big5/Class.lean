@@ -398,12 +398,8 @@ theorem pBigExtra_share_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
   (pBigForm_no_share hf).elim
 
 /-- A classified crypto step with a nonce uses a usable key handle. -/
-<<<<<<< HEAD
-theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose d : Nat} {alg : Option Msg}
-=======
 theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose d : Nat}
     {alg : Option Msg}
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
     (hf : PBigForm s (.crypto c key (some nloc) purpose alg d)) : Usable s c key := by
   rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
