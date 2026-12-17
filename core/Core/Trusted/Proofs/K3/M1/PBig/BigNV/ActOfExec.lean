@@ -62,9 +62,9 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   rcases cstep_pBig_class hM hc hf hpw' hu hstep with (⟨hinv, -, -⟩ | h2 | h3)
   · exact hinv
   · obtain ⟨cap, ev, a, dur, heq, -⟩ := h2
-    simp only [reduceCtorEq] at heq
+    simp only [Option.some.injEq, reduceCtorEq] at heq
   · obtain ⟨base, size, labelS, kind, purpose, dur, layout, execb, heq, -⟩ := h3
-    simp only [reduceCtorEq] at heq
+    simp only [Option.some.injEq, reduceCtorEq] at heq
 
 
 end Gabbro.Core.Goal.M1
