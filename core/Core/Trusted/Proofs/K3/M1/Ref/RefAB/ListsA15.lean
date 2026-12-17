@@ -315,6 +315,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
               (((v5.ctl 0).atJoin (M.code r5)).ctlLab)) 2 = 1 ||| (1 <<< 64)
         rw [updAtSelf, hmsgL, hmsgLabL, hctlLabV5]
+        show joinLabel (joinLabel 1 (1 <<< 64)) (1 <<< 64) = 1 ||| (1 <<< 64)
         simp only [joinLabel, Nat.or_assoc, Nat.or_self]
       have hreg26 : (v6.ctl 0).reg 2 = 7 := by
         rw [hvctl6]
@@ -333,7 +334,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         show List.filter (fun e => (M.code r5).joinAt e.2 != some (v6.ctl 0).pc)
           (v6.ctl 0).ctl = [(1 <<< 64, 3)]
         simp only [hctl6, List.filter_cons, List.filter_nil, hj3, hpc6]
-      rfl
+        rfl
       have hctlLabV6 : ((v6.ctl 0).atJoin (M.code r5)).ctlLab = 1 <<< 64 :=
         hctlLab_of _ hatJoinV6ctl
       have hstart6 : v6.ref.started 0 = true := by rw [href6]; exact hstart5'
