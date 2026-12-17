@@ -28,8 +28,19 @@ theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
-  obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hlive⟩ :=
-    alloc_live_mem F hf hc hinv1 hpc1
+  obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
+    alloc_step_mem F hf hc hinv1 hpc1
+  have hshape : joinLabel (((v1.ctl 0).atJoin (M.code p_mem)).lab 0)
+      (((v1.ctl 0).atJoin (M.code p_mem)).ctlLab) = 0 := by
+    have hajs := RefAB.ctl_atJoin_fields_gen (M.code p_mem) (l := v1.ctl 0)
+    have hlab0 : ((v1.ctl 0).atJoin (M.code p_mem)).lab 0 = 0 := by
+      rw [hajs.2.2.1 0]
+      exact hinv1.2.2.2.1.1 0
+    have hctl0 : ((v1.ctl 0).atJoin (M.code p_mem)).ctlLab = 0 :=
+      memCtlLab_eq_zero (memCtlInv_atJoin hinv1.2.2.2.1 (M.code p_mem)).2.2.2.2.2.1
+    rw [hlab0, hctl0]
+    exact joinLabel_zero_zero
+  rw [hshape] at hstep2
   have hr : ReachesBy (M.step p_mem h) (M.init p_mem)
       [some (.act 0 none false d1 cell1 w1 false),
         some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0))
@@ -88,10 +99,21 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
-  obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hlive⟩ :=
-    alloc_live_mem F hf hc hinv1 hpc1
+  obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
+    alloc_step_mem F hf hc hinv1 hpc1
+  have hshape : joinLabel (((v1.ctl 0).atJoin (M.code p_mem)).lab 0)
+      (((v1.ctl 0).atJoin (M.code p_mem)).ctlLab) = 0 := by
+    have hajs := RefAB.ctl_atJoin_fields_gen (M.code p_mem) (l := v1.ctl 0)
+    have hlab0 : ((v1.ctl 0).atJoin (M.code p_mem)).lab 0 = 0 := by
+      rw [hajs.2.2.1 0]
+      exact hinv1.2.2.2.1.1 0
+    have hctl0 : ((v1.ctl 0).atJoin (M.code p_mem)).ctlLab = 0 :=
+      memCtlLab_eq_zero (memCtlInv_atJoin hinv1.2.2.2.1 (M.code p_mem)).2.2.2.2.2.1
+    rw [hlab0, hctl0]
+    exact joinLabel_zero_zero
+  rw [hshape] at hstep2
   obtain ⟨d25, cell25, w25, v25, hstep25, hinv25, hpc25⟩ :=
-    branch_taken_mem F hf hc hinv2 hpc2 hlive
+    branchTaken_step_mem F hf hc hinv2 hpc2 hreg82
   obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
     const2_step_mem F hf hc hinv25 hpc25
   obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
@@ -197,10 +219,21 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
-  obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hlive⟩ :=
-    alloc_live_mem F hf hc hinv1 hpc1
+  obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
+    alloc_step_mem F hf hc hinv1 hpc1
+  have hshape : joinLabel (((v1.ctl 0).atJoin (M.code p_mem)).lab 0)
+      (((v1.ctl 0).atJoin (M.code p_mem)).ctlLab) = 0 := by
+    have hajs := RefAB.ctl_atJoin_fields_gen (M.code p_mem) (l := v1.ctl 0)
+    have hlab0 : ((v1.ctl 0).atJoin (M.code p_mem)).lab 0 = 0 := by
+      rw [hajs.2.2.1 0]
+      exact hinv1.2.2.2.1.1 0
+    have hctl0 : ((v1.ctl 0).atJoin (M.code p_mem)).ctlLab = 0 :=
+      memCtlLab_eq_zero (memCtlInv_atJoin hinv1.2.2.2.1 (M.code p_mem)).2.2.2.2.2.1
+    rw [hlab0, hctl0]
+    exact joinLabel_zero_zero
+  rw [hshape] at hstep2
   obtain ⟨d25, cell25, w25, v25, hstep25, hinv25, hpc25⟩ :=
-    branch_taken_mem F hf hc hinv2 hpc2 hlive
+    branchTaken_step_mem F hf hc hinv2 hpc2 hreg82
   obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
     const2_step_mem F hf hc hinv25 hpc25
   obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
