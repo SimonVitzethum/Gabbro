@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Agree.Once
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Proofs.AB.Run.Facts
+public import Core.Trusted.Proofs.AB.Inv.Cells
 
 /-
   A and B agree on the labels of cells: the label B finds for the handle of a usable cell is the label A
@@ -21,12 +22,13 @@ variable {dR : Option (Nat × Nat)}
 
 /-- The label B finds for a handle of a cell A keeps in its generation is the cell's label. -/
 theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
-    (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen) :
-    ∀ lb, (readX dom dR run).CellLabel (toHandle via) lb → lb = cell.label := by
+    (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
+    (hst : cell.state ≠ CellState.freed) :
+    ∀ lb, (readX dom dR run).CellLabel τ (toHandle via) lb → lb = cell.label := by
   obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
-  rcases hlb with ⟨a, size, owner, kind, purpose, c₁, d₁, y₁, shp₁, ha⟩ | ⟨hnone, _⟩
+  rcases hlb with ⟨a, size, owner, kind, purpose, st, c₁, d₁, y₁, shp₁, ha, -, -⟩ | ⟨hnone, _⟩
   · have ha' : (readX dom dR run).event a =
         some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
       rw [← hgen]
@@ -37,7 +39,10 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       cases ha'
       rfl
     · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
-  · exact (hnone n cell.size o cell.label k p ⟨c', du, cell.layout, shp, by rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩).elim
+  · exact (hnone n cell.size o cell.label k p cell.state ⟨⟨c', du, cell.layout, shp, by
+      rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
+      rw [cellsAt_after dom dom run τ hτ via.loc, hcell]
+      simp only [Option.map_some, toHandle, hgen], hst⟩).elim
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
     cell. -/
@@ -51,10 +56,10 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
   cases r with
   | access c via ev a' d' =>
     cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hs
+    obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hs
     have hf := hn hw
     rw [hcell] at hf
-    rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]
+    rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
     exact hf
   | _ => cases hstep
 
@@ -171,7 +176,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   | grant c' d' cap a' =>
     rcases hform with ⟨a, ha⟩ | ha
     · cases ha
-      obtain ⟨_, cell, hcell, _, hgen⟩ := hc
+      obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
       obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
       refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr),
         fun a size owner l k purpose hcr => (by
@@ -181,14 +186,14 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]
+      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
     · cases ha
   | share c' d' cap =>
     rcases hform with ⟨a, ha⟩ | ha
     · cases ha
     · cases ha
-      obtain ⟨_, cell, hcell, _, hgen⟩ := hc
+      obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
       obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
       refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr),
         fun a size owner l k purpose hcr => (by
@@ -198,7 +203,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]
+      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
   | _ => rcases hform with ⟨a, ha⟩ | ha <;> cases ha
   intro i c d h he houtc hout
