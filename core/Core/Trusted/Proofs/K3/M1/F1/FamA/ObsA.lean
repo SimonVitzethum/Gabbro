@@ -344,15 +344,15 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     · exact ((hnot2 c ⟨m'.qid, m'.label, m'.payload⟩) h2.symm).elim
   · intro i hh e a d hev _ _ _
     exact absurd hev (hacc i hh e a d)
-  · intro i c b sz g o l k pu du ly shp hev hout _
-    rw [hout c] at hout
-    cases hout
-  · intro i c d hh a hev hout _ _
-    rw [hout c] at hout
-    cases hout
-  · intro i c d hh hev hout _
-    rw [hout c] at hout
-    cases hout
+  · intro i c b sz g o l k pu du ly shp hev houtc _
+    rw [hout c] at houtc
+    cases houtc
+  · intro i c d hh a hev houtc _ _
+    rw [hout c] at houtc
+    cases houtc
+  · intro i c d hh hev houtc _
+    rw [hout c] at houtc
+    cases houtc
 
 /-!
   Masked faults over machine A for the F1 family (assignment K3-W1a): a run of `p_fault`
