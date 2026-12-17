@@ -88,6 +88,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Blockers
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.RealiseSeg
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbZeroB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbInvB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbTickB
