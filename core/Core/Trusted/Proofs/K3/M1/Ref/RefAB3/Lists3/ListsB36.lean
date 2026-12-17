@@ -295,7 +295,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · have hlt : 13 < i := hpo.1
         exact absurd hlt (by omega)
       · simp only [tickEvN, reduceCtorEq] at hcase
-      · simp only [touchEvN, reduceCtorEq] at hcase
+      · simp only [touchEvN, touchEvB11, reduceCtorEq] at hcase
     · intro s c₀ d' hs _
       have hc := evsEraseB13_cases hs
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
@@ -432,7 +432,9 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       joinLabel_zero_right,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl, show (3 : Nat) % 2 ^ 64 = 3 from rfl,
       show ¬ (0 : Nat) = 2 by omega, show ¬ (2 : Nat) = 1 by omega,
-      show ¬ (1 : Nat) = 2 by omega, show ¬ (0 : Nat) = 1 by omega]
+      show ¬ (1 : Nat) = 2 by omega, show ¬ (0 : Nat) = 1 by omega,
+      show ¬ (0 : Nat) = 3 by omega, show ¬ (2 : Nat) = 3 by omega,
+      show (M.code rB13).entry 0 = 0 from hpc]
   have hemits4 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t4.view ins')) 0 13
       (t4.atJoin (M.code rB13).joinAt) (.switchDomain 1) switchEvB13
       (((t4.atJoin (M.code rB13).joinAt)).cleared) :=
@@ -510,7 +512,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · obtain ⟨⟨c, hh, hez, -⟩, hb1, hb2⟩ := hz
       have hz1 : 10 < z := ofList_wellFormed_any.hbForward 10 z hb1
       have hz2 : z < 13 := ofList_wellFormed_any.hbForward z 13 hb2
-      interval_cases z | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      interval_cases z <;>
         first
           | (rw [show xEraseB13.event 11 = some tickEvN from rfl] at hez
              simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hez)
