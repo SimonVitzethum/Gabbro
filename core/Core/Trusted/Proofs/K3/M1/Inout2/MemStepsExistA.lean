@@ -90,8 +90,12 @@ theorem alloc_step_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) (hpc : (u.ctl 0).pc = base + 1) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
-      (some (.act 0 (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false))
-        (visibleTo u.ref (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false)))
+      (some (.act 0 (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false
+          (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab))))
+        (visibleTo u.ref (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false
+          (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab))))
         d cell w false)) v ∧
       MemInv base v ∧ (v.ctl 0).pc = base + 2 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc =
