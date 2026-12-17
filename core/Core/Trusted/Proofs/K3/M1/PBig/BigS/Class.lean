@@ -68,9 +68,9 @@ theorem bigCallTable_fst_pos {a n : Nat} (hp : (a, n) ∈ bigCallTable) : 0 < a 
 
 /-- The addresses of the call table, as a disjunction of numerals. -/
 theorem bigCallTable_fst_cases {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
-    a = 15 ∨ a = 32 ∨ a = 49 ∨ a = 71 ∨ a = 89 ∨ a = 94 ∨ a = 117 ∨ a = 143 ∨ a = 161 ∨
-    a = 182 ∨ a = 203 ∨ a = 225 ∨ a = 246 ∨ a = 270 ∨ a = 291 ∨ a = 316 ∨ a = 332 ∨ a = 266 ∨
-    a = 312 ∨ a = 384 ∨ a = 391 ∨ a = 437 ∨ a = 446 ∨
+    a = 15 ∨ a = 31 ∨ a = 47 ∨ a = 78 ∨ a = 98 ∨ a = 104 ∨ a = 127 ∨ a = 153 ∨ a = 173 ∨
+    a = 195 ∨ a = 217 ∨ a = 240 ∨ a = 262 ∨ a = 287 ∨ a = 308 ∨ a = 333 ∨ a = 348 ∨ a = 280 ∨
+    a = 326 ∨ a = 384 ∨ a = 391 ∨ a = 437 ∨ a = 446 ∨
     a = 448 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
@@ -100,7 +100,8 @@ theorem bigTargets_facts {t : Nat} (ht : t ∈ bigJumpTargets) :
     or_false] at ht
   rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rfl | rfl | rfl <;>
+      exact ⟨by omega, by omega, by omega⟩
       exact ⟨by omega, by omega, by omega⟩
 
 /-- The contract `p_big` selects is the generic one (text fact `osOfText p_big = 0`). -/
