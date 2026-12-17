@@ -158,7 +158,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
                           show ((placed p_term)[pc]?).bind Prod.fst = none
                           rw [hnone]
                           rfl
-theorem term_entry_elab : ∀ c, (elaborateText p_term).entry c = 3 := by
+theorem term_entry_elab : ∀ c, (elaborateText p_term).entry c = 7 := by
   intro c
   have h := entry_printTextOf_default pTerm_declPrintable pTerm_textOk pTerm_ne c (by rfl)
   have hdlen : pTermD.length = 7 := rfl
@@ -191,45 +191,45 @@ def TermMsgFrozen (u : CSys) : Prop :=
 def TermInv (u : CSys) : Prop :=
   RefCore u.ref ∧ (∀ c, c ≠ 0 → u.ctl c = Ctl.init (elaborateText p_term) c) ∧
   (∀ c, c ≠ 0 → u.ref.ended c = false) ∧ (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 1 = 0 ∧
-  (((u.ctl 0).pc = 3 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+  (((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
           (u.ctl 0).reg 6 = 0)) ∨
-    ((u.ctl 0).pc = 4 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
           (u.ctl 0).reg 6 = 0)) ∨
-    ((u.ctl 0).pc = 5 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+    ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
           (u.ctl 0).reg 6 = 0)) ∨
-    ((u.ctl 0).pc = 6 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+    ((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 0 ∧
           (u.ctl 0).reg 6 = 0)) ∨
-    ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
-        u.ref.ended 0 = false ∧
-        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
-        u.ref.ended 0 = false ∧
-        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
-        TermMsgFrozen u ∧ u.ref.ended 0 = false ∧
-        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
-        u.ref.ended 0 = false ∧
-        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
     ((u.ctl 0).pc = 11 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
-        ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
     ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
+        TermMsgFrozen u ∧ u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 14 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 15 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧
           (u.ctl 0).reg 6 = 10 - (u.ctl 0).reg 3)) ∨
-    ((u.ctl 0).pc = 13 ∧ True ∧ TermMsgFrozen u ∧
+    ((u.ctl 0).pc = 17 ∧ True ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 13 ∧ True ∧ TermMsgFrozen u ∧
+    ((u.ctl 0).pc = 17 ∧ True ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = true ∧
         ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)))
 
@@ -248,7 +248,7 @@ theorem termInv_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [hinit]
   refine ⟨refCore_init, fun c _ => rfl, fun c _ => rfl, rfl, rfl, Or.inl ⟨?_, rfl, rfl, rfl,
     ⟨rfl, rfl, rfl, rfl⟩⟩⟩
-  show (Ctl.init (elaborateText p_term) 0).pc = 3
+  show (Ctl.init (elaborateText p_term) 0).pc = 7
   simp only [Ctl.init, term_entry_elab]
 /-- The frozen message register is transported by a control-equal successor
     with at least the same received answers. -/
