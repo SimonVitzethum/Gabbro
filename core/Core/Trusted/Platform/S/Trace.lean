@@ -296,7 +296,7 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
     (∃ t th th' c, tr.ends i t ∧ tr.threadAt i t = some th ∧ tr.threadAt (i + 1) t = some th' ∧ th'.buf = [] ∧
       img.decl.ctxOf th.entry = some c ∧
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
-    (∃ t kk u, tr.stopEnds img j t kk u ∧ (tr.thread i = some t ∨
+    (∃ t kk u, tr.stopEnds j t kk u ∧ (tr.thread i = some t ∨
       ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧
         tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash)) ∨ (∃ s, tr[i]? = some (s, SEv.crash)))
