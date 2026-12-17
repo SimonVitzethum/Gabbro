@@ -119,8 +119,12 @@ theorem thread_mem_silent {M : CodeModel} {txt : String} {base : Nat}
         · intro _
           exact ht2 (by omega)
     · cases hs
-    · exact thread_mem_silent_branch F ht ht2 (Or.inl ⟨hpc, rfl⟩) hs
-    · exact thread_mem_silent_branch F ht ht2 (Or.inr ⟨hpc, rfl⟩) hs
+    · exact thread_mem_silent_branch F
+        (⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ : MemBInv base t)
+        ht2 (Or.inl ⟨hpc, rfl⟩) hs
+    · exact thread_mem_silent_branch F
+        (⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ : MemBInv base t)
+        ht2 (Or.inr ⟨hpc, rfl⟩) hs
     · cases hs with
       | @const r0 v0 =>
         have hreg0A : (t.atJoin (M.code txt).joinAt).reg 0 = 512 := hreg0ge (by omega)
