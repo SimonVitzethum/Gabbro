@@ -347,10 +347,7 @@ def lineOfAddr (text : String) (pc : Nat) : Option Nat := ((placed text)[pc]?).b
 /-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or unclosed
     line has none); a jump/branch only where its target reaches an instruction, or the end of the placed
     program: the halt address just past the last line (a fall-through reaches it too, and a target on a
-    trailing empty line is that address), where execution stands still with no instruction. An allocation
-    without a failure channel (`alloc`, whose failure leaves only an empty handle no instruction can test) is
-    not read: the provider may refuse any allocation, so a program allocates with a status (`allocS`,
-    `allocP`) and branches on it. -/
+    trailing empty line is that address), where execution stands still with no instruction. -/
 def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) (f : LineForm) : Bool :=
   match f with
   | .empty => true
@@ -359,7 +356,6 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
       addrIn sizes t = (placed text).length
   | .atom (.branch _ t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome ∨
       addrIn sizes t = (placed text).length
-  | .atom (.alloc ..) => false
   | .atom _ => true
   | .assign _ _ => true
   | .ifL _ => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
