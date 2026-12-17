@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.NoLeakParts
+public import Core.Trusted.Proofs.AB.NoLeakParts
 
 /-
   A and B agree on leak freedom. A handle B finds a context holding at its end is in A's list of the
