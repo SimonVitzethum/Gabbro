@@ -23,7 +23,7 @@ open Gabbro.Core.Goal
 theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_term h) {y : Execution} (hyE : M.execsB p_term h y)
     {t : TCtl} (ht : termInv t)
-    (hAsk : (∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 3 ∧ t.owed = none)) :
+    (hAsk : (∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 7 ∧ t.owed = none)) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧ (∀ e ∈ tail, termTailForm e) ∧
       ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
