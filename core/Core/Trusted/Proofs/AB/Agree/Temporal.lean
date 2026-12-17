@@ -45,9 +45,9 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     {k : Nat} {c : Ctx} {h : Handle} (hh : (readX dom dR run).Holds c h k) :
     ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
   obtain ⟨s, hsk, hgives, _⟩ := hh
-  rcases hgives with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
     ⟨c3, hs3, hes, _, hm3⟩
-  · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, hes⟩, hsk⟩
+  · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, shp, hes⟩, hsk⟩
   · obtain ⟨cap', a', hrs, hcap⟩ := run_grant_of hes
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
     have hl : cap'.loc = h.base := congrArg Handle.base hcap
@@ -123,7 +123,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
     have hend : (run[f]?).bind Step.capEnded = some via := by
       rw [List.getElem?_eq_getElem hfl]
-      rcases hr' with ⟨d', hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+      rcases hr' with ⟨d', _, hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
     by_cases hkf : StepHb run i f
     · exact stepHb_read hR hkf
     · refine (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
@@ -180,7 +180,7 @@ theorem end_used {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX
     ∃ r cap, run[f]? = some r ∧ r.capUsed = some cap ∧ cap.loc = base ∧ cap.gen = g := by
   obtain ⟨hfl, c, via, hb, hg, hr⟩ := ends_step h
   refine ⟨run[f], via, List.getElem?_eq_getElem hfl, ?_, hb, hg⟩
-  rcases hr with ⟨d, hr⟩ | hr | hr <;> rw [hr] <;> rfl
+  rcases hr with ⟨d, _, hr⟩ | hr | hr <;> rw [hr] <;> rfl
 
 /-- Every grant of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_confined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
