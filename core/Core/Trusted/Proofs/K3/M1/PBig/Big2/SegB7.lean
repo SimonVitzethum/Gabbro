@@ -32,14 +32,14 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 3))
- (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).cells
       b = upd u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 3)).loc ((u.ref.cells (((((u.ctl
       0).atJoin (elaborateText p_big))).cap 3)).loc).map fun cell => { cell with state := .freed }) b := fun
       b => rfl
   have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 3))
  (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).atJoin
-     (elaborateText p_big))).ctlLab))).cells loc = some cell →
+     (elaborateText p_big))).ctlLab)))).cells loc = some cell →
       ∃ c0, u.ref.cells loc = some c0 ∧ cell.gen = c0.gen ∧
         (loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 3)).loc → cell.state = .freed) ∧ (loc ≠
             (((((u.ctl 0).atJoin (elaborateText p_big))).cap 3)).loc → cell = c0) := by
@@ -63,7 +63,7 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 3))
  (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).
-     tJoin (elaborateText p_big))).ctlLab)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+     tJoin (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
          (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
