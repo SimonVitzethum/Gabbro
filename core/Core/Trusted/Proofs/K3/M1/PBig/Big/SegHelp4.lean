@@ -33,7 +33,8 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     (hfreceived : (Step.apply u.ref st).received = u.ref.received)
     (hpcge : (u.ctl 0).pc ≤ l0.pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
-      upd u.ctl c l0, upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
+      upd u.ctl c l0, upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hfshape : (Step.apply u.ref st).shapeLab = u.ref.shapeLab := by rfl) :
     PBigInv ⟨Step.apply (Step.apply u.ref st) (.tick c d rd), upd u.ctl c l0,
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
@@ -97,7 +98,7 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -112,13 +113,13 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show l0.lab r = 0 ∨ l0.lab r = 1 <<< 64
+      · show l0.lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show l0.capLab r = 0 ∨ l0.capLab r = 1 <<< 64
+      · show l0.capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show l0.msgLab r = 0 ∨ l0.msgLab r = 1 <<< 64
+      · show l0.msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -162,7 +163,8 @@ theorem inv_jumpStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {st
     (hfreceived : (Step.apply u.ref st).received = u.ref.received)
     (hpcge : (u.ctl 0).pc ≤ t)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
-      upd u.ctl c { l0 with pc := t }, upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
+      upd u.ctl c { l0 with pc := t }, upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hfshape : (Step.apply u.ref st).shapeLab = u.ref.shapeLab := by rfl) :
     PBigInv ⟨Step.apply (Step.apply u.ref st) (.tick c d rd), upd u.ctl c { l0 with pc := t },
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
@@ -226,7 +228,7 @@ theorem inv_jumpStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {st
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -241,13 +243,13 @@ theorem inv_jumpStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {st
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show l0.lab r = 0 ∨ l0.lab r = 1 <<< 64
+      · show l0.lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show l0.capLab r = 0 ∨ l0.capLab r = 1 <<< 64
+      · show l0.capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show l0.msgLab r = 0 ∨ l0.msgLab r = 1 <<< 64
+      · show l0.msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -314,7 +316,7 @@ theorem inv_jumpStep0 {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {d
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, by exact hu.shapeLab⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -329,13 +331,13 @@ theorem inv_jumpStep0 {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {d
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show l0.lab r = 0 ∨ l0.lab r = 1 <<< 64
+      · show l0.lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show l0.capLab r = 0 ∨ l0.capLab r = 1 <<< 64
+      · show l0.capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show l0.msgLab r = 0 ∨ l0.msgLab r = 1 <<< 64
+      · show l0.msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he

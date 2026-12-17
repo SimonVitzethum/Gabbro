@@ -54,15 +54,11 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega)
         rw [hcap4] at hw4
         exact absurd hw4 (by decide)⟩
-  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 =
-      1 <<< 64 := (hu.labs 0 2).1
-  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 =
-      1 <<< 64 := (hu.labs 0 3).1
-  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
-      p_big))).capLab 4 = 1 <<< 64 := (hu.labs 0 4).2.1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab = 1 <<< 64 :=
-    ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1
+  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 := (hu.labs 0 3).1
+  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 := (hu.labs 0 4).2.1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
+    ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.access 0 (((u.ctl 0).atJoin
       (elaborateText p_big)).cap 4) ⟨0, .write, (((u.ctl 0).atJoin (elaborateText p_big))).addr 4 3,
@@ -138,7 +134,7 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0 hsize.1
-    · exact joinLabel_mem (joinLabel_mem hl2 hl3) (joinLabel_mem hcapLab4 hctlLab0)
+    · exact Or.inl (joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab4 hctlLab0))
     · intro _
       exact hreg2
 /-- Act classification at program counter `86` of `p_big`: the comparison. -/
@@ -181,25 +177,18 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       hcell4
     simp only [cellLabel, hcell']
     exact hlabel4
-  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
-      p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
-  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
-      p_big))).capLab 4 = 1 <<< 64 := (hu.labs 0 4).2.1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab = 1 <<< 64 :=
-    ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 := (hu.labs 0 1).2.1
+  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 := (hu.labs 0 4).2.1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
+    ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel (joinLabel
       (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 4)))
       (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 4)))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 ∨ (joinLabel (joinLabel (joinLabel
-      (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
-      (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 4)))
-      (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
-      ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 4)))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 1 <<< 64 := by
-    exact joinLabel_mem (joinLabel_mem (joinLabel_mem (Or.inl hcellLabel1) (Or.inl hcellLabel4)) (joinLabel_mem
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
+    exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero hcellLabel1 hcellLabel4)
+        (joinLabel_eq_zero
         hcapLab1 hcapLab4)) hctlLab0
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).setRel 6
       (if u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) =
