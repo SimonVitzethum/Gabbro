@@ -102,7 +102,7 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -129,7 +129,7 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -217,7 +217,7 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -244,7 +244,7 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -332,7 +332,7 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -359,7 +359,7 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -447,7 +447,7 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; unfold GenCapRange GenCapRangeB at h; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; rw [←hpc'] at h; unfold GenCapRange GenCapRangeB at h; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -474,7 +474,7 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; unfold LinkPair LinkPairB at hpp; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; rw [←hpc'] at hpp; unfold LinkPair LinkPairB at hpp; omega))
 
 theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
