@@ -57,6 +57,7 @@ theorem evsProto28_cases {i : Nat} {e : Ev} (h : evsProto28[i]? = some e) :
 theorem k3m1_nv230_j27 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r28 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 27 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -259,7 +260,8 @@ theorem k3m1_nv230_j27 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨r28, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r28_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xProto28, hexecs, ?_⟩
+    r28_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xProto28, hexecs, ?_⟩
   intro hg
   have h27 : Execution.ProtocolsKept xProto28 (M.decl r28).protocol := hg
   have hproto : (M.decl r28).protocol 0 = some [(0, 0, 1)] := by

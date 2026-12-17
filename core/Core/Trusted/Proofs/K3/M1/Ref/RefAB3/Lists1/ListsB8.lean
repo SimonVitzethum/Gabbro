@@ -117,6 +117,7 @@ theorem evsRequire12_no_recv {i c : Nat} {m : Message}
 theorem k3m1_nv230_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r12 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 15 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -200,7 +201,8 @@ theorem k3m1_nv230_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsRequire12_no_alloc hi).elim)
   refine ⟨r12, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r12_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xRequire12, hexecs, ?_⟩
+    r12_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xRequire12, hexecs, ?_⟩
   intro hg
   have h15 : Required xRequire12 := hg
   obtain ⟨j, -, -, hbh, -⟩ := h15 0 0 7 rfl
@@ -308,6 +310,7 @@ theorem evsClause15_no_recv {i c : Nat} {m : Message}
 theorem k3m1_nv230_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r15 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 21 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -391,7 +394,8 @@ theorem k3m1_nv230_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsClause15_no_alloc hi).elim)
   refine ⟨r15, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r15_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xClause15, hexecs, ?_⟩
+    r15_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xClause15, hexecs, ?_⟩
   intro hg
   have h21 : ClausesKept xClause15 := hg
   exact Bool.false_ne_true (h21 0 0 false rfl)

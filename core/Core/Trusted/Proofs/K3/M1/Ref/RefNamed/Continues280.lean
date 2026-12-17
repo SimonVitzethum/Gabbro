@@ -338,11 +338,11 @@ theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- NV:280: a refused well-formed text breaking continuation over A. -/
 theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r280 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
       ¬ M.Continues p h := by
   obtain ⟨h, hrows, hcpu⟩ := r280_rowsHold hE
   refine ⟨r280, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r280_wellFormed, hrows, ?_⟩
+    r280_wellFormed, hrows, hcpu, ?_⟩
   intro hcont
   have hpcInit : ((M.init r280).ctl 0).pc = 0 := by
     show (Ctl.init (M.code r280) 0).pc = 0

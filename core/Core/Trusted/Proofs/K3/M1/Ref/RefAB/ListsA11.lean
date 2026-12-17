@@ -53,12 +53,14 @@ theorem r27_wellFormed : WellFormedText r27 :=
 theorem k3m1_nv228_j27 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r27 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 27 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r27, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r27_wellFormed, rowsHold_printNil hE r27_textOk r27_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r27_wellFormed, rowsHold_printNil hE r27_textOk r27_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   have hcode : M.code r27 = elaborateText r27 :=
     code_eq_elaborate hE (devices_printNil r27_textOk r27_ne)
   have hpc0 : ((M.init r27).ctl 0).pc = 0 := by
