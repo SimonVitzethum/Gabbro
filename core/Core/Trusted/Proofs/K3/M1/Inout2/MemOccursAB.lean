@@ -158,12 +158,15 @@ theorem alloc_live_mem {M : CodeModel} {txt : String} {base : Nat}
     subst hi
     cases hexec with
     | allocS k st size label kind purpose layout exec base1 _ _ _ _ _ _ =>
-      have hb1 : base1 = 0 := hev.2.2.1.symm
+      have hb1 : base1 = 0 := by
+        simp only [Option.some.injEq, CEv.act.injEq, Step.alloc.injEq] at hev
+        exact hev.2.2.1.symm
       subst hb1
       simp only [Step.apply, applyOpt, State.charge, upd]
       exact ⟨_, rfl, rfl⟩
     | allocSFail k st size label kind purpose layout exec =>
-      simp only [Option.some.injEq, CEv.act.injEq, reduceCtorEq] at hev
+      simp only [Option.some.injEq, CEv.act.injEq] at hev
+      cases hev.2.1
   | env h1 h2 => cases hev
   | spec h1 h2 h3 h4 h5 h6 h7 => cases hev
   | noise h1 h2 => cases hev
