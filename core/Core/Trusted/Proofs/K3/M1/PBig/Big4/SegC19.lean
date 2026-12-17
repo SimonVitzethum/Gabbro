@@ -101,7 +101,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 1 :=
-    hu.regVals.2.2.1 (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
+    hu.regVals.2.2.1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))
   obtain ⟨⟨kp, hkp⟩, hple⟩ := hpw
   have hpw0 : 0 < h.pageWords := by
     rw [hkp]
@@ -173,7 +173,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
+          fun _ => hreg3⟩
       · exact fun h => absurd h (by omega)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
@@ -446,7 +446,7 @@ theorem act_shareBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
+          fun _ => hu.regVals.2.2.1 (by omega)⟩
       · exact fun h => absurd h (by omega)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
@@ -464,8 +464,6 @@ theorem act_shareBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
-/-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
-    segment on allocation failure. -/
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
 theorem act_shareJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
