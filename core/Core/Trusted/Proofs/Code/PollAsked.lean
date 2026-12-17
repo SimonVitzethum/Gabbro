@@ -146,9 +146,9 @@ theorem waitingB_pollAsked_erfuellbar :
     (tm := 0) (tq := 0) (h := ⟨0, 0, true⟩) hnot1 hev1 (.here (.done _)) rfl rfl (by decide) rfl
     (by rw [hheld1]; exact List.mem_cons_self) (by rw [hheld0]; exact List.mem_cons_self)
     rfl rfl rfl ?_ hnot0 (Or.inl rfl) pollExecB_eventsOf ?_ rfl rfl ?_ ?_ ?_
-  · refine ⟨0, 1, 0, 0, .data, 0, ⟨2, 0, fun _ => none, rfl⟩, by decide, ?_, ?_⟩
+  · refine ⟨0, 1, 0, 0, .data, 0, ⟨2, 0, fun _ => none, _, rfl⟩, by decide, ?_, ?_⟩
     · intro f hf
-      rcases hf with ⟨_, _, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ <;>
+      rcases hf with ⟨_, _, _, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ <;>
         (rcases pollExecB_event_cases hf with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
           cases h)
     · intro k hk
