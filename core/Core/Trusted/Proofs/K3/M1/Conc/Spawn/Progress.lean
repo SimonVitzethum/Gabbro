@@ -160,7 +160,7 @@ theorem sj_act_jump_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     {u v : CSys} (hu : SjInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 none false d cell w rd)) v)
-    (hpc : (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 13) : (v.ctl 0).pc = 12 := by
+    (hpc : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13) : (v.ctl 0).pc = 12 := by
   revert hpc
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
@@ -181,7 +181,7 @@ theorem sj_act_jump_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · cases hexec
       simp only [upd, ↓reduceIte]
 
-/-- The address after a join step of context `0` is `6`. -/
+/-- The address after a join step of context `0` is `9`. -/
 theorem sj_act_join_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u v : CSys} (hu : SjInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
