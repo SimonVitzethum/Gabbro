@@ -432,25 +432,25 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep,
           fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd), hpos, hpb, hps, hbnd, hgen⟩)))
-      | grant c' d cap a =>
+      | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩, ha, hdev⟩ := ho
+        obtain ⟨_, hd, ⟨hheld, _⟩, ha, hshp, hdev⟩ := ho
         subst ha
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd, hdev,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
             hg' hgive hnone, (hconf _ _ _ _ _ (hep ▸ hpe)).2⟩))))
-      | share c' d cap =>
+      | share c' d cap shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩, hdev⟩ := ho
+        obtain ⟨_, hd, ⟨hheld, _⟩, hshp, hdev⟩ := ho
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd, hdev,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, shp, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
             hg' hgive hnone, (hsh _ _ _ _ (hep ▸ hpe)).2⟩))))
       | writeBack l =>
