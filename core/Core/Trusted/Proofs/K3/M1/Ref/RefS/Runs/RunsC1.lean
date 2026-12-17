@@ -95,7 +95,7 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (declsWF_switch_append (ds := [.durable 0 1, .recover [.eq 0 1]]) (n := 10018)
         hprint hentry (by omega) declsWF_recoverDurable)
       (rText_entries hprint hentry), hhw, hosOk,
-    ⟨⟨_, hrun⟩, hkeep⟩, hrun, ?_⟩
+    ⟨⟨_, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.CrashConsistent [(S.SState.start os, .crash)]
     (M.simage (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])) at hget
@@ -128,6 +128,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.outside 1 0, .switch 10005 10005])) os ∧
       S.Runs (M.simage (rText [.outside 1 0, .switch 10005 10005])) os hw tr ∧
       S.SRun (M.simage (rText [.outside 1 0, .switch 10005 10005])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.outside 1 0, .switch 10005 10005])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.outside 1 0, .switch 10005 10005])) hw s).getD 5 True := by
   have hprint : ∀ d ∈ ([.outside 1 0, .switch 10005 10005] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -201,7 +202,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.outside 1 0]) (n := 10005) hprint hentry (by omega) declsWF_outside)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.Confined [(S.SState.start S.genericOs, .exec 0 0)]
     (M.simage (rText [.outside 1 0, .switch 10005 10005])) hw at hget

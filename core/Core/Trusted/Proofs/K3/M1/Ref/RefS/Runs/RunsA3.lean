@@ -27,6 +27,7 @@ theorem ref232_14 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10014 10014]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10014 10014])) os ∧ S.Runs (M.simage (rText [.switch 10014 10014])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10014 10014])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10014 10014])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10014 10014])) hw s).getD 14 True := by
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -59,7 +60,7 @@ theorem ref232_14 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10014) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10014) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.CryptoHygiene [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10014 10014])) at hget
   obtain ⟨_, _, _, hcrypto, _, _, _, _, _, _, _⟩ := hget
@@ -100,6 +101,7 @@ theorem ref232_24 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10024 10024]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10024 10024])) os ∧ S.Runs (M.simage (rText [.switch 10024 10024])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10024 10024])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10024 10024])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10024 10024])) hw s).getD 24 True := by
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -131,7 +133,7 @@ theorem ref232_24 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10024) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10024) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.SwitchesDeclared [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10024 10024])) at hget
   have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0)][0]? =
@@ -191,6 +193,7 @@ theorem ref232_27 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10027 10027]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10027 10027])) os ∧ S.Runs (M.simage (rText [.switch 10027 10027])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10027 10027])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10027 10027])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10027 10027])) hw s).getD 27 True := by
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -229,7 +232,7 @@ theorem ref232_27 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10027) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10027) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.Typed [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10027 10027])) at hget
   have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0)][0]? =

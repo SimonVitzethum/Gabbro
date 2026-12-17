@@ -31,6 +31,7 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.faults 1 none, .switch 10026 10026])) os ∧
       S.Runs (M.simage (rText [.faults 1 none, .switch 10026 10026])) os hw tr ∧
       S.SRun (M.simage (rText [.faults 1 none, .switch 10026 10026])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.faults 1 none, .switch 10026 10026])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.faults 1 none, .switch 10026 10026])) hw s).getD 26 True := by
   have hprint : ∀ d ∈ ([.faults 1 none, .switch 10026 10026] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -131,7 +132,7 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.faults 1 none]) (n := 10026) hprint hentry (by omega) declsWF_faults)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.AnswersCurrent [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0)]
     (M.simage (rText [.faults 1 none, .switch 10026 10026])) at hget

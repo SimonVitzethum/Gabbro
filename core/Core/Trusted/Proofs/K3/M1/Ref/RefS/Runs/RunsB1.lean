@@ -30,6 +30,7 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.memLimit 0 1, .switch 10008 10008])) os ∧
       S.Runs (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) os hw tr ∧
       S.SRun (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) hw s).getD 8 True := by
   have hprint : ∀ d ∈ ([.memLimit 0 1, .switch 10008 10008] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -159,7 +160,7 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.memLimit 0 1]) (n := 10008) hprint hentry (by omega) declsWF_memLimit)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.MemoryWithin [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2)]
     (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) at hget
@@ -266,6 +267,7 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.budget 0 1, .switch 10016 10016])) os ∧
       S.Runs (M.simage (rText [.budget 0 1, .switch 10016 10016])) os hw tr ∧
       S.SRun (M.simage (rText [.budget 0 1, .switch 10016 10016])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.budget 0 1, .switch 10016 10016])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.budget 0 1, .switch 10016 10016])) hw s).getD 16 True := by
   have hprint : ∀ d ∈ ([.budget 0 1, .switch 10016 10016] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -363,7 +365,7 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.budget 0 1]) (n := 10016) hprint hentry (by omega) declsWF_budget)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.BudgetsMet [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
     (M.simage (rText [.budget 0 1, .switch 10016 10016])) at hget
