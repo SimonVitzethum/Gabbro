@@ -233,6 +233,7 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
     omega
   · intro s hs _
     omega
+  · exact Nat.zero_le 0
   · intro hh
     cases hh
   · intro p hp
