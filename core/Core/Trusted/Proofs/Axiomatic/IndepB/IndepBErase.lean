@@ -24,30 +24,37 @@ def hE : Handle := ⟨0, 0, true⟩
 /-- The write event used by the erasure run. -/
 def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
 
-/-- The event list for erasure independence: secret allocation, write, domain switch. -/
-def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0, .switchDomain 0 5]
+/-- The event list for erasure independence: secret allocation, write, free, domain switch. The free ends
+    the cell before the switch (the new `NoLeak` switch clause) without erasing it, so erasure still fails. -/
+def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
+  .free 0 hE 0 0, .switchDomain 0 5]
 
 /-- The run for erasure independence. -/
 def xErase : Execution := Execution.ofList evsE (fun _ => 0)
 
-/-- Every event of the erasure run is one of its three list entries. -/
+/-- Every event of the erasure run is one of its four list entries. -/
 theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-    (i = 1 ∧ e = .access hE eWrE none 0) ∨ (i = 2 ∧ e = .switchDomain 0 5) := by
+    (i = 1 ∧ e = .access hE eWrE none 0) ∨ (i = 2 ∧ e = .free 0 hE 0 0) ∨
+    (i = 3 ∧ e = .switchDomain 0 5) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
-  have hlt : i < 3 := (List.getElem?_eq_some_iff.mp h').1
+  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
+    .free 0 hE 0 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
+  have hlt : i < 4 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
     exact Or.inl ⟨rfl, h'.symm⟩
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr (Or.inl ⟨rfl, h'.symm⟩)
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
-    exact Or.inr (Or.inr ⟨rfl, h'.symm⟩)
+    exact Or.inr (Or.inr (Or.inl ⟨rfl, h'.symm⟩))
+  · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
+    exact Or.inr (Or.inr (Or.inr ⟨rfl, h'.symm⟩))
 
-/-- Membership in the erasure list is one of the three entries. -/
+/-- Membership in the erasure list is one of the four entries. -/
 theorem xErase_mem_cases : ∀ {e : Ev}, e ∈ evsE →
-    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hE eWrE none 0 ∨ e = .switchDomain 0 5 := by
+    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hE eWrE none 0 ∨
+    e = .free 0 hE 0 0 ∨ e = .switchDomain 0 5 := by
   intro e he
   simp only [evsE, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -71,13 +78,13 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
     · cases heq
   · exact h.1
   · have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the erasure run goes forward. -/
 theorem xErase_hb : ∀ a b, Hb xErase a b → a < b := fun _ _ h =>
@@ -89,43 +96,60 @@ theorem xErase_wf : xErase.WellFormed := ofList_wf _ _ xErase_sw
 /-- Program order links allocation to the write and the write to the switch. -/
 theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Program order links the write to the switch. -/
+/-- Program order links the write to the free. -/
 theorem xErase_po12 : xErase.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The erasure run ends no cell. -/
-theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
+/-- Program order links the free to the switch. -/
+theorem xErase_po23 : xErase.po 2 3 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The erasure run ends its one cell at the free, index `2`. -/
+theorem xErase_ends : ∀ f base gen, xErase.Ends f base gen → f = 2 ∧ base = 0 ∧ gen = 0 := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
-    rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  rcases hE with ⟨c, h, d, shp, heq, hb, hg⟩ | ⟨c, h, heq, hb, hg⟩ | ⟨c, h, heq, hb, hg⟩
+  · rcases xErase_cases f _ heq with ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩
+    · cases he
+    · cases he
+    · cases he
+      exact ⟨hf, hb.symm, hg.symm⟩
+    · cases he
+  · rcases xErase_cases f _ heq with ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩ <;> cases he
+  · rcases xErase_cases f _ heq with ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩ <;> cases he
 
 /-- The erasure run gives away no handle except by allocation. -/
-theorem xErase_noLoses : ∀ c h l, l ≠ 2 → ¬ xErase.Loses c h l := by
+theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h l := by
   intro c h l hl2 hL
   simp only [Execution.Loses] at hL
   rcases hL with ⟨d, a, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
-  · rcases xErase_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, -⟩
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_cases l _ heq with ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩
+    · cases he
+    · cases he
+    · subst h1
+      exact absurd rfl hl2.1
+    · cases he
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, -⟩ | ⟨h1, -⟩
     · subst h1
       cases heq
     · subst h1
       cases he
     · subst h1
-      exact absurd rfl hl2
+      cases he
+    · subst h1
+      exact absurd rfl hl2.2
 
 /-- The erasure run is spatially safe. -/
 theorem xErase_spatial : Spatial xErase := by
   refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xErase_cases i _ hi
-  rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩
+  rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
   · cases heq
   · cases he
     refine ⟨?_, ?_, ?_⟩
@@ -135,13 +159,14 @@ theorem xErase_spatial : Spatial xErase := by
       omega
     · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · cases heq
+  · cases heq
 
 /-- The erasure run is temporally safe. -/
 theorem xErase_temporal : Temporal xErase := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, rfl⟩
+    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, he2⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
     · cases he
       have hu' : h = hE ∧ (eWrE).ctx = c := hu
@@ -155,27 +180,49 @@ theorem xErase_temporal : Temporal xErase := by
             have a2 := xErase_hb l 1 h2
             omega)⟩
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
-          fun f hf => (xErase_noEnds f 0 0 hf).elim⟩
+          fun f hf => by
+            obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
+            exact Or.inr (hf2 ▸ Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12))⟩
+    · cases he2
+      have hu' : h = hE ∧ (0 : Nat) = c := hu
+      obtain ⟨hHh, hctx⟩ := hu'
+      subst hHh
+      subst hctx
+      refine ⟨?_, ?_⟩
+      · exact ⟨0, Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12), Or.inl ⟨1, 0, 1, .data, 0, 0, _, _, rfl, rfl⟩,
+          fun l h1 h2 => xErase_noLoses _ _ _ (by
+            have a1 := xErase_hb 0 l h1
+            have a2 := xErase_hb l 2 h2
+            omega)⟩
+      · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩,
+          Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12), noCrashBetween_ofList rfl,
+          fun f hf => by
+            obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
+            exact hf2 ▸ Or.inr (Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12))⟩
     · exact (hu : False).elim
   · intro i c key dest hev
-    rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nl v purpose algo dur nf hev
-    rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
-    exact (xErase_noEnds f base gen hf).elim
+    obtain ⟨hf2, -, -⟩ := xErase_ends f base gen hf
+    obtain ⟨hg2, -, -⟩ := xErase_ends g base gen hg
+    exact hf2.trans hg2.symm
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, _, _, heq⟩ := hca
     obtain ⟨c', dur', _, _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       have hc := xErase_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · exact h
+      · cases heq2
       · cases heq2
       · cases heq2
     have hb0 : b = 0 := by
       have hc := xErase_cases b _ heq'
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · exact h
+      · cases heq2
       · cases heq2
       · cases heq2
     exact ha0.trans hb0.symm
@@ -187,9 +234,10 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
     intro a b s g o l k p ha
     obtain ⟨c, dur, _, _, heq⟩ := ha
     have hc := xErase_cases a _ heq
-    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
+    · cases heq2
     · cases heq2
     · cases heq2
   refine ⟨?_, ?_⟩
@@ -199,29 +247,33 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
     obtain ⟨c', dur', _, _, heq'⟩ := hb
     have ha0 : a = 0 := by
       have hc := xErase_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · exact h
+      · cases heq2
       · cases heq2
       · cases heq2
     have hb0 : b = 0 := by
       have hc := xErase_cases b _ heq'
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · exact h
+      · cases heq2
       · cases heq2
       · cases heq2
     exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩ | ⟨_, heq⟩
+      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · exact h
+      · cases heq
       · cases heq
     have hj1 : j = 1 := by
       have hc := xErase_cases j _ hj
-      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩ | ⟨_, heq⟩
+      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · exact h
+      · cases heq
       · cases heq
     subst hi1
     subst hj1
@@ -237,51 +289,69 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
       · cases heq
       · rw [Ev.access.injEq] at heq
         cases heq.2.2.1
       · cases heq
+      · cases heq
     · intro i c m ch r a hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d h a hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xErase_cases i _ hi
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         have hc := xErase_cases i _ hi
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d h hi hh
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, rfl⟩
+      · cases heq
+      · cases heq
+      · cases heq
+      · intro _
+        obtain ⟨s, -, hg, -⟩ := hh
+        rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
+          ⟨d', a', hev⟩ | ⟨d', hev⟩ | ⟨h0, hev, -, -, -⟩ | ⟨c', hs, hev, -, -⟩
+        · rcases xErase_cases s _ hev with ⟨rfl, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩
+          · have hb0 : h.base = 0 ∧ h.gen = 0 := by
+              simp only [Ev.alloc.injEq] at hev
+              exact ⟨hev.2.1, hev.2.2.2.1⟩
+            exact ⟨2, Or.inl ⟨0, hE, 0, 0, rfl, hb0.1.symm, hb0.2.symm⟩, Hb.po xErase_po23⟩
+          · cases he2
+          · cases he2
+          · cases he2
+        · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
-        have hc := xErase_cases i _ hi
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases xErase_cases a _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
-        have hc := xErase_cases i _ hi
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases xErase_cases w _ hw with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c₀ c hsx l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xErase_cases i _ hi
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         have hc := xErase_cases i _ hi
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h a hi
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The erasure run keeps locks, provenance, time and flows. -/
 theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ ConstTime xErase (some 0) ∧
     NoDownFlow xErase := by
@@ -289,19 +359,19 @@ theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ 
   · constructor
     · intro i c l rank hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c l hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur _ _ _ hi
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The erasure run keeps hygiene and budgets. -/
 theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 8) := by
@@ -310,57 +380,63 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, _, heq⟩ := hc
       have hcases := xErase_cases n _ heq
-      rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+      · cases heq2
       · cases heq2
       · cases heq2
     · intro i c key nonce purpose algo d nf hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c a b dur fa fb hct
       constructor <;> intro n size owner label purpose hc
       · have hc := xErase_cases i _ hct
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · have hc := xErase_cases i _ hct
-        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 8
       (by intro e he
-          rcases xErase_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
+          rcases xErase_mem_cases he with rfl | rfl | rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 8; omega)
 
 /-- The erasure run violates erasure: the secret cell was written after its creation and never erased. -/
 theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
   intro h
-  have hno : ∀ s d', xErase.po s 2 → xErase.event s ≠ some (.switchDomain 0 d') := by
+  have hno : ∀ s d', xErase.po s 3 → xErase.event s ≠ some (.switchDomain 0 d') := by
     intro s d' hs heq
     have hlt := xErase_hb _ _ (Hb.po hs)
-    rcases xErase_cases s _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨hs2, _⟩
+    rcases xErase_cases s _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨hs2, _⟩
+    · cases heq2
     · cases heq2
     · cases heq2
     · exact absurd hs2 (Nat.ne_of_lt hlt)
-  have hnosp : ∀ s c0 d', xErase.event s = some (.spawn c0 0 d') → ¬ Hb xErase s 2 := by
+  have hnosp : ∀ s c0 d', xErase.event s = some (.spawn c0 0 d') → ¬ Hb xErase s 3 := by
     intro s c0 d' hs _
-    rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  have hdom : xErase.DomainAt 0 2 0 := Or.inr ⟨fun s d' hpo hev => absurd hev (hno s d' hpo), Or.inr ⟨hnosp, rfl⟩⟩
+    rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  have hdom : xErase.DomainAt 0 3 0 := Or.inr ⟨fun s d' hpo hev => absurd hev (hno s d' hpo), Or.inr ⟨hnosp, rfl⟩⟩
   have hdom1 : xErase.DomainAt 0 1 0 :=
     Or.inr ⟨fun s d' hpo hev => (by
       have hlt := xErase_hb _ _ (Hb.po hpo)
-      rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨hs2, _⟩
+      rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨hs2, _⟩
+      · cases heq
       · cases heq
       · cases heq
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
-      rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
-  rcases h.1 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
+      rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
+  rcases h.1 3 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
     (by omega) with ⟨z, hzdisj⟩ | ⟨hcr, _⟩
-  · rcases hzdisj with ⟨⟨c, h, hev, -⟩, -, -⟩ | ⟨-, h1z, hz2⟩
-    · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · omega
+  · rcases hzdisj with ⟨⟨c, h, hev, -⟩, -, -⟩ | ⟨hz1, h1z, hz2⟩
+    · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · have hz2' : z = 2 := by omega
+      subst hz2'
+      rcases hz1 with ⟨_, _, _, _, _, _, _, _, _, _, _, hev, _⟩ | ⟨_, hev, _⟩ <;>
+        rcases xErase_cases 2 _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact noCrashBetween_ofList rfl hcr
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
