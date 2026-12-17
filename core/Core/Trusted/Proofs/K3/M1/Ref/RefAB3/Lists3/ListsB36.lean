@@ -491,9 +491,11 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rcases hz1 with hz1 | hz1
       · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, hez, -, -, -⟩ := hz1
         interval_cases z <;>
-          simp only [show xEraseB13.event 11 = some tickEvN from rfl,
-            show xEraseB13.event 12 = some touchEvN from rfl, tickEvN, touchEvN,
-            Option.some.injEq, reduceCtorEq] at hez
+          first
+            | (rw [show xEraseB13.event 11 = some tickEvN from rfl] at hez
+               simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hez)
+            | (rw [show xEraseB13.event 12 = some touchEvN from rfl] at hez
+               simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
       · obtain ⟨v, hfault, -⟩ := hz1
         have hfev : xEraseB13.event z = some (.fault 512 v) := hfault
         interval_cases z <;>
