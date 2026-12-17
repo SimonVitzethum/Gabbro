@@ -35,9 +35,9 @@ def BInvD (hw : Hw) (t : TCtl) : Prop :=
   BInv t ∧ ∀ p, t.owed = some p →
     p.cell = hw.timingCell 0 ∧
     (p.ins = .send 0 0 0 0 false none →
-      p.view = ⟨0, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨0, 1, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
+      p.view = ⟨3, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨3, 4, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
     (p.ins = .jump 3 →
-      p.view = ⟨1, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨1, 0, 0, fun _ => 0, fun _ => 0, [], 0⟩)
+      p.view = ⟨4, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨4, 3, 0, fun _ => 0, fun _ => 0, [], 0⟩)
 
 /-- The six phases of a strengthened-invariant control, with their addresses and owed shapes. -/
 theorem bInvD_phase {hw : Hw} {t : TCtl} (ht : BInvD hw t) :
