@@ -149,7 +149,7 @@ theorem obl_c8 {M : CodeModel} (hM : M.elaborate = elaborateText)
         refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨(t.atJoin (M.code p_big).joinAt).cap 1, l, vv,
-            dur (.crypto 1 (some 2) 3 none), nf, by rw [hai]⟩)))))))))))))), ?_⟩
+            dur (.crypto 1 (some 2) 3 none), nf, by rw [hai]⟩))))))))))), ?_⟩
         refine bInv_of_pc_range hM
           (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
             ⟨by omega, by omega⟩))
@@ -201,7 +201,7 @@ theorem obl_c9 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).cap 1,
-          ((t.atJoin (M.code p_big).joinAt).cap 3).base, rfl⟩))))))))))))))), ?_⟩
+          ((t.atJoin (M.code p_big).joinAt).cap 3).base, rfl⟩)))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
