@@ -46,7 +46,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       i.readsArrival)), AllowedStepMem st) := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hpcbase, hreg0, hreg2a, hreg2b, hreg3a,
-    hreg3b, hreg3c, hfreed, hcell⟩ := hu
+    hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
   obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, hr12, hr13, hr14,
     hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23, hr24, hr25, hr26, hr27, hr28,
     hr29, hr30, hr31, hr32⟩ := href
@@ -123,7 +123,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       exact hfreed (Or.inl hpc)
     · refine ⟨?_, ?_⟩
       · rw [hshapeTick]
-        exact hcell.1
+        exact hcellInv.1
       · intro hle
         rw [hpc'] at hle
         omega
@@ -145,7 +145,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       simp only [hreg0AJ]
       have hJ : joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
           ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab = 0 := by
-        have hshape0 : u.ref.shapeLab = 0 := hcell.1
+        have hshape0 : u.ref.shapeLab = 0 := hcellInv.1
         simp only [hlab0AJ, hctlLabAJ, hshape0, joinLabel_zero_zero]
       set d := h.dur (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
         (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -215,7 +215,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
           show (Step.apply u.ref (.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false
             (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
               ((u.ctl 0).atJoin (M.code txt)).ctlLab))).shapeLab = 0
-          rw [hshapeAlloc, hcell.1]
+          rw [hshapeAlloc, hcellInv.1]
           have hshp : joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
               ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 := by
             simp only [hlab0AJ, hctlLabAJ, joinLabel_zero_zero]
@@ -253,7 +253,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
             Instr.readsArrival], hpc, hbound⟩)
     · have hJ : joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
           ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab = 0 := by
-        have hshape0 : u.ref.shapeLab = 0 := hcell.1
+        have hshape0 : u.ref.shapeLab = 0 := hcellInv.1
         simp only [hlab0AJ, hctlLabAJ, hshape0, joinLabel_zero_zero]
       set d := h.dur (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
         (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -280,7 +280,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       refine ⟨⟨memRefInv_tick hrefFull 0 _ false, Or.inr (Or.inr (Or.inl hpc')), ?_, ?_, ?_,
         ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))))))))))),
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)))))))))))))),
         ?_⟩
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
@@ -317,7 +317,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
         rcases hbad with hbad | hbad <;> omega
       · refine ⟨?_, ?_⟩
         · rw [hshapeTick]
-          exact hcell.1
+          exact hcellInv.1
         · intro _
           refine Or.inr ⟨?_, ?_, ?_, ?_, ?_, Or.inl hpc'⟩
           · show upd ((u.ctl 0).atJoin (M.code txt)).cap 1 noCap 1 = noCap
