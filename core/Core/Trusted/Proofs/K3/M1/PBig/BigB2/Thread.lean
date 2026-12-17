@@ -280,7 +280,7 @@ theorem allowed_endCtx_tail {pw : Nat} {c : Ctx} :
 /-- Ending a context is allowed. -/
 theorem allowed_endCtx {pw : Nat} {c : Ctx} :
     AllowedBEvBig pw c (.endCtx c) :=
-  Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr allowed_endCtx_tail
+  (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr allowed_endCtx_tail)))))))))))))))))
 
 /-- The tick step of the thread classification for `p_big`. -/
 theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
@@ -291,10 +291,9 @@ theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
       ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
     ∀ q ∈ (i, .tick c (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) :: evs,
       AllowedBEvBig hw.pageWords c q.2 := by
-  obtain ⟨ins0, hins0, hf⟩ := ht
   have htick : BInv (M.code p_big) PBigPcFacts
       { t with owed := some { pd with ticked := true } } :=
-    ⟨ins0, hins0, pcFacts_tick hf hown⟩
+    bInv_tick ht hown (pcFacts_tick (bInv_facts ht) hown)
   intro q hq
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
@@ -304,14 +303,13 @@ theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
 /-- The touch step of the thread classification for `p_big`. -/
 theorem thread_big_touch {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)}
-    (ht : BInv (M.code p_big) PBigPcFacts t)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hown : t.owed = some pd)
     (ih : BInv (M.code p_big) PBigPcFacts { t with owed := none } →
       ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
     ∀ q ∈ (i, .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: evs,
       AllowedBEvBig hw.pageWords c q.2 := by
-  obtain ⟨ins0, hins0, hf⟩ := ht
   have htoch : BInv (M.code p_big) PBigPcFacts { t with owed := none } :=
-    ⟨ins0, hins0, pcFacts_touch hf⟩
+    bInv_touch ht hown (pcFacts_touch (bInv_facts ht))
   intro q hq
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
@@ -433,7 +431,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     exact thread_big_tick (x := x) ht hown ih q hq
   | @touch t pd i evs hown htk _ ih =>
     intro ht q hq
-    exact thread_big_touch (x := x) ht ih q hq
+    exact thread_big_touch (x := x) ht hown ih q hq
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
     exact thread_big_spec (x := x) F ht hpcEq ih q hq

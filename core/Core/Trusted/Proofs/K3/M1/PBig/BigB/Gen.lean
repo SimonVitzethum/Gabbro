@@ -26,6 +26,11 @@ open Gabbro.Core.Axiomatic
 def BInv (code : Code) (F : Nat → TCtl → Prop) (t : TCtl) : Prop :=
   ∃ ins, code.instr t.pc = some ins ∧ F t.pc t
 
+/-- The facts of a B invariant. -/
+theorem bInv_facts {code : Code} {F : Nat → TCtl → Prop} {t : TCtl}
+    (ht : BInv code F t) : F t.pc t :=
+  ht.2.2
+
 /-- Closing the branches at a join address keeps a generic B invariant, given that
     the facts `F` are stable under closing. -/
 theorem bInv_atJoin {code : Code} {F : Nat → TCtl → Prop} {t : TCtl}
