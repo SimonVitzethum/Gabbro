@@ -229,7 +229,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
           obtain ⟨-, -, -, hbuf0, -, -, -, -, -, -, -⟩ := hinv.2.1 t hk
           obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
             transfer_call hos heq hk htu hteq hdone hbuf0 hcode hrax1 hg4 hstops hspawncond
-              hrword hans (by rw [hinv.2.2.2.2]; simp) hstopn
+              hrword hans hstopn
           obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
             ih hinv_mid hout_tail heq_next
           refine ⟨(s0', .call 0 (u.reg .rax) u.args r []) :: tr', s1',
