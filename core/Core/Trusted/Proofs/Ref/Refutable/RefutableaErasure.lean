@@ -39,8 +39,11 @@ theorem Erasure_independent :
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by
-      refine ⟨fun cap hcap => (List.not_mem_nil cap hcap).elim, fun l r hl => by cases hl,
-        fun l => rfl⟩)
+      refine ⟨fun cap hcap cell _ _ _ => False.elim (List.not_mem_nil hcap), ?_, fun l => rfl⟩
+      intro l r hl
+      have hnone : init.locks l = none := rfl
+      rw [hnone] at hl
+      cases hl)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1; interval_cases i; simp only [step] at hi; cases hi)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

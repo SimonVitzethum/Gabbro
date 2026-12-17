@@ -4,6 +4,8 @@ public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Axiomatic.Reach
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.Satisfiable.BaseCore
+public import Core.Trusted.Proofs.AB.Inv.Cells
+public import Core.Trusted.Proofs.AB.Read.Forward
 
 /-
   Tools for the satisfiability of the guarantees of A on concrete runs: a run is checked step by step from the
