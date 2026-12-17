@@ -49,29 +49,36 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         intro c' hc'
         exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by decide)⟩
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide)⟩
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
           fun _ => hu.regVals.2.2.1 (by omega)⟩
-      · exact fun h => absurd h (by decide)
-      · refine ⟨?_, fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
+      · refine ⟨?_, fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+              fun h => absurd h (by (try simp only [pBigBase_eq]); decide)⟩
         intro _
         rcases hu.failCase.2.2.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
         · exact (hregn h1).elim
         · exact h2
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact fun h => absurd h (by decide)
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
       · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by decide)
+      · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+              fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   | branchNext r t hregn =>
     have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 9 ((((u.ctl 0).atJoin (elaborateText
         p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
@@ -82,15 +89,15 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro _
         refine Or.inl ⟨hregn, ?_⟩
         rcases hu.failCase.2.2.2.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
@@ -98,13 +105,13 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · have h01 : (0 : Nat) = 1 := hregn.symm.trans hreg1
           exact absurd h01 (by decide)
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro h
         exact absurd h.1 (by omega)
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro h
-        exact absurd h (by decide)
+        exact absurd h (by (try simp only [pBigBase_eq]); decide)
       · intro _
         exact Or.inl hregn
       · intro _
@@ -119,27 +126,33 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         intro c' hc'
         exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide)⟩
       · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun _ => hu.regVals.2.2.1 (by omega)⟩
-      · exact fun h => absurd h (by decide)
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide)⟩
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact fun h => absurd h (by decide)
+      · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+              fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide)⟩
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
       · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by decide)
+      · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+              fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+          fun h => absurd h (by (try simp only [pBigBase_eq]); decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
@@ -179,26 +192,33 @@ theorem act_grantJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       intro c' hc'
       exact pcRange_other hu hc'
     · exact dom_convert hu.dom (by omega) (by omega)
-    · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
-        fun h => absurd h (by decide)⟩
-    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-        fun h => absurd h (by decide)⟩
-    · exact fun h => absurd h (by decide)
-    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-        fun h => absurd h (by decide), fun h => absurd h (by decide),
-        fun h => absurd h (by decide)⟩
-    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-        fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-    · exact fun h => absurd h (by decide)
+    · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide), fun _ => hu.reg0.2.1 (by omega),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide)⟩
+    · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide)⟩
+    · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
+    · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+            fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide)⟩
+    · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+            fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+    · exact ⟨fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+    · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
     · exact fun _ => hu.askedCount (by omega)
-    · exact fun h => absurd h (by decide)
+    · exact fun h => absurd h (by (try simp only [pBigBase_eq]); decide)
     · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
     · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
     · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-        fun h => absurd h (by decide), fun h => absurd h (by decide),
-        fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+            fun h => absurd h (by (try simp only [pBigBase_eq]); decide),
+        fun h => absurd h (by (try simp only [pBigBase_eq]); decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 /-- Act classification at program counter `72` of `p_big`: the destination constant. -/
 theorem act_grant72 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}

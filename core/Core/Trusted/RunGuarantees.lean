@@ -22,7 +22,8 @@ def Step.writesWord (l : Loc) : Step → Prop
 cell covering it that does not keep its
     contents (`State.keeps`), an erasure of a cell covering it, or a fault of it. -/
 def Step.setsWord (s : State) (l : Loc) : Step → Prop
-  | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
+  | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧
+    base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
   | _ => False
