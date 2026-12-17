@@ -153,7 +153,7 @@ theorem memInv_init {M : CodeModel} {txt : String} {base : Nat}
     show (Ctl.init (M.code txt) c).pc = base
     simp only [Ctl.init, F.entryEq c]
   · refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
-      fun e he => (List.not_mem_nil e he).elim, fun r _ => rfl, fun _ => rfl, rfl, rfl,
+      fun e he => (List.not_mem_nil he).elim, fun r _ => rfl, fun _ => rfl, rfl, rfl,
       ⟨fun r _ _ _ _ _ _ => rfl, Or.inl rfl⟩⟩
   · intro _
     exact ⟨rfl, rfl, rfl, rfl⟩
@@ -434,7 +434,7 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
 theorem memCtlInv_atJoin {l : Ctl} (hl : MemCtlInv l) (code : Code) :
     MemCtlInv (l.atJoin code) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hl
-  have haj := ctl_atJoin_fields_gen code (l := l)
+  have haj := RefAB.ctl_atJoin_fields_gen code (l := l)
   refine ⟨fun r => by rw [haj.2.2.1 r]; exact h1 r,
     fun r => by rw [haj.2.2.2.2.2.1 r]; exact h2 r,
     fun r => by rw [haj.2.2.2.2.1 r]; exact h3 r, h4, h5,
