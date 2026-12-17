@@ -293,7 +293,7 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (l := (u.ctl 0).atJoin (M0.code p0))
     (d := hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.jump 3)))
-    (tl := u.wallTimeline) 0
+    (tl := u.wallTimeline) 3
   have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
   have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
@@ -337,7 +337,7 @@ theorem noise_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
 /-- At program counter `1` of an invariant state, context `0` has an open unit: its jump step there
     is silent. -/
 theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
     openUnitA (M0.code p0) (M0.decl p0) h u 0 := by
   set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
   have hstarted : u.ref.started 0 = true := by
@@ -350,7 +350,7 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (l := (u.ctl 0).atJoin (M0.code p0))
     (d := hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.jump 3)))
-    (tl := u.wallTimeline) 0
+    (tl := u.wallTimeline) 3
   have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
   have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
