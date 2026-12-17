@@ -14,13 +14,12 @@ open Gabbro.Core.S
 /-!
   Counterexample schemas for the S legs of `p_big` (assignment K3-W4), retained for the
   current text: the conditional `if` both stated schemas occur in a trace. On the current
-  text neither instantiation is available: the `Grant` and `Share` segments carry no give
-  (their only calls are the mapping call and, for `Share`, the revoke call), and the
-  `Quarantine`, `Protect`, `Revoke`, `Grant` and `Share` segments carry no trailing free, so
-  no end-then-finish pair arises from them. The text declares no outside party (lemma
-  `big_no_outside_party` below). The `MemSafe` schema is kept as the precise shape a double
-  end would have to take; the remaining legs of `SRealises` are the straight-line runs
-  through the segment templates.
+  text neither instantiation is available: `p_big` declares no outside party and gives no
+  handle away, and the `Quarantine`, `Protect`, `Revoke`, `Grant` and `Share` segments
+  carry no trailing free, so no end-then-finish pair arises from them. The `MemSafe`
+  schema is kept as the precise shape a double end would
+  have to take; the remaining legs of `SRealises` are the straight-line runs through the
+  segment templates.
 -/
 
 /-- Happens-before on S only goes forward in the trace. -/
@@ -99,11 +98,5 @@ theorem big_device_false {M : CodeModel} (c : Nat) :
     rw [devicesOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     rfl
   simp only [CodeModel.sdeclOf, hdev, List.any_nil]
-
-/-- No context is an outside party of `p_big` on S: the current header declares none. -/
-theorem big_no_outside_party (M : CodeModel) (c : Nat) :
-    (M.sdeclOf p_big).outside c = false := by
-  have h1 : (Decl.ofText p_big).outside c = false := pBig_declAt.1 c
-  simp only [CodeModel.sdeclOf, h1]
 
 end Gabbro.Core.Goal.M1
