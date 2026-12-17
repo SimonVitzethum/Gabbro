@@ -57,7 +57,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
     hregO⟩ := hctlInv
   have hctlInvFull : MemCtlInv (u.ctl 0) := ⟨hlab, hrel, hmsg, hmsgLab, htaken,
     hctlList, hcapO, hcapLab, hreg4, hreg1, hregO⟩
-  have haj := ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   have hregAJ : ∀ x, ((u.ctl 0).atJoin (M.code txt)).reg x = (u.ctl 0).reg x := haj.2.1
   have hlabAJ : ∀ x, ((u.ctl 0).atJoin (M.code txt)).lab x = (u.ctl 0).lab x := haj.2.2.1
   have hctlAJ : MemCtlInv ((u.ctl 0).atJoin (M.code txt)) :=
