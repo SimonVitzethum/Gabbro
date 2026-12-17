@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Base
 public import Core.Trusted.Proofs.Platform.S.Contract
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClass
 
 @[expose] public section
 
@@ -216,82 +217,7 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
           simp only [List.foldl_cons]
           exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
-  obtain ⟨hio, hsp, hex, hpers⟩ : (M.scontract (rText ds)).io = S.genericContract.io ∧
-      (M.scontract (rText ds)).spawnCall = 3 ∧ (M.scontract (rText ds)).exitCall = 4 ∧
-      (∀ x, (M.scontract (rText ds)).persistent x = false) := by
-    unfold CodeModel.scontract
-    rw [hos0, hdur0]
-    exact ⟨rfl, rfl, rfl, fun _ => rfl⟩
-  have hg := S.osOk_genericOs.1
-  refine ⟨hg.total, hg.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hg.spawnAnswers, hg.spawnFails, ?_,
-    ?_, ?_, ?_, ?_, hg.keepsRegs, hg.keepsFlags, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_⟩
-  · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
-    rw [hio] at hinput
-    exact hg.inputsFree n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
-  · intro n args v v' mapped r ps hinput hsame hanswer
-    rw [hio] at hinput
-    have hsame' : S.SameReads S.genericContract n args v v' := by
-      intro a b len hr hab hlt
-      exact hsame a b len (by rw [hio]; exact hr) hab hlt
-    exact hg.readsOnly n args v v' mapped r ps hinput hsame' hanswer
-  · intro n args view mapped r ps hanswer pp hp
-    obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
-      hg.stores n args view mapped r ps hanswer pp hp
-    exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
-  · intro n args e sp h
-    have h' := hg.spawns n args e sp h
-    rw [hsp]
-    exact h'
-  · intro n
-    rw [hex]
-    exact hg.exits n
-  · intro n args k
-    rw [hio]
-    exact hg.stops n args k
-  · intro n args view mapped r ps h1 hanswer
-    rw [hio] at h1
-    exact hg.stopAnswer n args view mapped r ps h1 hanswer
-  · intro n args view mapped r ps h1 hanswer hr
-    rw [hio] at h1
-    rw [hio]
-    exact hg.mapsFixed n args view mapped r ps h1 hanswer hr
-  · intro x
-    rw [hpers x]
-  · intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
-    rw [hio] at hblind houtput hagree
-    exact hg.blindAnswers n args args' view mapped r ps hblind houtput hlen hagree hanswer
-  · intro n args view mapped r ps h1 hanswer
-    rw [hio] at h1
-    exact hg.revokeAnswer n args view mapped r ps h1 hanswer
-  · intro n args r
-    rw [hio]
-    exact hg.mapsAgree n args r
-  · intro n
-    rw [hio]
-    exact hg.fixedAgree n
-  · intro n args
-    rw [hio]
-    exact hg.blocksAgree n args
-  · intro hf
-    refine ⟨rfl, ?_⟩
-    intro n args view view' mapped mapped' r ps hinput hanswer
-    rw [hio] at hinput
-    have hn0 : n = 0 := by
-      by_contra hn
-      change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
-      rw [if_neg hn] at hinput; cases hinput
-    subst hn0
-    obtain ⟨hps, hcond⟩ := hanswer
-    exact ⟨hps, by rw [if_pos rfl] at hcond ⊢; exact hcond⟩
-  · intro hf
-    rfl
-
-/-- The successor state of an execution step that leaves stale entries and the quotient
-    unchanged (moves, loads, stores and jumps). -/
-def execSucc (s : S.SState) (k : Nat) (t' : S.Thread) (m' : S.Bytes) : S.SState :=
-  ⟨fun j => if j = k then some t' else s.threads j, m', s.durable, s.stale, s.starts, s.quot,
-    s.flushing, s.mapped, s.offer⟩
-
+  exact osOk_scontract_genericOs hos0 hdur0
 theorem execSucc_threads (s : S.SState) (k : Nat) (t' : S.Thread) (m' : S.Bytes) (j : Nat) :
     (execSucc s k t' m').threads j = if j = k then some t' else s.threads j := rfl
 
