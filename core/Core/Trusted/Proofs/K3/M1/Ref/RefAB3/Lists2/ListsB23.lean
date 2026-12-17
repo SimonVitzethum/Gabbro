@@ -326,7 +326,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Hb.po ⟨by omega, allocEv16, endEvB6, rfl, rfl, rfl, rfl, rfl⟩
   have hholds : xLeak2.Holds 0 ⟨0, 0, true⟩ 7 := by
     refine ⟨2, hHb25, ?_, ?_⟩
-    · exact Or.inl ⟨512, 0, 0, .data, 0, 1, fun _ => some (0, 1), rfl, rfl⟩
+    · exact Or.inl ⟨512, 0, 0, .data, 0, 1, fun _ => some (0, 1), 0, rfl, rfl⟩
     · intro l hl1 hl2 hlose
       have hl3 : 2 < l := ofList_wellFormed_any.hbForward 2 l hl1
       have hl5 : l < 7 := ofList_wellFormed_any.hbForward l 7 hl2
