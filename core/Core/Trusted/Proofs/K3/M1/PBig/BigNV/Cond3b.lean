@@ -63,8 +63,7 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h <;> first
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h <;> first
         | (obtain ⟨-, rfl, -⟩ := h
            exact Or.inr (hu.reg0.2.1 (by omega)))
         | (obtain ⟨-, rfl, -⟩ := h
@@ -74,22 +73,19 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a b c d e h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a b h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h <;> first
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h <;> first
         | (obtain ⟨rfl, rfl⟩ := h
            refine ⟨by omega, rfl, hpcE'⟩)
     · intro a b h
@@ -97,36 +93,31 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h1c
       first
         | exact ⟨5, 9, by rw [hpcE']; exact hi⟩
@@ -145,8 +136,7 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h <;> first
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h <;> first
         | (obtain ⟨-, rfl, -⟩ := h
            exact Or.inr (hu.reg0.2.1 (by omega)))
         | (obtain ⟨-, rfl, -⟩ := h
@@ -156,22 +146,19 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a b c d e h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a b h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h <;> first
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h <;> first
         | (obtain ⟨rfl, rfl⟩ := h
            refine ⟨by omega, rfl, hpcE'⟩)
     · intro a b h
@@ -179,36 +166,31 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h1c
       first
         | exact ⟨5, 9, by rw [hpcE']; exact hi⟩
@@ -227,8 +209,7 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h <;> first
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h <;> first
         | (obtain ⟨-, rfl, -⟩ := h
            exact Or.inr (hu.reg0.2.1 (by omega)))
         | (obtain ⟨-, rfl, -⟩ := h
@@ -238,22 +219,19 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a b c d e h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a b h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h <;> first
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h <;> first
         | (obtain ⟨rfl, rfl⟩ := h
            refine ⟨by omega, rfl, hpcE'⟩)
     · intro a b h
@@ -261,36 +239,31 @@ theorem pBig_cond_3b {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro a h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h
       rw [hpcE', hi] at h
       simp only [Option.some.injEq,
       Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
       Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
-      Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
-      reduceCtorEq] at h
+      Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h1c
       first
         | exact ⟨5, 9, by rw [hpcE']; exact hi⟩
