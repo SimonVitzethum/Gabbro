@@ -236,7 +236,7 @@ theorem occursNoLeak : NoLeak occursX := by
         | exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨45, Or.inl ⟨0, ⟨196, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨46, Or.inl ⟨0, occursHp, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨46, Or.inl ⟨0, ⟨212, 0, false⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨48, Or.inl ⟨0, ⟨500, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨_, _, _, rfl, _, _⟩ := uniqGrant s d' 0 h a' _ hev2
@@ -244,7 +244,7 @@ theorem occursNoLeak : NoLeak occursX := by
         Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · exact (occursNoShare s d' 0 _ h hev2).elim
     · obtain ⟨_, _, rfl⟩ := uniqProtect s 0 h0 hev2
-      exact ⟨46, Or.inl ⟨0, occursHp, 0, 0, rfl, hb, hg2⟩,
+      exact ⟨46, Or.inl ⟨0, ⟨212, 0, false⟩, 0, 0, rfl, hb, hg2⟩,
         Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨_, _, _, rfl⟩ := uniqPreempt s 0 c' hs hev2
       cases hh2
@@ -252,13 +252,15 @@ theorem occursNoLeak : NoLeak occursX := by
     obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
     refine ⟨fun a ha _ => ?_, fun w hw hwi => ?_⟩
     · obtain ⟨rfl, -, rfl, -⟩ := uniqLockAcquire a 0 l r ha
-      exact Or.inr ⟨33, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩,
-        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+      have hb1 : Hb occursX 32 33 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
+      have hb2 : Hb occursX 33 49 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
+      exact Or.inr ⟨33, hb1, hb2, rfl⟩
     · have hf := occursHbForward _ _ hwi
       have hwlt := occursEvLt w _ hw
       interval_cases w <;> cases hw
-      exact Or.inr ⟨32, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩,
-        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+      have hb1 : Hb occursX 30 32 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
+      have hb2 : Hb occursX 32 49 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
+      exact Or.inr ⟨32, hb1, hb2, rfl⟩
   · intro i c₀ c hsx l r hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
