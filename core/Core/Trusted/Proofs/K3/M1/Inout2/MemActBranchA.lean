@@ -406,7 +406,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, cell, w, ?_,
-          hpc⟩)))))))))))))), ?_⟩
+          hpc⟩))))))))))))))), ?_⟩
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
         exact hpcOther c hc
