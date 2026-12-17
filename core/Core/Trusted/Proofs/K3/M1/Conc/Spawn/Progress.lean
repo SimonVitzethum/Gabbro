@@ -197,7 +197,7 @@ theorem sj_act_join_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · cases hexec
     · cases hexec
     · cases hexec
-    · have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc']; omega
+    · have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc']; omega
       have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
         have hreg := sj_reg_zero hu
         rw [if_neg hpcne] at hreg

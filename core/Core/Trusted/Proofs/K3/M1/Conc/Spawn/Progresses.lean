@@ -94,7 +94,7 @@ theorem sj_join_ended {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : B
       show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega,
       ↓reduceIte, Option.some.injEq] at hinstr
     subst hinstr
-    have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+    have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
     have haj := ctl_atJoin_fields (hu.2.2.2.2.2.2.2 0 0).2.2.2.2.2.2.2.2
       (elaborateText p_spawnjoin)
     have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by

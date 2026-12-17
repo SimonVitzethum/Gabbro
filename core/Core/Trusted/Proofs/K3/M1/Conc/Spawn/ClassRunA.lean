@@ -75,7 +75,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 6 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
@@ -122,7 +122,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 7 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((3 : Nat) = 1) by omega, ↓reduceIte]
         have hstar1 : u.ref.started 1 = false := hcorr1 (Or.inr (Or.inr hpc))
@@ -166,7 +166,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 8 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 8; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((4 : Nat) = 1) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
@@ -211,7 +211,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 9 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 9; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((5 : Nat) = 1) by omega, ↓reduceIte]
         have hendedJ : u.ref.ended 1 = true := by
@@ -255,7 +255,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 10 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 10; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((6 : Nat) = 1) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
@@ -335,7 +335,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 13 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 13; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
