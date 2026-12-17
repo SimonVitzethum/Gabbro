@@ -391,7 +391,10 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rw [htr0] at hi
         cases hi
       · obtain ⟨t, th, th', c, hends, -, -, -, -, -, -⟩ := h
-        rcases hends with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩
+        rcases hends with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩ |
+          ⟨s, k2, hi, -, -⟩
+        · rw [htr0] at hi
+          cases hi
         · rw [htr0] at hi
           cases hi
         · rw [htr0] at hi

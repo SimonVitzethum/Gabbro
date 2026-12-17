@@ -204,7 +204,10 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       cases hop3
     · rw [hop1none] at hoprev
       cases hoprev
-    · rcases hendsThread with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩
+    · rcases hendsThread with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩ |
+        ⟨s, k2, hi, -, -⟩
+      · rw [htr1] at hi
+        cases hi
       · rw [htr1] at hi
         cases hi
       · rw [htr1] at hi
