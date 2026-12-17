@@ -51,11 +51,11 @@ theorem miscRun_leakFree : LeakFree (State.empty fun _ => 0) miscRun := by
   all_goals first
     | exact True.intro
     | (simp only [leakFreeAt]
-       refine ⟨?_, ?_⟩
-       · intro l r hl
-         cases hl
-       · intro l
-         rfl)
+       refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
+       intro cap hc
+       simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil] at hc)
+    | (simp only [leakFreeAt]
+       refine ⟨fun l r hl => by cases hl, fun l => rfl⟩)
 
 /-- The run of the other kinds of step keeps every guarantee of A. -/
 theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) miscRun := by
