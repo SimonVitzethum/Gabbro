@@ -28,19 +28,19 @@ theorem pBig_rows_fields {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     h.storeBypass = false ∧ h.bufferSampling = false ∧ h.specFollowsCode = true ∧
       h.faults = false := by
   have hmac : ∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu) := by
-    have hs : pBigS[93]? = some (.mac (.num 6) (.num 1) (.num 2) 3) := by
-      rw [pBigS_mac (show (3 : Nat) < 5 by omega)]
+    have hs : pBigS[132]? = some (.mac (.num 6) (.num 1) (.num 2) 3) := by
+      rw [pBigS_mac (show (5 : Nat) < 7 by omega)]
       simp only [pBigMacSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
     have hh := pBig_instr_at hM hs
     simp only [elaborateStmt, elaborateOperand] at hh
-    exact ⟨pBigBase + 93, 6, 1, 2, 3, hh⟩
+    exact ⟨pBigBase + 132, 6, 1, 2, 3, hh⟩
   have hct : ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b) := by
-    have hs : pBigS[83]? = some (.ctEq (.num 6) (.num 1) (.num 4)) := by
-      rw [pBigS_ctEq (show (7 : Nat) < 10 by omega)]
+    have hs : pBigS[118]? = some (.ctEq (.num 6) (.num 1) (.num 4)) := by
+      rw [pBigS_ctEq (show (11 : Nat) < 16 by omega)]
       simp only [pBigCtEqSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
     have hh := pBig_instr_at hM hs
     simp only [elaborateStmt, elaborateOperand] at hh
-    exact ⟨pBigBase + 83, 6, 1, 4, hh⟩
+    exact ⟨pBigBase + 118, 6, 1, 4, hh⟩
   have hblindEq : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false =
       false := by
     rw [pBig_text.2.2.1]
@@ -82,8 +82,7 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = TChoice.step.ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_exists (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega)
-    (by have hb := pBigBase_eq; omega)
+  obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega) (by omega)
   have hstarted0 : u.ref.started 0 = true := by
     rw [hu.started 0]
     rfl
@@ -105,7 +104,9 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
       (u.ctl 0)
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step] :=
-    ⟨_, _, Transient.step hinstr (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr hc; cases hc)
+    ⟨_, _,
+        Transient.step hinstr (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr
+            hc; cases hc)
       (@Exec.const h u.ref 0 _ _ u.wallTimeline 5 1) Transient.stop⟩
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
@@ -144,7 +145,7 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = (TChoice.alloc 0).ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_exists (M := M)
-  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by have hb := pBigBase_eq; omega)
+  obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by omega)
   have hstarted0 : u.ref.started 0 = true := by
     rw [hu.started 0]
     rfl
@@ -155,11 +156,11 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
     have hend := hfin 0 hstarted0 hout0
     rw [hended0] at hend
     cases hend
-  have hs : pBigS[5]? = some (.alloc (.num 1) (.num 0) 0 1 3 false) := by
-    rw [pBigS_cryptoWrap (show (1 : Nat) < 9 by omega)]
+  have hs : pBigS[5]? = some (.allocS (.num 1) (.num 8) (.num 0) 0 1 3 false) := by
+    rw [pBigS_cryptoWrap (show (1 : Nat) < 18 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hinstr : (M.code p_big).instr (u.ctl 0).pc =
-      some (.alloc 1 0 0 1 3 (fun _ => some (0, 1)) false) := by
+      some (.allocS 1 8 0 0 1 3 (fun _ => some (0, 1)) false) := by
     rw [hpcu]
     have hh := pBig_instr_at hM hs
     simp only [elaborateStmt, elaborateOperand] at hh
@@ -167,7 +168,7 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
       (u.ctl 0)
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.alloc 0] :=
-    ⟨_, _, Transient.alloc 0 hinstr Transient.stop⟩
+    ⟨_, _, Transient.allocS 0 hinstr Transient.stop⟩
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
       (some (.spec 0 (u.ctl 0).pc 1 (h.timingCell (u.ref.dom 0)) w' [.alloc 0] ds'))

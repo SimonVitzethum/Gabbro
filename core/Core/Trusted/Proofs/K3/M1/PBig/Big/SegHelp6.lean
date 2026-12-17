@@ -343,21 +343,26 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0 ∨ ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 1 <<< 64
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
         by_cases hr : r = k
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 ∨ l0.lab sizeR = 1 <<< 64 := by
             rw [hl0]
             exact (hu.labs 0 sizeR).1
           exact joinLabel_mem hlab0 hctlLab
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.1
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -431,25 +436,31 @@ theorem inv_allocSFailStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st 
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64) l0.ctlLab) r = 0 ∨
-          upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64) l0.ctlLab) r = 1 <<< 64
+      · show upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64)
+          l0.ctlLab) r = 0 ∨
+          upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64)
+              l0.ctlLab) r = 1 <<< 64
         by_cases hr : r = st
         · rw [hr, updAtSelf]
           exact hlb
         · rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).1
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
         by_cases hr : r = k
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 ∨ l0.lab sizeR = 1 <<< 64 := by
             rw [hl0]
             exact (hu.labs 0 sizeR).1
           exact joinLabel_mem hlab0 hctlLab
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.1
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he

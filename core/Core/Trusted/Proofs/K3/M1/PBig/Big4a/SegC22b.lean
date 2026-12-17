@@ -80,9 +80,11 @@ theorem act_ctEqBranch1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   | branchNext r t hregn =>
-    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
+    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText
+        p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
     have hfailJ : PBigFailAt (pBigBase + 110)
-        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)),
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl
+            0).atJoin (elaborateText p_big))).pc + 1)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -127,16 +129,22 @@ theorem act_ctEqBranch1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
 
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
@@ -144,8 +152,10 @@ theorem act_ctEqBranch1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 /-- Act classification at program counter `112` of `p_big`: the branch on the
     allocation status of the ctEq segment. -/
@@ -229,9 +239,11 @@ theorem act_ctEqBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   | branchNext r t hregn =>
-    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
+    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText
+        p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
     have hfailJ : PBigFailAt (pBigBase + 113)
-        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)),
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl
+            0).atJoin (elaborateText p_big))).pc + 1)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -276,20 +288,24 @@ theorem act_ctEqBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
       · exact ⟨fun _ => hu.capLive1.1 (by omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
 
-      · refine ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+      · refine ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), ?_⟩
         intro h
         rcases hu.failCase.2.2.2.2.1 (by omega) with ⟨-, hcap4⟩ | ⟨hreg1, -⟩
         · exact absurd hcap4 h.2
         · exact absurd (hregn.symm.trans hreg1) (by decide)
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
@@ -297,7 +313,9 @@ theorem act_ctEqBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 end Gabbro.Core.Goal.M1

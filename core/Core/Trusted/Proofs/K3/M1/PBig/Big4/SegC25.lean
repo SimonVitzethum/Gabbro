@@ -34,8 +34,10 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hreg0 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
-  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 1 <<< 64 := (hu.labs 0 0).1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 =
+      1 <<< 64 := (hu.labs 0 0).1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
@@ -71,11 +73,11 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     simp only [Option.some.injEq] at hst
     subst hst
     by_cases hrel6t' : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 = true
-    ·     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))))))))))))))))
-        refine ⟨⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))))))))))))))))
+      refine ⟨⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
           joinLabel (joinLabel (joinLabel 0 ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0))
           (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
             else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
@@ -91,11 +93,11 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         | true => exact (hrel6t' hrv).elim
       have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 ∨
           (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 1 <<< 64 := (hu.labs 0 6).1
-          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))))))))))))))
-        refine ⟨⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))))))))))))))
+      refine ⟨⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
           joinLabel (joinLabel (joinLabel 0 ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0))
           (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
             else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
@@ -258,13 +260,19 @@ theorem act_hash92 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).next).pc = (u.ctl 0).pc + 1 := rfl
-  have hl5 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 1 <<< 64 := (hu.labs 0 5).1
-  have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 1 <<< 64 := (hu.labs 0 6).1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  have hl5 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 =
+      1 <<< 64 := (hu.labs 0 5).1
+  have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 =
+      1 <<< 64 := (hu.labs 0 6).1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 ∨
+    (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
+      ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 1 <<< 64 := by
     exact joinLabel_mem (joinLabel_mem hl5 hl6) hctlLab0
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl hlb ?_ ?_
@@ -303,3 +311,4 @@ theorem act_hash92 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 end Gabbro.Core.Goal.M1
+
