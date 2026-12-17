@@ -16,14 +16,11 @@ open Gabbro.Core.Ref
   the two entry programs. Jump and branch targets name absolute text lines.
 -/
 
-/-- The code of `p0` at each of its addresses, from the transport with empty header. -/
+/-- The code of `p0` at each of its addresses, from the transport with its three-line header. -/
 theorem p0_code : ∀ i s, p0Stmts[i]? = some s →
-    (elaborateText p0).instr i = some (elaborateStmt (namedRegs p0) s) := by
-  intro i s hs
-  have h := elaborateText_printTextOf_instr (ds := []) p0Stmts_textOk
-    (by simp only [p0Stmts, List.length_cons, List.length_nil]; omega) hs
-  simp only [printTextOf_nil, List.length_nil, Nat.zero_add] at h
-  exact h
+    (elaborateText p0).instr (p0D.length + i) =
+      some (elaborateStmt (namedRegs p0) s) :=
+  fun i s hs => elaborateText_printTextOf_instr p0Stmts_textOk p0_ne hs
 
 /-- The header of `p_det`: the program declares itself deterministic. -/
 def pDetD : List DeclLine := [.deterministic, .row 7, .row 3, .row 18]
