@@ -88,14 +88,18 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
         · exact (Bool.false_ne_true htrans).elim
         · have h8eq : l.reg 8 = l2.reg 8 := hreg 8
           cases hexec with
-          | branchTaken hne1 =>
+          | branchTaken _ _ hne1 =>
               cases hexec2 with
-              | branchTaken hne2 =>
+              | branchTaken _ _ hne2 =>
                   have hpc' : (l.branched 8 (base + 4)).pc =
                       (l2.branched 8 (base + 4)).pc := rfl
                   have hctl' : (l.branched 8 (base + 4)).ctl =
                       (l2.branched 8 (base + 4)).ctl := by
-                    simp only [TCtl.branched, hpc, hctl, hlab 8 (by decide)]
+                    show ((l.lab 8 ||| (((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0),
+                        l.pc) :: l.ctl.filter (fun e => e.2 != l.pc)) =
+                      ((l2.lab 8 ||| (((l2.ctl.find? fun e => e.2 == l2.pc).map Prod.fst).getD 0),
+                        l2.pc) :: l2.ctl.filter (fun e => e.2 != l2.pc))
+                    rw [hlab 8 (by decide), hctl, hpc]
                   have htouch : hw.touch w (.branch 8 (base + 4))
                       (touchOf l (l.branched 8 (base + 4)) (.branch 8 (base + 4))) =
                       hw.touch w (.branch 8 (base + 4))
@@ -107,8 +111,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
                         exact hpc
                       have hbases : cellBases l (.branch 8 (base + 4)) =
                           cellBases l2 (.branch 8 (base + 4)) := rfl
-                      simp only [touchOf, Touch.mk.injEq]
-                      exact ⟨hpc, rfl, htaddr, funext hreg, funext hreg, hbases, rfl⟩)
+                      exact Touch.mk.injEq.mpr ⟨hpc, rfl, htaddr, funext hreg, funext hreg,
+                        hbases, rfl⟩)
                   rw [← htouch] at htail2
                   obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg hcap hctl' hlab
                   exact ⟨by rw [hn], hw2, by
@@ -117,16 +121,20 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
                       simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
                         show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
                     rw [hview, hd]⟩
-              | branchNext heq2 => exact (hne1 (h8eq.trans heq2)).elim
-          | branchNext heq1 =>
+              | branchNext _ _ heq2 => exact (hne1 (h8eq.trans heq2)).elim
+          | branchNext _ _ heq1 =>
               cases hexec2 with
-              | branchTaken hne2 => exact (hne2 (h8eq.symm.trans heq1)).elim
-              | branchNext heq2 =>
+              | branchTaken _ _ hne2 => exact (hne2 (h8eq.symm.trans heq1)).elim
+              | branchNext _ _ heq2 =>
                   have hpc' : (l.branched 8 (l.pc + 1)).pc =
                       (l2.branched 8 (l2.pc + 1)).pc := congrArg (· + 1) hpc
                   have hctl' : (l.branched 8 (l.pc + 1)).ctl =
                       (l2.branched 8 (l2.pc + 1)).ctl := by
-                    simp only [TCtl.branched, hpc, hctl, hlab 8 (by decide)]
+                    show ((l.lab 8 ||| (((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0),
+                        l.pc) :: l.ctl.filter (fun e => e.2 != l.pc)) =
+                      ((l2.lab 8 ||| (((l2.ctl.find? fun e => e.2 == l2.pc).map Prod.fst).getD 0),
+                        l2.pc) :: l2.ctl.filter (fun e => e.2 != l2.pc))
+                    rw [hlab 8 (by decide), hctl, hpc]
                   have htouch : hw.touch w (.branch 8 (base + 4))
                       (touchOf l (l.branched 8 (l.pc + 1)) (.branch 8 (base + 4))) =
                       hw.touch w (.branch 8 (base + 4))
@@ -138,8 +146,8 @@ theorem transient_det_mem_step {M : CodeModel} {txt : String} {base : Nat}
                         exact hpc
                       have hbases : cellBases l (.branch 8 (base + 4)) =
                           cellBases l2 (.branch 8 (base + 4)) := rfl
-                      simp only [touchOf, Touch.mk.injEq]
-                      exact ⟨hpc, hpc', htaddr, funext hreg, funext hreg, hbases, rfl⟩)
+                      exact Touch.mk.injEq.mpr ⟨hpc, hpc', htaddr, funext hreg, funext hreg,
+                        hbases, rfl⟩)
                   rw [← htouch] at htail2
                   obtain ⟨hn, hw2, hd⟩ := ih htail2 hpc' hreg hcap hctl' hlab
                   exact ⟨by rw [hn], hw2, by
@@ -439,7 +447,7 @@ theorem transient_det_mem {M : CodeModel} {txt : String} {base : Nat}
   | clock hinstr _ _ _ _ =>
       intro done2 n2 l2 w2' ds2 _ _ _ _ _ _
       obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-        ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
+        ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
         simp only [reduceCtorEq] at hi
   | stale idx hinstr hcond hbypass htail ih =>
       intro done2 n2 l2 w2' ds2 h2 hpc hreg hcap hctl hlab
