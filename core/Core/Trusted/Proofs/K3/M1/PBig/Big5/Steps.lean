@@ -182,6 +182,52 @@ theorem pBig_usable_formX {h : Hw} {s : State} {c : Ctx} {cap : Cap}
     cases heq
   exact ⟨rfl, hUs⟩
 
+/-- The components of a persist step in classified form at `p_big`. -/
+theorem pBig_persist_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
+    (hf : PBigFormX h s (.persist c via)) : c = 0 ∧ Usable s 0 via := by
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+      ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+      ⟨base', size', label', kind', purpose', dd', layout', exec', heq, -⟩ |
+      ⟨label', kind', purpose', dd', layout', exec', heq⟩ | ⟨cap', dd', heq, -⟩ | ⟨cap', heq, -⟩ |
+      ⟨cap', heq, -⟩ | ⟨cap', heq, hUs⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+      ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd', cell', heq, -⟩ |
+      ⟨key', dest', dcell', dcap', heq, -⟩ | ⟨aa', bb', dd', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq |
+      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq |
+      ⟨dd'', cap', aa', heq, -⟩ | ⟨dd'', cap', heq, -⟩ <;>
+    cases heq
+  exact ⟨rfl, hUs⟩
+
+/-- The components of a revoke step in classified form at `p_big`. -/
+theorem pBig_revoke_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
+    (hf : PBigFormX h s (.revoke c via)) : c = 0 ∧ Usable s 0 via := by
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+      ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+      ⟨base', size', label', kind', purpose', dd', layout', exec', heq, -⟩ |
+      ⟨label', kind', purpose', dd', layout', exec', heq⟩ | ⟨cap', dd', heq, -⟩ | ⟨cap', heq, -⟩ |
+      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, hUs⟩ | ⟨cap', heq, -⟩ |
+      ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd', cell', heq, -⟩ |
+      ⟨key', dest', dcell', dcap', heq, -⟩ | ⟨aa', bb', dd', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq |
+      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq |
+      ⟨dd'', cap', aa', heq, -⟩ | ⟨dd'', cap', heq, -⟩ <;>
+    cases heq
+  exact ⟨rfl, hUs⟩
+
+/-- The components of a protect step in classified form at `p_big`. -/
+theorem pBig_protect_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
+    (hf : PBigFormX h s (.protect c via)) :
+    c = 0 ∧ Usable s 0 via ∧ via.write = true := by
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+      ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+      ⟨base', size', label', kind', purpose', dd', layout', exec', heq, -⟩ |
+      ⟨label', kind', purpose', dd', layout', exec', heq⟩ | ⟨cap', dd', heq, -⟩ | ⟨cap', heq, -⟩ |
+      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, hUs, hwrite⟩ |
+      ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd', cell', heq, -⟩ |
+      ⟨key', dest', dcell', dcap', heq, -⟩ | ⟨aa', bb', dd', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq |
+      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq |
+      ⟨dd'', cap', aa', heq, -⟩ | ⟨dd'', cap', heq, -⟩ <;>
+    cases heq
+  exact ⟨rfl, hUs, hwrite⟩
+
 /-- The components of a grant step in classified form at `p_big`. -/
 theorem pBig_grant_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg}
     (hf : PBigFormX h s (.grant c dst cap a)) :
