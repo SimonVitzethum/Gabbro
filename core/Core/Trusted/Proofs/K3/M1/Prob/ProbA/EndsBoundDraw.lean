@@ -90,7 +90,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
   have hBh : ∀ dd : Nat, dd < 2 →
       endsBh hw (M.init p_ends)
         (h ++ [recvChoice (lastState (M.init p_ends) h) 0 { m with payload := dd }]) =
-      (if ((lastState (M.init p_ends) h).ctl 0).pc = 3 then (dd : ℚ)
+      (if ((lastState (M.init p_ends) h).ctl 0).pc = 7 then (dd : ℚ)
         else endsB (lastState (M.init p_ends) h)) := by
     intro dd hdd
     have hnot : ¬ ∃ ch ∈ h ++ [recvChoice (lastState (M.init p_ends) h) 0
