@@ -104,7 +104,7 @@ theorem pBig_crypto_formX {h : Hw} {s : State} {c : Ctx} {key : Cap} {nonce : Op
     · intro hn
       cases hn
   · refine ⟨rfl, hpurp, rfl, hf.2.1, ?_, hkeysOnce, fun _ => hkeysUsed,
-      ⟨cell, hcellK, hkindK, hpurpK, hsizeK.1⟩⟩
+      ⟨cell, hcellK, hkindK, hpurpK.trans hpurp.symm, hsizeK.1⟩⟩
     intro n hn
     cases hn
 
