@@ -290,7 +290,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | stopNow {s : SState} {k j : Nat} {u : Thread} :
       s.threads j = some u → u.done = false → j ∈ s.stopping → j ≠ k →
       SStep code os hw s (.stopNow j k)
-        { s with threads := (fun x => if x = j then some (Thread.stopped u) else s.threads x),
-          stopping := s.stopping.erase j }
+        ⟨fun x => if x = j then some (Thread.stopped u) else s.threads x, s.mem, s.durable,
+          s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping.erase j⟩
 
 end Gabbro.Core.S
