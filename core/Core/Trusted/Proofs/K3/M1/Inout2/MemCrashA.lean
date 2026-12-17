@@ -34,13 +34,20 @@ theorem mem_sinceStart_aux {base : Nat} {u : CSys} (hu : MemInv base u)
       cell.state = .live → b ∈ u.ref.sinceStart)
     {b : Nat} {cell : Cell} (hc : u.ref.cells b = some cell)
     (hstate : cell.state = .live) : b ∈ u.ref.sinceStart := by
-  obtain ⟨href, hpcInv, -, -, -, -, -, -, -, -, -, hfreed, hcell⟩ := hu
+  obtain ⟨href, hpcInv, -, -, -, -, -, -, -, -, -, hfreed, hcellInv⟩ := hu
   by_cases hle : base + 2 ≤ (u.ctl 0).pc
-  · obtain ⟨b2, g2, hcap2, ⟨cell2, hcells2, hstate2, -, -⟩, -, -, -, -⟩ := hcell hle
+  · have hsucc1 : ∃ b2 g2 cell2, (u.ctl 0).cap 1 = ⟨b2, g2, true⟩ ∧
+        u.ref.cells b2 = some cell2 ∧ cell2.state = .live := by
+      rcases hcellInv.2 hle with hs | hf
+      · obtain ⟨b2, g2, hcap2, ⟨cell2, hcells2, hstate2, -, -⟩, -, -, -, -, -, -, -⟩ := hs
+        exact ⟨b2, g2, cell2, hcap2, hcells2, hstate2⟩
+      · exfalso
+        simp only [hf.2.2.2.2.1 b cell hc, reduceCtorEq] at hstate
+    obtain ⟨b2, g2, cell2, hcap2, hcells2, hstate2⟩ := hsucc1
     have hbb : b = b2 := href.2.2.2.2.2.2.1 b b2 cell cell2 hc hstate hcells2 hstate2
     subst hbb
     exact hP b g2 hcap2 cell hc hstate
-  · rcases hpcInv with hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc
+  · rcases hpcInv with hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc
     · rw [hfreed (Or.inl hpc) b cell hc] at hstate
       cases hstate
     · rw [hfreed (Or.inr hpc) b cell hc] at hstate
@@ -53,6 +60,8 @@ theorem mem_sinceStart_aux {base : Nat} {u : CSys} (hu : MemInv base u)
     · exfalso; omega
     · exfalso; omega
 
+    · exfalso; omega
+    · exfalso; omega
 /-- At every event of a `p_mem` step, the next state keeps the since-start fact and
     the emitted steps are crash-scoped. -/
 theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
@@ -73,16 +82,17 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
     · intro _ cap hcap
       rw [hcu] at hcap
       cases hcap
-    · intro _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
+    · intro _ _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
       rw [F.durableF] at hd
       cases hd
-  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcell⟩ := hu
-  rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨ba, d, cell, w, rfl, hpc, hb⟩ |
+  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcellInv⟩ := hu
+  rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨ba, d, shp, cell, w, rfl, hpc, hb⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ | ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     have hceq : ∀ l, v.ref.cells l = u.ref.cells l := fun l => by
@@ -98,8 +108,8 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
     · rw [hemit]
       exact allSteps_cons (hstepNone rfl) (allSteps_cons (hstepNone rfl) allSteps_nil)
   · have hemit : CEv.emit (some (.act 0 (some (.alloc 0 ba 512 0 .data 0 d
-        (fun _ => some (0, 1)) false)) false d cell w false)) =
-        [.alloc 0 ba 512 0 .data 0 d (fun _ => some (0, 1)) false, .tick 0 d false,
+        (fun _ => some (0, 1)) false shp)) false d cell w false)) =
+        [.alloc 0 ba 512 0 .data 0 d (fun _ => some (0, 1)) false shp, .tick 0 d false,
           .touch 0 cell w] := rfl
     have hss : v.ref.sinceStart = ba :: u.ref.sinceStart := by
       rw [ref_after_emit hstep, hemit]
@@ -161,8 +171,17 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
     have hss : v.ref.sinceStart = u.ref.sinceStart := by
       rw [ref_after_emit hstep, hemit]
       rfl
-    have hcorr := hcell (by omega)
-    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, -⟩, -, -, -, -⟩ := hcorr
+    have hsucc1 : ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+        (∃ cell, u.ref.cells b = some cell ∧ cell.state = .live ∧ cell.gen = g ∧
+          cell.size = 512) ∧
+        (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 ∧ b + 512 ≤ 2 ^ 64 := by
+      rcases hcellInv.2 (by omega) with hs | hf
+      · obtain ⟨b', g', hcap1', hcellb', hheld', hb512', -, -, -, -, -⟩ := hs
+        exact ⟨b', g', hcap1', hcellb', hheld', hb512'⟩
+      · exfalso
+        rw [hcap] at hf
+        cases hf.1
+    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, -⟩, hheld, -⟩ := hsucc1
     have hbb : b = b2 := (congrArg Cap.loc (hcap2.symm.trans hcap)).symm
     have hgg : g = g2 := (congrArg Cap.gen (hcap2.symm.trans hcap)).symm
     subst hbb
@@ -178,7 +197,7 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
         have hcapEq : cap = ⟨b, g, true⟩ := (Option.some.inj hcapu).symm
         subst hcapEq
         exact ⟨hP b g hcap cellb hcellsb hstateb, cellb, hcellsb, hgenb⟩
-      · intro _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
+      · intro _ _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
         rw [F.durableF] at hd
         cases hd
   · have hemit : CEv.emit (some (.act 0 (some (.access 0 ⟨b, g, true⟩
@@ -191,8 +210,17 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
     have hss : v.ref.sinceStart = u.ref.sinceStart := by
       rw [ref_after_emit hstep, hemit]
       rfl
-    have hcorr := hcell (by omega)
-    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, -⟩, -, -, -, -⟩ := hcorr
+    have hsucc1 : ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+        (∃ cell, u.ref.cells b = some cell ∧ cell.state = .live ∧ cell.gen = g ∧
+          cell.size = 512) ∧
+        (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 ∧ b + 512 ≤ 2 ^ 64 := by
+      rcases hcellInv.2 (by omega) with hs | hf
+      · obtain ⟨b', g', hcap1', hcellb', hheld', hb512', -, -, -, -, -⟩ := hs
+        exact ⟨b', g', hcap1', hcellb', hheld', hb512'⟩
+      · exfalso
+        rw [hcap] at hf
+        cases hf.1
+    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, -⟩, hheld, -⟩ := hsucc1
     have hbb : b = b2 := (congrArg Cap.loc (hcap2.symm.trans hcap)).symm
     have hgg : g = g2 := (congrArg Cap.gen (hcap2.symm.trans hcap)).symm
     subst hbb
@@ -208,7 +236,7 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
         have hcapEq : cap = ⟨b, g, true⟩ := (Option.some.inj hcapu).symm
         subst hcapEq
         exact ⟨hP b g hcap cellb hcellsb hstateb, cellb, hcellsb, hgenb⟩
-      · intro _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
+      · intro _ _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
         rw [F.durableF] at hd
         cases hd
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
@@ -329,6 +357,51 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
       exact mem_sinceStart_aux hu0 hP (by rw [← hceq b]; exact hc2) hstate2
     · rw [hemit]
       exact allSteps_cons (hstepNone rfl) allSteps_nil
+  · have hemit : CEv.emit (some (.act 0 (some (.allocFail 0 512 0 .data 0 d
+        (fun _ => some (0, 1)) false)) false d cell w false)) =
+        [.allocFail 0 512 0 .data 0 d (fun _ => some (0, 1)) false, .tick 0 d false,
+          .touch 0 cell w] := rfl
+    have hceq : ∀ l, v.ref.cells l = u.ref.cells l := fun l => by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    have hss : v.ref.sinceStart = u.ref.sinceStart := by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    refine ⟨?_, ?_⟩
+    · intro b g _ cell2 hc2 hstate2
+      rw [hss]
+      exact mem_sinceStart_aux hu0 hP (by rw [← hceq b]; exact hc2) hstate2
+    · rw [hemit]
+      exact allSteps_cons (hstepNone rfl) (allSteps_cons (hstepNone rfl)
+        (allSteps_cons (hstepNone rfl) allSteps_nil))
+  · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+        [.tick 0 d false, .touch 0 cell w] := rfl
+    have hceq : ∀ l, v.ref.cells l = u.ref.cells l := fun l => by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    have hss : v.ref.sinceStart = u.ref.sinceStart := by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    refine ⟨?_, ?_⟩
+    · intro b g _ cell2 hc2 hstate2
+      rw [hss]
+      exact mem_sinceStart_aux hu0 hP (by rw [← hceq b]; exact hc2) hstate2
+    · rw [hemit]
+      exact allSteps_cons (hstepNone rfl) (allSteps_cons (hstepNone rfl) allSteps_nil)
+  · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+        [.tick 0 d false, .touch 0 cell w] := rfl
+    have hceq : ∀ l, v.ref.cells l = u.ref.cells l := fun l => by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    have hss : v.ref.sinceStart = u.ref.sinceStart := by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    refine ⟨?_, ?_⟩
+    · intro b g _ cell2 hc2 hstate2
+      rw [hss]
+      exact mem_sinceStart_aux hu0 hP (by rw [← hceq b]; exact hc2) hstate2
+    · rw [hemit]
+      exact allSteps_cons (hstepNone rfl) (allSteps_cons (hstepNone rfl) allSteps_nil)
 
 /-- Crash scoping of a `p_mem` run. -/
 theorem mem_crashScoped {M : CodeModel} {txt : String} {base : Nat}

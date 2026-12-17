@@ -189,7 +189,7 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
     (hpm : PickMatch ℓ a b) : a = b := by
   obtain ⟨ea, va⟩ := a
   obtain ⟨eb, vb⟩ := b
-  obtain ⟨hact1, -, hgl1, hpick1⟩ := hpm
+  obtain ⟨hact1, -, hgl1, hpick1, -⟩ := hpm
   rcases ha with hstepa | ⟨hea, hva⟩
   · rcases hb with hstepb | ⟨heb, hvb⟩
     · cases hstepa with

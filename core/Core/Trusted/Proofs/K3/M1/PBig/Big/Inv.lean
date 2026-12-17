@@ -15,8 +15,9 @@ open Gabbro.Core.Goal
   alone started, at a body address, in the domain its segment dictates; every cell a
   non-executable cell of label `0` of at most 512 words (a page cell is one page of at most
   `2 ^ 9` words, row `304`) in one of the three kinds the program allocates, live cells
-  disjoint with a finite support list; register `9` takes the status of the page allocations
-  and is never read, so it alone may carry a label; register, handle, content, mark, ticket
+  disjoint with a finite support list; every register, handle, message and control label is
+  `0` (every size and page count is a constant, the control stays at label `0`, and the memory
+  shape label `u.ref.shapeLab` stays `0`); register, handle, content, mark, ticket
   and nonce facts indexed by the program counter ranges of the segments that establish
   them. Body addresses are relative to `pBigBase`, the header length: the body
   starts at `pBigBase` and its last form, `stop`, stands at `pBigBase + 147`.
@@ -97,10 +98,8 @@ structure PBigInv (u : CSys) : Prop where
     L.length ≤ (u.ctl 0).pc ∧ ∀ b cell, u.ref.cells b = some cell → cell.state ≠ .freed →
       (b, cell.size) ∈ L
   durRegion : u.ref.durRegion = none
-  labs : ∀ c r, ((u.ctl c).lab r = 0 ∨ (u.ctl c).lab r = 1 <<< 64) ∧
-    ((u.ctl c).capLab r = 0 ∨ (u.ctl c).capLab r = 1 <<< 64) ∧
-    ((u.ctl c).msgLab r = 0 ∨ (u.ctl c).msgLab r = 1 <<< 64) ∧
-    ∀ e ∈ (u.ctl c).ctl, e.1 = 0 ∨ e.1 = 1 <<< 64
+  labs : ∀ c r, (u.ctl c).lab r = 0 ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
+    ∀ e ∈ (u.ctl c).ctl, e.1 = 0
   rel : (∀ c r, r ≠ 6 → (u.ctl c).rel r = false) ∧
     (pBigBase + 119 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 121 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64)
   reg0 : (((u.ctl 0).pc ≤ pBigBase + 4 ∨ (u.ctl 0).pc = pBigBase + 28 ∨
@@ -201,6 +200,7 @@ structure PBigInv (u : CSys) : Prop where
   received : ∀ p ∈ u.ref.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
   msgFacts : ∀ m, (u.ctl 0).msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64
   failCase : PBigFailAt ((u.ctl 0).pc) u
+  shapeLab : u.ref.shapeLab = 0
 
 /-- A tick changes none of the reference fields the invariant reads. -/
 theorem tick_fields {s : State} {c : Ctx} {d : Nat} {rd : Bool} :
@@ -221,8 +221,9 @@ theorem tick_fields {s : State} {c : Ctx} {d : Nat} {rd : Bool} :
     (Step.apply s (.tick c d rd)).ticket = s.ticket ∧
     (Step.apply s (.tick c d rd)).serving = s.serving ∧
     (Step.apply s (.tick c d rd)).nextTicket = s.nextTicket ∧
-    (Step.apply s (.tick c d rd)).durRegion = s.durRegion :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (Step.apply s (.tick c d rd)).durRegion = s.durRegion ∧
+    (Step.apply s (.tick c d rd)).shapeLab = s.shapeLab :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A transient run changes none of the reference fields the invariant reads. -/
 theorem spec_fields {s : State} {c : Ctx} {pc n cell w ds : Nat} {sc : List TChoice} :
@@ -277,6 +278,11 @@ theorem ctlLab_mem_of_mem {l : Ctl} (hl : ∀ e ∈ l.ctl, e.1 = 0 ∨ e.1 = 1 <
     l.ctlLab = 0 ∨ l.ctlLab = 1 <<< 64 :=
   foldl_or_mem (Or.inl rfl) hl
 
+/-- The join of two zero labels is zero. -/
+theorem joinLabel_eq_zero {a b : Nat} (ha : a = 0) (hb : b = 0) : joinLabel a b = 0 := by
+  rw [ha, hb]
+  simp only [joinLabel, Nat.zero_or]
+
 /-- The join of two labels in `{0, 1 <<< 64}` lies in the set. -/
 theorem joinLabel_mem {a b : Nat} (ha : a = 0 ∨ a = 1 <<< 64)
     (hb : b = 0 ∨ b = 1 <<< 64) : joinLabel a b = 0 ∨ joinLabel a b = 1 <<< 64 := by
@@ -302,7 +308,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   have hpc3 : ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc = pBigBase :=
     hpcAll 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -339,7 +345,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       cases hb
   · rfl
   · intro c r
-    refine ⟨Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_⟩
+    refine ⟨rfl, rfl, rfl, ?_⟩
     intro e he
     cases he
   · refine ⟨?_, ?_⟩
@@ -459,4 +465,5 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega)⟩
 
+  · rfl
 end Gabbro.Core.Goal.M1

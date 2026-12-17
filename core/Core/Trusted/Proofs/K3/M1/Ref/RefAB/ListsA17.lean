@@ -136,7 +136,7 @@ def r10Evs1 (dC cellC wC : Nat) (visA : Bool) (dA cellA wA : Nat) (visBr : Bool)
     (dC4 cellC4 wC4 : Nat) (visG : Bool) (dG cellG wG dC2 cellC2 wC2 : Nat) :
     List (Option CEv) :=
   [some (.act 0 none false dC cellC wC false),
-    some (.act 0 (some (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false))
+    some (.act 0 (some (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false 0))
       visA dA cellA wA
       (Instr.allocS 1 7 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival),
     some (.act 0 none visBr dBr cellBr wBr (Instr.branch 7 5).readsArrival),

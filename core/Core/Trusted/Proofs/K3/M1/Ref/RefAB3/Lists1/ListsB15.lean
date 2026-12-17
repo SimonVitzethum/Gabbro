@@ -127,7 +127,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hcell : xSendB6.CellLabel noHandle 0 :=
     Or.inr ⟨fun a s o l kd pu hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact mem_no_alloc hclassAll ha, rfl⟩
   have hreads : ReadsAt xSendB6 0 0 none 0 := by
     refine ⟨rfl, fun u _ hb _ => ?_⟩

@@ -19,13 +19,13 @@ theorem pBigForm_tick_ctx {s : State} {c : Ctx} {d : Nat} {rd : Bool}
   rcases hf with ⟨c', d', rd', heq, hc⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq |
     ⟨l, heq⟩ | ⟨cap, ev, a, d', cell', heq, -⟩ |
-    ⟨base, size, label, kind, purpose, d', layout, exec, heq, -⟩ |
-    ⟨label, kind, purpose, d', layout, exec, heq⟩ | ⟨cap, d', heq, -⟩ | ⟨cap, heq, -⟩ |
+    ⟨base, size, label, kind, purpose, d', layout, exec, shp, heq, -⟩ |
+    ⟨size, label, kind, purpose, d', layout, exec, heq, -⟩ | ⟨cap, d', shp, heq, -⟩ | ⟨cap, heq, -⟩ |
     ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
     ⟨key, nloc, purpose, alg, d', cell', ncell, ncap, heq, -⟩ |
     ⟨key, purpose, d', cell', heq, -⟩ | ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨a, b, d', heq, -⟩ |
     ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-    ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
   exact hc
 

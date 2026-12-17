@@ -209,7 +209,7 @@ theorem k3m1_nv230_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have h12 : CryptoHygiene xCrypto4 := hg
   obtain ⟨⟨n, size, owner, label, hcreated, -⟩, -, -⟩ :=
     h12.2.1 0 0 noHandle none 0 none 1 none rfl
-  obtain ⟨c, dur, ly, hevent⟩ := hcreated
+  obtain ⟨c, dur, ly, shp, hevent⟩ := hcreated
   exact evsCrypto4_no_alloc hevent
 
 

@@ -130,7 +130,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
             ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
             ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
             ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
@@ -163,7 +163,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
             ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
             ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
             ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
@@ -181,7 +181,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
             ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
             ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
             ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
@@ -237,7 +237,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
             ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
             ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
             ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩

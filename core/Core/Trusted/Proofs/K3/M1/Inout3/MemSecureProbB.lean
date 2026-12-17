@@ -27,10 +27,11 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     b_class_mem F hrows hx
   refine ⟨?_, ?_⟩
   · intro i c m hev hnot
-    rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+    rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m2, heq, hl, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
+    · cases heq
     · cases heq
     · cases heq
     · cases heq
@@ -46,10 +47,11 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
   · intro i hh e a d hev hout _ _
-    rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+    rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
+    · cases heq
     · cases heq
     · cases heq
       rw [F.outsideF 0] at hout

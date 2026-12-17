@@ -34,16 +34,12 @@ theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
       (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc = (u.ctl 0).pc + 1 := rfl
   have hlab : (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-      (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 ∨ (joinLabel (joinLabel
-          (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-      (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 1 <<< 64 := by
-    have h1r : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 5
-        = 1 <<< 64 := (hu.labs 0 5).1
-    have h2r : ((((u.ctl 0).atJoin (elaborateText p_big)))).ctlLab = 0 ∨ ((((u.ctl 0).atJoin (elaborateText
-        p_big)))).ctlLab = 1 <<< 64 :=
-      ctlLab_mem_of_mem
+      (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 := by
+    have h1r : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 := (hu.labs 0 5).1
+    have h2r : ((((u.ctl 0).atJoin (elaborateText p_big)))).ctlLab = 0 :=
+      ctlLab_eq_zero_of_all_zero
         (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
-    exact joinLabel_mem (joinLabel_mem h1r h1r) h2r
+    exact joinLabel_eq_zero (joinLabel_eq_zero h1r h1r) h2r
   refine ⟨?_, fun st hst => by cases hst⟩
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl
       0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel

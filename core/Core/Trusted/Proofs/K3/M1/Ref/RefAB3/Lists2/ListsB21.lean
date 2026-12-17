@@ -90,10 +90,10 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr (Or.inl rfl))
-  have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
+  have hnoAlloc : ∀ {i c b s g o l p du shp : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsLockB9[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
-    intro i c b s g o l p du kd ly hi
+    intro i c b s g o l p du shp kd ly hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase | hcase | hcase <;>
       simp only [lockWaitEvB9, lockAcq1EvB9, lockAcq2EvB9, lockRelEvB9, tickEvN, touchEvN,
@@ -306,12 +306,12 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · constructor
       · intro a b s g o l kd p hc
-        obtain ⟨c, du, ly, ha⟩ := hc
+        obtain ⟨c, du, ly, _, ha⟩ := hc
         exact (hnoAlloc ha).elim
       · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1
-        obtain ⟨c, du, ly, ha⟩ := hc1
+        obtain ⟨c, du, ly, _, ha⟩ := hc1
         exact (hnoAlloc ha).elim
-    · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _
+    · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ _ ha _
       exact (hnoAlloc ha).elim
     · intro j hh e a d w hj
       exact (hnoAccess hj).elim
