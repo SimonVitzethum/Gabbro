@@ -111,6 +111,13 @@ theorem allocBase_actChoice {code : Code} {hw : Hw} {u : CSys} {c : Ctx} :
   | none => simp only [actChoice, hi, allocBase]
   | some i => cases i <;> simp only [actChoice, hi, execStepOf, allocBase]
 
+/-- An acting choice never allocates, so it has no allocation outcome either. -/
+theorem allocOutcome_actChoice {code : Code} {hw : Hw} {u : CSys} {c : Ctx} :
+    allocOutcome (actChoice code hw u c).1 = none := by
+  cases hi : code.instr (u.ctl c).pc with
+  | none => simp only [actChoice, hi, allocOutcome]
+  | some i => cases i <;> simp only [actChoice, hi, execStepOf, allocOutcome]
+
 /-- An acting choice never glitches. -/
 theorem glitchOf_actChoice {code : Code} {hw : Hw} {u : CSys} {c : Ctx} :
     glitchOf (actChoice code hw u c).1 = none := by
