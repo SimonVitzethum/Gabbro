@@ -129,8 +129,8 @@ theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} 
   | spawn c c' d =>
     rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
         ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-        ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-        ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', heq, -⟩ |
+        ⟨size'', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨cap', dd'', shp', heq, -⟩ | ⟨cap', heq, -⟩ |
         ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
         ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
         ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
@@ -398,8 +398,8 @@ theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | spawn c c' d =>
     rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
         ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-        ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-        ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', heq, -⟩ |
+        ⟨size'', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨cap', dd'', shp', heq, -⟩ | ⟨cap', heq, -⟩ |
         ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
         ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
         ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
