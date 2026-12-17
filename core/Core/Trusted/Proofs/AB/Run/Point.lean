@@ -255,7 +255,10 @@ theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
     simp only [cellLabel, hc, Option.map_some]
     by_cases hg : cell.gen = cap.gen ∧ cell.state ≠ .freed
     · rw [if_pos hg, if_pos hg]
-      have hy := youngestAllocLabel_after_take τ hτ cap.loc
+      have hy : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel
+            cap.loc τ =
+          (((State.empty dom dR).after (run.take τ)).cells cap.loc).elim 0 Cell.label :=
+        youngestAllocLabel_after_take τ hτ cap.loc
       rw [hc] at hy
       exact hy
     · rw [if_neg hg, if_neg hg]
