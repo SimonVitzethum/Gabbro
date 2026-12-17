@@ -97,7 +97,8 @@ theorem sstep_thread_some {code : Nat → Option S.SInstr} {os : S.Os} {hw : S.S
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
-  · exact ⟨_, ‹_›⟩
+  · refine ⟨_, ?_⟩
+    assumption
 
 /-- The image code of `p_sessC` at all seventeen template addresses. -/
 theorem sessC_simage_code_all17 {M : CodeModel}
@@ -345,7 +346,7 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     (hfC : M.srules.forms p_sessC = [p_sessC])
     (htC : M.srules.template p_sessC = sessCTemplate)
     {s0 : S.SState} {t0 : S.Thread} (hth : s0.threads 0 = some t0)
-    (h0 : CLoopThreadInv t0) :
+    (h0 : CLoopThreadInv t0) (hstop0 : (0 : Nat) ∉ s0.stopping) :
     ∀ j, j < 13 → S.SStep (M.simage p_sessC).code S.genericOs hw
       (cSegStateAt hw s0 t0 j) (cSegEvAt hw t0 j) (cSegStateAt hw s0 t0 (j + 1)) := by
   obtain ⟨-, -, -, -, -, -, hc6, hc7, hc8, hc9, hc10, hc11, hc12, hc13, hc14, hc15, hc16⟩ :=
@@ -356,20 +357,23 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   have hdonebuf := cSegThreadAt_done_buf (hw := hw) h0
   have hblockedF := cSegThreadAt_blocked_false (hw := hw) h0
   have hreg := cSegThreadAt_regs (hw := hw) h0
+  have hstopping : ∀ j, j < 13 → (cSegStateAt hw s0 t0 j).stopping = s0.stopping := by
+    intro j hj
+    interval_cases j <;> simp [cSegStateAt, stepState, S.callState, S.SState.stopped, hreg]
   interval_cases j
   · exact step_exec_movRI hbuf (by omega) (hthj 0 (by omega)) (hdonebuf 0 (by omega)).1
       (hblockedF 0 (by omega) (by omega) (by omega)) (hdonebuf 0 (by omega)).2
-      (by rw [hrip 0 (by omega)]; exact hc6)
+      (by rw [hrip 0 (by omega)]; exact hc6) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_exec_movRI hbuf (by omega) (hthj 1 (by omega)) (hdonebuf 1 (by omega)).1
       (hblockedF 1 (by omega) (by omega) (by omega)) (hdonebuf 1 (by omega)).2
-      (by rw [hrip 1 (by omega)]; exact hc7)
+      (by rw [hrip 1 (by omega)]; exact hc7) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_wait (hthj 2 (by omega)) (hdonebuf 2 (by omega)).1
       (hblockedF 2 (by omega) (by omega) (by omega))
       (by convert hc8 using 2
           show (cSegThreadAt hw t0 2).rip = 8
           rw [hrip 2 (by omega)]
           rfl)
-      (hreg 2 (by omega)).1
+      (hreg 2 (by omega)).1 (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_offer (hthj 3 (by omega)) (hdonebuf 3 (by omega)).1
       (by rw [hrip 3 (by omega)]; exact hc8)
       (by have h := (hreg 3 (by omega)).1; split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
@@ -377,35 +381,35 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
       cSegThreadAt_blocked_true.2 ?_
       (by rw [hrip 4 (by omega)]; exact hc8)
       (by have h := (hreg 4 (by omega)).1; split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
-      (hdonebuf 4 (by omega)).2
+      (hdonebuf 4 (by omega)).2 (by rw [hstopping _ (by omega)]; exact hstop0)
     simp only [cSegStateAt, cSegS4offer, List.mem_cons, List.mem_singleton, or_true]
     exact Or.inl True.intro
   · exact step_exec_movRR hbuf (hthj 5 (by omega)) (hdonebuf 5 (by omega)).1
       (hblockedF 5 (by omega) (by omega) (by omega)) (hdonebuf 5 (by omega)).2
-      (by rw [hrip 5 (by omega)]; exact hc9)
+      (by rw [hrip 5 (by omega)]; exact hc9) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_exec_movRI hbuf (by omega) (hthj 6 (by omega)) (hdonebuf 6 (by omega)).1
       (hblockedF 6 (by omega) (by omega) (by omega)) (hdonebuf 6 (by omega)).2
-      (by rw [hrip 6 (by omega)]; exact hc10)
+      (by rw [hrip 6 (by omega)]; exact hc10) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_exec_movRI hbuf (by omega) (hthj 7 (by omega)) (hdonebuf 7 (by omega)).1
       (hblockedF 7 (by omega) (by omega) (by omega)) (hdonebuf 7 (by omega)).2
-      (by rw [hrip 7 (by omega)]; exact hc11)
+      (by rw [hrip 7 (by omega)]; exact hc11) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_exec_movRI hbuf (by omega) (hthj 8 (by omega)) (hdonebuf 8 (by omega)).1
       (hblockedF 8 (by omega) (by omega) (by omega)) (hdonebuf 8 (by omega)).2
-      (by rw [hrip 8 (by omega)]; exact hc12)
+      (by rw [hrip 8 (by omega)]; exact hc12) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_exec_movRI hbuf (by omega) (hthj 9 (by omega)) (hdonebuf 9 (by omega)).1
       (hblockedF 9 (by omega) (by omega) (by omega)) (hdonebuf 9 (by omega)).2
-      (by rw [hrip 9 (by omega)]; exact hc13)
+      (by rw [hrip 9 (by omega)]; exact hc13) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_exec_movRI hbuf (by omega) (hthj 10 (by omega)) (hdonebuf 10 (by omega)).1
       (hblockedF 10 (by omega) (by omega) (by omega)) (hdonebuf 10 (by omega)).2
-      (by rw [hrip 10 (by omega)]; exact hc14)
+      (by rw [hrip 10 (by omega)]; exact hc14) (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_call_out hbuf (hthj 11 (by omega)) (hdonebuf 11 (by omega)).1
       (by rw [hrip 11 (by omega)]; exact hc15)
       (by have h := (hreg 11 (by omega)).1;
           split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
       (hreg 11 (by omega)).2.1 (hreg 11 (by omega)).2.2.1 (hreg 11 (by omega)).2.2.2.2
-      (hdonebuf 11 (by omega)).2
+      (hdonebuf 11 (by omega)).2 (by rw [hstopping _ (by omega)]; exact hstop0)
   · exact step_exec_jmp hbuf (hthj 12 (by omega)) (hdonebuf 12 (by omega)).1
       (hblockedF 12 (by omega) (by omega) (by omega)) (hdonebuf 12 (by omega)).2
-      (by rw [hrip 12 (by omega)]; exact hc16)
+      (by rw [hrip 12 (by omega)]; exact hc16) (by rw [hstopping _ (by omega)]; exact hstop0)
 
 end Gabbro.Core.Goal.M1.Session2
