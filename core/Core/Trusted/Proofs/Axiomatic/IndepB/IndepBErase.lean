@@ -71,10 +71,11 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
     · cases heq
     · cases he
       cases hr1
+    · cases heq
     · cases heq
   · exact h.1
   · have hc := xErase_cases i _ hi
@@ -134,7 +135,7 @@ theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h 
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
-  · rcases xErase_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, -⟩ | ⟨h1, -⟩
+  · rcases xErase_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, -⟩
     · subst h1
       cases heq
     · subst h1
@@ -182,10 +183,11 @@ theorem xErase_temporal : Temporal xErase := by
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
           fun f hf => by
             obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
-            exact Or.inr (hf2 ▸ Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12))⟩
+            subst hf2
+            exact Or.inr (Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12))⟩
     · cases he2
-      have hu' : h = hE ∧ (0 : Nat) = c := hu
-      obtain ⟨hHh, hctx⟩ := hu'
+      have hu' : c = 0 ∧ h = hE := hu
+      obtain ⟨hctx, hHh⟩ := hu'
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
@@ -198,7 +200,8 @@ theorem xErase_temporal : Temporal xErase := by
           Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12), noCrashBetween_ofList rfl,
           fun f hf => by
             obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
-            exact hf2 ▸ Or.inr (Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12))⟩
+            subst hf2
+            exact Or.inr (Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12))⟩
     · exact (hu : False).elim
   · intro i c key dest hev
     rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -315,11 +318,12 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d h hi hh
       have hc := xErase_cases i _ hi
-      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, rfl⟩
+      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
       · cases heq
       · cases heq
       · cases heq
-      · intro _
+      · cases heq
+        intro _
         obtain ⟨s, -, hg, -⟩ := hh
         rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
           ⟨d', a', hev⟩ | ⟨d', hev⟩ | ⟨h0, hev, -, -, -⟩ | ⟨c', hs, hev, -, -⟩
@@ -435,7 +439,7 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
     · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · have hz2' : z = 2 := by omega
       subst hz2'
-      rcases hz1 with ⟨_, _, _, _, _, _, _, _, _, _, _, hev, _⟩ | ⟨_, hev, _⟩ <;>
+      rcases hz1 with ⟨_, _, _, _, _, _, _, _, _, _, _, hev, -, -, -⟩ | ⟨_, hev, -⟩ <;>
         rcases xErase_cases 2 _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact noCrashBetween_ofList rfl hcr
 
