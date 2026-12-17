@@ -43,9 +43,9 @@ theorem bShadowInv_keepDur {sh : Shadow Nat} (h : BShadowInv sh) (inDur : Nat �
     or an open branch, so an untainted shadow stays untainted. -/
 theorem bShadowInv_step_p0 {sh : Shadow Nat} (h : BShadowInv sh) {pc : Nat}
     {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0)
-    (join : Option Nat) (post : Reg → Nat) (msgAns : Reg → List Nat)
+    (join : Option Nat) (post : Reg → Nat) (postCap : Reg → Nat) (msgAns : Reg → List Nat)
     (took : Option (Nat × Option Nat)) (words : List Nat) (ph : Nat) (phQ : Nat) :
-    BShadowInv (sh.step pc ins join post msgAns took words ph phQ) := by
+    BShadowInv (sh.step pc ins join post postCap msgAns took words ph phQ) := by
   obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
   have hat := bShadowInv_at ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ pc
   rcases hins with rfl | rfl <;>

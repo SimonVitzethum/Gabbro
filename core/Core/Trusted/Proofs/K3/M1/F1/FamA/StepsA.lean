@@ -270,9 +270,9 @@ theorem f1_trace_step_at {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Fac
 /-- A send or a jump step of the shadow: an untainted shadow stays untainted. -/
 theorem f1_shadowInv_step {sh : Shadow Msg} {K Ls Ch : Nat} (h : ShadowInv sh) {pc : Nat}
     {ins : Instr} (hins : ins = .send 0 0 Ls Ch false none ∨ ins = .jump K)
-    (join : Option Nat) (post : Reg → Nat) (msgAns : Reg → List Msg)
+    (join : Option Nat) (post : Reg → Nat) (postCap : Reg → Nat) (msgAns : Reg → List Msg)
     (took : Option (Nat × Option Msg)) (words : List Nat) (ph : Msg) (phQ : Nat) :
-    ShadowInv (sh.step pc ins join post msgAns took words ph phQ) := by
+    ShadowInv (sh.step pc ins join post postCap msgAns took words ph phQ) := by
   obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
   have hat := shadowInv_at ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ pc
   rcases hins with rfl | rfl <;>
