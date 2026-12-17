@@ -155,20 +155,14 @@ theorem readOf_secretsZero_inout {M : CodeModel} {txt : String} {base : Nat}
       List.mem_of_getElem? hev
     exact ((hform _ hmem).2 hh e a d rfl).elim
   · intro i c b sz g o l k pu du ly shp hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    rw [F.outsideF c] at hout
+    cases hout
   · intro i c d hh a hev hout _ _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    rw [F.outsideF c] at hout
+    cases hout
   · intro i c d hh hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    rw [F.outsideF c] at hout
+    cases hout
 
 /-- Secrecy over machine A for the ask-once family, by the identity pairing. -/
 theorem k3m1_inoutFam_secureA {M : CodeModel} {txt : String} {base : Nat}
