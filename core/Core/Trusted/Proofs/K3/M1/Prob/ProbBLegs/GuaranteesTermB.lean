@@ -136,9 +136,9 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     refine ⟨?_, ?_, ?_⟩
     · intro i c hhh _ hholds _
       obtain ⟨s, -, hgives, -⟩ := hholds
-      rcases hgives with ⟨size, owner, label, kind, purpose, dur, ly, hev, -⟩ |
+      rcases hgives with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
         ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, hev, -, -⟩
-      · exact (hno_alloc s c hhh.base size hhh.gen owner label kind purpose dur ly hev).elim
+      · exact (hno_alloc s c hhh.base size hhh.gen owner label kind purpose dur ly shp hev).elim
       · exact (hno_grant s d c hhh a hev).elim
       · exact (hno_share s d c hhh hev).elim
       · exact (hno_protect s c h0 hev).elim
@@ -190,12 +190,13 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
         ⟨l, heq⟩ <;> rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
-      · exact (hno_free f c hh d he.1).elim
+      · obtain ⟨shp, heq, -, -⟩ := he
+        exact (hno_free f c hh d shp heq).elim
       · exact (hno_quarantine f c hh he.1).elim
       · exact (hno_revoke f c hh he.1).elim
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _
-      obtain ⟨c, dur, ly, ha⟩ := h1
-      exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly ha).elim
+      obtain ⟨c, dur, ly, shp, ha⟩ := h1
+      exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
@@ -236,10 +237,10 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ <;> cases heq
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
-      fun i c hh d hi => (hno_free i c hh d hi).elim,
+      fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
       fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
     intro i c base size gen owner label kind purpose dur ly shp hi
-    exact (hno_alloc i c base size gen owner label kind purpose dur ly hi).elim
+    exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
     have hts' : (Decl.ofText p_term).protocol ch = some ts := hts
     rw [hproto ch] at hts'
