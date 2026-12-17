@@ -49,7 +49,7 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
   have hu0 := hu
   obtain ⟨hinv, hev, -⟩ := cstep_mem_class F hf hc hu hstep
   refine ⟨hinv, ?_⟩
-  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcell⟩ := hu0
+  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcellInv⟩ := hu0
   have hcellProp := href.2.2.2.2.2.1
   have hdur := href.2.2.2.2.1
   rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, shp, cell, w, rfl, hpc, hb⟩ |
