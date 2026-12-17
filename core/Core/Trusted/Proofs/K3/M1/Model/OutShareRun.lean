@@ -341,14 +341,15 @@ theorem k3m1_nv485_share_out {M : CodeModel} (hE : M.elaborate = elaborateText)
     obtain ⟨hb, hsz, -⟩ := hcells9 b cell hc
     subst hb
     left
-    omega
+    rw [hsz]
+    exact Nat.le_refl _
   have hbase512 : v9.ref.cells 512 = none := by
     cases hc : v9.ref.cells 512 with
     | none => rfl
     | some cell =>
       exfalso
       have h512 := (hcells9 512 cell hc).1
-      omega
+      exact absurd h512 (show (512 : Nat) ≠ 0 by omega)
   obtain ⟨v10, e10, hs10, hu10, hpc10, hreg910, hreg310, hcap10, -⟩ :=
     out_allocP_step hpage hu9 (Or.inr rfl) hpc9 hinstr13 hreg39 hbase512 hover512
   have hinstr14 : (M.code p_out).instr (v10.ctl 0).pc =
