@@ -95,6 +95,7 @@ theorem implB_mid_grouping_erfuellbar :
       Ev.readsAnswer, List.foldl_cons, List.foldl_nil]
     letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
     rw [decide_eq_false hnr]
+    rfl
   refine ⟨List.cons_ne_nil _ _, ⟨1, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), Nat.le_refl _⟩, ?_⟩
