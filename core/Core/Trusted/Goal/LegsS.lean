@@ -97,19 +97,19 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     last loss or crash. The two waiting contexts of one link wait on each other over the bidirectional
     wire (`Wiring.out` feeds both directions), so the ranking of the link does not exclude the group. -/
 def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
-  ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → Nat → CSys)
+  ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) (m t0 : Nat) (g : List (Nat × Ctx)),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    state 0 = (fun k => M.init (ps.getD k "")) ∧
+    state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs
       ps.length w (state t) (label t) (state (t + 1))) ∧
-    (∀ s, t0 ≤ s → s < m → ¬ Broken w ps.length label s) ∧
-    (∀ s, s < m → Broken w ps.length label s → s < t0) ∧
-    (t0 = 0 ∨ Broken w ps.length label (t0 - 1)) ∧ t0 ≤ m ∧ g ≠ [] ∧
+    (∀ s, t0 ≤ s → s < m → ¬ Broken w ps.length state label s) ∧
+    (∀ s, s < m → Broken w ps.length state label s → s < t0) ∧
+    (t0 = 0 ∨ Broken w ps.length state label (t0 - 1)) ∧ t0 ≤ m ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
-      WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 (state m p.1) p.2
+      WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 ((state m).1 p.1) p.2
 
 /-- A waiting group over a ranked wiring in B: the premise bundle of the group-extension conjunct of
     `SystemKeptB` (`ComposeB.lean`), witnessed by accepted linked programs whose executions form a
