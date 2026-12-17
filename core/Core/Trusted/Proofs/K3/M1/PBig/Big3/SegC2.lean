@@ -351,7 +351,7 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       simp only [Option.some.injEq] at hst
       subst hst
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))
-      exact ⟨({L}).reg 0, 0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, rfl, by omega,
+      exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0, 0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, rfl, by omega,
         rfl, rfl, fun _ _ => rfl, Or.inl ⟨rfl, rfl⟩⟩
 /-- Act classification at the alloc-fail segment of `p_big`. -/
 theorem act_allocFailSeg {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
