@@ -263,7 +263,7 @@ theorem obl_d123 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
           cases hrel6 : (t.atJoin (M.code p_big).joinAt).rel 6 <;>
             simp only [hreg0A, hlab0A, hlab6A, hctlLabA, hai, hrel6, Bool.true_and,
