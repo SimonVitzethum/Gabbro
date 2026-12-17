@@ -67,7 +67,7 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hkB hpc
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc hkB
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -193,7 +193,7 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hkB hpc
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc hkB
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -319,7 +319,7 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hkB hpc
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc hkB
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -445,7 +445,7 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
-  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hkB hpc
+  all_goals obtain ⟨nv, hpcv⟩ := succ_pc_value hs hpc hkB
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
