@@ -98,7 +98,7 @@ theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c :
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
-    fun h => absurd h (by omega),
+    fun h => absurd h (by omega), fun h => absurd h (by omega),
     ?_, ?_, fun _ => show (0 : Nat) < 2 ^ 64 from pow_pos (by omega) 64⟩
   · intro e he
     have h0 : (TCtl.init (M.code p_big) c).ctl = [] := rfl
