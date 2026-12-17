@@ -22,7 +22,7 @@ theorem lastState_append_singleton {u0 : CSys} {h : List Choice} {ch : Choice} :
     Option.map_some, Option.getD_some]
 
 /-- Context `0` has not ended at the ask in an invariant state of `p_ends`. -/
-theorem ends_ended_false_of_pc2 {u : CSys} (hu : InvEnds u) (hpc : (u.ctl 0).pc = 2) :
+theorem ends_ended_false_of_pc2 {u : CSys} (hu : InvEnds u) (hpc : (u.ctl 0).pc = 6) :
     u.ref.ended 0 = false := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc0, -, -, hend0, -⟩ | ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ |
@@ -143,7 +143,7 @@ theorem endsAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText)
     endsAdv hw (M.init p_ends) [] =
         actChoice (elaborateText p_ends) hw (M.init p_ends) 0 ∧
       InvEnds (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2 ∧
-      ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = 3 ∧
+      ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = 7 ∧
       newestReceived (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ref 0 0 =
         none ∧
       (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ref.ended 0 = false ∧
@@ -171,7 +171,7 @@ theorem endsAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText)
       (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2 := by
     rw [← hev]; exact hstepInv.1
   have hfacts := ends_act_facts hinv0 hstep1
-  have hpc3 : ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = 3 :=
+  have hpc3 : ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = 7 :=
     (hfacts.2.1 hpc0).1
   have hnew : newestReceived (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ref 0 0 =
       newestReceived (M.init p_ends).ref 0 0 :=

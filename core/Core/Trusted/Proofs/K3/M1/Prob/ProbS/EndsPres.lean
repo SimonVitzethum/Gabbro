@@ -47,7 +47,8 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have h := (scontract_generic (M := M) pEnds_text.2.2.1 pEnds_text.2.2.2.2).1
     exact h
   have h7mem : 7 ∈ M.rowsOfS p_ends := by
-    simp only [CodeModel.rowsOfS, ends_rowsOf hE]
+    rw [CodeModel.rowsOfS, ends_rowsOf hE]
+    exact List.mem_cons_self
   have h3mem : 3 ∈ M.rowsOfS p_ends := by
     rw [CodeModel.rowsOfS, ends_rowsOf hE]
     exact List.mem_cons_of_mem 7 List.mem_cons_self
