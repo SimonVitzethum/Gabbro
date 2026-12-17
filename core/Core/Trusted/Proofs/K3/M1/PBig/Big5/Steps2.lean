@@ -34,17 +34,17 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,
       hevlab, hval, hdur⟩ := hcellEx
     subst hc
-    exact ⟨hUs, by
-      have hb := hbound cell hcell
+    refine ⟨hUs, ?_, cell, hcell, le_of_eq hloc.symm, ?_, hwrite, ?_, fun _ => hexec, ?_⟩
+    · have hb := hbound cell hcell
       have hs := hsize.1
-      omega, cell, hcell, le_of_eq hloc.symm, by
-      have hs := hsize.1
-      omega, hwrite, by
-      rw [hty, hwidth]
-      exact hlayout, fun _ => hexec, by
-      have hs := hsize.1
+      omega
+    · have hs := hsize.1
+      omega
+    · rw [hty, hwidth]
+      exact hlayout
+    · have hs := hsize.1
       rw [hloc, hwidth]
-      omega⟩
+      omega
   | grant c dst cap a =>
     rcases pBig_grant_formX hf with ⟨hc, -, -, hUs⟩ | ⟨hc, -, -, hUs⟩ <;> subst hc
     · exact hUs
