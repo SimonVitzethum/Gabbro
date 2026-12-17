@@ -484,22 +484,4 @@ theorem stmtTextOk_allocP {k st pages label purpose : Nat} :
     · exact wordOk_numWord label
     · exact wordOk_numWord purpose
 
-/-- The form `.allocS (.num k) (.num st) (.num size) label kind purpose false` fits a
-    printed line. -/
-theorem stmtTextOk_allocS {k st size label kind purpose : Nat} :
-    StmtTextOk (.allocS (.num k) (.num st) (.num size) label kind purpose false) := by
-  refine ⟨?_, ?_⟩
-  · exact ⟨True.intro, True.intro, True.intro⟩
-  · intro w hw
-    simp only [printStmt, printOperand, execSuffix, List.mem_cons, List.not_mem_nil,
-      or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact wordOk_allocS_word
-    · exact wordOk_numWord k
-    · exact wordOk_numWord st
-    · exact wordOk_numWord size
-    · exact wordOk_numWord label
-    · exact wordOk_numWord kind
-    · exact wordOk_numWord purpose
-
 end Gabbro.Core.Goal.M1
