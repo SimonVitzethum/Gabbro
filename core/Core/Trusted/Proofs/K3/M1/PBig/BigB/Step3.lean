@@ -61,14 +61,14 @@ theorem pcFacts_branched {r k : Nat} {t : TCtl} {ins : Instr}
       cases hf : t.ctl.find? (fun e => e.2 == t.pc) with
       | none => rfl
       | some e0 =>
-        have he0 : e0 ∈ t.ctl := List.find?_mem hf
+        have he0 : e0 ∈ t.ctl := List.mem_of_find?_eq_some hf
         simp only [Option.map_some, Option.getD_some]
         exact hctl e0 he0
     change e ∈ (t.branched r k).ctl at he
     simp only [TCtl.branched, List.mem_cons, List.mem_filter] at he
     rcases he with rfl | ⟨he2, -⟩
     · show (t.lab r ||| ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0) = 0
-      rw [hlabr, hfind]
+      simp only [hlabr, hfind, Nat.or_zero]
     · exact hctl e he2
   · intro _
     exact ⟨(t.cap 1).base, (t.cap 1).gen, (t.cap 1).write, handle_eta _, hcapall 1⟩
