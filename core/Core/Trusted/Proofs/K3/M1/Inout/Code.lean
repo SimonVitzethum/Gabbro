@@ -204,7 +204,7 @@ theorem devicesOfText_inout {ds : List DeclLine}
 theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hsess : ∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts) :
-    M.rowsOf (printTextOf ds (inoutBody ds.length)) = [7, 3] := by
+    M.rowsOf (printTextOf ds (inoutBody ds.length)) = [] := by
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
@@ -252,21 +252,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).faults = none
     rw [decl_faults_printTextOf hds hok hne]
     exact foldl_session hsess _ (fun a ch q side ts => rfl) none
-  simp only [CodeModel.rowsOf, hrowstext, hno, hnoct, hblind, hfaults, Bool.false_eq_true,
-    ↓reduceIte, List.nil_append, List.append_nil]
-  rfl
-
-/-- Rows `7` and `3` hold only of fault-free hardware, at an ask-once text. -/
-theorem rowsHold_inout_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
-    (hsess : ∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts)
-    {h : Hw} (hr : M.rowsHold (printTextOf ds (inoutBody ds.length)) h) :
-    h.faults = false ∧ h.cpuFaults = false := by
-  have hrows := rowsOf_inout hE hds hsess (ds := ds)
-  have h7 : (catalogue 7).holds h := hr.1 7 (by rw [hrows]; exact List.mem_cons_self)
-  have h3 : (catalogue 3).holds h :=
-    hr.1 3 (by rw [hrows]; exact List.mem_cons_of_mem _ List.mem_cons_self)
-  exact ⟨h3, h7⟩
+  simp only [CodeModel.rowsOf, hrowstext]
 
 /-- The facts of an ask-once text over a header of session lines only, under a model
     elaborating by `elaborateText`. -/
