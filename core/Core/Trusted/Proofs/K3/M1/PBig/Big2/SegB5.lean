@@ -52,7 +52,7 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         exact ⟨c0, rfl, rfl, fun _ => rfl, fun hne => (hne rfl).elim⟩
     · rw [updAtOther _ _ h1] at hcell
       exact ⟨cell, hcell, rfl, fun heq => (h1 heq).elim, fun _ => rfl⟩
-  have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+  have hcapnonce : CapLive u.ref ((u.ctl 0).cap 2) .nonce 0 := hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
   obtain ⟨husablen, hwriten, celln, hcelln, hkindn, hpurpn, hsizen⟩ := hcapnonce
   obtain ⟨hheldn, celln2, hcelln2, hliven, hgenn⟩ := husablen
   have hcellnn : celln2 = celln := Option.some.inj (hcelln2.symm.trans hcelln)

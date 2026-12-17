@@ -45,8 +45,10 @@ def PBigPhase (u : CSys) : Prop :=
       (pBigBase + 75 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 76) ∨ (u.ctl 0).pc = pBigBase + 84 ∨
       (u.ctl 0).pc = pBigBase + 92 ∨
       (pBigBase + 116 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 118)) → (u.ctl 0).reg 3 = 0) ∧
-    ((u.ctl 0).pc = pBigBase + 95 ∨ (u.ctl 0).pc = pBigBase + 98 ∨ (u.ctl 0).pc = pBigBase + 99 ∨
-      (u.ctl 0).pc = pBigBase + 101 ∨ (u.ctl 0).pc = pBigBase + 104 ∨ (u.ctl 0).pc = pBigBase + 105 →
+    ((u.ctl 0).pc = pBigBase + 95 ∨ (u.ctl 0).pc = pBigBase + 96 ∨ (u.ctl 0).pc = pBigBase + 97 ∨
+      (u.ctl 0).pc = pBigBase + 98 ∨ (u.ctl 0).pc = pBigBase + 99 ∨
+      (u.ctl 0).pc = pBigBase + 101 ∨ (u.ctl 0).pc = pBigBase + 102 ∨ (u.ctl 0).pc = pBigBase + 103 ∨
+      (u.ctl 0).pc = pBigBase + 104 ∨ (u.ctl 0).pc = pBigBase + 105 →
       (u.ctl 0).reg 3 = 1)) ∧
   ((u.ctl 0).pc = pBigBase + 1 ∨ (u.ctl 0).pc = pBigBase + 140 → (u.ctl 0).reg 5 = 1) ∧
   ((u.ctl 0).pc = pBigBase + 26 ∨ (pBigBase + 33 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 37) ∨
