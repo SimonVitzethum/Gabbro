@@ -246,12 +246,12 @@ theorem obl_t108 {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
         owed := some ⟨.send 0 2 0 0 false none, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
-      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).reg 2, by
           simp only [hreg0A, hlab0A, hlab2A, hctlLabA, hai, Bool.false_and,
-            ↓reduceIte, joinLabel_zero_zero]⟩)))))))))))))))))))))))))), ?_⟩
+            ↓reduceIte, joinLabel_zero_zero]⟩))))))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
