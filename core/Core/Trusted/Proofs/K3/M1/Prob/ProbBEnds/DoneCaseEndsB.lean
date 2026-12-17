@@ -24,7 +24,7 @@ open Gabbro.Core.Goal
 theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_ends h) {y : Execution} (hyE : M.execsB p_ends h y)
     {t : TCtl} (ht : endsInvX y t)
-    (hAsk : (∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 2 ∧ t.owed = none)) :
+    (hAsk : (∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 6 ∧ t.owed = none)) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧ (∀ e ∈ tail, endsTailForm e) ∧
       ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
@@ -110,7 +110,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩ | ⟨ho, hpc, hreg, hmsg1, hbad⟩ |
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩ | ⟨ho, hpc, hreg, hmsg1, hbad⟩ |
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩)
-  · -- Idle at the ask, pc = 2.
+  · -- Idle at the ask, pc = 6.
     have hth := thread_append_ask_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_ask hE)
       hreg0 (hw := h)
     refine ⟨t, [.ask 0 0], Or.inl rfl, ?_, Or.inl ⟨0, rfl⟩, ?_, ?_, hth⟩
@@ -128,7 +128,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
       subst he
       cases hcr
   · exact happ ho
-  · -- Idle at the take, pc = 3.
+  · -- Idle at the take, pc = 7.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_take_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_take3 hE)
         (hregout 0 (by decide)) (hw := h)
@@ -156,7 +156,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
         rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
           ⟨m, hcase, -, -⟩ | hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the payload read, pc = 4.
+  · -- Idle at the payload read, pc = 8.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_silent_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_payload hE)
         (fun z n => Silent.msgPayload 2 1) (hw := h)
@@ -181,7 +181,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
         rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
           ⟨m, hcase, -, -⟩ | hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the branch, pc = 5: the payload register decides.
+  · -- Idle at the branch, pc = 9: the payload register decides.
     by_cases h2 : t.reg 2 = 0
     · obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
         thread_append_silent_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_branch hE)
@@ -230,7 +230,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
           rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
             ⟨m, hcase, -, -⟩ | hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the loop take, pc = 7.
+  · -- Idle at the loop take, pc = 11.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_take_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_take7 hE)
         (hregout 0 (by decide)) (hw := h)
@@ -258,7 +258,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
         rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
           ⟨m, hcase, -, -⟩ | hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the stop, pc = 6.
+  · -- Idle at the stop, pc = 10.
     have hth := thread_append_stop_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_stop hE)
       (hw := h)
     refine ⟨t, [.endCtx 0], Or.inl rfl, ?_, Or.inr (Or.inl ⟨0, rfl⟩), ?_, ?_, hth⟩
@@ -281,7 +281,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
       subst he
       cases hcr
   · exact happ ho
-  · -- Idle at the send, pc = 8.
+  · -- Idle at the send, pc = 12.
     obtain ⟨sendEv, hth, ⟨m, hSendEq, hqid, hpay⟩, hf⟩ :=
       thread_append_send_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_send hE)
         hreg0 (hw := h)
@@ -306,10 +306,10 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
       rcases hf with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m', hcase, -, -⟩ |
         ⟨m', hcase, -, -⟩ | hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the jump, pc = 9.
+  · -- Idle at the jump, pc = 13.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_silent_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_jump hE)
-        (fun z n => Silent.jump 7) (hw := h)
+        (fun z n => Silent.jump 11) (hw := h)
     obtain ⟨cell, w, hTouchForm⟩ : ∃ cell w, touchEv = .touch 0 cell w := by
       rw [hTouchEq]
       exact ⟨_, _, rfl⟩
