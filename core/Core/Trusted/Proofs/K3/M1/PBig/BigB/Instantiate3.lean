@@ -107,12 +107,13 @@ theorem pBig_instrCases_of_elaborate_lo {M : CodeModel} (hM : M.elaborate = elab
     (pc = pBigBase + 147 ∧ i = .stop) := by
   intro pc i hhi hins
   obtain ⟨hlo, hhi⟩ := pBig_instr_range hM hins
-  rcases (show (pBigBase + 0 ≤ pc ∧ pc < pBigBase + 4) ∨ (pBigBase + 4 ≤ pc ∧ pc < pBigBase + 22) ∨
+  have hrange : (pBigBase + 0 ≤ pc ∧ pc < pBigBase + 4) ∨ (pBigBase + 4 ≤ pc ∧ pc < pBigBase + 22) ∨
     (pBigBase + 22 ≤ pc ∧ pc < pBigBase + 27) ∨ (pBigBase + 27 ≤ pc ∧ pc < pBigBase + 29) ∨
     (pBigBase + 29 ≤ pc ∧ pc < pBigBase + 38) ∨ (pBigBase + 38 ≤ pc ∧ pc < pBigBase + 47) ∨
     (pBigBase + 47 ≤ pc ∧ pc < pBigBase + 52) ∨ (pBigBase + 52 ≤ pc ∧ pc < pBigBase + 60) ∨
     (pBigBase + 60 ≤ pc ∧ pc < pBigBase + 69) ∨ (pBigBase + 69 ≤ pc ∧ pc < pBigBase + 78) ∨
-    (pBigBase + 78 ≤ pc ∧ pc < pBigBase + 86) from by omega) with ⟨hlo, hhi⟩ |
+    (pBigBase + 78 ≤ pc ∧ pc < pBigBase + 86) from by omega
+  rcases hrange with ⟨hlo, hhi⟩ |
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
   · obtain h := pBig_instrCases_branch hM ⟨hlo, hhi⟩ hins
@@ -246,13 +247,14 @@ theorem pBig_instrCases_of_elaborate_hi {M : CodeModel} (hM : M.elaborate = elab
     (pc = pBigBase + 147 ∧ i = .stop) := by
   intro pc i hhi hins
   obtain ⟨hlo, hhi⟩ := pBig_instr_range hM hins
-  rcases (show (pBigBase + 86 ≤ pc ∧ pc < pBigBase + 94) ∨ (pBigBase + 94 ≤ pc ∧ pc < pBigBase + 100) ∨
+  have hrange : (pBigBase + 86 ≤ pc ∧ pc < pBigBase + 94) ∨ (pBigBase + 94 ≤ pc ∧ pc < pBigBase + 100) ∨
     (pBigBase + 100 ≤ pc ∧ pc < pBigBase + 107) ∨ (pBigBase + 107 ≤ pc ∧ pc < pBigBase + 123) ∨
     (pBigBase + 123 ≤ pc ∧ pc < pBigBase + 124) ∨ (pBigBase + 124 ≤ pc ∧ pc < pBigBase + 127) ∨
     (pBigBase + 127 ≤ pc ∧ pc < pBigBase + 134) ∨ (pBigBase + 134 ≤ pc ∧ pc < pBigBase + 135) ∨
     (pBigBase + 135 ≤ pc ∧ pc < pBigBase + 137) ∨ (pBigBase + 137 ≤ pc ∧ pc < pBigBase + 139) ∨
     (pBigBase + 139 ≤ pc ∧ pc < pBigBase + 141) ∨ (pBigBase + 141 ≤ pc ∧ pc < pBigBase + 143) ∨
-    (pBigBase + 143 ≤ pc ∧ pc < pBigBase + 147) ∨ (pBigBase + 147 ≤ pc ∧ pc < pBigBase + 148) from by omega) with ⟨hlo, hhi⟩ |
+    (pBigBase + 143 ≤ pc ∧ pc < pBigBase + 147) ∨ (pBigBase + 147 ≤ pc ∧ pc < pBigBase + 148) from by omega
+  rcases hrange with ⟨hlo, hhi⟩ |
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
     | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
