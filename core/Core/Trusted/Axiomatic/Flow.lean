@@ -86,20 +86,19 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       x.DomainAt e.ctx w d → w < i →
         (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
-          (((∃ c base size gen owner label kind purpose d ly shp, x.event z = some (.alloc c base size gen owner label
-              kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
+          (((∃ c base size gen owner label kind purpose d ly, x.event z = some (.alloc c base size gen owner label
+              kind purpose d ly) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
             ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
   ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
-      (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
-        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) → e.loc < h.base + size' → x.KeepsAt u) →
-      (∃ u c' size' gen' o' l' k' p' d'' ly' shp, u < i ∧
-        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∧
-          e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
-        ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'' shp', u < u' → u' < i →
-          x.event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp')) →
+      (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
+        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') → e.loc < h.base + size' → x.KeepsAt u) →
+      (∃ u c' size' gen' o' l' k' p' d'' ly', u < i ∧
+        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') ∧ e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
+        ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'', u < u' → u' < i →
+          x.event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'')) →
       (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, x.event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))

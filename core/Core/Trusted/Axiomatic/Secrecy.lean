@@ -58,18 +58,12 @@ inductive Obs where
   deriving DecidableEq
 
 /-- What enters a run from outside the program: an answer, a write of an outside party, a crash or a fault
-    of the memory from the hardware or the host, memory an outside party provides (`provided`, at the label
-    the party may receive, its clearance) and a handle an outside party gives or shares to the program
-    (`handed`, likewise at the party's clearance). Where the provided cell lands and which cell is handed over
-    are the party's choice, so a matching run at a level below the party's clearance may not repeat them freely:
-    `SecretsZero` pins them to zero there. -/
+    of the memory from the hardware or the host. -/
 inductive Input where
   | answer (c : Ctx) (qid label payload : Nat)
   | written (d : Ctx) (loc value : Nat)
   | crash
   | fault (loc value : Nat)
-  | provided (d base size gen label : Nat)
-  | handed (d r base gen label : Nat) (isGrant : Bool)
   deriving DecidableEq
 
 /-- The outside party `d` belongs to the observer at level `ℓ`. -/
@@ -156,7 +150,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
         x.ReadableLocLaterAt hw outside conf clearance ℓ i e.loc) then
       some (.touched e.ctx e.loc)
     else none
-  | some (.alloc c base size gen _ _ _ _ _ _ _) =>
+  | some (.alloc c base size gen _ _ _ _ _ _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ base gen ∨
         ∃ l, base ≤ l ∧ l < base + size ∧
           x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
@@ -167,7 +161,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.erased c h.base h.gen)
     else none
-  | some (.free c h _ _) =>
+  | some (.free c h _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
@@ -198,25 +192,12 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
   | _ => none
 
 open Classical in
-/-- What enters the run from the outside at level `ℓ`, for one event: an answer at or below `ℓ`, a write of an
-    outside party outside the cells above `ℓ`, memory an outside party provides and a handle it gives or shares
-    to the program, each at the party's clearance when that flows to `ℓ`. -/
-noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) (ℓ i : Nat) :
-    Option Ev → Option Input
+/-- What enters the run from the outside at level `ℓ`, for one event. -/
+noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (ℓ i : Nat) : Option Ev → Option Input
   | some (.recv c m) => if Flows m.label ℓ then some (.answer c m.qid m.label m.payload) else none
   | some (.access _ e _ _) =>
     if outside e.ctx = true ∧ e.kind.writes = true ∧ ¬ x.LocAbove i e.loc ℓ then
       some (.written e.ctx e.loc e.value)
-    else none
-  | some (.alloc c base size gen _ _ _ _ _ _ _) =>
-    if outside c = true ∧ Flows (clearance c) ℓ then some (.provided c base size gen (clearance c)) else none
-  | some (.grant c d h _) =>
-    if outside c = true ∧ outside d = false ∧ Flows (clearance c) ℓ then
-      some (.handed c d h.base h.gen (clearance c) true)
-    else none
-  | some (.share c d h) =>
-    if outside c = true ∧ outside d = false ∧ Flows (clearance c) ℓ then
-      some (.handed c d h.base h.gen (clearance c) false)
     else none
   | some .crash => some .crash
   | some (.fault l v) => some (.fault l v)
@@ -247,26 +228,17 @@ noncomputable def Execution.lowOutputs (x : Execution) (hw : Hw) (outside conf :
 
 /-- The inputs at level `ℓ` with their times, in the order of the events: a matching run must let them
     arrive when they arrived, so it cannot hide a timing leak behind a later input. -/
-noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) (wall : List
-  (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) :
+noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) (isolated :
+  Nat → Bool) (ℓ : Nat) :
     List (Input × Nat) :=
-  (List.range x.size).filterMap fun i => (x.inputOf outside clearance ℓ i (x.event i)).map fun o => (o, x.wallAt wall i)
+  (List.range x.size).filterMap fun i => (x.inputOf outside ℓ i (x.event i)).map fun o => (o, x.wallAt wall i)
 
-/-- Every secret at level `ℓ` is zero: the payload of every answer above `ℓ`, the value of every write of
-    an outside party into a cell above `ℓ`, and the choice of every memory an outside party provides and of
-    every handle it gives or shares to the program whose clearance is above `ℓ` (their base and generation
-    are `0` there, so a matching run does not repeat the party's secret-dependent choice freely). -/
-def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat) : Prop :=
+/-- Every secret at level `ℓ` is zero: the payload of every answer above `ℓ` and the value of every write of
+    an outside party into a cell above `ℓ`. -/
+def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : Prop :=
   (∀ i c m, x.event i = some (.recv c m) → ¬ Flows m.label ℓ → m.payload = 0) ∧
   (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = true → e.kind.writes = true →
-    x.LocAbove i e.loc ℓ → e.value = 0) ∧
-  (∀ i c base size gen owner label kind purpose dur ly shp,
-    x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → outside c = true →
-    ¬ Flows (clearance c) ℓ → base = 0 ∧ gen = 0) ∧
-  (∀ i c d h a, x.event i = some (.grant c d h a) → outside c = true → outside d = false →
-    ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0) ∧
-  ∀ i c d h, x.event i = some (.share c d h) → outside c = true → outside d = false →
-    ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0
+    x.LocAbove i e.loc ℓ → e.value = 0)
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }
@@ -285,22 +257,19 @@ noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → P
 def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
-  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside clearance ℓ ∧
-    x'.lowInputs outside clearance wall isolated ℓ = x.lowInputs outside clearance wall
+  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside wall isolated ℓ = x.lowInputs outside wall
     isolated ℓ ∧ x'.noiseList = x.noiseList ∧
     x'.lowOutputs hw outside conf clearance release level isolated ℓ = x.lowOutputs hw outside conf clearance release
       level isolated ℓ ∧
     x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ =
       x.enabledChangesB E outside wall isolated level ℓ ∧
-    (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.SecretsZero outside clearance ℓ ∧
-      z'.lowInputs outside clearance wall isolated
-      ℓ = z.lowInputs outside clearance wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
+    (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.SecretsZero outside ℓ ∧ z'.lowInputs outside wall isolated
+      ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release
         level isolated ℓ ∧
       z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ =
         z.enabledChangesB E outside wall isolated level ℓ) ∧
-    (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧
-      z'.lowInputs outside clearance wall isolated ℓ = z.lowInputs outside clearance
+    (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside
       wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release
         level isolated ℓ ∧
