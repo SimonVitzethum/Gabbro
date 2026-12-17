@@ -239,14 +239,9 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
         refine Or.inr (Or.inr (Or.inr ?_))
         exact henv
     · have hlen : (CEv.emit e).length ≤ k := Nat.le_of_not_lt hklen
-      have hk' : (emitted CEv.emit _)[k - (CEv.emit e).length]? = some st := by
-        have h2 := hk
-        rw [List.getElem?_append_right hlen] at h2
-        exact h2
-      obtain ⟨hk0, hk1, hk2, hk3⟩ : (∃ d rd, st = Step.tick 0 d rd) ∨
-          (∃ cell w, st = Step.touch 0 cell w) ∨
-          PBigFormX h (_).ref st ∨ PBigEnvOk h (_).ref st := by
-        exact ih hinv hk'
+      have hk' := hk
+      rw [List.getElem?_append_right hlen] at hk'
+      rcases ih hinv hk' with hk0 | hk1 | hk2 | hk3
       · exact Or.inl hk0
       · exact Or.inr (Or.inl hk1)
       · refine Or.inr (Or.inr (Or.inl ?_))
