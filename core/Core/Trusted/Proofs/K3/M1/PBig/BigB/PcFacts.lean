@@ -150,13 +150,13 @@ theorem pBigBInv_atJoin {code : Code} {t : TCtl}
 /-- The address of an invariant `p_big` control stands in the body of `p_big`. -/
 theorem pBigBInv_pc_range {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
     (ht : BInv (M.code p_big) PBigPcFacts t) :
-    pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 109 := by
+    pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 147 := by
   obtain ⟨ins, hins, -⟩ := ht
   exact pBig_instr_range hM hins
 
 /-- An instruction stands at every body address of `p_big`. -/
 theorem pBig_instr_exists {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
-    (hpc : pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) :
+    (hpc : pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) :
     ∃ ins, (M.code p_big).instr pc = some ins := by
   have hlen : (pc - pBigBase) < pBigS.length := by
     rw [pBigS_length]
@@ -174,7 +174,7 @@ theorem pBig_instr_exists {M : CodeModel} (hM : M.elaborate = elaborateText) {pc
 /-- A control in the body of `p_big` with the pc-indexed facts keeps the B
     invariant: an instruction stands at every body address. -/
 theorem bInv_of_pc_range {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
-    (htpc : pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 109) (hf : PBigPcFacts t.pc t) :
+    (htpc : pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 147) (hf : PBigPcFacts t.pc t) :
     BInv (M.code p_big) PBigPcFacts t := by
   obtain ⟨ins, hins⟩ := pBig_instr_exists hM htpc
   exact ⟨ins, hins, hf⟩

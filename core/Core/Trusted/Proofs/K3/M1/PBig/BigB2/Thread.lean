@@ -258,7 +258,7 @@ theorem allowed_crash {pw : Nat} {c : Ctx} :
 
 /-- A transient run in the body is allowed. -/
 theorem allowed_spec {pw : Nat} {c : Ctx} {pc n cell w : Nat} {sc : List TChoice}
-    {ds : Nat} (hrange : pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) :
+    {ds : Nat} (hrange : pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) :
     AllowedBEvBig pw c (.spec c pc n cell w sc ds) :=
   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -282,7 +282,7 @@ theorem allowed_endCtx_tail {pw : Nat} {c : Ctx} :
   (∃ m, Ev.endCtx c = .recv c m) ∨
   Ev.endCtx c = .crash ∨
   (∃ pc n cell w sc ds, Ev.endCtx c = .spec c pc n cell w sc ds ∧
-    pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) ∨
+    pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
   Ev.endCtx c = .endCtx c) :=
   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
   (Or.inr (Or.inr (rfl))))))))))))))))

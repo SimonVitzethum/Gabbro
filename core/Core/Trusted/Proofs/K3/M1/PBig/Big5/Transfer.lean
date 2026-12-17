@@ -25,7 +25,7 @@ theorem pBigForm_tick_ctx {s : State} {c : Ctx} {d : Nat} {rd : Bool}
     ⟨key, nloc, purpose, alg, d', cell', ncell, ncap, heq, -⟩ |
     ⟨key, purpose, d', cell', heq, -⟩ | ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨a, b, d', heq, -⟩ |
     ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-    ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
   exact hc
 
