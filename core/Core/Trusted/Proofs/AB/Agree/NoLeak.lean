@@ -198,7 +198,7 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c'', hs, hes, _, hmem⟩
   · obtain ⟨c0, du0, ly0, shp0, hea⟩ := hcr
     rw [hb, hg] at hes
-    exact reading_freshGen _ run dom a s_ _ _ (by omega) hea hes
+    exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hes
   · obtain ⟨cap', a'', hrs, hcap'⟩ := run_grant_of hes
     refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
     rw [show cap'.loc = base from (congrArg Handle.base hcap').trans hb,
@@ -275,11 +275,11 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           · exfalso
             have hfs' : f = s := by omega
             subst hfs'
-            rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
+            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
         have hcrs : (readX dom dR run).CrashBetween a s :=
           ⟨f, hfB, hb_to_crash h1 (hsome a (by omega)) hfB, hb_from_crash hfs hfB (hsome s (by omega))⟩
-        exact gives_noCrash hR ⟨c', du, ly, hea⟩ s c h rfl rfl hg hcrs
+        exact gives_noCrash hR ⟨c', du, ly, shp, hea⟩ s c h rfl rfl hg hcrs
     · exfalso
       rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
       have hlk := allSteps_at hR.guar.leakFree hil
@@ -289,16 +289,16 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       have hcr : ((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen = c' := by
         rw [hloc, hgn, hgen]
         rcases creator_until (s₀ := State.empty dom dR) hra (i - (a + 1)) (by omega) with hc' |
-            ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, h1, h2, h3, h4⟩
+            ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, h1, h2, h3, h4⟩
         · rw [show a + 1 + (i - (a + 1)) = i by omega] at hc'
           exact hc'
         · exfalso
           have hek : (readX dom dR run).event k = some (.alloc c₂ h.base s₂
-              ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _) :=
+              ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
             reading_at_step (s₀ := State.empty dom dR) h3
           rw [h4] at hek
           rw [hgen] at hea
-          exact reading_freshGen _ run dom a k_ _ _ (by omega) hea hek
+          exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hek
       rw [hcr]
       rcases hprog a c' size o lb kd p du ly hea with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
       · rw [h0]
@@ -330,7 +330,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       | free c'' via d shp =>
         have h3' : via = e := Option.some.inj (h3 : some via = some e)
         subst h3'
-        exact Or.inl ⟨c'', toHandle via, d, ev_of_run hget, h4, h5⟩
+        exact Or.inl ⟨c'', toHandle via, d, shp, ev_of_run hget, h4, h5⟩
       | quarantine c'' via =>
         have h3' : via = e := Option.some.inj (h3 : some via = some e)
         subst h3'
