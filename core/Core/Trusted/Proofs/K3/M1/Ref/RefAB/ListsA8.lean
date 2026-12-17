@@ -298,7 +298,7 @@ theorem code_joinAt_of_isJoin {code : Code} {b j : Nat} (h : code.IsJoin b j) :
   have hex : ∃ j', code.IsJoin b j' := ⟨j, h⟩
   have hch : code.IsJoin b (Classical.choose hex) := Classical.choose_spec hex
   have heq : Classical.choose hex = j :=
-    le_antisymm (hch.2 j h) (h.2 _ hch)
+    le_antisymm (hch.2 j h.1) (h.2 _ hch.1)
   unfold Code.joinAt
   rw [dif_pos hex, heq]
 
