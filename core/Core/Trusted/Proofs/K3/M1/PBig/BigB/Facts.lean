@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Form
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.Code
 
 @[expose] public section
 
@@ -195,5 +196,81 @@ structure PBigFacts (M : CodeModel) : Prop where
   devicesF : devicesOfText p_big = []
   rowsFF : ∀ h, M.rowsHold p_big h → h.faults = false ∧ h.cpuFaults = false
   rowsPw : ∀ h, M.rowsHold p_big h → h.pageWords ≤ 512 ∧ h.pageWords ≠ 0
+
+/-- The facts bundle at `p_big` for a code model whose elaboration is the
+    reference elaboration: the body instructions from `pBigS`, the declaration
+    fields from `pBig_declAt`, and the hardware rows from the selected rows
+    (row `304` for the page bound, row `3` for reliable memory, row `7` for
+    reliable compute). -/
+theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText) :
+    PBigFacts M := by
+  obtain ⟨ho, hq, hp, hr, hb, hm, hl, hrec, hcd, hf, hd, hs, -, hc, -, -, hdom, hdur, -⟩ :=
+    pBig_declAt
+  refine ⟨pBig_code_eq hM, hM, fun c => pBig_entry hM c, ?_, ho, hq, hp, hr, hb, hm, hl, hrec,
+    hcd, hd, hf, hs, hc, hdom, hdur, pBig_devices, ?_, ?_⟩
+  · intro pc i hins
+    obtain ⟨hlo, hhi⟩ := pBig_instr_range hM hins
+    have hk : pc - pBigBase ≤ 147 := by omega
+    set k := pc - pBigBase with hkdef
+    have hpc : pc = pBigBase + k := by omega
+    interval_cases k
+    all_goals
+      have hs : pBigS[k]? = some ((pBigS[k]?).getD .stop) := by
+        cases h2 : pBigS[k]? with
+        | none =>
+          have hle := List.getElem?_eq_none_iff.mp h2
+          rw [pBigS_length] at hle
+          omega
+        | some s => rw [h2]
+      have hi2 := pBig_instr_at hM hs
+      rw [hpc] at hins
+      rw [hi2] at hins
+      injection hins with hins
+      subst hins
+      rw [hpc]
+      repeat (first | exact Or.inl ⟨rfl, rfl⟩ | apply Or.inr)
+      exact ⟨rfl, rfl⟩
+  · intro h hrows
+    have hmac : ∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu) := by
+      have hs : pBigS[132]? = some (.mac (.num 6) (.num 1) (.num 2) 3) := by
+        rw [pBigS_mac (show (5 : Nat) < 7 by omega)]
+        simp only [pBigMacSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hh := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hh
+      exact ⟨pBigBase + 132, 6, 1, 2, 3, hh⟩
+    have hct : ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b) := by
+      have hs : pBigS[118]? = some (.ctEq (.num 6) (.num 1) (.num 4)) := by
+        rw [pBigS_ctEq (show (11 : Nat) < 16 by omega)]
+        simp only [pBigCtEqSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hh := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hh
+      exact ⟨pBigBase + 118, 6, 1, 4, hh⟩
+    have hblindEq : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false =
+        false := by
+      rw [pBig_text.2.2.1]
+      rfl
+    have hblind : ¬ (((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false =
+        true) := by
+      rw [hblindEq]
+      exact Bool.false_ne_true
+    have hrowsEq : M.rowsOf p_big = [304] ++ [5, 10, 12, 15] ++ [5, 15] ++ [] ++ [7] ++ [3] := by
+      simp only [CodeModel.rowsOf, pBig_text.2.1, if_pos (Or.inl hmac), if_pos hct,
+        hblind, if_pos hf, Bool.false_eq_true, ↓reduceIte, List.append_nil]
+    have h3m : 3 ∈ M.rowsOf p_big := by
+      rw [hrowsEq]
+      exact List.mem_append_right _ List.mem_cons_self
+    have h7m : 7 ∈ M.rowsOf p_big := by
+      rw [hrowsEq]
+      exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ List.mem_cons_self)))
+    exact ⟨hrows.1 3 h3m, hrows.1 7 h7m⟩
+  · intro h hrows
+    have h304m : 304 ∈ M.rowsOf p_big := by
+      simp only [CodeModel.rowsOf, pBig_text.2.1, List.mem_append, List.mem_cons,
+        List.not_mem_nil, or_false]
+      exact Or.inl rfl
+    have hbound : h.pageWords ≤ 2 ^ (304 / 32) := hrows.1 304 h304m
+    obtain ⟨k, hk⟩ := hrows.2.1.2.1
+    exact ⟨by omega, by rw [hk]; exact pow_pos (by omega) k⟩
 
 end Gabbro.Core.Goal.M1.BigB
