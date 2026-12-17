@@ -94,7 +94,7 @@ theorem pBigInv_same_ref_ctl {u v : CSys} (hu : PBigInv u) (href : v.ref = u.ref
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts, hu.failCase⟩
+      hu.msgFacts, hu.failCase, hu.shapeLab⟩
 
 /-- Step classification at `p_big`: from an invariant state, a step under
     fault-free hardware keeps the invariant, with its event in classified form
@@ -308,7 +308,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
         hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hrecv,
-        hu.msgFacts, hu.failCase⟩,
+        hu.msgFacts, hu.failCase, hu.shapeLab⟩,
         hev, pBig_allowed_emit hev⟩
     · have hentry : ∀ c, (Ctl.init (elaborateText p_big) c).pc = pBigBase := by
         intro c
@@ -324,7 +324,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
         hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-        hu.msgFacts, hu.failCase⟩, hev, pBig_allowed_emit hev⟩
+        hu.msgFacts, hu.failCase, hu.shapeLab⟩, hev, pBig_allowed_emit hev⟩
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
@@ -333,7 +333,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts, hu.failCase⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      hu.msgFacts, hu.failCase, hu.shapeLab⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))),
       pBig_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))))⟩
@@ -345,7 +345,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts, hu.failCase⟩, hev, pBig_allowed_emit hev⟩
+      hu.msgFacts, hu.failCase, hu.shapeLab⟩, hev, pBig_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
