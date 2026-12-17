@@ -98,7 +98,7 @@ theorem readRun_p0_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, AllowedSt
     which flows everywhere, and it holds no access. -/
 theorem readOf_secretsZero_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (ℓ : Nat)
     {tr : List (Option CEv × CSys)} (htr : Trace (M0.step p0 h) (M0.init p0) tr) :
-    (M0.readOf p0 tr).SecretsZero (M0.decl p0).outside ℓ := by
+    (M0.readOf p0 tr).SecretsZero (M0.decl p0).outside (M0.decl p0).clearance ℓ := by
   obtain ⟨v, hreach⟩ := trace_reachesBy htr
   obtain ⟨-, -, hallowed⟩ := a_class hf hc p0Inv_init hreach
   have hform : ∀ ev ∈ AB.readRun (M0.start p0) [] (emitted CEv.emit (tr.map Prod.fst)),

@@ -24,7 +24,7 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (ℓ : Nat) (hflows : ∀ q, Flows (qlab q) ℓ) {x : Execution}
-    (hx : M.execsB p h x) : x.SecretsZero (M.decl p).outside ℓ := by
+    (hx : M.execsB p h x) : x.SecretsZero (M.decl p).outside (M.decl p).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → PmBEventForm qlab e :=
     pm_b_class hInstr hentry0 hentry2 hout hlabel hcpu hx
   refine ⟨?_, ?_⟩

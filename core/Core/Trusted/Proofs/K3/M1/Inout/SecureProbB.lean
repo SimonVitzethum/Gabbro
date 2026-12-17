@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 /-- Every execution of the ask-once family is secret-free at every level. -/
 theorem execsB_secretsZero_inout {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat)
-    {x : Execution} (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
+    {x : Execution} (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → BEventFormInout base e :=
     b_class_inout F hrows hx
   refine ⟨?_, ?_⟩

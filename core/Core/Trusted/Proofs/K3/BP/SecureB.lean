@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 /-- Every execution of `p0` is secret-free at every level: its answers carry label `0`, which
     flows to every level, and it holds no access. -/
 theorem execsB_secretsZero_p0 {h : Hw} (hrows : M0.rowsHold p0 h) (ℓ : Nat) {x : Execution}
-    (hx : M0.execsB p0 h x) : x.SecretsZero (M0.decl p0).outside ℓ := by
+    (hx : M0.execsB p0 h x) : x.SecretsZero (M0.decl p0).outside (M0.decl p0).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → BEventForm e := b_class hrows hx
   refine ⟨?_, ?_⟩
   · intro i c m hev hnot

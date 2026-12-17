@@ -22,7 +22,7 @@ open Gabbro.Core.Axiomatic
 theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat)
     {x : Execution}
-    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
+    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → BEventFormMem base e :=
     b_class_mem F hrows hx
   refine ⟨?_, ?_⟩

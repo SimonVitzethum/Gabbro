@@ -129,7 +129,7 @@ theorem sj_readRun_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, SjAllowed
 theorem sj_readOf_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_spawnjoin h) (ℓ : Nat)
     {tr : List (Option CEv × CSys)} (htr : Trace (M.step p_spawnjoin h) (M.init p_spawnjoin) tr) :
-    (M.readOf p_spawnjoin tr).SecretsZero (M.decl p_spawnjoin).outside ℓ := by
+    (M.readOf p_spawnjoin tr).SecretsZero (M.decl p_spawnjoin).outside (M.decl p_spawnjoin).clearance ℓ := by
   obtain ⟨v, hreach⟩ := trace_reachesBy htr
   obtain ⟨-, -, hallowed⟩ := sj_a_class_of hE hrows hreach
   have hform : ∀ ev ∈ AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)),

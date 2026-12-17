@@ -134,7 +134,7 @@ theorem readOf_secretsZero_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) {tr : List (Option CEv × CSys)}
     (htr : Trace (M.step txt h) (M.init txt) tr) :
-    (M.readOf txt tr).SecretsZero (M.decl txt).outside ℓ := by
+    (M.readOf txt tr).SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   obtain ⟨v, hreach⟩ := trace_reachesBy_sess htr
   obtain ⟨-, -, hallowed⟩ := a_class_sess F hf hc (sessInv_init F) hreach
   have hform : ∀ ev ∈ AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)),

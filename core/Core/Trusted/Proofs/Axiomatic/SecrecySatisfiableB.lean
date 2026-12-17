@@ -201,7 +201,7 @@ theorem enabledChangesB_zeroExec_top :
 
 /-- Every zeroed prefix has all its secrets zero: its only answer carries payload `0`, and it has no write
     of an outside party. -/
-theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => false) 0 := by
+theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => false) (fun _ => 0) 0 := by
   refine ⟨?_, ?_⟩
   · intro i c m hi _
     change zeroEvs[i]? = some (Ev.recv c m) at hi
@@ -222,8 +222,8 @@ theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => fals
 
 /-- Timed inputs agree over the ten prefixes (both empty). -/
 theorem secZeroE_lowInputs_eq {a b : Execution} (ha : secZeroE a) (hb : secZeroE b) :
-    a.lowInputs (fun _ => false) secWall (fun _ => false) 0 =
-      b.lowInputs (fun _ => false) secWall (fun _ => false) 0 := by
+    a.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 =
+      b.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 := by
   rw [secZeroE_lowInputs ha, secZeroE_lowInputs hb]
 
 /-- Transient starts agree over the ten prefixes (both empty). -/

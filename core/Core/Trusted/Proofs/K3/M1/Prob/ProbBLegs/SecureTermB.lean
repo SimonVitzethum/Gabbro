@@ -21,7 +21,7 @@ open Gabbro.Core.Goal
 /-- Every execution of `p_term` is secret-free at `ℓ`. -/
 theorem pTerm_execsB_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_term h) (ℓ : Nat) {x : Execution}
-    (hx : M.execsB p_term h x) : x.SecretsZero (M.decl p_term).outside ℓ := by
+    (hx : M.execsB p_term h x) : x.SecretsZero (M.decl p_term).outside (M.decl p_term).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → termBEventForm e :=
     (pTerm_b_class hE hrows hx).1
   refine ⟨?_, ?_⟩

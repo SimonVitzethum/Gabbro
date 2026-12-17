@@ -267,7 +267,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
   have hsec_of : ∀ {tr tr' : List (Option CEv × CSys)},
       F1PairTrace (F1ZeroMsg ℓ) (F1ZeroMsg ℓ) (M.code p) (M.decl p) h K (M.init p) (M.init p)
         tr tr' →
-      (M.readOf p tr').SecretsZero (M.decl p).outside ℓ := by
+      (M.readOf p tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ := by
     intro tr tr' hp'
     have hcorrEvList : F1EvCorrList (F1ZeroMsg ℓ)
         (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst)))

@@ -141,9 +141,9 @@ theorem lowOutputs_agree_f1 {head lbl ch : Nat} {qlab : Nat → Nat} {x x' : Exe
 theorem lowInputs_agree_f1 {head lbl ch : Nat} {qlab : Nat → Nat} {x x' : Execution}
     (heqv : ExecEqv x x')
     (hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e)
-    {outside : Ctx → Bool} {wall : List (Ctx × Nat) → Nat} {isolated : Nat → Bool}
+    {outside : Ctx → Bool} {clearance : Ctx → Nat} {wall : List (Ctx × Nat) → Nat} {isolated : Nat → Bool}
     {ℓ : Nat} :
-    x.lowInputs outside wall isolated ℓ = x'.lowInputs outside wall isolated ℓ := by
+    x.lowInputs outside clearance wall isolated ℓ = x'.lowInputs outside clearance wall isolated ℓ := by
   have hsize := heqv.1
   have hev := heqv.2.1
   simp only [Execution.lowInputs, hsize]

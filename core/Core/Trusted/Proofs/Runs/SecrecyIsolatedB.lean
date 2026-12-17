@@ -139,7 +139,7 @@ theorem enabledChangesB_isoZeroExec_top :
 
 /-- Every zeroed prefix has all its secrets zero: its only answer carries payload `0`, and it has no write
     of an outside party. -/
-theorem isoZeroExec_secretsZero (j : Nat) : (isoZeroExec j).SecretsZero (fun _ => false) 0 := by
+theorem isoZeroExec_secretsZero (j : Nat) : (isoZeroExec j).SecretsZero (fun _ => false) (fun _ => 0) 0 := by
   refine ⟨?_, ?_⟩
   · intro i c m hi _
     change isoZeroEvs[i]? = some (Ev.recv c m) at hi
@@ -162,8 +162,8 @@ theorem isoZeroExec_secretsZero (j : Nat) : (isoZeroExec j).SecretsZero (fun _ =
 
 /-- Timed inputs agree over the ten prefixes (both empty). -/
 theorem isoE_lowInputs_eq {a b : Execution} (ha : isoE a) (hb : isoE b) :
-    a.lowInputs (fun _ => false) secWall (fun _ => true) 0 =
-      b.lowInputs (fun _ => false) secWall (fun _ => true) 0 := by
+    a.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 =
+      b.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 := by
   rw [isoE_lowInputs ha, isoE_lowInputs hb]
 
 /-- Transient starts agree over the ten prefixes (both empty). -/
@@ -199,9 +199,9 @@ theorem iso_not_extends_of_event0 {c s : Execution} (hc : c.event 0 = some (Ev.r
 /-- Every extension of a secret prefix, over the ten prefixes, is matched by an extension of its zeroed
     counter-prefix. -/
 theorem isoMatch1 {j : Nat} (hj : j ≤ 5) : ∀ z, isoE z → (isoSecExec j).Extends z →
-    ∃ z', isoE z' ∧ (isoZeroCounter j).Extends z' ∧ z'.SecretsZero (fun _ => false) 0 ∧
-      z'.lowInputs (fun _ => false) secWall (fun _ => true) 0 =
-        z.lowInputs (fun _ => false) secWall (fun _ => true) 0 ∧
+    ∃ z', isoE z' ∧ (isoZeroCounter j).Extends z' ∧ z'.SecretsZero (fun _ => false) (fun _ => 0) 0 ∧
+      z'.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 =
+        z.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 ∧
       z'.noiseList = z.noiseList ∧
       z'.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun d => d)
           (fun _ => true) 0 =
@@ -243,8 +243,8 @@ theorem isoMatch1 {j : Nat} (hj : j ≤ 5) : ∀ z, isoE z → (isoSecExec j).Ex
 /-- Every extension of a zeroed counter-prefix is matched by an extension of the secret prefix. -/
 theorem isoMatch2 {j : Nat} (hj : j ≤ 5) : ∀ z', isoE z' → (isoZeroCounter j).Extends z' →
     ∃ z, isoE z ∧ (isoSecExec j).Extends z ∧
-      z'.lowInputs (fun _ => false) secWall (fun _ => true) 0 =
-        z.lowInputs (fun _ => false) secWall (fun _ => true) 0 ∧
+      z'.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 =
+        z.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 ∧
       z'.noiseList = z.noiseList ∧
       z'.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun d => d)
           (fun _ => true) 0 =
@@ -277,9 +277,9 @@ theorem isoMatch2 {j : Nat} (hj : j ≤ 5) : ∀ z', isoE z' → (isoZeroCounter
 
 /-- Every extension of a zeroed prefix matches itself. -/
 theorem isoZeroMatch {j : Nat} (hj : j ≤ 3) : ∀ w, isoE w → (isoZeroExec j).Extends w →
-    ∃ w', isoE w' ∧ (isoZeroExec j).Extends w' ∧ w'.SecretsZero (fun _ => false) 0 ∧
-      w'.lowInputs (fun _ => false) secWall (fun _ => true) 0 =
-        w.lowInputs (fun _ => false) secWall (fun _ => true) 0 ∧
+    ∃ w', isoE w' ∧ (isoZeroExec j).Extends w' ∧ w'.SecretsZero (fun _ => false) (fun _ => 0) 0 ∧
+      w'.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 =
+        w.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 ∧
       w'.noiseList = w.noiseList ∧
       w'.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun d => d)
           (fun _ => true) 0 =
@@ -314,7 +314,7 @@ theorem isoZeroMatch {j : Nat} (hj : j ≤ 3) : ∀ w, isoE w → (isoZeroExec j
 theorem noninterferentAt_isolatedSteps_erfuellbar :
     NoninterferentAt isoE hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false)
         (fun d => d) (fun _ => true) (fun _ => false) secWall 0 ∧
-      (isoSecExec 4).size ≠ (isoZeroExec 2).size ∧ ¬ (isoSecExec 4).SecretsZero (fun _ => false) 0 ∧
+      (isoSecExec 4).size ≠ (isoZeroExec 2).size ∧ ¬ (isoSecExec 4).SecretsZero (fun _ => false) (fun _ => 0) 0 ∧
       (isoSecExec 4).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 =
         (isoZeroExec 2).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 ∧
       secWall ((isoSecExec 5).timelineBefore 5) = secWall ((isoZeroExec 3).timelineBefore 3) := by
