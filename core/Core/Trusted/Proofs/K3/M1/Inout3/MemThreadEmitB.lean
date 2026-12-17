@@ -533,7 +533,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
               (Or.inr (Or.inl ⟨rfl, by
                 show t.pc + 1 = base + 10
-                omega⟩))))))))⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
+                omega⟩)))))))))⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
           · intro hbad
             exfalso
             have h1 : t.pc + 1 = base := hbad
