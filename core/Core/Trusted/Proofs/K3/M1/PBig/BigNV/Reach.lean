@@ -44,7 +44,7 @@ theorem pBig_instr_some {M : CodeModel} (hM : M.elaborate = elaborateText) {u : 
     rw [List.getElem?_eq_none_iff, pBigS_length] at hh
     omega
   obtain ⟨s0, hs⟩ := Option.ne_none_iff_exists.mp hne
-  have hi := pBig_instr_at hM hs
+  have hi := pBig_instr_at hM hs.symm
   rw [show pBigBase + ((u.ctl 0).pc - pBigBase) = (u.ctl 0).pc by omega] at hi
   exact ⟨_, hi⟩
 
