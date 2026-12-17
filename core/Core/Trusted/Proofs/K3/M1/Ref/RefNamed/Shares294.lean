@@ -138,9 +138,9 @@ theorem r294_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     · simp only [h1, h2, ↓reduceIte] at hi
       cases hi
 
-/-- `r294` selects rows `7` and `3`. -/
+/-- `r294` selects no rows. -/
 theorem r294_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r294 = [7, 3] := by
+    M.rowsOf r294 = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r294).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r294).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r294).instr pc = some (.wrap k d)) ∨
@@ -173,8 +173,7 @@ theorem r294_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     show (Decl.ofText (printTextOf r294D r294S)).faults = none
     rw [decl_faults_printTextOf r294_declPrintable r294_textOk r294_ne]
     rfl
-  simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos hf, List.append_nil, List.cons_append, List.nil_append]
+  simp only [CodeModel.rowsOf, hrowsText]
 
 /-- A hardware choice satisfying the rows of `r294`. -/
 theorem r294_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -184,13 +183,7 @@ theorem r294_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
   refine ⟨h, ⟨?_, hplat, ?_⟩, hcpuF⟩
   · intro i hi
     rw [r294_rowsOf hE] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
-    · have hmem7 : (7 : Nat) ∈ [3, 5, 7, 10, 12, 15] :=
-        List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self)
-      exact hholds 7 hmem7
-    · have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15] := List.mem_cons_self
-      exact hholds 3 hmem3
+    cases hi
   · have hos : osOfText r294 = 0 := by
       show osOfText (printTextOf r294D r294S) = 0
       rw [osOfText_printTextOf r294_declPrintable r294_textOk r294_ne]
