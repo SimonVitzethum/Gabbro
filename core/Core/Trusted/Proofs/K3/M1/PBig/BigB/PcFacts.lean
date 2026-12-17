@@ -88,7 +88,7 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
 
 /-- The addresses at which handle register `K` of `p_big` is used on a success path:
     the cap-shape ranges of `PBigPcFacts` for that register. -/
-def GenCapRange (pc K : Nat) : Prop :=
+abbrev GenCapRange (pc K : Nat) : Prop :=
   (K = 1 ∧ ((pc = pBigBase + 26 ∨ (pBigBase + 33 ≤ pc ∧ pc ≤ pBigBase + 37) ∨
       (pBigBase + 42 ≤ pc ∧ pc ≤ pBigBase + 46) ∨ pc = pBigBase + 51 ∨
       (pBigBase + 56 ≤ pc ∧ pc ≤ pBigBase + 59) ∨
@@ -107,7 +107,7 @@ def GenCapRange (pc K : Nat) : Prop :=
 
 /-- The status-branch addresses of the allocations of `p_big`: at `pc`, an allocation
     has just written handle register `K` and reported its status in register `st`. -/
-def LinkPair (pc K st : Nat) : Prop :=
+abbrev LinkPair (pc K st : Nat) : Prop :=
   (pc = pBigBase + 6 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 9 ∧ K = 2 ∧ st = 8) ∨
   (pc = pBigBase + 12 ∧ K = 3 ∧ st = 8) ∨ (pc = pBigBase + 24 ∧ K = 1 ∧ st = 8) ∨
   (pc = pBigBase + 31 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 40 ∧ K = 1 ∧ st = 8) ∨
