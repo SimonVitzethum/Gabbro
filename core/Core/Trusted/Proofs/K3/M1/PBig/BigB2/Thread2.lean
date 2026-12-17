@@ -25,7 +25,7 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
   intro K hK lb _
   exfalso
   have hentry : (TCtl.init (M.code p_big) c).pc = pBigBase := pBig_entry F.elaborateEq c
-  simp only [GenCapRange, LinkPair] at hK
+  unfold GenCapRange LinkPair at hK
   omega
 
 /-- The silent step of the thread classification for `p_big`. -/
@@ -80,14 +80,14 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     all_goals cases hs
     all_goals intro K hK lb hl
-    all_goals simp only [GenCapRange, LinkPair] at hK
+    all_goals unfold GenCapRange LinkPair at hK
     all_goals rcases hK with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨st, hpp, hreg⟩
     all_goals first
       | exact absurd hr (by omega)
       | exact absurd hpp (by omega)
-      | exact hgenB _ (Or.inl (by simp only [GenCapRange]; omega)) lb hl
-      | exact hgenB _ (Or.inr ⟨8, by simp only [LinkPair]; omega, by assumption⟩) lb hl
-      | exact hgenB _ (Or.inr ⟨9, by simp only [LinkPair]; omega, by assumption⟩) lb hl
+      | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
+      | exact hgenB _ (Or.inr ⟨8, by unfold LinkPair; omega, by assumption⟩) lb hl
+      | exact hgenB _ (Or.inr ⟨9, by unfold LinkPair; omega, by assumption⟩) lb hl
   have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 hshape0 t ins
     (nextIndex x evs) (nextIndex x evs) c ht hgenB hins hnN).1
   exact ih hincr (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
@@ -328,14 +328,14 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
       all_goals cases hem
       all_goals intro K hK lb hl
-      all_goals simp only [GenCapRange, LinkPair] at hK
+      all_goals unfold GenCapRange LinkPair at hK
       all_goals rcases hK with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨st, hpp, hreg⟩
       all_goals first
         | exact absurd hr (by omega)
         | exact absurd hpp (by omega)
-        | exact hgenB _ (Or.inl (by simp only [GenCapRange]; omega)) lb hl
-        | exact hgenB _ (Or.inr ⟨8, by simp only [LinkPair]; omega, by assumption⟩) lb hl
-        | exact hgenB _ (Or.inr ⟨9, by simp only [LinkPair]; omega, by assumption⟩) lb hl
+        | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
+        | exact hgenB _ (Or.inr ⟨8, by unfold LinkPair; omega, by assumption⟩) lb hl
+        | exact hgenB _ (Or.inr ⟨9, by unfold LinkPair; omega, by assumption⟩) lb hl
         | (have hcr : ∃ a size owner kind purpose, x.Created a _ size _ owner lb kind purpose := by
              rcases hl with h | h
              · exact h
