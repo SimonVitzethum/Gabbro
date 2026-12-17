@@ -25,7 +25,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos0 : S.OsOk (M.scontract p_ends) os) (hhw : M.hwOkS p_ends hw)
     {s s' : S.SState} {e : S.SEv} (hinv : endsInv s)
     (hstep : S.SStep (M.simage p_ends).code os hw s e s') : endsInv s' := by
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩ := hinv
   obtain ⟨hentry, hbuf, hrip16, hblocked, hdone, hrdi, hrax2, hrax8, hrax15, hr12, hraxlt,
     hrbx, hflags6, hloop⟩ := hinvt t ht0
   have hos : S.OsOk S.genericContract os := by
@@ -50,10 +50,10 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     cases hd : t.done with
     | false => rfl
     | true => exact absurd (hdone hd) hc
-  obtain ⟨t', ht'0, honly', hbuf', hentry', hclass⟩ :=
-    step_class (ends_image_code hf ht) endsTemplate_kind hos hio hcpu honly ht0 hbuf hcoderip
-      hsys hstep
-  refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_⟩
+  obtain ⟨t', ht'0, honly', hbuf', hentry', hclass, hstop'⟩ :=
+    step_class (ends_image_code hf ht) endsTemplate_kind hos hio hcpu honly ht0 hstopping
+      hbuf hcoderip hsys hstep
+  refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_, hstop'⟩
   rw [ht'0] at htt
   cases htt
   rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨rfl, _, _⟩⟩ |

@@ -27,11 +27,13 @@ def r433Inv (s : S.SState) : Prop :=
     (t.rip = 5 → t.done = true) ∧
     (1 ≤ t.rip → t.reg .rdi = 0) ∧
     (t.rip = 2 → t.reg .rax = 0) ∧
-    (t.rip = 4 → t.reg .rax = 4)
+    (t.rip = 4 → t.reg .rax = 4) ∧
+  s.stopping = []
 
 /-- The start state satisfies the invariant of `r433`. -/
 theorem r433Inv_start (os : S.Os) : r433Inv (S.SState.start os) := by
-  refine ⟨fun j hj => ?_, ⟨S.Thread.start os.startRegs os.startFlags, rfl⟩, fun t ht => ?_⟩
+  refine ⟨fun j hj => ?_, ⟨S.Thread.start os.startRegs os.startFlags, rfl⟩, fun t ht => ?_,
+    rfl⟩
   · show (if j = 0 then some (S.Thread.start os.startRegs os.startFlags) else none) = none
     rw [if_neg hj]
   · have ht0 : t = S.Thread.start os.startRegs os.startFlags := by
@@ -55,7 +57,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     {s s' : S.SState} {e : S.SEv} (hinv : r433Inv s)
     (hstep : S.SStep (M.simage r433).code os hw s e s') : r433Inv s' := by
   have hinv0 : r433Inv s := hinv
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩ := hinv
   obtain ⟨hentry, hbuf, hrip5, hblockedc, hdonec, hrip5donec, hrdi, hrax2c, hrax4c⟩ := hinvt t ht0
   have hos : S.OsOk S.genericContract os := by
     rw [scontract_eq_generic r433_text.2.2.1 r433_text.2.2.2.2] at hos0
@@ -107,7 +109,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | evict => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | evict => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
     | crash _ =>
         refine ⟨fun j hj => ?_, ⟨S.Thread.start (os.restartRegs (s.starts + 1))
           (os.restartFlags (s.starts + 1)), rfl⟩, fun tt htt => ?_⟩
@@ -128,7 +130,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
           · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
           · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
-    | fault h1 h2 => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | fault h1 h2 => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
     | glitch hgl hv hk hd hb _ =>
         rename_i k tt r v
         by_cases hk0 : k = 0
@@ -148,7 +150,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | outside hvlt => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | outside hvlt => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
     | outsideRead => exact hinv0
     | sampled h1 h2 h3 h4 => exact hinv0
     | trap hk hd hb hcodei hnd _ =>
@@ -160,7 +162,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | flushDone hmem => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | flushDone hmem => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
     | wait hk hd hcodei hblocks hb _ =>
         rename_i k tt
         by_cases hk0 : k = 0
@@ -224,10 +226,10 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
       cases hd : t.done with
       | false => rfl
       | true => exact absurd (hdonec hd) hc
-    obtain ⟨t', ht'0, honly', hbuf', hentry', hclass⟩ :=
-      step_class (r433_image_code hf ht) r433Template_kind hos hio hcpu honly ht0 hbuf hcoderip
-        hsys hstep
-    refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_⟩
+    obtain ⟨t', ht'0, honly', hbuf', hentry', hclass, hstop'⟩ :=
+      step_class (r433_image_code hf ht) r433Template_kind hos hio hcpu honly ht0 hstopping
+        hbuf hcoderip hsys hstep
+    refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_, hstop'⟩
     rw [ht'0] at htt
     cases htt
     rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨rfl, _, _⟩⟩ |
