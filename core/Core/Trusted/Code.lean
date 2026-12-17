@@ -310,7 +310,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   /-- An allocation of `pages` whole pages at a page-aligned base, reporting success in register `st`: the cell has
   `pages` times the page size words, kind `data`, a raw layout and is not executable. The status carries the label
   of the page count, of the open control and of the memory shape before it (`s.shapeLab`); the allocation's own
-  contribution to the memory shape is the label of its page count. -/
+  contribution to the memory shape is the label of its page count joined with the open control. -/
   | allocP (k st pages : Reg) (label purpose : Nat) (base : Nat) :
       0 < l.reg pages → base % hw.pageWords = 0 →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
@@ -320,7 +320,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (base = b ∧ l.reg pages * hw.pageWords = n)) →
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.alloc c base (l.reg pages * hw.pageWords) label .data purpose d (rawLayout (l.reg pages * hw.pageWords))
-          false (l.lab pages)))
+          false (joinLabel (l.lab pages) l.ctlLab)))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab
           pages) l.ctlLab)).set st 1 (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
   /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
@@ -373,7 +373,8 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .crash => crashes = true
   | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true
-  | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = 0 ∧ kind = .data ∧ 0 < size ∧
+  | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = 0 ∧
+      kind = .data ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
