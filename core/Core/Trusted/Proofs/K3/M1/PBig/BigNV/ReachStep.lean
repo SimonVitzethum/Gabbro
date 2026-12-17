@@ -136,7 +136,7 @@ theorem pBig_step_pc {n : Nat} {u t : CSys} {i : Instr}
           (u.ctl 0).pc = pBigBase + 81 ∨ (u.ctl 0).pc = pBigBase + 89 ∨
           (u.ctl 0).pc = pBigBase + 97 ∨ (u.ctl 0).pc = pBigBase + 103 ∨
           (u.ctl 0).pc = pBigBase + 110 ∨ (u.ctl 0).pc = pBigBase + 113 ∨
-          (u.ctl 0).pc = pBigBase + 130))))
+          (u.ctl 0).pc = pBigBase + 130)))
     (hp : (∀ r tg, i ≠ .branch r tg) → (∀ tg, i ≠ .jump tg) →
       (t.ctl 0).pc = (u.ctl 0).pc + 1) :
     (t.ctl 0).pc = pBigBase + n := by
