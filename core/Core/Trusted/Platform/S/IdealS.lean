@@ -73,6 +73,10 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | _ => false
   | .trap _ => true
   | .crash => true
+  | .stopNow _ _ => match p with
+    | .spec _ _ _ => true
+    | .sampled (.buf ..) _ => true
+    | _ => false
   | .sampled .. | .outsideRead .. | .flush _ _ | .offer .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
