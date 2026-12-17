@@ -1,5 +1,6 @@
 module
 public import Core.Trusted.Proofs.K3.M1.PBig.Big2.SegA1
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.SegHelp4
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
@@ -48,8 +49,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
-        rw [updAtOther _ _ hc']
-        exact hu.pcRange.2.2 c' hc'
+        exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun _ => hu.reg0.1 (by omega), fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
