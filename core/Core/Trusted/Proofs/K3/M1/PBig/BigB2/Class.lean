@@ -236,7 +236,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     have hshape_lt : ∀ k, k < i + 1 → x.shapeAt k = 0 := by
       intro k hk
       by_cases hki : k = i
-      · subst hki
+      · rw [hki]
         exact hshape i (fun j e' hj he' => ih j hj e' he')
       · exact hshape k (fun j e' hj he' => ih j (by omega) e' he')
     unfold BEventFormBig
