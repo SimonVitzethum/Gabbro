@@ -177,7 +177,7 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEv16, Ev.alloc.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
       refine ⟨rfl, by omega, ?_⟩
       have h512 := pow64_ge_512
       omega
@@ -360,7 +360,7 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro a ha
     simp only [List.mem_singleton] at ha
     subst ha
-    refine ⟨0, 0, 512, 0, 0, .data, 0, 1, fun _ => some (0, 1), rfl, hdom 2, Or.inr rfl, ?_⟩
+    refine ⟨0, 0, 512, 0, 0, .data, 0, 1, fun _ => some (0, 1), 0, rfl, hdom 2, Or.inr rfl, ?_⟩
     rintro ⟨k, hk, -, -⟩
     exact hnoCrash hk)
   have hsum : ([2].map xAlloc16.allocSize).sum = 512 := rfl
