@@ -28,6 +28,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10006 10006]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10006 10006])) os ∧ S.Runs (M.simage (rText [.switch 10006 10006])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10006 10006])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10006 10006])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10006 10006])) hw s).getD 6 True := by
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -139,7 +140,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])], s3,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10006) (by omega)), hhw, osOk_switch, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10006) (by omega)), hhw, osOk_switch, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.NoLeak [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) s3 at hget

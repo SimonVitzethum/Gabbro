@@ -28,6 +28,7 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10000 10000]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10000 10000])) os ∧ S.Runs (M.simage (rText [.switch 10000 10000])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10000 10000])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10000 10000])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10000 10000])) hw s).getD 0 True := by
   obtain ⟨hw, hhw, hbuf0, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -64,7 +65,7 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1, by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10000) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10000) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.MemSafe [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10000 10000])) at hget
   obtain ⟨_, _, _, _, _, hacc0, _, _, _, _⟩ := hget
@@ -105,6 +106,7 @@ theorem ref232_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10001 10001]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10001 10001])) os ∧ S.Runs (M.simage (rText [.switch 10001 10001])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10001 10001])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10001 10001])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10001 10001])) hw s).getD 1 True := by
   obtain ⟨hw, hhw, hbuf0, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -137,7 +139,7 @@ theorem ref232_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1, by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10001) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10001) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.Disjoint [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10001 10001])) at hget
   obtain ⟨hd1, -, -⟩ := hget
@@ -162,6 +164,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10003 10003]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10003 10003])) os ∧ S.Runs (M.simage (rText [.switch 10003 10003])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10003 10003])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10003 10003])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10003 10003])) hw s).getD 3 True := by
   obtain ⟨hw, hhw, hbuf0, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -215,7 +218,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 10003) (by omega)),
-    hhw, osOk_switch, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
+    hhw, osOk_switch, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.LockDiscipline [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
     (M.simage (rText [.switch 10003 10003])) at hget
@@ -245,6 +248,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10004 10004]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10004 10004])) os ∧ S.Runs (M.simage (rText [.switch 10004 10004])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10004 10004])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10004 10004])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10004 10004])) hw s).getD 4 True := by
   obtain ⟨hw, hhw, hbuf0, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -298,7 +302,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 10004) (by omega)),
-    hhw, osOk_switch, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
+    hhw, osOk_switch, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.LockExclusive [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
     (M.simage (rText [.switch 10004 10004])) at hget
