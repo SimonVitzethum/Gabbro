@@ -73,7 +73,7 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨i, hi, hi5⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl <;> omega
+    rcases hi with rfl | rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi10⟩ := hcon
     have hi' : i ∈ ([7, 3, 18, 17] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'

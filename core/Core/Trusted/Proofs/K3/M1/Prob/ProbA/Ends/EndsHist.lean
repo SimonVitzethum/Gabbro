@@ -310,12 +310,12 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hi6 : (elaborateText p_ends).instr ((lastState (M.init p_ends) h).ctl 0).pc =
           some .stop := by
         rw [hpc6, ends_instr_elab]
-        simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
-          show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte]
+        simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
+          show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
       simp only [actChoice, hi6, execStepOf]
       show upd (lastState (M.init p_ends) h).ref.ended 0 true 0 = true
       exact updAtSelf _ _ _
-    have hendSuccFalse : ((lastState (M.init p_ends) h).ctl 0).pc ≠ 6 →
+    have hendSuccFalse : ((lastState (M.init p_ends) h).ctl 0).pc ≠ 10 →
         (actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ref.ended 0 =
           false := by
       intro hpcne
