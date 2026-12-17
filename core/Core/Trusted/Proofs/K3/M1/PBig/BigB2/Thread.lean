@@ -227,6 +227,38 @@ theorem thread_big_emit {M : CodeModel} (F : PBigFacts M)
     (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq⟩
 
 
+
+/-- A tick event is allowed. -/
+theorem allowed_tick {pw : Nat} {c : Ctx} {d : Nat} {rd : Bool} :
+    AllowedBEvBig pw c (.tick c d rd) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))))))))))))))))))))))))))))
+
+/-- A touch event is allowed. -/
+theorem allowed_touch {pw : Nat} {c : Ctx} {cell w : Nat} :
+    AllowedBEvBig pw c (.touch c cell w) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))))))))))))))))))))))))
+
+/-- A received answer is allowed. -/
+theorem allowed_recv {pw : Nat} {c : Ctx} {m : Message} :
+    AllowedBEvBig pw c (.recv c m) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
+
+/-- A crash is allowed. -/
+theorem allowed_crash {pw : Nat} {c : Ctx} :
+    AllowedBEvBig pw c .crash :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+
+/-- A transient run in the body is allowed. -/
+theorem allowed_spec {pw : Nat} {c : Ctx} {pc n cell w : Nat} {sc : List TChoice}
+    {ds : Nat} (hrange : pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) :
+    AllowedBEvBig pw c (.spec c pc n cell w sc ds) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hrange⟩))))))))))))))))))))))))))))))))
+
+/-- Ending a context is allowed. -/
+theorem allowed_endCtx {pw : Nat} {c : Ctx} :
+    AllowedBEvBig pw c (.endCtx c) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+
 /-- The tick step of the thread classification for `p_big`. -/
 theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)}
@@ -243,7 +275,7 @@ theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
   intro q hq
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur pd.ins pd.w pd.view, pd.ins.readsArrival, rfl⟩))))))))))))))))))))))))))))
+  · exact allowed_tick
   · exact ih htick q hq
 
 /-- The touch step of the thread classification for `p_big`. -/
@@ -260,7 +292,7 @@ theorem thread_big_touch {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
   intro q hq
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pd.cell, hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch, rfl⟩)))))))))))))))))))))))))))))
+  · exact allowed_touch
   · exact ih htoch q hq
 
 /-- The transient-run step of the thread classification for `p_big`. -/
@@ -375,13 +407,13 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     · exact ih (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq
   | @tick t pd i evs hown htk hu _ ih =>
     intro ht q hq
-    exact thread_big_tick ht hown ih q hq
+    exact thread_big_tick (x := x) ht hown ih q hq
   | @touch t pd i evs hown htk _ ih =>
     intro ht q hq
-    exact thread_big_touch ht ih q hq
+    exact thread_big_touch (x := x) ht ih q hq
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
-    exact thread_big_spec F ht hpcEq ih q hq
+    exact thread_big_spec (x := x) F ht hpcEq ih q hq
   | @stop t i evs dm hown hins hdom htail =>
     intro _ q hq
     exact thread_big_stop htail q hq
@@ -390,10 +422,10 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     exact thread_big_stopCrash F htail ih q hq
   | @answer t i m evs _ ih =>
     intro ht q hq
-    exact thread_big_answer ht ih q hq
+    exact thread_big_answer (x := x) ht ih q hq
   | @crash t i evs _ ih =>
     intro _ q hq
-    exact thread_big_crash F ih q hq
+    exact thread_big_crash (x := x) F ih q hq
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
     cases hg
