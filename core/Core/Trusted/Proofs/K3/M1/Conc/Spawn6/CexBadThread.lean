@@ -40,7 +40,7 @@ theorem sjBad_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have ha0ctlLab : a0.ctlLab = 0 := rfl
   set a1 : TCtl := (a0.put 0 1 a0.ctlLab).next with ha1def
   have ha1pc : a1.pc = 5 := by
-    show a0.pc + 1 = 2
+    show a0.pc + 1 = 5
     rw [ha0pc]
   have hmod1 : (1 : Nat) % 2 ^ 64 = 1 := by
     apply Nat.mod_eq_of_lt
@@ -70,7 +70,7 @@ theorem sjBad_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have haj1ctlLab : aj1.ctlLab = 0 := hb1ctlLab
   set s1 : TCtl := aj1.next with hs1def
   have hs1pc : s1.pc = 6 := by
-    show aj1.pc + 1 = 3
+    show aj1.pc + 1 = 6
     have : aj1.pc = 5 := hb1pc
     rw [this]
   set b2 : TCtl := { s1 with owed := none } with hb2def
@@ -80,7 +80,7 @@ theorem sjBad_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have haj2reg0 : aj2.reg 0 = 1 := hb2reg0
   set s2 : TCtl := aj2.next with hs2def
   have hs2pc : s2.pc = 7 := by
-    show aj2.pc + 1 = 4
+    show aj2.pc + 1 = 7
     have : aj2.pc = 6 := hb2pc
     rw [this]
   have hinstr_const : C.instr t0.pc = some (.const 0 1) := by
