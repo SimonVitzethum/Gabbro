@@ -96,14 +96,10 @@ theorem implB_mid_grouping_erfuellbar :
     letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
     rw [decide_eq_false hnr]
     rfl
-  refine ⟨List.cons_ne_nil _ _, ⟨1, ?_, Nat.le_refl _⟩, ?_⟩
-  · convert UnitPath.cons h1 ?_ (UnitPath.cons h2 ?_
-      (UnitPath.cons h3 ?_ (UnitPath.cons h4 ?_ (.nil _)))) using 2
-    · exact Or.inl ⟨rfl, rfl⟩
-    · exact Or.inl ⟨rfl, rfl⟩
-    · exact Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩
-    · exact Or.inl ⟨rfl, rfl⟩
-    · rw [hmid]
+  refine ⟨List.cons_ne_nil _ _, ⟨_, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
+    (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+    (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), ?_⟩, ?_⟩
+  · rw [hmid]
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
   subst hy

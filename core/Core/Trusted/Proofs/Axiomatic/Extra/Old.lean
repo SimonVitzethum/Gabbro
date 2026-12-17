@@ -31,7 +31,7 @@ theorem extra_runDisjoint : ∀ j, j < 16 → (bExtraList runDisjoint (BParams.n
     (fun _ => outsideCleared_of rfl rfl _)
 
 theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
-  intro i c d h he
+  intro i c d h shp he
   rcases runRaceFree_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
     cases heq
   refine ⟨⟨0, Hb.trans runRaceFree_hb01 runRaceFree_hb12, Or.inl ⟨10, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩, fun l h1 h2 hlos => ?_⟩,
@@ -130,7 +130,7 @@ theorem extra_xWfBad : ∀ j, j < 16 →
   have hn : ∀ i e, xWfBad.event i = some e → False := fun i e h => by cases h
   exact extra_of_neutral (fun i _ _ _ _ he => (hn i _ he).elim) (fun i _ _ he => (hn i _ he).elim)
     (fun i _ _ _ _ he => (hn i _ he).elim)
-    ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
+    ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
       fun i _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
     (fun j c q he => (hn j _ he).elim)
     ⟨fun i _ _ he => hn i _ he, fun i _ _ _ _ _ _ he => (hn i _ he).elim, fun j _ _ _ he => (hn j _ he).elim⟩
