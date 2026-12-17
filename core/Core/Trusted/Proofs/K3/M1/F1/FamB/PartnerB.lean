@@ -152,12 +152,12 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   have hpre : ∀ k c c' hs, (recvMap φ x).event k = some (.preempt c c' hs) ↔
       x.event k = some (.preempt c c' hs) :=
     fun k c c' hs => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hgrant : ∀ k c d hh a, (recvMap φ x).event k = some (.grant c d hh a) ↔
-      x.event k = some (.grant c d hh a) :=
-    fun k c d hh a => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hshare : ∀ k c d hh, (recvMap φ x).event k = some (.share c d hh) ↔
-      x.event k = some (.share c d hh) :=
-    fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hgrant : ∀ k c d hh a shp, (recvMap φ x).event k = some (.grant c d hh a shp) ↔
+      x.event k = some (.grant c d hh a shp) :=
+    fun k c d hh a shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hshare : ∀ k c d hh shp, (recvMap φ x).event k = some (.share c d hh shp) ↔
+      x.event k = some (.share c d hh shp) :=
+    fun k c d hh shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   simp only [Gabbro.Core.Axiomatic.Sw]
   constructor <;> intro h
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |

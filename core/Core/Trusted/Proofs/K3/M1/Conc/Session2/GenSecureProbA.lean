@@ -53,10 +53,10 @@ theorem readOf_secretsZero_sessGen {M : CodeModel} {txt : String} {outFirst : Bo
   · intro i c b sz g o l k pu du ly shp hev hout _
     rw [F.outsideF c] at hout
     cases hout
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     rw [F.outsideF c] at hout
     cases hout
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     rw [F.outsideF c] at hout
     cases hout
 
@@ -66,16 +66,16 @@ theorem k3m1_sessGenFam_secureA {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) : M.SecureA txt h ℓ := by
   intro tr htr
-  refine ⟨tr, htr, readOf_secretsZero_sessGen F hf hc ℓ htr, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨tr, htr, readOf_secretsZero_sessGen F hf hc ℓ htr, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_sessGen F hf hc ℓ hz, rfl, rfl, rfl,
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_sessGen F hf hc ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl,
       rfl, rfl⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Secrecy over machine A at `p_sessC`, for a model elaborating by
     `elaborateText`. -/
