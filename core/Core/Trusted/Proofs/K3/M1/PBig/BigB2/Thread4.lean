@@ -41,11 +41,11 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+  have hpcv : ∀ {m : Nat}, t.pc = pBigBase + m → ∃ n, t'.pc = pBigBase + n := by
+    intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
-    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨m + 1, by omega⟩
     · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -61,6 +61,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv hpc
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -161,11 +162,11 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+  have hpcv : ∀ {m : Nat}, t.pc = pBigBase + m → ∃ n, t'.pc = pBigBase + n := by
+    intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
-    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨m + 1, by omega⟩
     · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -181,6 +182,7 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv hpc
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -281,11 +283,11 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+  have hpcv : ∀ {m : Nat}, t.pc = pBigBase + m → ∃ n, t'.pc = pBigBase + n := by
+    intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
-    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨m + 1, by omega⟩
     · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -301,6 +303,7 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv hpc
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
@@ -401,11 +404,11 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+  have hpcv : ∀ {m : Nat}, t.pc = pBigBase + m → ∃ n, t'.pc = pBigBase + n := by
+    intro m hm
     rcases hpc' with hpre | ⟨k, hpre⟩
-    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨m + 1, by omega⟩
     · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
@@ -421,6 +424,7 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try unfold allocSucc at hpc'
   all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv hpc
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
