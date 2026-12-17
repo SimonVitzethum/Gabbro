@@ -64,7 +64,7 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
               (((t.atJoin (M.code txt).joinAt).ctl.find?
                 fun e => e.2 == (t.atJoin (M.code txt).joinAt).pc).map Prod.fst).getD 0 = 0
             have hlab8 : (t.atJoin (M.code txt).joinAt).lab 8 = 0 :=
-              hlab 8 (by omega)
+              hlab 8 (by decide)
             rw [hlab8]
             cases hf : (t.atJoin (M.code txt).joinAt).ctl.find?
                 (fun e => e.2 == (t.atJoin (M.code txt).joinAt).pc) with
@@ -127,8 +127,7 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
                 (.branch 8 (base + 4)), hw.timingCell dm, w, false⟩ } := by
         refine ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, ?_, hcap,
           Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inl ⟨rfl, Or.inl (by
-            show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3
-            rw [(RefAB.ctl_atJoin_fields_gen (M.code txt)).1]
+            show t.pc + 1 = base + 3
             omega)⟩))⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
         · intro e he
           change e ∈ (((t.atJoin (M.code txt).joinAt).lab 8 |||
@@ -143,7 +142,7 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
               (((t.atJoin (M.code txt).joinAt).ctl.find?
                 fun e => e.2 == (t.atJoin (M.code txt).joinAt).pc).map Prod.fst).getD 0 = 0
             have hlab8 : (t.atJoin (M.code txt).joinAt).lab 8 = 0 :=
-              hlab 8 (by omega)
+              hlab 8 (by decide)
             rw [hlab8]
             cases hf : (t.atJoin (M.code txt).joinAt).ctl.find?
                 (fun e => e.2 == (t.atJoin (M.code txt).joinAt).pc) with
@@ -158,8 +157,7 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
               exact joinLabel_zero_zero
           · exact hctlA e he1
         · intro hbad
-          have h1 : (t.atJoin (M.code txt).joinAt).pc + 1 = base := hbad
-          rw [(RefAB.ctl_atJoin_fields_gen (M.code txt)).1] at h1
+          have h1 : t.pc + 1 = base := hbad
           omega
         · intro _
           exact hreg0ge (by omega)
@@ -168,8 +166,7 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
           exact hreg2le (Or.inr (Or.inr (Or.inl hpc)))
         · intro hle
           obtain ⟨hle1, -⟩ := hle
-          have h1 : base + 5 ≤ (t.atJoin (M.code txt).joinAt).pc + 1 := hle1
-          rw [(RefAB.ctl_atJoin_fields_gen (M.code txt)).1] at h1
+          have h1 : base + 5 ≤ t.pc + 1 := hle1
           omega
         · intro _
           exact hreg3le (by omega)
@@ -180,20 +177,16 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
             have h2 : t.reg 8 = 0 := heq
             omega
           · exact Or.inr ⟨hf.1, hf.2.1, Or.inr (Or.inl (by
-              show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3
-              rw [(RefAB.ctl_atJoin_fields_gen (M.code txt)).1]
+              show t.pc + 1 = base + 3
               omega))⟩
         · intro hbad
           exfalso
-          have h2 : (t.atJoin (M.code txt).joinAt).pc + 1 = base + 8 ∨
-              (t.atJoin (M.code txt).joinAt).pc + 1 = base + 9 ∨
-              (t.atJoin (M.code txt).joinAt).pc + 1 = base + 10 := hbad
-          rw [(RefAB.ctl_atJoin_fields_gen (M.code txt)).1] at h2
+          have h2 : t.pc + 1 = base + 8 ∨ t.pc + 1 = base + 9 ∨
+              t.pc + 1 = base + 10 := hbad
           omega
       refine ⟨hsucc, ?_, rfl⟩
       · intro hle
-        have h1 : (t.atJoin (M.code txt).joinAt).pc + 1 ≤ base + 1 := hle
-        rw [(RefAB.ctl_atJoin_fields_gen (M.code txt)).1] at h1
+        have h1 : t.pc + 1 ≤ base + 1 := hle
         omega
   · cases hs with
     | @jump k0 =>
