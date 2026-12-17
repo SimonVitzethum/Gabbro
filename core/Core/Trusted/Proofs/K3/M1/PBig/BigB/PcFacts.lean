@@ -86,6 +86,47 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
   (∀ p, t.owed = some p → p.view.pc ≤ pc) ∧
   (∀ k, (t.cap k).base < 2 ^ 64)
 
+/-- The addresses at which handle register `K` of `p_big` is used on a success path:
+    the cap-shape ranges of `PBigPcFacts` for that register. -/
+def GenCapRange (pc K : Nat) : Prop :=
+  (K = 1 ∧ ((pc = pBigBase + 26 ∨ (pBigBase + 33 ≤ pc ∧ pc ≤ pBigBase + 37) ∨
+      (pBigBase + 42 ≤ pc ∧ pc ≤ pBigBase + 46) ∨ pc = pBigBase + 51 ∨
+      (pBigBase + 56 ≤ pc ∧ pc ≤ pBigBase + 59) ∨
+      (pBigBase + 64 ≤ pc ∧ pc ≤ pBigBase + 68) ∨
+      (pBigBase + 73 ≤ pc ∧ pc ≤ pBigBase + 77) ∨
+      (pBigBase + 82 ≤ pc ∧ pc ≤ pBigBase + 85) ∨
+      (pBigBase + 90 ≤ pc ∧ pc ≤ pBigBase + 93) ∨
+      (pBigBase + 98 ≤ pc ∧ pc ≤ pBigBase + 99) ∨
+      (pBigBase + 104 ≤ pc ∧ pc ≤ pBigBase + 106) ∨
+      (pBigBase + 111 ≤ pc ∧ pc ≤ pBigBase + 119) ∨ pc = pBigBase + 122) ∨
+    ((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 16) ∨ pc = pBigBase + 20 ∨
+      pc = pBigBase + 21 ∨ (pBigBase + 131 ≤ pc ∧ pc ≤ pBigBase + 133)))) ∨
+  (K = 2 ∧ ((pBigBase + 11 ≤ pc ∧ pc ≤ pBigBase + 17) ∨ pc = pBigBase + 20)) ∨
+  (K = 3 ∧ (pBigBase + 14 ≤ pc ∧ pc ≤ pBigBase + 18)) ∨
+  (K = 4 ∧ (pBigBase + 114 ≤ pc ∧ pc ≤ pBigBase + 120))
+
+/-- The status-branch addresses of the allocations of `p_big`: at `pc`, an allocation
+    has just written handle register `K` and reported its status in register `st`. -/
+def LinkPair (pc K st : Nat) : Prop :=
+  (pc = pBigBase + 6 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 9 ∧ K = 2 ∧ st = 8) ∨
+  (pc = pBigBase + 12 ∧ K = 3 ∧ st = 8) ∨ (pc = pBigBase + 24 ∧ K = 1 ∧ st = 8) ∨
+  (pc = pBigBase + 31 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 40 ∧ K = 1 ∧ st = 8) ∨
+  (pc = pBigBase + 49 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 54 ∧ K = 1 ∧ st = 8) ∨
+  (pc = pBigBase + 62 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 71 ∧ K = 1 ∧ st = 8) ∨
+  (pc = pBigBase + 80 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 88 ∧ K = 1 ∧ st = 8) ∨
+  (pc = pBigBase + 96 ∧ K = 1 ∧ st = 9) ∨ (pc = pBigBase + 102 ∧ K = 1 ∧ st = 9) ∨
+  (pc = pBigBase + 109 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 112 ∧ K = 4 ∧ st = 8) ∨
+  (pc = pBigBase + 129 ∧ K = 1 ∧ st = 8)
+
+/-- Every handle of `p_big` used on a success path has a creation in the execution `x`:
+    at a use address of register `K`, or just after a successful allocation into `K`
+    (its status register nonzero), every `CellLabel` of the handle in `K` is `0`. On a
+    failure path the empty handle stands in `K` at the branch address with status `0`
+    and is never used, so no fact is claimed there. -/
+def GenB (x : Execution) (pc : Nat) (t : TCtl) : Prop :=
+  ∀ K, (GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0) →
+    ∀ lb, x.CellLabel (t.cap K) lb → lb = 0
+
 /-- The starting control of `p_big` keeps the pc-indexed B facts: at the base address
     every range clause is vacuous or reads the empty registers of the start. -/
 theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
