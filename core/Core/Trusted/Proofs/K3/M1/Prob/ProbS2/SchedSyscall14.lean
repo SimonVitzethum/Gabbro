@@ -115,7 +115,7 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rfl
         rw [hblockf] at hb
         cases hb
-      · exact hos.answerWord _ _ _ _ _ _ hans
+      · exact hos.answerWord _ _ _ _ _ _ _ hans
       · intro p hp
         cases hp
       · exact hans
@@ -220,7 +220,7 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rfl
         rw [hblockf] at hb
         cases hb
-      · exact hos.answerWord _ _ _ _ _ _ hans
+      · exact hos.answerWord _ _ _ _ _ _ _ hans
       · intro p hp
         cases hp
       · exact hans
