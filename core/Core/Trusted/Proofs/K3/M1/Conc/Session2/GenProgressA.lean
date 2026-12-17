@@ -28,14 +28,14 @@ theorem act_form_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
-    c = 0 ∧ (((u.ctl 0).pc = 1 ∧ r = some (.ask 0 0) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 1 ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
-        vv = true) ∨
-      ((u.ctl 0).pc = 2 ∧ r = none ∧ vv = false) ∨
-      ((u.ctl 0).pc = 3 ∧ r = none ∧ vv = false) ∨
+    c = 0 ∧ (((u.ctl 0).pc = 4 ∧ r = some (.ask 0 0) ∧ vv = true) ∨
       ((u.ctl 0).pc = 4 ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
         vv = true) ∨
-      ((u.ctl 0).pc = 5 ∧ r = none ∧ vv = false)) := by
+      ((u.ctl 0).pc = 5 ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = 6 ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = 7 ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
+        vv = true) ∨
+      ((u.ctl 0).pc = 8 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_sessGen_class F hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
@@ -82,11 +82,11 @@ theorem act_pc_next_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act 0 r vv d cell w rd)) :
-    ((u.ctl 0).pc = 1 → (v.ctl 0).pc = 2) ∧
-    ((u.ctl 0).pc = 2 → (v.ctl 0).pc = 3) ∧
-    ((u.ctl 0).pc = 3 → (v.ctl 0).pc = 4) ∧
     ((u.ctl 0).pc = 4 → (v.ctl 0).pc = 5) ∧
-    ((u.ctl 0).pc = 5 → (v.ctl 0).pc = 2) := by
+    ((u.ctl 0).pc = 5 → (v.ctl 0).pc = 6) ∧
+    ((u.ctl 0).pc = 6 → (v.ctl 0).pc = 7) ∧
+    ((u.ctl 0).pc = 7 → (v.ctl 0).pc = 8) ∧
+    ((u.ctl 0).pc = 8 → (v.ctl 0).pc = 5) := by
   have haj := ctl_atJoin_fields hu.2.2.2.1.2.2.2.2.2.2.2.1 (M.code txt)
   obtain ⟨-, hform⟩ := act_form_sessGen F hf hc hu hs he
   cases hs with
@@ -280,9 +280,9 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
   have hpcnext1 := act_pc_next_sessGen F hf hcpu (hinv_all m1) hstep1 rfl
   obtain ⟨-, hform1⟩ := act_form_sessGen F hf hcpu (hinv_all m1) hstep1 rfl
   rw [hpc1] at hform1
-  have hpcamax : ((state a).ctl 0).pc = 1 ∨ ((state a).ctl 0).pc = 2 ∨
-      ((state a).ctl 0).pc = 3 ∨ ((state a).ctl 0).pc = 4 ∨
-      ((state a).ctl 0).pc = 5 := (hinv_all a).2.1
+  have hpcamax : ((state a).ctl 0).pc = 4 ∨ ((state a).ctl 0).pc = 5 ∨
+      ((state a).ctl 0).pc = 6 ∨ ((state a).ctl 0).pc = 7 ∨
+      ((state a).ctl 0).pc = 8 := (hinv_all a).2.1
   rcases hform1 with ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, ⟨vv2, hr1⟩, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ |
     ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, ⟨vv2, hr1⟩, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩
   · subst hr1
@@ -303,10 +303,10 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rw [hwait] at hlab2
         cases hlab2
     have hpcnext2 := act_pc_next_sessGen F hf hcpu (hinv_all m2) hstep2 rfl
-    have hpcA1 : ((state m1).ctl 0).pc = 2 := by
+    have hpcA1 : ((state m1).ctl 0).pc = 5 := by
       rw [hpc1]
       exact hpcA
-    have hpcB : ((state m2).ctl 0).pc = 3 := by
+    have hpcB : ((state m2).ctl 0).pc = 6 := by
       rw [hpc2, hpcnext1.2.1 hpcA1]
     obtain ⟨m3, ham3, hact3, hpc3⟩ :=
       next_act_pc_sessGen F hf hcpu hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
@@ -317,7 +317,7 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rwa [hlab3] at hstep
       · rw [hwait] at hlab3
         cases hlab3
-    have hpcC : ((state m3).ctl 0).pc = 4 := by
+    have hpcC : ((state m3).ctl 0).pc = 7 := by
       rw [hpc3, hpcnext2.2.2.1 hpcB]
     obtain ⟨-, hform3⟩ := act_form_sessGen F hf hcpu (hinv_all m3) hstep3 rfl
     rw [hpcC] at hform3
@@ -341,10 +341,10 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rwa [hlab2] at hstep
       · rw [hwait] at hlab2
         cases hlab2
-    have hpcA1 : ((state m1).ctl 0).pc = 3 := by
+    have hpcA1 : ((state m1).ctl 0).pc = 6 := by
       rw [hpc1]
       exact hpcA
-    have hpcB : ((state m2).ctl 0).pc = 4 := by
+    have hpcB : ((state m2).ctl 0).pc = 7 := by
       rw [hpc2, hpcnext1.2.2.1 hpcA1]
     obtain ⟨-, hform2⟩ := act_form_sessGen F hf hcpu (hinv_all m2) hstep2 rfl
     rw [hpcB] at hform2
@@ -373,10 +373,10 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rw [hwait] at hlab2
         cases hlab2
     have hpcnext2 := act_pc_next_sessGen F hf hcpu (hinv_all m2) hstep2 rfl
-    have hpcA1 : ((state m1).ctl 0).pc = 5 := by
+    have hpcA1 : ((state m1).ctl 0).pc = 8 := by
       rw [hpc1]
       exact hpcA
-    have hpcB : ((state m2).ctl 0).pc = 2 := by
+    have hpcB : ((state m2).ctl 0).pc = 5 := by
       rw [hpc2, hpcnext1.2.2.2.2 hpcA1]
     obtain ⟨m3, ham3, hact3, hpc3⟩ :=
       next_act_pc_sessGen F hf hcpu hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
@@ -388,7 +388,7 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rw [hwait] at hlab3
         cases hlab3
     have hpcnext3 := act_pc_next_sessGen F hf hcpu (hinv_all m3) hstep3 rfl
-    have hpcC : ((state m3).ctl 0).pc = 3 := by
+    have hpcC : ((state m3).ctl 0).pc = 6 := by
       rw [hpc3, hpcnext2.2.1 hpcB]
     obtain ⟨m4, ham4, hact4, hpc4⟩ :=
       next_act_pc_sessGen F hf hcpu hinf hfair hinv_all henabled hcrash (m3 + 1) (by omega)
@@ -399,7 +399,7 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rwa [hlab4] at hstep
       · rw [hwait] at hlab4
         cases hlab4
-    have hpcD : ((state m4).ctl 0).pc = 4 := by
+    have hpcD : ((state m4).ctl 0).pc = 7 := by
       rw [hpc4, hpcnext3.2.2.1 hpcC]
     obtain ⟨-, hform4⟩ := act_form_sessGen F hf hcpu (hinv_all m4) hstep4 rfl
     rw [hpcD] at hform4

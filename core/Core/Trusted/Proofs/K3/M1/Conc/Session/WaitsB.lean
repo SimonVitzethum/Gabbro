@@ -123,7 +123,7 @@ theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))) :
     Visits (sessAskExec M txt d cell w) (M.code txt) h 0 (TCtl.init (M.code txt) 0)
       (sessAskEvs d cell w) { sessAfterAsk (M.code txt) with owed := none } [] := by
-  have ht0 : (TCtl.init (M.code txt) 0).pc = 1 := F.entryEq 0
+  have ht0 : (TCtl.init (M.code txt) 0).pc = 4 := F.entryEq 0
   have hreg0 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).reg 0 = 0 := rfl
   have huarch1 : (sessAskExec M txt d cell w).uarchAt 1 (h.timingCell 0) = 0 := by
     simp only [Execution.uarchAt, sessAskExec, Execution.ofList]
@@ -199,8 +199,8 @@ theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)))
     {k k' : Nat} (hk : (k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0)) :
     WaitsOnB sessWiring (M.code txt) h k k' (sessAskExec M txt d cell w) 0 := by
-  have ht0 : (TCtl.init (M.code txt) 0).pc = 1 := F.entryEq 0
-  have hpc : (sessAfterAsk (M.code txt)).pc = 2 := by
+  have ht0 : (TCtl.init (M.code txt) 0).pc = 4 := F.entryEq 0
+  have hpc : (sessAfterAsk (M.code txt)).pc = 5 := by
     show ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc + 1 = 2
     have h1 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc =
         (TCtl.init (M.code txt) 0).pc := rfl
@@ -258,7 +258,7 @@ theorem sessAskStepData {M : CodeModel} {txt : String} (F : SessFacts M txt)
         ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)) := by
   have hu := sessInv_init F
   have hinstr : (M.code txt).instr ((M.init txt).ctl 0).pc = some (.ask 0) := by
-    have hpc : ((M.init txt).ctl 0).pc = 1 := F.entryEq 0
+    have hpc : ((M.init txt).ctl 0).pc = 4 := F.entryEq 0
     rw [hpc]
     exact F.instrAsk
   have hreg0 : (((M.init txt).ctl 0).atJoin (M.code txt)).reg 0 = 0 :=

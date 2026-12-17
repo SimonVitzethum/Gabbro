@@ -46,16 +46,16 @@ def SessCtlZeroInv (l : Ctl) : Prop :=
 /-- The invariant of the session body over machine A. -/
 def SessInv (u : CSys) : Prop :=
   SessRefInv u.ref ∧
-  ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨
-    (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5) ∧
-  (∀ c, c ≠ 0 → (u.ctl c).pc = 1 ∧ SessCtlZeroInv (u.ctl c)) ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
+    (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = 4 ∧ SessCtlZeroInv (u.ctl c)) ∧
   SessCtlInv (u.ctl 0) ∧
-  ((u.ctl 0).pc = 1 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
+  ((u.ctl 0).pc = 4 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0 ∧ (u.ctl 0).reg 2 = 0) ∧
   (2 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
   (u.ctl 0).taken 1 ≤ u.ref.received.length ∧
   (∀ m, (u.ctl 0).msg 1 = some m → (0, m) ∈ u.ref.received) ∧
-  (((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5) →
+  (((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) →
     (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload)
 
 /-- The reference invariant at the start of a session text. -/
@@ -77,12 +77,12 @@ theorem sessCtlZeroInv_init {code : Code} {c : Ctx} : SessCtlZeroInv (Ctl.init c
 /-- The start state of a session text keeps the invariant. -/
 theorem sessInv_init {M : CodeModel} {txt : String}
     (F : SessFacts M txt) : SessInv (M.init txt) := by
-  have hpcinit : ((M.init txt).ctl 0).pc = 1 :=
+  have hpcinit : ((M.init txt).ctl 0).pc = 4 :=
     F.entryEq 0
   refine ⟨sessRefInv_init F, Or.inl hpcinit, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c _
     refine ⟨?_, sessCtlZeroInv_init⟩
-    show (Ctl.init (M.code txt) c).pc = 1
+    show (Ctl.init (M.code txt) c).pc = 4
     simp only [Ctl.init, F.entryEq c]
   · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
       fun _ => rfl, fun _ => rfl, fun _ => rfl,
@@ -236,20 +236,20 @@ def AllowedStepSess (r : Step) : Prop :=
 /-- An event of a step of the session body. -/
 def SessEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.ask 0 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 1) ∨
+    (u.ctl 0).pc = 4) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w true) ∧
-    (u.ctl 0).pc = 2) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = 3) ∨
-  (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
-      false) ∧ (u.ctl 0).pc = 4 ∧ v < 2 ^ 64) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = 5) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = 6) ∨
+  (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
+      false) ∧ (u.ctl 0).pc = 7 ∧ v < 2 ^ 64) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = 8) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
-    ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨
-      (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5)) ∨
+    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
+      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8)) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The steps a classified event emits are allowed steps. -/

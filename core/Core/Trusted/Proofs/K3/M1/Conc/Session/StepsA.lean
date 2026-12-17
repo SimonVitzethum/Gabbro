@@ -66,11 +66,11 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))),
         allowed_emit_sess (u := u) ?_⟩
       · refine Or.inl ?_
-        show (Ctl.init (M.code txt) 0).pc = 1
+        show (Ctl.init (M.code txt) 0).pc = 4
         simp only [Ctl.init, F.entryEq 0]
       · intro c _
         refine ⟨?_, hctlInit c⟩
-        show (Ctl.init (M.code txt) c).pc = 1
+        show (Ctl.init (M.code txt) c).pc = 4
         simp only [Ctl.init, F.entryEq c]
       · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
           fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, fun r _ => rfl,
@@ -83,7 +83,7 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · intro hle
         change 2 ≤ (Ctl.init (M.code txt) 0).pc at hle
-        have hpcv : (Ctl.init (M.code txt) 0).pc = 1 := by
+        have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
           simp only [Ctl.init, F.entryEq 0]
         omega
       · exact Nat.zero_le _
@@ -92,12 +92,12 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         simp only [Ctl.init] at hm
         cases hm
       · intro hbad
-        have hpcv : (Ctl.init (M.code txt) 0).pc = 1 := by
+        have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
           simp only [Ctl.init, F.entryEq 0]
         rcases hbad with hbad | hbad
-        · change (Ctl.init (M.code txt) 0).pc = 4 at hbad
+        · change (Ctl.init (M.code txt) 0).pc = 7 at hbad
           omega
-        · change (Ctl.init (M.code txt) 0).pc = 5 at hbad
+        · change (Ctl.init (M.code txt) 0).pc = 8 at hbad
           omega
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
     · have href2 : SessRefInv (Step.apply u.ref (.writeBack l)) :=
