@@ -101,7 +101,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         simp only [CSys.ctl, Ctl.set, updAtSelf, Nat.zero_mod] at h
         exact absurd h.2 (by decide)
       · exact fun h => absurd h (by omega)
-      · exact fun _ => hu.askedCount (by omega)
+      · exact fun _ => hu.askedCount (by trace_state; omega)
       · exact fun h => absurd h (by omega)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
@@ -359,7 +359,7 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
           rcases hu.failCase.2.2.2.2.2.2.2.2.1 (by omega) with h | h
           · exact absurd h hregn
           · exact h
-        exact hu.content.2 ⟨⟨by show pBigBase + 9 ≤ pBigBase + 11; exact Nat.add_le_add_left (by decide) _, by show pBigBase + 11 ≤ pBigBase + 14; exact Nat.add_le_add_left (by decide) _⟩, hreg8⟩
+        exact hu.content.2 ⟨⟨by rw [hpc], by rw [hpc]; exact Nat.add_le_add_left (by decide) _⟩, hreg8⟩
       · exact fun h => absurd h (by omega)
       · exact fun h => absurd h (by omega)
       · intro x hx cell hcell
