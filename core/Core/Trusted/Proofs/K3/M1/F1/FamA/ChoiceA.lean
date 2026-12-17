@@ -38,7 +38,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls Ch ℓ : Nat}
     simp only [CSys.wallTimeline, hpTimeline]
   obtain ⟨-, -, -, -, -, -, -, huAB, huPrompted, -, -⟩ := huInv.1
   obtain ⟨-, -, -, -, -, -, -, hvAB, hvPrompted, -, -⟩ := hvInv.1
-  obtain ⟨hact, -, hglitch, hpick⟩ := hpm
+  obtain ⟨hact, -, hglitch, hpick, -⟩ := hpm
   rcases ha with hs | ⟨hea, hwa⟩
   · rcases ha' with hs' | ⟨hea', hwa'⟩
     · have hinvW := (cstep_f1_class hF.cases hF.entry hF.outside hc huInv hs).1
