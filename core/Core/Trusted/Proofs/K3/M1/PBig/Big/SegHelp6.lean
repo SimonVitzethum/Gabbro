@@ -384,4 +384,98 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
     rw [hl0] at hm
     exact hm
 
+/-- Preservation by a failed `allocS`/`allocP`: the reference step is the identity, the
+    control gains the empty handle at `k`, advances by one, and sets status register
+    `st` to `0`; the phase bundle at the post-set state and the stored-label fact are
+    supplied by the caller. -/
+theorem inv_allocSFailStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Nat} {k sizeR label kind
+    purpose d w : Nat} {layout : Nat → Option (Nat × Nat)} {execFlag : Bool} {rd : Bool}
+    (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
+    (hpcge : (u.ctl 0).pc ≤ ((l0.withCap k noCap).withCapLab k
+      (joinLabel (l0.lab sizeR) l0.ctlLab)).pc)
+    (hlb : joinLabel (1 <<< 64) l0.ctlLab = 0 ∨
+      joinLabel (1 <<< 64) l0.ctlLab = 1 <<< 64)
+    (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
+      upd u.ctl c (((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).set st 0
+        (joinLabel (1 <<< 64) l0.ctlLab)),
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hsz9 : sizeR ≠ 9 := by decide) :
+    PBigInv ⟨Step.apply u.ref (.tick c d rd),
+      upd u.ctl c (((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).set st 0
+        (joinLabel (1 <<< 64) l0.ctlLab)),
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
+  subst hc0
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+    hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
+    hTicket, hFail⟩ := hphase
+  obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
+  have hctlLab : l0.ctlLab = 0 ∨ l0.ctlLab = 1 <<< 64 := by
+    rw [hl0]
+    exact ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
+  · intro c'
+    exact hu.started c'
+  · intro b cell hb
+    exact hu.cells b cell hb
+  · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
+    · show hSuppL.length ≤ ((l0.withCap k noCap).withCapLab k
+        (joinLabel (l0.lab sizeR) l0.ctlLab)).pc
+      omega
+    · intro b cell hb hst
+      exact hSuppLive b cell hb hst
+  · intro c' r
+    by_cases hc' : c' = 0
+    · subst hc'
+      simp only [updAtSelf]
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · show upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64) l0.ctlLab) r = 0 ∨
+          upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64) l0.ctlLab) r = 1 <<< 64
+        by_cases hr : r = st
+        · rw [hr, updAtSelf]
+          exact hlb
+        · rw [updAtOther _ _ hr, hl0]
+          exact (hu.labs 0 r).1
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
+        by_cases hr : r = k
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+          rw [hr, updAtSelf]
+          have hlab0 : l0.lab sizeR = 0 ∨ l0.lab sizeR = 1 <<< 64 := by
+            rw [hl0]
+            exact (hu.labs 0 sizeR).1
+          exact joinLabel_mem hlab0 hctlLab
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+          rw [updAtOther _ _ hr, hl0]
+          exact (hu.labs 0 r).2.1
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
+        rw [hl0]
+        exact (hu.labs 0 r).2.2.1
+      · intro e he
+        have he' : e ∈ (u.ctl 0).ctl := by
+          have hmem : e ∈ ((l0.withCap k noCap).withCapLab k
+              (joinLabel (l0.lab sizeR) l0.ctlLab)).ctl := he
+          rw [hl0] at hmem
+          exact atJoin_ctl_subset hmem
+        exact (hu.labs 0 0).2.2.2 e he'
+    · simp only [updAtOther _ _ hc']
+      exact hu.labs c' r
+  · refine ⟨?_, hRel6⟩
+    intro c' r hr6
+    by_cases hc' : c' = 0
+    · subst hc'
+      simp only [updAtSelf]
+      show upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).rel st false r = false
+      by_cases hr : r = st
+      · rw [hr, updAtSelf]
+      · rw [updAtOther _ _ hr, hl0]
+        exact hu.rel.1 0 r hr6
+    · simp only [updAtOther _ _ hc']
+      exact hu.rel.1 c' r hr6
+  · intro m hm
+    apply hu.msgFacts m
+    rw [hl0] at hm
+    exact hm
+
 end Gabbro.Core.Goal.M1
