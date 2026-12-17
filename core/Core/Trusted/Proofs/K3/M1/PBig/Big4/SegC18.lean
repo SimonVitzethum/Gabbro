@@ -393,7 +393,7 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · exact (hregn h1).elim
         · exact h2
       · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+          fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
@@ -459,7 +459,7 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun h => absurd h (by decide)⟩
       · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+          fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
@@ -518,7 +518,7 @@ theorem act_grantJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
         fun h => absurd h (by decide), fun h => absurd h (by decide),
         fun h => absurd h (by decide)⟩
     · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
-        fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+        fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
     · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
     · exact fun h => absurd h (by decide)
     · exact fun _ => hu.askedCount (by omega)
