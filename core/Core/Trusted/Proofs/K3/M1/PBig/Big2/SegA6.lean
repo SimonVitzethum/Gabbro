@@ -44,7 +44,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · show (u.ctl 0).pc ≤ pBigBase + 3
       omega
   · refine pBigPhase_intro (q := pBigBase + 3) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · hpcnew
+    · exact hpcnew
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
       intro c' hc'
