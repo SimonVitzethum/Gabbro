@@ -155,8 +155,7 @@ theorem k3_goal_legs_of
     have hnoalloc : ∀ pc k size label kind purpose layout exec,
         (M0.code p0).instr pc ≠ some (.alloc k size label kind purpose layout exec) := by
       intro pc k size label kind purpose layout exec hi
-      obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ |
-        ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;>
+      obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;>
         cases hcontra
     exact ⟨hcat, hdur, hlen, hsr p0 hp, hentry, hbdd, hcl, hnoalloc, htail, hjump, hbranch, hlast,
       m0_site_pin⟩
