@@ -129,13 +129,16 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
     (h'.mca = true → h.mca = true) ∧ Code.ClockFree (M.code p)) ∧
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
+  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → (Nat → CSys) × Buffer)
+    (label : Nat → Nat → Option CEv),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧ state 0 = (fun k => M.init (ps.getD k "")) ∧
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
+    state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w (state t) (label t)
       (state (t + 1))) ∧
-    (∀ k, k < ps.length → FairRun (M.code (ps.getD k "")) (M.decl (ps.getD k "")) (hs k) (fun t => state t k)
-      (fun t => label t k)) ∧ (∀ t, ¬ Broken w ps.length label t) ∧ LinksFlow (fun k => M.decl (ps.getD k "")) w ∧
+    (∀ k, k < ps.length → FairRun (M.code (ps.getD k "")) (M.decl (ps.getD k "")) (hs k) (fun t => (state t).1 k)
+      (fun t => label t k)) ∧ (∀ t, ¬ Broken w ps.length state label t) ∧
+    LinksFlow (fun k => M.decl (ps.getD k "")) w ∧
     ∃ t k, (deliver (w.out k) (label t k)).isSome) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
