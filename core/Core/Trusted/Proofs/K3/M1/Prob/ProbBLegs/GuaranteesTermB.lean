@@ -113,7 +113,7 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ <;> cases heq
   have hno_free : ∀ i c hh d shp, x.event i ≠ some (.free c hh d shp) := by
-    intro i c hh d hi
+    intro i c hh d shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ <;> cases heq
