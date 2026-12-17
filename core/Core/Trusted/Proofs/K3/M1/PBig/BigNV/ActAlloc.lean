@@ -157,4 +157,48 @@ theorem pBig_act_allocS {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl,
         fun _ => by rw [hctlv, updAtSelf]; simp only [Ctl.set, updAtSelf], hrefv⟩
 
+/-- The acting step at a clock read of `p_big`: the step exists (the read
+    value is the elapsed time on isolated hardware and the wall time
+    otherwise), the invariant is kept, the counter advances by one, and the
+    reference state equation holds. -/
+theorem pBig_act_clock {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
+    (hpw : h.pageWords = 512) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : PBigInv u) (hended0 : u.ref.ended 0 = false)
+    {cr : Reg} (hinstr : (M.code p_big).instr (u.ctl 0).pc = some (.clock cr)) :
+    ∃ t r l' d cell w, CStep (M.code p_big) (M.decl p_big) h u
+      (some (.act 0 r (visibleTo u.ref r) d cell w
+        (Instr.clock cr).readsArrival)) t ∧
+      PBigInv t ∧ (t.ctl 0).pc = l'.pc ∧
+      Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline
+        (.clock cr) r l' ∧ (t.ctl 0).pc = (u.ctl 0).pc + 1 ∧
+      t.ref = Step.apply (applyOpt u.ref r)
+        (.tick 0 d (Instr.clock cr).readsArrival) := by
+  by_cases hiso : h.isolated (u.ref.dom 0) = true
+  · have hprem : (h.isolated (u.ref.dom 0) = true →
+        u.ref.elapsed (u.ref.dom 0) = u.ref.elapsed (u.ref.dom 0)) ∧
+        (h.isolated (u.ref.dom 0) = false →
+          u.ref.elapsed (u.ref.dom 0) = h.wall u.wallTimeline) := by
+      refine ⟨fun _ => rfl, fun hh => ?_⟩
+      rw [hiso] at hh
+      cases hh
+    have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
+      (h.dur (.clock r) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.clock r))) u.wallTimeline r
+      (u.ref.elapsed (u.ref.dom 0)) hprem
+    obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
+      pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
+    exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl, hrefv⟩
+  · have hprem : (h.isolated (u.ref.dom 0) = true →
+        h.wall u.wallTimeline = u.ref.elapsed (u.ref.dom 0)) ∧
+        (h.isolated (u.ref.dom 0) = false →
+          h.wall u.wallTimeline = h.wall u.wallTimeline) := by
+      exact ⟨fun hh => (hiso hh).elim, fun _ => rfl⟩
+    have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
+      (h.dur (.clock r) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.clock r))) u.wallTimeline r
+      (h.wall u.wallTimeline) hprem
+    obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
+      pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
+    exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl, hrefv⟩
+
 end Gabbro.Core.Goal.M1
