@@ -179,7 +179,10 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     simp only [elaborateStmt, elaborateOperand] at hi2
     subst hpc
     subst hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))))))
+    exact Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))))))
   · have hs12 : pOutS[12]? = some (.jump 19) := rfl
     rw [hs12] at hs
     simp only [Option.some.injEq] at hs
@@ -188,7 +191,11 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     simp only [elaborateStmt, elaborateOperand] at hi2
     subst hpc
     subst hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (      Or.inl ⟨rfl, rfl⟩))))))))))))
+    exact Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+            Or.inl ⟨rfl, rfl⟩))))))))))))
   · have hs13 : pOutS[13]? = some (.const (.num 3) 1) := rfl
     rw [hs13] at hs
     simp only [Option.some.injEq] at hs
@@ -197,7 +204,11 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     simp only [elaborateStmt, elaborateOperand] at hi2
     subst hpc
     subst hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (      Or.inr (Or.inl ⟨rfl, rfl⟩)))))))))))))
+    exact Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inl ⟨rfl, rfl⟩)))))))))))))
   · have hs14 : pOutS[14]? = some (.share (.num 1) (.num 3)) := rfl
     rw [hs14] at hs
     simp only [Option.some.injEq] at hs
@@ -206,7 +217,11 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     simp only [elaborateStmt, elaborateOperand] at hi2
     subst hpc
     subst hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (      Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))))))))
+    exact Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))))))))
   · have hs15 : pOutS[15]? = some (.revoke (.num 1)) := rfl
     rw [hs15] at hs
     simp only [Option.some.injEq] at hs
@@ -215,7 +230,12 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     simp only [elaborateStmt, elaborateOperand] at hi2
     subst hpc
     subst hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (      Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))))))))))
+    exact Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (
+      Or.inl ⟨rfl, rfl⟩)))))))))))))))
   · have hs16 : pOutS[16]? = some (.send (.num 0) (.num 0) 0 0 false none) := rfl
     rw [hs16] at hs
     simp only [Option.some.injEq] at hs
@@ -224,7 +244,12 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     simp only [elaborateStmt, elaborateOperand, Option.map_none] at hi2
     subst hpc
     subst hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))))))))))
+    exact Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inl ⟨rfl, rfl⟩))))))))))))))))
   · have hs17 : pOutS[17]? = some (.jump 19) := rfl
     rw [hs17] at hs
     simp only [Option.some.injEq] at hs
@@ -233,7 +258,12 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     simp only [elaborateStmt, elaborateOperand] at hi2
     subst hpc
     subst hi2
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, rfl⟩)))))))))))))))))
+    exact Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (⟨rfl, rfl⟩)))))))))))))))))
 
 /-- The selected rows of `p_out` are `32`, `304`, and the forced rows `7` and `3`. -/
 theorem out_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -452,75 +482,5 @@ theorem out_branch_step {M : CodeModel} {h : Hw} {u : CSys} (hu : OutInv u)
     show (((u.ctl 0).atJoin (M.code p_out)).branched r t).cap x = (u.ctl 0).cap x
     simp only [Ctl.branched]
     exact out_atJoin_cap x
-
-/-- The store step of `p_out`: context `0` advances one line, every register kept. -/
-theorem out_store_step {M : CodeModel} {h : Hw} {u : CSys} (hu : OutInv u)
-    {P k off v : Nat} (hpc : (u.ctl 0).pc = P)
-    (hinstr : (M.code p_out).instr (u.ctl 0).pc = some (.store k off v .sc 0 0 none)) :
-    ∃ v e, M.step p_out h u (some e) v ∧ OutInv v ∧ v.ref.cells = u.ref.cells ∧
-      (v.ctl 0).pc = P + 1 ∧ ∀ x, (v.ctl 0).reg x = (u.ctl 0).reg x := by
-  have hexec := @Exec.store h u.ref 0 ((u.ctl 0).atJoin (M.code p_out))
-    (h.dur (.store k off v .sc 0 0 none) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.store k off v .sc 0 0 none))) u.wallTimeline k off v .sc 0 0 none
-  obtain ⟨v', hstep, hvctl, hvref⟩ := out_act hu hinstr hexec
-  have hcellv : v'.ref.cells = u.ref.cells := by
-    rw [hvref]
-    simp only [applyOpt, Step.apply, State.charge]
-  have hinvv : OutInv v' := by
-    refine ⟨?_, ?_, ?_⟩
-    · rw [hvref]
-      simp only [applyOpt, Step.apply, State.charge]
-      exact hu.started0
-    · rw [hvref]
-      simp only [applyOpt, Step.apply, State.charge]
-      exact hu.ended0
-    · rw [hvref]
-      simp only [applyOpt, Step.apply, State.charge]
-      exact hu.durNone
-  refine ⟨v', _, hstep, hinvv, hcellv, ?_, ?_⟩
-  · rw [hvctl]
-    show (((u.ctl 0).atJoin (M.code p_out)).next).pc = P + 1
-    simp only [Ctl.next]
-    rw [out_atJoin_pc, hpc]
-  · intro x
-    rw [hvctl]
-    show (((u.ctl 0).atJoin (M.code p_out)).next).reg x = (u.ctl 0).reg x
-    simp only [Ctl.next]
-    exact out_atJoin_reg x
-
-/-- The grant step of `p_out`: context `0` advances one line, every register kept. -/
-theorem out_grant_step {M : CodeModel} {h : Hw} {u : CSys} (hu : OutInv u)
-    {P k dst : Nat} (hpc : (u.ctl 0).pc = P)
-    (hinstr : (M.code p_out).instr (u.ctl 0).pc = some (.grant k dst none)) :
-    ∃ v e, M.step p_out h u (some e) v ∧ OutInv v ∧ v.ref.cells = u.ref.cells ∧
-      (v.ctl 0).pc = P + 1 ∧ ∀ x, (v.ctl 0).reg x = (u.ctl 0).reg x := by
-  have hexec := @Exec.grant h u.ref 0 ((u.ctl 0).atJoin (M.code p_out))
-    (h.dur (.grant k dst none) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.grant k dst none))) u.wallTimeline k dst none
-  obtain ⟨v', hstep, hvctl, hvref⟩ := out_act hu hinstr hexec
-  have hcellv : v'.ref.cells = u.ref.cells := by
-    rw [hvref]
-    simp only [applyOpt, Step.apply, State.charge]
-  have hinvv : OutInv v' := by
-    refine ⟨?_, ?_, ?_⟩
-    · rw [hvref]
-      simp only [applyOpt, Step.apply, State.charge]
-      exact hu.started0
-    · rw [hvref]
-      simp only [applyOpt, Step.apply, State.charge]
-      exact hu.ended0
-    · rw [hvref]
-      simp only [applyOpt, Step.apply, State.charge]
-      exact hu.durNone
-  refine ⟨v', _, hstep, hinvv, hcellv, ?_, ?_⟩
-  · rw [hvctl]
-    show (((u.ctl 0).atJoin (M.code p_out)).next).pc = P + 1
-    simp only [Ctl.next]
-    rw [out_atJoin_pc, hpc]
-  · intro x
-    rw [hvctl]
-    show (((u.ctl 0).atJoin (M.code p_out)).next).reg x = (u.ctl 0).reg x
-    simp only [Ctl.next]
-    exact out_atJoin_reg x
 
 end Gabbro.Core.Goal.M1.OutNV
