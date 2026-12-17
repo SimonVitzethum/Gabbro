@@ -51,10 +51,10 @@ theorem f1_execsB_secretsZero {M : CodeModel} {p : String} {head lbl ch : Nat}
   · intro i c b sz g o l k pu du ly shp hev hout _
     rcases hform i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
 
@@ -67,12 +67,12 @@ theorem f1_secureB {M : CodeModel} {p : String} {head lbl ch : Nat}
     {ℓ : Nat} (hflows : ∀ q, Flows (qlab q) ℓ) :
     M.Secure p h ℓ (M.execsB p h) := by
   intro x hx
-  refine ⟨x, hx, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hx, rfl, rfl, rfl,
-    rfl, rfl, ?_, ?_⟩
+  refine ⟨x, hx, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hx, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl,
+    rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
-    exact ⟨z, hz, hext, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hz, rfl, rfl,
-      rfl, rfl, rfl⟩
+    exact ⟨z, hz, hext, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+      rfl, rfl, rfl, rfl, rfl⟩
   · intro z' hz' hext
-    exact ⟨z', hz', hext, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z', hz', hext, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1.FamB
