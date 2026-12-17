@@ -107,7 +107,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     · have hexec := @Exec.allocFail h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
         (h.dur (.alloc k sz lb kd pu ly ex) (u.uarch (h.timingCell (u.ref.dom 0)))
           (ctlView (u.ctl 0) (.alloc k sz lb kd pu ly ex)))
-        u.wallTimeline k sz lb kd pu ly ex
+        u.wallTimeline k sz lb kd pu ly ex (Or.inl hreg)
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
@@ -438,7 +438,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     · have hexec := @Exec.allocSFail h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
         (h.dur (.allocS k st sz lb kd pu ly ex) (u.uarch (h.timingCell (u.ref.dom 0)))
           (ctlView (u.ctl 0) (.allocS k st sz lb kd pu ly ex)))
-        u.wallTimeline k st sz lb kd pu ly ex
+        u.wallTimeline k st sz lb kd pu ly ex (Or.inl hreg)
       obtain ⟨v, hstep, hinv, hpcv⟩ :=
         pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
       exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,

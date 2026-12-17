@@ -223,7 +223,7 @@ theorem k3m1_nv485_big_allocFail {M : CodeModel} (hM : M.elaborate = elaborateTe
     (h.dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
       (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)))
-    u.wallTimeline 1 0 0 0 0 (fun _ => some (0, 1)) false
+    u.wallTimeline 1 0 0 0 0 (fun _ => some (0, 1)) false (Or.inl hreg)
   have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by
     rw [hpcu]
     intro hh

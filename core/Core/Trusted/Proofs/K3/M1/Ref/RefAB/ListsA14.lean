@@ -96,7 +96,7 @@ theorem r5_decls : DeclsWellFormed r5 := by
         (have h512 := pow64_ge_512; omega))
 
 theorem r5_wellFormed : WellFormedText r5 := by
-  refine wellFormedText_printTextOf r5_declPrintable r5_textOk r5_ne r5_decls rfl ?_ ?_
+  refine wellFormedText_printTextOf r5_declPrintable r5_textOk r5_ne r5_decls ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
