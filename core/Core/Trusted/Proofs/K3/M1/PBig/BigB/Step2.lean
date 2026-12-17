@@ -18,6 +18,19 @@ open Gabbro.Core.Axiomatic
   hypotheses are discharged per segment as in `Step.lean`.
 -/
 
+
+/-- The successor control of an allocation of `p_big`: the handle register `k`
+    receives `capv`, the other registers stand, and the address advances. -/
+def allocSucc (t : TCtl) (k sz : Nat) (capv : Handle) (pc : Nat) : TCtl :=
+  { t with cap := fun q => if q = k then capv else t.cap q,
+    capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
+    pc := pc + 1 }
+
+/-- The successor control of a page allocation of `p_big`: `allocSucc` with the
+    status write to register `st` at label `1 <<< 64` joined with the open label. -/
+def allocPSucc (t : TCtl) (k pg st pv : Nat) (capv : Handle) (pc : Nat) : TCtl :=
+  (allocSucc t k pg capv pc).put st pv (joinLabel (1 <<< 64) t.ctlLab)
+
 /-- An allocation and advance keep the pc-indexed facts at the successor address,
     for the handle `capv` the allocation writes (the created handle, or the empty
     handle when it fails). -/
@@ -26,26 +39,16 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
     (ht : PBigPcFacts pc t) (hjoin : joinLabel (t.lab sz) t.ctlLab = 0)
     (hcapv : capv.base < 2 ^ 64) (hvv : vv.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).rel 6 = true ∧
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 6 < 2 ^ 64)
+      (allocSucc t k sz capv pc).rel 6 = true ∧
+      (allocSucc t k sz capv pc).reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
       pc + 1 = pBigBase + 18) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 0 = 0)
+      (allocSucc t k sz capv pc).reg 0 = 0)
     (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
       (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 0 = 512)
+      (allocSucc t k sz capv pc).reg 0 = 512)
     (h0t : (pBigBase + 104 ≤ pc + 1) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 0 = 0)
+      (allocSucc t k sz capv pc).reg 0 = 0)
     (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
       (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
       (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
@@ -55,9 +58,7 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
       (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
       (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
       (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 2 = 7)
+      (allocSucc t k sz capv pc).reg 2 = 7)
     (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
       (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
       pc + 1 = pBigBase + 39 ∨
@@ -65,28 +66,18 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
       (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 3 = 0)
+      (allocSucc t k sz capv pc).reg 3 = 0)
     (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 3 = 1)
+      (allocSucc t k sz capv pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).reg 5 = 1) :
+      (allocSucc t k sz capv pc).reg 5 = 1) :
     PBigPcFacts (pc + 1)
-      { { t with cap := fun q => if q = k then capv else t.cap q,
-          capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-          pc := pc + 1 } with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+      { allocSucc t k sz capv pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   have hcapR : ∀ R : Nat, ∃ b g w,
-      ({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).cap R = ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
+      (allocSucc t k sz capv pc).cap R = ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
     intro R
     by_cases hRk : R = k
     · subst hRk
@@ -136,26 +127,16 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
     (hjoin : joinLabel (t.lab pg) t.ctlLab = 0)
     (hcapv : capv.base < 2 ^ 64) (hvv : vv.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).rel 6 = true ∧
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 6 < 2 ^ 64)
+      (allocPSucc t k pg st pv capv pc).rel 6 = true ∧
+      (allocPSucc t k pg st pv capv pc).reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
       pc + 1 = pBigBase + 18) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 0 = 0)
+      (allocPSucc t k pg st pv capv pc).reg 0 = 0)
     (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
       (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 0 = 512)
+      (allocPSucc t k pg st pv capv pc).reg 0 = 512)
     (h0t : (pBigBase + 104 ≤ pc + 1) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 0 = 0)
+      (allocPSucc t k pg st pv capv pc).reg 0 = 0)
     (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
       (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
       (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
@@ -165,9 +146,7 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
       (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
       (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
       (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 2 = 7)
+      (allocPSucc t k pg st pv capv pc).reg 2 = 7)
     (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
       (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
       pc + 1 = pBigBase + 39 ∨
@@ -175,29 +154,19 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
       (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 3 = 0)
+      (allocPSucc t k pg st pv capv pc).reg 3 = 0)
     (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 3 = 1)
+      (allocPSucc t k pg st pv capv pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 5 = 1) :
+      (allocPSucc t k pg st pv capv pc).reg 5 = 1) :
     PBigPcFacts (pc + 1)
-      { ({ t with cap := fun q => if q = k then capv else t.cap q,
-          capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-          pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab) with
+      { allocPSucc t k pg st pv capv pc with
         owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   have hcapR : ∀ R : Nat, ∃ b g w,
-      (({ t with cap := fun q => if q = k then capv else t.cap q,
-        capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
-        pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).cap R =
+      (allocPSucc t k pg st pv capv pc).cap R =
         ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
     intro R
     by_cases hRk : R = k
