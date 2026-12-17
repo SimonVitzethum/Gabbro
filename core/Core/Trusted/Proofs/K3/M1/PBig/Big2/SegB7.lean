@@ -62,8 +62,8 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 3))
- (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).
-     tJoin (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).atJoin
+     (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
          (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
@@ -138,7 +138,7 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
-    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 3, d, rfl, ?_, ?_⟩
+    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 3, d, _, rfl, ?_, ?_⟩
     · exact husable3
     · exact hwrite3
 /-- Act classification at the cryptographic segment of `p_big`. -/

@@ -316,8 +316,8 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           rw [updAtSelf]
         · obtain ⟨cell71, hcell71⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText
             p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg
-                3 * h.pageWords)) false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).
-                    tJoin (elaborateText p_big))).ctlLab))))).cells
+                3 * h.pageWords)) false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl
+                    0).atJoin (elaborateText p_big))).ctlLab))))).cells
               base = some cell := ⟨_, hnewcell71⟩
           have hcell71eq := Option.some.inj (hcell71.symm.trans hnewcell71)
           refine ⟨⟨?_, cell71, ?_, ?_, ?_⟩, rfl, cell71, ?_, ?_, ?_, ?_⟩
@@ -378,8 +378,8 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro _
         obtain ⟨cell71, hcell71⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText
             p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg
-                3 * h.pageWords)) false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).
-                    tJoin (elaborateText p_big))).ctlLab))))).cells
+                3 * h.pageWords)) false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl
+                    0).atJoin (elaborateText p_big))).ctlLab))))).cells
             base = some cell := ⟨_, hnewcell71⟩
         have hcell71eq := Option.some.inj (hcell71.symm.trans hnewcell71)
         refine ⟨⟨?_, cell71, ?_, ?_, ?_⟩, rfl, cell71, ?_, ?_, ?_, ?_⟩
