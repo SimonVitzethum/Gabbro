@@ -367,12 +367,18 @@ kinds, and only the first two kinds are premises of the promise at all:
   all memory, so no software can defend against it; such a device is enabled only with its checked identity,
   LOW-LEVEL-SYNTAX-PLAN §4.6) — and the privileged software below the program that it cannot exclude (firmware in
   system management mode, a secure monitor, a hypervisor it runs under), unless a confidential-computing row
-  isolates it. A memory row states that memory holds what was written only together with a hammering defence —
+  isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
+  the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
+  the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
+  question, and linked messages arrive in the order sent, exactly once and uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
   (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
   program — syscall semantics and scheduling fairness for the program's threads. Firmware calls (UEFI, SBI,
-  PSCI, BIOS) are NOT OS rows.
+  PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
+  answer) as an argument, so a stateful host (file offsets, sequence numbers, time) is representable; a stop
+  call signals its thread, which stands still at its next instruction boundary, its buffer draining
+  afterwards and its handles passing to the stopper only then, so tgkill-like hosts satisfy the row.
 - The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
   `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
   promise names them as a premise: every answer of such software is an unbounded outside event (every value of
@@ -484,7 +490,10 @@ theorem gabbro_confined :                       -- dependencies act only with gr
   carries dual protocols. The composite is an accepted program, so `gabbro_goal`, `gabbro_ni` and `gabbro_safety`
   hold for it — deadlock freedom across both programs included, since the protocol ranks extend the wait ranks.
   The two programs may run on two machines; the channel between them is then a catalogue row (a network link)
-  whose answers are checked like every outside answer. A peer that is not a checked Gabbro program is an outside
+  whose answers are checked like every outside answer. Linked messages travel through an in-flight buffer the
+  environment may delay, reorder, duplicate, discard and corrupt unless the `authenticLink` row is selected,
+  in which case the composition legs are stated over those buffer runs, with authenticity, order and
+  exactly-once delivery from the row. A peer that is not a checked Gabbro program is an outside
   party under §2.4.
 - `ParallelBlock E` ranges over the `parallel for`, `parallel … and …` and `reduce` blocks of `E`; the checker
   decides that their branches write disjoint places, use no atomics and make no outside choice, so their end state
@@ -1274,8 +1283,8 @@ crash since may have kept and sees no update that certainly holds after it, and 
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
 crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
 stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
-surviving end cannot see it), so after a single crash only label flow, context-exact authenticity
-and deadlock-freedom after the last crash remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+surviving end cannot see it), so after a single crash only label flow, deadlock-freedom after the last crash
+and, where the `authenticLink` row is selected, not-linked authenticity remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,
