@@ -167,7 +167,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pend
   · intro mm hmm
     by_cases h1m : (1 : Nat) = m
     · subst h1m
-      have h1 : (takeSucc t 1 q j msg pc).msg 1 = some (j, msg) := by
+      have h1 : (takeSucc t 1 q j msg t.pc).msg 1 = some (j, msg) := by
         show (if (1 : Nat) = 1 then some (j, msg) else t.msg 1) = some (j, msg)
         rw [if_pos rfl]
       rw [h1] at hmm
@@ -249,7 +249,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
   · intro mm hmm
     by_cases h1m : (1 : Nat) = m
     · subst h1m
-      have h1 : (takeNoneSucc t 1 q pc).msg 1 = none := by
+      have h1 : (takeNoneSucc t 1 q t.pc).msg 1 = none := by
         show (if (1 : Nat) = 1 then (none : Option (Nat × Message)) else t.msg 1) = none
         rw [if_pos rfl]
       rw [h1] at hmm
