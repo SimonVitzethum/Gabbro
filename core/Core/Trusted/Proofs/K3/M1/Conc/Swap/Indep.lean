@@ -114,20 +114,7 @@ theorem visibleAfter_eq_of_sharedIn {l l' : List Ev} {e e' : Ev}
   cases e <;> cases e' <;> simp only [Ev.untimed, visibleAfter, ↓reduceCtorEq] at he ⊢ <;>
     first
       | rfl
-      | (have ho := congrArg (fun s : Ev => match s with
-            | .access _ ev _ _ => ev.order | _ => Order.na) he;
-          have hl := congrArg (fun s : Ev => match s with
-            | .access _ ev _ _ => ev.loc | _ => 0) he;
-          have hk := congrArg (fun s : Ev => match s with
-            | .access _ ev _ _ => ev.kind | _ => AccessKind.read) he;
-          have hb := congrArg (fun s : Ev => match s with
-            | .access h _ _ _ => h.base | _ => 0) he;
-          dsimp only [] at ho hl hk hb;
-          simp only [ho, hl, hk, hb, h])
-      | (have hc := congrArg (fun s : Ev => match s with
-            | .tick _ _ rd => rd | _ => false) he;
-          dsimp only [] at hc;
-          simp only [hc])
+      | (injection he <;> subst_vars <;> simp only [h])
 
 /-- Shownness depends on the prefix list only through `sharedIn`, and on the
     event only through its untimed image. -/
