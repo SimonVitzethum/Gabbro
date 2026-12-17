@@ -64,8 +64,8 @@ def PmAllowedStep (r : Step) : Prop :=
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   r = .crash ∨ (∃ l, r = .writeBack l) ∨
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
-    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 7)) ∨
-      (c = 2 ∧ (pc = 11 ∨ pc = 9)))) ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
+      (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
   ∃ cell w, r = .noise cell w
 
 /-- An event at `p_preempt`: an instruction act of context `0` (invisible `const`s, the sends,
@@ -74,15 +74,15 @@ def PmAllowedStep (r : Step) : Prop :=
     context `2` is not yet started, and the preempt act that it is started and not ended. -/
 def PmEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8)) ∨
+    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 8)) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false) ∧
     (u.ctl 0).pc = 5) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false) ∧
     (u.ctl 0).pc = 9) ∨
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 2 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 9 ∧ u.ref.started 2 = false) ∨
+    (u.ctl 0).pc = 6 ∧ u.ref.started 2 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.preempt 0 2)) true d cell w false) ∧
-    (u.ctl 0).pc = 10 ∧ u.ref.started 2 = true ∧ u.ref.ended 2 = false) ∨
+    (u.ctl 0).pc = 7 ∧ u.ref.started 2 = true ∧ u.ref.ended 2 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.endCtx 0)) true d cell w false) ∧
     (u.ctl 0).pc = 10) ∨
   (∃ d cell w, e = some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w false) ∧
@@ -92,8 +92,8 @@ def PmEvForm (u : CSys) (e : Option CEv) : Prop :=
     m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
-    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 7)) ∨
-      (c = 2 ∧ (pc = 11 ∨ pc = 9)))) ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
+      (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The reference invariant at the start state of `p_preempt`. -/
