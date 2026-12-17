@@ -254,58 +254,100 @@ theorem pBlind_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
     M.rowsOf p_blind = [5, 15, 7, 3, 18] := by
   simp only [CodeModel.rowsOf, pBlind_text.2.1]
 
+/-- Joint hardware for the F1 programs: platform-conformant, with the given
+    fault-severity and blind-host settings, holding the blind, compute and image rows. -/
+theorem f1_hw_witness (bf bb : Bool) : ∃ h, h.PlatformOk ∧ h.faults = bf ∧
+    h.cpuFaults = false ∧ h.crashes = false ∧ h.blindHost = bb ∧
+    (catalogue 5).holds h ∧ (catalogue 15).holds h ∧ (catalogue 7).holds h ∧
+    (catalogue 18).holds h := by
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    faults := bf, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
+    persistAtomic8 := true, blindHost := bb, specWindow := 0,
+    imageIntact := true, freshRandom := true, fair := true } with hhdef
+  have hplat : h.PlatformOk := by
+    refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+    intro tl x
+    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+    rw [List.foldl_append]
+    exact Nat.le_refl _
+  refine ⟨h, hplat, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl⟩
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+
+/-- Some hardware satisfies the rows of `p_det` (and faults and cpu faults are off). -/
+theorem pDet_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
+    ∃ h, M.rowsHold p_det h ∧ h.faults = false ∧ h.cpuFaults = false := by
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+  refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
+  · intro i hi
+    rw [pDet_rowsOf hE] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl
+    · exact h7
+    · show h.faults = false
+      exact hf
+    · exact h18
+  · rw [hb, f1_blind_false_of_os_zero pDet_text.2.2.1]
+
 theorem pShare_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_share h ∧ h.faults = false ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pShare_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · exact h7
     · show h.faults = false
       exact hf
+    · exact h18
   · rw [hb, f1_blind_false_of_os_zero pShare_text.2.2.1]
 
 theorem pSecret_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_secret h ∧ h.faults = false ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pSecret_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · exact h7
     · show h.faults = false
       exact hf
+    · exact h18
   · rw [hb, f1_blind_false_of_os_zero pSecret_text.2.2.1]
 
 /-- Some faulting hardware satisfies the rows of `p_fault` (row `7` only). -/
 theorem pFault_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_fault h ∧ h.faults = true ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7⟩ := f1_hw_witness true false
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness true false
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pFault_rowsOf hE] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    exact h7
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl
+    · exact h7
+    · exact h18
   · rw [hb, f1_blind_false_of_os_zero pFault_text.2.2.1]
 
 /-- Some blind hardware satisfies the rows of `p_blind`. -/
 theorem pBlind_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_blind h ∧ h.faults = false ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7⟩ := f1_hw_witness false true
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false true
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pBlind_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl
     · exact h5
     · exact h15
     · exact h7
     · show h.faults = false
       exact hf
+    · exact h18
   · have hblind : ((S.osCatalogue (osOfText p_blind)).map fun c => c.io.blind).getD false =
         true := by
       rw [pBlind_text.2.2.1]
