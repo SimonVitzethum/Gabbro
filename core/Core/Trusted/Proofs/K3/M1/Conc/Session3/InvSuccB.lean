@@ -141,7 +141,7 @@ theorem sess_emits_send {C : Code} {y : Execution} {h' : Hw} {tu : TCtl}
 /-- The successor invariant of a silent `take` of the session body. -/
 theorem sessBInv_silent_take {M : CodeModel} {txt : String} {x : Execution} {hw : Hw}
     {c : Ctx} {t t' : TCtl} {n j : Nat} {msg : Message} {dm w : Nat}
-    (ht : SessBInv t) (hpc : t.pc = 2)
+    (ht : SessBInv t) (hpc : t.pc = 5)
     (hnow : ∀ j msg, x.event j = some (.recv c msg) →
       msg.label = 0 ∧ msg.payload < 2 ^ 64)
     (hs : Silent x hw.hash c n (t.atJoin (M.code txt).joinAt) (.take 1 0) t') :
@@ -176,7 +176,7 @@ theorem sessBInv_silent_take {M : CodeModel} {txt : String} {x : Execution} {hw 
       have hqid0 : msg'.qid = 0 := hqid.trans hreg0
       obtain ⟨hlabm, hpaym⟩ := hnow j' msg' hev
       exact ⟨hqid0, hlabm, hpaym⟩
-    · show t.pc + 1 = 3
+    · show t.pc + 1 = 6
       rw [hpc]
   | takeNone m q _ =>
     refine ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
@@ -195,13 +195,13 @@ theorem sessBInv_silent_take {M : CodeModel} {txt : String} {x : Execution} {hw 
       exact hmsg r hr
     · intro pp mm h
       cases h
-    · show t.pc + 1 = 3
+    · show t.pc + 1 = 6
       rw [hpc]
 
 /-- The successor invariant of a silent payload read of the session body. -/
 theorem sessBInv_silent_msgPayload {M : CodeModel} {txt : String} {x : Execution}
     {hw : Hw} {c : Ctx} {t t' : TCtl} {n : Nat} {dm w : Nat}
-    (ht : SessBInv t) (hpc : t.pc = 3)
+    (ht : SessBInv t) (hpc : t.pc = 6)
     (hs : Silent x hw.hash c n (t.atJoin (M.code txt).joinAt) (.msgPayload 2 1) t') :
     SessBInv { t' with owed := some ⟨.msgPayload 2 1, t.view (.msgPayload 2 1),
       t.touchOf t' (.msgPayload 2 1), hw.timingCell dm, w, false⟩ } := by
@@ -232,16 +232,16 @@ theorem sessBInv_silent_msgPayload {M : CodeModel} {txt : String} {x : Execution
             hctlLab, joinLabel_zero_zero]
       · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
         exact hlab r
-    · show t.pc + 1 = 4
+    · show t.pc + 1 = 7
       rw [hpc]
 
 /-- The successor invariant of a silent jump of the session body. -/
 theorem sessBInv_silent_jump {M : CodeModel} {txt : String} {x : Execution}
     {hw : Hw} {c : Ctx} {t t' : TCtl} {n : Nat} {dm w : Nat}
     (ht : SessBInv t)
-    (hs : Silent x hw.hash c n (t.atJoin (M.code txt).joinAt) (.jump 2) t') :
-    SessBInv { t' with owed := some ⟨.jump 2, t.view (.jump 2),
-      t.touchOf t' (.jump 2), hw.timingCell dm, w, false⟩ } := by
+    (hs : Silent x hw.hash c n (t.atJoin (M.code txt).joinAt) (.jump 5) t') :
+    SessBInv { t' with owed := some ⟨.jump 5, t.view (.jump 5),
+      t.touchOf t' (.jump 5), hw.timingCell dm, w, false⟩ } := by
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, -⟩ := ht
   have hctl' : (t.atJoin (M.code txt).joinAt).ctl = [] := by
     simp only [TCtl.atJoin, hctl, List.filter_nil]
@@ -254,7 +254,7 @@ theorem sessBInv_silent_jump {M : CodeModel} {txt : String} {x : Execution}
 /-- The successor invariant of an emitting ask of the session body. -/
 theorem sessBInv_emit_ask {M : CodeModel} {txt : String} {x : Execution} {hw : Hw}
     {c : Ctx} {t t' : TCtl} {i : Nat} {e : Ev} {dm w : Nat} {dur : Instr → Nat}
-    (ht : SessBInv t) (hpc : t.pc = 1)
+    (ht : SessBInv t) (hpc : t.pc = 4)
     (hem : Emits x hw dur c i (t.atJoin (M.code txt).joinAt) (.ask 0) e t') :
     SessBInv { t' with owed := some ⟨.ask 0, t.view (.ask 0),
       t.touchOf t' (.ask 0), hw.timingCell dm, w, false⟩ } := by
@@ -264,12 +264,12 @@ theorem sessBInv_emit_ask {M : CodeModel} {txt : String} {x : Execution} {hw : H
   cases hem with
   | ask q =>
     exact ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
-      Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 2; rw [hpc]⟩)⟩
+      Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 5; rw [hpc]⟩)⟩
 
 /-- The successor invariant of an emitting send of the session body. -/
 theorem sessBInv_emit_send {M : CodeModel} {txt : String} {x : Execution} {hw : Hw}
     {c : Ctx} {t t' : TCtl} {i : Nat} {e : Ev} {dm w : Nat} {dur : Instr → Nat}
-    (ht : SessBInv t) (hpc : t.pc = 4)
+    (ht : SessBInv t) (hpc : t.pc = 7)
     (hem : Emits x hw dur c i (t.atJoin (M.code txt).joinAt)
       (.send 0 2 0 0 false none) e t') :
     SessBInv { t' with owed := some ⟨.send 0 2 0 0 false none,
@@ -282,6 +282,6 @@ theorem sessBInv_emit_send {M : CodeModel} {txt : String} {x : Execution} {hw : 
   | send q p lbl ch rel auth ai _ =>
     exact ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 5; rw [hpc]⟩)))))))⟩
+        ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 8; rw [hpc]⟩)))))))⟩
 
 end Gabbro.Core.Goal.M1.Session
