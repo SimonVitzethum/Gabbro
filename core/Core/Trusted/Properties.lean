@@ -265,8 +265,9 @@ stronger than race freedom in the C11
     sense): locks, spawns, joins, questions, crashes, reuse of freed memory and release-acquire accesses; and every end
     of a cell happens after every earlier use of
     it, a context ends only after every end of a cell it still holds, a context leaves its domain only after every
-    erasure of a secret its domain wrote, and every
-    erasure happens after every earlier write of a word it covers in the same start. -/
+    erasure of a secret its domain wrote, every
+    erasure happens after every earlier write of a word it covers in the same start, and a context leaves its domain
+    only after every end of a cell it still holds (as at its end). -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
   (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
@@ -275,10 +276,12 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     (∃ l b g, ((init.after (steps.take i)).dom c, l, b, g) ∈ (init.after (steps.take z)).secretWrites ∧ e.loc ≤ l ∧
       l < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size) →
     StepHb steps z i) ∧
-  ∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
+  (∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
-    (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z
+    (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z) ∧
+  ∀ i f c d' cap e, steps[i]? = some (.switchDomain c d') → cap ∈ (init.after (steps.take i)).held c →
+    (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i
 
 /-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names a cell
 whose label the party may receive, that is no
