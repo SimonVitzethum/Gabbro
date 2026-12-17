@@ -19,7 +19,7 @@ variable {dR : Option (Nat × Nat)}
 
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
-  (∃ d, r = .free c cap d) ∨ (∃ d a, r = .grant c d cap a ∧ d ≠ c) ∨ r = .quarantine c cap ∨
+  (∃ d shp, r = .free c cap d shp) ∨ (∃ d a, r = .grant c d cap a ∧ d ≠ c) ∨ r = .quarantine c cap ∨
     (r = .protect c cap) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ (∃ c₀, r = .preempt c₀ c) ∨
     ∃ d, r = .switchDomain c d
 
@@ -40,7 +40,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
       subst h
       by_cases hv : cap = via
       · subst hv
-        exact Or.inr (Or.inl ⟨d, rfl⟩)
+        exact Or.inr (Or.inl ⟨d, shp, rfl⟩)
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
     · exact Or.inl hc
   | grant c' d' cap' a =>
