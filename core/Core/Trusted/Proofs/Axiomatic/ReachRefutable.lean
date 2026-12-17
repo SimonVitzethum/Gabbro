@@ -339,9 +339,8 @@ theorem FaultsMasked_erfuellbar :
     intro hh
     cases hh
   have htext0 : rowsOfText "declare faults 0\n" = [] := rfl
-  have hrows : M.rowsOf "declare faults 0\n" = [7] := by
-    simp only [Gabbro.Core.Goal.CodeModel.rowsOf, htext0, if_neg hmac, if_neg hct,
-      if_neg hblind, if_neg hfne, List.append_nil, List.nil_append]
+  have hrows : M.rowsOf "declare faults 0\n" = [] := by
+    simp only [Gabbro.Core.Goal.CodeModel.rowsOf, htext0]
   have hpoB : ∀ x, M.execsB "declare faults 0\n" h x → (∀ i, ¬ x.po i i) ∧
       (∀ i j k, x.po i j → x.po j k → x.po i k) ∧
       ∀ c i j, i ≠ j →
@@ -382,10 +381,7 @@ theorem FaultsMasked_erfuellbar :
     faultsMasked_zero hpoA, faultsMasked_zero hpoB⟩
   · intro i hi
     rw [hrows] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    show h.cpuFaults = false
-    rfl
+    simp only [List.not_mem_nil] at hi
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
