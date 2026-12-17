@@ -162,7 +162,8 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
 /-- Ticking the owed instruction keeps the pc-indexed facts. -/
 theorem pcFacts_tick {t : TCtl} {pd : Pending} (hf : PBigPcFacts t.pc t)
     (hown : t.owed = some pd) :
-    PBigPcFacts t.pc { t with owed := some { pd with ticked := true } } := by
+    PBigPcFacts ({ t with owed := some { pd with ticked := true } } : TCtl).pc
+      { t with owed := some { pd with ticked := true } } := by
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := hf
   refine ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
@@ -174,7 +175,7 @@ theorem pcFacts_tick {t : TCtl} {pd : Pending} (hf : PBigPcFacts t.pc t)
 
 /-- Touching the owed instruction keeps the pc-indexed facts. -/
 theorem pcFacts_touch {t : TCtl} (hf : PBigPcFacts t.pc t) :
-    PBigPcFacts t.pc { t with owed := none } := by
+    PBigPcFacts ({ t with owed := none } : TCtl).pc { t with owed := none } := by
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := hf
   refine ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
