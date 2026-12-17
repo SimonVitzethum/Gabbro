@@ -74,7 +74,7 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
   · exact sessRefInv_tick (sessRefInv_ask href
       ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
   · refine Or.inr (Or.inl ?_)
-    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
     rw [haj.1, hpc]
   · intro c hcne
     simp only [upd, hcne, ↓reduceIte]
@@ -96,7 +96,7 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
       fun m hm => hmsg1Inv m (by rw [← haj.2.2.2.2.2.1 1]; exact hm),
       fun r hr => htakenInv r hr⟩
   · intro hbad
-    change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
+    change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
     rw [haj.1, hpc] at hbad
     omega
   · intro _
@@ -111,13 +111,13 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
   · exact hmsgMem
   · intro hbad
     rcases hbad with hbad | hbad
-    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
       rw [haj.1, hpc] at hbad
       omega
-    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
       rw [haj.1, hpc] at hbad
       omega
-  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
     rw [haj.1, hpc]
   · rfl
   · show ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0
@@ -249,7 +249,7 @@ theorem take_step_sess {M : CodeModel} {txt : String}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 3
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
@@ -269,7 +269,7 @@ theorem msgPayload_step_sess {M : CodeModel} {txt : String}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
@@ -296,7 +296,7 @@ theorem send_step_sess {M : CodeModel} {txt : String}
   refine ⟨(u.ctl 0).reg 2, _, _, _, v, hstep, hinv, ?_, hu.2.2.2.1.2.1⟩
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
   rw [haj.1, hpc]
 
 /-- The jump step of the session body. -/
