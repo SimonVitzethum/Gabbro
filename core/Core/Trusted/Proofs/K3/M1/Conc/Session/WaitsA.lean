@@ -251,8 +251,8 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
         cases heq
     · by_cases ht1 : t = 1
       · subst ht1
-        simp only []
-        rw [sessWaitState_zero, sessWaitState_one, sessWaitState_two, sessWaitLabel_one]
+        simp only [show (1 + 1 : Nat) = 2 from rfl, sessWaitState_zero, sessWaitState_one,
+          sessWaitState_two, sessWaitLabel_one]
         refine SysStep.solo (show (1 : Nat) < 2 by omega) hstepB ?_ ?_
         · rfl
         · intro _ c m heq _ _ _ _
