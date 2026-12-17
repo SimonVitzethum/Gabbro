@@ -84,7 +84,7 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
     · cases heq
-    · first | contradiction | cases heq | simp only [↓reduceCtorEq] at heq
+    · exact absurd heq (by simp only [↓reduceCtorEq])
   · intro i c d hh a hev hout _ _
     rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
