@@ -84,37 +84,48 @@ def PBigExtraCap (s : State) (r : Step) : Prop :=
 def PBigFormX (h : Hw) (s : State) (r : Step) : Prop :=
   PBigForm s r ∧ PBigExtra h s r ∧ PBigExtraCap s r
 
-/-- The harmless form of an outside step of context `1` at `p_big`: an access only inside
-    a live non-key cell held by context `1` at a layout slot ending inside the cell, and an
-    allocation only of at most 512 words, disjoint from every live cell and from the durable
-    region (or exactly it). -/
-def PBigEnvOk (h : Hw) (s : State) (r : Step) : Prop :=
-  (∃ cap ev dur, r = .access 1 cap ev none dur ∧ ev.ctx = 1 ∧ ev.kind = .write ∧
-    ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ dur = 0 ∧ ev.value < 2 ^ 64 ∧
-    cap ∈ s.held 1 ∧ cap.write = true ∧ (cap.loc, cap.gen) ∉ s.revoked ∧
-    ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cell.kind ≠ .key ∧
-      cell.exec = false ∧ cap.loc + cell.size ≤ 2 ^ 64 ∧
-      cap.gen = cell.gen ∧ cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧
-      cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) ∧
-      ev.loc - cap.loc + ev.width ≤ cell.size) ∨
-  (∃ base size label kind purpose dur layout exec,
-    r = .alloc 1 base size label kind purpose dur layout exec ∧ dur = 0 ∧ kind = .data ∧
-    purpose = 0 ∧ 0 < size ∧ size ≤ 512 ∧ exec = false ∧ label = 0 ∧ layout = rawLayout size ∧
-    base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-    (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
-      b + cell.size ≤ base ∨ base + size ≤ b) ∧
-    (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-    ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n))
-
 /-- The escape-free step classification at `p_big` under hardware `h`, tied to the state
-    before the step: an invariant step either keeps the invariant with every emitted step
-    in extended classified form at that state, or it is a harmless outside step of
-    context `1` in the form `PBigEnvOk` and still keeps the invariant. -/
+    before the step: an invariant step keeps the invariant with every emitted step in
+    extended classified form at that state. There are no outside steps and no
+    grant/share steps of `p_big` to classify separately (the header declares no
+    outside party); this is the hypothesis K3-BA1 discharges after the text repair. -/
 def PBigStepClass {M : CodeModel} (h : Hw) : Prop :=
   ∀ {s : CSys} {e : Option CEv} {v : CSys}, PBigInv s →
     CStep (M.code p_big) (M.decl p_big) h s e v →
-    (PBigInv v ∧ ∀ st ∈ CEv.emit e, PBigFormX h s.ref st) ∨
-    (∃ r, e = some (.env r) ∧ PBigEnvOk h s.ref r ∧ PBigInv v)
+    PBigInv v ∧ ∀ st ∈ CEv.emit e, PBigFormX h s.ref st
+
+/-- The declaration facts of `p_big` the A guarantees read, as hypotheses (the facts
+    bundle K3-BA1/the lead instantiates after the text repair: no outside party, no
+    protocol, reach, budget or limit, recovery everywhere, no constant duration, the
+    one declared release and the two declared domain switches, no durable region). -/
+structure PBigDeclFacts (M : CodeModel) : Prop where
+  outsideFalse : ∀ c, (M.decl p_big).outside c = false
+  protocolNone : ∀ ch, (M.decl p_big).protocol ch = none
+  reachNone : ∀ c, (M.decl p_big).reach c = none
+  budgetNone : ∀ d, (M.decl p_big).budget d = none
+  memLimitNone : ∀ d, (M.decl p_big).memLimit d = none
+  holdLimitNone : ∀ l, (M.decl p_big).holdLimit l = none
+  recoverAll : ∀ w, (M.decl p_big).recover w = true
+  constDurationNone : (M.decl p_big).constDuration = none
+  release00 : (M.decl p_big).release 0 0 = true
+  switches01 : (M.decl p_big).switches 0 1 = true
+  switches10 : (M.decl p_big).switches 1 0 = true
+  durableNone : durableOfText p_big = none
+  deviceFalse : ∀ c, (M.decl p_big).device c = false
+  deviceCtxFalse : ∀ c, deviceCtx p_big c = false
+
+/-- The facts bundle of `p_big` for the A guarantees: the declaration facts, the
+    escape-free step classification, and the startedness a grant or share to a
+    non-outside context must show (vacuous while no such step is classified). -/
+structure PBigFacts (M : CodeModel) (h : Hw) : Prop where
+  decl : PBigDeclFacts M
+  class : PBigStepClass (M := M) h
+  grantStarted : ∀ {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg},
+    PBigFormX h s (.grant c dst cap a) → (M.decl p_big).outside c = false →
+    (M.decl p_big).outside dst = false → s.started dst = true ∧ s.ended dst = false
+  shareStarted : ∀ {s : State} {c dst : Ctx} {cap : Cap},
+    PBigFormX h s (.share c dst cap) → (M.decl p_big).outside c = false →
+    (M.decl p_big).outside dst = false → s.started dst = true ∧ s.ended dst = false
 
 /-- The race-relevant interactions of two steps of a run, without the happens-before
     clauses of `StepRace`. -/

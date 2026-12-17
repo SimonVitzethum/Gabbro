@@ -5,9 +5,8 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-!
-  Memory safety and the remaining per-step legs at `p_big` (assignment K3-BA2) from
-  the bundle lemmas of `Big5/Steps.lean`: every leg that is an `AllSteps` predicate
-  holds at classified steps and at harmless outside steps.
+  Memory safety at `p_big` (assignment K3-BA2) from the bundle lemmas of
+  `Big5/Steps.lean`: memory safety holds at classified steps.
 -/
 
 /-- Memory safety at a classified step of `p_big`. -/
@@ -118,29 +117,5 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-
-/-- Memory safety at a harmless outside step at `p_big`. -/
-theorem pBig_memorySafeAt_envOk {h : Hw} {s : State} {r : Step} (he : PBigEnvOk h s r) :
-    memorySafeAt s r := by
-  rcases he with
-    ⟨cap, ev, dur, rfl, hctx, hkind, horder, hrf, hlabel, hdur0, hval, hheld, hwrite, hrev,
-      cell, hcell, hstate, hkind2, hexec, hbound, hgen, hle, hlt, hlayout, hend⟩ |
-    ⟨base, size, label, kind, purpose, dur, layout, exec, rfl, hdur0, hkind, hpurpose,
-      hsizepos, hsizele, hexec, hlabel0, hlayout, hbaseal, hsizeal, hfit, hdisj, hfree,
-      hdurreg⟩
-  · exact ⟨⟨hheld, cell, hcell, hstate, hgen⟩, hlt.trans_le hbound,
-      cell, hcell, hle, hlt, fun _ => hwrite, hlayout, fun _ => hexec, hend⟩
-  · refine ⟨hdisj, hfree, ?_, hsizepos, hfit, ?_, hdurreg⟩
-    · intro he2
-      rw [hexec] at he2
-      cases he2
-    · intro off ty w hoff
-      simp only [hlayout, rawLayout] at hoff
-      by_cases ho : off < size
-      · rw [if_pos ho] at hoff
-        cases hoff
-        omega
-      · rw [if_neg ho] at hoff
-        cases hoff
 
 end Gabbro.Core.Goal.M1
