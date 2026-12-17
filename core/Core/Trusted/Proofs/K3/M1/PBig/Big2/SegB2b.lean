@@ -88,7 +88,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
-        exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc], by rw [hpc]; omega⟩)
+        exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc], by show (u.ctl 0).pc + 1 ≤ pBigBase + 16; rw [hpc]; omega⟩)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -484,7 +484,7 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       exact absurd h (by omega)
     · intro h
       exact absurd h (by omega)
-  have hpcJ : ((upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21}) 0).pc = pBigBase + 21 := rfl
+  have hpcJ : ((upd u.ctl 0 {(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21} 0).pc = pBigBase + 21 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
   · show (u.ctl 0).pc ≤ pBigBase + 21
