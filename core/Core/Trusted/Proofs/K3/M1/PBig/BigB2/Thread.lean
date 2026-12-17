@@ -256,24 +256,24 @@ theorem allowed_spec {pw : Nat} {c : Ctx} {pc n cell w : Nat} {sc : List TChoice
 
 /-- The last seventeen allowed forms, ending a context among them. -/
 theorem allowed_endCtx_tail {pw : Nat} {c : Ctx} :
-    (  .endCtx c = .fence c .sc ∨
-  .endCtx c = .lockAcquire c 0 0 ∨
-  .endCtx c = .lockWait c 0 ∨
-  .endCtx c = .lockRelease c 0 ∨
-  .endCtx c = .mark c 0 ∨
-  .endCtx c = .require c 0 ∨
-  .endCtx c = .clause c true ∨
-  (∃ d, .endCtx c = .switchDomain c d ∧ (d = 0 ∨ d = 1)) ∨
-  .endCtx c = .ask c 0 ∨
-  (∃ v, .endCtx c = .send c ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
-  (∃ v, .endCtx c = .send c ⟨0, 0, v⟩ 0 false none) ∨
-  (∃ d rd, .endCtx c = .tick c d rd) ∨
-  (∃ cell w, .endCtx c = .touch c cell w) ∨
-  (∃ m, .endCtx c = .recv c m) ∨
-  .endCtx c = .crash ∨
-  (∃ pc n cell w sc ds, .endCtx c = .spec c pc n cell w sc ds ∧
+    (  Ev.endCtx c = .fence c .sc ∨
+  Ev.endCtx c = .lockAcquire c 0 0 ∨
+  Ev.endCtx c = .lockWait c 0 ∨
+  Ev.endCtx c = .lockRelease c 0 ∨
+  Ev.endCtx c = .mark c 0 ∨
+  Ev.endCtx c = .require c 0 ∨
+  Ev.endCtx c = .clause c true ∨
+  (∃ d, Ev.endCtx c = .switchDomain c d ∧ (d = 0 ∨ d = 1)) ∨
+  Ev.endCtx c = .ask c 0 ∨
+  (∃ v, Ev.endCtx c = .send c ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
+  (∃ v, Ev.endCtx c = .send c ⟨0, 0, v⟩ 0 false none) ∨
+  (∃ d rd, Ev.endCtx c = .tick c d rd) ∨
+  (∃ cell w, Ev.endCtx c = .touch c cell w) ∨
+  (∃ m, Ev.endCtx c = .recv c m) ∨
+  Ev.endCtx c = .crash ∨
+  (∃ pc n cell w sc ds, Ev.endCtx c = .spec c pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) ∨
-  .endCtx c = .endCtx c) :=
+  Ev.endCtx c = .endCtx c) :=
   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
   (Or.inr (Or.inr (rfl))))))))))))))))
 
