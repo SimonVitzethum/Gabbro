@@ -85,7 +85,7 @@ theorem obl_c8 {M : CodeModel} (hM : M.elaborate = elaborateText)
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
-  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0 (by intro h; cases h)
+  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0
   have hjoinA : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
       ((t.atJoin (M.code p_big).joinAt).ctlLab)) (x.shapeAt i) = 0 := by
     simp only [hlab0A, hctlLabA, hshapei, joinLabel_zero_zero]
@@ -180,7 +180,7 @@ theorem obl_c9 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hlab8A : (t.atJoin (M.code p_big).joinAt).lab 8 = 0 := hlabA 8 (by intro h; cases h)
+  have hlab8A : (t.atJoin (M.code p_big).joinAt).lab 8 = 0 := hlabA 8
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs with
@@ -301,7 +301,7 @@ theorem obl_c11 {M : CodeModel} (hM : M.elaborate = elaborateText)
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
-  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0 (by intro h; cases h)
+  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0
   have hjoinA : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
       ((t.atJoin (M.code p_big).joinAt).ctlLab)) (x.shapeAt i) = 0 := by
     simp only [hlab0A, hctlLabA, hshapei, joinLabel_zero_zero]
@@ -396,7 +396,7 @@ theorem obl_c12 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hlab8A : (t.atJoin (M.code p_big).joinAt).lab 8 = 0 := hlabA 8 (by intro h; cases h)
+  have hlab8A : (t.atJoin (M.code p_big).joinAt).lab 8 = 0 := hlabA 8
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs with

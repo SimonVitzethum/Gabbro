@@ -46,7 +46,7 @@ theorem obl_s42 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
-        (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
+        (pcFacts_put_next (pc := t.pc) htA rfl hctlLabA
           (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (if (6 : Nat) = 2 then 7 % 2 ^ 64 else
@@ -101,7 +101,7 @@ theorem obl_s43 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
-        (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
+        (pcFacts_put_next (pc := t.pc) htA rfl hctlLabA
           (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (if (6 : Nat) = 3 then 0 % 2 ^ 64 else
@@ -148,8 +148,8 @@ theorem obl_s44 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hreg2A : (t.atJoin (M.code p_big).joinAt).reg 2 = 7 := h2A (by omega)
   have hreg3A : (t.atJoin (M.code p_big).joinAt).reg 3 = 0 := h30A (by omega)
-  have hlab2A : (t.atJoin (M.code p_big).joinAt).lab 2 = 0 := hlabA 2 (by intro h; cases h)
-  have hlab3A : (t.atJoin (M.code p_big).joinAt).lab 3 = 0 := hlabA 3 (by intro h; cases h)
+  have hlab2A : (t.atJoin (M.code p_big).joinAt).lab 2 = 0 := hlabA 2
+  have hlab3A : (t.atJoin (M.code p_big).joinAt).lab 3 = 0 := hlabA 3
   have hlabEq : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 2)
       ((t.atJoin (M.code p_big).joinAt).lab 3))
       (joinLabel ((t.atJoin (M.code p_big).joinAt).capLab 1)
@@ -218,8 +218,8 @@ theorem obl_s45 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hreg2A : (t.atJoin (M.code p_big).joinAt).reg 2 = 7 := h2A (by omega)
   have hreg3A : (t.atJoin (M.code p_big).joinAt).reg 3 = 0 := h30A (by omega)
-  have hlab2A : (t.atJoin (M.code p_big).joinAt).lab 2 = 0 := hlabA 2 (by intro h; cases h)
-  have hlab3A : (t.atJoin (M.code p_big).joinAt).lab 3 = 0 := hlabA 3 (by intro h; cases h)
+  have hlab2A : (t.atJoin (M.code p_big).joinAt).lab 2 = 0 := hlabA 2
+  have hlab3A : (t.atJoin (M.code p_big).joinAt).lab 3 = 0 := hlabA 3
   have hlabEq : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 2)
       ((t.atJoin (M.code p_big).joinAt).lab 3))
       (joinLabel ((t.atJoin (M.code p_big).joinAt).capLab 1)
@@ -256,7 +256,7 @@ theorem obl_s45 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
-        (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
+        (pcFacts_put_next (pc := t.pc) htA rfl hlbA
           (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (if (6 : Nat) = 4 then old % 2 ^ 64 else

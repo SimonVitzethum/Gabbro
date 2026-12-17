@@ -33,7 +33,7 @@ theorem ctlLab_zero {t : TCtl} (h : ∀ e ∈ t.ctl, e.1 = 0) : t.ctlLab = 0 :=
 
 /-- A register write and advance keep the pc-indexed facts at the successor address. -/
 theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
-    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : r = 9 ∨ lb = 0) (hp : pd.view.pc ≤ pc + 1)
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : lb = 0) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
       (t.put r v lb).next.rel 6 = true ∧ (t.put r v lb).next.reg 6 < 2 ^ 64) ∧
       (pc + 1 ≤ pBigBase + 123 → (t.put r v lb).next.reg 6 < 2 ^ 64))
@@ -73,16 +73,14 @@ theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
   subst hpcEq
   refine ⟨?_, hcapLab, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
-  · intro q hq
+  · intro q
     show (if q = r then lb else t.lab q) = 0
     by_cases hqr : q = r
     · subst hqr
       rw [if_pos rfl]
-      rcases hlb with h9 | h0
-      · exact (hq h9).elim
-      · exact h0
+      exact hlb
     · rw [if_neg hqr]
-      exact hlab q hq
+      exact hlab q
   · intro q hq
     show (if q = r then false else t.rel q) = false
     by_cases hqr : q = r
@@ -107,7 +105,7 @@ theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
 
 /-- A release-flag write and advance keep the pc-indexed facts at the successor. -/
 theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
-    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : r = 9 ∨ lb = 0) (hr6 : r = 6) (hp : pd.view.pc ≤ pc + 1)
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : lb = 0) (hr6 : r = 6) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
       (t.putRel r v lb).next.rel 6 = true ∧ (t.putRel r v lb).next.reg 6 < 2 ^ 64) ∧
       (pc + 1 ≤ pBigBase + 123 → (t.putRel r v lb).next.reg 6 < 2 ^ 64))
@@ -147,16 +145,14 @@ theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
   subst hpcEq
   refine ⟨?_, hcapLab, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
-  · intro q hq
+  · intro q
     show (if q = r then lb else t.lab q) = 0
     by_cases hqr : q = r
     · subst hqr
       rw [if_pos rfl]
-      rcases hlb with h9 | h0
-      · exact (hq h9).elim
-      · exact h0
+      exact hlb
     · rw [if_neg hqr]
-      exact hlab q hq
+      exact hlab q
   · intro q hq
     show (if q = r then true else t.rel q) = false
     by_cases hqr : q = r
