@@ -292,8 +292,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         · exact absurd rfl hne
     · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ hne ha hb
       obtain ⟨ha1, -, -⟩ := crashB11_allocEv ha; obtain ⟨ha2, -, -⟩ := crashB11_allocEv hb
-      rcases ha1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      rcases ha2 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
+      rcases ha1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases ha2 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩
       · exact absurd rfl hne
       · omega
       · omega
