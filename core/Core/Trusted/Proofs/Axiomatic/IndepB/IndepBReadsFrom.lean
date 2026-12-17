@@ -34,7 +34,8 @@ def xRf : Execution := Execution.ofList evsRf (fun _ => 0)
 theorem xRf_cases : ∀ i (e : Ev), xRf.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .access hRf eRf none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .access hRf eRf none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
+      .access hRf eRf none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
