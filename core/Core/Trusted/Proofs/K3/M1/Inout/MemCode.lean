@@ -92,8 +92,8 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     have hnone : (elaborateText p_mem).instr pc = none := by
       have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
         pMem_textOk pMem_ne
-      have hplen : (placed p_mem).length = 11 := by
-        show (placed (printTextOf pMemD pMemS)).length = 11
+      have hplen : (placed p_mem).length = 14 := by
+        show (placed (printTextOf pMemD pMemS)).length = 14
         rw [hplaced]
         simp only [pMemD, pMemS, List.length_map, List.length_range,
           List.length_cons, List.length_nil]
@@ -112,11 +112,11 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
       at h
     exact Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)
-  · have h := pMem_code 2 (.branch (.num 8) 4) rfl
+  · have h := pMem_code 2 (.branch (.num 8) 7) rfl
     simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
       at h
     exact Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))
-  · have h := pMem_code 3 (.jump 9) rfl
+  · have h := pMem_code 3 (.jump 12) rfl
     simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
@@ -150,7 +150,7 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
       Option.map_none] at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))))))))
-  · have h := pMem_code 10 (.jump 9) rfl
+  · have h := pMem_code 10 (.jump 12) rfl
     simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -233,11 +233,11 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hib : (elaborateText p_mem).instr 2 = some (.branch 8 4) := by
-    have h := pMem_code 2 (.branch (.num 8) 4) rfl
+    have h := pMem_code 2 (.branch (.num 8) 7) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hij : (elaborateText p_mem).instr 3 = some (.jump 9) := by
-    have h := pMem_code 3 (.jump 9) rfl
+    have h := pMem_code 3 (.jump 12) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hi2 : (elaborateText p_mem).instr 4 = some (.const 2 7) := by
@@ -265,7 +265,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
       Option.map_none] using h
   have hi8 : (elaborateText p_mem).instr 10 = some (.jump 9) := by
-    have h := pMem_code 10 (.jump 9) rfl
+    have h := pMem_code 10 (.jump 12) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   refine ⟨hcode, fun c => by rw [hcode]; exact hentry c, by rw [hcode]; exact hi0,
