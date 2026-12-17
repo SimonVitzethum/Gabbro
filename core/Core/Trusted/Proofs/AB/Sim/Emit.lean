@@ -90,39 +90,39 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     rw [hrel.reg, hrel.lab, hrel.ctlLab]
     exact hE
   | allocS k st size label kind purpose layout exec base hpos halign _ _ hbnd hdur =>
-    refine ⟨_, ?_, ((hrel.withCapLab k _ (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab)).set st 1 (joinLabel (1 <<< 64) (l.atJoin code).ctlLab)).mono (Nat.le_succ τ) hnc1⟩
+    refine ⟨_, ?_, ((hrel.withCapLab k _ (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab)).set st 1 (joinLabel (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.allocS (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
-    rw [hrel.reg, hrel.lab, hrel.ctlLab]
+    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocSFail k st size label kind purpose layout exec =>
-    refine ⟨_, ?_, ((hrel.withCapLab k noCap (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab)).set st 0 (joinLabel (1 <<< 64) (l.atJoin code).ctlLab)).mono (Nat.le_succ τ) hnc1⟩
+    refine ⟨_, ?_, ((hrel.withCapLab k noCap (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab)).set st 0 (joinLabel (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.allocSFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k st size label kind purpose layout exec
     rw [← toCellKind_kindOf] at hE
-    rw [hrel.reg, hrel.lab, hrel.ctlLab]
+    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocP k st pages label purpose base hpos halign _ _ hbnd hdur =>
     refine ⟨_, ?_, ((hrel.withCapLab k _ (joinLabel ((l.atJoin code).lab pages) (l.atJoin code).ctlLab)).set st 1
-      (joinLabel (1 <<< 64) (l.atJoin code).ctlLab)).mono (Nat.le_succ τ) hnc1⟩
+      (joinLabel (joinLabel ((l.atJoin code).lab pages) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.allocP (x := Execution.ofList evs domB dR) (hw := hw)
       (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k st pages label purpose base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) halign (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
-    rw [hrel.reg, hrel.lab, hrel.ctlLab]
+    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocPFail k st pages label purpose =>
     refine ⟨_, ?_, ((hrel.withCapLab k noCap (joinLabel ((l.atJoin code).lab pages) (l.atJoin code).ctlLab)).set st 0
-      (joinLabel (1 <<< 64) (l.atJoin code).ctlLab)).mono (Nat.le_succ τ) hnc1⟩
+      (joinLabel (joinLabel ((l.atJoin code).lab pages) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.allocPFail (x := Execution.ofList evs domB dR) (hw := hw)
       (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k st pages label purpose
-    rw [hrel.reg, hrel.lab, hrel.ctlLab]
+    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | free k =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
