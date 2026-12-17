@@ -75,7 +75,7 @@ theorem pTerm_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
         some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p_term).outside c = true → label = (M.decl p_term).clearance c ∧
         owner = M.initDom p_term c := by
-    intro i c base size gen owner label kind purpose du ly hi _
+    intro i c base size gen owner label kind purpose du ly shp hi _
     rw [hevnone i] at hi
     cases hi
   refine ⟨⟨ofList_wellFormed_any, rfl, termForms_runtime (fun e he => by cases he),

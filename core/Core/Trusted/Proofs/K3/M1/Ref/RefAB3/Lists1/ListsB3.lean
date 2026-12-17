@@ -71,7 +71,7 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
     ?_, fun i c m hi => hRecv i c m hi,
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       hAlloc i c base size gen owner label purpose du kind ly hi⟩
   · funext c
     show (0 : Nat) = M.initDom p c
@@ -268,7 +268,7 @@ theorem k3m1_nv230_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => mem4_no_preempt hmem4 hi)
       (fun i c m hi => (mem4_no_recv hmem4 hi).elim)
       (fun i hh e a d hi _ => (mem4_no_access hmem4 hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (mem4_no_alloc hmem4 hi).elim)
   refine ⟨r29, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r29_wellFormed, hrowsH, xPlain, hexecs, ?_⟩

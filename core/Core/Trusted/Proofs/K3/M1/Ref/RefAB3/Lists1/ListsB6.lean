@@ -197,7 +197,7 @@ theorem k3m1_nv230_j8 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsUnlock7_no_preempt hi)
       (fun i c m hi => (evsUnlock7_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsUnlock7_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsUnlock7_no_alloc hi).elim)
   refine ⟨r7, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r7_wellFormed, hrowsH, xUnlock7, hexecs, ?_⟩
@@ -393,7 +393,7 @@ theorem k3m1_nv230_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsSend3_no_preempt hi)
       (fun i c m hi => (evsSend3_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsSend3_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsSend3_no_alloc hi).elim)
   refine ⟨r3, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r3_wellFormed, hrowsH, xSend3, hexecs, ?_⟩

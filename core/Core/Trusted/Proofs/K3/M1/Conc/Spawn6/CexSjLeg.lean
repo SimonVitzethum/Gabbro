@@ -87,7 +87,7 @@ theorem sjCex_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
     rfl, fun i c m hi => (evsSjCex_no_recv hi).elim,
     fun i hh e a d hi => (evsSjCex_no_access hi).elim,
     fun i l v hi => (evsSjCex_no_fault hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (evsSjCex_no_alloc hi).elim⟩
   · intro c
     by_cases hc0 : c = 0

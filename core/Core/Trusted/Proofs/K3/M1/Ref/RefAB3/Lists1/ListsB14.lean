@@ -260,7 +260,7 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hctx : e.ctx = 0 := (hnoAccessEv hi).2.2
         rw [hctx, hout0] at hout
         cases hout)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨r1, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r1_wellFormed, hrowsH, xStoreR1, hexecs, ?_⟩

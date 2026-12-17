@@ -303,7 +303,7 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
       hRecvZ,
       fun i hh e a d hi _ => (sessB_not_access (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim,
       hFaultValZ,
-      fun i c base size gen owner label kind purpose du ly hi =>
+      fun i c base size gen owner label kind purpose du ly shp hi =>
         (sessB_not_alloc (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim⟩, hExtendsZ,
     hNoBadZ, hsizeZ⟩
   intro c

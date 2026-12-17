@@ -253,7 +253,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
       cases hout
     · intro i l v hi
       exact (eraseB12_no_fault hi).elim
-    · intro i c base size gen owner label kind purpose du ly hi hout
+    · intro i c base size gen owner label kind purpose du ly shp hi hout
       have hc := evsEraseB12_cases hi
       rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
         ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |

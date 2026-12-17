@@ -201,7 +201,7 @@ theorem k3m1_nv230_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsCrypto4_no_preempt hi)
       (fun i c m hi => (evsCrypto4_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsCrypto4_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsCrypto4_no_alloc hi).elim)
   refine ⟨r4, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r4_wellFormed, hrowsH, xCrypto4, hexecs, ?_⟩
