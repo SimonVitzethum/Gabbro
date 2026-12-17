@@ -412,8 +412,8 @@ public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToThreadB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsBClass
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemGuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemSecureProbA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetStep
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetSmall
+public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDetStep
+public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDetSmall
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProbSecureA
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemSecureProbB
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsExistA
