@@ -28,15 +28,15 @@ def SjInstrTable (C : Code) : Prop :=
     (pc = 10 ∧ i = .jump 12) ∨ (pc = 11 ∧ i = .stop) ∨
     (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 12)
 
-/-- The starting control of a context entering at `1` keeps `SjBInv0`. -/
-theorem sjBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 1) :
+/-- The starting control of a context entering at `4` keeps `SjBInv0`. -/
+theorem sjBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 4) :
     SjBInv0 (TCtl.init C c) := by
   refine ⟨?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, Or.inl ⟨rfl, Or.inl hentry⟩⟩
   intro r'
-  show (0 : Nat) = if r' = 0 ∧ ((TCtl.init C c).pc = 8 ∨ (TCtl.init C c).pc = 9 ∨
-      (TCtl.init C c).pc = 10 ∨ (TCtl.init C c).pc = 11 ∨ (TCtl.init C c).pc = 12 ∨
-      (TCtl.init C c).pc = 13 ∨ (TCtl.init C c).pc = 15 ∨ (TCtl.init C c).pc = 13) then 1 else 0
+  show (0 : Nat) = if r' = 0 ∧ ((TCtl.init C c).pc = 5 ∨ (TCtl.init C c).pc = 6 ∨
+      (TCtl.init C c).pc = 7 ∨ (TCtl.init C c).pc = 8 ∨ (TCtl.init C c).pc = 9 ∨
+      (TCtl.init C c).pc = 10 ∨ (TCtl.init C c).pc = 12 ∨ (TCtl.init C c).pc = 13) then 1 else 0
   rw [if_neg (by
     intro hh
     have hpc1 : (TCtl.init C c).pc = 4 := hentry
@@ -45,21 +45,21 @@ theorem sjBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 1) :
 
 /-- The control invariant of a context-`1`-shaped thread of `p_spawnjoin`: every register,
     label, flag, handle and message register is empty and zero, no open branch, the program
-    counter stands at the `stop` at address `8`, and nothing is owed. -/
+    counter stands at the `stop` at address `11`, and nothing is owed. -/
 def SjBInv1 (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
-  (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧ t.pc = 14 ∧ t.owed = none
+  (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧ t.pc = 11 ∧ t.owed = none
 
 /-- An event of a context-`1`-shaped thread of `p_spawnjoin`: its end, the tick and touch its
     stop owes, an answer, a crash, or a transient run at its stop. -/
 def SjAllowedB1Ev (c : Ctx) (e : Ev) : Prop :=
   e = .endCtx c ∨ (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨ e = .crash ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc = 8
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc = 11
 
-/-- The starting control of a context entering at `8` keeps `SjBInv1`. -/
-theorem sjBInv1_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 8) :
+/-- The starting control of a context entering at `11` keeps `SjBInv1`. -/
+theorem sjBInv1_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 11) :
     SjBInv1 (TCtl.init C c) :=
   ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, hentry, rfl⟩
