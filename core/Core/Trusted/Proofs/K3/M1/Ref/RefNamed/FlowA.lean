@@ -120,9 +120,9 @@ theorem r305_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     · simp only [h0, h1, ↓reduceIte] at hi
       cases hi
 
-/-- `r305` selects rows `7` and `3`. -/
+/-- `r305` selects row `3` only (its declaration list is empty). -/
 theorem r305_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r305 = [7, 3] := by
+    M.rowsOf r305 = [3] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r305).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r305).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r305).instr pc = some (.wrap k d)) ∨
@@ -160,19 +160,16 @@ theorem r305_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- A hardware choice satisfying the rows of `r305`. -/
 theorem r305_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∃ h, M.rowsHold r305 h := by
-  obtain ⟨h, hplat, hfaults, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ :=
+    ∃ h, M.rowsHold r305 h ∧ h.cpuFaults = false := by
+  obtain ⟨h, hplat, hfaults, hcpu, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ :=
     refHwExists
-  refine ⟨h, ⟨?_, hplat, ?_⟩⟩
+  refine ⟨h, ⟨?_, hplat, ?_⟩, hcpu⟩
   · intro i hi
     rw [r305_rowsOf hE] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
-    · have hmem7 : (7 : Nat) ∈ [3, 5, 7, 10, 12, 15] :=
-        List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self)
-      exact hholds 7 hmem7
-    · have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15] := List.mem_cons_self
-      exact hholds 3 hmem3
+    simp only [List.mem_singleton] at hi
+    subst hi
+    have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15, 18] := List.mem_cons_self
+    exact hholds 3 hmem3
   · have hos : osOfText r305 = 0 := by
       show osOfText (printTextOf [] r305S) = 0
       rw [osOfText_printTextOf (fun d hd => by cases hd) r305_textOk r305_ne]
@@ -196,11 +193,11 @@ theorem k3m1_nv305 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       h.cpuFaults = false ∧
       ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.init p) := by
-  obtain ⟨h, hrows⟩ := r305_rowsHold hE
+  obtain ⟨h, hrows, hcpu⟩ := r305_rowsHold hE
   refine ⟨r305, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r305_wellFormed, hrows,
-    (hrows.1 3 (by rw [r305_rowsOf hE]; exact List.mem_cons_of_mem 7 (List.mem_singleton_self 3))),
-    (hrows.1 7 (by rw [r305_rowsOf hE]; exact List.mem_cons_self)), ?_⟩
+    (hrows.1 3 (by rw [r305_rowsOf hE]; exact List.mem_singleton_self 3)),
+    hcpu, ?_⟩
   intro hfk
   have hpc : ((M.init r305).ctl 0).pc = 0 := by
     show (Ctl.init (M.code r305) 0).pc = 0
