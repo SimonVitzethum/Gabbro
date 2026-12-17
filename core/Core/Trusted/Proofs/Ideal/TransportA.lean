@@ -250,6 +250,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.grant (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 dst1 auth1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | pick k1 i1 =>
+      rw [hshapeLab]
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.pick (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 i1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | quarantine k1 =>

@@ -225,22 +225,20 @@ theorem occursNoLeak : NoLeak occursX := by
     obtain ⟨s, _, hg, _⟩ := hh
     rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev2, _⟩ |
       ⟨d', a', _, hev2⟩ | ⟨d', _, hev2⟩ | ⟨h0, hev2, hb, hg2, _⟩ | ⟨c', hs, hev2, _, hh2⟩
-    · have hslt := occursEvLt s _ hev2
-      interval_cases s <;> first
-        | cases hev2
-        | (simp only [occursX, Execution.ofList] at hev2
-           simp only [Ev.alloc.injEq] at hev2
-           first
-        | exact ⟨42, Or.inl ⟨0, occursH0, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, rfl, hev2.2.1, hev2.2.2.2.1⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, hev2.2.1, hev2.2.2.2.1⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨45, Or.inl ⟨0, ⟨196, 0, true⟩, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨46, Or.inl ⟨0, occursHp, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨48, Or.inl ⟨0, ⟨500, 0, true⟩, 0, 0, rfl, hev2.2.1, hev2.2.2.2.1⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩)
+    · obtain ⟨-, -, hg0, -, -, -, hdisj⟩ :=
+        allocCases s 0 h.base size h.gen owner label kind purpose dur ly shp hev2
+      rcases hdisj with ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ <;>
+        first
+        | exact ⟨42, Or.inl ⟨0, occursH0, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨45, Or.inl ⟨0, ⟨196, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨46, Or.inl ⟨0, occursHp, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨48, Or.inl ⟨0, ⟨500, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨_, _, _, rfl, _, _⟩ := uniqGrant s d' 0 h a' _ hev2
       exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
         Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
@@ -253,7 +251,7 @@ theorem occursNoLeak : NoLeak occursX := by
   · intro i c d l r hev
     obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
     refine ⟨fun a ha _ => ?_, fun w hw hwi => ?_⟩
-    · obtain ⟨rfl, -, -, -⟩ := uniqLockAcquire a 0 l r ha
+    · obtain ⟨rfl, -, rfl, -⟩ := uniqLockAcquire a 0 l r ha
       exact Or.inr ⟨33, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩,
         Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
     · have hf := occursHbForward _ _ hwi
