@@ -12,8 +12,8 @@ open Gabbro.Core.IdealRun
 
 /-!
   The sending unit of context `2` at `p_preempt` (assignment K3-W6b): its send
-  at address `8` and its jump at address `9` form one unit. While context `2`
-  is suspended between them, context `0` stands at its preempt (address `4`):
+  at address `11` and its jump at address `12` form one unit. While context `2`
+  is suspended between them, context `0` stands at its preempt (address `7`):
   the steps that can intervene are environment steps, collected into a
   foreign run over the suspended context `2`, and the preempt itself. The
   jump closes the unit by `IRun.split` (the send is visible, the jump touches
@@ -23,7 +23,7 @@ open Gabbro.Core.IdealRun
 -/
 
 /-- The segmented sending unit of context `2`, from the state after its send
-    at address `8`, over the suspended context `2`. -/
+    at address `11`, over the suspended context `2`. -/
 theorem pm_seg_send2_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (impl M p_preempt h).Label)) {s' tend : CSys},
@@ -40,7 +40,7 @@ theorem pm_seg_send2_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
       OmRun4 (impl M p_preempt h) [2] s1 omObs s →
       omObs = omLabels.filter (impl M p_preempt h).shown →
       Releases (impl M p_preempt h) 2 omObs = false →
-      PmInv s → (s.ctl 2).pc = 9 → (s.ctl 0).pc = 4 →
+      PmInv s → (s.ctl 2).pc = 12 → (s.ctl 0).pc = 7 →
       omLabels.length + ls.length + 1 = N →
       Path (impl M p_preempt h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M p_preempt h) (fun c => ¬ Done (impl M p_preempt h) c t')
@@ -222,8 +222,8 @@ theorem pm_seg_send2_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
           exact FamB.hoist_append_left (FamB.hoist_append_left hhoist')
         · -- receive: into the foreign run
           subst hlab
-          have hpc2u : (u.ctl 2).pc = 9 := (hpcKeep 2).trans hpc2
-          have hpc0u : (u.ctl 0).pc = 4 := (hpcKeep 0).trans hpc0
+          have hpc2u : (u.ctl 2).pc = 12 := (hpcKeep 2).trans hpc2
+          have hpc0u : (u.ctl 0).pc = 7 := (hpcKeep 0).trans hpc0
           have e1 : ([(some (.env (.recv c m), false) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =
@@ -317,8 +317,8 @@ theorem pm_seg_send2_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
           exact FamB.hoist_append_left hhoist'
         · -- write-back: into the foreign run
           subst hlab
-          have hpc2u : (u.ctl 2).pc = 9 := (hpcKeep 2).trans hpc2
-          have hpc0u : (u.ctl 0).pc = 4 := (hpcKeep 0).trans hpc0
+          have hpc2u : (u.ctl 2).pc = 12 := (hpcKeep 2).trans hpc2
+          have hpc0u : (u.ctl 0).pc = 7 := (hpcKeep 0).trans hpc0
           have e1 : ([(some (.env (.writeBack x), false) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =
@@ -359,8 +359,8 @@ theorem pm_seg_send2_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
           exact heq ▸ hhoist'
         · -- transient run: into the foreign run
           subst hlab
-          have hpc2u : (u.ctl 2).pc = 9 := (hpcKeep 2).trans hpc2
-          have hpc0u : (u.ctl 0).pc = 4 := (hpcKeep 0).trans hpc0
+          have hpc2u : (u.ctl 2).pc = 12 := (hpcKeep 2).trans hpc2
+          have hpc0u : (u.ctl 0).pc = 7 := (hpcKeep 0).trans hpc0
           have e1 : ([(some (.spec c pc n 0 0 sc ds, false) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =
@@ -402,8 +402,8 @@ theorem pm_seg_send2_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
           exact heq ▸ hhoist'
         · -- noise: into the foreign run
           subst hlab
-          have hpc2u : (u.ctl 2).pc = 9 := (hpcKeep 2).trans hpc2
-          have hpc0u : (u.ctl 0).pc = 4 := (hpcKeep 0).trans hpc0
+          have hpc2u : (u.ctl 2).pc = 12 := (hpcKeep 2).trans hpc2
+          have hpc0u : (u.ctl 0).pc = 7 := (hpcKeep 0).trans hpc0
           have e1 : ([(some (FamB.f1NoiseLabel cell wt) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =
