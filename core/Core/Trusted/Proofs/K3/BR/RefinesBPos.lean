@@ -45,7 +45,8 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
     intro t hp
     rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, ms, hls, -, -, -⟩
     · have hss' : s.map Ev.untimed = s'.map Ev.untimed := by assumption
-      exact ⟨s', hss'.symm, Path.nil s'⟩
+      exact ⟨s', hss'.symm,
+        (Path.nil s' : Path (implB E outside dur) (fun _ _ => True) s' [] s')⟩
     · cases hls
   | cons l ls ih =>
     intro t hp
@@ -629,10 +630,14 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               rfl
             have hlen'' : (([] : List (Option (MB0 h).Label)).length + ls'.length + 1 = N) := by
               simp only [List.length_nil, List.length_cons] at hlen ⊢
-              exact hlen
+              omega
             obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
               seg_auxB hf hc ihmain ls' hup0 hphase hφu
                 (by intro hcontra; cases hcontra) hopen_u hnoans' hlen'' hpathrest'
+            have hlabel : (some (e.untimed, e.shown (fun _ => false) none s) :
+                Option (MB0 h).Label) =
+                some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by rw [hsend, hv]
+            rw [hlabel]
             exact ⟨t', obs, hrun, equiv_of_map_untimed hequiv ht'', hhoist⟩
           · exact env_case hrecv rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
