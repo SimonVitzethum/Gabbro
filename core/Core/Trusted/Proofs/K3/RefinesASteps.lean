@@ -58,7 +58,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       · intro _
         refine ⟨hpc0, ?_⟩
         simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 1
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
         rw [haj.1, hpc0]
       · intro hj
         rw [hsend] at hj
@@ -82,14 +82,14 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hl]
         simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
         simp only [visibleTo]
-        have hinstr1 : (M0.code p0).instr 1 = some (.jump 0) := by
+        have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
           rw [p0_code_instr]
-          simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
         have hro : readsOthers (M0.code p0) u (.act 0 none false
-            (hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
-              (ctlView (u.ctl 0) (.jump 0))) (hw'.timingCell (u.ref.dom 0))
-            (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
-              (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0))) false) =
+            (hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+              (ctlView (u.ctl 0) (.jump 3))) (hw'.timingCell (u.ref.dom 0))
+            (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 3)
+              (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3))) false) =
             false := by
           simp only [readsOthers, hpc1, hinstr1]
         rw [hro]
@@ -100,7 +100,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         cases hs2.1
       · intro _
         refine ⟨hpc1, ?_⟩
-        show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) 0).pc = 0
+        show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) 0).pc = 3
         rw [updAtSelf]
       · intro cell w hln
         rw [hjump] at hln
