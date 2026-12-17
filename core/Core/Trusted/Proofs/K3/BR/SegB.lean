@@ -380,7 +380,6 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         exact mid_case (actor_none hwb rfl)
           (by rw [hwb, midCan_label_writeBack]; exact hopen) (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢)) hφu' hφne
           (hcr_of_form hwb (by intro hcontra; cases hcontra))
-/-- Every run at `p0` from a prefix at phase `p0` groups into ideal units and environment steps. -/
 
 
 end Gabbro.Core.Goal
