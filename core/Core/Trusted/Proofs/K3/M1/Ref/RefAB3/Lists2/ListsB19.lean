@@ -41,12 +41,12 @@ theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro a b s g o l kd p hc
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact (hnoAlloc ha).elim
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1
-      obtain ⟨c, du, ly, ha⟩ := hc1
+      obtain ⟨c, du, ly, _, ha⟩ := hc1
       exact (hnoAlloc ha).elim
-  · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _
+  · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ _ ha _
     exact (hnoAlloc ha).elim
   · intro j hh e a d w hj
     exact (hnoAccess hj).elim

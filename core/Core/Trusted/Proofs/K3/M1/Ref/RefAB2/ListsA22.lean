@@ -62,7 +62,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hem1 : emitted CEv.emit es1 =
       [(.tick 0 dC false),
           (.touch 0 cellC wC),
-          (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false),
+          (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false 0),
           (.tick 0 dA (Instr.allocS 1 7 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival),
           (.touch 0 cellA wA),
           (.tick 0 dBr (Instr.branch 7 5).readsArrival),

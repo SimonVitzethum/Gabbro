@@ -112,26 +112,26 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
           · subst hi; rw [hls] at e1; simp only [Option.some.injEq, reduceCtorEq] at e1
           · rw [← hne i hi]; exact e1
         · rw [← hne j hj]; exact e2
-    · obtain ⟨c1, hh2, d, sz, aa, c2, bb, s, g, o, ll, kk, p, du, ly, e1, halt, hex,
-          e2, hb1, hb2⟩ := h1
-      obtain ⟨c', o', l', kk', p', d', ly', ea, haa⟩ := hex
+    · obtain ⟨c1, hh2, d, sz, aa, shf, c2, bb, s, g, o, ll, kk, p, du, ly, e1, halt, hex,
+          shp2, e2, hb1, hb2⟩ := h1
+      obtain ⟨c', o', l', kk', p', d', shp', ly', ea, haa⟩ := hex
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c1, hh2, d, sz, aa, c2, bb, s, g, o, ll, kk, p, du, ly, ?_, halt,
-          ⟨c', o', l', kk', p', d', ly', ?_, ?_⟩, ?_, hb1, hb2⟩)))))
+        ⟨c1, hh2, d, sz, aa, shf, c2, bb, s, g, o, ll, kk, p, du, ly, ?_, halt,
+          ⟨c', o', l', kk', p', d', shp', ly', ?_, ?_⟩, shp2, ?_, hb1, hb2⟩)))))
       · by_cases hi : i = l.length
         · subst hi; rw [hls] at e1; simp only [Option.some.injEq, reduceCtorEq] at e1
         · rw [← hne i hi]; exact e1
       · by_cases haa2 : aa = l.length
         · subst haa2; rw [hls] at ea; simp only [Option.some.injEq, reduceCtorEq] at ea
         · rw [← hne aa haa2]; exact ea
-      · intro a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+      · intro a' c'' sz'' o'' l'' kk'' p'' d'' shp'' ly'' ha1 ha2
         by_cases hakk : a' = l.length
         · subst hakk
           rw [hlt]
           intro hbad
           simp only [Option.some.injEq, reduceCtorEq] at hbad
         · rw [← hne a' hakk]
-          exact haa a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+          exact haa a' c'' sz'' o'' l'' kk'' p'' d'' shp'' ly'' ha1 ha2
       · by_cases hj : j = l.length
         · subst hj; rw [hls] at e2; simp only [Option.some.injEq, reduceCtorEq] at e2
         · rw [← hne j hj]; exact e2

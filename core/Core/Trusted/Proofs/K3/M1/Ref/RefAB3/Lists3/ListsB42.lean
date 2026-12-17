@@ -274,7 +274,7 @@ theorem hbRaceB14_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 15 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
           simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
-      · obtain ⟨c, hh', d, sz, a, c2, b, s, g, o, l, kd, p, du, ly, evi, -, -, -, -⟩ := hh
+      · obtain ⟨c, hh', d, sz, a, shf, c2, b, s, g, o, l, kd, p, du, ly, evi, -, -, -, -⟩ := hh
         have hic := evsRaceB14_cases evi
         rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
