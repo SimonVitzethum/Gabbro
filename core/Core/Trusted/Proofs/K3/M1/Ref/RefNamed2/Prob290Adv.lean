@@ -276,7 +276,7 @@ theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     rw [hchoice1, if_neg (by omega : ¬ ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 4),
       if_pos hpc1, hls1, hA0]
   have hpc2 : ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) [],
-      (actAdv290 (M := M) (t := t) hw u0) [(actAdv290 (M := M) (t := t) hw u0) []]]).ctl 0).pc = 1 := by
+      (actAdv290 (M := M) (t := t) hw u0) [(actAdv290 (M := M) (t := t) hw u0) []]]).ctl 0).pc = 4 := by
     rw [hls2, hA1]
     exact r290SuccJump_pc
   obtain ⟨v1, d1, cell1, w1, rd1, hl1⟩ :=
