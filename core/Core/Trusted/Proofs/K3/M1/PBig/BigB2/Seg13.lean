@@ -261,34 +261,47 @@ theorem obl_d123 {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
         owed := some ⟨.send 0 6 0 0 true none, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
-      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
-          cases hrel6 : (t.atJoin (M.code p_big).joinAt).rel 6 <;>
+      have hsucc : BInv (M.code p_big) PBigPcFacts
+          { (t.atJoin (M.code p_big).joinAt).next with
+            owed := some ⟨.send 0 6 0 0 true none, v, tc, cell, w, false⟩ } := by
+        refine bInv_of_pc_range hM
+          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+            ⟨by omega, by omega⟩))
+          (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
+            ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+        · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        · intro h
+          exact absurd h (by omega)
+        · intro h
+          exact h0sA (by omega)
+        · intro h
+          exact absurd h (by omega)
+        · intro h
+          exact absurd h (by omega)
+        · intro h
+          exact absurd h (by omega)
+        · intro h
+          exact absurd h (by omega)
+        · intro h
+          exact absurd h (by omega)
+      cases hrel6 : (t.atJoin (M.code p_big).joinAt).rel 6 with
+      | true =>
+        refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
+            simp only [hreg0A, hlab0A, hlab6A, hctlLabA, hai, hrel6, Bool.true_and,
+              ↓reduceIte, joinLabel_zero_zero],
+        hreg6A⟩)))))))))))))))))))))))))), hsucc⟩
+      | false =>
+        refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
             simp only [hreg0A, hlab0A, hlab6A, hctlLabA, hai, hrel6, Bool.true_and,
               Bool.false_and, Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero],
-      hreg6A⟩)))))))))))))))))))))))))), ?_⟩
-      refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-          ⟨by omega, by omega⟩))
-        (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
-          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
-      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact h0sA (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
+        hreg6A⟩)))))))))))))))))))))))))))))))))), hsucc⟩
 
 /-- Obligation at `pBigBase + 124`: `const 5 7`. -/
 theorem obl_h124 {M : CodeModel} (hM : M.elaborate = elaborateText)

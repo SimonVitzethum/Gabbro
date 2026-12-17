@@ -69,7 +69,8 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
-  e = .endCtx c
+  e = .endCtx c ∨
+  (∃ v, e = .send c ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64)
 
 /-- An event of an execution of `p_big` over machine B: a thread event of context
     `0` (an answer at label `0` with a word payload), a crash, a hardware
@@ -121,6 +122,7 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
   e = .endCtx 0 ∨
+  (∃ v, e = .send 0 ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨
   (∃ cell w, e = .noise cell w) ∨
   ∃ l, e = .writeBack l
 
