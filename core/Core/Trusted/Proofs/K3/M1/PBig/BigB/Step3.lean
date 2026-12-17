@@ -47,7 +47,7 @@ theorem pcFacts_branched {r k : Nat} {t : TCtl} {ins : Instr}
       (pBigBase + 52 ≤ k ∧ k ≤ pBigBase + 53) ∨
       k = pBigBase + 59 ∨ k = pBigBase + 65 ∨
       (pBigBase + 81 ≤ k ∧ k ≤ pBigBase + 83))) → (t.branched r k).reg 3 = 0)
-    (h31 : ((k = pBigBase + 68 ∨ k = pBigBase + 69 ∨ k = pBigBase + 70 ∨
+    (h31 : (k = pBigBase + 68 ∨ k = pBigBase + 69 ∨ k = pBigBase + 70 ∨
       k = pBigBase + 72 ∨ k = pBigBase + 73 ∨ k = pBigBase + 74) →
       (t.branched r k).reg 3 = 1)
     (h5 : (k = pBigBase + 1 ∨ k = pBigBase + 102) → (t.branched r k).reg 5 = 1) :
@@ -134,7 +134,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
       ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
         msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
         pc := pc + 1 } : TCtl).reg 3 = 0)
-    (h31 : ((pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
+    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
       ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
@@ -241,7 +241,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
       ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
         msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
         pc := pc + 1 } : TCtl).reg 3 = 0)
-    (h31 : ((pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
+    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
       ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,

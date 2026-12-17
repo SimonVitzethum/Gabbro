@@ -61,7 +61,7 @@ theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
       (t.put r v lb).next.reg 3 = 0)
-    (h31 : ((pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
+    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
       (t.put r v lb).next.reg 3 = 1)
@@ -135,7 +135,7 @@ theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
       (t.putRel r v lb).next.reg 3 = 0)
-    (h31 : ((pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
+    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
       (t.putRel r v lb).next.reg 3 = 1)
@@ -208,7 +208,7 @@ theorem pcFacts_next {pc : Nat} {t : TCtl} {ins : Instr}
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
       t.next.reg 3 = 0)
-    (h31 : ((pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
+    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
       t.next.reg 3 = 1)

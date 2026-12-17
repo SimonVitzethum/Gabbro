@@ -68,7 +68,7 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
       ({ t with cap := fun q => if q = k then capv else t.cap q,
         capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
         pc := pc + 1 } : TCtl).reg 3 = 0)
-    (h31 : ((pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
+    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
       ({ t with cap := fun q => if q = k then capv else t.cap q,
@@ -179,7 +179,7 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
       (({ t with cap := fun q => if q = k then capv else t.cap q,
         capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
         pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab)).reg 3 = 0)
-    (h31 : ((pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
+    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
       (({ t with cap := fun q => if q = k then capv else t.cap q,
