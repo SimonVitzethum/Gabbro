@@ -232,9 +232,9 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inl ?_)))))))))))))))))))))
+      (Or.inr (Or.inl ?_)))))))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1,
       (((u.ctl 0).atJoin (elaborateText p_big))).cap 4, d, rfl,
       ⟨cell1, hcell1, hkind1, hsize1⟩, ⟨cell4, hcell4, hkind4, hsize4⟩,
