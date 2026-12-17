@@ -286,7 +286,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads j = some u → u.done = false → j ∈ s.stopping → j ≠ k →
       SStep code os hw s (.stopNow j k)
         { s with threads := (fun x => if x = j then some { u with done := true,
-            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }
+            reg := (fun q => if q = .rsp then u.reg q else 0), flags := cmpFlags 0 0 }
           else s.threads x),
           stopping := s.stopping.erase j }
 
