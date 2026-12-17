@@ -373,7 +373,7 @@ theorem obl_m132 {M : CodeModel} (hM : M.elaborate = elaborateText)
             ((t.atJoin (M.code p_big).joinAt).ctlLab))).next with
         owed := some ⟨.mac 6 1 2 3, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).cap 1, dur (.mac 6 1 2 3), rfl⟩)))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
