@@ -215,7 +215,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
-      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, True.intro⟩
+      refine ⟨⟨?_, ?_, ?_, rfl⟩, True.intro⟩
       · intro j hj
         show (if j = 0 then some (S.Thread.start (os.restartRegs (s.starts + 1))
           (os.restartFlags (s.starts + 1))) else none) = none

@@ -33,7 +33,7 @@ theorem sched_pick_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 ∧
       ((∃ k rip, e = .exec k rip) ∨ (∃ k n args r ps, e = .call k n args r ps) ∨
         e = .wait 0 ∨ (∃ n, e = .offer 0 n)) := by
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, -⟩ := hinv
   obtain ⟨hentry, hbuf, hrip16, hblocked, hdone, hrdi, hrax2, hrax8, hrax15, hr12, hraxlt,
     hrbx, hflags6, hloop⟩ := hinvt t ht0
   have hio : (M.simage p_ends).io = S.genericContract.io := by
