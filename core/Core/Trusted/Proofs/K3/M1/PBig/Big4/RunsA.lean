@@ -79,7 +79,7 @@ theorem outsideStep_pBig_class {h : Hw} (hf : h.faults = false)
       rw [pBig_declAt.2.1] at hl
       exact hl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr ⟨_, rfl⟩)
 
 /-- The invariant reads only the reference state and the control, not the
     microarchitectural state or the timeline: it transports across a system with the
@@ -339,7 +339,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   | noise hfin htouches =>
     rename_i cellS wS
     have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨cellS, wS, rfl⟩)))))
+      ⟨cellS, wS, rfl⟩))))
     exact ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
