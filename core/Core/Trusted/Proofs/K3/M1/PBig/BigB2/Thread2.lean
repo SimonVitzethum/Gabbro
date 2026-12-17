@@ -75,23 +75,23 @@ theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
   rcases h with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
     | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
     | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ <;> first
-    | exact ⟨h1, rfl, rfl⟩
-    | exact Or.inr (⟨h1, rfl, rfl⟩)
-    | exact Or.inr (Or.inr (⟨h1, rfl, rfl⟩))
-    | exact Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩)))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩)))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩)))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩)))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩))))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩)))))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩))))))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩)))))))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩))))))))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩)))))))))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl, rfl⟩))))))))))))))))
+    | exact Or.inl ⟨h1, rfl, rfl⟩
+    | exact Or.inr (Or.inl ⟨h1, rfl, rfl⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, rfl, rfl⟩))))))))))))))))
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
     body address (a jump or a taken branch). -/
 theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
