@@ -181,26 +181,26 @@ theorem recvEvCount_append (decl : Decl) (c q : Nat) (h : List Choice) (ch : Cho
 
 
 /-- The instruction at the first ask of `p_priv`. -/
-theorem priv_instr_ask7 : (elaborateText p_priv).instr 7 = some (.ask 7) := by
+theorem priv_instr_ask7 : (elaborateText p_priv).instr 13 = some (.ask 7) := by
   rw [priv_instr_elab]
-  simp only [show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-    show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+  simp only [show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
+    show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
 
 /-- The instruction at the second ask of `p_priv`. -/
-theorem priv_instr_ask8 : (elaborateText p_priv).instr 10 = some (.ask 8) := by
+theorem priv_instr_ask8 : (elaborateText p_priv).instr 16 = some (.ask 8) := by
   rw [priv_instr_elab]
-  simp only [show ¬((10 : Nat) = 4) by omega, show ¬((10 : Nat) = 5) by omega,
-    show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-    show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
+  simp only [show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega,
+    show ¬((16 : Nat) = 12) by omega, show ¬((16 : Nat) = 13) by omega,
+    show ¬((16 : Nat) = 14) by omega, show ¬((16 : Nat) = 15) by omega, ↓reduceIte]
 
 /-- The instruction at the third ask of `p_priv`. -/
-theorem priv_instr_ask9 : (elaborateText p_priv).instr 13 = some (.ask 9) := by
+theorem priv_instr_ask9 : (elaborateText p_priv).instr 19 = some (.ask 9) := by
   rw [priv_instr_elab]
-  simp only [show ¬((13 : Nat) = 4) by omega, show ¬((13 : Nat) = 5) by omega,
-    show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-    show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-    show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-    show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
+  simp only [show ¬((19 : Nat) = 10) by omega, show ¬((19 : Nat) = 11) by omega,
+    show ¬((19 : Nat) = 12) by omega, show ¬((19 : Nat) = 13) by omega,
+    show ¬((19 : Nat) = 14) by omega, show ¬((19 : Nat) = 15) by omega,
+    show ¬((19 : Nat) = 16) by omega, show ¬((19 : Nat) = 17) by omega,
+    show ¬((19 : Nat) = 18) by omega, ↓reduceIte]
 
 /-- An acting choice at an ask increments the ask count of its question. -/
 theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
@@ -310,125 +310,60 @@ theorem priv_reg9_two_of_pc {u : CSys} (hu : InvPriv u)
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ <;> first | exact hreg | omega
 
-theorem priv_instr_at14 : (elaborateText p_priv).instr 14 = some (.take 1 9) := by
+theorem priv_instr_at14 : (elaborateText p_priv).instr 20 = some (.take 1 9) := by
   rw [priv_instr_elab]
-  simp only [show ¬((14 : Nat) = 4) by omega, show ¬((14 : Nat) = 5) by omega, show ¬((14 : Nat) = 6) by omega,
-      show ¬((14 : Nat) = 7) by omega, show ¬((14 : Nat) = 8) by omega, show ¬((14 : Nat) = 9) by omega,
-      show ¬((14 : Nat) = 10) by omega, show ¬((14 : Nat) = 11) by omega, show ¬((14 : Nat) = 12) by omega,
-      show ¬((14 : Nat) = 13) by omega,
-    ↓reduceIte]
-
-theorem priv_instr_at15 : (elaborateText p_priv).instr 15 = some (.msgPayload 4 1) := by
-  rw [priv_instr_elab]
-  simp only [show ¬((15 : Nat) = 4) by omega, show ¬((15 : Nat) = 5) by omega, show ¬((15 : Nat) = 6) by omega,
-      show ¬((15 : Nat) = 7) by omega, show ¬((15 : Nat) = 8) by omega, show ¬((15 : Nat) = 9) by omega,
-      show ¬((15 : Nat) = 10) by omega, show ¬((15 : Nat) = 11) by omega, show ¬((15 : Nat) = 12) by omega,
-      show ¬((15 : Nat) = 13) by omega, show ¬((15 : Nat) = 14) by omega,
-    ↓reduceIte]
-
-theorem priv_instr_at16 : (elaborateText p_priv).instr 16 = some (.arith .land 5 2 8) := by
-  rw [priv_instr_elab]
-  simp only [show ¬((16 : Nat) = 4) by omega, show ¬((16 : Nat) = 5) by omega, show ¬((16 : Nat) = 6) by omega,
-      show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega, show ¬((16 : Nat) = 9) by omega,
-      show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega, show ¬((16 : Nat) = 12) by omega,
-      show ¬((16 : Nat) = 13) by omega, show ¬((16 : Nat) = 14) by omega, show ¬((16 : Nat) = 15) by omega,
-    ↓reduceIte]
-
-theorem priv_instr_at17 : (elaborateText p_priv).instr 17 = some (.arith .lor 5 5 4) := by
-  rw [priv_instr_elab]
-  simp only [show ¬((17 : Nat) = 4) by omega, show ¬((17 : Nat) = 5) by omega, show ¬((17 : Nat) = 6) by omega,
-      show ¬((17 : Nat) = 7) by omega, show ¬((17 : Nat) = 8) by omega, show ¬((17 : Nat) = 9) by omega,
-      show ¬((17 : Nat) = 10) by omega, show ¬((17 : Nat) = 11) by omega, show ¬((17 : Nat) = 12) by omega,
-      show ¬((17 : Nat) = 13) by omega, show ¬((17 : Nat) = 14) by omega, show ¬((17 : Nat) = 15) by omega,
-      show ¬((17 : Nat) = 16) by omega,
-    ↓reduceIte]
-
-theorem priv_instr_at18 : (elaborateText p_priv).instr 18 = some (.arith .land 6 3 5) := by
-  rw [priv_instr_elab]
-  simp only [show ¬((18 : Nat) = 4) by omega, show ¬((18 : Nat) = 5) by omega, show ¬((18 : Nat) = 6) by omega,
-      show ¬((18 : Nat) = 7) by omega, show ¬((18 : Nat) = 8) by omega, show ¬((18 : Nat) = 9) by omega,
-      show ¬((18 : Nat) = 10) by omega, show ¬((18 : Nat) = 11) by omega, show ¬((18 : Nat) = 12) by omega,
-      show ¬((18 : Nat) = 13) by omega, show ¬((18 : Nat) = 14) by omega, show ¬((18 : Nat) = 15) by omega,
-      show ¬((18 : Nat) = 16) by omega, show ¬((18 : Nat) = 17) by omega,
-    ↓reduceIte]
-
-theorem priv_instr_at19 : (elaborateText p_priv).instr 19 = some (.const 0 0) := by
-  rw [priv_instr_elab]
-  simp only [show ¬((19 : Nat) = 4) by omega, show ¬((19 : Nat) = 5) by omega, show ¬((19 : Nat) = 6) by omega,
-      show ¬((19 : Nat) = 7) by omega, show ¬((19 : Nat) = 8) by omega, show ¬((19 : Nat) = 9) by omega,
-      show ¬((19 : Nat) = 10) by omega, show ¬((19 : Nat) = 11) by omega, show ¬((19 : Nat) = 12) by omega,
-      show ¬((19 : Nat) = 13) by omega, show ¬((19 : Nat) = 14) by omega, show ¬((19 : Nat) = 15) by omega,
-      show ¬((19 : Nat) = 16) by omega, show ¬((19 : Nat) = 17) by omega, show ¬((19 : Nat) = 18) by omega,
-    ↓reduceIte]
-
-theorem priv_instr_at20 : (elaborateText p_priv).instr 20 = some (.const 1 0) := by
-  rw [priv_instr_elab]
-  simp only [show ¬((20 : Nat) = 4) by omega, show ¬((20 : Nat) = 5) by omega, show ¬((20 : Nat) = 6) by omega,
-      show ¬((20 : Nat) = 7) by omega, show ¬((20 : Nat) = 8) by omega, show ¬((20 : Nat) = 9) by omega,
-      show ¬((20 : Nat) = 10) by omega, show ¬((20 : Nat) = 11) by omega, show ¬((20 : Nat) = 12) by omega,
+  simp only [show ¬((20 : Nat) = 10) by omega, show ¬((20 : Nat) = 11) by omega, show ¬((20 : Nat) = 12) by omega,
       show ¬((20 : Nat) = 13) by omega, show ¬((20 : Nat) = 14) by omega, show ¬((20 : Nat) = 15) by omega,
       show ¬((20 : Nat) = 16) by omega, show ¬((20 : Nat) = 17) by omega, show ¬((20 : Nat) = 18) by omega,
       show ¬((20 : Nat) = 19) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at21 : (elaborateText p_priv).instr 21 = some (.const 5 0) := by
+theorem priv_instr_at15 : (elaborateText p_priv).instr 21 = some (.msgPayload 4 1) := by
   rw [priv_instr_elab]
-  simp only [show ¬((21 : Nat) = 4) by omega, show ¬((21 : Nat) = 5) by omega, show ¬((21 : Nat) = 6) by omega,
-      show ¬((21 : Nat) = 7) by omega, show ¬((21 : Nat) = 8) by omega, show ¬((21 : Nat) = 9) by omega,
-      show ¬((21 : Nat) = 10) by omega, show ¬((21 : Nat) = 11) by omega, show ¬((21 : Nat) = 12) by omega,
+  simp only [show ¬((21 : Nat) = 10) by omega, show ¬((21 : Nat) = 11) by omega, show ¬((21 : Nat) = 12) by omega,
       show ¬((21 : Nat) = 13) by omega, show ¬((21 : Nat) = 14) by omega, show ¬((21 : Nat) = 15) by omega,
       show ¬((21 : Nat) = 16) by omega, show ¬((21 : Nat) = 17) by omega, show ¬((21 : Nat) = 18) by omega,
       show ¬((21 : Nat) = 19) by omega, show ¬((21 : Nat) = 20) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at22 : (elaborateText p_priv).instr 22 = some (.const 2 0) := by
+theorem priv_instr_at16 : (elaborateText p_priv).instr 22 = some (.arith .land 5 2 8) := by
   rw [priv_instr_elab]
-  simp only [show ¬((22 : Nat) = 4) by omega, show ¬((22 : Nat) = 5) by omega, show ¬((22 : Nat) = 6) by omega,
-      show ¬((22 : Nat) = 7) by omega, show ¬((22 : Nat) = 8) by omega, show ¬((22 : Nat) = 9) by omega,
-      show ¬((22 : Nat) = 10) by omega, show ¬((22 : Nat) = 11) by omega, show ¬((22 : Nat) = 12) by omega,
+  simp only [show ¬((22 : Nat) = 10) by omega, show ¬((22 : Nat) = 11) by omega, show ¬((22 : Nat) = 12) by omega,
       show ¬((22 : Nat) = 13) by omega, show ¬((22 : Nat) = 14) by omega, show ¬((22 : Nat) = 15) by omega,
       show ¬((22 : Nat) = 16) by omega, show ¬((22 : Nat) = 17) by omega, show ¬((22 : Nat) = 18) by omega,
       show ¬((22 : Nat) = 19) by omega, show ¬((22 : Nat) = 20) by omega, show ¬((22 : Nat) = 21) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at23 : (elaborateText p_priv).instr 23 = some (.const 3 0) := by
+theorem priv_instr_at17 : (elaborateText p_priv).instr 23 = some (.arith .lor 5 5 4) := by
   rw [priv_instr_elab]
-  simp only [show ¬((23 : Nat) = 4) by omega, show ¬((23 : Nat) = 5) by omega, show ¬((23 : Nat) = 6) by omega,
-      show ¬((23 : Nat) = 7) by omega, show ¬((23 : Nat) = 8) by omega, show ¬((23 : Nat) = 9) by omega,
-      show ¬((23 : Nat) = 10) by omega, show ¬((23 : Nat) = 11) by omega, show ¬((23 : Nat) = 12) by omega,
+  simp only [show ¬((23 : Nat) = 10) by omega, show ¬((23 : Nat) = 11) by omega, show ¬((23 : Nat) = 12) by omega,
       show ¬((23 : Nat) = 13) by omega, show ¬((23 : Nat) = 14) by omega, show ¬((23 : Nat) = 15) by omega,
       show ¬((23 : Nat) = 16) by omega, show ¬((23 : Nat) = 17) by omega, show ¬((23 : Nat) = 18) by omega,
       show ¬((23 : Nat) = 19) by omega, show ¬((23 : Nat) = 20) by omega, show ¬((23 : Nat) = 21) by omega,
       show ¬((23 : Nat) = 22) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at24 : (elaborateText p_priv).instr 24 = some (.const 4 0) := by
+theorem priv_instr_at18 : (elaborateText p_priv).instr 24 = some (.arith .land 6 3 5) := by
   rw [priv_instr_elab]
-  simp only [show ¬((24 : Nat) = 4) by omega, show ¬((24 : Nat) = 5) by omega, show ¬((24 : Nat) = 6) by omega,
-      show ¬((24 : Nat) = 7) by omega, show ¬((24 : Nat) = 8) by omega, show ¬((24 : Nat) = 9) by omega,
-      show ¬((24 : Nat) = 10) by omega, show ¬((24 : Nat) = 11) by omega, show ¬((24 : Nat) = 12) by omega,
+  simp only [show ¬((24 : Nat) = 10) by omega, show ¬((24 : Nat) = 11) by omega, show ¬((24 : Nat) = 12) by omega,
       show ¬((24 : Nat) = 13) by omega, show ¬((24 : Nat) = 14) by omega, show ¬((24 : Nat) = 15) by omega,
       show ¬((24 : Nat) = 16) by omega, show ¬((24 : Nat) = 17) by omega, show ¬((24 : Nat) = 18) by omega,
       show ¬((24 : Nat) = 19) by omega, show ¬((24 : Nat) = 20) by omega, show ¬((24 : Nat) = 21) by omega,
       show ¬((24 : Nat) = 22) by omega, show ¬((24 : Nat) = 23) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at25 : (elaborateText p_priv).instr 25 = some (.const 7 0) := by
+theorem priv_instr_at19 : (elaborateText p_priv).instr 25 = some (.const 0 0) := by
   rw [priv_instr_elab]
-  simp only [show ¬((25 : Nat) = 4) by omega, show ¬((25 : Nat) = 5) by omega, show ¬((25 : Nat) = 6) by omega,
-      show ¬((25 : Nat) = 7) by omega, show ¬((25 : Nat) = 8) by omega, show ¬((25 : Nat) = 9) by omega,
-      show ¬((25 : Nat) = 10) by omega, show ¬((25 : Nat) = 11) by omega, show ¬((25 : Nat) = 12) by omega,
+  simp only [show ¬((25 : Nat) = 10) by omega, show ¬((25 : Nat) = 11) by omega, show ¬((25 : Nat) = 12) by omega,
       show ¬((25 : Nat) = 13) by omega, show ¬((25 : Nat) = 14) by omega, show ¬((25 : Nat) = 15) by omega,
       show ¬((25 : Nat) = 16) by omega, show ¬((25 : Nat) = 17) by omega, show ¬((25 : Nat) = 18) by omega,
       show ¬((25 : Nat) = 19) by omega, show ¬((25 : Nat) = 20) by omega, show ¬((25 : Nat) = 21) by omega,
       show ¬((25 : Nat) = 22) by omega, show ¬((25 : Nat) = 23) by omega, show ¬((25 : Nat) = 24) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at26 : (elaborateText p_priv).instr 26 = some (.const 8 0) := by
+theorem priv_instr_at20 : (elaborateText p_priv).instr 26 = some (.const 1 0) := by
   rw [priv_instr_elab]
-  simp only [show ¬((26 : Nat) = 4) by omega, show ¬((26 : Nat) = 5) by omega, show ¬((26 : Nat) = 6) by omega,
-      show ¬((26 : Nat) = 7) by omega, show ¬((26 : Nat) = 8) by omega, show ¬((26 : Nat) = 9) by omega,
-      show ¬((26 : Nat) = 10) by omega, show ¬((26 : Nat) = 11) by omega, show ¬((26 : Nat) = 12) by omega,
+  simp only [show ¬((26 : Nat) = 10) by omega, show ¬((26 : Nat) = 11) by omega, show ¬((26 : Nat) = 12) by omega,
       show ¬((26 : Nat) = 13) by omega, show ¬((26 : Nat) = 14) by omega, show ¬((26 : Nat) = 15) by omega,
       show ¬((26 : Nat) = 16) by omega, show ¬((26 : Nat) = 17) by omega, show ¬((26 : Nat) = 18) by omega,
       show ¬((26 : Nat) = 19) by omega, show ¬((26 : Nat) = 20) by omega, show ¬((26 : Nat) = 21) by omega,
@@ -436,11 +371,9 @@ theorem priv_instr_at26 : (elaborateText p_priv).instr 26 = some (.const 8 0) :=
       show ¬((26 : Nat) = 25) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at27 : (elaborateText p_priv).instr 27 = some (.const 9 0) := by
+theorem priv_instr_at21 : (elaborateText p_priv).instr 27 = some (.const 5 0) := by
   rw [priv_instr_elab]
-  simp only [show ¬((27 : Nat) = 4) by omega, show ¬((27 : Nat) = 5) by omega, show ¬((27 : Nat) = 6) by omega,
-      show ¬((27 : Nat) = 7) by omega, show ¬((27 : Nat) = 8) by omega, show ¬((27 : Nat) = 9) by omega,
-      show ¬((27 : Nat) = 10) by omega, show ¬((27 : Nat) = 11) by omega, show ¬((27 : Nat) = 12) by omega,
+  simp only [show ¬((27 : Nat) = 10) by omega, show ¬((27 : Nat) = 11) by omega, show ¬((27 : Nat) = 12) by omega,
       show ¬((27 : Nat) = 13) by omega, show ¬((27 : Nat) = 14) by omega, show ¬((27 : Nat) = 15) by omega,
       show ¬((27 : Nat) = 16) by omega, show ¬((27 : Nat) = 17) by omega, show ¬((27 : Nat) = 18) by omega,
       show ¬((27 : Nat) = 19) by omega, show ¬((27 : Nat) = 20) by omega, show ¬((27 : Nat) = 21) by omega,
@@ -448,11 +381,9 @@ theorem priv_instr_at27 : (elaborateText p_priv).instr 27 = some (.const 9 0) :=
       show ¬((27 : Nat) = 25) by omega, show ¬((27 : Nat) = 26) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at28 : (elaborateText p_priv).instr 28 = some (.send 0 6 0 0 false none) := by
+theorem priv_instr_at22 : (elaborateText p_priv).instr 28 = some (.const 2 0) := by
   rw [priv_instr_elab]
-  simp only [show ¬((28 : Nat) = 4) by omega, show ¬((28 : Nat) = 5) by omega, show ¬((28 : Nat) = 6) by omega,
-      show ¬((28 : Nat) = 7) by omega, show ¬((28 : Nat) = 8) by omega, show ¬((28 : Nat) = 9) by omega,
-      show ¬((28 : Nat) = 10) by omega, show ¬((28 : Nat) = 11) by omega, show ¬((28 : Nat) = 12) by omega,
+  simp only [show ¬((28 : Nat) = 10) by omega, show ¬((28 : Nat) = 11) by omega, show ¬((28 : Nat) = 12) by omega,
       show ¬((28 : Nat) = 13) by omega, show ¬((28 : Nat) = 14) by omega, show ¬((28 : Nat) = 15) by omega,
       show ¬((28 : Nat) = 16) by omega, show ¬((28 : Nat) = 17) by omega, show ¬((28 : Nat) = 18) by omega,
       show ¬((28 : Nat) = 19) by omega, show ¬((28 : Nat) = 20) by omega, show ¬((28 : Nat) = 21) by omega,
@@ -460,17 +391,86 @@ theorem priv_instr_at28 : (elaborateText p_priv).instr 28 = some (.send 0 6 0 0 
       show ¬((28 : Nat) = 25) by omega, show ¬((28 : Nat) = 26) by omega, show ¬((28 : Nat) = 27) by omega,
     ↓reduceIte]
 
-theorem priv_instr_at29 : (elaborateText p_priv).instr 29 = some (.stop) := by
+theorem priv_instr_at23 : (elaborateText p_priv).instr 29 = some (.const 3 0) := by
   rw [priv_instr_elab]
-  simp only [show ¬((29 : Nat) = 4) by omega, show ¬((29 : Nat) = 5) by omega, show ¬((29 : Nat) = 6) by omega,
-      show ¬((29 : Nat) = 7) by omega, show ¬((29 : Nat) = 8) by omega, show ¬((29 : Nat) = 9) by omega,
-      show ¬((29 : Nat) = 10) by omega, show ¬((29 : Nat) = 11) by omega, show ¬((29 : Nat) = 12) by omega,
+  simp only [show ¬((29 : Nat) = 10) by omega, show ¬((29 : Nat) = 11) by omega, show ¬((29 : Nat) = 12) by omega,
       show ¬((29 : Nat) = 13) by omega, show ¬((29 : Nat) = 14) by omega, show ¬((29 : Nat) = 15) by omega,
       show ¬((29 : Nat) = 16) by omega, show ¬((29 : Nat) = 17) by omega, show ¬((29 : Nat) = 18) by omega,
       show ¬((29 : Nat) = 19) by omega, show ¬((29 : Nat) = 20) by omega, show ¬((29 : Nat) = 21) by omega,
       show ¬((29 : Nat) = 22) by omega, show ¬((29 : Nat) = 23) by omega, show ¬((29 : Nat) = 24) by omega,
       show ¬((29 : Nat) = 25) by omega, show ¬((29 : Nat) = 26) by omega, show ¬((29 : Nat) = 27) by omega,
       show ¬((29 : Nat) = 28) by omega,
+    ↓reduceIte]
+
+theorem priv_instr_at24 : (elaborateText p_priv).instr 30 = some (.const 4 0) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((30 : Nat) = 10) by omega, show ¬((30 : Nat) = 11) by omega, show ¬((30 : Nat) = 12) by omega,
+      show ¬((30 : Nat) = 13) by omega, show ¬((30 : Nat) = 14) by omega, show ¬((30 : Nat) = 15) by omega,
+      show ¬((30 : Nat) = 16) by omega, show ¬((30 : Nat) = 17) by omega, show ¬((30 : Nat) = 18) by omega,
+      show ¬((30 : Nat) = 19) by omega, show ¬((30 : Nat) = 20) by omega, show ¬((30 : Nat) = 21) by omega,
+      show ¬((30 : Nat) = 22) by omega, show ¬((30 : Nat) = 23) by omega, show ¬((30 : Nat) = 24) by omega,
+      show ¬((30 : Nat) = 25) by omega, show ¬((30 : Nat) = 26) by omega, show ¬((30 : Nat) = 27) by omega,
+      show ¬((30 : Nat) = 28) by omega, show ¬((30 : Nat) = 29) by omega,
+    ↓reduceIte]
+
+theorem priv_instr_at25 : (elaborateText p_priv).instr 31 = some (.const 7 0) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((31 : Nat) = 10) by omega, show ¬((31 : Nat) = 11) by omega, show ¬((31 : Nat) = 12) by omega,
+      show ¬((31 : Nat) = 13) by omega, show ¬((31 : Nat) = 14) by omega, show ¬((31 : Nat) = 15) by omega,
+      show ¬((31 : Nat) = 16) by omega, show ¬((31 : Nat) = 17) by omega, show ¬((31 : Nat) = 18) by omega,
+      show ¬((31 : Nat) = 19) by omega, show ¬((31 : Nat) = 20) by omega, show ¬((31 : Nat) = 21) by omega,
+      show ¬((31 : Nat) = 22) by omega, show ¬((31 : Nat) = 23) by omega, show ¬((31 : Nat) = 24) by omega,
+      show ¬((31 : Nat) = 25) by omega, show ¬((31 : Nat) = 26) by omega, show ¬((31 : Nat) = 27) by omega,
+      show ¬((31 : Nat) = 28) by omega, show ¬((31 : Nat) = 29) by omega, show ¬((31 : Nat) = 30) by omega,
+    ↓reduceIte]
+
+theorem priv_instr_at26 : (elaborateText p_priv).instr 32 = some (.const 8 0) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((32 : Nat) = 10) by omega, show ¬((32 : Nat) = 11) by omega, show ¬((32 : Nat) = 12) by omega,
+      show ¬((32 : Nat) = 13) by omega, show ¬((32 : Nat) = 14) by omega, show ¬((32 : Nat) = 15) by omega,
+      show ¬((32 : Nat) = 16) by omega, show ¬((32 : Nat) = 17) by omega, show ¬((32 : Nat) = 18) by omega,
+      show ¬((32 : Nat) = 19) by omega, show ¬((32 : Nat) = 20) by omega, show ¬((32 : Nat) = 21) by omega,
+      show ¬((32 : Nat) = 22) by omega, show ¬((32 : Nat) = 23) by omega, show ¬((32 : Nat) = 24) by omega,
+      show ¬((32 : Nat) = 25) by omega, show ¬((32 : Nat) = 26) by omega, show ¬((32 : Nat) = 27) by omega,
+      show ¬((32 : Nat) = 28) by omega, show ¬((32 : Nat) = 29) by omega, show ¬((32 : Nat) = 30) by omega,
+      show ¬((32 : Nat) = 31) by omega,
+    ↓reduceIte]
+
+theorem priv_instr_at27 : (elaborateText p_priv).instr 33 = some (.const 9 0) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((33 : Nat) = 10) by omega, show ¬((33 : Nat) = 11) by omega, show ¬((33 : Nat) = 12) by omega,
+      show ¬((33 : Nat) = 13) by omega, show ¬((33 : Nat) = 14) by omega, show ¬((33 : Nat) = 15) by omega,
+      show ¬((33 : Nat) = 16) by omega, show ¬((33 : Nat) = 17) by omega, show ¬((33 : Nat) = 18) by omega,
+      show ¬((33 : Nat) = 19) by omega, show ¬((33 : Nat) = 20) by omega, show ¬((33 : Nat) = 21) by omega,
+      show ¬((33 : Nat) = 22) by omega, show ¬((33 : Nat) = 23) by omega, show ¬((33 : Nat) = 24) by omega,
+      show ¬((33 : Nat) = 25) by omega, show ¬((33 : Nat) = 26) by omega, show ¬((33 : Nat) = 27) by omega,
+      show ¬((33 : Nat) = 28) by omega, show ¬((33 : Nat) = 29) by omega, show ¬((33 : Nat) = 30) by omega,
+      show ¬((33 : Nat) = 31) by omega, show ¬((33 : Nat) = 32) by omega,
+    ↓reduceIte]
+
+theorem priv_instr_at28 : (elaborateText p_priv).instr 34 = some (.send 0 6 0 0 false none) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((34 : Nat) = 10) by omega, show ¬((34 : Nat) = 11) by omega, show ¬((34 : Nat) = 12) by omega,
+      show ¬((34 : Nat) = 13) by omega, show ¬((34 : Nat) = 14) by omega, show ¬((34 : Nat) = 15) by omega,
+      show ¬((34 : Nat) = 16) by omega, show ¬((34 : Nat) = 17) by omega, show ¬((34 : Nat) = 18) by omega,
+      show ¬((34 : Nat) = 19) by omega, show ¬((34 : Nat) = 20) by omega, show ¬((34 : Nat) = 21) by omega,
+      show ¬((34 : Nat) = 22) by omega, show ¬((34 : Nat) = 23) by omega, show ¬((34 : Nat) = 24) by omega,
+      show ¬((34 : Nat) = 25) by omega, show ¬((34 : Nat) = 26) by omega, show ¬((34 : Nat) = 27) by omega,
+      show ¬((34 : Nat) = 28) by omega, show ¬((34 : Nat) = 29) by omega, show ¬((34 : Nat) = 30) by omega,
+      show ¬((34 : Nat) = 31) by omega, show ¬((34 : Nat) = 32) by omega, show ¬((34 : Nat) = 33) by omega,
+    ↓reduceIte]
+
+theorem priv_instr_at29 : (elaborateText p_priv).instr 35 = some (.stop) := by
+  rw [priv_instr_elab]
+  simp only [show ¬((35 : Nat) = 10) by omega, show ¬((35 : Nat) = 11) by omega, show ¬((35 : Nat) = 12) by omega,
+      show ¬((35 : Nat) = 13) by omega, show ¬((35 : Nat) = 14) by omega, show ¬((35 : Nat) = 15) by omega,
+      show ¬((35 : Nat) = 16) by omega, show ¬((35 : Nat) = 17) by omega, show ¬((35 : Nat) = 18) by omega,
+      show ¬((35 : Nat) = 19) by omega, show ¬((35 : Nat) = 20) by omega, show ¬((35 : Nat) = 21) by omega,
+      show ¬((35 : Nat) = 22) by omega, show ¬((35 : Nat) = 23) by omega, show ¬((35 : Nat) = 24) by omega,
+      show ¬((35 : Nat) = 25) by omega, show ¬((35 : Nat) = 26) by omega, show ¬((35 : Nat) = 27) by omega,
+      show ¬((35 : Nat) = 28) by omega, show ¬((35 : Nat) = 29) by omega, show ¬((35 : Nat) = 30) by omega,
+      show ¬((35 : Nat) = 31) by omega, show ¬((35 : Nat) = 32) by omega, show ¬((35 : Nat) = 33) by omega,
+      show ¬((35 : Nat) = 34) by omega,
     ↓reduceIte]
 
 
