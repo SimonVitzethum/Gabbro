@@ -325,7 +325,7 @@ theorem pick_couple_p0 {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' :
     have ha2 : (newEvent (M0.initDom p0) hs (A hs)).bind glitchOfB = none := by
       rw [ha]
       exact glitchOfB_none_of_bEventForm hformE
-    have h5 := hpm.2.2.2.2 ha1 ha2
+    have h5 := hpm.2.2.2.2.1 ha1 ha2
     rw [ha, hb] at h5
     simp only [Option.map_some] at h5
     exact Option.some.inj h5
