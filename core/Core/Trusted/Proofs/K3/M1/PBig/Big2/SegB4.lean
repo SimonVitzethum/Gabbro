@@ -52,7 +52,7 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         · exact (hregn h1).elim
         · exact h2
       · refine ⟨fun _ => hu.capDistinct.1 (by omega), ?_, ?_, fun h => absurd h (by omega)⟩
-        · intro heq
+        · intro _ heq
           obtain ⟨-, -, cell1, hcell1, hkind1, -, -⟩ :=
             hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩)
           rcases hu.failCase.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, hcap3live⟩
@@ -63,7 +63,7 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
             have hceq : cell1 = cell3 := Option.some.inj (hcell1.symm.trans hcell3)
             rw [hceq] at hkind1
             exact absurd (hkind1.symm.trans hkind3) (by decide)
-        · intro heq
+        · intro _ heq
           obtain ⟨-, -, cell2, hcell2, hkind2, -, -⟩ :=
             hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
           rcases hu.failCase.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, hcap3live⟩
@@ -77,9 +77,9 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       · refine ⟨fun h => absurd h (by omega), ?_⟩
         intro _
         have hreg8 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 8 = 1 := by
-          rcases hu.failCase.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
+          rcases hu.failCase.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨hreg1, -⟩
           · exact absurd h1 hregn
-          · exact h2.1
+          · exact hreg1
         exact hu.content.2 ⟨⟨by omega, by omega⟩, hreg8⟩
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
@@ -235,7 +235,7 @@ theorem act_cryptoJump3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
     · exact ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩),
-        fun h => absurd h (by omega), fun _ => hu.capLive1.2.2.2.1 (Or.inr (by omega)),
+        fun h => absurd h (by omega), fun _ => hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
