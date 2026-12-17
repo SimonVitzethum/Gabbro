@@ -127,7 +127,7 @@ def SessGenInv (outFirst : Bool) (u : CSys) : Prop :=
   Session.SessCtlInv (u.ctl 0) ∧
   ((u.ctl 0).pc = 4 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0 ∧ (u.ctl 0).reg 2 = 0) ∧
-  (2 ≤ (u.ctl 0).pc → (u.ref.askedBy = [] ∧ u.ref.asked = []) ∨
+  (5 ≤ (u.ctl 0).pc → (u.ref.askedBy = [] ∧ u.ref.asked = []) ∨
     (outFirst = false ∧ u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0])) ∧
   (u.ctl 0).taken 1 ≤ u.ref.received.length ∧
   (∀ m, (u.ctl 0).msg 1 = some m → (0, m) ∈ u.ref.received) ∧
