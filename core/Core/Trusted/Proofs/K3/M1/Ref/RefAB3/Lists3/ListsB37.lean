@@ -13,23 +13,25 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-!
   The happens-before key facts for the erasure-ordered execution:
-  from any index before the erasure at `13`, happens-before reaches
-  past it only from the spawn at `7` or earlier; in particular the
-  store at `10` and the erasure at `13` are unordered.
+  from any index before the erasure at `15`, happens-before reaches
+  past it only from the spawn at `9` or earlier; in particular the
+  store at `12` and the erasure at `15` are unordered.
 -/
 
-/-- The only spawn of the erasure-ordered execution stands at `7`,
+/-- The only spawn of the erasure-ordered execution stands at `9`,
     spawning context `1` into domain `0`. -/
 theorem eraseB12_spawn {i c₀ c d : Nat} (h : evsEraseB12[i]? = some (.spawn c₀ c d)) :
-    i = 7 ∧ c₀ = 0 ∧ c = 1 ∧ d = 0 := by
+    i = 9 ∧ c₀ = 0 ∧ c = 1 ∧ d = 0 := by
   have hc := evsEraseB12_cases h
-  rcases hc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-    ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-    ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-    ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩
+  rcases hc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+  ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+  ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+  ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEv16, reduceCtorEq] at hcase
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
@@ -47,20 +49,20 @@ theorem eraseB12_spawn {i c₀ c d : Nat} (h : evsEraseB12[i]? = some (.spawn c�
   · simp only [touchEvB11, reduceCtorEq] at hcase
 
 /-- Context `1` is in its starting domain `0` at the erasure. -/
-theorem eraseB12_dom1_13 : xEraseB12.DomainAt 1 13 0 := by
+theorem eraseB12_dom1_13 : xEraseB12.DomainAt 1 15 0 := by
   refine Or.inr ⟨fun s d' _ hs => (eraseB12_no_switch hs).elim,
-    Or.inl ⟨7, 0, rfl, ?_, ?_⟩⟩
+    Or.inl ⟨9, 0, rfl, ?_, ?_⟩⟩
   · exact Hb.sw (Or.inr (Or.inr (Or.inl
       ⟨0, 1, 0, eraseEvB12, by omega, rfl, rfl, rfl, rfl⟩)))
   · intro t c₁ d' ht h1 _
     obtain ⟨rfl, -, -, -⟩ := eraseB12_spawn ht
-    exact absurd (ofList_wellFormed_any.hbForward 7 7 h1) (Nat.lt_irrefl 7)
+    exact absurd (ofList_wellFormed_any.hbForward 9 9 h1) (Nat.lt_irrefl 9)
 
 /-- Happens-before bound for the erasure-ordered execution: from an
-    index before `13`, reaching at or past `13` starts at or before
-    the spawn at `7`. -/
-theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
-    j < 13 ∨ i ≤ 7 := by
+    index before `15`, reaching at or past `15` starts at or before
+    the spawn at `9`. -/
+theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 15 →
+    j < 15 ∨ i ≤ 9 := by
   intro i j h
   induction h with
   | po hpo =>
@@ -68,8 +70,11 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
     obtain ⟨-, a, b, hai, hbj, hctx, -, -⟩ := hpo
     have hjc := evsEraseB12_cases hbj
     rcases hjc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact Or.inl (by omega)
+    · exact Or.inl (by omega)
     · exact Or.inl (by omega)
     · exact Or.inl (by omega)
     · exact Or.inl (by omega)
@@ -334,15 +339,15 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 13 →
         exact Or.inr (by omega)
     · exact Or.inr hi7
 
-/-- The store at `10` does not happen-before the erasure at `13`. -/
-theorem eraseB12_not_hb_10_13 : ¬ Hb xEraseB12 10 13 := by
+/-- The store at `12` does not happen-before the erasure at `15`. -/
+theorem eraseB12_not_hb_10_13 : ¬ Hb xEraseB12 12 15 := by
   intro h
   have hb := hbEraseB12_bound h (by omega)
   rcases hb with hb | hb <;> omega
 
-/-- The erasure at `13` does not happen-before the store at `10`. -/
-theorem eraseB12_not_hb_13_10 : ¬ Hb xEraseB12 13 10 := by
+/-- The erasure at `15` does not happen-before the store at `12`. -/
+theorem eraseB12_not_hb_13_10 : ¬ Hb xEraseB12 15 12 := by
   intro h
-  exact absurd (ofList_wellFormed_any.hbForward 13 10 h) (by omega)
+  exact absurd (ofList_wellFormed_any.hbForward 15 12 h) (by omega)
 
 end Gabbro.Core.Goal.M1.RefAB3
