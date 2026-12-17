@@ -192,7 +192,8 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · intro h
       have h2 : (pBigBase + 11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
         (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
-        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ pBigBase + 17) := h
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ pBigBase + 17 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc = pBigBase + 20) := h
       exact absurd h2 (by omega)
     · intro h
       have h2 : (pBigBase + 14 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
@@ -212,7 +213,8 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · intro h
       have h2 : (pBigBase + 14 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
         (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
-        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ pBigBase + 17) := h
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ pBigBase + 17 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc = pBigBase + 20) := h
       exact absurd h2 (by omega)
     · intro h
       have h2 : (pBigBase + 114 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
