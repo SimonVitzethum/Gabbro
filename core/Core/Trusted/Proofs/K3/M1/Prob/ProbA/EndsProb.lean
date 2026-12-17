@@ -332,9 +332,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [hpc, ends_instr_elab]
           simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 12 := by
+        have hpc1 : (u1.ctl 0).pc = 8 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 12
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
           rw [hpcA, hpc]
         simp only [endsFuel_pc4 hpc1, endsFuel_pc3 hpc]
         by_cases h0 : ((u1.ctl 0).msg 1).elim 0 Msg.payload = 0

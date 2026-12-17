@@ -25,7 +25,7 @@ theorem rowsHold_printHeader {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
     (hne : ds.length + ss.length ≠ 0)
     {h : Hw} (hplat : h.PlatformOk) (hblind : h.blindHost = false)
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h)
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h)
     (hrow : ∀ i ∈ rowsOfText (printTextOf ds ss), (catalogue i).holds h)
     (hos : osOfText (printTextOf ds ss) = 0) :
     M.rowsHold (printTextOf ds ss) h := by
