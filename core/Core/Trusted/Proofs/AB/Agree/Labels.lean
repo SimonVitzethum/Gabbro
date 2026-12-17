@@ -60,7 +60,10 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
     cases hstep
     obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hs
     have hf := hn hw
-    rw [hcell] at hf
+    have hcl : cellLabel ((State.empty dom dR).after ((emitted CEv.emit es).take i)) via =
+        cell.label := by
+      simp only [cellLabel, hcell, if_pos ⟨hgen.symm, by rw [hstL]; decide⟩]
+    rw [hcl] at hf
     rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
     exact hf
   | _ => cases hstep
