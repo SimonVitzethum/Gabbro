@@ -70,7 +70,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     have hleak := allSteps_at hR.guar.leakFree hil
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
-    exact noLeak_locks hR hri hleak.2.1 hleak.2.2 l r
+    exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
   · intro i c d h he hh hprog
     have hri : run[i]? = some (.switchDomain c d) := by
       obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -118,7 +118,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     have hleak := allSteps_at hR.guar.leakFree hil
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
-    exact noLeak_locks hR hri hleak.2.1 hleak.2.2 l r
+    exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
   · intro i c₀ c hs l r hev
     have hri : run[i]? = some (.preempt c₀ c) := by
       obtain ⟨hk, hst⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
