@@ -141,7 +141,7 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     exact ⟨hfa, hfb⟩
   · intro i j h
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
-      ⟨c, h, d, shf, sz, a, c2, b, s, g, o, l, k, p, du, ly, sha, hi, _, ⟨_, _, _, _, _, _, _, _, _, _⟩, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
+      ⟨c, h, d, sz, a, shf, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _, _⟩, sha, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
     · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hi, hj, he⟩))
