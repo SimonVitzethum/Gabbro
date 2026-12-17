@@ -75,8 +75,8 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
           · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
             fun _ => Or.inr ⟨rfl, Or.inl ⟨rfl,
-              htnext, rfl⟩⟩, fun h => absurd h (by omega),
-            fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+              htnext, rfl⟩⟩, fun _ => rfl,
+            fun _ => rfl, fun h => absurd h (by omega)⟩
         · intro st hst
           simp only [Option.some.injEq] at hst
           subst hst
