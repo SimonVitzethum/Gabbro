@@ -133,7 +133,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         List.getElem?_cons_zero])
     simpa only [rB11, elaborateStmt, elaborateOperand, show rB11D.length + 5 = 6 from rfl] using h0
   have hinstrFree : (M.code rB11).instr (TCtl.init (M.code rB11) 1).pc =
-      some (.free 1) := by rw [hpc1, hcode]
+      some (.free 1) := by
+    rw [hpc1, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 6) (s := .free (.num 1))
       (by simp only [rB11S, List.getElem?_cons_succ, List.getElem?_cons_succ,
         List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ,
@@ -189,7 +190,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [rB11, elaborateStmt, elaborateOperand, show rB11D.length + 4 = 5 from rfl] using h0
   have hinstr3post : (M.code rB11).instr t3post.pc = some (.spawn 2 0) := by
-    have hpc3post : t3post.pc = 6 := by show t2postB.pc + 1 = 6; rw [hpc2postB]
+    have hpc3post : t3post.pc = 6 := by
+    show t2postB.pc + 1 = 6; rw [hpc2postB]
     rw [hpc3post, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 5) (s := .spawn (.num 2) 0)
       (by simp only [rB11S, List.getElem?_cons_succ, List.getElem?_cons_succ,
