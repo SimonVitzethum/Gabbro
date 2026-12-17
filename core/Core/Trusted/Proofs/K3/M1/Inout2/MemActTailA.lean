@@ -97,7 +97,7 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w,
       ?_, hpc⟩))))))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr hpc'))))))))
+        (Or.inr hpc')))))))))
     · intro _
       show ((u.ctl 0).atJoin (M.code txt)).reg 0 = 512
       exact hreg0AJ
