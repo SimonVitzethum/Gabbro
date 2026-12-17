@@ -84,7 +84,7 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       have hif : (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
           else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 :=
         if_pos (by rw [hrel6t']; rfl)
-      exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero (Or.inl rfl) hl0) (Or.inl hif)) hctlLab0
+      exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero rfl hl0) hif) hctlLab0
     · have hrel6f : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 = false := by
         cases hrv : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 with
         | false => rfl
@@ -104,7 +104,7 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
             else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 := by
           rw [hrel6f]
           exact hl6
-        exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero (Or.inl rfl) hl0) hif) hctlLab0
+        exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero rfl hl0) hif) hctlLab0
 /-- Act classification at program counter `90` of `p_big`: the first hash constant. -/
 theorem act_hash90 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
