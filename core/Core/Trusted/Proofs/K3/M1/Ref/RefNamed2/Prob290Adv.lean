@@ -39,15 +39,15 @@ noncomputable def r290SuccConst {M : CodeModel} {t : String} (hw : Hw) (u : CSys
 /-- The state after the jump step of the acting adversary. -/
 noncomputable def r290SuccJump {M : CodeModel} {t : String} (hw : Hw) (u : CSys) : CSys :=
   ⟨Step.apply (applyOpt u.ref none)
-      (.tick 0 (hw.dur (.jump 1) (u.uarch (hw.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.jump 1))) false),
-    upd u.ctl 0 { ((u.ctl 0).atJoin (M.code t)) with pc := 1 },
+      (.tick 0 (hw.dur (.jump 4) (u.uarch (hw.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.jump 4))) false),
+    upd u.ctl 0 { ((u.ctl 0).atJoin (M.code t)) with pc := 4 },
     upd u.uarch (hw.timingCell (u.ref.dom 0))
-      (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.jump 1)
-        (touchOf (u.ctl 0) { ((u.ctl 0).atJoin (M.code t)) with pc := 1 } (.jump 1))),
+      (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.jump 4)
+        (touchOf (u.ctl 0) { ((u.ctl 0).atJoin (M.code t)) with pc := 4 } (.jump 4))),
     u.timeline ++ [(0, (applyOpt u.ref none).dom 0,
-      hw.dur (.jump 1) (u.uarch (hw.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.jump 1)))]⟩
+      hw.dur (.jump 4) (u.uarch (hw.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.jump 4)))]⟩
 
 /-- The label of the constant step of the acting adversary. -/
 noncomputable def r290LabConst {M : CodeModel} {t : String} (hw : Hw) (u : CSys) : Option CEv :=
@@ -62,18 +62,18 @@ noncomputable def r290LabConst {M : CodeModel} {t : String} (hw : Hw) (u : CSys)
 /-- The label of the jump step of the acting adversary. -/
 noncomputable def r290LabJump {M : CodeModel} {t : String} (hw : Hw) (u : CSys) : Option CEv :=
   some (.act 0 none false
-    (hw.dur (.jump 1) (u.uarch (hw.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 1)))
+    (hw.dur (.jump 4) (u.uarch (hw.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 4)))
     (hw.timingCell (u.ref.dom 0))
-    (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.jump 1)
-      (touchOf (u.ctl 0) { ((u.ctl 0).atJoin (M.code t)) with pc := 1 } (.jump 1))) false)
+    (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.jump 4)
+      (touchOf (u.ctl 0) { ((u.ctl 0).atJoin (M.code t)) with pc := 4 } (.jump 4))) false)
 
 /-- The acting adversary of the loop texts. -/
 noncomputable def actAdv290 {M : CodeModel} {t : String} (hw : Hw) (u0 : CSys) : Adversary :=
   fun h =>
-    if ((lastState u0 h).ctl 0).pc = 1 then
+    if ((lastState u0 h).ctl 0).pc = 4 then
       (r290LabConst (M := M) (t := t) hw (lastState u0 h), r290SuccConst (M := M) (t := t) hw (lastState u0 h))
-    else if ((lastState u0 h).ctl 0).pc = 2 then
+    else if ((lastState u0 h).ctl 0).pc = 5 then
       (r290LabJump (M := M) (t := t) hw (lastState u0 h), r290SuccJump (M := M) (t := t) hw (lastState u0 h))
     else (none, lastState u0 h)
 
@@ -82,7 +82,7 @@ theorem r290SuccConst_pc {M : CodeModel} {t : String} {hw : Hw} {u : CSys} :
   simp only [r290SuccConst, upd, ↓reduceIte, Ctl.next, Ctl.set, Ctl.atJoin]
 
 theorem r290SuccJump_pc {M : CodeModel} {t : String} {hw : Hw} {u : CSys} :
-    ((r290SuccJump (M := M) (t := t) hw u).ctl 0).pc = 1 := by
+    ((r290SuccJump (M := M) (t := t) hw u).ctl 0).pc = 4 := by
   simp only [r290SuccJump, upd, ↓reduceIte, Ctl.atJoin]
 
 theorem r290SuccConst_started {M : CodeModel} {t : String} {hw : Hw} {u : CSys} {c : Ctx} :
@@ -98,7 +98,7 @@ theorem r290SuccJump_ended {M : CodeModel} {t : String} {hw : Hw} {u : CSys} {c 
     (r290SuccJump (M := M) (t := t) hw u).ref.ended c = u.ref.ended c := rfl
 
 theorem inv290r_succConst {M : CodeModel} {t : String} {hw : Hw} {u : CSys}
-    (hu : Inv290r u) (hpc : (u.ctl 0).pc = 1) :
+    (hu : Inv290r u) (hpc : (u.ctl 0).pc = 4) :
     Inv290r (r290SuccConst (M := M) (t := t) hw u) := by
   obtain ⟨hstartedAll, hstarted0, hended, -⟩ := hu
   refine ⟨?_, ?_, ?_, Or.inr ?_⟩
@@ -131,7 +131,7 @@ theorem inv290r_succJump {M : CodeModel} {t : String} {hw : Hw} {u : CSys}
 theorem actAdv290_draw {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     (decl : Decl) (h : List Choice) :
     randomDraw decl ((actAdv290 (M := M) (t := t) hw u0) h).1 = none := by
-  by_cases hpc1 : ((lastState u0 h).ctl 0).pc = 1
+  by_cases hpc1 : ((lastState u0 h).ctl 0).pc = 4
   · have hc : (actAdv290 (M := M) (t := t) hw u0) h =
         (r290LabConst (M := M) (t := t) hw (lastState u0 h),
           r290SuccConst (M := M) (t := t) hw (lastState u0 h)) := by
@@ -175,14 +175,14 @@ theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys
     rcases hpc with hpc | hpc
     · rw [if_pos hpc]
       exact inv290r_succConst ih hpc
-    · rw [if_neg (by omega : ¬ ((lastState u0 hh).ctl 0).pc = 1), if_pos hpc]
+    · rw [if_neg (by omega : ¬ ((lastState u0 hh).ctl 0).pc = 4), if_pos hpc]
       exact inv290r_succJump ih
 
 /-- The acting adversary is valid on the loop texts. -/
 theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     (hcode : ∀ pc, (M.code t).instr pc =
-      if pc = 1 then some (.const 0 7)
-      else if pc = 2 then some (.jump 1) else none)
+      if pc = 4 then some (.const 0 7)
+      else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hu0 : Inv290r u0) :
     (actAdv290 (M := M) (t := t) hw u0).Valid (M.code t) (M.decl t) hw u0 := by
@@ -200,9 +200,9 @@ theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     rw [hended 0] at hended0
     cases hended0
   have hchoice : (actAdv290 (M := M) (t := t) hw u0) h =
-      if ((lastState u0 h).ctl 0).pc = 1 then
+      if ((lastState u0 h).ctl 0).pc = 4 then
         (r290LabConst (M := M) (t := t) hw (lastState u0 h), r290SuccConst (M := M) (t := t) hw (lastState u0 h))
-      else if ((lastState u0 h).ctl 0).pc = 2 then
+      else if ((lastState u0 h).ctl 0).pc = 5 then
         (r290LabJump (M := M) (t := t) hw (lastState u0 h), r290SuccJump (M := M) (t := t) hw (lastState u0 h))
       else (none, lastState u0 h) := rfl
   rw [hchoice]
@@ -212,11 +212,11 @@ theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     · rw [hpc, hcode]
       simp only [↓reduceIte]
     · exact Exec.const 0 7
-  · rw [if_neg (by omega : ¬ ((lastState u0 h).ctl 0).pc = 1), if_pos hpc]
+  · rw [if_neg (by omega : ¬ ((lastState u0 h).ctl 0).pc = 4), if_pos hpc]
     refine Or.inl (CStep.act hnotfinal (hout 0) hstarted0 (hended 0) ?_ ?_)
     · rw [hpc, hcode]
-      simp only [show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
-    · exact Exec.jump 1
+      simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+    · exact Exec.jump 4
 
 /-- The acting adversary answers each question at most once: it answers none. -/
 theorem actAdv290_once {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} :
@@ -231,16 +231,16 @@ theorem actAdv290_label {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {h : 
     ∃ v d cell w rd, ((actAdv290 (M := M) (t := t) hw u0) h).1 =
       some (.act 0 none v d cell w rd) := by
   have hchoice : (actAdv290 (M := M) (t := t) hw u0) h =
-      if ((lastState u0 h).ctl 0).pc = 1 then
+      if ((lastState u0 h).ctl 0).pc = 4 then
         (r290LabConst (M := M) (t := t) hw (lastState u0 h), r290SuccConst (M := M) (t := t) hw (lastState u0 h))
-      else if ((lastState u0 h).ctl 0).pc = 2 then
+      else if ((lastState u0 h).ctl 0).pc = 5 then
         (r290LabJump (M := M) (t := t) hw (lastState u0 h), r290SuccJump (M := M) (t := t) hw (lastState u0 h))
       else (none, lastState u0 h) := rfl
   rw [hchoice]
   rcases hpc with hpc | hpc
   · rw [if_pos hpc]
     exact ⟨_, _, _, _, _, rfl⟩
-  · rw [if_neg (by omega : ¬ ((lastState u0 h).ctl 0).pc = 1), if_pos hpc]
+  · rw [if_neg (by omega : ¬ ((lastState u0 h).ctl 0).pc = 4), if_pos hpc]
     exact ⟨_, _, _, _, _, rfl⟩
 
 /-- After three steps of the acting adversary from a start at the constant, three acts counted. -/
@@ -342,8 +342,8 @@ theorem k3m1_nv290_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (actAdv290_valid (r290x_code hE) r290x_outside (inv290r_init (r290x_entry hE)))
     actAdv290_once
   have hb := hexpB 0 1 hx 3
-  have hpcInit : ((M.init r290x).ctl 0).pc = 1 := by
-    show (Ctl.init (M.code r290x) 0).pc = 1
+  have hpcInit : ((M.init r290x).ctl 0).pc = 4 := by
+    show (Ctl.init (M.code r290x) 0).pc = 4
     simp only [Ctl.init, r290x_entry hE]
   rw [actAdv290_exp3 hpcInit] at hb
   norm_num at hb
