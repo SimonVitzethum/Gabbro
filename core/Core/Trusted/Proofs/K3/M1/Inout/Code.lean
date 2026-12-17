@@ -220,7 +220,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
-  have hdev := devicesOfText_inout hds hsess (ds := ds)
+  have hdev := devicesOfText_inout hds (fun d hd => Or.inl (hsess d hd)) (ds := ds)
   have hcode : M.code (printTextOf ds (inoutBody ds.length)) =
       elaborateText (printTextOf ds (inoutBody ds.length)) := by
     simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
@@ -285,7 +285,7 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
-  have hdev := devicesOfText_inout hds hsess (ds := ds)
+  have hdev := devicesOfText_inout hds (fun d hd => Or.inl (hsess d hd)) (ds := ds)
   have hcode : M.code (printTextOf ds (inoutBody ds.length)) =
       elaborateText (printTextOf ds (inoutBody ds.length)) := by
     simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
