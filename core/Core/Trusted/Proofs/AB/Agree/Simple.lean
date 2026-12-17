@@ -139,7 +139,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨⟨_, cell, hcell, _, hgen⟩, hloc, cell', hcell', hlo, hhi, hw, _, hexec, _⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
       have hbdd : via.loc + cell.size ≤ 2 ^ 64 := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -153,13 +153,13 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
           exact hmsn.2.2.2.2.1
         | _ => cases hsn
       refine ⟨hw, hloc, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-        ⟨c', du, cell.layout, ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
+        ⟨c', du, cell.layout, shp', ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
       · show (readRun (State.empty dom dR) [] run)[n]? = _
         rw [hev]
         show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-            cell.purpose du cell.layout) =
+            cell.purpose du cell.layout shp') =
           some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-            cell.purpose du cell.layout)
+            cell.purpose du cell.layout shp')
         rw [hgen]
       · cases hkind : cell.kind <;> cases hex : cell.exec
         · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
