@@ -42,7 +42,7 @@ def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop
   (∃ a size owner kind purpose st, x.Created a h.base size h.gen owner lb kind purpose ∧
     x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed) ∨
   ((∀ a size owner l kind purpose st, ¬ (x.Created a h.base size h.gen owner l kind purpose ∧
-    x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed) ∧ lb = 1 <<< 64))
+    x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed)) ∧ lb = 1 <<< 64)
 
 /-- No write stores data of a higher label than the label of its cell. -/
 def StoresWithinLabel (x : Execution) : Prop :=
