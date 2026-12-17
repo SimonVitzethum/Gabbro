@@ -161,7 +161,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
         intro n0
         exact ⟨max n0 a, Nat.le_max_left n0 a,
           pm_enabled_zero hf hcpu (hinv_all _) (hend0_all _ (Nat.le_max_right n0 a))⟩
-      have hsecond : ∀ (mp p : Nat), a ≤ mp → ((state mp).ctl 0).pc = p → p = 2 ∨ p = 6 →
+      have hsecond : ∀ (mp p : Nat), a ≤ mp → ((state mp).ctl 0).pc = p → p = 5 ∨ p = 9 →
           ∃ m, n ≤ m ∧ (AdvancesAt (elaborateText p_preempt) (deviceCtx p_preempt)
             (M.decl p_preempt).outside state label m 0 ∨
             (state m).ref.ended 0 = true ∨
@@ -333,7 +333,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                           exact hstep2) hA2.1
                         rw [hpc2] at h6
                         exact h6
-                      exact hsecond (m2 + 1) 6 (by omega) hpc6 (Or.inr rfl)
+                      exact hsecond (m2 + 1) 9 (by omega) hpc6 (Or.inr rfl)
                     | inr hB2 =>
                       cases hB2 with
                       | inl hB21 =>
