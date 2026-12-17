@@ -46,6 +46,8 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
       intro c' hc'
+      change ((upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next)) c').pc = pBigBase
       rw [updAtOther _ _ hc']
       exact hu.pcRange.2.2 c' hc'
     · exact dom_convert hu.dom (by omega) (by omega)
