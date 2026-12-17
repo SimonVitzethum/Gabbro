@@ -230,6 +230,9 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonef hblockedf hbad
+      | stopNow _ _ hstopin _ =>
+          rw [hinv0'.2.2.2] at hstopin
+          exact absurd hstopin List.not_mem_nil
   · have hbad : ∃ ch ∈ h, ch.1 = some .crash ∨ ∃ a v, ch.1 = some (.fault a v) := by
       by_contra hcon
       apply hfrozen
