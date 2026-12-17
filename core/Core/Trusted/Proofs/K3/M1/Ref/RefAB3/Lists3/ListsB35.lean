@@ -61,7 +61,7 @@ theorem rB13_textOk : ∀ s ∈ rB13S, StmtTextOk s := by
           exact stmtTextOk_switchDomain
 
 theorem rB13_wellFormed : WellFormedText rB13 :=
-  wellFormed_printNil rB13_textOk rB13_ne rfl (fun t ht => by
+  wellFormed_printNil rB13_textOk rB13_ne (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h

@@ -257,7 +257,7 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     exfalso
     rw [hreg0] at hpos
     exact absurd hpos (by omega)
-  | allocFail k sizeR label kind purpose layout execFlag =>
+  | allocFail k sizeR label kind purpose layout execFlag hfail =>
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
