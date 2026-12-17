@@ -36,7 +36,7 @@ theorem noninterferent_satisfiable (hw : Hw) :
       rfl
     · intro i j _ _
       exact ⟨Iff.rfl, Iff.rfl⟩
-  have hzero : (secretAnswer 0).SecretsZero (fun _ => false) 0 := by
+  have hzero : (secretAnswer 0).SecretsZero (fun _ => false) (fun _ => 0) 0 := by
     refine ⟨?_, ?_⟩
     · intro i c m hi _
       cases i with
@@ -67,7 +67,7 @@ theorem specDuration_erfuellbar :
     NoninterferentAt (fun x => x = specExec) hwZero (fun _ => false) (fun _ => true) (fun _ => 0)
         (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 ∧
       specExec.noiseList = [.spec 0 0 3 0 0 [] 0] := by
-  have hz : specExec.SecretsZero (fun _ => false) 0 := by
+  have hz : specExec.SecretsZero (fun _ => false) (fun _ => 0) 0 := by
     refine ⟨?_, ?_⟩
     · intro i c m hi _
       change [Ev.spec 0 0 3 0 0 [] 0][i]? = some _ at hi

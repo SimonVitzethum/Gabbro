@@ -53,14 +53,14 @@ theorem aReadEndZ_events :
 
 /-- No timed input at level `0` in the ending secret run. -/
 theorem aReadEndS_lowInputs :
-    (aReadOf aTrEndS).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 = [] := by
+    (aReadOf aTrEndS).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 = [] := by
   unfold aReadOf
   rw [aReadEndS_events]
   rfl
 
 /-- No timed input at level `0` in the ending zeroed run. -/
 theorem aReadEndZ_lowInputs :
-    (aReadOf aTrEndZ).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 = [] := by
+    (aReadOf aTrEndZ).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 = [] := by
   unfold aReadOf
   rw [aReadEndZ_events]
   rfl
@@ -87,7 +87,7 @@ theorem aReadEndZ_lowOutputs :
   rfl
 
 /-- The zeroed ending run has zero secrets at level `0`. -/
-theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside 0 := by
+theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside declIso.clearance 0 := by
   refine ⟨?_, ?_⟩
   · intro i c m hi _
     unfold aReadOf at hi

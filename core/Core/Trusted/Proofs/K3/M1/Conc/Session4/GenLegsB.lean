@@ -22,7 +22,7 @@ open Gabbro.Core.Goal.M1.Session
 theorem sessGen_execsB_secretsZero {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt)
     {h : Hw} (hc : h.cpuFaults = false) (ℓ : Nat) {x : Execution}
-    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
+    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → SessBEventForm e :=
     sessGen_b_class F hc hx
   refine ⟨?_, ?_⟩

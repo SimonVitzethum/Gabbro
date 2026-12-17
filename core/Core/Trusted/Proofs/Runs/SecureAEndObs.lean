@@ -199,7 +199,7 @@ theorem wallAt_ofList_append_recv {E E' : List Ev} {dom : Ctx → Nat}
 
 /-- Reading an answer above level `0` is no timed input at level `0`. -/
 theorem inputOf_recv_label1 {x : Execution} {c : Ctx} {m : Message} (hm : m.label = 1) (i : Nat) :
-    x.inputOf declIso.outside 0 i (some (.recv c m)) = none := by
+    x.inputOf declIso.outside declIso.clearance 0 i (some (.recv c m)) = none := by
   show (if Flows m.label 0 then some (Input.answer c m.qid m.label m.payload) else none) = none
   rw [hm, if_neg (show ¬Flows (1 : Nat) 0 from by decide)]
 
@@ -211,7 +211,7 @@ theorem lowInputs_ofList_append_recv {E E' : List Ev}
       | .recv _ m => m.label = 1
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1) :
-    (Execution.ofList (E ++ E') (fun _ => 0) none).lowInputs declIso.outside hwEnd.wall
+    (Execution.ofList (E ++ E') (fun _ => 0) none).lowInputs declIso.outside declIso.clearance hwEnd.wall
       hwEnd.isolated 0 = [] := by
   unfold Execution.lowInputs
   rw [List.filterMap_eq_nil_iff]
@@ -219,7 +219,7 @@ theorem lowInputs_ofList_append_recv {E E' : List Ev}
   rw [List.mem_range] at hi
   have hsize : (Execution.ofList (E ++ E') (fun _ => 0) none).size = (E ++ E').length := rfl
   rw [hsize, List.length_append] at hi
-  have hnone : (Execution.ofList (E ++ E') (fun _ => 0) none).inputOf declIso.outside 0 i
+  have hnone : (Execution.ofList (E ++ E') (fun _ => 0) none).inputOf declIso.outside declIso.clearance 0 i
       ((Execution.ofList (E ++ E') (fun _ => 0) none).event i) = none := by
     by_cases hiE : i < E.length
     · have hev : (E ++ E')[i]? = E[i]? := List.getElem?_append_left hiE
@@ -370,7 +370,7 @@ theorem secretsZero_ofList_append_recv {E E' : List Ev}
       | .recv _ m => m.label = 1 ∧ m.payload = 0
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1 ∧ m.payload = 0) :
-    (Execution.ofList (E ++ E') (fun _ => 0) none).SecretsZero declIso.outside 0 := by
+    (Execution.ofList (E ++ E') (fun _ => 0) none).SecretsZero declIso.outside declIso.clearance 0 := by
   refine ⟨?_, ?_⟩
   · intro i c m hi _
     by_cases hiE : i < E.length

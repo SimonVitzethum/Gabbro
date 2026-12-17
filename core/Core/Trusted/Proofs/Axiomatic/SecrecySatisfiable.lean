@@ -385,7 +385,7 @@ def secWall : List (Ctx × Nat) → Nat := fun tl => (tl.map Prod.snd).sum
 
 /-- No timed input at level `0` in any prefix: the only answer has label `1`, and ticks are no inputs. -/
 theorem secZeroE_lowInputs {y : Execution} (hy : secZeroE y) :
-    y.lowInputs (fun _ => false) secWall (fun _ => false) 0 = [] := by
+    y.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 = [] := by
   simp only [secZeroE] at hy
   rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 

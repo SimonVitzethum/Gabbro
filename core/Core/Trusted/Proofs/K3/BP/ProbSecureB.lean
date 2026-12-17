@@ -206,8 +206,8 @@ theorem lowObsB_eq_of_chainEqv {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat}
         (M0.decl p0).clearance (M0.decl p0).release (M0.decl p0).level hw.isolated ℓ :=
     lowOutputs_agree_p0 hlastEqv hform
   have h2 := sharedSeen_agree hlastEqv hw.outsideTouches hw.wall
-  have h4 : (lastExec (M0.initDom p0) hs).lowInputs (M0.decl p0).outside hw.wall hw.isolated ℓ =
-      (lastExec (M0.initDom p0) hs').lowInputs (M0.decl p0).outside hw.wall hw.isolated ℓ :=
+  have h4 : (lastExec (M0.initDom p0) hs).lowInputs (M0.decl p0).outside (M0.decl p0).clearance hw.wall hw.isolated ℓ =
+      (lastExec (M0.initDom p0) hs').lowInputs (M0.decl p0).outside (M0.decl p0).clearance hw.wall hw.isolated ℓ :=
     lowInputs_agree_p0 hlastEqv hform
   have hseen : enabledSeenB (M0.execsB p0 hw) (M0.decl p0) hw.wall hw.isolated ℓ
         (M0.initDom p0) hs =

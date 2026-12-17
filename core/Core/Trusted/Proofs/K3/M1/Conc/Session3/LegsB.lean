@@ -23,7 +23,7 @@ open Gabbro.Core.Axiomatic
 /-- Every execution of the session body is secret-free at every level. -/
 theorem sess_execsB_secretsZero {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {h : Hw} (hc : h.cpuFaults = false) (ℓ : Nat) {x : Execution}
-    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
+    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → SessBEventForm e :=
     sess_b_class F hc hx
   refine ⟨?_, ?_⟩

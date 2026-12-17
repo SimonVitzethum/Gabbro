@@ -137,7 +137,7 @@ theorem pm_readRun_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, PmAllowed
 theorem pm_readOf_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_preempt h) (ℓ : Nat)
     {tr : List (Option CEv × CSys)} (htr : Trace (M.step p_preempt h) (M.init p_preempt) tr) :
-    (M.readOf p_preempt tr).SecretsZero (M.decl p_preempt).outside ℓ := by
+    (M.readOf p_preempt tr).SecretsZero (M.decl p_preempt).outside (M.decl p_preempt).clearance ℓ := by
   obtain ⟨v, hreach⟩ := trace_reachesBy htr
   obtain ⟨-, -, hallowed⟩ := pm_a_class_of hE hrows hreach
   have hform : ∀ ev ∈ AB.readRun (M.start p_preempt) [] (emitted CEv.emit (tr.map Prod.fst)),

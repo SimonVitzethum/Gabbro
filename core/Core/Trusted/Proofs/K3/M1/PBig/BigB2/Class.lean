@@ -127,9 +127,9 @@ theorem allowed_to_bevent {pw : Nat} {e : Ev} (hform : AllowedBEvBig pw 0 e)
 theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
     {h : Hw} (hc : h.cpuFaults = false) {x : Execution}
     (hx : M.execsB p_big h x) :
-    ∀ (hh : Handle) (lb : Nat), x.CellLabel hh lb → lb = 0 ∨ lb = 1 <<< 64 := by
-  intro hh lb hl
-  rcases hl with ⟨a, size, owner, kind, purpose, ha⟩ | ⟨_, hlb⟩
+    ∀ (i : Nat) (hh : Handle) (lb : Nat), x.CellLabel i hh lb → lb = 0 ∨ lb = 1 <<< 64 := by
+  intro i hh lb hl
+  rcases hl with ⟨a, size, owner, kind, purpose, st, ha, -, -⟩ | ⟨_, hlb⟩
   · obtain ⟨c, dur, ly, shp, hev⟩ := ha
     obtain ⟨hexec, -, -, -, -, -⟩ := hx
     obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
