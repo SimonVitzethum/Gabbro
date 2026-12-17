@@ -107,6 +107,7 @@ theorem allocRequests_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : 
     have hev : (recvMap φ x).event k = some (φ k e) := by
       show (x.event k).map (φ k) = some (φ k e)
       rw [hk]
+      rfl
     rw [hev]
     rcases hφ k e with h1 | ⟨c, m, m', rfl, h2, -, -, -⟩
     · rw [h1]
