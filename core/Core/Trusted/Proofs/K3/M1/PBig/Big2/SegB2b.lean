@@ -468,19 +468,19 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     unfold PBigFailAt
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
       refine Or.inl ?_
       rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
@@ -489,13 +489,13 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
         exact absurd h01 (by decide)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by intro hh; simp only [updAtSelf] at hh; dsimp only [] at hh; omega)
+      exact absurd h (by omega)
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
   · show (u.ctl 0).pc ≤ pBigBase + 21
