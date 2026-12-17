@@ -41,7 +41,7 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 :=
     le_trans (Nat.mul_le_mul
       ((Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen) 2).trans
-        (by rw [pBigBase_eq]; exact Nat.le_of_ble_eq_true rfl)) (le_refl 512))
+        (by rw [pBigBase_eq])) (le_refl 512))
       (le_trans (Nat.mul_le_mul (Nat.le_of_ble_eq_true rfl) (le_refl 512))
         (by rw [show (256 : Nat) * 512 = 2 ^ 17 from rfl]
             exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl)
