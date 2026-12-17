@@ -347,7 +347,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
         | here => cases huo
         | silent dm2 w2 hown2 hins2 hs2 hdm2 hsub2 => cases hown2
       | cons p0 evs1 =>
-        set t'jump : TCtl := { t with pc := 2 } with ht'jumpdef
+        set t'jump : TCtl := { t with pc := 5 } with ht'jumpdef
         have hs' : Silent y h.hash 0 (nextIndex y evs)
             (t.atJoin (M.code txt).joinAt) (Instr.jump 5) t'jump := by
           rw [sess_atJoin_eq_of_ctl_nil hctl]
