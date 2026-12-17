@@ -61,13 +61,14 @@ theorem bInv_touch {code : Code} {F : Nat → TCtl → Prop} {t : TCtl} {p : Pen
   exact ⟨ins, hins, hF⟩
 
 /-- The instruction obligation of a silent instruction at `(t.pc, ins)`: every silent
-    successor the machine can take, with every owed record the thread can attach,
-    keeps the invariant. Proved per instruction kind (const, arith, jump, branch,
-    take, hash, message reads, pick, flush) in the segment files. -/
+    successor the machine can take, with every owed record the thread can attach whose
+    view stands at the fetched address, keeps the invariant. Proved per instruction
+    kind (const, arith, jump, branch, take, hash, message reads, pick, flush) in the
+    segment files. -/
 def SilentObl (code : Code) (F : Nat → TCtl → Prop) {x : Execution}
     {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} (t : TCtl) (ins : Instr) : Prop :=
   ∀ t', Silent x hashf c n (t.atJoin code.joinAt) ins t' →
-    ∀ (v : View) (tc : Touch) (cell w : Nat),
+    ∀ (v : View) (tc : Touch) (cell w : Nat), v.pc = t.pc →
       BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ }
 
 /-- A silent B step keeps a generic B invariant under its instruction obligation. -/
@@ -75,21 +76,21 @@ theorem bInv_silent_step {code : Code} {F : Nat → TCtl → Prop} {x : Executio
     {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hs : Silent x hashf c n (t.atJoin code.joinAt) ins t')
     (hobl : SilentObl code F (x := x) (hashf := hashf) (c := c) (n := n) t ins) :
-    ∀ (v : View) (tc : Touch) (cell w : Nat),
+    ∀ (v : View) (tc : Touch) (cell w : Nat), v.pc = t.pc →
       BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ } :=
   hobl t' hs
 
 /-- The instruction obligation of an emitting instruction at `(t.pc, ins)`: every
     emitted event is allowed and every successor, with every owed record the thread
-    can attach, keeps the invariant. Proved per instruction kind in the segment
-    files. -/
+    can attach whose view stands at the fetched address, keeps the invariant. Proved
+    per instruction kind in the segment files. -/
 def EmitObl (code : Code) (F : Nat → TCtl → Prop) (Allowed : Ctx → Ev → Prop)
     {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (t : TCtl)
     (ins : Instr) : Prop :=
   ∀ (e : Ev) (t' : TCtl),
     Emits x hw dur c i (t.atJoin code.joinAt) ins e t' →
     Allowed c e ∧
-    ∀ (v : View) (tc : Touch) (cell w : Nat),
+    ∀ (v : View) (tc : Touch) (cell w : Nat), v.pc = t.pc →
       BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ }
 
 /-- An emitting B step keeps a generic B invariant and emits an allowed event,
@@ -100,7 +101,7 @@ theorem bInv_emit_step {code : Code} {F : Nat → TCtl → Prop}
     (hem : Emits x hw dur c i (t.atJoin code.joinAt) ins e t')
     (hobl : EmitObl code F Allowed (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t ins) :
     Allowed c e ∧
-    ∀ (v : View) (tc : Touch) (cell w : Nat),
+    ∀ (v : View) (tc : Touch) (cell w : Nat), v.pc = t.pc →
       BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ } :=
   hobl e t' hem
 

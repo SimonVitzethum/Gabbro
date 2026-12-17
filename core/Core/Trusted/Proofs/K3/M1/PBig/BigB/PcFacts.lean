@@ -14,14 +14,18 @@ open Gabbro.Core.Axiomatic
   The pc-indexed facts of `p_big` over machine B (assignment K3-BB1, step 2): the
   control-visible part of the A-side clauses of `PBigInv` (`PBig/Big/Inv.lean`) —
   labels off register `9`, the release flag off register `6`, the values of registers
-  `0`, `2`, `3`, `5` in the segment ranges that establish them, the shapes of the
-  handle registers `1`, `2`, `3`, `4` once their allocations stand (a writable handle
-  with its base bounded by `2 ^ 64`; the cell kind and purpose are state facts of
-  machine A, not of a B control), their distinctness, the answer in register `1`, and
-  the owed correspondence: an owed instruction was fetched at or before the current
-  address. The initial control and closing of branches keep these facts below; the
-  per-address obligations that keep them across each instruction are the segment
-  files still to come.
+  `0`, `2`, `3`, `5` in the segment ranges that establish them, the answer in register
+  `1`, and the owed correspondence: an owed instruction was fetched at or before the
+  current address.
+
+  The handle clauses are weaker than their A-side originals, of necessity: on machine
+  B an allocation can fail (the outside party `1` can allocate a page cell covering
+  every base a 512-word allocation could take, so `Emits.allocFail` is reachable at
+  every allocation of `p_big` and leaves the empty handle), and a page allocation
+  bounds its base by the page size, not by `512`. What every handle register in its
+  range holds is a handle whose base lies in the address word — the empty handle
+  included. The A-side distinctness of handle bases is a fact of the runtime
+  (`Disjoint`), not of a thread derivation, and is not claimed here.
 -/
 
 /-- The pc-indexed control facts of `p_big` over machine B. -/
@@ -30,11 +34,11 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
   (∀ e ∈ t.ctl, e.1 = 0) ∧
   (∀ r, r ≠ 6 → t.rel r = false) ∧
   ((pBigBase + 84 ≤ pc ∧ pc ≤ pBigBase + 86) → t.rel 6 = true ∧ t.reg 6 < 2 ^ 64) ∧
-  (((pc ≤ pBigBase + 4 ∨ pc = pBigBase + 17 ∨ pc = pBigBase + 18)) → t.reg 0 = 0) ∧
-  ((((pBigBase + 5 ≤ pc ∧ pc ≤ pBigBase + 16) ∨
-    (pBigBase + 19 ≤ pc ∧ pc ≤ pBigBase + 103))) → t.reg 0 = 512) ∧
+  ((pc ≤ pBigBase + 4 ∨ pc = pBigBase + 17 ∨ pc = pBigBase + 18) → t.reg 0 = 0) ∧
+  (((pBigBase + 5 ≤ pc ∧ pc ≤ pBigBase + 16) ∨
+    (pBigBase + 19 ≤ pc ∧ pc ≤ pBigBase + 103)) → t.reg 0 = 512) ∧
   ((pBigBase + 104 ≤ pc) → t.reg 0 = 0) ∧
-  ((((pBigBase + 21 ≤ pc ∧ pc ≤ pBigBase + 24) ∨
+  (((pBigBase + 21 ≤ pc ∧ pc ≤ pBigBase + 24) ∨
     (pBigBase + 28 ≤ pc ∧ pc ≤ pBigBase + 31) ∨
     (pBigBase + 38 ≤ pc ∧ pc ≤ pBigBase + 40) ∨
     (pBigBase + 44 ≤ pc ∧ pc ≤ pBigBase + 47) ∨
@@ -42,19 +46,19 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
     (pBigBase + 58 ≤ pc ∧ pc ≤ pBigBase + 60) ∨
     (pBigBase + 64 ≤ pc ∧ pc ≤ pBigBase + 66) ∨
     (pBigBase + 80 ≤ pc ∧ pc ≤ pBigBase + 85) ∨
-    (pBigBase + 93 ≤ pc ∧ pc ≤ pBigBase + 94))) → t.reg 2 = 7) ∧
-  ((((pBigBase + 22 ≤ pc ∧ pc ≤ pBigBase + 23) ∨
+    (pBigBase + 93 ≤ pc ∧ pc ≤ pBigBase + 94)) → t.reg 2 = 7) ∧
+  (((pBigBase + 22 ≤ pc ∧ pc ≤ pBigBase + 23) ∨
     (pBigBase + 29 ≤ pc ∧ pc ≤ pBigBase + 30) ∨
     pc = pBigBase + 39 ∨
     (pBigBase + 45 ≤ pc ∧ pc ≤ pBigBase + 46) ∨
     (pBigBase + 52 ≤ pc ∧ pc ≤ pBigBase + 53) ∨
     pc = pBigBase + 59 ∨ pc = pBigBase + 65 ∨
-    (pBigBase + 81 ≤ pc ∧ pc ≤ pBigBase + 83))) → t.reg 3 = 0) ∧
-  (((pc = pBigBase + 68 ∨ pc = pBigBase + 69 ∨ pc = pBigBase + 70 ∨
-    pc = pBigBase + 72 ∨ pc = pBigBase + 73 ∨ pc = pBigBase + 74)) →
+    (pBigBase + 81 ≤ pc ∧ pc ≤ pBigBase + 83)) → t.reg 3 = 0) ∧
+  ((pc = pBigBase + 68 ∨ pc = pBigBase + 69 ∨ pc = pBigBase + 70 ∨
+    pc = pBigBase + 72 ∨ pc = pBigBase + 73 ∨ pc = pBigBase + 74) →
     t.reg 3 = 1) ∧
-  (((pc = pBigBase + 1 ∨ pc = pBigBase + 102)) → t.reg 5 = 1) ∧
-  ((((pc = pBigBase + 15 ∨ (pBigBase + 20 ≤ pc ∧ pc ≤ pBigBase + 24) ∨
+  ((pc = pBigBase + 1 ∨ pc = pBigBase + 102) → t.reg 5 = 1) ∧
+  (((pc = pBigBase + 15 ∨ (pBigBase + 20 ≤ pc ∧ pc ≤ pBigBase + 24) ∨
     (pBigBase + 27 ≤ pc ∧ pc ≤ pBigBase + 31) ∨ pc = pBigBase + 34 ∨
     (pBigBase + 37 ≤ pc ∧ pc ≤ pBigBase + 40) ∨
     (pBigBase + 43 ≤ pc ∧ pc ≤ pBigBase + 47) ∨
@@ -64,20 +68,16 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
     (pBigBase + 69 ≤ pc ∧ pc ≤ pBigBase + 70) ∨
     (pBigBase + 73 ≤ pc ∧ pc ≤ pBigBase + 75) ∨
     (pBigBase + 78 ≤ pc ∧ pc ≤ pBigBase + 84))) →
-    ∃ b g, t.cap 1 = ⟨b, g, true⟩ ∧ b + 512 ≤ 2 ^ 64) ∧
-  ((((pBigBase + 6 ≤ pc ∧ pc ≤ pBigBase + 10) ∨
-    (pBigBase + 92 ≤ pc ∧ pc ≤ pBigBase + 94))) →
-    ∃ b g, t.cap 1 = ⟨b, g, true⟩ ∧ b + 512 ≤ 2 ^ 64) ∧
-  (((pBigBase + 79 ≤ pc ∧ pc ≤ pBigBase + 85)) →
-    ∃ b g, t.cap 4 = ⟨b, g, true⟩ ∧ b + 512 ≤ 2 ^ 64) ∧
-  (((pBigBase + 7 ≤ pc ∧ pc ≤ pBigBase + 11)) →
-    ∃ b g, t.cap 2 = ⟨b, g, true⟩ ∧ b + 512 ≤ 2 ^ 64) ∧
-  (((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 12)) →
-    ∃ b g, t.cap 3 = ⟨b, g, true⟩ ∧ b + 512 ≤ 2 ^ 64) ∧
-  (((pBigBase + 7 ≤ pc ∧ pc ≤ pBigBase + 10) → (t.cap 1).base ≠ (t.cap 2).base) ∧
-  ((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 10) → (t.cap 1).base ≠ (t.cap 3).base) ∧
-  ((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 11) → (t.cap 2).base ≠ (t.cap 3).base) ∧
-  ((pBigBase + 79 ≤ pc ∧ pc ≤ pBigBase + 84) → (t.cap 1).base ≠ (t.cap 4).base)) ∧
+    ∃ b g w, t.cap 1 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
+  (((pBigBase + 6 ≤ pc ∧ pc ≤ pBigBase + 10) ∨
+    (pBigBase + 92 ≤ pc ∧ pc ≤ pBigBase + 94)) →
+    ∃ b g w, t.cap 1 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
+  ((pBigBase + 79 ≤ pc ∧ pc ≤ pBigBase + 85) →
+    ∃ b g w, t.cap 4 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
+  ((pBigBase + 7 ≤ pc ∧ pc ≤ pBigBase + 11) →
+    ∃ b g w, t.cap 2 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
+  ((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 12) →
+    ∃ b g w, t.cap 3 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
   (∀ m, t.msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64) ∧
   (∀ p, t.owed = some p → p.view.pc ≤ pc)
 
@@ -86,28 +86,24 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
 theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
     PBigPcFacts pBigBase (TCtl.init (M.code p_big) c) := by
   refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
-    fun _ h => False.elim (List.not_mem_nil _ h),
+    fun _ h => by cases h,
     fun _ _ => rfl, fun h => absurd h (by omega),
     fun _ => rfl, fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
-    fun h => absurd h (by omega), fun h => absurd h (by omega),
-    fun h => absurd h (by omega), fun h => absurd h (by omega),
-    fun _ h => by cases h, fun _ h => by cases h⟩
+    fun h => absurd h (by omega), fun _ h => by cases h, fun _ h => by cases h⟩
 
 /-- Closing the branches at join addresses keeps the pc-indexed B facts of `p_big`:
     the join changes only the branch list, and a surviving branch label was there
     before. -/
-theorem pBigPcFacts_atJoin {pc : Nat} {t : TCtl} {ja : Nat → Option Nat}
-    (ht : PBigPcFacts pc t) : PBigPcFacts (t.atJoin ja).pc (t.atJoin ja) := by
+theorem pBigPcFacts_atJoin {t : TCtl} {ja : Nat → Option Nat}
+    (ht : PBigPcFacts t.pc t) : PBigPcFacts (t.atJoin ja).pc (t.atJoin ja) := by
   obtain ⟨hlab1, hlab2, hlab3, hctl, hrel1, hrel2, hreg01, hreg02, hreg03, hreg2, hreg30,
-    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hdist1, hdist2, hdist3, hdist4,
-    hmsg, howed⟩ := ht
+    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hmsg, howed⟩ := ht
   refine ⟨hlab1, hlab2, hlab3, ?_, hrel1, hrel2, hreg01, hreg02, hreg03, hreg2, hreg30,
-    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hdist1, hdist2, hdist3, hdist4,
-    hmsg, howed⟩
+    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hmsg, howed⟩
   intro e he
   exact hctl e (List.mem_filter.mp he).1
 
@@ -145,5 +141,19 @@ theorem pBigBInv_pc_range {M : CodeModel} (hM : M.elaborate = elaborateText) {t 
     pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 109 := by
   obtain ⟨ins, hins, -⟩ := ht
   exact pBig_instr_range hM hins
+
+/-- An instruction stands at every body address of `p_big`. -/
+theorem pBig_instr_exists {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
+    (hpc : pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) :
+    ∃ ins, (M.code p_big).instr pc = some ins := by
+  have hlen : (pc - pBigBase) < pBigS.length := by
+    rw [pBigS_length]
+    omega
+  have hs : pBigS[pc - pBigBase]? = some (pBigS[pc - pBigBase]'hlen) :=
+    List.getElem?_eq_some_iff.mpr ⟨hlen, rfl⟩
+  exact ⟨elaborateStmt (namedRegs p_big) (pBigS[pc - pBigBase]'hlen), by
+    have h1 : pBigBase + (pc - pBigBase) = pc := by omega
+    rw [← h1]
+    exact pBig_instr_at hM hs⟩
 
 end Gabbro.Core.Goal.M1.BigB
