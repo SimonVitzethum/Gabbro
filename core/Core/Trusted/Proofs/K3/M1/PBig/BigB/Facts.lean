@@ -223,7 +223,7 @@ theorem pBig_instrCases_at {M : CodeModel} (hM : M.elaborate = elaborateText)
   rw [Nat.add_sub_cancel' hlo2] at hi2
   rw [hi2] at hins
   injection hins with hins
-  exact hins
+  exact hins.symm
 
 /-- The facts bundle at `p_big` for a code model whose elaboration is the
     reference elaboration: the body instructions from `pBigS`, the declaration
@@ -256,160 +256,160 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
       | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
       | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
       | ⟨hlo, hhi⟩
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigBranchSeg) (off := 0)
-      (fun j hj => pBigS_branch hj) hlo hhi hins
-    have hjlen' : j < 4 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigCryptoWrapSeg) (off := 4)
-      (fun j hj => pBigS_cryptoWrap hj) hlo hhi hins
-    have hjlen' : j < 18 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM
-      (seg := pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) (off := 22
-      )
-      (fun j hj => pBigS_allocFree1 hj) hlo hhi hins
-    have hjlen' : j < 5 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAllocFailSeg) (off := 27)
-      (fun j hj => pBigS_allocFail hj) hlo hhi hins
-    have hjlen' : j < 2 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAccessSeg) (off := 29)
-      (fun j hj => pBigS_access hj) hlo hhi hins
-    have hjlen' : j < 9 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigSwapSeg) (off := 38)
-      (fun j hj => pBigS_swap hj) hlo hhi hins
-    have hjlen' : j < 9 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM
-      (seg := pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) (off := 47
-      )
-      (fun j hj => pBigS_allocFree2 hj) hlo hhi hins
-    have hjlen' : j < 5 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigQuarantineSeg) (off := 52)
-      (fun j hj => pBigS_quarantine hj) hlo hhi hins
-    have hjlen' : j < 8 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigEraseSeg) (off := 60)
-      (fun j hj => pBigS_erase hj) hlo hhi hins
-    have hjlen' : j < 9 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigPersistSeg) (off := 69)
-      (fun j hj => pBigS_persist hj) hlo hhi hins
-    have hjlen' : j < 9 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigProtectSeg) (off := 78)
-      (fun j hj => pBigS_protect hj) hlo hhi hins
-    have hjlen' : j < 8 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigRevokeSeg) (off := 86)
-      (fun j hj => pBigS_revoke hj) hlo hhi hins
-    have hjlen' : j < 8 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigGrantSeg) (off := 94)
-      (fun j hj => pBigS_grant hj) hlo hhi hins
-    have hjlen' : j < 6 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigShareSeg) (off := 100)
-      (fun j hj => pBigS_share hj) hlo hhi hins
-    have hjlen' : j < 7 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigCtEqSeg) (off := 107)
-      (fun j hj => pBigS_ctEq hj) hlo hhi hins
-    have hjlen' : j < 16 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigReleasedSeg) (off := 123)
-      (fun j hj => pBigS_released hj) hlo hhi hins
-    have hjlen' : j < 1 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigHashSeg) (off := 124)
-      (fun j hj => pBigS_hash hj) hlo hhi hins
-    have hjlen' : j < 3 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigMacSeg) (off := 127)
-      (fun j hj => pBigS_mac hj) hlo hhi hins
-    have hjlen' : j < 7 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigFenceSeg) (off := 134)
-      (fun j hj => pBigS_fence hj) hlo hhi hins
-    have hjlen' : j < 1 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigLockSeg) (off := 135)
-      (fun j hj => pBigS_lock hj) hlo hhi hins
-    have hjlen' : j < 2 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigMarkSeg) (off := 137)
-      (fun j hj => pBigS_mark hj) hlo hhi hins
-    have hjlen' : j < 2 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAssertSeg) (off := 139)
-      (fun j hj => pBigS_assert hj) hlo hhi hins
-    have hjlen' : j < 2 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigSwitchSeg) (off := 141)
-      (fun j hj => pBigS_switch hj) hlo hhi hins
-    have hjlen' : j < 2 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAuthSeg) (off := 143)
-      (fun j hj => pBigS_auth hj) hlo hhi hins
-    have hjlen' : j < 4 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
-  · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigTailSeg) (off := 147)
-      (fun j hj => pBigS_tail hj) hlo hhi hins
-    have hjlen' : j < 1 := hjlen
-    subst hieq; subst hjpc
-    interval_cases j
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigBranchSeg) (off := 0)
+        (fun j hj => pBigS_branch hj) hlo hhi hins
+      have hjlen' : j < 4 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigCryptoWrapSeg) (off := 4)
+        (fun j hj => pBigS_cryptoWrap hj) hlo hhi hins
+      have hjlen' : j < 18 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM
+        (seg := pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) (off := 22
+        )
+        (fun j hj => pBigS_allocFree1 hj) hlo hhi hins
+      have hjlen' : j < 5 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAllocFailSeg) (off := 27)
+        (fun j hj => pBigS_allocFail hj) hlo hhi hins
+      have hjlen' : j < 2 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAccessSeg) (off := 29)
+        (fun j hj => pBigS_access hj) hlo hhi hins
+      have hjlen' : j < 9 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigSwapSeg) (off := 38)
+        (fun j hj => pBigS_swap hj) hlo hhi hins
+      have hjlen' : j < 9 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM
+        (seg := pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) (off := 47
+        )
+        (fun j hj => pBigS_allocFree2 hj) hlo hhi hins
+      have hjlen' : j < 5 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigQuarantineSeg) (off := 52)
+        (fun j hj => pBigS_quarantine hj) hlo hhi hins
+      have hjlen' : j < 8 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigEraseSeg) (off := 60)
+        (fun j hj => pBigS_erase hj) hlo hhi hins
+      have hjlen' : j < 9 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigPersistSeg) (off := 69)
+        (fun j hj => pBigS_persist hj) hlo hhi hins
+      have hjlen' : j < 9 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigProtectSeg) (off := 78)
+        (fun j hj => pBigS_protect hj) hlo hhi hins
+      have hjlen' : j < 8 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigRevokeSeg) (off := 86)
+        (fun j hj => pBigS_revoke hj) hlo hhi hins
+      have hjlen' : j < 8 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigGrantSeg) (off := 94)
+        (fun j hj => pBigS_grant hj) hlo hhi hins
+      have hjlen' : j < 6 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigShareSeg) (off := 100)
+        (fun j hj => pBigS_share hj) hlo hhi hins
+      have hjlen' : j < 7 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigCtEqSeg) (off := 107)
+        (fun j hj => pBigS_ctEq hj) hlo hhi hins
+      have hjlen' : j < 16 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigReleasedSeg) (off := 123)
+        (fun j hj => pBigS_released hj) hlo hhi hins
+      have hjlen' : j < 1 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigHashSeg) (off := 124)
+        (fun j hj => pBigS_hash hj) hlo hhi hins
+      have hjlen' : j < 3 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigMacSeg) (off := 127)
+        (fun j hj => pBigS_mac hj) hlo hhi hins
+      have hjlen' : j < 7 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigFenceSeg) (off := 134)
+        (fun j hj => pBigS_fence hj) hlo hhi hins
+      have hjlen' : j < 1 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigLockSeg) (off := 135)
+        (fun j hj => pBigS_lock hj) hlo hhi hins
+      have hjlen' : j < 2 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigMarkSeg) (off := 137)
+        (fun j hj => pBigS_mark hj) hlo hhi hins
+      have hjlen' : j < 2 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAssertSeg) (off := 139)
+        (fun j hj => pBigS_assert hj) hlo hhi hins
+      have hjlen' : j < 2 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigSwitchSeg) (off := 141)
+        (fun j hj => pBigS_switch hj) hlo hhi hins
+      have hjlen' : j < 2 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigAuthSeg) (off := 143)
+        (fun j hj => pBigS_auth hj) hlo hhi hins
+      have hjlen' : j < 4 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    · obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigTailSeg) (off := 147)
+        (fun j hj => pBigS_tail hj) hlo hhi hins
+      have hjlen' : j < 1 := hjlen
+      subst hieq; subst hjpc
+      interval_cases j
+      all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
   · intro h hrows
     have hmac : ∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu) := by
       have hs : pBigS[132]? = some (.mac (.num 6) (.num 1) (.num 2) 3) := by
