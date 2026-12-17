@@ -74,7 +74,7 @@ theorem term_act_ask {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
 theorem term_act_const3 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 4)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 8)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
@@ -163,7 +163,7 @@ theorem term_act_const3 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
 theorem term_act_const4 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 5)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 9)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
@@ -248,7 +248,7 @@ theorem term_act_const4 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
 theorem term_act_const5 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 6)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 10)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
@@ -333,7 +333,7 @@ theorem term_act_const5 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
 theorem term_act_take {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 7)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 11)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
