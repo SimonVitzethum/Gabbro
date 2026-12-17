@@ -39,9 +39,13 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
       Path (implB E outside dur) P s ls t →
       ∃ t', t'.map Ev.untimed = t.map Ev.untimed ∧ Path (implB E outside dur) P s' ls t' := by
   intro ls t hp
+  revert hss
   induction hp generalizing s' with
-  | nil s => exact ⟨s', hss.symm, Path.nil s'⟩
+  | nil s =>
+    intro hss
+    exact ⟨s', hss.symm, Path.nil s'⟩
   | cons hstep hP _ ih =>
+    intro hss
     obtain ⟨e, x, hx, hstart, rfl, rfl⟩ := hstep
     have hm : (s ++ [e]).map Ev.untimed = (s' ++ [e]).map Ev.untimed := by
       simp only [List.map_append, List.map_cons, List.map_nil, hss]
@@ -71,7 +75,7 @@ theorem equiv_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
       cases l' with
       | nil => simp at hl
       | cons e' l' =>
-        simp only [List.map_cons, Option.some.injEq] at hl
+        simp only [List.map_cons, List.cons.injEq] at hl
         obtain ⟨heu, hlmap⟩ := hl
         have hctxe : e.ctx = e'.ctx := by rw [← ctx_untimed, ← ctx_untimed, heu]
         simp only [List.filter_cons, hctxe, ih hlmap]
@@ -81,34 +85,25 @@ theorem equiv_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
   · intro c
     exact (hctx c).trans (hfilter c hm)
   · intro x hx hstart
-    obtain ⟨y, hy, hystart, h1, h2⟩ :=
-      hcont1 x hx (startsWithUntimed_of_map_eq hstart hm.symm)
+    obtain ⟨y, hy, hystart, h1, h2⟩ := hcont1 x hx hstart
     refine ⟨y, hy, startsWithUntimed_of_map_eq hystart (by simp only [List.map_append, hm]), ?_, ?_⟩
     · intro k
       rw [← hlen]
       exact h1 k
     · intro k e₁ e₂ hx1 hx2
-      have hseen : e₂.shown outside dur (b' ++ (List.range k).filterMap
-          (fun j => y.event (b'.length + j))) =
-          e₂.shown outside dur (b ++ (List.range k).filterMap (fun j => y.event (b.length + j))) := by
-        rw [← hlen]
-        exact shown_eq_of_map_untimed (by simp only [List.map_append, hm.symm]) rfl outside dur
-      rw [hseen]
+      rw [← hlen] at hx2 ⊢
+      rw [← shown_eq_of_map_untimed hm rfl outside dur]
       exact h2 k e₁ e₂ hx1 hx2
   · intro x hx hstart
     obtain ⟨y, hy, hystart, h1, h2⟩ :=
-      hcont2 x hx (startsWithUntimed_of_map_eq hstart hm)
-    refine ⟨y, hy, startsWithUntimed_of_map_eq hystart (by simp only [List.map_append, hm.symm]), ?_, ?_⟩
+      hcont2 x hx (startsWithUntimed_of_map_eq hstart hm.symm)
+    refine ⟨y, hy, hystart, ?_, ?_⟩
     · intro k
-      rw [hlen]
+      rw [← hlen]
       exact h1 k
     · intro k e₁ e₂ hx1 hx2
-      have hseen : e₁.shown outside dur (b' ++ (List.range k).filterMap
-          (fun j => x.event (b'.length + j))) =
-          e₁.shown outside dur (b ++ (List.range k).filterMap (fun j => x.event (b.length + j))) := by
-        rw [← hlen]
-        exact shown_eq_of_map_untimed (by simp only [List.map_append, hm.symm]) rfl outside dur
-      rw [hseen]
+      rw [← hlen] at hx1 ⊢
+      rw [← shown_eq_of_map_untimed hm rfl outside dur]
       exact h2 k e₁ e₂ hx1 hx2
 def SegResultB (h : Hw) (s0 s : List Ev) (acc : List (Option (MB0 h).Label)) (e : Ev)
     (ls : List (Option (MB0 h).Label)) (t : List Ev) : Prop :=
