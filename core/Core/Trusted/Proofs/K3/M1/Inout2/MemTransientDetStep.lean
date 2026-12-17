@@ -377,7 +377,11 @@ theorem transient_det_mem {M : CodeModel} {txt : String} {base : Nat}
   | pass hinstr hpass htail ih =>
       intro done2 n2 l2 w2' ds2 _ _ _ _ _
       obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-        ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+        ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+      · subst hi
+        exact (Bool.false_ne_true hpass).elim
+      · subst hi
+        exact (Bool.false_ne_true hpass).elim
       · subst hi
         exact (Bool.false_ne_true hpass).elim
       · subst hi
@@ -400,14 +404,12 @@ theorem transient_det_mem {M : CodeModel} {txt : String} {base : Nat}
       intro done2 n2 l2 w2' ds2 h2 hpc hreg hcap hctl hlab
       exact transient_det_mem_alloc F hinstr htail ih h2 hpc hreg hcap hctl hlab
   | allocS base1 hinstr htail ih =>
-      intro done2 n2 l2 w2' ds2 _ _ _ _ _
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-        ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
-        simp only [reduceCtorEq] at hi
+      intro done2 n2 l2 w2' ds2 h2 hpc hreg hcap hctl hlab
+      exact transient_det_mem_allocS F hinstr htail ih h2 hpc hreg hcap hctl hlab
   | allocP base1 hinstr htail ih =>
       intro done2 n2 l2 w2' ds2 _ _ _ _ _
       obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-        ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
+        ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
         simp only [reduceCtorEq] at hi
   | squash hnotfits =>
       intro done2 n2 l2 w2' ds2 h2 hpc hreg hcap hctl hlab
