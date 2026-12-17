@@ -37,8 +37,7 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
     · exact genCapRange_ge h
     · exact linkPair_ge hp
   have hentry : (M.code p_big).entry c = pBigBase := pBig_entry F.elaborateEq c
-  rw [hentry] at hge
-  exact Nat.not_succ_le_self _ hge
+  omega
 
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
     body address (a jump or a taken branch). -/
@@ -64,19 +63,10 @@ theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-  all_goals cases hs with
-  | const r v => exact Or.inl rfl
-  | arith o r a b => exact Or.inl rfl
-  | jump k => exact Or.inr ⟨_, rfl⟩
-  | branchTaken r k _ => exact Or.inr ⟨_, rfl⟩
-  | branchNext r k _ => exact Or.inl rfl
-  | take m q j msg _ _ _ _ _ => exact Or.inl rfl
-  | takeNone m q _ => exact Or.inl rfl
-  | hash r a b => exact Or.inl rfl
-  | msgPresent r m => exact Or.inl rfl
-  | msgPayload r m => exact Or.inl rfl
-  | pick k i => exact Or.inl rfl
-  | flushTiming => exact Or.inl rfl
+  all_goals cases hs
+  all_goals first
+    | exact Or.inl rfl
+    | exact Or.inr ⟨_, rfl⟩
 
 /-- A silent step of `p_big` keeps the generation facts: the step does not write a
     handle register (there is no `pick` in `p_big`), so a used handle at the successor
