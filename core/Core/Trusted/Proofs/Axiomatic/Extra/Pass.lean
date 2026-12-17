@@ -21,9 +21,9 @@ def xGr : Execution := Execution.ofList evsGr (fun _ => 0)
 
 /-- Every event of the grant run is one of its two list entries. -/
 theorem xGr_cases : ∀ i (e : Ev), xGr.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .grant 0 3 hGr none) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .grant 0 3 hGr none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .grant 0 3 hGr none] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .grant 0 3 hGr none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -33,7 +33,7 @@ theorem xGr_cases : ∀ i (e : Ev), xGr.event i = some e →
 
 /-- Membership in the share list is one of the two entries. -/
 theorem xGr_mem_cases : ∀ {e : Ev}, e ∈ evsGr →
-    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .grant 0 3 hGr none := by
+    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .grant 0 3 hGr none 0 := by
   intro e he
   simp only [evsGr, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he

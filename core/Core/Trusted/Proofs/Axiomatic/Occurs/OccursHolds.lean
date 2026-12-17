@@ -20,8 +20,9 @@ theorem noLosesH0 : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursH0 l :=
   rcases h with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursH0 a _ hg
     cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursH0 d shp hf
-    cases hh
+  · rcases uniqFree l 0 occursH0 d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH0 hq
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH0 hr
@@ -41,8 +42,9 @@ theorem noLosesHe : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHe l :=
   rcases h with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHe a _ hg
     cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHe d shp hf
-    cases hh
+  · rcases uniqFree l 0 occursHe d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHe hq
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
@@ -62,8 +64,9 @@ theorem noLosesHkey : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHkey 
   rcases h with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHkey a _ hg
     cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHkey d shp hf
-    cases hh
+  · rcases uniqFree l 0 occursHkey d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHkey hq
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
@@ -83,8 +86,10 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
   rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨rfl, _, _, _, _⟩ := uniqGrant l 0 d occursH1 a _ hg
     exact (Nat.lt_irrefl 14) (occursHbForward 14 14 hli)
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursH1 d shp hf
-    cases hh
+  · rcases uniqFree l 0 occursH1 d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+        first | omega | (have hf2 := occursHbForward _ _ hli; omega)
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH1 hq
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
@@ -105,8 +110,10 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
   rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHq a _ hg
     cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHq d shp hf
-    cases hh
+  · rcases uniqFree l 0 occursHq d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+        first | omega | (have hf2 := occursHbForward _ _ hli; omega)
   · obtain ⟨rfl, _, _⟩ := uniqQuarantine l 0 occursHq hq
     exact (Nat.lt_irrefl 19) (occursHbForward 19 19 hli)
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHq hr
@@ -127,8 +134,10 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
   rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHf a _ hg
     cases hh
-  · obtain ⟨rfl, _, _, _⟩ := uniqFree l 0 occursHf d shp hf
-    exact (Nat.lt_irrefl 20) (occursHbForward 20 20 hli)
+  · rcases uniqFree l 0 occursHf d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+        first | omega | (have hf2 := occursHbForward _ _ hli; omega)
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHf hq
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHf hr
@@ -149,8 +158,10 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
   rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHr a _ hg
     cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHr d shp hf
-    cases hh
+  · rcases uniqFree l 0 occursHr d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+        first | omega | (have hf2 := occursHbForward _ _ hli; omega)
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHr hq
     cases hh
   · obtain ⟨rfl, _, _⟩ := uniqRevoke l 0 occursHr hr
@@ -171,8 +182,10 @@ theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Los
   rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHp a _ hg
     cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHp d shp hf
-    cases hh
+  · rcases uniqFree l 0 occursHp d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+        first | omega | (have hf2 := occursHbForward _ _ hli; omega)
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHp hq
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHp hr

@@ -21,7 +21,7 @@ theorem occursAtAccess : occursX.event 11 = some (.access occursH0 occursRead no
 
 theorem occursAtErase : occursX.event 13 = some (.erase 0 occursHe) := rfl
 
-theorem occursAtGrant : occursX.event 14 = some (.grant 0 0 occursH1 none) := rfl
+theorem occursAtGrant : occursX.event 14 = some (.grant 0 0 occursH1 none 0) := rfl
 
 theorem occursAtWrap : occursX.event 15 = some (.wrap 0 occursHkey 100) := rfl
 
@@ -49,7 +49,7 @@ theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
 theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 42 = some (.switchDomain 0 1) := rfl
+theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
@@ -68,15 +68,15 @@ theorem occursAtClause : occursX.event 37 = some (.clause 0 true) := rfl
 theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
 theorem occursAtLockWait : occursX.event 30 = some (.lockWait 0 7) := rfl
 theorem occursAtTick : occursX.event 38 = some (.tick 0 0 false) := rfl
-theorem occursAtTouch : occursX.event 43 = some (.touch 0 0 0) := rfl
-theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 [] 0) := rfl
-theorem occursAtNoise : occursX.event 45 = some (.noise 0 0) := rfl
+theorem occursAtTouch : occursX.event 50 = some (.touch 0 0 0) := rfl
+theorem occursAtSpec : occursX.event 51 = some (.spec 0 0 0 0 0 [] 0) := rfl
+theorem occursAtNoise : occursX.event 52 = some (.noise 0 0) := rfl
 
-theorem occursAtWriteBack : occursX.event 46 = some (.writeBack 1000) := rfl
+theorem occursAtWriteBack : occursX.event 53 = some (.writeBack 1000) := rfl
 
-theorem occursAtGlitch : occursX.event 47 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
+theorem occursAtGlitch : occursX.event 54 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
 
-theorem occursAtPreempt : occursX.event 48 = some (.preempt 0 1 []) := rfl
+theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 []) := rfl
 
 /-- The events of the allocation-failure witness run: one failed allocation. -/
 def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false]
