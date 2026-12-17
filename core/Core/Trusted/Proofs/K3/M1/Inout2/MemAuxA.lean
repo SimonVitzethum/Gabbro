@@ -207,17 +207,22 @@ theorem memCtlInv_set_next_zero {l : Ctl} (hl : MemCtlInv l) {r v : Nat}
   · show upd l.reg r (v % 2 ^ 64) 1 = 0
     rw [updAtOther _ _ (fun h => h1 h.symm)]
     exact hreg1
-  · intro x hx0 hx1 hx2 hx3 hx4
-    show upd l.reg r (v % 2 ^ 64) x = 0
-    by_cases hx : x = r
-    · subst hx
-      rcases hro with rfl | rfl | rfl | rfl
-      · exact (hx0 rfl).elim
-      · exact (hx2 rfl).elim
-      · exact (hx3 rfl).elim
-      · exact (hx4 rfl).elim
-    · rw [updAtOther _ _ hx]
-      exact hregO x hx0 hx1 hx2 hx3 hx4
+  · refine ⟨fun x hx0 hx1 hx2 hx3 hx4 hx8 => ?_, ?_⟩
+    · show upd l.reg r (v % 2 ^ 64) x = 0
+      by_cases hx : x = r
+      · subst hx
+        rcases hro with rfl | rfl | rfl | rfl
+        · exact (hx0 rfl).elim
+        · exact (hx2 rfl).elim
+        · exact (hx3 rfl).elim
+        · exact (hx4 rfl).elim
+      · rw [updAtOther _ _ hx]
+        exact hregO.1 x hx0 hx1 hx2 hx3 hx4 hx8
+    · show upd l.reg r (v % 2 ^ 64) 8 = 0 ∨ upd l.reg r (v % 2 ^ 64) 8 = 1
+      have h8ne : r ≠ 8 := by
+        rcases hro with rfl | rfl | rfl | rfl <;> omega
+      rw [updAtOther _ _ (fun h => h8ne h.symm)]
+      exact hregO.2
 
 /-- Advancing the address keeps the control invariant. -/
 theorem memCtlInv_next {l : Ctl} (hl : MemCtlInv l) : MemCtlInv l.next :=
@@ -241,5 +246,78 @@ theorem memCtlInv_allocCtl {l : Ctl} {cap : Cap} {cl : Nat} (hl : MemCtlInv l)
       exact hcl
     · rw [updAtOther _ _ hx]
       exact hcapLab x
+
+/-- Putting a handle in register `1` with label `0` and the status `0` or `1` in register
+    `8` with label `0` keeps the control invariant. -/
+theorem memCtlInv_allocS {l : Ctl} {cap : Cap} {cl nv : Nat} (hl : MemCtlInv l)
+    (hcl : cl = 0) (hnv : nv = 0 ∨ nv = 1) :
+    MemCtlInv (((l.withCap 1 cap).withCapLab 1 cl).set 8 nv 0) := by
+  obtain ⟨hlab, hrel, hmsg, hmsgLab, htaken, hctl, hcap, hcapLab, hreg4, hreg1,
+    hregO⟩ := hl
+  refine ⟨?_, ?_, hmsg, hmsgLab, htaken, hctl, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    show upd l.lab 8 0 x = 0
+    by_cases hx : x = 8
+    · rw [hx, updAtSelf]
+    · rw [updAtOther _ _ hx]
+      exact hlab x
+  · intro x
+    show upd l.rel 8 false x = false
+    by_cases hx : x = 8
+    · rw [hx, updAtSelf]
+    · rw [updAtOther _ _ hx]
+      exact hrel x
+  · intro x hx
+    show upd l.cap 1 cap x = noCap
+    rw [updAtOther _ _ hx]
+    exact hcap x hx
+  · intro x
+    show upd l.capLab 1 cl x = 0
+    by_cases hx : x = 1
+    · rw [hx, updAtSelf]
+      exact hcl
+    · rw [updAtOther _ _ hx]
+      exact hcapLab x
+  · show upd l.reg 8 (nv % 2 ^ 64) 4 = 0
+    rw [updAtOther _ _ (by omega : (4 : Nat) ≠ 8)]
+    exact hreg4
+  · show upd l.reg 8 (nv % 2 ^ 64) 1 = 0
+    rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 8)]
+    exact hreg1
+  · refine ⟨fun x hx0 hx1 hx2 hx3 hx4 hx8 => ?_, ?_⟩
+    · show upd l.reg 8 (nv % 2 ^ 64) x = 0
+      rw [updAtOther _ _ hx8]
+      exact hregO.1 x hx0 hx1 hx2 hx3 hx4 hx8
+    · show upd l.reg 8 (nv % 2 ^ 64) 8 = 0 ∨ upd l.reg 8 (nv % 2 ^ 64) 8 = 1
+      rw [updAtSelf]
+      rcases hnv with rfl | rfl
+      · exact Or.inl (by simp only [Nat.zero_mod])
+      · exact Or.inr (Nat.mod_eq_of_lt (by omega))
+
+/-- Opening a branch on a register of label `0` keeps the control invariant: the opened
+    label joins the register label with the label an earlier entry at this address may
+    carry, both `0`. -/
+theorem memCtlInv_branched {l : Ctl} (hl : MemCtlInv l) {r t : Nat} :
+    MemCtlInv (l.branched r t) := by
+  obtain ⟨hlab, hrel, hmsg, hmsgLab, htaken, hctl, hcap, hcapLab, hreg4, hreg1,
+    hregO⟩ := hl
+  refine ⟨hlab, hrel, hmsg, hmsgLab, htaken, ?_, hcap, hcapLab, hreg4, hreg1, hregO⟩
+  intro e he
+  change e ∈ (l.lab r ||| ((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0, l.pc) ::
+    l.ctl.filter (fun e => e.2 != l.pc) at he
+  simp only [List.mem_cons, List.mem_filter] at he
+  rcases he with rfl | ⟨he1, -⟩
+  · show l.lab r ||| ((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0 = 0
+    rw [hlab r]
+    cases hf : l.ctl.find? (fun e => e.2 == l.pc) with
+    | none =>
+      simp only [Option.map_none, Option.getD_none]
+      exact joinLabel_zero_zero
+    | some f =>
+      have hfmem : f ∈ l.ctl := List.mem_of_find?_eq_some hf
+      have hf1 : f.1 = 0 := hctl f hfmem
+      simp only [Option.map_some, Option.getD_some, hf1]
+      exact joinLabel_zero_zero
+  · exact hctl e he1
 
 end Gabbro.Core.Goal.M1.Inout

@@ -49,15 +49,16 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
   have hu0 := hu
   obtain ⟨hinv, hev, -⟩ := cstep_mem_class F hf hc hu hstep
   refine ⟨hinv, ?_⟩
-  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcell⟩ := hu0
+  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcellInv⟩ := hu0
   have hcellProp := href.2.2.2.2.2.1
   have hdur := href.2.2.2.2.1
-  rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, cell, w, rfl, hpc, hb⟩ |
+  rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, shp, cell, w, rfl, hpc, hb⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ | ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit]
@@ -65,8 +66,8 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
       True.intro, True.intro⟩ (allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro⟩ allSteps_nil)
   · have hemit : CEv.emit (some (.act 0 (some (.alloc 0 b 512 0 .data 0 d
-        (fun _ => some (0, 1)) false)) false d cell w false)) =
-        [.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false, .tick 0 d false,
+        (fun _ => some (0, 1)) false shp)) false d cell w false)) =
+        [.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false shp, .tick 0 d false,
           .touch 0 cell w] := rfl
     rw [hemit]
     refine allSteps_cons ⟨?_, True.intro, True.intro, True.intro, True.intro,
@@ -105,9 +106,19 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         [.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d,
           .tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit]
-    have hcorr := hcell (by omega)
-    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512, -, -⟩ :=
-      hcorr
+    have hsucc1 : ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+        (∃ cell, u.ref.cells b = some cell ∧ cell.state = .live ∧ cell.gen = g ∧
+          cell.size = 512) ∧
+        (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 ∧ b + 512 ≤ 2 ^ 64 ∧
+        (base + 7 ≤ (u.ctl 0).pc → u.ref.word b = 7) := by
+      rcases hcellInv.2 (by omega) with hs | hf
+      · obtain ⟨b', g', hcap1', hcellb', hheld', hb512', -, -, -, hword7', -⟩ := hs
+        exact ⟨b', g', hcap1', hcellb', hheld', hb512', hword7'⟩
+      · exfalso
+        rw [hcap] at hf
+        cases hf.1
+    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512,
+      hword7⟩ := hsucc1
     have hbb : b = b2 := (congrArg Cap.loc (hcap2.symm.trans hcap)).symm
     have hgg : g = g2 := (congrArg Cap.gen (hcap2.symm.trans hcap)).symm
     subst hbb
@@ -157,9 +168,19 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         [.access 0 ⟨b, g, true⟩ ⟨0, .read, b, .sc, 7, readsFrom u.ref b, 1, 0, 0⟩ none d,
           .tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit]
-    have hcorr := hcell (by omega)
-    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512, -,
-      hword7⟩ := hcorr
+    have hsucc1 : ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+        (∃ cell, u.ref.cells b = some cell ∧ cell.state = .live ∧ cell.gen = g ∧
+          cell.size = 512) ∧
+        (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 ∧ b + 512 ≤ 2 ^ 64 ∧
+        (base + 7 ≤ (u.ctl 0).pc → u.ref.word b = 7) := by
+      rcases hcellInv.2 (by omega) with hs | hf
+      · obtain ⟨b', g', hcap1', hcellb', hheld', hb512', -, -, -, hword7', -⟩ := hs
+        exact ⟨b', g', hcap1', hcellb', hheld', hb512', hword7'⟩
+      · exfalso
+        rw [hcap] at hf
+        cases hf.1
+    obtain ⟨b2, g2, hcap2, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512,
+      hword7⟩ := hsucc1
     have hbb : b = b2 := (congrArg Cap.loc (hcap2.symm.trans hcap)).symm
     have hgg : g = g2 := (congrArg Cap.gen (hcap2.symm.trans hcap)).symm
     subst hbb
@@ -243,6 +264,28 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
     rw [hemit]
     exact allSteps_cons ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
       True.intro, True.intro⟩ allSteps_nil
+  · have hemit : CEv.emit (some (.act 0 (some (.allocFail 0 512 0 .data 0 d
+        (fun _ => some (0, 1)) false)) false d cell w false)) =
+        [.allocFail 0 512 0 .data 0 d (fun _ => some (0, 1)) false, .tick 0 d false,
+          .touch 0 cell w] := rfl
+    rw [hemit]
+    exact allSteps_cons ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
+      True.intro, True.intro⟩ (allSteps_cons ⟨True.intro, True.intro, True.intro,
+      True.intro, True.intro, True.intro, True.intro⟩ (allSteps_cons ⟨True.intro,
+      True.intro, True.intro, True.intro, True.intro, True.intro, True.intro⟩
+      allSteps_nil))
+  · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+        [.tick 0 d false, .touch 0 cell w] := rfl
+    rw [hemit]
+    exact allSteps_cons ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
+      True.intro, True.intro⟩ (allSteps_cons ⟨True.intro, True.intro, True.intro,
+      True.intro, True.intro, True.intro, True.intro⟩ allSteps_nil)
+  · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+        [.tick 0 d false, .touch 0 cell w] := rfl
+    rw [hemit]
+    exact allSteps_cons ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
+      True.intro, True.intro⟩ (allSteps_cons ⟨True.intro, True.intro, True.intro,
+      True.intro, True.intro, True.intro, True.intro⟩ allSteps_nil)
 
 /-- The combined predicate on the emitted run of a `p_mem` run from its start. -/
 theorem memStepPred_allSteps {M : CodeModel} {txt : String} {base : Nat}
