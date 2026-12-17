@@ -129,7 +129,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       | isTrue h => h
       | isFalse h => absurd hk (fun hh => by rw [hinv_threads k h] at hh; cases hh)
   cases hstep with
-  | exec hk hdone hblocked hcode henc hexec _ _ _ =>
+  | exec hk hdone hblocked hcode henc hexec _ _ _ _ =>
       exact big_step_exec hS hT hinv_all hk hdone hblocked hcode hexec rfl rfl
   | drain hk hbuf =>
       rename_i k t p rest
@@ -154,9 +154,9 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · exact Or.inl h
         · rw [hbuf] at hbuf0
           cases hbuf0
-  | call hk hdone hcode _ _ _ _ _ _ _ =>
+  | call hk hdone hcode _ _ _ _ _ _ _ _ =>
       exact big_step_call hS hT hos hhw hinv_all hk hdone hcode rfl
-  | flush hk hdone hblocked hcode henc =>
+  | flush hk hdone hblocked hcode henc _ =>
       rename_i k t o
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -243,10 +243,10 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         cases hx
   | fault _ _ =>
       exact ⟨hinv_all, True.intro⟩
-  | glitch hcpu1 _ _ _ _ =>
+  | glitch hcpu1 _ _ _ _ _ =>
       rw [hcpuF] at hcpu1
       cases hcpu1
-  | spec hk _ _ _ =>
+  | spec hk _ _ _ _ =>
       exact ⟨hinv_all, hk_of_thread hk⟩
   | outside _ =>
       exact ⟨hinv_all, True.intro⟩
@@ -254,7 +254,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       exact ⟨hinv_all, True.intro⟩
   | sampled _ _ _ _ =>
       exact ⟨hinv_all, True.intro⟩
-  | trap hk hdone hblocked _ _ =>
+  | trap hk hdone hblocked _ _ _ =>
       rename_i k t r _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -290,7 +290,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       intro x hx
       change x ∈ s.flushing.erase (k, a) at hx
       exact hinv_flushing x (List.mem_of_mem_erase hx)
-  | wait hk hdone hcode hblocks _ =>
+  | wait hk hdone hcode hblocks _ _ =>
       rename_i k t _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -320,7 +320,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         change t.done = true at hd
         rw [hdone] at hd
         cases hd
-  | splitTrap hk hdone hblocked _ _ _ _ =>
+  | splitTrap hk hdone hblocked _ _ _ _ _ =>
       rename_i k t o r _ _ _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -355,7 +355,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       exact ⟨hinv_all, rfl⟩
-  | udTrap hk hdone hblocked _ =>
+  | udTrap hk hdone hblocked _ _ =>
       rename_i k t _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0

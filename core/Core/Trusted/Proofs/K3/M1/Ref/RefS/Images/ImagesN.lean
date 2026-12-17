@@ -84,7 +84,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
         have hword60 : S.word 60 = 60 := rfl
         have hword7 : S.word 7 = 7 := rfl
         cases hstep with
-        | exec hk hdone hblocked hcode henc hexec hbuf _ hsplit =>
+        | exec hk hdone hblocked hcode henc hexec hbuf _ hsplit _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, hrbx, hraxe, hrdx, hbuf_t, hdone_t⟩ |
               ⟨hrip, hrbx, hraxe, hrdx, hbuf_t, hdone_t⟩ |
@@ -156,7 +156,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               cases hbuf
             · rw [hbuf_t] at hbuf
               cases hbuf
-        | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+        | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, -, -, -, -, -⟩ | ⟨-, hrip, -⟩
@@ -168,7 +168,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               cases hcode
             · rw [hrip, hcode2] at hcode
               cases hcode
-        | flush hk hdone hblocked hcode henc =>
+        | flush hk hdone hblocked hcode henc _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, -, -, -, -, -⟩ | ⟨-, hrip, -⟩
@@ -197,11 +197,11 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               exact ⟨(s, S.SEv.fault a v), Or.inl rfl, rfl⟩
             rw [henv] at hmem
             cases hmem
-        | glitch hcpu' hv hk hdone hblocked =>
+        | glitch hcpu' hv hk hdone hblocked _ =>
             exfalso
             simp only [S.envSeq, List.filterMap_cons] at henv
             cases henv
-        | spec hk hdone hblocked htrans =>
+        | spec hk hdone hblocked htrans _ =>
             exact ⟨thr, hthreads, hphase, hmem⟩
         | outside hv =>
             rename_i party a v
@@ -216,7 +216,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             exact ⟨thr, hthreads, hphase, hmem⟩
         | sampled hcond hrun' hv hcast =>
             exact ⟨thr, hthreads, hphase, hmem⟩
-        | trap hk hdone hblocked hcode hnot =>
+        | trap hk hdone hblocked hcode hnot _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, -, -, -, -, -⟩ | ⟨-, hrip, -⟩
@@ -230,7 +230,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               cases hcode
         | flushDone hf =>
             exact ⟨thr, hthreads, hphase, hmem⟩
-        | wait hk hdone hcode hblocks hblocked =>
+        | wait hk hdone hcode hblocks hblocked _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, -, -, -, -, -⟩ | ⟨-, hrip, -⟩
@@ -242,7 +242,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               cases hcode
             · rw [hrip, hcode2] at hcode
               cases hcode
-        | splitTrap hk hdone hblocked henc hsplitd hcode haddr =>
+        | splitTrap hk hdone hblocked henc hsplitd hcode haddr _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, hrbx, hraxe, hrdx, hbuf_t, hdone_t⟩ | ⟨hdone_t, hrip, hbuf_t⟩
@@ -280,7 +280,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               cases hcode
             · rw [hrip, hcode2] at hcode
               cases hcode
-        | udTrap hk hdone hblocked hcode =>
+        | udTrap hk hdone hblocked hcode _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, -, -, -, -, -⟩ | ⟨hdone_t, hrip, hbuf_t⟩
@@ -355,7 +355,7 @@ theorem port6_concrete {img : S.SImage}
         have hb : ((t0.set .rbx 60).next).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega)
+        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t1 : S.Thread := (t0.set .rbx 60).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -374,7 +374,7 @@ theorem port6_concrete {img : S.SImage}
         have hb : ((t1.set .rax 7).next).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega)
+        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread := (t1.set .rax 7).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -447,7 +447,7 @@ theorem port6_concrete {img : S.SImage}
             [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega)
+        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t4 : S.Thread :=
     (t3.set .rdx (S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩))).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def

@@ -52,12 +52,14 @@ def Phase10 (s : S.SState) : Prop :=
     address, no flush in flight. -/
 def Weak10 (s : S.SState) : Prop :=
   ∃ t, (∀ j, s.threads j = if j = 0 then some t else none) ∧ t.buf = [] ∧
-    t.done = false ∧ t.blocked = false ∧ t.entry = 0 ∧ t.rip ≤ 4 ∧ s.flushing = []
+    t.done = false ∧ t.blocked = false ∧ t.entry = 0 ∧ t.rip ≤ 4 ∧ s.flushing = [] ∧
+    s.stopping = []
 
 /-- A gadget phase is a weak phase. -/
-theorem phase10_weak {s : S.SState} (hs : Phase10 s) : Weak10 s := by
+theorem phase10_weak {s : S.SState} (hs : Phase10 s) (hstop : s.stopping = []) :
+    Weak10 s := by
   obtain ⟨t, b, hthreads, hbuf, hdone, hblocked, hentry, hflushing, -, -, hphase⟩ := hs
-  refine ⟨t, hthreads, hbuf, hdone, hblocked, hentry, ?_, hflushing⟩
+  refine ⟨t, hthreads, hbuf, hdone, hblocked, hentry, ?_, hflushing, hstop⟩
   rcases hphase with ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ <;> omega
 
 /-- Relations between the starting and ending thread of a counted path or an
@@ -234,7 +236,7 @@ theorem ref10_concrete {img : S.SImage}
       have hb : ((t0.set .rbx 60).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t1 : S.Thread := (t0.set .rbx 60).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -261,7 +263,7 @@ theorem ref10_concrete {img : S.SImage}
           [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread :=
     (t1.set .rdx (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -317,7 +319,7 @@ theorem ref10_concrete {img : S.SImage}
           [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t3 : S.Thread :=
     (t2.set .rcx (S.read64 (t2.view su.mem) (t2.addr ⟨.rbx, 0⟩))).next with ht3def
   set sfin := execSucc su 0 t3 su.mem with hsfdef

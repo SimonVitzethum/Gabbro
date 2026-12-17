@@ -25,7 +25,7 @@ theorem sstep_exec_movRI_unique {code : Nat → Option S.SInstr} {os : S.Os}
   obtain ⟨s'', e, hstep, he, hs⟩ : ∃ s'' e, S.SStep code os hw s e s'' ∧
       e = S.SEv.exec 0 t0.rip ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
-  | exec hth' _ _ hcode' _ hexec _ _ _ =>
+  | exec hth' _ _ hcode' _ hexec _ _ _ _ =>
     injection he with hk _
     subst hk
     have ht : _ = t0 := Option.some.inj (hth'.symm.trans hth)
@@ -46,7 +46,7 @@ theorem sstep_exec_movRR_unique {code : Nat → Option S.SInstr} {os : S.Os}
   obtain ⟨s'', e, hstep, he, hs⟩ : ∃ s'' e, S.SStep code os hw s e s'' ∧
       e = S.SEv.exec 0 t0.rip ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
-  | exec hth' _ _ hcode' _ hexec _ _ _ =>
+  | exec hth' _ _ hcode' _ hexec _ _ _ _ =>
     injection he with hk _
     subst hk
     have ht : _ = t0 := Option.some.inj (hth'.symm.trans hth)
@@ -67,7 +67,7 @@ theorem sstep_exec_jmp_unique {code : Nat → Option S.SInstr} {os : S.Os}
   obtain ⟨s'', e, hstep, he, hs⟩ : ∃ s'' e, S.SStep code os hw s e s'' ∧
       e = S.SEv.exec 0 t0.rip ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
-  | exec hth' _ _ hcode' _ hexec _ _ _ =>
+  | exec hth' _ _ hcode' _ hexec _ _ _ _ =>
     injection he with hk _
     subst hk
     have ht : _ = t0 := Option.some.inj (hth'.symm.trans hth)
@@ -89,7 +89,7 @@ theorem sstep_call_unique {code : Nat → Option S.SInstr} {os : S.Os}
   obtain ⟨s'', e, hstep, he, hs⟩ : ∃ s'' e, S.SStep code os hw s e s'' ∧
       e = S.SEv.call 0 n args r ps ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
-  | call hth' _ _ _ _ _ _ _ _ _ =>
+  | call hth' _ _ _ _ _ _ _ _ _ _ =>
     injection he with hk _ _ hr hps
     subst hk
     subst hr
@@ -108,7 +108,7 @@ theorem sstep_wait_unique {code : Nat → Option S.SInstr} {os : S.Os}
   obtain ⟨s'', e, hstep, he, hs⟩ : ∃ s'' e, S.SStep code os hw s e s'' ∧
       e = S.SEv.wait 0 ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
-  | wait hth' _ _ _ _ =>
+  | wait hth' _ _ _ _ _ =>
     injection he with hk
     subst hk
     have ht : _ = t0 := Option.some.inj (hth'.symm.trans hth)

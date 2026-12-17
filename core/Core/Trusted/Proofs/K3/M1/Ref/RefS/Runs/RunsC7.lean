@@ -122,6 +122,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (by
       rw [hrax2]
       exact generic_answer_other (by omega) (by omega) (by omega) (by omega) (by omega))
+    (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s3 := S.callState S.genericOs hw s2 0 t2 0 [] with hs3def
   have hrun : S.SRun (M.simage (rText [.switch 10006 10006])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),

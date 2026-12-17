@@ -249,7 +249,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (fun k r v h => by cases h) (fun party a v h => by cases h),
               envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
                 (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
-      | flush _ _ _ _ _ =>
+      | flush _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
       | evict =>
           rename_i w
@@ -285,7 +285,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             rw [h1, h2, henv]
       | fault _ _ =>
           simp only [sClassP0] at hclass
-      | glitch _ _ _ _ _ =>
+      | glitch _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
       | spec hk hdone hblocked htrans hstopn =>
           rename_i k t sc obs
@@ -319,19 +319,19 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
           · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
               (fun k r v h => by cases h) (fun party a v h => by cases h)]
             exact henv
-      | trap _ _ _ _ _ =>
+      | trap _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
       | stopNow _ _ _ _ =>
           simp only [sClassP0] at hclass
       | flushDone _ =>
           simp only [sClassP0] at hclass
-      | wait _ _ _ _ _ =>
+      | wait _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
-      | splitTrap _ _ _ _ _ _ _ =>
+      | splitTrap _ _ _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
       | outsideOffer _ _ _ _ =>
           simp only [sClassP0] at hclass
-      | udTrap _ _ _ _ =>
+      | udTrap _ _ _ _ _ =>
           simp only [sClassP0] at hclass
 
 /-- Portability of the image of `p0` on S. -/

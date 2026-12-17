@@ -163,7 +163,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           ((S.implS img os hw).error l = true ∨ (S.implS img os hw).probe l = some c ∨
             (S.implS img os hw).peek l = true ∨ (S.implS img os hw).midCan s l c = true))
       s ls t n) : False := by
-  obtain ⟨t0, hthreads, -, -, -, -, -, -⟩ := hs
+  obtain ⟨t0, hthreads, -, -, -, -, -, -, -⟩ := hs
   have hnone : s.threads c = none := by
     rw [hthreads c, if_neg hc]
   have hp := h.path

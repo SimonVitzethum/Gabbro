@@ -25,7 +25,7 @@ theorem exec_thread_rip {os : S.Os} {hw : S.SHw} {s u : S.SState} {k rip : Nat}
     (hstep : S.SStep (M0.simage p0).code os hw s (.exec k rip) u) :
     ∃ t, s.threads k = some t ∧ t.rip = rip := by
   cases hstep with
-  | exec hk _ _ _ _ _ _ _ _ => exact ⟨_, hk, rfl⟩
+  | exec hk _ _ _ _ _ _ _ _ _ => exact ⟨_, hk, rfl⟩
 
 /-- A filterMap that is nowhere defined is empty. -/
 theorem filterMap_nil_of_forallS {α β : Type} {f : α → Option β} {l : List α}
