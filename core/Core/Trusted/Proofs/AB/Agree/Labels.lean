@@ -28,7 +28,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
   obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
-  rcases hlb with ⟨a, size, owner, kind, purpose, st, c₁, d₁, y₁, shp₁, ha, -, -⟩ | ⟨hnone, _⟩
+  rcases hlb with ⟨a, size, owner, kind, purpose, st, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
   · have ha' : (readX dom dR run).event a =
         some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
       rw [← hgen]
