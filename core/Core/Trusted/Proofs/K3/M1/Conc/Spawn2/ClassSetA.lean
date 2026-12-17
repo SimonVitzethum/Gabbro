@@ -88,8 +88,8 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
           rw [if_pos hnewcond]
           exact hregv.symm
         · rw [if_neg hnewcond]
-          have hnv : ¬ (((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨
-              ((u.ctl 0).pc + 1) = 4) := fun hh => hnewcond ⟨rfl, rfl, hh⟩
+          have hnv : ¬ (((u.ctl 0).pc + 1) = 5 ∨ ((u.ctl 0).pc + 1) = 6 ∨
+              ((u.ctl 0).pc + 1) = 7) := fun hh => hnewcond ⟨rfl, rfl, hh⟩
           rw [if_neg hnv] at hregv
           exact hregv.symm
       · have hcond2 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
@@ -116,12 +116,12 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
         rw [hpc0new]
         show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 l 0 = _
         rw [updAtSelf]
-        by_cases hnewcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ ((u.ctl 0).pc + 1) = 5
+        by_cases hnewcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ ((u.ctl 0).pc + 1) = 8
         · rw [if_pos hnewcond.2.2] at hlabv
           rw [if_pos hnewcond]
           exact hlabv.symm
         · rw [if_neg hnewcond]
-          have hnv : ¬ ((u.ctl 0).pc + 1) = 5 := fun hh => hnewcond ⟨rfl, rfl, hh⟩
+          have hnv : ¬ ((u.ctl 0).pc + 1) = 8 := fun hh => hnewcond ⟨rfl, rfl, hh⟩
           rw [if_neg hnv] at hlabv
           exact hlabv.symm
       · have hcond2 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
