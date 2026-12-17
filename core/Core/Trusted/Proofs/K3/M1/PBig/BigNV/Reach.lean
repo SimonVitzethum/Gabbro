@@ -316,7 +316,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
             rw [hpcu] <;> first
               | exact (hn22 rfl).elim
               | exact (hn123 rfl).elim
-              | repeat (first | exact Or.inl rfl | apply Or.inr)
+              | repeat (first | exact Or.inl rfl | exact rfl | apply Or.inr)
         obtain ⟨rb, tg, hi_eq, htg, -⟩ := hc12 hdisj
         have hdis := hc8 rb tg hi_eq
         have hregne : ((u.ctl 0).atJoin (M.code p_big)).reg rb ≠ 0 := by
@@ -339,12 +339,12 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · intro hbad
           rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
             rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-            rcases hbad with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-            rfl | rfl | rfl | rfl | rfl | rfl
+            rcases hbad with h | h | h | h | h | h | h | h | h | h | h | h | h |
+            h | h <;> cases h
         · intro hbad
           rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
             rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-            rcases hbad with rfl | rfl
+            rcases hbad with h | h <;> cases h
         · intro hbad
           rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
             rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
