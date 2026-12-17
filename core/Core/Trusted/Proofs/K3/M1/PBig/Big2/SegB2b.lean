@@ -359,8 +359,8 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
           · exact h
         exact hu.content.2 ⟨⟨by omega, by omega⟩, hreg8⟩
       · intro h
+        have h1 : pBigBase + 138 ≤ pBigBase + 9 := ha9 ▸ h
         omega
-      · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
