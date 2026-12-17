@@ -179,7 +179,7 @@ theorem thread_term_class {C : Code}
     obtain ⟨hstopforms, hstoptick, -⟩ := htail
     have hticks1 : ticksOf evs ≤ 1 :=
       ticksOf_le_one_stop hstoptick (List.pairwise_cons.mp hpair).2
-    have hpc13 : t.pc = 13 := by
+    have hpc13 : t.pc = 17 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr t.pc .stop hins <;> first | exact h1 | cases h2
