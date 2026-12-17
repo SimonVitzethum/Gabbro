@@ -60,7 +60,9 @@ inductive Instr where
   | jump (t : Nat)
   /-- Go to `t` when register `r` is not zero, else to the next instruction. -/
   | branch (r : Reg) (t : Nat)
-  /-- Allocate a cell of `size` words; the handle goes to handle register `k`. -/
+  /-- Allocate a cell of `size` words; the handle goes to handle register `k`. The provider may refuse; then `k`
+      holds the empty handle, which no instruction can test, so this form has no failure channel and no text
+      may use it (`lineReads`); programs allocate with `allocS` or `allocP`. -/
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
   | free (k : Reg)
   | load (r k off : Reg) (order : Order) (ty width : Nat)
@@ -134,14 +136,14 @@ inductive Instr where
       -/
   | preempt (r : Reg)
     /-- Allocate a cell of `size` words; on success register `st` holds `1` and the handle register `k` the handle, on
-    failure (no base admits the allocation) `st`
+    failure (the provider refuses; always when no base admits the allocation) `st`
       holds `0` and `k` the empty handle. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
     /-- Allocate a data cell of `pages` whole pages: its size is `pages` times the page size of the hardware, which the
     program does not know, and its base is page aligned. A cell an outside party may reach (a device, a DMA buffer) is
-    allocated this way. On success register `st` holds `1` and the handle register `k` the handle, on failure (`pages`
-    is zero or no base admits the allocation) `st` holds `0` and `k` the empty handle. The cell is plain data: kind
-    `data`, raw layout, not executable. -/
+    allocated this way. On success register `st` holds `1` and the handle register `k` the handle, on failure (the
+    provider refuses; always when `pages` is zero or no base admits the allocation) `st` holds `0` and `k` the empty
+    handle. The cell is plain data: kind `data`, raw layout, not executable. -/
   | allocP (k st pages : Reg) (label purpose : Nat)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/

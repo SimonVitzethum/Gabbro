@@ -133,8 +133,8 @@ inductive Ev where
   /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles `hs` it
       held pass to `c`. -/
   | preempt (c c' : Ctx) (hs : List Handle)
-  /-- An allocation of `c` that no base admits: nothing is created, and the acting context receives the
-      empty handle. In the program order of `c`, like an allocation. -/
+  /-- An allocation of `c` the provider refuses (always one no base admits): nothing is created, and the acting
+      context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
 
