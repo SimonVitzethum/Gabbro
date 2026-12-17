@@ -296,7 +296,8 @@ theorem tr_ends_false {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     exact (hinv0 t htk).2.1
   constructor
   · intro i k hends
-    rcases hends with ⟨st, k', n, args, r, ps, hi, -, hdone2⟩ | ⟨st, k', hi, -, -⟩
+    rcases hends with ⟨st, k', n, args, r, ps, hi, -, hdone2⟩ | ⟨st, k', hi, -, -⟩ |
+      ⟨st, kk, hi, -, hdone2⟩
     · cases h2 : tr[i + 1]? with
       | none =>
           rw [h2] at hdone2
@@ -320,8 +321,30 @@ theorem tr_ends_false {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
             cases hdone2
     · obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i st (.trap k') hi
       simp only [sClassP0] at hclass
+    · cases h2 : tr[i + 1]? with
+      | none =>
+          rw [h2] at hdone2
+          change (none : Option Bool) = some true at hdone2
+          cases hdone2
+      | some p =>
+          obtain ⟨st2, e2⟩ := p
+          obtain ⟨hinv2, -⟩ := (s_trace_class hos hhw hrun).2 (i + 1) st2 e2 h2
+          have hex2 : (st2.threads 0).isSome = true :=
+            (s_trace_thread0 hos hhw hrun).2 (i + 1) st2 e2 h2
+          rw [h2] at hdone2
+          change ((st2.threads k).map S.Thread.done) = some true at hdone2
+          by_cases hk0 : k = 0
+          · subst hk0
+            obtain ⟨t2, ht2⟩ := Option.isSome_iff_exists.1 hex2
+            rw [ht2] at hdone2
+            have hdf : t2.done = false := hdone_contra hinv2 hex2 ht2
+            simp only [Option.map_some, hdf, Option.some.injEq, Bool.false_eq_true] at hdone2
+          · rw [hinv2.1 k hk0] at hdone2
+            change (none : Option Bool) = some true at hdone2
+            cases hdone2
   · intro i k hends
-    rcases hends with ⟨k', n, args, r, ps, st, hi, -, -, hdone2⟩ | ⟨k', st, hi, -, -, -⟩
+    rcases hends with ⟨k', n, args, r, ps, st, hi, -, -, hdone2⟩ | ⟨k', st, hi, -, -, -⟩ |
+      ⟨kk, st, hi, -, -, hdone2⟩
     · obtain ⟨hinv_s, -⟩ := s_trace_class hos hhw hrun
       have hex_s : (s.threads 0).isSome = true := (s_trace_thread0 hos hhw hrun).1
       by_cases hk0 : k = 0
@@ -335,5 +358,16 @@ theorem tr_ends_false {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
         cases hdone2
     · obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i st (.trap k') hi
       simp only [sClassP0] at hclass
+    · obtain ⟨hinv_s, -⟩ := s_trace_class hos hhw hrun
+      have hex_s : (s.threads 0).isSome = true := (s_trace_thread0 hos hhw hrun).1
+      by_cases hk0 : k = 0
+      · subst hk0
+        obtain ⟨t2, ht2⟩ := Option.isSome_iff_exists.1 hex_s
+        rw [ht2] at hdone2
+        have hdf : t2.done = false := hdone_contra hinv_s hex_s ht2
+        simp only [Option.map_some, hdf, Option.some.injEq, Bool.false_eq_true] at hdone2
+      · rw [hinv_s.1 k hk0] at hdone2
+        change (none : Option Bool) = some true at hdone2
+        cases hdone2
 
 end Gabbro.Core.Goal
