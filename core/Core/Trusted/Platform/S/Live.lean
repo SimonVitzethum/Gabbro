@@ -35,8 +35,9 @@ def WaitsOutside (s : SState) (k : Nat) : Prop :=
 
 end
 
-/-- A strongly fair scheduler: a thread that can step again and again does step again and again, every
-    buffered store reaches memory or the buffer empties otherwise (a stop drains it), and every issued flush
+/-- A strongly fair scheduler: a thread that can step again and again does step again and again (a stop
+    signalled by it takes effect: the `stopNow` step is its own), every
+    buffered store reaches memory or the buffer empties otherwise, and every issued flush
     completes, unless the machine crashes first. -/
 def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧ ((lb m).thread = some k ∨ lb m = .crash)) ∧
