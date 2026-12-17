@@ -267,6 +267,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       rw [hbuf] at hbufk
       cases hbufk
   | call hk hdone hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans hstopn =>
+      rename_i _ _ tth _
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
@@ -276,22 +277,22 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
         call_props hos hio honly ht0 (hsys hcodei)
           (S.SStep.call hk hdone hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans
             hstopn)
-      have hstoppednone : s.stopped os 0 t = none := by
-        show (match os.stops (t.reg .rax) t.args with
+      have hstoppednone : s.stopped os 0 tth = none := by
+        show (match os.stops (tth.reg .rax) tth.args with
           | some j => if j = 0 then none else (s.threads j).map fun u => (j, u)
           | none => none) = none
-        cases hst : os.stops (t.reg .rax) t.args with
+        cases hst : os.stops (tth.reg .rax) tth.args with
         | none => rfl
         | some j =>
-            obtain ⟨h1, -⟩ := (hos.stops (t.reg .rax) t.args j).mp (by rw [hst])
-            change decide (t.reg .rax = 8) = true at h1
+            obtain ⟨h1, -⟩ := (hos.stops (tth.reg .rax) tth.args j).mp (by rw [hst])
+            change decide (tth.reg .rax = 8) = true at h1
             simp only [decide_eq_true_eq] at h1
             have hn := hsys hcodei
             rcases hn with h | h | h <;> rw [h] at h1 <;> cases h1
       refine ⟨t', ht'0, honly', ?_, Or.inl hentry, Or.inr (Or.inl ⟨_, rfl, hcodei, hrip, hdone',
         hblocked, hrax, hregq, hflags, hrbound⟩), ?_⟩
       · rw [hbuf', hbuf]
-      · show (match s.stopped os 0 t with
+      · show (match s.stopped os 0 tth with
           | some (j, _) => j :: s.stopping | none => s.stopping) = []
         rw [hstoppednone, hstop0]
   | flush hk _ _ hcodef _ _ =>
