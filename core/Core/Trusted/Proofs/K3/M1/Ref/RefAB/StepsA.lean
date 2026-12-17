@@ -100,7 +100,7 @@ theorem branch_act {M : CodeModel} {p : String} {h : Hw} {u : CSys} {entry st tg
           (h.timingCell (u.ref.dom 0))
           (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.branch st tgt)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code p)).branched st tgt)
-              (.branch st tgt))) (.branch st tgt).readsArrival)) v ∧
+              (.branch st tgt))) (Instr.branch st tgt).readsArrival)) v ∧
       (v.ctl 0).pc = tgt ∧
       (v.ctl 0).ctl = [(((u.ctl 0).atJoin (M.code p)).lab st ||| 0, entry)] ∧
       (∀ r, (v.ctl 0).reg r = ((u.ctl 0).atJoin (M.code p)).reg r) ∧
@@ -113,7 +113,7 @@ theorem branch_act {M : CodeModel} {p : String} {h : Hw} {u : CSys} {entry st tg
       (∀ r, (v.ctl 0).taken r = ((u.ctl 0).atJoin (M.code p)).taken r) ∧
       v.ref = Step.apply (applyOpt u.ref none)
         (.tick 0 (h.dur (.branch st tgt) (u.uarch (h.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.branch st tgt))) (.branch st tgt).readsArrival) := by
+          (ctlView (u.ctl 0) (.branch st tgt))) (Instr.branch st tgt).readsArrival) := by
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p))
       (h.dur (.branch st tgt) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.branch st tgt)))
@@ -132,7 +132,7 @@ theorem branch_act {M : CodeModel} {p : String} {h : Hw} {u : CSys} {entry st tg
       [(((u.ctl 0).atJoin (M.code p)).lab st ||| 0, entry)]
     simp only [Ctl.branched, Ctl.atJoin, hctl, List.filter_nil, List.find?_nil,
       Option.map_none, Option.getD_none, List.filter_nil]
-    rw [hpc, (ctl_atJoin_fields_gen (l := u.ctl 0) (M.code p)).1]
+    rw [hpc]
   · intro r
     rw [hvctl]
     rfl
