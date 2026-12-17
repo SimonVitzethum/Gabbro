@@ -187,32 +187,36 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
     | alloc c base size label kind purpose dur layout exec shp =>
       by_cases hb : base = b
       · subst hb
-        simp only [readStep, Step.apply, upd, if_pos rfl]
-      · simp only [readStep, Step.apply, upd, if_neg hb, if_neg (fun h => hb h.symm)]
+        simp only [readStep, Step.apply, upd, ↓reduceIte, ite_true]
+      · have hb' : ¬ (b = base) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
         exact ih (by omega) b
     | free c via dur shp =>
       by_cases hb : via.loc = b
       · subst hb
         cases hc : ((State.empty dom dR).after (run.take τ)).cells via.loc <;>
-          simp only [readStep, Step.apply, upd, hc, if_pos rfl, Option.map_some] <;>
+          simp only [readStep, Step.apply, upd, hc, ↓reduceIte, ite_true, Option.map_some] <;>
           exact ih (by omega) via.loc
-      · simp only [readStep, Step.apply, upd, if_neg hb, if_neg (fun h => hb h.symm)]
+      · have hb' : ¬ (b = base) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
         exact ih (by omega) b
     | quarantine c via =>
       by_cases hb : via.loc = b
       · subst hb
         cases hc : ((State.empty dom dR).after (run.take τ)).cells via.loc <;>
-          simp only [readStep, Step.apply, upd, hc, if_pos rfl, Option.map_some] <;>
+          simp only [readStep, Step.apply, upd, hc, ↓reduceIte, ite_true, Option.map_some] <;>
           exact ih (by omega) via.loc
-      · simp only [readStep, Step.apply, upd, if_neg hb, if_neg (fun h => hb h.symm)]
+      · have hb' : ¬ (b = base) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
         exact ih (by omega) b
     | revoke c via =>
       by_cases hb : via.loc = b
       · subst hb
         cases hc : ((State.empty dom dR).after (run.take τ)).cells via.loc <;>
-          simp only [readStep, Step.apply, upd, hc, if_pos rfl, Option.map_some] <;>
+          simp only [readStep, Step.apply, upd, hc, ↓reduceIte, ite_true, Option.map_some] <;>
           exact ih (by omega) via.loc
-      · simp only [readStep, Step.apply, upd, if_neg hb, if_neg (fun h => hb h.symm)]
+      · have hb' : ¬ (b = base) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
         exact ih (by omega) b
     | crash =>
       cases hc : ((State.empty dom dR).after (run.take τ)).cells b <;>
