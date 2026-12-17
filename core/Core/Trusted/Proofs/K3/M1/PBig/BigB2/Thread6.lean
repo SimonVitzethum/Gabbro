@@ -172,4 +172,210 @@ theorem genB_transfer {x : Execution} {i j pc : Nat} {t t' : TCtl}
     · rw [hcap K]; exact hcr3
     · rw [hcap K]; exact hcell4
 
+
+/-- A recorded cell was allocated at some earlier index. -/
+theorem cellsAt_some_created {x : Execution} :
+    ∀ (i base sz gen : Nat) (st : CellState),
+      x.cellsAt i base = some (sz, gen, st) →
+      ∃ a own l kd pu, x.Created a base sz gen own l kd pu ∧ a < i := by
+  intro i
+  induction i with
+  | zero =>
+    intro base sz gen st h
+    simp only [Execution.cellsAt] at h
+    cases h
+  | succ i ih =>
+    intro base sz gen st h
+    show Execution.cellsStep (x.event i) (x.cellsAt i) base = some (sz, gen, st) at h
+    cases hev : x.event i with
+    | none =>
+      simp only [Execution.cellsStep, hev] at h
+      obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
+      exact ⟨a, own, l, kd, pu, ha, by omega⟩
+    | some e0 =>
+      cases e0 with
+      | alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2 =>
+        by_cases hb : base = b2
+        · subst hb
+          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          injection h with h1 h2 h3
+          subst h1
+          subst h2
+          exact ⟨i, ow2, lb2, kd2, pu2, ⟨c, du2, ly2, shp2, hev⟩, by omega⟩
+        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+          obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
+          exact ⟨a, own, l, kd, pu, ha, by omega⟩
+      | free c h d shp =>
+        by_cases hb : base = h.base
+        · subst hb
+          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          cases hci : x.cellsAt i h.base with
+          | none => simp only [hci, Option.map_none] at h; cases h
+          | some c0 =>
+            obtain ⟨sz0, gn0, st0⟩ := c0
+            simp only [hci, Option.map_some] at h
+            injection h with h1 h2 h3
+            subst h1
+            subst h2
+            obtain ⟨a, own, l, kd, pu, ha⟩ := ih h.base sz0 gn0 st0 hci.symm
+            exact ⟨a, own, l, kd, pu, ha, by omega⟩
+        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+          obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
+          exact ⟨a, own, l, kd, pu, ha, by omega⟩
+      | quarantine c h =>
+        by_cases hb : base = h.base
+        · subst hb
+          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          cases hci : x.cellsAt i h.base with
+          | none => simp only [hci, Option.map_none] at h; cases h
+          | some c0 =>
+            obtain ⟨sz0, gn0, st0⟩ := c0
+            simp only [hci, Option.map_some] at h
+            injection h with h1 h2 h3
+            subst h1
+            subst h2
+            obtain ⟨a, own, l, kd, pu, ha⟩ := ih h.base sz0 gn0 st0 hci.symm
+            exact ⟨a, own, l, kd, pu, ha, by omega⟩
+        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+          obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
+          exact ⟨a, own, l, kd, pu, ha, by omega⟩
+      | revoke c h =>
+        by_cases hb : base = h.base
+        · subst hb
+          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          cases hci : x.cellsAt i h.base with
+          | none => simp only [hci, Option.map_none] at h; cases h
+          | some c0 =>
+            obtain ⟨sz0, gn0, st0⟩ := c0
+            simp only [hci, Option.map_some] at h
+            injection h with h1 h2 h3
+            subst h1
+            subst h2
+            obtain ⟨a, own, l, kd, pu, ha⟩ := ih h.base sz0 gn0 st0 hci.symm
+            exact ⟨a, own, l, kd, pu, ha, by omega⟩
+        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+          obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
+          exact ⟨a, own, l, kd, pu, ha, by omega⟩
+      | crash =>
+        simp only [Execution.cellsStep, hev] at h
+        cases hci : x.cellsAt i base with
+        | none => simp only [hci, Option.map_none] at h; cases h
+        | some c0 =>
+          obtain ⟨sz0, gn0, st0⟩ := c0
+          simp only [hci, Option.map_some] at h
+          injection h with h1 h2 h3
+          subst h1
+          subst h2
+          obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz0 gn0 st0 hci.symm
+          exact ⟨a, own, l, kd, pu, ha, by omega⟩
+      | _ =>
+        simp only [Execution.cellsStep, hev] at h
+        obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
+        exact ⟨a, own, l, kd, pu, ha, by omega⟩
+
+/-- Along thread allocations at a base, recorded generations do not decrease. -/
+theorem cellsAt_gen_mono {x : Execution}
+    (hgenalloc : ∀ (f base sz gn : Nat) (c own lb kd pu du ly shp),
+      x.event f = some (.alloc c base sz gn own lb kd pu du ly shp) →
+      gn = (x.cellsAt f base).elim 0 (fun c => c.2.1 + 1)) :
+    ∀ (j i base sz gen sz' gen' : Nat) (st st' : CellState), i ≤ j →
+      x.cellsAt i base = some (sz, gen, st) → x.cellsAt j base = some (sz', gen', st') →
+      gen ≤ gen' := by
+  intro j
+  induction j with
+  | zero =>
+    intro i base sz gen sz' gen' st st' hij hi hj
+    have hi0 : i = 0 := by omega
+    subst hi0
+    simp only [Execution.cellsAt] at hi
+    cases hi
+  | succ j ih =>
+    intro i base sz gen sz' gen' st st' hij hi hj
+    by_cases hij' : i ≤ j
+    · cases hev : x.event j with
+      | none =>
+        simp only [Execution.cellsStep, hev] at hj
+        exact ih i base sz gen sz' gen' st st' hij' hi hj
+      | some e0 =>
+        have hstep : Execution.cellsStep (x.event j) (x.cellsAt j) base =
+            some (sz', gen', st') := hj
+        cases e0 with
+        | alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2 =>
+          by_cases hb : base = b2
+          · subst hb
+            have hgn := hgenalloc j b2 sz2 gn2 c ow2 lb2 kd2 pu2 du2 ly2 shp2 hev
+            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            injection hj with h1 h2 h3
+            subst h2
+            have hle : gen ≤ (x.cellsAt j b2).elim 0 (fun c => c.2.1 + 1) := by
+              cases hcj : x.cellsAt j b2 with
+              | none => simp only [hcj] at hgn ⊢; omega
+              | some c0 =>
+                obtain ⟨sz0, gn0, st0⟩ := c0
+                have hle1 := ih i b2 sz gen sz0 gn0 st st0 hij' hi hcj.symm
+                simp only [hcj] at hgn ⊢
+                omega
+            omega
+          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+            exact ih i base sz gen sz' gen' st st' hij' hi hj
+        | free c h d shp =>
+          by_cases hb : base = h.base
+          · subst hb
+            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            cases hci : x.cellsAt j h.base with
+            | none => simp only [hci, Option.map_none] at hj; cases hj
+            | some c0 =>
+              obtain ⟨sz0, gn0, st0⟩ := c0
+              simp only [hci, Option.map_some] at hj
+              injection hj with h1 h2 h3
+              subst h2
+              exact ih i h.base sz gen sz0 gn0 st st0 hij' hi hci.symm
+          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+            exact ih i base sz gen sz' gen' st st' hij' hi hj
+        | quarantine c h =>
+          by_cases hb : base = h.base
+          · subst hb
+            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            cases hci : x.cellsAt j h.base with
+            | none => simp only [hci, Option.map_none] at hj; cases hj
+            | some c0 =>
+              obtain ⟨sz0, gn0, st0⟩ := c0
+              simp only [hci, Option.map_some] at hj
+              injection hj with h1 h2 h3
+              subst h2
+              exact ih i h.base sz gen sz0 gn0 st st0 hij' hi hci.symm
+          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+            exact ih i base sz gen sz' gen' st st' hij' hi hj
+        | revoke c h =>
+          by_cases hb : base = h.base
+          · subst hb
+            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            cases hci : x.cellsAt j h.base with
+            | none => simp only [hci, Option.map_none] at hj; cases hj
+            | some c0 =>
+              obtain ⟨sz0, gn0, st0⟩ := c0
+              simp only [hci, Option.map_some] at hj
+              injection hj with h1 h2 h3
+              subst h2
+              exact ih i h.base sz gen sz0 gn0 st st0 hij' hi hci.symm
+          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+            exact ih i base sz gen sz' gen' st st' hij' hi hj
+        | crash =>
+          simp only [Execution.cellsStep, hev] at hj
+          cases hci : x.cellsAt j base with
+          | none => simp only [hci, Option.map_none] at hj; cases hj
+          | some c0 =>
+            obtain ⟨sz0, gn0, st0⟩ := c0
+            simp only [hci, Option.map_some] at hj
+            injection hj with h1 h2 h3
+            subst h2
+            exact ih i base sz gen sz0 gn0 st st0 hij' hi hci.symm
+        | _ =>
+          simp only [Execution.cellsStep, hev] at hj
+          exact ih i base sz gen sz' gen' st st' hij' hi hj
+    · have hjeq : i = j + 1 := by omega
+      subst hjeq
+      injection hi.symm.trans hj with h1 h2 h3
+      omega
+
 end Gabbro.Core.Goal.M1.BigB
