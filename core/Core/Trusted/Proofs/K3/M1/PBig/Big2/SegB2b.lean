@@ -293,6 +293,7 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
+  have hbase : pBigBase = 4 := pBigBase_eq
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[9]? = some (.branch (.num 8) (pBigBase + 11)) := by
