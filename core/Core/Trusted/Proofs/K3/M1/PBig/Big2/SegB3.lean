@@ -90,7 +90,11 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         · intro _
           exact hu.capLive1.2.1 (by omega)
         · intro _
-          exact hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
+          refine hu.capLive1.2.2.2.1 (Or.inl ⟨?_, ?_⟩)
+          · rw [hpcnewF, hpc]
+            exact Nat.le_add_right _ _
+          · rw [hpcnewF, hpc]
+            exact Nat.add_le_add_left (by decide) _
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
