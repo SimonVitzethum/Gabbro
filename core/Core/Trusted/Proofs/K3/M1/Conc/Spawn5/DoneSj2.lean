@@ -163,7 +163,7 @@ theorem sj_instr9 {C : Code} (hF : SjInstrTableF C) :
 
 /-- The send of an invariant control emits the plain sending event. -/
 theorem sj_emits_send {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
-    (ht : SjBInv0 t) (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (i w : Nat) :
+    (ht : SjBInv0 t) (hpc : t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 12) (i w : Nat) :
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨1, 0, 1⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
