@@ -86,7 +86,7 @@ theorem sj_secureB {M : CodeModel} {p : String} {qlab : Nat → Nat}
     M.Secure p h ℓ (M.execsB p h) := by
   intro x hx
   refine ⟨x, hx, sj_execsB_secretsZero hInstr hentry0 hentry1 hout hlabel hcpu ℓ hflows hx, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
-    rfl, rfl, rfl, rfl, ?_, ?_⟩
+    rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
     exact ⟨z, hz, hext, sj_execsB_secretsZero hInstr hentry0 hentry1 hout hlabel hcpu ℓ hflows hz,
       (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
