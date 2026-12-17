@@ -206,11 +206,11 @@ theorem pBig_instrCases_at {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hlo : pBigBase + off ≤ pc) (hhi : pc < pBigBase + (off + seg.length))
     (hins : (M.code p_big).instr pc = some i) :
     ∃ j, pc = pBigBase + (off + j) ∧ j < seg.length ∧
-      i = elaborateStmt (namedRegs p_big) ((seg)[j].getD .stop) := by
+      i = elaborateStmt (namedRegs p_big) ((seg)[j]?).getD .stop := by
   obtain ⟨j, hjpc, hjlen⟩ : ∃ j, pc = pBigBase + (off + j) ∧ j < seg.length :=
     ⟨pc - pBigBase - off, by omega, by omega⟩
   refine ⟨j, hjpc, hjlen, ?_⟩
-  have hs : pBigS[pc - pBigBase]? = some ((seg)[j].getD .stop) := by
+  have hs : pBigS[pc - pBigBase]? = some ((seg)[j]?).getD .stop := by
     have hidx : pc - pBigBase = off + j := by omega
     rw [hidx, hseg j hjlen]
     cases h2 : seg[j]? with
@@ -250,8 +250,8 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
       (pBigBase + 134 ≤ pc ∧ pc < pBigBase + 135) ∨ (pBigBase + 135 ≤ pc ∧ pc < pBigBase + 137) ∨
       (pBigBase + 137 ≤ pc ∧ pc < pBigBase + 139) ∨ (pBigBase + 139 ≤ pc ∧ pc < pBigBase + 141) ∨
       (pBigBase + 141 ≤ pc ∧ pc < pBigBase + 143) ∨ (pBigBase + 143 ≤ pc ∧ pc < pBigBase + 147) ∨
-      (pBigBase + 147 ≤ pc ∧ pc < pBigBase + 148) from by omega) with 
-      | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
+      (pBigBase + 147 ≤ pc ∧ pc < pBigBase + 148) from by omega) with ⟨hlo, hhi⟩ |
+      ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
       | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
       | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
       | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
