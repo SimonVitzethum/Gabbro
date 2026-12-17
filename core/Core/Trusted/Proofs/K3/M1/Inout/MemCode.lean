@@ -285,7 +285,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).outside c = false
     rw [decl_outside_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.any_cons, List.any_nil]
+    simp only [pMemD, List.any_cons, List.any_nil, Bool.false_or]
   · intro q
     show (Decl.ofText (printTextOf pMemD pMemS)).qlabel q = 0
     rw [decl_qlabel_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
@@ -297,7 +297,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).reach c = none
     rw [decl_reach_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.any_cons, List.any_nil, Bool.false_eq_true, ↓reduceIte]
+    simp only [pMemD, List.any_cons, List.any_nil, Bool.false_or, Bool.false_eq_true, ↓reduceIte]
   · intro d
     show (Decl.ofText (printTextOf pMemD pMemS)).budget d = none
     rw [decl_budget_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
@@ -313,7 +313,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro w
     show (Decl.ofText (printTextOf pMemD pMemS)).recover w = true
     rw [decl_recover_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.all_cons, List.all_nil]
+    simp only [pMemD, List.all_cons, List.all_nil, Bool.true_and]
   · show (Decl.ofText (printTextOf pMemD pMemS)).constDuration = none
     rw [decl_constDuration_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_cons, List.foldl_nil]
