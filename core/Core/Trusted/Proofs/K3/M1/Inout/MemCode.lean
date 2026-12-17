@@ -176,7 +176,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   have hdev : devicesOfText p_mem = [] := by
     show devicesOfText (printTextOf pMemD pMemS) = []
     rw [devicesOfText_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.filterMap_nil, List.foldl_nil]
+    simp only [pMemD, List.filterMap_cons, List.filterMap_nil, List.foldl_cons, List.foldl_nil]
   have hcode : M.code p_mem = elaborateText p_mem := by
     simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
   have hentry : ∀ c, (elaborateText p_mem).entry c = 3 := by
@@ -223,48 +223,48 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     exact pMem_text.2.1
   have hi0 : (elaborateText p_mem).instr 3 = some (.const 0 512) := by
     have h := pMem_code 0 (.const (.num 0) 512) rfl
-    simpa only [pMemD, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
       using h
   have hi1 : (elaborateText p_mem).instr 4 =
       some (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := by
     have h := pMem_code 1 (.allocS (.num 1) (.num 8) (.num 0) 0 0 0 false) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hib : (elaborateText p_mem).instr 5 = some (.branch 8 7) := by
     have h := pMem_code 2 (.branch (.num 8) 7) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hij : (elaborateText p_mem).instr 6 = some (.jump 12) := by
     have h := pMem_code 3 (.jump 12) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hi2 : (elaborateText p_mem).instr 7 = some (.const 2 7) := by
     have h := pMem_code 4 (.const (.num 2) 7) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hi3 : (elaborateText p_mem).instr 8 = some (.const 4 0) := by
     have h := pMem_code 5 (.const (.num 4) 0) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hi4 : (elaborateText p_mem).instr 9 = some (.store 1 4 2 .sc 0 1 none) := by
     have h := pMem_code 6 (.store (.num 1) (.num 4) (.num 2) .sc 0 1 none) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
       Option.map_none] using h
   have hi5 : (elaborateText p_mem).instr 10 = some (.load 3 1 4 .sc 0 1) := by
     have h := pMem_code 7 (.load (.num 3) (.num 1) (.num 4) .sc 0 1) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hi6 : (elaborateText p_mem).instr 11 = some (.arith .add 3 3 2) := by
     have h := pMem_code 8 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   have hi7 : (elaborateText p_mem).instr 12 = some (.send 0 0 0 0 false none) := by
     have h := pMem_code 9 (.send (.num 0) (.num 0) 0 0 false none) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
       Option.map_none] using h
   have hi8 : (elaborateText p_mem).instr 13 = some (.jump 12) := by
     have h := pMem_code 10 (.jump 12) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+    simpa only [pMemD, List.length_cons, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   refine ⟨hcode, fun c => by rw [hcode]; exact hentry c, by rw [hcode]; exact hi0,
     by rw [hcode]; exact hi1, by rw [hcode]; exact hib, by rw [hcode]; exact hij,
@@ -285,11 +285,11 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro q
     show (Decl.ofText (printTextOf pMemD pMemS)).qlabel q = 0
     rw [decl_qlabel_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro ch
     show (Decl.ofText (printTextOf pMemD pMemS)).protocol ch = none
     rw [decl_protocol_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).reach c = none
     rw [decl_reach_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
@@ -297,28 +297,28 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro d
     show (Decl.ofText (printTextOf pMemD pMemS)).budget d = none
     rw [decl_budget_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro d
     show (Decl.ofText (printTextOf pMemD pMemS)).memLimit d = none
     rw [decl_memLimit_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro l
     show (Decl.ofText (printTextOf pMemD pMemS)).holdLimit l = none
     rw [decl_holdLimit_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro w
     show (Decl.ofText (printTextOf pMemD pMemS)).recover w = true
     rw [decl_recover_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.all_nil]
   · show (Decl.ofText (printTextOf pMemD pMemS)).constDuration = none
     rw [decl_constDuration_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · exact pMem_decl.1
   · exact pMem_decl.2
   · intro q
     show (Decl.ofText (printTextOf pMemD pMemS)).random q = []
     rw [decl_random_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · show (Decl.ofText (printTextOf pMemD pMemS)).ends = []
     rw [decl_ends_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.filterMap_nil]
@@ -329,23 +329,23 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).expected c = none
     rw [decl_expected_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro q
     show (Decl.ofText (printTextOf pMemD pMemS)).privacy q = none
     rw [decl_privacy_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro q
     show (Decl.ofText (printTextOf pMemD pMemS)).guess q = none
     rw [decl_guess_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro d
     show (Decl.ofText (printTextOf pMemD pMemS)).share d = none
     rw [decl_share_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · intro c
     show domainsOfText (printTextOf pMemD pMemS) c = 0
     rw [domainsOfText_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.foldl_nil]
+    simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · exact pMem_text.2.2.2.2
   · exact hdev
   · intro h hr
