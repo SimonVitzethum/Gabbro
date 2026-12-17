@@ -217,6 +217,7 @@ theorem sess_step0 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
         rcases h with h | h <;> cases h)
       (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+  exact hstep
 
 /-- The second move step on S. -/
 theorem sess_step1 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
