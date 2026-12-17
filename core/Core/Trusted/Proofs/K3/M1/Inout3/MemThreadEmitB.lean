@@ -531,9 +531,9 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                   (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ } := by
           refine ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctlA, hcap,
             Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              (Or.inr (Or.inl ⟨rfl, by
+              (Or.inr ⟨rfl, by
                 show t.pc + 1 = base + 10
-                omega⟩)))))))))⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
+                omega⟩))))))))⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
           · intro hbad
             exfalso
             have h1 : t.pc + 1 = base := hbad
