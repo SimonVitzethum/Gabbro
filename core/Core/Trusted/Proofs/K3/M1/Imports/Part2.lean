@@ -231,3 +231,4 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Form
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Facts
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Seg1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Seg2
