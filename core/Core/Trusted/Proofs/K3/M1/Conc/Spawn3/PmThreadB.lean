@@ -185,8 +185,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
               rw [if_pos rfl]
             · rw [if_neg hr']
               exact hrel r'
-          · show (((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 8 ∨
-              ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 9 ∨
+          · show (((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 5 ∨
+              ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 6 ∨
               ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 7) → _
             intro hh
             rw [hpc'] at hh
@@ -322,7 +322,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
       · rw [rins] at hem
         cases hem
       · rw [rins] at hem
-        have hpcne : t.pc ≠ 2 ∧ t.pc ≠ 3 ∧ t.pc ≠ 4 ∧ t.pc ≠ 5 := by omega
+        have hpcne : t.pc ≠ 5 ∧ t.pc ≠ 6 ∧ t.pc ≠ 7 ∧ t.pc ≠ 8 := by omega
         have hreg01 := pmBInv0_reg_zero htInv hpcne
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 0 := hreg01.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg01.2
@@ -402,7 +402,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
       have hsucc : PmBInv0 { t with owed := none } := by
         refine ⟨hregne, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, hreg2, hreg0,
           Or.inl ⟨rfl, ?_⟩⟩
-        show t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨ t.pc = 10
+        show t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10
         rcases hdisj with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
