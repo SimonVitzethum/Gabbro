@@ -361,7 +361,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
       ?_⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_,
       hpc⟩)))))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl hpc'))))))))
+        (Or.inl hpc')))))))))
     · intro c hc
       simp only [upd, hc, ↓reduceIte]
       exact hpcOther c hc
