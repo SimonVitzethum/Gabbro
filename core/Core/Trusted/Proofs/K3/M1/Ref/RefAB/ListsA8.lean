@@ -119,8 +119,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
         (((u.ctl 0).atJoin (M.code p)).ctlLab))))
     (l := ((((((u.ctl 0).atJoin (M.code p)).withCap 1
       ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
-      (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-        (((u.ctl 0).atJoin (M.code p)).ctlLab))).set st 1
+      (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))).set st 1
       (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
           (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))))
     hfin hout0 hstart hend (by rw [hpc]; exact hinstr) hexec
