@@ -15,7 +15,7 @@ open Gabbro.Core.Goal.M1.RefAB
     is against the empty cell's `0`). -/
 theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r24 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 24 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=

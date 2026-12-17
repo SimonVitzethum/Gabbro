@@ -115,7 +115,7 @@ theorem evsCrypto4_no_recv {i c : Nat} {m : Message}
 /-- NV:230 index `12` (`CryptoHygiene`): the crypto of `r4` keys no key cell. -/
 theorem k3m1_nv230_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r4 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 12 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -204,7 +204,7 @@ theorem k3m1_nv230_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsCrypto4_no_alloc hi).elim)
   refine ⟨r4, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r4_wellFormed, hrowsH, xCrypto4, hexecs, ?_⟩
+    r4_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xCrypto4, hexecs, ?_⟩
   intro hg
   have h12 : CryptoHygiene xCrypto4 := hg
   obtain ⟨⟨n, size, owner, label, hcreated, -⟩, -, -⟩ :=

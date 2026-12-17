@@ -87,7 +87,7 @@ theorem r28_wellFormed : WellFormedText r28 := by
     state `0` of the declared protocol. -/
 theorem k3m1_nv228_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r28 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 28 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
@@ -319,7 +319,7 @@ theorem r29_wellFormed : WellFormedText r29 := by
     `[1]` of context `0`. -/
 theorem k3m1_nv228_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r29 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 29 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=

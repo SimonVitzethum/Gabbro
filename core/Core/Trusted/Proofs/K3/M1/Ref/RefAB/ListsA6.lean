@@ -119,7 +119,7 @@ theorem r13_recover_zero {M : CodeModel} : (M.decl r13).recover (fun _ => 0) = f
     zero) violate the declared recovery invariant. -/
 theorem k3m1_nv228_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r13 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 13 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
@@ -177,7 +177,7 @@ theorem k3m1_nv228_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     violates the declared recovery invariant. -/
 theorem k3m1_nv228_j14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r13 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 14 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=

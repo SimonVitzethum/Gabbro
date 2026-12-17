@@ -142,7 +142,7 @@ theorem r18_wellFormed : WellFormedText r18 := by
     party of clearance `0`. -/
 theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r18 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 18 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=

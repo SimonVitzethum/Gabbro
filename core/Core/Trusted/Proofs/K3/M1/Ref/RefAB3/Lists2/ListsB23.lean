@@ -21,7 +21,7 @@ open Gabbro.Core.Goal.M1.RefAB
     allocated cell, which was never ended. -/
 theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r2 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 6 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -319,7 +319,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
             rfl
           rw [houtall]; exact Bool.false_ne_true))
   refine ⟨r2, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r2_wellFormed, hrowsH, xLeak2, hexecs, ?_⟩
+    r2_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xLeak2, hexecs, ?_⟩
   intro hg
   have h6 : NoLeak xLeak2 := hg
   have hHb25 : Hb xLeak2 2 7 :=

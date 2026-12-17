@@ -95,7 +95,7 @@ theorem r11_wellFormed : WellFormedText r11 := by
     of `1`. -/
 theorem k3m1_nv228_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r11 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 11 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, hdur, _, _, _, _, _, hholds⟩ :=

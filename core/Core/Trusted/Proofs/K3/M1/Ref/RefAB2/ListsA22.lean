@@ -16,7 +16,7 @@ open Gabbro.Core.Goal.M1.RefAB
     with only the first context's tick and touch and the jump between them). -/
 theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r10 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 10 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
