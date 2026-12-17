@@ -74,19 +74,19 @@ structure MemFacts (M : CodeModel) (txt : String) (base : Nat) : Prop where
 /-- Every instruction of `p_mem` is one of its eleven body forms. -/
 theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     (hi : (elaborateText p_mem).instr pc = some i) :
-    (pc = 0 ∧ i = .const 0 512) ∨
-    (pc = 1 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = 2 ∧ i = .branch 8 4) ∨
-    (pc = 3 ∧ i = .jump 9) ∨
-    (pc = 4 ∧ i = .const 2 7) ∨
-    (pc = 5 ∧ i = .const 4 0) ∨
-    (pc = 6 ∧ i = .store 1 4 2 .sc 0 1 none) ∨
-    (pc = 7 ∧ i = .load 3 1 4 .sc 0 1) ∨
-    (pc = 8 ∧ i = .arith .add 3 3 2) ∨
-    (pc = 9 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 10 ∧ i = .jump 9) := by
-  have hpcases : pc = 0 ∨ pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨
-      pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 := by
+    (pc = 3 ∧ i = .const 0 512) ∨
+    (pc = 4 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = 5 ∧ i = .branch 8 7) ∨
+    (pc = 6 ∧ i = .jump 12) ∨
+    (pc = 7 ∧ i = .const 2 7) ∨
+    (pc = 8 ∧ i = .const 4 0) ∨
+    (pc = 9 ∧ i = .store 1 4 2 .sc 0 1 none) ∨
+    (pc = 10 ∧ i = .load 3 1 4 .sc 0 1) ∨
+    (pc = 11 ∧ i = .arith .add 3 3 2) ∨
+    (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 13 ∧ i = .jump 12) := by
+  have hpcases : pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨
+      pc = 10 ∨ pc = 11 ∨ pc = 12 ∨ pc = 13 := by
     by_contra hcon
     push_neg at hcon
     have hnone : (elaborateText p_mem).instr pc = none := by
@@ -97,7 +97,7 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
         rw [hplaced]
         simp only [pMemD, pMemS, List.length_map, List.length_range,
           List.length_cons, List.length_nil]
-      have hpc8 : 11 ≤ pc := by omega
+      have hpc8 : 14 ≤ pc := by omega
       simp only [elaborateText]
       rw [List.getElem?_eq_none_iff.mpr (by omega)]
       rfl
@@ -105,64 +105,64 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     cases hi
   rcases hpcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · have h := pMem_code 0 (.const (.num 0) 512) rfl
-    simp only [pMemD, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
+    simp only [pMemD, List.length_cons, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
       at h
     exact Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩
   · have h := pMem_code 1 (.allocS (.num 1) (.num 8) (.num 0) 0 0 0 false) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
       at h
     exact Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)
   · have h := pMem_code 2 (.branch (.num 8) 4) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
       at h
     exact Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))
   · have h := pMem_code 3 (.jump 9) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
   · have h := pMem_code 4 (.const (.num 2) 7) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩))))
   · have h := pMem_code 5 (.const (.num 4) 0) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩)))))
   · have h := pMem_code 6 (.store (.num 1) (.num 4) (.num 2) .sc 0 1 none) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
       Option.map_none] at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩))))))
   · have h := pMem_code 7 (.load (.num 3) (.num 1) (.num 4) .sc 0 1) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩)))))))
   · have h := pMem_code 8 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩))))))))
   · have h := pMem_code 9 (.send (.num 0) (.num 0) 0 0 false none) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
       Option.map_none] at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))))))))
   · have h := pMem_code 10 (.jump 9) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    simp only [pMemD, List.length_cons, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))))))))
 
 /-- No instruction of `p_mem` stands at or above `11`. -/
-theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 11 ≤ pc) :
+theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 14 ≤ pc) :
     (elaborateText p_mem).instr pc = none := by
   have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
     pMem_textOk pMem_ne
-  have hplen : (placed p_mem).length = 11 := by
-    show (placed (printTextOf pMemD pMemS)).length = 11
+  have hplen : (placed p_mem).length = 14 := by
+    show (placed (printTextOf pMemD pMemS)).length = 14
     rw [hplaced]
     simp only [pMemD, pMemS, List.length_map, List.length_range, List.length_cons,
       List.length_nil]
@@ -172,14 +172,14 @@ theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 11 ≤ pc) :
 
 /-- The facts of `p_mem` under a model elaborating by `elaborateText`. -/
 theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    MemFacts M p_mem 0 := by
+    MemFacts M p_mem 3 := by
   have hdev : devicesOfText p_mem = [] := by
     show devicesOfText (printTextOf pMemD pMemS) = []
     rw [devicesOfText_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.filterMap_nil, List.foldl_nil]
   have hcode : M.code p_mem = elaborateText p_mem := by
     simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
-  have hentry : ∀ c, (elaborateText p_mem).entry c = 0 := by
+  have hentry : ∀ c, (elaborateText p_mem).entry c = 3 := by
     intro c
     have h := entry_printTextOf_default pMem_declPrintable pMem_textOk pMem_ne c (by
       simp only [pMemD, List.filterMap_nil, List.find?_nil])
