@@ -279,4 +279,52 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro e t' hem
     cases hem
 
+/-- Test: the label component of the const successor in isolation. -/
+theorem test_b0_lab {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
+    {v : View} {tc : Touch} {cell w : Nat}
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 0) :
+    ∀ q, q ≠ 9 → ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).lab q = 0 := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
+  intro q hq
+  show (if q = 5 then (t.atJoin (M.code p_big).joinAt).ctlLab else
+    (t.atJoin (M.code p_big).joinAt).lab q) = 0
+  by_cases hq5 : q = 5
+  · subst hq5
+    rw [if_pos rfl]
+    exact hctlLabA
+  · rw [if_neg hq5]
+    exact hlabA q hq
+
+/-- Test: instruction existence at the successor in isolation. -/
+theorem test_b0_hex {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
+    {v : View} {tc : Touch} {cell w : Nat} (hpc : t.pc = pBigBase + 0) :
+    ∃ ins, (M.code p_big).instr ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = some ins := by
+  obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
+  exact ⟨ins2, hex2⟩
+
+/-- Test: BInv packaging in isolation. -/
+theorem test_b0_pkg {M : CodeModel} {t : TCtl} {ins2 : Instr}
+    {v : View} {tc : Touch} {cell w : Nat}
+    (hex2 : (M.code p_big).instr (t.pc + 1) = some ins2)
+    (hf2 : PBigPcFacts ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc
+      { ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ }) :
+    BInv (M.code p_big) PBigPcFacts
+      { ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } :=
+  ⟨ins2, hex2, hf2⟩
+
 end Gabbro.Core.Goal.M1.BigB
