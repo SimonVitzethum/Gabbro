@@ -290,8 +290,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact hctxe
           · rw [hofa]
             exact hofe
-        · exact ((hform i _ heve).2.2.2.2.2.2.1 c1 c' hh aa rfl).elim
-        · exact ((hform i _ heve).2.2.2.2.2.2.2.1 c1 c' hh rfl).elim
+        · exact ((hform i _ heve).2.2.2.2.2.2.1 c1 c' hh aa shp rfl).elim
+        · exact ((hform i _ heve).2.2.2.2.2.2.2.1 c1 c' hh shp rfl).elim
       · obtain ⟨c0, c', hs, c'', hevpre, hevjoin⟩ := hpre2
         have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
           rintro ⟨rfl, rfl⟩
