@@ -132,17 +132,17 @@ theorem canonicalHandoff_congr {a b : Nat → Option Ev} {n : Nat}
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh2, e, ?_, ?_, he⟩))))
       · rw [← key i hi]; exact e1
       · rw [← key j hj]; exact e2
-    · obtain ⟨c, hh2, d, sz, aa, c2, bb, s, g, o, l, kk, p, du, ly, e1, halt, hex, e2, hb1,
+    · obtain ⟨c, hh2, d, sz, aa, shf, c2, bb, s, g, o, l, kk, p, du, ly, e1, halt, hex, shp2, e2, hb1,
         hb2⟩ := h1
-      obtain ⟨c', o', l', kk', p', d', ly', ea, haa⟩ := hex
+      obtain ⟨c', o', l', kk', p', d', shp', ly', ea, haa⟩ := hex
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c, hh2, d, sz, aa, c2, bb, s, g, o, l, kk, p, du, ly, ?_, halt,
-          ⟨c', o', l', kk', p', d', ly', ?_, ?_⟩, ?_, hb1, hb2⟩)))))
+        ⟨c, hh2, d, sz, aa, shf, c2, bb, s, g, o, l, kk, p, du, ly, ?_, halt,
+          ⟨c', o', l', kk', p', d', shp', ly', ?_, ?_⟩, shp2, ?_, hb1, hb2⟩)))))
       · rw [← key i hi]; exact e1
       · rw [← key aa (by omega)]; exact ea
-      · intro a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+      · intro a' c'' sz'' o'' l'' kk'' p'' d'' shp'' ly'' ha1 ha2
         rw [← key a' (by omega)]
-        exact haa a' c'' sz'' o'' l'' kk'' p'' d'' ly'' ha1 ha2
+        exact haa a' c'' sz'' o'' l'' kk'' p'' d'' shp'' ly'' ha1 ha2
       · rw [← key j hj]; exact e2
     · obtain ⟨c, q, m, e1, e2, hq⟩ := h1
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, ?_, ?_, hq⟩))))))

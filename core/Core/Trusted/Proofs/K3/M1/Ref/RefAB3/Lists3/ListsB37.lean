@@ -271,7 +271,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 15 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
           simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
-      · obtain ⟨c, hh', d, sz, a, c2, b, s, g, o, l, kd, p, du, ly, evi, -, -, -, -⟩ := hh
+      · obtain ⟨c, hh', d, sz, a, shf, c2, b, s, g, o, l, kd, p, du, ly, evi, -, -, -, -⟩ := hh
         have hic := evsEraseB12_cases evi
         rcases hic with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |

@@ -50,7 +50,7 @@ theorem r286raceActA_not_input {M : CodeModel} (i : Nat) :
   by_cases hlt : i < 44
   · interval_cases i <;> intro h <;> simp only [Execution.InputAt] at h <;>
       rcases h with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
-        ⟨c, b, s, g, o, l, k, p, d, ly, hm⟩ |
+        ⟨c, b, s, g, o, l, k, p, d, ly, shp, hm⟩ |
         ⟨c, s, l, k, p, d, ly, ex, hm⟩ | ⟨e, hm, ho, hg⟩ | ⟨e, j, hm, hrf, hsrc⟩ <;>
       simp only [r286raceActA_event, r286raceRunEvsA, List.getElem?_cons_succ,
         List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hm <;>

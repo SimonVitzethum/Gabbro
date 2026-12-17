@@ -29,7 +29,7 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
     (hnoWait : ∀ {k c l : Nat}, x.event k = some (.lockWait c l) → False)
     (hnoJoin : ∀ {k c c' : Nat}, x.event k = some (.join c c') → False)
     (hnoAcq : ∀ {k c l r : Nat}, x.event k = some (.lockAcquire c l r) → False)
-    (halloc : ∀ {k c base size gen owner label purpose du : Nat}
+    (halloc : ∀ {k c base size gen owner label purpose du shp : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
       x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
         k = k0 ∧ 0 < size ∧ base + size ≤ 2 ^ 64) :
@@ -37,13 +37,13 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro a b s g o l kd p hc
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact ⟨(halloc ha).2.1, (halloc ha).2.2⟩
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 hc2 hne
-      obtain ⟨c, du, ly, ha1⟩ := hc1
-      obtain ⟨c', du', ly', ha2⟩ := hc2
+      obtain ⟨c, du, ly, _, ha1⟩ := hc1
+      obtain ⟨c', du', ly', _, ha2⟩ := hc2
       exact (hne ((halloc ha1).1.trans (halloc ha2).1.symm)).elim
-  · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ hne ha hb
+  · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb
     exact hne ((halloc ha).1.trans (halloc hb).1.symm)
   · intro j hh e a d w hj
     exact (hnoAccess hj).elim
@@ -167,17 +167,17 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (by simp only [r16S, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [r16, elaborateStmt, elaborateOperand,
       show r16D.length + 1 = 2 from rfl] using h0
-  have hnoAllocEv : ∀ {i : Nat} {c b s g o l p du : Nat} {kd : CellKind}
+  have hnoAllocEv : ∀ {i : Nat} {c b s g o l p du shp : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsAlloc16[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
-    intro i c b s g o l p du kd ly hi
+    intro i c b s g o l p du shp kd ly hi
     have hc := evsAlloc16_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEv16, Ev.alloc.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
       refine ⟨rfl, by omega, ?_⟩
       have h512 := pow64_ge_512
       omega
@@ -270,6 +270,14 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
+  have hlab0 : (t1.atJoin (M.code r16).joinAt).lab 0 = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte, TCtl.init, TCtl.ctlLab,
+      List.filter_nil, List.foldl_nil]
+  have hctlLab1 : (t1.atJoin (M.code r16).joinAt).ctlLab = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, TCtl.ctlLab, TCtl.init,
+      List.filter_nil, List.foldl_nil]
   have hemits1 : Emits xAlloc16 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code r16).joinAt) (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16
@@ -277,11 +285,12 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
         cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
           else (t1.atJoin (M.code r16).joinAt).cap r,
         capLab := fun r => if r = 1 then
-            joinLabel ((t1.atJoin (M.code r16).joinAt).lab 0)
-              ((t1.atJoin (M.code r16).joinAt).ctlLab)
+            joinLabel (joinLabel ((t1.atJoin (M.code r16).joinAt).lab 0)
+              ((t1.atJoin (M.code r16).joinAt).ctlLab)) (xAlloc16.shapeAt 2)
           else (t1.atJoin (M.code r16).joinAt).capLab r,
         pc := (t1.atJoin (M.code r16).joinAt).pc + 1 }).put 2 1
-        (joinLabel (1 <<< 64) ((t1.atJoin (M.code r16).joinAt).ctlLab))) := by
+        (joinLabel (joinLabel ((t1.atJoin (M.code r16).joinAt).lab 0)
+          ((t1.atJoin (M.code r16).joinAt).ctlLab)) (xAlloc16.shapeAt 2))) := by
     convert Emits.allocS (x := xAlloc16) (hw := h)
       (dur := fun ins' => h.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
       (t := (t1.atJoin (M.code r16).joinAt))
@@ -293,7 +302,8 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [show xAlloc16.durRegion = none from rfl] at hc
         cases hc)
       rfl using 2
-    simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec]
+    simp only [allocEv16, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
+      joinLabel_zero_right, joinLabel_zero_left]
   have hthread : Thread xAlloc16 (M.code r16) h 0 (TCtl.init (M.code r16) 0)
       (idxFrom 0 evsAlloc16) :=
     thread_silent_tick_touch0 rfl hinstr0 (Silent.const 0 512) (hdom 0) hu0 (hdur _ _ _) rfl
@@ -350,7 +360,7 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro a ha
     simp only [List.mem_singleton] at ha
     subst ha
-    refine ⟨0, 0, 512, 0, 0, .data, 0, 1, fun _ => some (0, 1), rfl, hdom 2, Or.inr rfl, ?_⟩
+    refine ⟨0, 0, 512, 0, 0, .data, 0, 1, fun _ => some (0, 1), 0, rfl, hdom 2, Or.inr rfl, ?_⟩
     rintro ⟨k, hk, -, -⟩
     exact hnoCrash hk)
   have hsum : ([2].map xAlloc16.allocSize).sum = 512 := rfl
