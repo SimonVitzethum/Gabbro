@@ -94,13 +94,13 @@ theorem cellsAt_alloc_current {j : Nat} {base size gen : Nat}
           simp only [replacesAt, decide_eq_false_iff_not] at hrep
           refine ⟨st, ?_, hst⟩
           show Execution.cellsStep (evs[i]?) _ base = _
-          simp only [hbi, Execution.cellsStep, if_neg hrep]
+          simp only [hbi, Execution.cellsStep, if_neg (show ¬base = b' from fun h => hrep h.symm)]
           exact hist
         | free c' h' du' shp' =>
           simp only [replacesAt, decide_eq_false_iff_not] at hrep
           refine ⟨st, ?_, hst⟩
           show Execution.cellsStep (evs[i]?) _ base = _
-          simp only [hbi, Execution.cellsStep, if_neg hrep]
+          simp only [hbi, Execution.cellsStep, if_neg (show ¬base = h'.base from fun h => hrep h.symm)]
           exact hist
         | quarantine c' h' =>
           by_cases hb : h'.base = base
@@ -109,7 +109,7 @@ theorem cellsAt_alloc_current {j : Nat} {base size gen : Nat}
             simp only [hbi, Execution.cellsStep, hb, ↓reduceIte, hist, Option.map_some]
           · refine ⟨st, ?_, hst⟩
             show Execution.cellsStep (evs[i]?) _ base = _
-            simp only [hbi, Execution.cellsStep, if_neg hb]
+            simp only [hbi, Execution.cellsStep, if_neg (show ¬base = h'.base from fun h => hb h.symm)]
             exact hist
         | revoke c' h' =>
           by_cases hb : h'.base = base
@@ -118,7 +118,7 @@ theorem cellsAt_alloc_current {j : Nat} {base size gen : Nat}
             simp only [hbi, Execution.cellsStep, hb, ↓reduceIte, hist, Option.map_some]
           · refine ⟨st, ?_, hst⟩
             show Execution.cellsStep (evs[i]?) _ base = _
-            simp only [hbi, Execution.cellsStep, if_neg hb]
+            simp only [hbi, Execution.cellsStep, if_neg (show ¬base = h'.base from fun h => hb h.symm)]
             exact hist
         | crash =>
           simp only [replacesAt] at hrep
@@ -149,7 +149,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
     obtain ⟨j, hjmem, hj⟩ := List.any_eq_true.mp hany
     have hji : j < i := List.mem_range.mp hjmem
     cases hja : evs[j]? with
-    | none => simp only [hja, Option.elim_none] at hj
+    | none => simp only [hja, Option.elim_none, Bool.false_eq_true] at hj
     | some ja =>
       rw [hja] at hj
       simp only [Option.elim_some] at hj
@@ -165,11 +165,12 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
           intro k hjk hki b hb
           have hk := List.all_eq_true.mp hrange k (List.mem_range.mpr hki)
           rw [hb] at hk
-          simp only [Option.elim_some, hjk, decide_true, Bool.true_and, Bool.not_eq_true] at hk
+          simp only [Option.elim_some, hjk, decide_true, Bool.true_and] at hk
+          rw [Bool.not_eq_true] at hk
           exact hk
         obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
           (gen := hh.gen) hja hji hbad
-        rcases hcl with ⟨n, size', owner, kind', purpose, st', c', dur', ly', _, hn, hcells',
+        rcases hcl with ⟨n, size', owner, kind', purpose, st', ⟨c', dur', ly', _, hn⟩, hcells',
           hst'⟩ | ⟨hnone, hlb⟩
         · have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
           simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
