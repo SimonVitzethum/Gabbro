@@ -60,7 +60,7 @@ theorem act_ctEq87 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hcapdata := hu.capLive1.1 (by omega)
   obtain ⟨husable1, hwrite1, cell1, hcell1, hkind1, hpurp1, hsize1⟩ := hcapdata
   have hdist : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc ≠
-      (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc := hu.capDistinct.2.2.2 (by omega)
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc := hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
       p_big)).cap 1) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
@@ -216,7 +216,7 @@ theorem act_ctEq88 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       p_big)).cap 4) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := pBigBase + 123) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 121) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩

@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC21
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC21b
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
@@ -62,7 +62,7 @@ theorem act_ctEq82 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun _ => hu.capLive1.2.2.1 (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 (by omega)⟩
+        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
     · exact fun _ => hu.askedCount (by omega)
@@ -126,7 +126,7 @@ theorem act_ctEq83 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun _ => hu.capLive1.2.2.1 (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 (by omega)⟩
+        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
     · exact fun _ => hu.askedCount (by omega)
@@ -207,7 +207,7 @@ theorem act_ctEq84 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun _ => hu.capLive1.2.2.1 (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 (by omega)⟩
+        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩⟩
     · refine ⟨?_, fun h => absurd h (by omega)⟩
       intro _
       refine ⟨?_, fun h => absurd h (by omega)⟩

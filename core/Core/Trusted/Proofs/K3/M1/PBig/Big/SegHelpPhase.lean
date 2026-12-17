@@ -206,7 +206,8 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
     (hcapDist : (pBigBase + 11 ≤ q ∧ q ≤ pBigBase + 16 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 2).loc) ∧
       (pBigBase + 14 ≤ q ∧ q ≤ pBigBase + 16 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 3).loc) ∧
       (pBigBase + 14 ≤ q ∧ q ≤ pBigBase + 17 → ((v.ctl 0).cap 2).loc ≠ ((v.ctl 0).cap 3).loc) ∧
-      (pBigBase + 114 ≤ q ∧ q ≤ pBigBase + 119 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 4).loc))
+      ((pBigBase + 112 ≤ q ∧ q ≤ pBigBase + 119) ∧ ((v.ctl 0).cap 4) ≠ noCap →
+        ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 4).loc))
     (hcontent : ((pBigBase + 117 ≤ q ∧ q ≤ pBigBase + 118) → v.ref.word ((v.ctl 0).cap 1).loc = 7 ∧
         (q = pBigBase + 118 → v.ref.word ((v.ctl 0).cap 4).loc = 7)) ∧
       (((pBigBase + 9 ≤ q ∧ q ≤ pBigBase + 14) ∧ (v.ctl 0).reg 8 = 1) → v.ref.word ((v.ctl 0).cap 2).loc = 0))
