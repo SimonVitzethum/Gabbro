@@ -99,7 +99,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, _, _, hly, hexec, hfit⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
-    obtain ⟨n, c', du, hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
     have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := reading_at hev
       have hmsn := allSteps_at h hnl
