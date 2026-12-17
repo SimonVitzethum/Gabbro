@@ -39,12 +39,12 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj0.2.2.2.2.2.2, List.foldl_nil]
   have hregA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 =
-      if (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 then 2 else 0 := by
+      if (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 then 2 else 0 := by
     rw [haj0.2.1 0]
     have hreg := pm_reg_zero hu'
     rw [hreg]
   have hlabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 =
-      if (u.ctl 0).pc = 5 then 1 <<< 64 else 0 := by
+      if (u.ctl 0).pc = 8 then 1 <<< 64 else 0 := by
     rw [haj0.2.2.1 0]
     have hlab := pm_lab_zero hu'
     rw [hlab]
@@ -72,8 +72,8 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · have hinstr1 : (M.code p_preempt).instr (u.ctl 0).pc =
               some (.const 0 0) := by
             rw [pPreempt_code_of hE, pPreempt_instr]
-            simp only [h1, show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-              show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+            simp only [h1, show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
+              show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
           simp only [readsOthers, hinstr1]
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_none, FamB.f1JumpLabel, hro]
@@ -122,12 +122,12 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       have hro : readsOthers (M.code p_preempt) u
           (.act 2 none false d cell wt false) = false := by
         have hinstr1 : (M.code p_preempt).instr (u.ctl 2).pc =
-            some (.jump 8) := by
+            some (.jump 11) := by
           rw [pPreempt_code_of hE, pPreempt_instr]
-          simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, show ¬ ((9 : Nat) = 2) by omega,
-            show ¬ ((9 : Nat) = 3) by omega, show ¬ ((9 : Nat) = 4) by omega,
-            show ¬ ((9 : Nat) = 5) by omega, show ¬ ((9 : Nat) = 6) by omega,
-            show ¬ ((9 : Nat) = 7) by omega, show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
+          simp only [hpc, show ¬ ((12 : Nat) = 4) by omega, show ¬ ((12 : Nat) = 5) by omega,
+            show ¬ ((12 : Nat) = 6) by omega, show ¬ ((12 : Nat) = 7) by omega,
+            show ¬ ((12 : Nat) = 8) by omega, show ¬ ((12 : Nat) = 9) by omega,
+            show ¬ ((12 : Nat) = 10) by omega, show ¬ ((12 : Nat) = 11) by omega, ↓reduceIte]
         simp only [readsOthers, hinstr1]
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_none, pmJump2Label, hro]

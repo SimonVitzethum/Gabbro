@@ -356,9 +356,11 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       exact hValid
     have hOnceM : A.OncePerAsk (M.decl p_ends) (M.init p_ends) := by
       rw [hdecl]
-      exact hOnce (hrows.1 17 (by rw [ends_rowsOf hE];
+      have h17 : h.freshRandom = true := hrows.1 17 (by
+        rw [ends_rowsOf hE]
         exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self))))
+          (List.mem_cons_of_mem _ List.mem_cons_self)))
+      exact hOnce h17
     have hle := ends_expOf_le hE hf hc hValidM hOnceM k [] ReachedG.nil
     exact le_trans (le_trans hle (le_of_eq hBhInit)) (by norm_num)
   · intro c ht
