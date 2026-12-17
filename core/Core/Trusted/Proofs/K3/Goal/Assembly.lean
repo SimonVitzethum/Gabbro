@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.K3.Goal.LegsGoal
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.RunsA
@@ -77,7 +78,7 @@ theorem k3_goal_legs_of
     (hsr : ∀ p, M0.accepts p → M0.SRealises p) :
     GabbroGoalLegs M0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_⟩
+    ?_, ?_, ?_⟩
   · intro p hp
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -90,6 +91,8 @@ theorem k3_goal_legs_of
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact p0_wellformed.2.2
+  · intro p _
+    exact admissibleStart_empty _ _
   · exact m0_elaborate_pin
   · exact k3_aGuarantees
   · exact k3_bGuarantees
