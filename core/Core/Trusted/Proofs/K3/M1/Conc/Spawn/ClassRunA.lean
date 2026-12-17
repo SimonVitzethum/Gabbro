@@ -294,14 +294,14 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             rw [hregA, hlabA0, hrelA, hctlLabA0]
             simp only [authMsg, visibleTo, Instr.readsArrival, Bool.false_and, ↓reduceIte,
               joinLabel_zero_zero, Bool.false_eq_true, ite_false], Or.inr (Or.inr (Or.inl hpc))⟩))
-      · -- jump at 7
+      · -- jump at 13
         cases hexec
         have hvpc : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
             with pc := 12 }) 0).pc = 12 := by
           rw [updAtSelf]
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
-            (show (9 : Nat) ≠ 1 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
+            (show (12 : Nat) ≠ 4 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
         · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))); exact hvpc
         · intro h
           exfalso
@@ -381,7 +381,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf]
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
-            (show (9 : Nat) ≠ 1 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
+            (show (12 : Nat) ≠ 4 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
         · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))); exact hvpc
         · intro h
           exfalso

@@ -27,14 +27,14 @@ theorem pm_not_codeFinal {u : CSys} (hst : u.ref.started 0 = true)
   rw [hend] at hended
   cases hended
 
-/-- The `const` step of context `0` at address `1` of `p_preempt`. -/
+/-- The `const` step of context `0` at address `4` of `p_preempt`. -/
 theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
     (hctlLab : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0)
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      (v.ctl 0).pc = 8 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).pc = 5 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
@@ -76,7 +76,7 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
   · rfl
   · rfl
 
-/-- The first send step of context `0` at address `2` of `p_preempt`: register `0` holds `2`
+/-- The first send step of context `0` at address `5` of `p_preempt`: register `0` holds `2`
     with label `0`, so the message is `⟨2, 0, 2⟩` on channel `0`. -/
 theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
     (hreg : (u.ctl 0).reg 0 = 2) (hlab : (u.ctl 0).lab 0 = 0)
@@ -85,7 +85,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 9 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      (v.ctl 0).pc = 6 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
       v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
       v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
@@ -102,7 +102,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -153,7 +153,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
   · simp only [upd, ↓reduceIte]
     exact haj.2.2.2.2.2.2
 
-/-- The spawn step of context `0` at address `3` of `p_preempt`: it spawns context `2` in
+/-- The spawn step of context `0` at address `6` of `p_preempt`: it spawns context `2` in
     domain `0`, preserving locks, tickets and held handles. -/
 theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
     (hreg : (u.ctl 0).reg 0 = 2) (hlab : (u.ctl 0).lab 0 = 0) (hctl : (u.ctl 0).ctl = [])
@@ -163,7 +163,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
     (hdom2 : u.ref.dom 2 = 0) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.spawn 0 2 0)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 10 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
+      (v.ctl 0).pc = 7 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
       v.ref.started 2 = true ∧ v.ref.started 0 = u.ref.started 0 ∧ v.ref.ended = u.ref.ended ∧
       (∀ lk, v.ref.locks lk = none) ∧ (∀ c lk, v.ref.ticket c lk = none) ∧
       (∀ c, v.ref.held c = u.ref.held c) ∧ v.ref.dom = u.ref.dom := by
@@ -174,7 +174,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
     rw [haj.2.2.1 0]; exact hlab
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.spawn 0 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 2) by omega, ↓reduceIte]
+    simp only [show ¬ ((6 : Nat) = 4) by omega, show ¬ ((6 : Nat) = 5) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.spawn 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.spawn 0 0))) u.wallTimeline
@@ -217,7 +217,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
       exact hdom2.symm
     · rw [updAtOther _ _ hc2]
 
-/-- The preempt step of context `0` at address `4` of `p_preempt`: register `0` becomes the
+/-- The preempt step of context `0` at address `7` of `p_preempt`: register `0` becomes the
     number of distinct handles of context `2` (here `0`, its held list being empty) with the
     phantom label `1 <<< 64`, and context `2` ends. -/
 theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
@@ -229,7 +229,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
     (hheld2 : u.ref.held 2 = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.preempt 0 2)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 11 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 1 <<< 64 ∧
+      (v.ctl 0).pc = 8 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 1 <<< 64 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended 2 = true ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       v.ref.started = u.ref.started ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false := by
@@ -240,8 +240,8 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.preempt 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((4 : Nat) = 1) by omega, show ¬ ((4 : Nat) = 2) by omega,
-      show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
+      show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte]
   have hprem : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 ≠ 0 ∧
       u.ref.started (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) = true ∧
       u.ref.ended (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) = false ∧
@@ -297,7 +297,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
   · exact hst0
   · exact hend0
 
-/-- The overwriting `const` step of context `0` at address `5` of `p_preempt`: register `0`
+/-- The overwriting `const` step of context `0` at address `8` of `p_preempt`: register `0`
     becomes `0` with label `0`, discarding the phantom label of the preceding preempt. -/
 theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 8)
     (hctlLab : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0)
@@ -305,7 +305,7 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 8)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      (v.ctl 0).pc = 12 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).pc = 9 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 0 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
@@ -313,8 +313,8 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 8)
   have haj := ctl_atJoin_fields hctl (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.const 0 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-      show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+    simp only [show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
+      show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 0))) u.wallTimeline
@@ -348,7 +348,7 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 8)
   · rfl
   · rfl
 
-/-- The first send step of context `0` at address `6` of `p_preempt`: register `0` holds `0`
+/-- The first send step of context `0` at address `9` of `p_preempt`: register `0` holds `0`
     with label `0`, so the message is `⟨0, 0, 0⟩` on channel `0`. -/
 theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 9)
     (hreg : (u.ctl 0).reg 0 = 0) (hlab : (u.ctl 0).lab 0 = 0)
@@ -357,7 +357,7 @@ theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 9)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 13 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      (v.ctl 0).pc = 10 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
       v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
       v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
@@ -374,9 +374,9 @@ theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 9)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((6 : Nat) = 1) by omega, show ¬ ((6 : Nat) = 2) by omega,
-      show ¬ ((6 : Nat) = 3) by omega, show ¬ ((6 : Nat) = 4) by omega,
-      show ¬ ((6 : Nat) = 5) by omega, ↓reduceIte]
+    simp only [show ¬ ((9 : Nat) = 4) by omega, show ¬ ((9 : Nat) = 5) by omega,
+      show ¬ ((9 : Nat) = 6) by omega, show ¬ ((9 : Nat) = 7) by omega,
+      show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
