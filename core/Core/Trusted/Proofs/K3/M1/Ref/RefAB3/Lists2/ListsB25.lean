@@ -228,7 +228,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hu with ⟨hh, e, a, d, he, -, -⟩ | hz | ⟨v, hf⟩
     · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · rcases hz with ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, he, -, -, -⟩ |
+    · rcases hz with ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
         ⟨c, hh, he, -⟩
       · have hce := (hcase he).2
         simp only [reduceCtorEq] at hce
