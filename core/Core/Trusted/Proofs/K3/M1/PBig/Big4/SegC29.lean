@@ -95,8 +95,6 @@ theorem act_mark102 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    refine Or.inr ?_
-    refine Or.inr ?_
     exact Or.inl rfl
 /-- Act classification at program counter `103` of `p_big`: the require. -/
 theorem act_require103 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
@@ -156,8 +154,6 @@ theorem act_require103 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr ?_
-    refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
@@ -333,8 +329,6 @@ theorem act_assert105 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr ?_
-    refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_

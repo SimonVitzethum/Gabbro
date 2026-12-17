@@ -181,8 +181,6 @@ theorem act_send111 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    refine Or.inr ?_
-    refine Or.inr ?_
     refine Or.inl ?_
     have hif : (if false && (((u.ctl 0).atJoin (elaborateText p_big))).rel 2 then 0
         else (((u.ctl 0).atJoin (elaborateText p_big))).lab 2) = 0 := by
@@ -314,7 +312,5 @@ theorem act_stop112 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    refine Or.inr ?_
-    refine Or.inr ?_
-    exact Or.inl rfl
+    exact rfl
 end Gabbro.Core.Goal.M1
