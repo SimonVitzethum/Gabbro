@@ -27,15 +27,15 @@ theorem linkPairB_ge {base pc K st : Nat} (h : LinkPairB base pc K st) :
   rcases h with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
     | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
     | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
-theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
-    GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) := by
+theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (idx : Nat) (c : Ctx) :
+    GenB x idx (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) := by
+  rw [tcInit_pc, pBig_entry F.elaborateEq c]
   intro K hK lb _
   exfalso
-  have hge : pBigBase + 1 ≤ (TCtl.init (M.code p_big) c).pc := by
+  have hge : pBigBase + 1 ≤ pBigBase := by
     rcases hK with h | ⟨st, hp, -⟩
     · exact genCapRangeB_ge h
     · exact linkPairB_ge hp
-  rw [tcInit_pc, pBig_entry F.elaborateEq c] at hge
   exact Nat.not_succ_le_self _ hge
 theorem genCapRangeB_succ1 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 1) :
     GenCapRangeB base pc 1 ∨ (pc + 1 = base + 8) ∨ (pc + 1 = base + 20) ∨
@@ -92,7 +92,8 @@ theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
     | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))))))))))
     | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))))))))))))
     | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩)))))))))))))))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, rfl, rfl⟩))))))))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl, rfl⟩))))))))))))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, rfl, rfl⟩)))))))))))))))))
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
     body address (a jump or a taken branch). -/
 theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
