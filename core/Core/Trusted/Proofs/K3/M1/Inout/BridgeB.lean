@@ -120,7 +120,7 @@ theorem k3m1_inoutFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
     have hR : (AB.readRun (M.start txt) [] (emitted CEv.emit es))[i]? =
         some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
-    obtain ⟨label', kind', layout, exec, hrstep, -⟩ := AB.readStep_alloc_inv hstep.symm
+    obtain ⟨label', kind', layout, exec, _, hrstep, -⟩ := AB.readStep_alloc_inv hstep.symm
     have hall : AllowedStepInout (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact (allowed_ne_alloc hall hrstep).elim
