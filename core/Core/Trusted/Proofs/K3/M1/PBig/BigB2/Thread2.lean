@@ -63,6 +63,7 @@ theorem genCapRangeB_succ4 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 4) :
   unfold GenCapRangeB
   omega
 theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
+    LinkPairB base pc K st ∨ (pc + 1 = base + 6 ∧ K = 1 ∧ st = 8) ∨
     (pc + 1 = base + 9 ∧ K = 2 ∧ st = 8) ∨ (pc + 1 = base + 12 ∧ K = 3 ∧ st = 8) ∨
     (pc + 1 = base + 24 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = base + 31 ∧ K = 1 ∧ st = 8) ∨
     (pc + 1 = base + 40 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = base + 49 ∧ K = 1 ∧ st = 8) ∨
