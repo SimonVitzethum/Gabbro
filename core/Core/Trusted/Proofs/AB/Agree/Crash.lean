@@ -153,7 +153,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   · rintro ⟨r, hr, hs⟩
     cases r with
     | alloc c base size lb kd p du ly ex shp =>
-      exact Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hs.2.1, hs.2.2,
+      exact Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
         fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩)
     | erase c via => exact Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩)
     | fault l' v =>
