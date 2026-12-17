@@ -20,10 +20,8 @@ open Gabbro.Core.Axiomatic
     touch (`5`). -/
 def bPhase (t : TCtl) : Nat :=
   match t.owed with
-  | none => match t.pc with | 0 => 0 | n + 1 => 1
-  | some p => match t.pc with
-      | 0 => if p.ticked then 5 else 4
-      | n + 1 => if p.ticked then 3 else 2
+  | none => if t.pc = 3 then 0 else 1
+  | some p => if t.pc = 3 then (if p.ticked then 5 else 4) else if p.ticked then 3 else 2
 
 /-- Two controls are phase-related when they stand in the same phase, or one stands after the
     send's touch (`1`) and the other has already taken the invisible silent jump step (`4`):
