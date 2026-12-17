@@ -42,9 +42,9 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
         allowed_emit_mem (base := base) (u := u) ?_⟩
       · exact ⟨hcellInv.1, hcellInv.2⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))))))
+          (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))))))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))))))
+          (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))))))))
     · refine ⟨⟨memRefInv_crash hrefFull, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_⟩, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
       · refine Or.inl ?_
