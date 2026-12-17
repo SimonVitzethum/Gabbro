@@ -50,8 +50,29 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @const r0 v0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-      refine ⟨ins2, hex2, ?_⟩
-      exact htA
+      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
+        (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        show (if (0 : Nat) = 5 then 1 % 2 ^ 64 else
+          (t.atJoin (M.code p_big).joinAt).reg 0) = 0
+        rw [if_neg (by omega)]
+        exact h0zA (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
+          (t.atJoin (M.code p_big).joinAt).reg 5) = 1
+        rw [if_pos rfl]
   · intro e t' hem
     cases hem
 
@@ -80,7 +101,7 @@ theorem obl_b1 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @branchTaken r0 k0 hr =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := pBigBase + 3) (by omega)
-      refine ⟨ins2, hex2, pcFacts_branched (r := 5) (k := pBigBase + 3) htA hlab5A (by omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
+      refine ⟨ins2, hex2, pcFacts_branched (r := 5) (k := pBigBase + 3) htA hlab5A (by show v.pc ≤ pBigBase + 3; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -132,7 +153,7 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @arith o r0 a0 b0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA (Or.inr hlbA) (by omega) ?_ ?_ ?_ ?_
+      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA) (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
         ?_ ?_ ?_ ?_⟩
       · intro h
         exact absurd h (by omega)
@@ -182,7 +203,7 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @arith o r0 a0 b0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA (Or.inr hlbA) (by omega) ?_ ?_ ?_ ?_
+      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA) (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
         ?_ ?_ ?_ ?_⟩
       · intro h
         exact absurd h (by omega)
