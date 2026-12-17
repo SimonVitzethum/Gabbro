@@ -63,12 +63,12 @@ theorem storesWithinLabel_refutable : ∃ x, ¬ StoresWithinLabel x := by
 
 /-- A run that grants a cell of label one to context 1. -/
 def xGrantUp : Execution :=
-  Execution.ofList [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none) 0, .grant 0 1 ⟨0, 0, true⟩ none] (fun _ => 0)
+  Execution.ofList [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none) 0, .grant 0 1 ⟨0, 0, true⟩ none 0] (fun _ => 0)
 
 /-- B's outside clearance can be violated. -/
 theorem outsideCleared_refutable (hw : Hw) : ∃ x outside clearance, ¬ OutsideCleared x hw outside clearance := by
   refine ⟨xGrantUp, fun _ => true, fun _ => 0, fun h => ?_⟩
-  have hl := (h.1 1 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
+  have hl := (h.1 1 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd hl (by decide)
 
 /-- B's declared clauses can be violated: a run reaching a clause that does not hold. -/
