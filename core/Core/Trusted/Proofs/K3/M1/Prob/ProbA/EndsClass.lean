@@ -175,7 +175,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · -- take at `7` to `8`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
@@ -206,7 +206,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · -- message payload at `4` to `5`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
@@ -250,7 +250,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · -- branch at `5`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
       | branchTaken _ _ hreg =>
@@ -305,7 +305,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
           cases heq
     · -- stop at `6` to ended
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
@@ -332,7 +332,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · -- loop take at `7` to `8`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
@@ -364,7 +364,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · -- send at `8` to `9`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
@@ -384,7 +384,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · -- jump at `9` to `7`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
