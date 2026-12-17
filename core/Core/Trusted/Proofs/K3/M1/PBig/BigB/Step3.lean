@@ -145,7 +145,6 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
     PBigPcFacts (pc + 1)
       { takeSucc t m q j msg pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
-  unfold takeSucc
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
@@ -169,9 +168,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
   · intro mm hmm
     by_cases h1m : (1 : Nat) = m
     · subst h1m
-      have h1 : ({ t with msg := fun q0 => if q0 = 1 then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = 1 then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).msg 1 = some (j, msg) := by
+      have h1 : (takeSucc t 1 q j msg pc).msg 1 = some (j, msg) := by
         show (if (1 : Nat) = 1 then some (j, msg) else t.msg 1) = some (j, msg)
         rw [if_pos rfl]
       rw [h1] at hmm
@@ -230,7 +227,6 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
     PBigPcFacts (pc + 1)
       { takeNoneSucc t m q pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
-  unfold takeNoneSucc
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
@@ -254,9 +250,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
   · intro mm hmm
     by_cases h1m : (1 : Nat) = m
     · subst h1m
-      have h1 : ({ t with msg := fun q0 => if q0 = 1 then none else t.msg q0,
-        msgLab := fun q0 => if q0 = 1 then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).msg 1 = none := by
+      have h1 : (takeNoneSucc t 1 q pc).msg 1 = none := by
         show (if (1 : Nat) = 1 then (none : Option (Nat × Message)) else t.msg 1) = none
         rw [if_pos rfl]
       rw [h1] at hmm

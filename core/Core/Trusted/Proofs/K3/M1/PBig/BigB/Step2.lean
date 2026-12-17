@@ -77,7 +77,6 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
     PBigPcFacts (pc + 1)
       { allocSucc t k sz capv pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
-  unfold allocSucc
   have hcapR : ∀ R : Nat, ∃ b g w,
       (allocSucc t k sz capv pc).cap R = ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
     intro R
@@ -86,12 +85,10 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
       refine ⟨capv.base, capv.gen, capv.write, ?_, hcapv⟩
       show (if R = R then capv else t.cap R) = ⟨capv.base, capv.gen, capv.write⟩
       rw [if_pos rfl]
-      exact handle_eta capv
     · refine ⟨(t.cap R).base, (t.cap R).gen, (t.cap R).write, ?_, hcapall R⟩
       show (if R = k then capv else t.cap R) =
         ⟨(t.cap R).base, (t.cap R).gen, (t.cap R).write⟩
       rw [if_neg hRk]
-      exact handle_eta _
   refine ⟨hlab, ?_, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, ?_⟩
   · intro q
@@ -118,6 +115,7 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
     exact hvv
   · intro q
     obtain ⟨b, g, w, hcap, hb⟩ := hcapR q
+    show ((allocSucc t k sz capv pc).cap q).base < 2 ^ 64
     rw [hcap]
     exact hb
 
@@ -167,7 +165,6 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
       { allocPSucc t k pg st pv capv pc with
         owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
-  unfold allocPSucc allocSucc
   have hcapR : ∀ R : Nat, ∃ b g w,
       (allocPSucc t k pg st pv capv pc).cap R =
         ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
@@ -177,12 +174,10 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
       refine ⟨capv.base, capv.gen, capv.write, ?_, hcapv⟩
       show (if R = R then capv else t.cap R) = ⟨capv.base, capv.gen, capv.write⟩
       rw [if_pos rfl]
-      exact handle_eta capv
     · refine ⟨(t.cap R).base, (t.cap R).gen, (t.cap R).write, ?_, hcapall R⟩
       show (if R = k then capv else t.cap R) =
         ⟨(t.cap R).base, (t.cap R).gen, (t.cap R).write⟩
       rw [if_neg hRk]
-      exact handle_eta _
   refine ⟨?_, ?_, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, ?_⟩
   · intro q hq
@@ -222,6 +217,7 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
     exact hvv
   · intro q
     obtain ⟨b, g, w, hcap, hb⟩ := hcapR q
+    show ((allocPSucc t k pg st pv capv pc).cap q).base < 2 ^ 64
     rw [hcap]
     exact hb
 
