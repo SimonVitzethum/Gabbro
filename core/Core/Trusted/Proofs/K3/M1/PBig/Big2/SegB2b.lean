@@ -359,7 +359,7 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
           rcases hu.failCase.2.2.2.2.2.2.2.2.1 (by omega) with h | h
           · exact absurd h hregn
           · exact h
-        exact hu.content.2 ⟨⟨by rw [hpc], by rw [hpc]; exact Nat.add_le_add_left (by decide) _⟩, hreg8⟩
+        exact hu.content.2 ⟨⟨by rw [hpcnew]; exact Nat.add_le_add_left (by decide) _, by rw [hpcnew]; exact Nat.add_le_add_left (by decide) _⟩, hreg8⟩
       · exact fun h => absurd h (by omega)
       · exact fun h => absurd h (by omega)
       · intro x hx cell hcell
