@@ -151,7 +151,7 @@ theorem obl_l136 {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
         owed := some ⟨.unlock 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))), ?_⟩
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
@@ -354,7 +354,7 @@ theorem obl_a140 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.assert 5, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl (by rw [hdec]))))))))))))))))))))))))), ?_⟩
+        (Or.inl (by rw [hdec])))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
@@ -405,7 +405,7 @@ theorem obl_w141 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨1, rfl, Or.inr rfl⟩))))))))))))))))))))))))), ?_⟩
+        (Or.inl ⟨1, rfl, Or.inr rfl⟩)))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
@@ -440,7 +440,7 @@ theorem obl_w142 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨0, rfl, Or.inl rfl⟩))))))))))))))))))))))))), ?_⟩
+        (Or.inl ⟨0, rfl, Or.inl rfl⟩)))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
