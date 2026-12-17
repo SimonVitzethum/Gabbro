@@ -55,8 +55,8 @@ theorem guess_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fals
     (∀ r vv d cell w rd, e = some (.act 0 r vv d cell w rd) →
       newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧
       u.ref.ended 0 = false ∧
-      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) ∧
-      ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 21 ∧ (v.ctl 0).pc = 21))) ∧
+      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 16) ∧
+      ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 27 ∧ (v.ctl 0).pc = 27))) ∧
     (∀ m, e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       (∀ q, q = m.qid → newestReceived v.ref 0 q = some m) ∧
       (∀ q, q ≠ m.qid → newestReceived v.ref 0 q = newestReceived u.ref 0 q)) := by
