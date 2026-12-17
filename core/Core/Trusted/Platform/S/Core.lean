@@ -331,6 +331,11 @@ structure SHw where
   /-- Whether split-lock detection traps a line-crossing locked instruction; without it the instruction keeps
       atomicity under a bus lock, as on processors without detection (Intel SDM §8.1.2, AMD APM §7.3.3). -/
   splitDetect : Bool := false
+  /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message is
+      forged on a linked channel into it, linked messages arrive in the order sent, exactly once and
+      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
+      messages in flight (`Platform/S/System.lean`). -/
+  authenticLink : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
