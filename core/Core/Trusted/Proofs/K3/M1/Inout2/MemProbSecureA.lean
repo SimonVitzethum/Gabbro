@@ -115,30 +115,36 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
               subst hc0
               obtain rfl : _ = _ := Option.some.inj (hinstr1.symm.trans hinstr2)
               obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ |
-                ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := F.instrCases _ _ hinstr1
+                ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) :=
+                F.instrCases _ _ hinstr1
               · cases hexec1 <;> cases hexec2 <;> rfl
               · cases hexec1 with
-                | alloc k size label kind purpose layout exec base1 hpos1 halign1
-                    hoverlap1 hfreed1 hbound1 hdur1 =>
+                | allocS k st size label kind purpose layout exec base1 _ _ _ _ _ _ =>
                   cases hexec2 with
-                  | alloc k2 size2 label2 kind2 purpose2 layout2 exec2 base2 _ _ _ _ _ _ =>
+                  | allocS k2 st2 size2 label2 kind2 purpose2 layout2 exec2 base2 hpos2
+                      halign2 hoverlap2 hfreed2 hbound2 hdur2 =>
                     have hb : base1 = base2 :=
                       halloc base1 base2 rfl rfl
                     subst hb
                     rfl
-                  | allocFail k2 size2 label2 kind2 purpose2 layout2 exec2 hfail2 =>
-                    rcases hfail2 with hzero | hnone
-                    · exfalso; omega
-                    · exact (hnone ⟨base1, halign1, hoverlap1, hfreed1, hbound1, hdur1⟩).elim
-                | allocFail k size label kind purpose layout exec hfail1 =>
-                  cases hexec2 with
-                  | alloc k2 size2 label2 kind2 purpose2 layout2 exec2 base2 hpos2 halign2
-                      hoverlap2 hfreed2 hbound2 hdur2 =>
-                    rcases hfail1 with hzero | hnone
-                    · exfalso; omega
-                    · exact (hnone ⟨base2, halign2, hoverlap2, hfreed2, hbound2, hdur2⟩).elim
-                  | allocFail k2 size2 label2 kind2 purpose2 layout2 exec2 _ =>
+                  | allocSFail k2 st2 size2 label2 kind2 purpose2 layout2 exec2 =>
                     rfl
+                | allocSFail k st size label kind purpose layout exec =>
+                  cases hexec2 with
+                  | allocS k2 st2 size2 label2 kind2 purpose2 layout2 exec2 base2 _ _ _ _ _ _ =>
+                    rfl
+                  | allocSFail k2 st2 size2 label2 kind2 purpose2 layout2 exec2 =>
+                    rfl
+              · cases hexec1 with
+                | branchTaken _ _ hne1 =>
+                  cases hexec2 with
+                  | branchTaken _ _ _ => rfl
+                  | branchNext _ _ heq2 => exact (hne1 heq2).elim
+                | branchNext _ _ heq1 =>
+                  cases hexec2 with
+                  | branchTaken _ _ hne2 => exact (hne2 heq1).elim
+                  | branchNext _ _ _ => rfl
+              · cases hexec1 <;> cases hexec2 <;> rfl
               · cases hexec1 <;> cases hexec2 <;> rfl
               · cases hexec1 <;> cases hexec2 <;> rfl
               · cases hexec1 <;> cases hexec2 <;> rfl
