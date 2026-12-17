@@ -33,6 +33,15 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   cases hexec with
   | allocSFail k st sizeR label kind purpose layout exec =>
     have hpcnewF : ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc = (u.ctl 0).pc + 1 := rfl
+    have ha9' : (((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 9 := by
+      rw [updAtSelf]
+      exact hpcnewF.trans (by rw [hpc])
+    have hlbF : joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 ∨
+        joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 1 <<< 64 :=
+      joinLabel_mem (Or.inr rfl) (ctlLab_mem_of_mem
+        (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he)))
+    have hfailF : PBigFailAt (pBigBase + 9)
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc = pBigBase + 9 := hpcnewF.trans (by rw [hpc])
     have ha9 : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 9 := by
       rw [updAtSelf]
       exact hpcnewF.trans (by rw [hpc])
@@ -93,7 +102,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
         exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc], by rw [hpc]; exact Nat.add_le_add_left (by decide) _⟩)
-      · refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> rw [ha9] at h <;> omega
+      · refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> simp only [updAtSelf] at h <;> rw [ha9'] at h <;> omega
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         have ha : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 9 := by
@@ -470,19 +479,19 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     unfold PBigFailAt
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
       refine Or.inl ?_
       rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
@@ -491,13 +500,13 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
         exact absurd h01 (by decide)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
     · intro h
-      exact absurd h (by dsimp only []; omega)
+      exact absurd h (by omega)
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
   · show (u.ctl 0).pc ≤ pBigBase + 21
