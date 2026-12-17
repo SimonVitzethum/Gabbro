@@ -275,14 +275,14 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
     hcapB 1 |>.trans ((ctl_atJoin_fields_gen (l := v2.ctl 0) (M.code r18)).2.2.2.1 1 |>.trans hcap2)
   have hstartB : vb.ref.started 0 = true := by
     rw [hrefB]
-    show (Step.apply vb.ref (.tick 0 _ _)).started 0 = true
+    show (Step.apply v2.ref (.tick 0 _ _)).started 0 = true
     rw [(apply_tick_fields _ 0 _ _).2.2.1]
-    exact hstartB
+    exact hstart2
   have hendB : vb.ref.ended 0 = false := by
     rw [hrefB]
-    show (Step.apply vb.ref (.tick 0 _ _)).ended 0 = false
+    show (Step.apply v2.ref (.tick 0 _ _)).ended 0 = false
     rw [(apply_tick_fields _ 0 _ _).2.2.2.1]
-    exact hendB
+    exact hend2
   have hinstr2 : (M.code r18).instr (vb.ctl 0).pc = some (.const 2 1) := by
     rw [hpcB, hcode]
     have h0 := elaborateText_printTextOf_instr r18_textOk r18_ne (i := 4)
@@ -440,7 +440,7 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [(apply_tick_fields _ 0 _ _).1,
         (apply_alloc_fields v1.ref 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false).1]
       exact updAtSelf _ _ _
-    rw [href3', (apply_tick_fields _ 0 _ _).1]
+    rw [href3', (apply_tick_fields _ 0 _ _).1, hrefB', (apply_tick_fields _ 0 _ _).1]
     exact e2
   obtain ⟨⟨cell, hcell⟩, hflow, _hk, _hp⟩ := h0.1 hout1
   have hcell' : v3.ref.cells 0 = some cell := hcell
