@@ -135,15 +135,15 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro _
         refine Or.inl ⟨?_, ?_⟩
         · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (0 % 2 ^ 64) 9 = 0
@@ -151,19 +151,19 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         · show upd ((((u.ctl 0).atJoin (elaborateText p_big))).cap) 1 noCap 1 = noCap
           rw [updAtSelf]
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
         exact absurd h.1 (by omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro _
         exact Or.inl (by
           show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (0 % 2 ^ 64) 9 = 0
           rw [updAtSelf])
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
     have hphaseF : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 9 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 96) (hfail := hfailF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -173,25 +173,25 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro c' hc'
         exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by decide)⟩
       · refine ⟨?_, ?_, ?_⟩ <;> intro hh <;> dsimp only [] at hh <;> simp only [updAtSelf] at hh <;> rw [haF] at hh <;> omega
-      · exact fun h => absurd h (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
+      · exact fun h => absurd h (by decide)
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by omega)
+      · exact fun h => absurd h (by decide)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     have hpcgeF : (u.ctl 0).pc ≤ ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc := by omega
     refine ⟨inv_allocSFailStepGen (label := 0) (kind := 0) (purpose := 0) (layout := rawLayout (((((u.ctl 0).atJoin (elaborateText p_big)))).reg 3 * h.pageWords)) (execFlag := false) hu rfl rfl hpcgeF hlbF hphaseF, ?_⟩
     intro stt hstt
@@ -230,15 +230,15 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro _
         refine Or.inr ⟨?_, ?_⟩
         · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (1 % 2 ^ 64) 9 = 1
@@ -256,19 +256,19 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           · exact congrArg Cell.purpose hcell71eq
           · exact (by rw [congrArg Cell.size hcell71eq]; exact hszb)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
         exact absurd h.1 (by omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro _
         exact Or.inr (by
           show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (1 % 2 ^ 64) 9 = 1
           rw [updAtSelf])
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords)) false))
         (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
@@ -282,13 +282,13 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro c' hc'
         exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+      · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun _ => hreg3⟩
-      · exact fun h => absurd h (by omega)
-      · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by decide)
+      · refine ⟨?_, fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
         intro _
         obtain ⟨cell71, hcell71⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords)) false))).cells
             base = some cell := ⟨_, hnewcell71⟩
@@ -302,12 +302,12 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         · exact congrArg Cell.kind hcell71eq
         · exact congrArg Cell.purpose hcell71eq
         · exact (by rw [congrArg Cell.size hcell71eq]; exact hszb)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by omega)
+      · exact fun h => absurd h (by decide)
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
@@ -332,8 +332,8 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd (Nat.add_left_cancel hPx.2) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     have hres := inv_allocSStepGen (kind := 0) (sizeR := 3) (k := 1) hu rfl rfl hszb rfl
       (Or.inl ⟨rfl, rfl⟩) (fun off hoff => by
         show (if off < ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords) then some (0, 1) else none) = some (0, 1)
@@ -380,29 +380,29 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         intro c' hc'
         exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+      · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
           fun _ => hu.regVals.2.2.1 (by omega)⟩
-      · exact fun h => absurd h (by omega)
-      · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by decide)
+      · refine ⟨?_, fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
         intro _
         rcases hu.failCase.2.2.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
         · exact (hregn h1).elim
         · exact h2
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by omega)
+      · exact fun h => absurd h (by decide)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   | branchNext r t hregn =>
     have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 9 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
     have hfailJ : PBigFailAt (pBigBase + 97)
@@ -411,15 +411,15 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro _
         refine Or.inl ⟨hregn, ?_⟩
         rcases hu.failCase.2.2.2.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
@@ -427,13 +427,13 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · have h01 : (0 : Nat) = 1 := hregn.symm.trans hreg1
           exact absurd h01 (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
         exact absurd h.1 (by omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by decide)
       · intro _
         exact Or.inl hregn
       · intro _
@@ -448,25 +448,25 @@ theorem act_grantBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         intro c' hc'
         exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by decide)⟩
       · refine ⟨?_, ?_, ?_⟩ <;> intro hh <;> dsimp only [] at hh <;> simp only [updAtSelf] at hh <;> rw [haS] at hh <;> omega
-      · exact fun h => absurd h (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
+      · exact fun h => absurd h (by decide)
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+      · exact fun h => absurd h (by decide)
       · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by omega)
+      · exact fun h => absurd h (by decide)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by decide), fun h => absurd h (by decide),
+          fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
@@ -508,26 +508,26 @@ theorem act_grantJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       intro c' hc'
       exact pcRange_other hu hc'
     · exact dom_convert hu.dom (by omega) (by omega)
-    · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-        fun h => absurd h (by omega)⟩
-    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega)⟩
-    · exact fun h => absurd h (by omega)
-    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega)⟩
-    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-    · exact fun h => absurd h (by omega)
+    · exact ⟨fun h => absurd h (by decide), fun _ => hu.reg0.2.1 (by omega),
+        fun h => absurd h (by decide)⟩
+    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+        fun h => absurd h (by decide)⟩
+    · exact fun h => absurd h (by decide)
+    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+        fun h => absurd h (by decide), fun h => absurd h (by decide),
+        fun h => absurd h (by decide)⟩
+    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide),
+        fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+    · exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+    · exact fun h => absurd h (by decide)
     · exact fun _ => hu.askedCount (by omega)
-    · exact fun h => absurd h (by omega)
+    · exact fun h => absurd h (by decide)
     · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
     · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
     · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+        fun h => absurd h (by decide), fun h => absurd h (by decide),
+        fun h => absurd h (by decide), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 /-- Act classification at program counter `72` of `p_big`: the destination constant. -/
 theorem act_grant72 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
