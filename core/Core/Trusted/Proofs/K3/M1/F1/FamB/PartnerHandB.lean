@@ -55,7 +55,7 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
   · obtain ⟨hij, hcases⟩ := h
     refine ⟨hij, ?_⟩
     rcases hcases with ⟨c, c', l, rank, hi1, hj1, hmid⟩ | ⟨c, c', pp, hi1, hj1⟩ |
-      ⟨c, d, hh, a, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, e, hi1, hi2, hctx⟩ |
+      ⟨c, d, hh, a, shp, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, shp, e, hi1, hi2, hctx⟩ |
       ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o, l, kk, pp, du, ly, hfree1, hlt, halloc1, sha, hj1,
         hov1, hov2⟩ | ⟨c, q, m, hi1, hi2, hqid⟩ | ⟨hi1, e, hi2⟩ | ⟨c, c', l, hi1, hi2⟩
     · refine Or.inl ⟨c, c', l, rank, (hrel i c l).mp hi1, (hacq j c' l rank).mp hj1, ?_⟩
@@ -64,12 +64,12 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
       exact ⟨fun hc => h1 ((hrel k c'' l).mpr hc), fun hc => h2 ((hacq k c'' l r).mpr hc)⟩
     · exact Or.inr (Or.inl ⟨c, c', pp, (hmark i c pp).mp hi1, (hreq j c' pp).mp hj1⟩)
     · obtain ⟨e0, hj, rfl⟩ := recvMap_event_preimage hi2
-      refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, e0, (hgrant i c d hh a).mp hi1, hj, ?_⟩))
+      refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, shp, e0, (hgrant i c d hh a shp).mp hi1, hj, ?_⟩))
       rwa [recvOnly_ctx hφ] at hctx
     · obtain ⟨e0, hi0, rfl⟩ := recvMap_event_preimage hi1
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e0, hi0⟩, (hcrash j).mp hj1⟩)))
     · obtain ⟨e0, hj, rfl⟩ := recvMap_event_preimage hi2
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, e0, (hshare i c d hh).mp hi1, hj,
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, shp, e0, (hshare i c d hh shp).mp hi1, hj,
         ?_⟩))))
       rwa [recvOnly_ctx hφ] at hctx
     · obtain ⟨c', o', l', k', pp', d', shp', ly', ha1, hno⟩ := halloc1
@@ -90,7 +90,7 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
   · obtain ⟨hij, hcases⟩ := h
     refine ⟨hij, ?_⟩
     rcases hcases with ⟨c, c', l, rank, hi1, hj1, hmid⟩ | ⟨c, c', pp, hi1, hj1⟩ |
-      ⟨c, d, hh, a, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, e, hi1, hi2, hctx⟩ |
+      ⟨c, d, hh, a, shp, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, shp, e, hi1, hi2, hctx⟩ |
       ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o, l, kk, pp, du, ly, hfree1, hlt, halloc1, sha, hj1,
         hov1, hov2⟩ | ⟨c, q, m, hi1, hi2, hqid⟩ | ⟨hi1, e, hi2⟩ | ⟨c, c', l, hi1, hi2⟩
     · refine Or.inl ⟨c, c', l, rank, (hrel i c l).mpr hi1, (hacq j c' l rank).mpr hj1, ?_⟩
@@ -98,7 +98,7 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
       obtain ⟨h1, h2⟩ := hmid k hk1 hk2 c'' r
       exact ⟨fun hc => h1 ((hrel k c'' l).mp hc), fun hc => h2 ((hacq k c'' l r).mp hc)⟩
     · exact Or.inr (Or.inl ⟨c, c', pp, (hmark i c pp).mpr hi1, (hreq j c' pp).mpr hj1⟩)
-    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, φ j e, (hgrant i c d hh a).mpr hi1, ?_, ?_⟩))
+    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, shp, φ j e, (hgrant i c d hh a shp).mpr hi1, ?_, ?_⟩))
       · show (x.event j).map (φ j) = some (φ j e)
         rw [hi2]
         rfl
@@ -205,12 +205,12 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
       exact h2
   · intro i j hho
     rcases hwf.handoffShape i j hho with ⟨c, c', l, rank, hi1, hj1⟩ | ⟨c, c', pp, hi1, hj1⟩ |
-      ⟨c, d, hh, a, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, e, hi1, hi2, hctx⟩ |
+      ⟨c, d, hh, a, shp, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, shp, e, hi1, hi2, hctx⟩ |
       ⟨⟨c, hh, d, shp, hi1⟩, c2, b, s1, g, o, l, kk, pp, du, ly, sha, hj1⟩ | ⟨c, q, m, hi1, hi2, hqid⟩ |
       ⟨hi1, e, hi2⟩ | ⟨c, c', l, hi1, hi2⟩
     · exact Or.inl ⟨c, c', l, rank, (hrel i c l).mpr hi1, (hacq j c' l rank).mpr hj1⟩
     · exact Or.inr (Or.inl ⟨c, c', pp, (hmark i c pp).mpr hi1, (hreq j c' pp).mpr hj1⟩)
-    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, φ j e, (hgrant i c d hh a).mpr hi1, ?_, ?_⟩))
+    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, shp, φ j e, (hgrant i c d hh a shp).mpr hi1, ?_, ?_⟩))
       · show (x.event j).map (φ j) = some (φ j e)
         rw [hi2]
         rfl
