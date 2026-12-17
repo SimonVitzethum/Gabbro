@@ -102,10 +102,12 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2, joinLabel_zero_left]
   rw [hshape0] at hstep2 href2
   have hpc2' : (v2.ctl 0).pc = 3 := by simpa only [show (2 : Nat) + 1 = 3 from rfl] using hpc2
-  have hlab5v2 : (v2.ctl 0).lab 5 = 1 <<< 64 := by
+  have hlab5v2 : (v2.ctl 0).lab 5 = 0 := by
     rw [hlab2all 5]
     simp only [↓reduceIte,
-      (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2, joinLabel_zero_right]
+      (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 0 |>.trans (hlab1 0),
+      (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
+      hshapeLab1, joinLabel_zero_right, joinLabel_zero_left]
   have hreg5ne : ((v2.ctl 0).atJoin (M.code r5)).reg 5 ≠ 0 := by
     rw [(ctl_atJoin_fields_gen (M.code r5)).2.1 5, hreg2all 5]
     simp only [↓reduceIte]
@@ -125,16 +127,16 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hstartB : vb.ref.started 0 = true := by rw [hrefB]; exact hstart2
   have hendB : vb.ref.ended 0 = false := by rw [hrefB]; exact hend2
   have hj3 : (M.code r5).joinAt 3 = some 10 := by rw [hcode]; exact r5_joinAt3
-  have hctlB' : (vb.ctl 0).ctl = [(1 <<< 64, 3)] := by
+  have hctlB' : (vb.ctl 0).ctl = [(0, 3)] := by
     rw [hctlB, (ctl_atJoin_fields_gen (M.code r5)).2.2.1 5, hlab5v2]
     simp only [Nat.or_zero]
-  have hatJoinBctl : ((vb.ctl 0).atJoin (M.code r5)).ctl = [(1 <<< 64, 3)] := by
-    show List.filter (fun e => (M.code r5).joinAt e.2 != some (vb.ctl 0).pc) (vb.ctl 0).ctl = [(1 <<< 64, 3)]
+  have hatJoinBctl : ((vb.ctl 0).atJoin (M.code r5)).ctl = [(0, 3)] := by
+    show List.filter (fun e => (M.code r5).joinAt e.2 != some (vb.ctl 0).pc) (vb.ctl 0).ctl = [(0, 3)]
     simp only [hctlB', List.filter_cons, List.filter_nil, hj3, hpcB]; rfl
-  have hctlLab_of : ∀ l : Ctl, (l.atJoin (M.code r5)).ctl = [(1 <<< 64, 3)] →
-      (l.atJoin (M.code r5)).ctlLab = 1 <<< 64 := by
+  have hctlLab_of : ∀ l : Ctl, (l.atJoin (M.code r5)).ctl = [(0, 3)] →
+      (l.atJoin (M.code r5)).ctlLab = 0 := by
     intro l hl
-    show List.foldl (fun a e => a ||| e.1) 0 (((l.atJoin (M.code r5))).ctl) = 1 <<< 64
+    show List.foldl (fun a e => a ||| e.1) 0 (((l.atJoin (M.code r5))).ctl) = 0
     rw [hl]
     simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
   have hinstr2 : (M.code r5).instr (vb.ctl 0).pc = some (.ask 3) := by
@@ -174,15 +176,15 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hpc3 : (v3.ctl 0).pc = 6 := by
     rw [hvctl3]; show (((vb.ctl 0).atJoin (M.code r5))).pc + 1 = 6
     rw [(ctl_atJoin_fields_gen (M.code r5)).1, hpcB]
-  have hctl3 : (v3.ctl 0).ctl = [(1 <<< 64, 3)] := by rw [hvctl3]; exact hatJoinBctl
-  have hctlv4 : (v4.ctl 0).ctl = [(1 <<< 64, 3)] := by rw [hctl4eq]; exact hctl3
+  have hctl3 : (v3.ctl 0).ctl = [(0, 3)] := by rw [hvctl3]; exact hatJoinBctl
+  have hctlv4 : (v4.ctl 0).ctl = [(0, 3)] := by rw [hctl4eq]; exact hctl3
   have hpcv4 : (v4.ctl 0).pc = 6 := by rw [hctl4eq]; exact hpc3
   have hstart4 : v4.ref.started 0 = true := by rw [href4]; exact hstart3
   have hend4 : v4.ref.ended 0 = false := by rw [href4]; exact hend3
-  have hatJoinV4ctl : ((v4.ctl 0).atJoin (M.code r5)).ctl = [(1 <<< 64, 3)] := by
-    show List.filter (fun e => (M.code r5).joinAt e.2 != some (v4.ctl 0).pc) (v4.ctl 0).ctl = [(1 <<< 64, 3)]
+  have hatJoinV4ctl : ((v4.ctl 0).atJoin (M.code r5)).ctl = [(0, 3)] := by
+    show List.filter (fun e => (M.code r5).joinAt e.2 != some (v4.ctl 0).pc) (v4.ctl 0).ctl = [(0, 3)]
     simp only [hctlv4, List.filter_cons, List.filter_nil, hj3, hpcv4]; rfl
-  have hctlLabV4 : ((v4.ctl 0).atJoin (M.code r5)).ctlLab = 1 <<< 64 :=
+  have hctlLabV4 : ((v4.ctl 0).atJoin (M.code r5)).ctlLab = 0 :=
     hctlLab_of _ hatJoinV4ctl
   have hlab3v4 : ((v4.ctl 0).atJoin (M.code r5)).lab 3 = 0 :=
     (ctl_atJoin_fields_gen (M.code r5)).2.2.1 3 |>.trans (by
@@ -227,13 +229,13 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     have hpc5 : (v5.ctl 0).pc = 7 := by
       rw [hvctl5]; show ((v4.ctl 0).atJoin (M.code r5)).pc + 1 = 7
       rw [(ctl_atJoin_fields_gen (M.code r5)).1, hpcv4]
-    have hctl5 : (v5.ctl 0).ctl = [(1 <<< 64, 3)] := by
+    have hctl5 : (v5.ctl 0).ctl = [(0, 3)] := by
       rw [hvctl5]
       exact hatJoinV4ctl
-    have hatJoinV5ctl : ((v5.ctl 0).atJoin (M.code r5)).ctl = [(1 <<< 64, 3)] := by
-      show List.filter (fun e => (M.code r5).joinAt e.2 != some (v5.ctl 0).pc) (v5.ctl 0).ctl = [(1 <<< 64, 3)]
+    have hatJoinV5ctl : ((v5.ctl 0).atJoin (M.code r5)).ctl = [(0, 3)] := by
+      show List.filter (fun e => (M.code r5).joinAt e.2 != some (v5.ctl 0).pc) (v5.ctl 0).ctl = [(0, 3)]
       simp only [hctl5, List.filter_cons, List.filter_nil, hj3, hpc5]; rfl
-    have hctlLabV5 : ((v5.ctl 0).atJoin (M.code r5)).ctlLab = 1 <<< 64 :=
+    have hctlLabV5 : ((v5.ctl 0).atJoin (M.code r5)).ctlLab = 0 :=
       hctlLab_of _ hatJoinV5ctl
     have hmsg5 : (v5.ctl 0).msg 4 = some ⟨0, 1, 7⟩ := by
       rw [hvctl5]; show upd ((v4.ctl 0).atJoin (M.code r5)).msg 4
@@ -241,10 +243,10 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         some ⟨0, 1, 7⟩
       rw [updAtSelf, hreg3v4]; simp only [newestReceived, hrecvlist]
       rfl
-    have hmsgLab5 : (v5.ctl 0).msgLab 4 = 1 <<< 64 := by
+    have hmsgLab5 : (v5.ctl 0).msgLab 4 = 0 := by
       rw [hvctl5]; show upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
           (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
-            (((v4.ctl 0).atJoin (M.code r5)).ctlLab)) 4 = 1 <<< 64
+            (((v4.ctl 0).atJoin (M.code r5)).ctlLab)) 4 = 0
       rw [updAtSelf, hlab3v4, hctlLabV4, joinLabel_zero_left]
     have hstart5' : v5.ref.started 0 = true := by rw [href5]; exact hstart4
     have hend5 : v5.ref.ended 0 = false := by rw [href5]; exact hend4
@@ -273,17 +275,17 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (not_codeFinal_of hstart5' hend5 hout0) hout0 hstart5' hend5 hinstr4 hexec4
       have hmsgL : ((v5.ctl 0).atJoin (M.code r5)).msg 4 = some ⟨0, 1, 7⟩ :=
         (ctl_atJoin_fields_gen (M.code r5)).2.2.2.2.1 4 |>.trans hmsg5
-      have hmsgLabL : ((v5.ctl 0).atJoin (M.code r5)).msgLab 4 = 1 <<< 64 :=
+      have hmsgLabL : ((v5.ctl 0).atJoin (M.code r5)).msgLab 4 = 0 :=
         (ctl_atJoin_fields_gen (M.code r5)).2.2.2.2.2.2.2.1 4 |>.trans hmsgLab5
-      have hlab6 : (v6.ctl 0).lab 2 = 1 ||| (1 <<< 64) := by
+      have hlab6 : (v6.ctl 0).lab 2 = 1 := by
         rw [hvctl6]; show upd ((v5.ctl 0).atJoin (M.code r5)).lab 2
             (joinLabel (joinLabel
               ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.label)
               (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
-              (((v5.ctl 0).atJoin (M.code r5)).ctlLab)) 2 = 1 ||| (1 <<< 64)
+              (((v5.ctl 0).atJoin (M.code r5)).ctlLab)) 2 = 1
         rw [updAtSelf, hmsgL, hmsgLabL, hctlLabV5]
-        show joinLabel (joinLabel 1 (1 <<< 64)) (1 <<< 64) = 1 ||| (1 <<< 64)
-        simp only [joinLabel, Nat.or_assoc, Nat.or_self]
+        show joinLabel (joinLabel 1 0) 0 = 1
+        simp only [joinLabel, Nat.or_zero]
       have hreg26 : (v6.ctl 0).reg 2 = 7 := by
         rw [hvctl6]; show upd ((v5.ctl 0).atJoin (M.code r5)).reg 2
             ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.payload % 2 ^ 64) 2 = 7
@@ -291,13 +293,13 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hpc6 : (v6.ctl 0).pc = 8 := by
         rw [hvctl6]; show ((v5.ctl 0).atJoin (M.code r5)).pc + 1 = 8
         rw [(ctl_atJoin_fields_gen (M.code r5)).1, hpc5]
-      have hctl6 : (v6.ctl 0).ctl = [(1 <<< 64, 3)] := by
+      have hctl6 : (v6.ctl 0).ctl = [(0, 3)] := by
         rw [hvctl6]
         exact hatJoinV5ctl
-      have hatJoinV6ctl : ((v6.ctl 0).atJoin (M.code r5)).ctl = [(1 <<< 64, 3)] := by
-        show List.filter (fun e => (M.code r5).joinAt e.2 != some (v6.ctl 0).pc) (v6.ctl 0).ctl = [(1 <<< 64, 3)]
+      have hatJoinV6ctl : ((v6.ctl 0).atJoin (M.code r5)).ctl = [(0, 3)] := by
+        show List.filter (fun e => (M.code r5).joinAt e.2 != some (v6.ctl 0).pc) (v6.ctl 0).ctl = [(0, 3)]
         simp only [hctl6, List.filter_cons, List.filter_nil, hj3, hpc6]; rfl
-      have hctlLabV6 : ((v6.ctl 0).atJoin (M.code r5)).ctlLab = 1 <<< 64 :=
+      have hctlLabV6 : ((v6.ctl 0).atJoin (M.code r5)).ctlLab = 0 :=
         hctlLab_of _ hatJoinV6ctl
       have hstart6 : v6.ref.started 0 = true := by rw [href6]; exact hstart5'
       have hend6 : v6.ref.ended 0 = false := by rw [href6]; exact hend5
@@ -318,7 +320,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
           v6.wallTimeline (.store 1 2 2 .sc 0 1 none)
           (some (.access 0 ⟨0, 0, true⟩
-            ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
+            ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
           ((((v6.ctl 0).atJoin (M.code r5)).next)) := by
         have h0 := Exec.store (hw := h) (s := v6.ref) (c := 0)
           (l := (v6.ctl 0).atJoin (M.code r5))
@@ -342,7 +344,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                   exact hcap2))))
         have hreg2L : ((v6.ctl 0).atJoin (M.code r5)).reg 2 = 7 :=
           (ctl_atJoin_fields_gen (M.code r5)).2.1 2 |>.trans hreg26
-        have hlab2L : ((v6.ctl 0).atJoin (M.code r5)).lab 2 = 1 ||| (1 <<< 64) :=
+        have hlab2L : ((v6.ctl 0).atJoin (M.code r5)).lab 2 = 1 :=
           (ctl_atJoin_fields_gen (M.code r5)).2.2.1 2 |>.trans hlab6
         have hcapLabL : ((v6.ctl 0).atJoin (M.code r5)).capLab 1 = 0 :=
           (ctl_atJoin_fields_gen (M.code r5)).2.2.2.2.2.2.1 1 |>.trans (by
@@ -361,7 +363,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                       (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 0 |>.trans (hlab1 0),
                       (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
                       hshapeLab1, joinLabel_zero_right, joinLabel_zero_left])))))
-        have hctlLabL : ((v6.ctl 0).atJoin (M.code r5)).ctlLab = 1 <<< 64 :=
+        have hctlLabL : ((v6.ctl 0).atJoin (M.code r5)).ctlLab = 0 :=
           hctlLabV6
         simp only [Ctl.addr, hcapL, hreg2L, hlab2L, hcapLabL,
           hctlLabL, authMsg, joinLabel, Nat.zero_or, Nat.or_zero,
@@ -370,7 +372,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hstart7 : v6.ref.started 0 = true := hstart6
       obtain ⟨v7, hstep7, hvctl7, -, href7⟩ := act_from (M := M) (p := r5) (h := h)
         (u := v6) (c := 0) (instr := .store 1 2 2 .sc 0 1 none)
-        (r := some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
+        (r := some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
         (l := (((v6.ctl 0).atJoin (M.code r5)).next))
         (not_codeFinal_of hstart6 hend6 hout0) hout0 hstart6 hend6 hinstr5 hexec5
       have hstart7' : v7.ref.started 0 = true := by rw [href7]; exact hstart6
@@ -408,7 +410,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hsw7 : v7.ref.secretWrites = [(0, 7, 0, 0)] := by
         rw [href7]
         show (Step.apply (Step.apply v6.ref
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
           (.tick 0 _ _)).secretWrites = [(0, 7, 0, 0)]
         rw [apply_tick_secretWrites]
         show (v6.ref.dom 0, 7, 0, 0) :: v6.ref.secretWrites = [(0, 7, 0, 0)]
@@ -430,7 +432,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch (h.timingCell (v5.ref.dom 0)))
             (ctlView (v5.ctl 0) (.msgPayload 2 4))) (Instr.msgPayload 2 4).readsArrival) := href6
       have href7' : v7.ref = Step.apply (Step.apply v6.ref
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
           (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
             (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
             (Instr.store 1 2 2 .sc 0 1 none).readsArrival) := href7
@@ -473,7 +475,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                       (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
                       (((v5.ctl 0).atJoin (M.code r5)).ctlLab))).next
                   (.msgPayload 2 4)))), (.access 0 ⟨0, 0, true⟩
-              ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5),
+              ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5),
             (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
               (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))) (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
             (.touch 0 (h.timingCell (v6.ref.dom 0))
