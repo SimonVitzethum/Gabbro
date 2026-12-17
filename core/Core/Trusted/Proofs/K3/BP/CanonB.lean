@@ -294,7 +294,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
             s1, g1, o1, l1, k1, p1, du1, ly1, hfi.symm.trans he1, hlt,
             ⟨c3, o3, l3, k3, p3, d3, shp3, ly3,
               x_event_of_fillB_nonrecv hsz (alloc_ne_recv c3 h1.base sz1 h1.gen o3 l3 k3 p3 d3 ly3 shp3)
-                he3, ?_⟩, ⟨shp2, hgj.symm.trans he2, hb1, hb2⟩)))))
+                he3, ?_⟩, ⟨shp2, hgj.symm.trans he2, hb1, hb2⟩⟩)))))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2 hv
           exact hmax a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2
             (fillB_event_of_x_nonrecv hsz
@@ -328,7 +328,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
             s1, g1, o1, l1, k1, p1, du1, ly1, hfi.trans he1, hlt,
             ⟨c3, o3, l3, k3, p3, d3, shp3, ly3,
               fillB_event_of_x_nonrecv hsz (alloc_ne_recv c3 h1.base sz1 h1.gen o3 l3 k3 p3 d3 ly3 shp3)
-                he3, ?_⟩, ⟨shp2, hgj.trans he2, hb1, hb2⟩)))))
+                he3, ?_⟩, ⟨shp2, hgj.trans he2, hb1, hb2⟩⟩)))))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2 hv
           exact hmax a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2
             (x_event_of_fillB_nonrecv hsz
