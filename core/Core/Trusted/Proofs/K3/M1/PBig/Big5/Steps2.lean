@@ -30,8 +30,9 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     subst hc
     exact ⟨hUs, hwrite⟩
   | access c via ev a d =>
-    obtain ⟨hc, ha, hUs, cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty,
-      hwidth, horder, hevlab, hval, hdur, hwrite, hbound⟩ := pBig_access_formX hf
+    obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
+    obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,
+      hevlab, hval, hdur⟩ := hcellEx
     subst hc
     exact ⟨hUs, by
       have hb := hbound cell hcell
@@ -49,19 +50,18 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     · exact hUs
     · exact hUs
   | quarantine c cap =>
-    obtain ⟨hc, hUs⟩ := by
-      have hq : PBigFormX h s (.quarantine c cap) := hf
-      exact pBig_usable_formX hq
+    obtain ⟨hc, hUs⟩ := pBig_usable_formX hf
     subst hc
     exact hUs
   | crypto c key nonce purpose alg d =>
     obtain ⟨hc, hpurp, halg, hUsK, hnonce, hkeysOnce, hkeysUsed, hkeycell⟩ :=
       pBig_crypto_formX hf
     subst hc
-    exact ⟨hUsK, hnonce⟩
+    exact ⟨hUsK, fun n hn => (hnonce n hn).2.1⟩
   | wrap c key dest =>
-    obtain ⟨hc, hUsK, hkeyex, cell, hcell, hkind, hsize, hlive, hexec, hdurD, dcap, hUsD,
-      hlocD, hwriteD⟩ := pBig_wrap_formX hf
+    obtain ⟨hc, hUsK, hkeyex, hdestEx, hdurD, hdcapEx⟩ := pBig_wrap_formX hf
+    obtain ⟨cell, hcell, hkind, hsize, hlive, hexec⟩ := hdestEx
+    obtain ⟨dcap, hUsD, hlocD, hwriteD⟩ := hdcapEx
     subst hc
     exact ⟨hUsK, cell, hcell, hlive, hsize.1, hexec, dcap, hUsD, hlocD, hwriteD⟩
   | erase c via =>
@@ -69,14 +69,15 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     subst hc
     exact ⟨hUs, hwrite⟩
   | ctEq c a b d =>
-    obtain ⟨hc, hUsA, hUsB, ⟨cellA, hcA, -, hsA⟩, ⟨cellB, hcB, -, hsB⟩, hwa, hwb⟩ :=
-      pBig_ctEq_formX hf
+    obtain ⟨hc, hUsA, hUsB, hA, hB, hwa, hwb⟩ := pBig_ctEq_formX hf
+    obtain ⟨cellA, hcA, -, hsA⟩ := hA
+    obtain ⟨cellB, hcB, -, hsB⟩ := hB
     subst hc
     exact ⟨hUsA, hUsB, ⟨cellA, hcA, hsA.1⟩, ⟨cellB, hcB, hsB.1⟩⟩
   | protect c via =>
     obtain ⟨hc, hUs, hwrite⟩ := pBig_protect_formX hf
     subst hc
-    exact ⟨hUs, hwrite⟩
+    exact hUs
   | persist c via =>
     obtain ⟨hc, hUs⟩ := pBig_persist_formX hf
     subst hc
