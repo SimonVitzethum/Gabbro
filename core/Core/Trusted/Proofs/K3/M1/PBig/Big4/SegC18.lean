@@ -238,18 +238,18 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         refine Or.inr ⟨?_, ?_⟩
         · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (1 % 2 ^ 64) 9 = 1
           rw [updAtSelf]
-        ·         obtain ⟨cell71, hcell71⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords)) false))).cells
-            base = some cell := ⟨_, hnewcell71⟩
-        have hcell71eq := Option.some.inj (hcell71.symm.trans hnewcell71)
-        refine ⟨⟨?_, cell71, ?_, ?_, ?_⟩, rfl, cell71, ?_, ?_, ?_, ?_⟩
-        · exact List.mem_cons_self
-        · exact hcell71
-        · exact congrArg Cell.state hcell71eq
-        · exact (congrArg Cell.gen hcell71eq).symm
-        · exact hcell71
-        · exact congrArg Cell.kind hcell71eq
-        · exact congrArg Cell.purpose hcell71eq
-        · exact (by rw [congrArg Cell.size hcell71eq]; exact hszb)
+        · obtain ⟨cell71, hcell71⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords)) false))).cells
+              base = some cell := ⟨_, hnewcell71⟩
+          have hcell71eq := Option.some.inj (hcell71.symm.trans hnewcell71)
+          refine ⟨⟨?_, cell71, ?_, ?_, ?_⟩, rfl, cell71, ?_, ?_, ?_, ?_⟩
+          · exact List.mem_cons_self
+          · exact hcell71
+          · exact congrArg Cell.state hcell71eq
+          · exact (congrArg Cell.gen hcell71eq).symm
+          · exact hcell71
+          · exact congrArg Cell.kind hcell71eq
+          · exact congrArg Cell.purpose hcell71eq
+          · exact (by rw [congrArg Cell.size hcell71eq]; exact hszb)
       · intro h
         exact absurd h (by omega)
       · intro h
