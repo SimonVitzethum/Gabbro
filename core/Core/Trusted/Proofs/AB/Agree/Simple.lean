@@ -60,8 +60,8 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
     width. -/
 theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
     Typed (readX dom dR run) := by
-  refine ⟨?_, fun i c hd d he => ?_, fun i c hd he => ?_,
-    fun i c base size gen owner label kind purpose du ly he b n hdr => ?_⟩
+  refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
+    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -108,18 +108,18 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       intro hsn hmsn
       cases rn with
       | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
         rw [hly0]
         exact hmsn.2.2.2.2.2.1
       | _ => cases hsn
-    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hnlt, hlo,
+    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
       hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout) =
+          cell.layout shp') =
         some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout)
+          cell.layout shp')
       rw [hgen]
     · rw [hexec hw]
       cases cell.kind <;> exact fun h => CellKind.noConfusion h
@@ -139,7 +139,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨⟨_, cell, hcell, _, hgen⟩, hloc, cell', hcell', hlo, hhi, hw, _, hexec, _⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
       have hbdd : via.loc + cell.size ≤ 2 ^ 64 := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
