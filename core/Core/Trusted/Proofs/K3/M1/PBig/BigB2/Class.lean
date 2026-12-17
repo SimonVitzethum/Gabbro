@@ -270,15 +270,14 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
         exact allowed_to_bevent hform (fun m hm => hrecv0 i 0 m (by rw [← hm]; exact hi))
       · by_cases hcrash : e = .crash
         · rw [hcrash]
-          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-          Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))))))))))))))
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))))))))))))))
         · obtain ⟨s, c0, d, hs, hsp, -⟩ :=
             (hcInfo.1 (F.outsideF e.ctx)).2.1 hc0 (i, e) hmem
               (fun hcontra => hcrash hcontra)
           have hslt : s < i := hwf.hbForward s i hsp
           have hspawnform := ih s hslt _ hs
-          exact False.elim (bevent_ne_spawn hspawnform c0 e.ctx d hs)
+          exact False.elim (bevent_ne_spawn hspawnform c0 e.ctx d rfl)
 
 end Gabbro.Core.Goal.M1.BigB
