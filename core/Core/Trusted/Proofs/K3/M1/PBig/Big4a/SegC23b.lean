@@ -110,8 +110,8 @@ theorem act_ctEqJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       · exact hu.failCase.2.2.2.2.2.2.2.2.2.1 (by omega)
       · rcases hu.failCase.2.2.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
         · exact hcap
-        · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1 (by
-            omega)
+        · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1
+            (by omega)
           have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
           exact absurd h01 (by decide)
     · intro h
