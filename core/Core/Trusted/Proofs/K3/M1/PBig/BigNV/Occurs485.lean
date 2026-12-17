@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Reach
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Witness
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.HwChoice
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.AllocBasis
 
 @[expose] public section
@@ -27,7 +27,7 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.alloc 0 0 512 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   have hb := pBigBase_eq
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[5]? = some (.alloc (.num 1) (.num 0) 0 1 3 false) := by
@@ -106,7 +106,7 @@ theorem k3m1_nv485_big_crypto {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.crypto 0 ⟨0, 0, true⟩ none 3 none 0).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 8 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[8]? = some (.crypto (.num 1) (some (.num 2)) 3 none) := by
     rw [pBigS_cryptoWrap (show (4 : Nat) < 9 by omega)]
@@ -139,7 +139,7 @@ theorem k3m1_nv485_big_wrap {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.wrap 0 ⟨0, 0, true⟩ 0).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 9 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[9]? = some (.wrap (.num 1) (.num 3)) := by
     rw [pBigS_cryptoWrap (show (5 : Nat) < 9 by omega)]
@@ -172,7 +172,7 @@ theorem k3m1_nv485_big_free {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.free 0 ⟨0, 0, true⟩ 0).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 10 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[10]? = some (.free (.num 1)) := by
     rw [pBigS_cryptoWrap (show (6 : Nat) < 9 by omega)]
@@ -206,7 +206,7 @@ theorem k3m1_nv485_big_allocFail {M : CodeModel} (hM : M.elaborate = elaborateTe
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.allocFail 0 0 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 17 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[17]? = some (.alloc (.num 1) (.num 0) 0 0 0 false) := by
     rw [pBigS_allocFail (show (1 : Nat) < 2 by omega)]
@@ -244,7 +244,7 @@ theorem k3m1_nv485_big_access_store {M : CodeModel} (hM : M.elaborate = elaborat
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .sc, 0, none, 1, 0, 0⟩ none 0).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 22 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[22]? = some (.store (.num 1) (.num 3) (.num 2) .sc 0 1 none) := by
     rw [pBigS_access (show (4 : Nat) < 7 by omega)]
@@ -278,7 +278,7 @@ theorem k3m1_nv485_big_access_load {M : CodeModel} (hM : M.elaborate = elaborate
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.access 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .sc, 0, none, 1, 0, 0⟩ none 0).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 23 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[23]? = some (.load (.num 3) (.num 1) (.num 3) .sc 0 1) := by
     rw [pBigS_access (show (5 : Nat) < 7 by omega)]
@@ -311,7 +311,7 @@ theorem k3m1_nv485_big_tick {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.tick 0 0 false).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[0]? = some (.const (.num 5) 1) := by
     rw [pBigS_branch (show (0 : Nat) < 4 by omega)]
@@ -344,7 +344,7 @@ theorem k3m1_nv485_big_touch {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.touch 0 0 0).ctorIdx := by
-  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[0]? = some (.const (.num 5) 1) := by
     rw [pBigS_branch (show (0 : Nat) < 4 by omega)]
@@ -395,7 +395,7 @@ theorem k3m1_nv485_big_recv {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.recv 0 ⟨0, 0, 7⟩).ctorIdx := by
-  obtain ⟨h, hrows, -, -, -, -, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, -, -, -, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨-, hstarted0, -, -⟩ := pBig_init_fields hM
   have hout : OutsideStep (M.decl p_big) h h.confined h.faults h.crashes
       (M.init p_big).ref (.recv 0 ⟨0, 0, 7⟩) :=
@@ -417,7 +417,7 @@ theorem k3m1_nv485_big_crash {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = Step.crash.ctorIdx := by
-  obtain ⟨h, hrows, -, -, -, -, hcrash, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, -, -, -, -, hcrash, -⟩ := pBig_hw_exists (M := M)
   have hstep : CStep (M.code p_big) (M.decl p_big) h (M.init p_big)
       (some (.env .crash))
       ⟨Step.apply (M.init p_big).ref .crash,
@@ -435,7 +435,7 @@ theorem k3m1_nv485_big_writeBack {M : CodeModel} (hM : M.elaborate = elaborateTe
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.writeBack 0).ctorIdx := by
-  obtain ⟨h, hrows, -, -, -, -, hcrash, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, -, -, -, -, hcrash, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨hfin, -, -, -⟩ := pBig_init_fields hM
   have hstep : CStep (M.code p_big) (M.decl p_big) h (M.init p_big)
       (some (.env (.writeBack 0)))
@@ -454,7 +454,7 @@ theorem k3m1_nv485_big_noise {M : CodeModel} (hM : M.elaborate = elaborateText)
     ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.noise 0 0).ctorIdx := by
-  obtain ⟨h, hrows, -, -, -, -, -, htouch⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, -, -, -, -, -, htouch⟩ := pBig_hw_exists (M := M)
   obtain ⟨hfin, -, -, -⟩ := pBig_init_fields hM
   have hstep : CStep (M.code p_big) (M.decl p_big) h (M.init p_big)
       (some (.noise 0 0))

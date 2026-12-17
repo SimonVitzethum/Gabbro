@@ -10,8 +10,8 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 
 /-!
-  Hardware witness for the occurrence theorems at `p_big` (assignment K3-NV): the
-  rows witness of `pBig_rowsHold_witness`, with a speculation window of `4`, crashes
+  A hardware choice for the occurrence theorems at `p_big` (assignment K3-NV): the
+  hardware of `pBig_rowsHold_witness`, with a speculation window of `4`, crashes
   enabled and the outside touching every timing cell. None of the selected rows
   speaks of those three fields, so the rows still hold.
 -/
@@ -19,7 +19,7 @@ open Gabbro.Core.Goal
 /-- A hardware choice satisfying the selected rows of `p_big`, fault-free, with
     page size `512`, a speculation window of `4`, crashes enabled and the outside
     touching every timing cell. -/
-theorem pBig_hw_witness {M : CodeModel} :
+theorem pBig_hw_exists {M : CodeModel} :
     ∃ h, M.rowsHold p_big h ∧ h.faults = false ∧ h.cpuFaults = false ∧
       h.pageWords = 512 ∧ h.specWindow = 4 ∧ h.crashes = true ∧
       (∀ c, h.outsideTouches c = true) := by

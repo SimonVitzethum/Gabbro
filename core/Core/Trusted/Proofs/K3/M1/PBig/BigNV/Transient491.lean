@@ -81,7 +81,7 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p h) (M.init p) s ∧
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = TChoice.step.ctorIdx ∧ TakenWhole n sc := by
-  obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega)
     (by have hb := pBigBase_eq; omega)
   have hstarted0 : u.ref.started 0 = true := by
@@ -143,7 +143,7 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p h) (M.init p) s ∧
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = (TChoice.alloc 0).ctorIdx ∧ TakenWhole n sc := by
-  obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by have hb := pBigBase_eq; omega)
   have hstarted0 : u.ref.started 0 = true := by
     rw [hu.started 0]
