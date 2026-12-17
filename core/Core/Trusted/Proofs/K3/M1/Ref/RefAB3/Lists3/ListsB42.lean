@@ -92,41 +92,11 @@ theorem hbRaceB14_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 15 →
       have hic := evsRaceB14_cases hai
       rcases hic with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
         ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · change (0 : Nat) = 1 at ha1
         cases ha1
       · change (0 : Nat) = 1 at ha1
         cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · change (0 : Nat) = 1 at ha1
-        cases ha1
-      · exact absurd hi (by omega)
-      · exact absurd hi (by omega)
-      · exact absurd hi (by omega)
-    · have ha1 : a.ctx = 1 := hctx
-      have hic := evsRaceB14_cases hai
-      rcases hic with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · change (0 : Nat) = 1 at ha1
         cases ha1
       · change (0 : Nat) = 1 at ha1
@@ -160,7 +130,49 @@ theorem hbRaceB14_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 15 →
       have hic := evsRaceB14_cases hai
       rcases hic with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
         ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · exact absurd hi (by omega)
+      · exact absurd hi (by omega)
+      · exact absurd hi (by omega)
+    · have ha1 : a.ctx = 1 := hctx
+      have hic := evsRaceB14_cases hai
+      rcases hic with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
+      · change (0 : Nat) = 1 at ha1
+        cases ha1
       · change (0 : Nat) = 1 at ha1
         cases ha1
       · change (0 : Nat) = 1 at ha1
