@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC26
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC26b
 import Mathlib.Tactic.IntervalCases
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
