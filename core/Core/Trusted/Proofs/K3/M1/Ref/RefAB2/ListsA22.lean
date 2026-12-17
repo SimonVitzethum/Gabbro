@@ -208,7 +208,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rcases hs with
         ⟨c, c', l, r, hi, hj, -⟩ | ⟨c, c', d, s, hi, hj, -⟩ | ⟨c, c', hi, hj, -⟩ |
         ⟨⟨s, hi⟩, hj⟩ | ⟨hi, s, hj⟩ | ⟨c, q, m, hi, hj, -⟩ |
-        ⟨c, cap, d, b, s, a, asz, hi, -, -, -, -, -, -⟩ | ⟨c, c', l, hi, hj⟩ |
+        ⟨c, cap, d, shp, b, s, a, asz, hi, -, -, -, -, -, -⟩ | ⟨c, c', l, hi, hj⟩ |
         ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hrel, -, -, -, -, -⟩ |
         ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ <;>
         first

@@ -222,7 +222,7 @@ theorem evsSpawn6_no_switch {i c d : Nat} (hi : evsSpawn6[i]? = some (.switchDom
     occurs, so every runtime clause is vacuous except the crashes, which the
     canonical handoff edges order. -/
 theorem runtimeAsk8 : Runtime xAsk8 := by
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       xAsk8.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => evsAsk8_no_alloc hk
@@ -270,7 +270,7 @@ theorem runtimeAsk8 : Runtime xAsk8 := by
 
 /-- The runtime of the spawn execution, by the same vacuity. -/
 theorem runtimeSpawn6 : Runtime xSpawn6 := by
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       xSpawn6.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => evsSpawn6_no_alloc hk
