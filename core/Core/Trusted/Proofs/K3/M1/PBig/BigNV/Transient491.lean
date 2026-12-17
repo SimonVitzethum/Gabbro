@@ -197,7 +197,7 @@ theorem k3m1_nv491_big_redirect {M : CodeModel} (hM : M.elaborate = elaborateTex
   exact ⟨p_big, h, hacc, hrows, u, _, 0, _, 1, _, w', .redirect ((u.ctl 0).pc + 1),
     [.redirect ((u.ctl 0).pc + 1), .step], ds', hreach, hstepM,
     List.mem_cons_self,
-    rfl, ⟨rfl, by omega, rfl⟩⟩
+    by simp only [TChoice.ctorIdx], ⟨rfl, by omega, rfl⟩⟩
 
 /-- NV:491 instance for `p_big`: the `alloc` choice occurs. -/
 theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
@@ -308,7 +308,7 @@ theorem k3m1_nv491_big_forward {M : CodeModel} (hM : M.elaborate = elaborateText
   exact ⟨p_big, h, hacc, hrows, u, _, 0, _, 2, _, w', .forward 0,
     [.step, .forward 0], ds', hreach, hstepM,
     List.mem_cons_of_mem _ List.mem_cons_self,
-    rfl, ⟨rfl, by omega, rfl⟩⟩
+    by simp only [TChoice.ctorIdx], ⟨rfl, by omega, rfl⟩⟩
 
 
 end Gabbro.Core.Goal.M1
