@@ -145,8 +145,7 @@ theorem canonical_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           exact h4b a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2 (by rwa [hev a' (by omega)])
       · exact h2
       · rwa [hev j hj] at h5
-      · exact h6.1
-      · exact h6.2
+      · exact h6
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, ?_, ?_, ?_⟩))))))
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
@@ -196,8 +195,7 @@ theorem canonical_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           exact h4b a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2 (by rwa [hev a' (by omega)] at ha')
       · exact h2
       · rwa [hev j hj]
-      · exact h6.1
-      · exact h6.2
+      · exact h6
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, ?_, ?_, ?_⟩))))))
       · rwa [hev i hi]
       · rwa [hev j hj]
