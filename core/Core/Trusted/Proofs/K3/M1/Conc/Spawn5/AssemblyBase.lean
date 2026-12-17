@@ -34,7 +34,7 @@ theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
         (Execution.ofList evs dom dur).event k ≠ some .crash) :
     Runtime (Execution.ofList evs dom dur) := by
   obtain ⟨hnoAlloc, hnoAcc, hnoAcq, hnoWait⟩ := hprops
-  have hna : ∀ {k : Nat} {c b s g o l kk p du ly},
+  have hna : ∀ {k : Nat} {c b s g o l kk p du ly shp},
       (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => hnoAlloc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ _ _ _ _ _ _ _ rfl
   have hnc : ∀ {k : Nat} {hh : Handle} {ea : Event} {a : Option Nat} {d : Nat},

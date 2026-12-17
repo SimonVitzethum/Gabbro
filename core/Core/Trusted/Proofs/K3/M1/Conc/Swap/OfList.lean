@@ -134,7 +134,7 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hcr1 _ _ _ _
       obtain ⟨c, du, ly, _, hev⟩ := hcr1
       exact ((hno a _ hev).1 c b1 s1 g1 o1 l1 k1 p1 du ly _ rfl).elim
-  · intro a b c1 c2 base s1 s2 g o1 o2 l1 l2 k1 k2 p1 p2 d1 d2 y1 y2 _ h1 h2
+  · intro a b c1 c2 base s1 s2 g o1 o2 l1 l2 k1 k2 p1 p2 d1 d2 y1 y2 q1 q2 _ h1 h2
     exact ((hno a _ h1).1 c1 base s1 g o1 l1 k1 p1 d1 y1 _ rfl).elim
   · intro j h e a d i hev _
     exact ((hno j _ hev).2.1 h e a d rfl).elim
