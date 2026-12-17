@@ -56,7 +56,7 @@ def SjAllowedStep (r : Step) : Prop :=
   r = .crash ∨ (∃ l, r = .writeBack l) ∨
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
-      pc = 10)) ∨ (c = 1 ∧ pc = 8))) ∨
+      pc = 13)) ∨ (c = 1 ∧ pc = 11))) ∨
   ∃ cell w, r = .noise cell w
 
 /-- An event at `p_spawnjoin`: an instruction act of context `0` (invisible `const`/`jump`, the
@@ -65,13 +65,13 @@ def SjAllowedStep (r : Step) : Prop :=
     started (the control correlation of `SjInv`). -/
 def SjEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 13)) ∨
+    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13)) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d cell w false) ∧
-    ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 12)) ∨
+    ((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 12)) ∨
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 1 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 9 ∧ u.ref.started 1 = false) ∨
+    (u.ctl 0).pc = 6 ∧ u.ref.started 1 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.join 0 1)) true d cell w false) ∧
-    (u.ctl 0).pc = 11 ∧ u.ref.ended 1 = true) ∨
+    (u.ctl 0).pc = 8 ∧ u.ref.ended 1 = true) ∨
   (∃ d cell w, e = some (.act 1 (some (.endCtx 1)) true d cell w false) ∧
     (u.ctl 1).pc = 11) ∨
   (∃ c m, e = some (.env (.recv c m)) ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧
@@ -79,7 +79,7 @@ def SjEvForm (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
-      pc = 10)) ∨ (c = 1 ∧ pc = 8))) ∨
+      pc = 13)) ∨ (c = 1 ∧ pc = 11))) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The reference invariant at the start state of `p_spawnjoin`. -/
