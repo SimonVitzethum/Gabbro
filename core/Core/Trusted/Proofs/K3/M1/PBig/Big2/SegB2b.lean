@@ -371,10 +371,6 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         exact absurd h.1 (by omega)
       · intro h
         exact absurd h (by omega)
-      · intro h
-        exact absurd h.1 (by omega)
-      · intro h
-        exact absurd h (by omega)
       · intro _
         exact hregn
       · intro h
