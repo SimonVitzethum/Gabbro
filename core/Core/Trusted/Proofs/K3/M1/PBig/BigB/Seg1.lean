@@ -50,6 +50,9 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @const r0 v0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
+      have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine ⟨ins2, hex2, ?_, hcapLabA, hmsgLabA, hctlA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro q hq
@@ -69,71 +72,36 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         · rw [if_neg hq5]
           exact hrelA q hq
       · intro h
-        have h' : pBigBase + 84 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 86 := h
-        exact absurd h' (by omega)
+        exact absurd h (by omega)
       · intro h
-        have h' : t.pc + 1 ≤ pBigBase + 4 ∨ t.pc + 1 = pBigBase + 17 ∨
-            t.pc + 1 = pBigBase + 18 := h
         show (if (0 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 0) = 0
         rw [if_neg (by omega)]
         exact h0zA (by omega)
       · intro h
-        have h' : (pBigBase + 5 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 16) ∨
-            (pBigBase + 19 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 103) := h
-        exact absurd h' (by omega)
+        exact absurd h (by omega)
       · intro h
-        have h' : pBigBase + 104 ≤ t.pc + 1 := h
-        exact absurd h' (by omega)
+        exact absurd h (by omega)
       · intro h
-        have h' : (pBigBase + 21 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 24) ∨
-            (pBigBase + 28 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 31) ∨
-            (pBigBase + 38 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 40) ∨
-            (pBigBase + 44 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 47) ∨
-            (pBigBase + 51 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 54) ∨
-            (pBigBase + 58 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 60) ∨
-            (pBigBase + 64 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 66) ∨
-            (pBigBase + 80 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 85) ∨
-            (pBigBase + 93 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 94) := h
-        exact absurd h' (by omega)
+        exact absurd h (by omega)
       · intro h
-        have h' : (pBigBase + 22 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 23) ∨
-            (pBigBase + 29 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 30) ∨
-            t.pc + 1 = pBigBase + 39 ∨
-            (pBigBase + 45 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 46) ∨
-            (pBigBase + 52 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 53) ∨
-            t.pc + 1 = pBigBase + 59 ∨ t.pc + 1 = pBigBase + 65 ∨
-            (pBigBase + 81 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 83) := h
-        exact absurd h' (by omega)
+        exact absurd h (by omega)
       · intro h
-        have h' : t.pc + 1 = pBigBase + 68 ∨ t.pc + 1 = pBigBase + 69 ∨
-            t.pc + 1 = pBigBase + 70 ∨ t.pc + 1 = pBigBase + 72 ∨
-            t.pc + 1 = pBigBase + 73 ∨ t.pc + 1 = pBigBase + 74 := h
-        exact absurd h' (by omega)
+        exact absurd h (by omega)
       · intro h
         show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 5) = 1
         rw [if_pos rfl]
-      · intro _
-        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 1).base,
-          ((t.atJoin (M.code p_big).joinAt).cap 1).gen,
-          ((t.atJoin (M.code p_big).joinAt).cap 1).write, handle_eta _, hcapallA 1⟩
-      · intro _
-        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 1).base,
-          ((t.atJoin (M.code p_big).joinAt).cap 1).gen,
-          ((t.atJoin (M.code p_big).joinAt).cap 1).write, handle_eta _, hcapallA 1⟩
-      · intro _
-        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 4).base,
-          ((t.atJoin (M.code p_big).joinAt).cap 4).gen,
-          ((t.atJoin (M.code p_big).joinAt).cap 4).write, handle_eta _, hcapallA 4⟩
-      · intro _
-        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 2).base,
-          ((t.atJoin (M.code p_big).joinAt).cap 2).gen,
-          ((t.atJoin (M.code p_big).joinAt).cap 2).write, handle_eta _, hcapallA 2⟩
-      · intro _
-        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 3).base,
-          ((t.atJoin (M.code p_big).joinAt).cap 3).gen,
-          ((t.atJoin (M.code p_big).joinAt).cap 3).write, handle_eta _, hcapallA 3⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
       · intro m hm
         exact hmsgA m hm
       · intro q hq
