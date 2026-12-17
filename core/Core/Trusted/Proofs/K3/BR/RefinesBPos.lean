@@ -416,14 +416,14 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           intro ev hform hof
           have hh : (implB (EB0 h) (fun _ => false) none).actor s
               (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
-          rw [actor_label, ← ofEnv_untimed, hform, hof]
-          rfl
-        exact hh
-      have hnoans_snoc : (e.ctx == 0 && e.readsAnswer) = false →
-          ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false := by
-        intro he
-        rw [List.any_append, hnoans]
-        simp only [List.any_cons, List.any_nil, he, Bool.or_false, Bool.false_or]
+            rw [actor_label, ← ofEnv_untimed, hform, hof]
+            rfl
+          exact hh
+        have hnoans_snoc : (e.ctx == 0 && e.readsAnswer) = false →
+            ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false := by
+          intro he
+          rw [List.any_append, hnoans]
+          simp only [List.any_cons, List.any_nil, he, Bool.or_false, Bool.false_or]
         have env_case : ∀ {ev : Ev}, e.untimed = ev →
             ev.ofEnv (fun _ => false) = true → phaseOf (s ++ [e]) = .p0 →
             ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false →
