@@ -25,13 +25,13 @@ open Gabbro.Core.Goal.M1.FamB3
     instruction made concrete by the parameter. -/
 theorem instrCases_sessGen_six {C : Code} {outFirst : Bool}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2))
+      (pc = 4 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5))
     {pc : Nat} {i : Instr} (h : C.instr pc = some i) :
-    (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-    (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-    (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) := by
+    (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+    (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+    (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) := by
   rcases hInstr pc i h with ⟨hpc, rins⟩ | h | h | h | h
   · by_cases ho : outFirst = true
     · subst ho
@@ -51,9 +51,9 @@ theorem instrCases_sessGen_six {C : Code} {outFirst : Bool}
     the labels. -/
 theorem transientB_det_sessGen_emit_step {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2))
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5))
     {x x' : Execution} {hw : Hw} {c i : Nat}
     {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl}
     {w w' ds : Nat} {sc : List TChoice} {ins : Instr} {e : Ev}
