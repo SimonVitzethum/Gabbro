@@ -58,7 +58,6 @@ theorem obl_c4 {M : CodeModel} (hM : M.elaborate = elaborateText)
         show (if (0 : Nat) = 0 then 512 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 0) = 512
         rw [if_pos rfl]
-        exact Nat.mod_eq_of_lt (by omega)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -69,7 +68,7 @@ theorem obl_c4 {M : CodeModel} (hM : M.elaborate = elaborateText)
         exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
-  · intro e t' hem v tc cell w hv
+  · intro e t' v tc cell w hem hv
     cases hem
 
 /-- Obligation at `pBigBase + 5`: `alloc 1 0 0 0 0`. -/
@@ -101,7 +100,7 @@ theorem obl_c5 {M : CodeModel} (hM : M.elaborate = elaborateText)
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs
-  · intro e t' hem v tc cell w hv
+  · intro e t' v tc cell w hem hv
     cases hem with
     | @alloc _ _ _ _ _ _ _ ba gen owner hdom hpos hpage hbound hdur hgen =>
       have hb512 : ba + 512 ≤ 2 ^ 64 := by
@@ -197,7 +196,7 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs
-  · intro e t' hem v tc cell w hv
+  · intro e t' v tc cell w hem hv
     cases hem with
     | @alloc _ _ _ _ _ _ _ ba gen owner hdom hpos hpage hbound hdur hgen =>
       have hb512 : ba + 512 ≤ 2 ^ 64 := by

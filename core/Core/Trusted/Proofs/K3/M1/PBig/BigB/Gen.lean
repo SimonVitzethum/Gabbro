@@ -87,11 +87,9 @@ theorem bInv_silent_step {code : Code} {F : Nat → TCtl → Prop} {x : Executio
 def EmitObl (code : Code) (F : Nat → TCtl → Prop) (Allowed : Ctx → Ev → Prop)
     {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (t : TCtl)
     (ins : Instr) : Prop :=
-  ∀ (e : Ev) (t' : TCtl),
-    Emits x hw dur c i (t.atJoin code.joinAt) ins e t' →
-    Allowed c e ∧
-    ∀ (v : View) (tc : Touch) (cell w : Nat), v.pc = t.pc →
-      BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ }
+  ∀ (e : Ev) (t' : TCtl) (v : View) (tc : Touch) (cell w : Nat),
+    Emits x hw dur c i (t.atJoin code.joinAt) ins e t' → v.pc = t.pc →
+    Allowed c e ∧ BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ }
 
 /-- An emitting B step keeps a generic B invariant and emits an allowed event,
     under its instruction obligation. -/
@@ -103,6 +101,7 @@ theorem bInv_emit_step {code : Code} {F : Nat → TCtl → Prop}
     Allowed c e ∧
     ∀ (v : View) (tc : Touch) (cell w : Nat), v.pc = t.pc →
       BInv code F { t' with owed := some ⟨ins, v, tc, cell, w, false⟩ } :=
-  hobl e t' hem
+  ⟨(hobl e t' (t.view ins) (t.touchOf t' ins) 0 0 hem rfl).1,
+   fun v tc cell w hv => (hobl e t' v tc cell w hem hv).2⟩
 
 end Gabbro.Core.Goal.M1.BigB
