@@ -115,7 +115,7 @@ theorem runConfined_current : Current runConfined := by
   · intro i c m ch r a hs
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hs
     cases heq
-  · intro i c d h a hg
+  · intro i c d h a shp hg
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hg
     cases heq
 
@@ -142,7 +142,7 @@ theorem runConfined_noleak : NoLeak runConfined := by
 
 theorem runConfined_not_confined : ¬ Confined runConfined := by
   intro h
-  have hconf := h 0 0 0 ⟨0, 0, true⟩ none rfl
+  have hconf := h 0 0 0 ⟨0, 0, true⟩ none 0 rfl
   obtain ⟨hholds, _⟩ := hconf
   obtain ⟨s, hbs, _, _⟩ := hholds
   have hlt := runConfined_fwd _ _ hbs
