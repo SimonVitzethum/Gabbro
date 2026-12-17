@@ -341,7 +341,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 facts are given: an acquisition before it is released before it, a wait before it is answered by an
 acquisition before it, unless a crash intervenes. -/
 theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {r : Step} (hri : run[i]? = some r)
+    {i : Nat} {c : Ctx} {r : Step} (hri : run[i]? = some r) (hctx : r.ctx = c) (hof : r.ofHw = false)
     (hlock : ∀ l r', ((State.empty dom dR).after (run.take i)).locks l ≠ some (c, r'))
     (htick : ∀ l, ((State.empty dom dR).after (run.take i)).ticket c l = none) :
     ∀ l r', (∀ a, (readX dom dR run).event a = some (.lockAcquire c l r') →
@@ -376,7 +376,7 @@ theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         have hb1 : Hb (readX dom dR run) a t :=
           stepHb_read hR (StepHb.po ht1 hacq htr rfl rfl rfl)
         have hb2 : Hb (readX dom dR run) t i :=
-          stepHb_read hR (StepHb.po ht2 htr hri rfl rfl rfl)
+          stepHb_read hR (StepHb.po ht2 htr hri hctx.symm rfl hof)
         exact hno t hb1 hb2 htB
       exact hlock l r' (held_forward hR.guar.lockDiscipline hacq hai' (Nat.le_of_lt hil) hnc hnrel)
   · have hwi' : w < i := hR.hb _ _ hwi
@@ -394,6 +394,6 @@ theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
         hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
     · exact Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl),
-        stepHb_read hR (StepHb.po hk2 hacq hri rfl rfl rfl)⟩
+        stepHb_read hR (StepHb.po hk2 hacq hri hctx.symm rfl hof)⟩
 
 end Gabbro.Core.AB
