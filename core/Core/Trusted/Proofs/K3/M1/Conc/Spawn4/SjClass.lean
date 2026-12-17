@@ -364,7 +364,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           exact rfl
         have hpc0 : ((Ctl.init (elaborateText p_spawnjoin)) 0).pc = 4 := by
           simp only [Ctl.init, pSpawnJoin_entry_all,
-            show ¬ ((0 : Ctx) = 1) by omega, ↓reduceIte]
+            show ¬ ((0 : Ctx) = 1) from Nat.zero_ne_one, ↓reduceIte]
         have hpc1' : ((Ctl.init (elaborateText p_spawnjoin)) 1).pc = 11 := by
           simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
