@@ -59,7 +59,7 @@ theorem run_alloc_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {bas
   generalize run[a] = st
   intro hs
   cases st with
-  | alloc c' b' s' l' k' p' d' y' x' =>
+  | alloc c' b' s' l' k' p' d' y' x' shp =>
     injection hs with h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
     subst h1 h2 h3 h6 h8 h9 h10
     exact ⟨k', x', rfl, h4, h5⟩
@@ -103,7 +103,7 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       · have := hR.hb _ _ h
         omega
     cases hr : run[a + 1 + d] with
-    | alloc c' b' s' l' k' p' d' y' x' =>
+    | alloc c' b' s' l' k' p' d' y' x' shp =>
       rw [apply_alloc_cells]
       split
       · next hb =>
@@ -111,7 +111,7 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         have := hms.2.1 _ (by rw [hb] at hcur; exact hcur)
         cases this
       · exact hcur
-    | free c' via d' =>
+    | free c' via d' shp =>
       rw [apply_free_cells]
       split
       · next hb =>

@@ -148,7 +148,7 @@ theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   | access c0 v E a d =>
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h1.symm, hctx.symm.trans h2⟩
-  | free c0 v d =>
+  | free c0 v d shp =>
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h2.symm, h1.symm⟩
   | quarantine c0 v =>

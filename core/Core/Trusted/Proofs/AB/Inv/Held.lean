@@ -26,7 +26,7 @@ theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
 
 /-- The handle a step newly gives context `c`. -/
 def NewHeld (s : State) (c : Ctx) (cap : Cap) : Step → Prop
-  | .alloc c' base _ _ _ _ _ _ _ =>
+  | .alloc c' base _ _ _ _ _ _ _ shp =>
       c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
   | .grant _ d cap' _ => d = c ∧ cap = cap'
   | .share _ d cap' => d = c ∧ cap = cap'
@@ -46,7 +46,7 @@ theorem mem_filter_ne {cap via : Cap} {l : List Cap} (h : cap ∈ l.filter fun x
 theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step.apply s r).held c) :
     cap ∈ s.held c ∨ NewHeld s c cap r := by
   cases r with
-  | alloc c0 base size label kind purpose dur layout exec =>
+  | alloc c0 base size label kind purpose dur layout exec shp =>
     change cap ∈ (if c = c0 then (⟨base, (s.cells base).elim 0 (fun cell => cell.gen + 1), true⟩ : Cap) ::
       s.held c0 else s.held c) at h
     split at h
@@ -56,7 +56,7 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
       · exact Or.inr ⟨rfl, he⟩
       · exact Or.inl hm
     · exact Or.inl h
-  | free c0 via dur =>
+  | free c0 via dur shp =>
     change cap ∈ (if c = c0 then (s.held c0).filter (fun x => decide (x ≠ via)) else s.held c) at h
     split at h
     · next hc =>
@@ -163,7 +163,7 @@ theorem readStep_persist_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d : Nat}
     (hr : readStep s evs r = .free c h d) : ∃ cap, r = .free c cap d ∧ h = toHandle cap := by
   cases r with
-  | free c' cap d' => cases hr; exact ⟨cap, rfl, rfl⟩
+  | free c' cap d' shp => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
 theorem readStep_quarantine_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
@@ -258,7 +258,7 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
 theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hnew : NewHeld s c cap r) : x.Gives c (toHandle cap) n := by
   cases r with
-  | alloc c0 base size label kind purpose dur layout exec =>
+  | alloc c0 base size label kind purpose dur layout exec shp =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inl ⟨size, _, label, _, purpose, dur, _, hev, rfl⟩
   | grant c0 d cap0 auth =>

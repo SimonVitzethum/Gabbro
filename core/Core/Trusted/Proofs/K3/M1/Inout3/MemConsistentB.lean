@@ -354,7 +354,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
         ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
         ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
       · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
-          | .alloc _ _ _ _ _ _ k _ _ _ => k | _ => .data) heq3
+          | .alloc _ _ _ _ _ _ k _ _ _ shp => k | _ => .data) heq3
         cases hkind
       · cases heq3
       · cases heq3
@@ -372,7 +372,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
         ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
         ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
       · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
-          | .alloc _ _ _ _ _ _ k _ _ _ => k | _ => .data) heq3
+          | .alloc _ _ _ _ _ _ k _ _ _ shp => k | _ => .data) heq3
         cases hkind
       · cases heq3
       · cases heq3

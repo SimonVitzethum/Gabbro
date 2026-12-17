@@ -86,7 +86,7 @@ theorem cellsAt_live {x : Execution} :
         cases hk
     | some e =>
       cases e with
-      | alloc c' base0 sz0 gen0 owner label kind purpose dur ly =>
+      | alloc c' base0 sz0 gen0 owner label kind purpose dur ly shp =>
         by_cases hb : b = base0
         · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hstep
           simp only [Option.some.injEq, Prod.mk.injEq] at hstep
@@ -97,7 +97,7 @@ theorem cellsAt_live {x : Execution} :
           exact hev
         · exact ihStep hev (by intro hcr; cases hcr)
             (by simp only [Execution.cellsStep, hev, hb, ↓reduceIte])
-      | free c h d =>
+      | free c h d shp =>
         exact (hendsi.1 c h d hev).elim
       | access h e a d =>
         exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])

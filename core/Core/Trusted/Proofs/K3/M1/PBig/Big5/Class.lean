@@ -30,7 +30,7 @@ def PBigOutsidePart (h : Hw) (s : State) (d : Ctx) (cap : Cap) : Prop :=
 /-- The extra state facts at a step that the A guarantees read and `PBigForm` does not state. -/
 def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   match r with
-  | .alloc _ _ _ _ _ _ _ layout _ => ∀ off ty w, layout off = some (ty, w) → 0 < w
+  | .alloc _ _ _ _ _ _ _ layout _ shp => ∀ off ty w, layout off = some (ty, w) → 0 < w
   | .free .. => True
   | .access c via ev _ _ => (ev.kind.writes = true → via.write = true) ∧
       (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) ∧ ev.ctx = c ∧

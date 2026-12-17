@@ -63,9 +63,9 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
 /-- The canonical duration-free, reads-from-free form of a step: the step `Step.untimed` sees,
     with the same constructor, context, handles and authority. -/
 def Step.ofUntimed : Step → Step
-  | .alloc c base size label kind purpose dur layout exec => .alloc c base size label kind purpose 0 layout exec
+  | .alloc c base size label kind purpose dur layout exec shp => .alloc c base size label kind purpose 0 layout exec
   | .allocFail c size label kind purpose dur layout exec => .allocFail c size label kind purpose 0 layout exec
-  | .free c via dur => .free c via 0
+  | .free c via dur shp => .free c via 0
   | .access c via ev auth dur => .access c via { ev with rf := none } auth 0
   | .crypto c key nonce purpose algo dur => .crypto c key nonce purpose algo 0
   | .ctEq c a b dur => .ctEq c a b 0

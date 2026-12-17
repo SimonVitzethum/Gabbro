@@ -61,7 +61,7 @@ theorem cellSizeIn_alloc {h : Handle} {sz : Nat} :
       rw [hx] at hs
       cases hs
       cases x with
-      | alloc c b' s g o lb k p du ly =>
+      | alloc c b' s g o lb k p du ly shp =>
         have hx' : (if b' = h.base ∧ g = h.gen then some s else none) = some sz := hx
         by_cases hbg : b' = h.base ∧ g = h.gen
         · rw [if_pos hbg] at hx'
@@ -110,7 +110,7 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
         | none => rfl
         | some e =>
           cases e with
-          | alloc c'' base s'' g'' o'' l'' k'' p'' d'' y'' =>
+          | alloc c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp =>
             show decide (base = b) = false
             apply decide_eq_false
             rintro rfl
@@ -137,7 +137,7 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
       | some e =>
         rw [hu'] at h
         cases e with
-        | alloc c base size gen owner label kind purpose d ly =>
+        | alloc c base size gen owner label kind purpose d ly shp =>
           change (decide (base = b) && decide (some size = some n) &&
             keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind))) = true at h
           rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
@@ -157,7 +157,7 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
             | none => rw [ha] at hpa; cases hpa
             | some ea =>
               cases ea with
-              | alloc c' b' s' g' o' l' k' p' d' y' =>
+              | alloc c' b' s' g' o' l' k' p' d' y' shp =>
                 have hb' : b' = base := by
                   rw [ha] at hpa
                   exact decide_eq_true_iff.mp hpa
@@ -192,7 +192,7 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
   | some e =>
     rw [he] at h hx
     cases e with
-    | alloc c base size gen o lb k p du ly =>
+    | alloc c base size gen o lb k p du ly shp =>
       change (decide (base ≤ l) && decide (l < base + size)) = true at h
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
       exact Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, hx, h.1, h.2, hnk⟩

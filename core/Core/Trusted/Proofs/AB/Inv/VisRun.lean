@@ -41,7 +41,7 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
     | succ a =>
       have hx : allocSize h x = none := by
         cases x with
-        | alloc c' b' s' g' o' l' k' p' d' y' =>
+        | alloc c' b' s' g' o' l' k' p' d' y' shp =>
           show (if b' = h.base ∧ g' = h.gen then some s' else none) = none
           rw [if_neg]
           rintro ⟨hb, hg⟩

@@ -16,7 +16,7 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
       | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
           cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
           (ev.kind.writes = true → cell.exec = false)
-      | .free _ via _ => via.write = true
+      | .free _ via _ shp => via.write = true
       | .erase _ via => via.write = true
       | _ => True) s r := by
   cases r with
@@ -29,7 +29,7 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
       rw [hty, hwidth]
       exact hlayout
     exact ⟨cell, hcell, le_of_eq hloc.symm, hlay, fun _ => hexec⟩
-  | free c via d =>
+  | free c via d shp =>
     obtain ⟨hc, hUs, hwrite⟩ := pBig_free_formX hf
     subst hc
     exact hwrite
@@ -83,7 +83,7 @@ theorem pBig_askOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   | ask c q =>
     exact hf.2.1
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
@@ -138,7 +138,7 @@ theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} 
         heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
@@ -191,7 +191,7 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
     rw [hevlab, hcell]
     simp only [Flows, Nat.zero_and]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
@@ -237,7 +237,7 @@ theorem pBig_sharesConfinedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : S
   | share c dst cap =>
     rcases pBig_share_formX hf with ⟨hc, -, hUs⟩ | ⟨hc, -, hUs⟩ <;> subst hc <;> exact hUs
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
@@ -286,7 +286,7 @@ theorem pBig_readsFromRealRun_formX {M : CodeModel} {h : Hw} {s : State} {r : St
     obtain ⟨w, hw1, hw2, hw3, -, hw5⟩ := hf.2.1.2.2.2.1 i hi
     exact ⟨w, hw1, hw2, hw3, hw5⟩
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
@@ -338,7 +338,7 @@ theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
       intro _
       exact F.release00
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
@@ -404,7 +404,7 @@ theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
         heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro

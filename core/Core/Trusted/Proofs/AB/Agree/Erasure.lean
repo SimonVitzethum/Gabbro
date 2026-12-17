@@ -54,7 +54,7 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
       exact ⟨c1, rfl, ho, hl, hcov⟩
     | true =>
       cases st with
-      | alloc c b size lb kd p du ly ex =>
+      | alloc c b size lb kd p du ly ex shp =>
         rw [apply_alloc_cells]
         by_cases hb : base = b
         · subst hb
@@ -85,7 +85,7 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
             rw [← hl, Nat.and_assoc, hflows]
         · rw [if_neg hb, h1]
           exact ⟨c1, rfl, ho, hl, hcov⟩
-      | free c via dur =>
+      | free c via dur shp =>
         rw [apply_free_cells]
         split
         · next hb =>

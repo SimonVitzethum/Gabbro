@@ -49,7 +49,7 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hms := allSteps_at hR.guar.memorySafe hk
       have hget : run[a + 1 + d]? = some run[a + 1 + d] := List.getElem?_eq_getElem hk
       cases hr : run[a + 1 + d] with
-      | alloc c' b' s' l' k' p' d' y' x' =>
+      | alloc c' b' s' l' k' p' d' y' x' shp =>
         rw [apply_alloc_cells]
         split
         · next hb =>
@@ -58,7 +58,7 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           rw [hlive] at this
           cases this
         · exact Or.inl ⟨cell, hcell, hgen, hlive⟩
-      | free c' via d' =>
+      | free c' via d' shp =>
         rw [apply_free_cells]
         split
         · next hb =>
@@ -327,7 +327,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       generalize run[f] = st
       intro h3 hget
       cases st with
-      | free c'' via d =>
+      | free c'' via d shp =>
         have h3' : via = e := Option.some.inj (h3 : some via = some e)
         subst h3'
         exact Or.inl ⟨c'', toHandle via, d, ev_of_run hget, h4, h5⟩

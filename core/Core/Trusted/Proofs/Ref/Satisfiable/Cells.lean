@@ -23,7 +23,7 @@ theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B =
     ∀ b cell, (r.apply s).cells b = some cell → b < B ∧ cell.size ≤ 1 := by
   intro b cell hb
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     simp only [Step.allocBelow, Bool.and_eq_true] at hr
     simp only [Step.apply, upd] at hb
     split at hb
@@ -32,7 +32,7 @@ theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B =
       subst h
       exact ⟨Nat.le_of_ble_eq_true hr.1, Nat.le_of_ble_eq_true hr.2⟩
     · exact hs b cell hb
-  | free c via dur =>
+  | free c via dur shp =>
     simp only [Step.apply, upd] at hb
     split at hb
     · next h =>

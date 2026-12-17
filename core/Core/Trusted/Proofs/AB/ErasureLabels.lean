@@ -51,7 +51,7 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
       show (!decide (e.loc ≤ x.2.1 ∧ x.2.1 < e.loc + (s.cells e.loc).elim 1 Cell.size)) = true
       rw [decide_eq_false hm]
       rfl
-  | alloc c b sz lb kd p du ly ex =>
+  | alloc c b sz lb kd p du ly ex shp =>
     by_cases hm : b ≤ x.2.1 ∧ x.2.1 < b + sz
     · by_cases hk : s.keeps c b sz lb kd ex = false
       · exact Or.inr (Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, rfl, hk, hm.1, hm.2⟩))
@@ -200,7 +200,7 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   rw [hk, take_succ_get hu, readRun_snoc, hru]
   have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
-  have := keepsIn_alloc hv.labels c base size lb kd p du ly ex
+  have := keepsIn_alloc hv.labels c base size lb kd p du ly ex shp
   rw [hd, hlen] at this
   rw [this]
 

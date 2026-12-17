@@ -78,7 +78,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
           rcases List.mem_cons.mp hv' with e | e
           · exact absurd (Prod.mk.inj e).1.symm hl
           · exact e
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     by_cases hc : s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
     · refine WordEffect.set 0 ?_ ?_ (fun v hv => ?_) hc rfl (fun h => h) (fun h => by cases h)
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = 0

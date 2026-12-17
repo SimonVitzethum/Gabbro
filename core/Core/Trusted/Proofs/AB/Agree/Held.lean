@@ -27,13 +27,13 @@ def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
 theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :
     cap ∈ (Step.apply s r).held c ∨ LosesStep r c cap := by
   cases r with
-  | alloc c' b sz lb kd p du ly ex =>
+  | alloc c' b sz lb kd p du ly ex shp =>
     left
     show cap ∈ (if c = c' then _ else s.held c)
     split
     · next h => subst h; exact List.mem_cons_of_mem _ hc
     · exact hc
-  | free c' via d =>
+  | free c' via d shp =>
     show cap ∈ (if c = c' then _ else s.held c) ∨ _
     split
     · next h =>
