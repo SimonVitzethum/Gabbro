@@ -33,7 +33,8 @@ def threadEqMod (t t' : S.Thread) : Prop :=
 def stateEqMod (s s' : S.SState) : Prop :=
   (∀ j (t t' : S.Thread), s.threads j = some t → s'.threads j = some t' → threadEqMod t t') ∧
   (∀ j, (s.threads j).isSome = (s'.threads j).isSome) ∧
-  s.mem = s'.mem ∧ s.starts = s'.starts ∧ s.mapped = s'.mapped
+  s.mem = s'.mem ∧ s.starts = s'.starts ∧ s.mapped = s'.mapped ∧ s.hist = s'.hist ∧
+  s.stopping = s'.stopping
 
 /-- Behaviour of a cons trace, head term first. -/
 theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrace} {c : Nat} :
@@ -91,10 +92,10 @@ theorem transfer_exec_mov {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     exact hcode
   have hstep' : S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip)
       ⟨fun j => if j = 0 then some (u.set d imm).next else s'.threads j, s'.mem, s'.durable,
-        s'.stale, s'.starts, s'.quot, s'.flushing, s'.mapped, s'.offer⟩ := by
+        s'.stale, s'.starts, s'.quot, s'.flushing, s'.mapped, s'.offer, s'.hist, s'.stopping⟩ := by
     refine S.SStep.exec htu ?_ ?_ hcode' (p0_simage_encodable u.rip _ hcode')
       (S.Exec.movRI d imm) ?_ (fun h => by cases h)
-      (fun o r h => by rcases h with h | h <;> cases h)
+      (fun o r h => by rcases h with h | h <;> cases h) ?_
     · rw [← hteq.2.2.2.1]
       exact hdone
     · rw [← hteq.2.2.2.2.1]
@@ -103,8 +104,10 @@ theorem transfer_exec_mov {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
       show u.buf.length ≤ n + 1
       rw [← hteq.2.2.1, hbuf]
       exact Nat.zero_le _
+    · rw [← heq.2.2.2.2.2.2]
+      assumption
   refine ⟨_, hstep', ?_, ?_⟩
-  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2⟩
+  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2, heq.2.2.2.2.2.1, heq.2.2.2.2.2.2⟩
     · intro j u1 u2 hu1 hu2
       by_cases hj : j = 0
       · subst hj
@@ -160,9 +163,9 @@ theorem transfer_exec_jmp {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     exact hcode
   have hstep' : S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip)
       ⟨fun j => if j = 0 then some ({ u with rip := 0 } : S.Thread) else s'.threads j, s'.mem,
-        s'.durable, s'.stale, s'.starts, s'.quot, s'.flushing, s'.mapped, s'.offer⟩ := by
+        s'.durable, s'.stale, s'.starts, s'.quot, s'.flushing, s'.mapped, s'.offer, s'.hist, s'.stopping⟩ := by
     refine S.SStep.exec htu ?_ ?_ hcode' (p0_simage_encodable u.rip _ hcode') (S.Exec.jmp 0) ?_
-      (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
+      (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h) ?_
     · rw [← hteq.2.2.2.1]
       exact hdone
     · rw [← hteq.2.2.2.2.1]
@@ -171,8 +174,10 @@ theorem transfer_exec_jmp {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
       show u.buf.length ≤ n + 1
       rw [← hteq.2.2.1, hbuf]
       exact Nat.zero_le _
+    · rw [← heq.2.2.2.2.2.2]
+      assumption
   refine ⟨_, hstep', ?_, ?_⟩
-  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2⟩
+  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2, heq.2.2.2.2.2.1, heq.2.2.2.2.2.2⟩
     · intro j u1 u2 hu1 hu2
       by_cases hj : j = 0
       · subst hj
@@ -236,7 +241,8 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       ∀ j, (s.threads j).isNone = true → (∀ j' < j, (s.threads j').isSome = true) →
         r = j ∧ j < 2 ^ 64 - 1)
     (hrword : r < 2 ^ 64)
-    (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r []) :
+    (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r [])
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.call 0 (u.reg .rax) u.args r []) s'_next ∧
       stateEqMod (S.callState os hw s 0 t r []) s'_next ∧
       ∀ (rest tr' : S.STrace) (c : Nat),
@@ -300,7 +306,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
     exact hrng
   have hstep' : S.SStep (M0.simage p0).code os hw' s' (.call 0 (u.reg .rax) u.args r [])
       (S.callState os hw' s' 0 u r []) := by
-    refine S.SStep.call htu ?_ ?_ ?_ ?_ ?_ ?_ hrword ?_ ?_
+    refine S.SStep.call htu ?_ ?_ ?_ ?_ ?_ ?_ hrword ?_ ?_ ?_
     · rw [← hteq.2.2.2.1]
       exact hdone
     · rw [← hteq.1]
@@ -340,12 +346,14 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       exact (List.not_mem_nil hp).elim
     · rw [hraax, hargs, hview, ← heq.2.2.2.2]
       exact hans
+    · rw [← heq.2.2.2.2.2.2]
+      exact hstopn
   refine ⟨_, hstep', ?_, ?_⟩
   · have hf1 : os.callFlags (t.reg .rax) t.args t.reg t.flags = t.flags :=
       hos.keepsFlags _ _ _ _ (by rw [p0_scontract.1]; rfl)
     have hf2 : os.callFlags (u.reg .rax) u.args u.reg u.flags = u.flags :=
       hos.keepsFlags _ _ _ _ (by rw [p0_scontract.1]; rfl)
-    refine ⟨?_, ?_, ?_, heq.2.2.2.1, ?_⟩
+    refine ⟨?_, ?_, ?_, heq.2.2.2.1, ?_, ?_, ?_⟩
     · intro j u1 u2 hu1 hu2
       by_cases hj : j = 0
       · subst hj
@@ -390,6 +398,9 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       exact heq.2.2.1
     · simp only [S.callState, hrng, hrng']
       exact heq.2.2.2.2
+    · simp only [S.callState, heq.2.2.2.2.2.1]
+    · simp only [S.callState, hstop, hstop']
+      exact heq.2.2.2.2.2.2
   · intro rest tr' c
     have hreads1 : (M0.simage p0).io.reads 1 t.args = some (t.args.getD 3 0, 0) := by
       rw [p0_io_one.2.2.2.2.2.2.2.1 t.args, hg4]
@@ -409,7 +420,7 @@ theorem transfer_crash {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract 
       stateEqMod ⟨fun j => if j = 0 then some (S.Thread.start (os.restartRegs (s.starts + 1))
           (os.restartFlags (s.starts + 1))) else none,
         fun x => if os.persistent x then s.durable x else 0, s.durable,
-        s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], [], []⟩
+        s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], [], [], s.hist, []⟩
         s'_next ∧
       ∀ (rest tr' : S.STrace) (c : Nat),
         (match S.STrace.thread ((s', .crash) :: tr') 0 with
@@ -430,10 +441,10 @@ theorem transfer_crash {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract 
       ⟨fun j => if j = 0 then some (S.Thread.start (os.restartRegs (s'.starts + 1))
           (os.restartFlags (s'.starts + 1))) else none,
         fun x => if os.persistent x then s'.durable x else 0, s'.durable,
-        s'.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s'.starts + 1, s'.quot, [], [], []⟩ :=
+        s'.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s'.starts + 1, s'.quot, [], [], [], s'.hist, []⟩ :=
     S.SStep.crash hcr'
   refine ⟨_, hstep', ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, rfl⟩
+  · refine ⟨?_, ?_, ?_, ?_, rfl, ?_, rfl⟩
     · intro j u1 u2 hu1 hu2
       by_cases hj : j = 0
       · subst hj
@@ -452,6 +463,7 @@ theorem transfer_crash {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract 
     · funext x
       simp only [hpers x, Bool.false_eq_true, ↓reduceIte]
     · rw [heq.2.2.2.1]
+    · exact heq.2.2.2.2.2.1
   · intro rest tr' c
     simp only [STrace.thread, List.getElem?_cons_zero, Option.bind_some]
 
