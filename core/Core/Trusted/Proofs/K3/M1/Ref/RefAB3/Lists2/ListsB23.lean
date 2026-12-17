@@ -105,11 +105,11 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inr rfl))
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
-  have hnoAllocEv : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
+  have hnoAllocEv : ∀ {i c b s g o l p du shp : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsLeak2[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
-    intro i c b s g o l p du kd ly hi
+    intro i c b s g o l p du shp kd ly hi
     have hc := evsLeak2_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩

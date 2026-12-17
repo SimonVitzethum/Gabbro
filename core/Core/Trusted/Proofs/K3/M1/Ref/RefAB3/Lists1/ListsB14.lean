@@ -136,10 +136,10 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [storeEvR1, hdur, TCtl.atJoin, TCtl.init, TCtl.addr, wrapLoc, joinLabel]
     simp only [noHandle, Nat.add_zero, Nat.zero_mod, TCtl.ctlLab, Nat.zero_or, Nat.or_zero,
       List.filter_nil, List.foldl_nil]
-  have hnoAlloc : ∀ {i c b s g o l p du : Nat} {k : CellKind}
+  have hnoAlloc : ∀ {i c b s g o l p du shp : Nat} {k : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsStoreR1[i]? = some (.alloc c b s g o l k p du ly shp) → False := by
-    intro i c b s g o l p du k ly hi
+    intro i c b s g o l p du shp k ly hi
     have hc := three_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [storeEvR1, tickEvN, touchEvN, reduceCtorEq] at hcase
