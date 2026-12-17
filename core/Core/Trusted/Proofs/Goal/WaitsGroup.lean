@@ -212,7 +212,8 @@ theorem waitsGroup_dual : DualSessions
 theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA := by
   obtain ⟨h, _, hkey⟩ := waitModel_witness_hw
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
-    fun _ k => waitModel.init ([waitTextA, waitTextB].getD k ""), fun _ _ => none, 0, 0,
+    fun _ => ((fun k => waitModel.init ([waitTextA, waitTextB].getD k "")), []),
+    fun _ _ => none, 0, 0,
     [(0, 0), (1, 0)], ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_,
     waitsGroup_dual, rfl, fun _ => SysStep.wait, ?_, ?_, Or.inl rfl, ?_, ?_, ?_⟩
   · intro hh
