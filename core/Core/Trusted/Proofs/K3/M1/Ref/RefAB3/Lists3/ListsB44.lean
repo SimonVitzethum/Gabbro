@@ -308,7 +308,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rB14_wellFormed, hrowsH, xRaceB14, hexecs, ?_⟩
   intro hg
   have h4 : RaceFree xRaceB14 := hg
-  have hcon := h4 12 15 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 1 <<< 64⟩ none 1
+  have hcon := h4 12 15 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
     noHandle ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1 rfl rfl (by
       intro h
       change (0 : Nat) = 1 at h
