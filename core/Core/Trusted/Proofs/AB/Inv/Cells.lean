@@ -202,12 +202,14 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
   rw [hl]
   refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ⟨c', du, cell.layout, shp, ?_⟩,
     ?_, hst⟩
-  · rw [cellsAt_after dom domB run n hn cap.loc, hc]
-    simp only [Option.map_some, toHandle, hg]
   · show (readRun (State.empty dom dR) [] run)[a]? = _
     rw [he]
     show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
       some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout shp)
     rw [hg]
+  · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
+      some (cell.size, cap.gen, cell.state)
+    rw [cellsAt_after dom domB run n hn cap.loc, hc]
+    simp only [Option.map_some, hg]
 
 end Gabbro.Core.AB
