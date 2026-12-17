@@ -141,7 +141,8 @@ theorem obl_c5 {M : CodeModel} (hM : M.elaborate = elaborateText)
           (t.atJoin (M.code p_big).joinAt).pc with
         owed := some ⟨.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
         TCtl).pc = t.pc + 1 := rfl
-      refine ⟨Or.inr (Or.inr (Or.inl ⟨512, _, _, _⟩)), ?_⟩
+      refine ⟨Or.inr (Or.inr (Or.inl ⟨512, (cellKindOf 0).withExec false, 0,
+          dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)⟩)), ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
         exact Or.inl ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
       · refine bInv_of_pc_range hM
@@ -237,7 +238,8 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
           (t.atJoin (M.code p_big).joinAt).pc with
         owed := some ⟨.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
         TCtl).pc = t.pc + 1 := rfl
-      refine ⟨Or.inr (Or.inr (Or.inl ⟨512, _, _, _⟩)), ?_⟩
+      refine ⟨Or.inr (Or.inr (Or.inl ⟨512, (cellKindOf 2).withExec false, 0,
+          dur (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false)⟩)), ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
         exact Or.inl ⟨rfl, Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
       · refine bInv_of_pc_range hM
