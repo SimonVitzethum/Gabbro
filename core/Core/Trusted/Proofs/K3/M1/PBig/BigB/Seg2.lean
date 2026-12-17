@@ -49,7 +49,7 @@ theorem obl_c4 {M : CodeModel} (hM : M.elaborate = elaborateText)
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
         (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · intro h
         exact absurd h (by omega)
       · intro h
