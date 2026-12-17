@@ -101,7 +101,7 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ a < i := by
   obtain ⟨s, hsi, hg, _⟩ := hh
   have hsi' := hR.hb _ _ hsi
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
     ⟨c3, hs3, hes, _, hm3⟩
   rotate_left 4
   · obtain ⟨hsl, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
@@ -113,7 +113,7 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       (by rw [List.getElem?_eq_getElem hsl, hrr]) hcap0
     rw [show cap0.loc = h.base from congrArg Handle.base hch, show cap0.gen = h.gen from congrArg Handle.gen hch] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
-  · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, hes⟩, hsi'⟩
+  · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, shp, hes⟩, hsi'⟩
   · obtain ⟨cap, a', hrs, hcap⟩ := run_grant_of hes
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl
     rw [show cap.loc = h.base from congrArg Handle.base hcap, show cap.gen = h.gen from congrArg Handle.gen hcap] at hcr
@@ -130,14 +130,14 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 
 /-- One step leaves the creator of a creation recorded, unless it creates the cell at that base and generation. -/
 theorem apply_creator (s : State) (r : Step) (base g : Nat) :
-    (Step.apply s r).creator base g = s.creator base g ∨ ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂,
-      r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ ∧ (s.cells base).elim 0 (fun cell => cell.gen + 1) = g := by
+    (Step.apply s r).creator base g = s.creator base g ∨ ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
+      r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧ (s.cells base).elim 0 (fun cell => cell.gen + 1) = g := by
   cases r with
-  | alloc c₂ b₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ =>
+  | alloc c₂ b₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
     show (if base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1) then c₂ else s.creator base g) = _ ∨ _
     by_cases h : base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1)
     · obtain ⟨rfl, rfl⟩ := h
-      exact Or.inr ⟨_, _, _, _, _, _, _, _, rfl, rfl⟩
+      exact Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩
     · rw [if_neg h]
       exact Or.inl rfl
   | _ => exact Or.inl rfl
