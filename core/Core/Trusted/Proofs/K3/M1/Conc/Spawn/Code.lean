@@ -136,7 +136,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                         have hhdr := elaborateText_printTextOf_instr_header pSpawnJoin_textOk
                           pSpawnJoin_ne (j := pc) (by simp only [pSpawnJoinD,
                             List.length_cons, List.length_nil]; omega)
-                        rw [hhdr]
+                        rw [show (elaborateText p_spawnjoin).instr pc = none from hhdr]
                         simp only [show pc ≠ 4 by omega, show pc ≠ 5 by omega,
                           show pc ≠ 6 by omega, show pc ≠ 7 by omega,
                           show pc ≠ 8 by omega, show pc ≠ 9 by omega,
@@ -265,7 +265,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                     · have hlt : pc < 4 := by omega
                       have hhdr := elaborateText_printTextOf_instr_header pPreempt_textOk
                         pPreempt_ne (j := pc) (by simp only [pPreemptD, List.length_cons, List.length_nil]; omega)
-                      rw [hhdr]
+                      rw [show (elaborateText p_preempt).instr pc = none from hhdr]
                       simp only [show pc ≠ 4 by omega,
                         show pc ≠ 5 by omega,
                         show pc ≠ 6 by omega,
@@ -285,49 +285,49 @@ theorem pSpawnJoin_instr_cases : ∀ pc i, (elaborateText p_spawnjoin).instr pc 
     (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 12) := by
   intro pc i hi
   rw [pSpawnJoin_instr] at hi
-  by_cases h7 : pc = 7
-  · subst h4
+  by_cases h10 : pc = 7
+  · subst h7
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h8 : pc = 8
-    · subst h5
-      simp only [h4, ↓reduceIte, Option.some.injEq] at hi
+  · by_cases h11 : pc = 8
+    · subst h8
+      simp only [h7, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-    · by_cases h9 : pc = 9
-      · subst h6
-        simp only [h4, h5, ↓reduceIte, Option.some.injEq] at hi
+    · by_cases h12 : pc = 9
+      · subst h9
+        simp only [h7, h8, ↓reduceIte, Option.some.injEq] at hi
         exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-      · by_cases h10 : pc = 10
-        · subst h7
-          simp only [h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
+      · by_cases h13 : pc = 10
+        · subst h10
+          simp only [h7, h8, h9, ↓reduceIte, Option.some.injEq] at hi
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        · by_cases h11 : pc = 11
-          · subst h8
-            simp only [h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
+        · by_cases h14 : pc = 11
+          · subst h11
+            simp only [h7, h8, h9, h10, ↓reduceIte, Option.some.injEq] at hi
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
-          · by_cases h12 : pc = 12
-            · subst h9
-              simp only [h4, h5, h6, h7, h8, ↓reduceIte, Option.some.injEq] at hi
+          · by_cases h15 : pc = 12
+            · subst h12
+              simp only [h7, h8, h9, h10, h11, ↓reduceIte, Option.some.injEq] at hi
               exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
-            · by_cases h13 : pc = 13
-              · subst h10
-                simp only [h4, h5, h6, h7, h8, h9, ↓reduceIte, Option.some.injEq] at hi
+            · by_cases h16 : pc = 13
+              · subst h13
+                simp only [h7, h8, h9, h10, h11, h12, ↓reduceIte, Option.some.injEq] at hi
                 exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
               · by_cases h14 : pc = 14
-                · subst h11
-                  simp only [h4, h5, h6, h7, h8, h9, h10, ↓reduceIte, Option.some.injEq] at hi
+                · subst h14
+                  simp only [h7, h8, h9, h10, h11, h12, h13, ↓reduceIte, Option.some.injEq] at hi
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))
                 · by_cases h15 : pc = 15
-                  · subst h12
-                    simp only [h4, h5, h6, h7, h8, h9, h10, h11, ↓reduceIte, Option.some.injEq] at hi
+                  · subst h15
+                    simp only [h7, h8, h9, h10, h11, h12, h13, h14, ↓reduceIte, Option.some.injEq] at hi
                     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))
                   · by_cases h16 : pc = 16
-                    · subst h13
-                      simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, ↓reduceIte,
+                    · subst h16
+                      simp only [h7, h8, h9, h10, h11, h12, h13, h14, h15, ↓reduceIte,
                         Option.some.injEq] at hi
                       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                         (Or.inr ⟨rfl, hi.symm⟩))))))))
-                    · simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte] at hi
+                    · simp only [h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, ↓reduceIte] at hi
                       cases hi
 
 /-- The entries of the elaborated `p_spawnjoin`: context `1` at `8`, every other context at the
