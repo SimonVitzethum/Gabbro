@@ -163,7 +163,7 @@ theorem k3m1_nv228_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨v, hstep, -, -, -⟩ := env_from (M := M) (p := r13) (h := h')
     (u := M.init r13) (r := .crash) (Or.inr (Or.inl rfl)) (show h'.crashes = true from rfl)
   refine ⟨r13, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r13_wellFormed, hrowsH, [some (.env .crash)], v,
+    r13_wellFormed, hrowsH, (hholds' 3 List.mem_cons_self), [some (.env .crash)], v,
     ReachesBy.cons _ hstep (ReachesBy.refl v), ?_⟩
   intro hg
   have h13 : CrashConsistent (M.decl r13) (M.start r13) (emitted CEv.emit _) := hg
@@ -221,7 +221,7 @@ theorem k3m1_nv228_j14 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨v, hstep, -, -, -⟩ := env_from (M := M) (p := r13) (h := h')
     (u := M.init r13) (r := .crash) (Or.inr (Or.inl rfl)) (show h'.crashes = true from rfl)
   refine ⟨r13, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r13_wellFormed, hrowsH, [some (.env .crash)], v,
+    r13_wellFormed, hrowsH, (hholds' 3 List.mem_cons_self), [some (.env .crash)], v,
     ReachesBy.cons _ hstep (ReachesBy.refl v), ?_⟩
   intro hg
   have h14 : CrashImages (M.decl r13) (M.start r13) (emitted CEv.emit _) := hg
