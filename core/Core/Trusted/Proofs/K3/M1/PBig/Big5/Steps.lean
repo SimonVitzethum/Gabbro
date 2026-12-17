@@ -236,9 +236,9 @@ theorem pBig_grant_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {a : Opt
     ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd', cap', aa, heq, hd, ha, hUs⟩ |
     ⟨dd', cap', heq, -⟩ <;>
     cases heq <;>
-    first
-      | exact Or.inl ⟨rfl, hdst, ha, hUs⟩
-      | exact Or.inr ⟨rfl, hd, ha, hUs⟩
+  first
+    | exact Or.inl ⟨rfl, hdst, ha, hUs⟩
+    | exact Or.inr ⟨rfl, hd, ha, hUs⟩
 
 /-- The components of a share step in classified form at `p_big`. -/
 theorem pBig_share_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
@@ -258,9 +258,9 @@ theorem pBig_share_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
     ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd', cap', aa, heq, -⟩ |
     ⟨dd', cap', heq, hd, hUs⟩ <;>
     cases heq <;>
-    first
-      | exact Or.inl ⟨rfl, hdst, hUs⟩
-      | exact Or.inr ⟨rfl, hd, hUs⟩
+  first
+    | exact Or.inl ⟨rfl, hdst, hUs⟩
+    | exact Or.inr ⟨rfl, hd, hUs⟩
 
 /-- The components of a persist step in classified form at `p_big`. -/
 theorem pBig_persist_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
@@ -415,9 +415,9 @@ theorem pBig_send_formX {h : Hw} {s : State} {c : Ctx} {m : Msg} {ch : Nat} {rl 
     ⟨m', heq, hqid, hlab⟩ | heq | ⟨dd''', cap', aa', heq, -⟩ |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq
-    first
-      | exact Or.inl ⟨rfl, hch, rfl, rfl, hqid, hlab⟩
-      | exact Or.inr ⟨rfl, rfl, rfl, rfl, hqid, hlab⟩
+  first
+    | exact Or.inl ⟨rfl, hch, rfl, rfl, hqid, hlab⟩
+    | exact Or.inr ⟨rfl, rfl, rfl, rfl, hqid, hlab⟩
 
 /-- The components of a domain-switch step in classified form at `p_big` -/
 theorem pBig_switch_formX {h : Hw} {s : State} {c : Ctx} {d : Domain}
@@ -441,8 +441,8 @@ theorem pBig_switch_formX {h : Hw} {s : State} {c : Ctx} {d : Domain}
     ⟨m', heq, -⟩ | heq | ⟨dd''', cap', aa', heq, -⟩ |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq
-    first
-      | exact Or.inl ⟨rfl, rfl, hdom⟩
-      | exact Or.inr ⟨rfl, rfl, hdom⟩
+  first
+    | exact Or.inl ⟨rfl, rfl, hdom⟩
+    | exact Or.inr ⟨rfl, rfl, hdom⟩
 
 end Gabbro.Core.Goal.M1
