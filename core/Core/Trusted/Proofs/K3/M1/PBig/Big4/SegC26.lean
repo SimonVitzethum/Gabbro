@@ -210,14 +210,16 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       rfl, rfl, fun _ _ => rfl, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
   | allocS k st sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hcells94 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells b =
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells b =
         upd u.ref.cells base (some {
           size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           label := 0, kind := kindOf 1, purpose := 3, state := .live,
           layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
     have hnewcell94 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells
         base = some {
           size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
@@ -235,7 +237,9 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       exact joinLabel_eq_zero (joinLabel_eq_zero h1 h2) hu.shapeLab
     have hfailS : PBigFailAt (pBigBase + 129)
         ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab)))) (.tick 0 d rd), upd u.ctl 0
             ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
                 cell0.gen + 1), true⟩).withCapLab 1 (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText
                     p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 1
@@ -255,7 +259,8 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
                     (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).reg 8 (1 % 2 ^ 64) 8 = 1
           rw [updAtSelf]
         · obtain ⟨cell94, hcell94⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells
               base = some cell := ⟨_, hnewcell94⟩
           have hcell94eq := Option.some.inj (hcell94.symm.trans hnewcell94)
           refine ⟨⟨?_, cell94, ?_, ?_, ?_⟩, rfl, cell94, ?_, ?_, ?_, ?_⟩
@@ -293,7 +298,8 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
       · intro h
         exact absurd h (by omega)
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))
         (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))
@@ -317,7 +323,8 @@ theorem act_mac94 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
         obtain ⟨cell94, hcell94⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells
+            (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+                (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells
             base = some cell := ⟨_, hnewcell94⟩
         have hcell94eq := Option.some.inj (hcell94.symm.trans hnewcell94)
         refine ⟨⟨?_, cell94, ?_, ?_, ?_⟩, rfl, cell94, ?_, ?_, ?_, ?_⟩

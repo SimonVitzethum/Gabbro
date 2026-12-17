@@ -232,7 +232,8 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   | allocP k st pages label purpose base hpos halign hdisj hfreebase hfit hdur =>
     have hcells75 : ∀ b, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 *
         h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords))
-            false))).cells b =
+            false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab))))).cells b =
         upd u.ref.cells base (some {
           size := ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
@@ -241,7 +242,8 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
               fun b => rfl
     have hnewcell75 : ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 *
         h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords))
-            false))).cells
+            false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab))))).cells
         base = some {
           size := ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
@@ -260,7 +262,9 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       exact joinLabel_eq_zero (joinLabel_eq_zero h1 h2) hu.shapeLab
     have hfailS : PBigFailAt (pBigBase + 102)
         ⟨Step.apply (Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords)
-            0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords)) false))
+            0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 * h.pageWords)) false
+                (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin
+                    (elaborateText p_big))).ctlLab))))
                 (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base,
                     (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
                         (joinLabel (joinLabel ((((u.ctl
@@ -291,7 +295,8 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           rw [updAtSelf]
         · obtain ⟨cell75, hcell75⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText
             p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg
-                3 * h.pageWords)) false))).cells
+                3 * h.pageWords)) false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).
+                    tJoin (elaborateText p_big))).ctlLab))))).cells
               base = some cell := ⟨_, hnewcell75⟩
           have hcell75eq := Option.some.inj (hcell75.symm.trans hnewcell75)
           refine ⟨⟨?_, cell75, ?_, ?_, ?_⟩, rfl, cell75, ?_, ?_, ?_, ?_⟩
@@ -322,7 +327,8 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         exact absurd h (by omega)
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText
         p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg 3 *
-            h.pageWords)) false))
+            h.pageWords)) false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab))))
         (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))
@@ -347,7 +353,8 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro _
         obtain ⟨cell75, hcell75⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText
             p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg
-                3 * h.pageWords)) false))).cells
+                3 * h.pageWords)) false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).
+                    tJoin (elaborateText p_big))).ctlLab))))).cells
             base = some cell := ⟨_, hnewcell75⟩
         have hcell75eq := Option.some.inj (hcell75.symm.trans hnewcell75)
         refine ⟨⟨?_, cell75, ?_, ?_, ?_⟩, rfl, cell75, ?_, ?_, ?_, ?_⟩

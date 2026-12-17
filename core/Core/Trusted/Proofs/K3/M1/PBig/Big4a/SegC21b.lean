@@ -140,14 +140,16 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       rfl, rfl, fun _ _ => rfl, Or.inl ⟨rfl, rfl⟩⟩
   | allocS k st sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hcells81 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b =
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells b =
         upd u.ref.cells base (some {
           size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           label := 0, kind := kindOf 0, purpose := 0, state := .live,
           layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
     have hnewcell81 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells
         base = some {
           size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
@@ -175,7 +177,9 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       exact joinLabel_eq_zero (joinLabel_eq_zero h1 h2) hu.shapeLab
     have hfailS : PBigFailAt (pBigBase + 112)
         ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab)))) (.tick 0 d rd), upd u.ctl 0
             ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 4 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
                 cell0.gen + 1), true⟩).withCapLab 4 (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText
                     p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 1
@@ -201,7 +205,8 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
                     (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).reg 8 (1 % 2 ^ 64) 8 = 1
           rw [updAtSelf]
         · obtain ⟨cell81, hcell81⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells
               base = some cell := ⟨_, hnewcell81⟩
           have hcell81eq := Option.some.inj (hcell81.symm.trans hnewcell81)
           refine ⟨⟨?_, cell81, ?_, ?_, ?_⟩, rfl, cell81, ?_, ?_, ?_, ?_⟩
@@ -233,7 +238,8 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       · intro h
         exact absurd h (by omega)
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))
         (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 4
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 4 (joinLabel (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))
@@ -260,20 +266,25 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
             hsize1⟩
           · exact List.mem_cons_of_mem _ husable1.1
           · have hb' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-                (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+                (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl
+                    0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
+                        (elaborateText p_big))).ctlLab))))).cells
                 ((u.ctl 0).cap 1).loc = some cell1u := by
               rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
               exact hcell1
             exact hb'
           · have hb' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-                (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+                (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl
+                    0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
+                        (elaborateText p_big))).ctlLab))))).cells
                 ((u.ctl 0).cap 1).loc = some cell1u := by
               rw [hcells81, updAtOther _ _ (Ne.symm hbase1)]
               exact hcell1
             exact hb'
         · intro _
           obtain ⟨cell81, hcell81⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-              (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+              (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+                  (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells
               base = some cell := ⟨_, hnewcell81⟩
           have hcell81eq := Option.some.inj (hcell81.symm.trans hnewcell81)
           refine ⟨⟨?_, cell81, ?_, ?_, ?_⟩, rfl, cell81, ?_, ?_, ?_, ?_⟩
