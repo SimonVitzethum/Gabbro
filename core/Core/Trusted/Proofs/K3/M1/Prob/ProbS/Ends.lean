@@ -22,7 +22,7 @@ open Gabbro.Core.Axiomatic
 /-- The reachable-state invariant for runs of the image of `p_ends`. -/
 def endsInv (s : S.SState) : Prop :=
   (∀ j, j ≠ 0 → s.threads j = none) ∧ (∃ t, s.threads 0 = some t) ∧
-  ∀ t, s.threads 0 = some t →
+  (∀ t, s.threads 0 = some t →
     t.entry = 0 ∧ t.buf = [] ∧ t.rip ≤ 16 ∧
     (t.blocked = true → t.rip = 2) ∧
     (t.done = true → t.rip = 9) ∧
@@ -34,7 +34,7 @@ def endsInv (s : S.SState) : Prop :=
     (3 ≤ t.rip → t.rip ≤ 7 → t.reg .rax < 2 ^ 64) ∧
     (5 ≤ t.rip → t.reg .rbx = 1) ∧
     (t.rip = 6 → t.flags = S.cmpFlags (t.reg .rax) (t.reg .rbx)) ∧
-    (9 ≤ t.rip → t.done = false → t.reg .r12 = 1) ∧
+    (9 ≤ t.rip → t.done = false → t.reg .r12 = 1)) ∧
   s.stopping = []
 
 /-- The start state satisfies the invariant of `p_ends`. -/
