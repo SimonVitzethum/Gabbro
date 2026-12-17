@@ -231,7 +231,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
     have hcellLabel : cellLabel u.ref ⟨b, g, true⟩ = 0 := by
       unfold cellLabel
       rw [hcellsb]
-      simp only [Option.elim_some]
+      dsimp only
       rw [if_pos hgenb]
       exact (hr6 b cellb hcellsb).2.2.1
     have hlabel : joinLabel (joinLabel (cellLabel u.ref ⟨b, g, true⟩)
