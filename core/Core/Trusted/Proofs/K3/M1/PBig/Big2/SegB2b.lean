@@ -42,9 +42,9 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro _
         refine Or.inl ⟨?_, ?_⟩
         · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (0 % 2 ^ 64) 8 = 0
@@ -52,66 +52,66 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         · show upd ((((u.ctl 0).atJoin (elaborateText p_big))).cap) 2 noCap 2 = noCap
           rw [updAtSelf]
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h.1 (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h.1 (by omega)
       · intro _
         exact Or.inl (by
           show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (0 % 2 ^ 64) 8 = 0
           rw [updAtSelf])
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
     have hphaseF : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 9) (hfail := hfailF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · exact hpcnewF.trans (by dsimp only [Ctl.atJoin]; omega)
-      · exact ended_convert hu.ended (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
+      · exact hpcnewF.trans (by omega)
+      · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
         exact pcRange_other hu hc'
-      · exact dom_convert hu.dom (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-      · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.reg0.2.1 (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-      · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-      · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-      · refine ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), ?_, fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
+      · exact dom_convert hu.dom (by omega) (by omega)
+      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
         exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc], by rw [hpc]; exact Nat.add_le_add_left (by decide) _⟩)
-      · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-      · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-      · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-      · exact fun _ => hu.askedCount (by dsimp only [Ctl.atJoin]; omega)
-      · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-      · exact noncesStrict_convert hu.noncesStrict (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-      · exact keysUsedStrict_convert hu.keysUsedStrict (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-      · exact keysOnceStrict_convert hu.keysOnceStrict (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-      · exact ⟨fun _ => hu.ticketLocks.1 (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.ticketLocks.2.1 (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by dsimp only [Ctl.atJoin]; omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)
+      · exact fun _ => hu.askedCount (by omega)
+      · exact fun h => absurd h (by omega)
+      · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
+      · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
+      · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
+      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     have hpcgeF : (u.ctl 0).pc ≤ ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc := by omega
     refine ⟨inv_allocSFailStepGen (label := 0) (kind := 2) (purpose := 0) (layout := fun _ => some (0, 1)) (execFlag := false) hu rfl rfl hpcgeF hlbF hphaseF, ?_⟩
     intro stt hstt
     simp only [Option.some.injEq] at hstt
     subst hstt
-    have hsizeF : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by dsimp only [Ctl.atJoin]; omega)
+    have hsizeF : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))
     exact ⟨((((u.ctl 0).atJoin (elaborateText p_big)))).reg 0, 0, kindOf 2, 0, d, (fun _ => some (0, 1)), false, rfl, by omega,
       rfl, rfl, fun _ _ => rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
   | allocS k st sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
-    have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by dsimp only [Ctl.atJoin]; omega)
+    have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
     have hcells9 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false))).cells b =
         upd u.ref.cells base (some {
@@ -156,9 +156,9 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro _
         refine Or.inr ⟨?_, ?_⟩
         · show upd (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).reg 8 (1 % 2 ^ 64) 8 = 1
@@ -177,25 +177,25 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           · exact congrArg Cell.purpose hcell9eq
           · exact (by rw [(congrArg Cell.size hcell9eq).trans hsize]; exact ⟨Nat.succ_pos 511, le_refl 512⟩)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h.1 (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h.1 (by omega)
       · intro _
         exact Or.inr (by
           show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (1 % 2 ^ 64) 8 = 1
           rw [updAtSelf])
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
       · intro h
-        exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+        exact absurd h (by omega)
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText
         p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl
             0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
@@ -203,19 +203,19 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
                     p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 1 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big)))).ctlLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 9) (hfail := hfailS) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · exact hpcnew.trans (by dsimp only [Ctl.atJoin]; omega)
-      · exact ended_convert hu.ended (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
+      · exact hpcnew.trans (by omega)
+      · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
         exact pcRange_other hu hc'
-      · exact dom_convert hu.dom (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-      · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.reg0.2.1 (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-      · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-      · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-      · refine ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), ?_, fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), ?_,
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
+      · exact dom_convert hu.dom (by omega) (by omega)
+      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega), ?_,
+          fun h => absurd h (by omega)⟩
         · intro _
           have hcellk' : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1))
@@ -240,17 +240,17 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           · exact congrArg Cell.kind hcell9eq
           · exact congrArg Cell.purpose hcell9eq
           · exact (by rw [(congrArg Cell.size hcell9eq).trans hsize]; exact ⟨Nat.succ_pos 511, le_refl 512⟩)
-      · exact ⟨fun _ => Ne.symm hhlivekne, fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-      · refine ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), ?_⟩
+      · exact ⟨fun _ => Ne.symm hhlivekne, fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · refine ⟨fun h => absurd h (by omega), ?_⟩
         intro _
         show ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false))).word base = 0
         simp only [Step.apply]
         rw [if_pos ⟨hkeep, Nat.le_refl _, by rw [hsize]; exact Nat.lt_add_of_pos_right (Nat.succ_pos 511)⟩]
-      · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-      · exact fun _ => hu.askedCount (by dsimp only [Ctl.atJoin]; omega)
-      · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
+      · exact fun h => absurd h (by omega)
+      · exact fun _ => hu.askedCount (by omega)
+      · exact fun h => absurd h (by omega)
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
@@ -273,9 +273,9 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (fun b => hcells9 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd (Nat.add_left_cancel hPx.2) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
-      · exact ⟨fun _ => hu.ticketLocks.1 (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.ticketLocks.2.1 (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-          fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by dsimp only [Ctl.atJoin]; omega)⟩
+      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     refine ⟨?_, ?_⟩
     · exact (inv_allocSStepGen hu rfl rfl (sz512_of_eq hsize) rfl (Or.inr (Or.inr ⟨rfl, rfl⟩)) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hlbS hphase).1
@@ -456,34 +456,34 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     unfold PBigFailAt
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
       refine Or.inl ?_
-      rcases hu.failCase.2.2.1 (by dsimp only [Ctl.atJoin]; omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
+      rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
       · exact hcap
-      · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1 (by dsimp only [Ctl.atJoin]; omega)
+      · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1 (by omega)
         have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
         exact absurd h01 (by decide)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
     · intro h
-      exact absurd h (by dsimp only [Ctl.atJoin]; omega)
+      exact absurd h (by try dsimp only [Ctl.atJoin]; omega)
   have hpcJ : ((upd u.ctl 0 {(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21} 0).pc) = pBigBase + 21 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
@@ -491,30 +491,30 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     omega
   · refine pBigPhase_intro (q := pBigBase + 21) (hfail := hfailJ) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew
-    · exact ended_convert hu.ended (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
+    · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
       intro c' hc'
       exact pcRange_other hu hc'
-    · exact dom_convert hu.dom (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-    · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.reg0.2.1 (by dsimp only [Ctl.atJoin]; omega),
-        fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-    · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-        fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-    · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-    · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-        fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-        fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-    · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-        fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-    · exact ⟨fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)⟩
-    · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-    · exact fun _ => hu.askedCount (by dsimp only [Ctl.atJoin]; omega)
-    · exact fun h => absurd h (by dsimp only [Ctl.atJoin]; omega)
-    · exact noncesStrict_convert hu.noncesStrict (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-    · exact keysUsedStrict_convert hu.keysUsedStrict (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-    · exact keysOnceStrict_convert hu.keysOnceStrict (by dsimp only [Ctl.atJoin]; omega) (by dsimp only [Ctl.atJoin]; omega)
-    · exact ⟨fun _ => hu.ticketLocks.1 (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.ticketLocks.2.1 (by dsimp only [Ctl.atJoin]; omega),
-        fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by dsimp only [Ctl.atJoin]; omega),
-        fun h => absurd h (by dsimp only [Ctl.atJoin]; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by dsimp only [Ctl.atJoin]; omega)⟩
+    · exact dom_convert hu.dom (by omega) (by omega)
+    · exact ⟨fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun _ => hu.reg0.2.1 (by omega),
+        fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)⟩
+    · exact ⟨fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega),
+        fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)⟩
+    · exact fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)
+    · exact ⟨fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega),
+        fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega),
+        fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)⟩
+    · exact ⟨fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega),
+        fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)⟩
+    · exact ⟨fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)⟩
+    · exact fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)
+    · exact fun _ => hu.askedCount (by omega)
+    · exact fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega)
+    · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
+    · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
+    · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
+    · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+        fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega),
+        fun h => absurd h (by try dsimp only [Ctl.atJoin]; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 end Gabbro.Core.Goal.M1
