@@ -274,7 +274,7 @@ theorem pBig_send_formX {h : Hw} {s : State} {c : Ctx} {m : Msg} {ch : Nat} {rl 
       ⟨m', ch', heq, hch, hqid, hlab⟩ | ⟨m', heq, hqid, hlab⟩ | ⟨m', heq, hqid, hlab⟩ | heq <;>
     cases heq
   · exact Or.inl ⟨rfl, hch, rfl, rfl, hqid, hlab⟩
-  · exact Or.inr ⟨rfl, rfl, rfl, rfl, hqid, hlab⟩
+  · exact Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl, hqid, hlab⟩)
   · exact Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl, hqid, hlab⟩)
 
 /-- The components of a domain-switch step in classified form at `p_big` -/
