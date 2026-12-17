@@ -32,7 +32,7 @@ variable {dR : Option (Nat × Nat)}
 theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Nat} (h : x ∈ s.secretWrites) :
     x ∈ (Step.apply s r).secretWrites ∨
       (∃ cz e, r = .erase cz e ∧ e.loc ≤ x.2.1 ∧ x.2.1 < e.loc + (s.cells e.loc).elim 1 Cell.size) ∨
-      (∃ c b sz lb kd p du ly ex, r = .alloc c b sz lb kd p du ly ex ∧
+      (∃ c b sz lb kd p du ly ex shp, r = .alloc c b sz lb kd p du ly ex shp ∧
         s.keeps c b sz lb kd ex = false ∧ b ≤ x.2.1 ∧ x.2.1 < b + sz) ∨
       (∃ l, r = .fault l 0 ∧ l = x.2.1) ∨
       (r = .crash ∧ s.inDurable x.2.1 = false) := by
@@ -54,7 +54,7 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
   | alloc c b sz lb kd p du ly ex shp =>
     by_cases hm : b ≤ x.2.1 ∧ x.2.1 < b + sz
     · by_cases hk : s.keeps c b sz lb kd ex = false
-      · exact Or.inr (Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, rfl, hk, hm.1, hm.2⟩))
+      · exact Or.inr (Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, rfl, hk, hm.1, hm.2⟩))
       · left
         have hkt : s.keeps c b sz lb kd ex = true := by
           cases hkeeps : s.keeps c b sz lb kd ex with
