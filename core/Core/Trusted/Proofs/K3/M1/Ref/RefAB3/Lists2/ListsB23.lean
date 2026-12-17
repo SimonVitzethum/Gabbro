@@ -58,11 +58,12 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
       else (t1.atJoin (M.code r2).joinAt).cap r,
     capLab := fun r => if r = 1 then
-        joinLabel ((t1.atJoin (M.code r2).joinAt).lab 0)
-          ((t1.atJoin (M.code r2).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code r2).joinAt).lab 0)
+          ((t1.atJoin (M.code r2).joinAt).ctlLab)) (xLeak2.shapeAt 2)
       else (t1.atJoin (M.code r2).joinAt).capLab r,
     pc := (t1.atJoin (M.code r2).joinAt).pc + 1 }).put 2 1
-    (joinLabel (1 <<< 64) ((t1.atJoin (M.code r2).joinAt).ctlLab)) with ht2def
+    (joinLabel (joinLabel ((t1.atJoin (M.code r2).joinAt).lab 0)
+      ((t1.atJoin (M.code r2).joinAt).ctlLab)) (xLeak2.shapeAt 2)) with ht2def
   have hpc2 : t2.pc = 2 := by
     show (TCtl.init (M.code r2) 0).pc + 1 + 1 = 2
     rw [hpc]
@@ -116,7 +117,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEv16, Ev.alloc.injEq] at hcase
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
       refine ⟨rfl, by omega, ?_⟩
       have h512 := pow64_ge_512
       omega
@@ -220,6 +221,14 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
+  have hlab0 : (t1.atJoin (M.code r2).joinAt).lab 0 = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte, TCtl.init, TCtl.ctlLab,
+      List.filter_nil, List.foldl_nil]
+  have hctlLab1 : (t1.atJoin (M.code r2).joinAt).ctlLab = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, TCtl.ctlLab, TCtl.init,
+      List.filter_nil, List.foldl_nil]
   have hemits1 : Emits xLeak2 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code r2).joinAt) (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16 t2 := by
@@ -234,7 +243,8 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [show xLeak2.durRegion = none from rfl] at hc
         cases hc)
       rfl using 2
-    simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec]
+    simp only [allocEv16, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
+      joinLabel_zero_right, joinLabel_zero_left]
   have htail : StopTail xLeak2 h 0 0 t2b [(8, tickEvN), (9, touchEvN)] := by
     refine ⟨?_, ?_, ?_⟩
     · intro p hp
