@@ -171,7 +171,7 @@ theorem not_inputAt_of_ne {x : Execution} {outside : Ctx → Bool} {i : Nat} {e 
     ¬ x.InputAt outside i := by
   intro h
   rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, base, size, gen, owner, label, kind, purpose,
-      dur, ly, he, -⟩ | ⟨c, size, label, kind, purpose, dur, ly, ex, he, -⟩ |
+      dur, ly, he⟩ | ⟨c, size, label, kind, purpose, dur, ly, ex, he⟩ |
     ⟨e0, he, -, c0, hg⟩ | ⟨e0, j, he, hr, -⟩
   · rw [hi] at he
     exact (h1 c m (Option.some.inj he)).elim

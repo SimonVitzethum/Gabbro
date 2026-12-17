@@ -257,8 +257,8 @@ theorem trailingRecv_erfuellbar :
       ¬ z.InputAt (fun _ => false) i := by
     intro z i e he hi h
     rcases hi with rfl | rfl | rfl <;>
-      rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1, -⟩ |
-        ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, hg⟩ | ⟨e', j, he1, hread, -⟩ <;>
+      rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1⟩ |
+        ⟨c, s, l, k, p, d, ly, ex, he1⟩ | ⟨e', he1, -, hg⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
       first | (have hrfl := Option.some.inj he1.symm; subst hrfl; obtain ⟨w, hw⟩ := hg; exact False.elim hw) |
         (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
@@ -285,8 +285,8 @@ theorem trailingRecv_erfuellbar :
           exact Or.inl ⟨0, ⟨0, 0, 0⟩, he3⟩
     · constructor
       · intro h
-        rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he, -⟩ |
-          ⟨c, s, l, k, p, d, ly, ex, he, -⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
+        rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he⟩ |
+          ⟨c, s, l, k, p, d, ly, ex, he⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
           rw [henx i (by omega)] at he <;> cases he
       · intro h; omega
   have hinpy : ∀ i, ¬ y.InputAt (fun _ => false) i := by
@@ -296,8 +296,8 @@ theorem trailingRecv_erfuellbar :
       · exact hnoinput y 0 (Ev.endCtx 0) hf0 (Or.inl rfl) h
       · exact hnoinput y 1 (Ev.tick 0 1 false) hf1 (Or.inr (Or.inl rfl)) h
       · exact hnoinput y 2 (Ev.touch 0 0 0) hf2 (Or.inr (Or.inr rfl)) h
-    · rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he, -⟩ |
-        ⟨c, s, l, k, p, d, ly, ex, he, -⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
+    · rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he⟩ |
+        ⟨c, s, l, k, p, d, ly, ex, he⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
         rw [heny i (by omega)] at he <;> cases he
   have hviewx : ∀ c n vs, x.InputViewIn (fun _ => false) c n vs →
       vs = if c = 0 ∧ n = 0 then [none, some (Ev.recv 0 ⟨0, 0, 0⟩)] else [] := by
