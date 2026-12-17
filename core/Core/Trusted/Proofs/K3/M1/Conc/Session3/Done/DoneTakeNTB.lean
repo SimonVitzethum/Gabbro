@@ -25,7 +25,7 @@ open Gabbro.Core.Goal
     thread. -/
 theorem sess_thread_append_takeNone {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 2)
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 5)
     (hnone : ∀ (j : Nat) (msg : Message), L[j]? = some (.recv 0 msg) → msg.qid = 0 →
       ∃ k, j < k ∧ L[k]? = some .crash) :
     ∃ (t' : TCtl) (tickEv touchEv tick2Ev touch2Ev : Ev) (vv2 : Nat),
@@ -88,10 +88,10 @@ theorem sess_thread_append_takeNone {M : CodeModel} {txt : String} (F : SessFact
     · intro pp mm h
       have h2 : (none : Option (Nat × Message)) = some (pp, mm) := h
       cases h2
-    · show u.pc + 1 = 3
+    · show u.pc + 1 = 6
       rw [hpc]
-  have hpc1 : u1.pc = 3 := by
-    show u.pc + 1 = 3
+  have hpc1 : u1.pc = 6 := by
+    show u.pc + 1 = 6
     rw [hpc]
   have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm e := by
     intro e he
