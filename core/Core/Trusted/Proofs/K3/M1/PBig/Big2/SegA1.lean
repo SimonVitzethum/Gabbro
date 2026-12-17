@@ -255,7 +255,7 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · intro h
       have h2 : (pBigBase + 119 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
           p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
-          (elaborateText p_big))).ctlLab).next.pc ≤ pBigBase + 123) := h
+          (elaborateText p_big))).ctlLab).next.pc ≤ pBigBase + 122) := h
       exact absurd h2 (by omega)
     · show ∀ x ∈ u.ref.noncesSeen, ∀ cell, u.ref.cells x.1.1 = some cell →
         x.1.2 < cell.gen ∨ cell.state ≠ .live ∨

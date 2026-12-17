@@ -198,7 +198,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         exact hu.askedCount (by omega)
       · intro h
         have h2 : (pBigBase + 119 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 7).pc ∧
-          ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 7).pc ≤ pBigBase + 123) := h
+          ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 7).pc ≤ pBigBase + 122) := h
         exact absurd h2 (by omega)
       · show ∀ x ∈ u.ref.noncesSeen, ∀ cell, u.ref.cells x.1.1 = some cell →
           x.1.2 < cell.gen ∨ cell.state ≠ .live ∨
