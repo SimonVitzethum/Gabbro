@@ -115,7 +115,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           implStep_p0_class hf hc hu hstep
         rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ |
           ⟨pc, n, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
-        · have h01 : (0 : Nat) = 1 := (hsendPc rfl).1.symm.trans hpc1
+        · have h01 : (3 : Nat) = 4 := (hsendPc rfl).1.symm.trans hpc1
           cases h01
         · -- jump closes the unit
           have hpcu : (u.ctl 0).pc = 3 := (hjumpPc rfl).2
