@@ -49,11 +49,19 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
   have hdist : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc ≠
-      (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc := hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩
-  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 1 <<< 64 := (hu.labs 0 2).1
-  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 1 <<< 64 := (hu.labs 0 3).1
-  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 1 <<< 64 := (hu.labs 0 4).2.1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc := hu.capDistinct.2.2.2 ⟨by omega, by
+        intro hcap4
+        obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega)
+        rw [hcap4] at hw4
+        exact absurd hw4 (by decide)⟩
+  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 =
+      1 <<< 64 := (hu.labs 0 2).1
+  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 =
+      1 <<< 64 := (hu.labs 0 3).1
+  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).capLab 4 = 1 <<< 64 := (hu.labs 0 4).2.1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.access 0 (((u.ctl 0).atJoin
@@ -81,7 +89,11 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun _ => hu.capLive1.2.2.1 (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩⟩
+        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 ⟨by omega, by
+          intro hcap4
+          obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega)
+          rw [hcap4] at hw4
+          exact absurd hw4 (by decide)⟩⟩
     · refine ⟨?_, fun h => absurd h (by omega)⟩
       intro _
       refine ⟨?_, ?_⟩
@@ -169,9 +181,12 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       hcell4
     simp only [cellLabel, hcell']
     exact hlabel4
-  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
-  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 1 <<< 64 := (hu.labs 0 4).2.1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
+  have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).capLab 4 = 1 <<< 64 := (hu.labs 0 4).2.1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel (joinLabel
       (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
@@ -184,7 +199,8 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 4)))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 1 <<< 64 := by
-    exact joinLabel_mem (joinLabel_mem (joinLabel_mem (Or.inl hcellLabel1) (Or.inl hcellLabel4)) (joinLabel_mem hcapLab1 hcapLab4)) hctlLab0
+    exact joinLabel_mem (joinLabel_mem (joinLabel_mem (Or.inl hcellLabel1) (Or.inl hcellLabel4)) (joinLabel_mem
+        hcapLab1 hcapLab4)) hctlLab0
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).setRel 6
       (if u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) =
         u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc) then 1 else 0)
@@ -217,7 +233,11 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun _ => hu.capLive1.2.2.1 (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 ⟨by omega, by intro hcap4; obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega); rw [hcap4] at hw4; exact absurd hw4 (by decide)⟩⟩
+        fun h => absurd h (by omega), fun _ => hu.capDistinct.2.2.2 ⟨by omega, by
+          intro hcap4
+          obtain ⟨-, hw4, -⟩ := hu.capLive1.2.2.1 (by omega)
+          rw [hcap4] at hw4
+          exact absurd hw4 (by decide)⟩⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
     · exact fun _ => hu.askedCount (by omega)

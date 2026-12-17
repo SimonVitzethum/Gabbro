@@ -18,8 +18,10 @@ theorem pBigS_mac {k : Nat} (hk : k < 7) :
     pBigS[127 + k]? = pBigMacSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigFenceSeg, pBigLockSeg, pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg]
-    ) (pre := ((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg)
-      ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++ pBigEraseSeg) ++
+    ) (pre := ((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27))
+        ++ pBigAllocFailSeg)
+      ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+          pBigEraseSeg) ++
         pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++ pBigShareSeg) ++
           pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg)) (seg := pBigMacSeg) (a := 127)
     (by
@@ -48,8 +50,10 @@ theorem pBigS_fence {k : Nat} (hk : k < 1) :
     pBigS[134 + k]? = pBigFenceSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigLockSeg, pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg]
-    ) (pre := (((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg)
-      ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++ pBigEraseSeg) ++
+    ) (pre := (((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase +
+        27)) ++ pBigAllocFailSeg)
+      ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+          pBigEraseSeg) ++
         pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++ pBigShareSeg) ++
           pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg)) (seg := pBigFenceSeg) (a := 134)
     (by
@@ -79,8 +83,10 @@ theorem pBigS_lock {k : Nat} (hk : k < 2) :
     pBigS[135 + k]? = pBigLockSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg]
-    ) (pre := ((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg)
-      ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++ pBigEraseSeg) ++
+    ) (pre := ((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase +
+        27)) ++ pBigAllocFailSeg)
+      ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+          pBigEraseSeg) ++
         pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++ pBigShareSeg) ++
           pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg) ++ pBigFenceSeg)) (seg :=
             pBigLockSeg) (a := 135)
@@ -112,8 +118,10 @@ theorem pBigS_mark {k : Nat} (hk : k < 2) :
     pBigS[137 + k]? = pBigMarkSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg]
-    ) (pre := (((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
-      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+    ) (pre := (((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase +
+        27)) ++
+      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++
+          pBigQuarantineSeg) ++
         pBigEraseSeg) ++ pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++
           pBigShareSeg) ++ pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg) ++ pBigFenceSeg)
             ++ pBigLockSeg)) (seg := pBigMarkSeg) (a := 137)
@@ -146,8 +154,10 @@ theorem pBigS_assert {k : Nat} (hk : k < 2) :
     pBigS[139 + k]? = pBigAssertSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigSwitchSeg, pBigAuthSeg, pBigTailSeg]
-    ) (pre := ((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
-      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+    ) (pre := ((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase +
+        27)) ++
+      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++
+          pBigQuarantineSeg) ++
         pBigEraseSeg) ++ pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++
           pBigShareSeg) ++ pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg) ++ pBigFenceSeg)
             ++ pBigLockSeg) ++ pBigMarkSeg)) (seg := pBigAssertSeg) (a := 139)
@@ -181,8 +191,10 @@ theorem pBigS_switch {k : Nat} (hk : k < 2) :
     pBigS[141 + k]? = pBigSwitchSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigAuthSeg, pBigTailSeg]
-    ) (pre := (((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
-      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+    ) (pre := (((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase +
+        27)) ++
+      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++
+          pBigQuarantineSeg) ++
         pBigEraseSeg) ++ pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++
           pBigShareSeg) ++ pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg) ++ pBigFenceSeg)
             ++ pBigLockSeg) ++ pBigMarkSeg) ++ pBigAssertSeg)) (seg := pBigSwitchSeg) (a := 141)
@@ -217,8 +229,10 @@ theorem pBigS_auth {k : Nat} (hk : k < 4) :
     pBigS[143 + k]? = pBigAuthSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigTailSeg]
-    ) (pre := ((((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
-      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+    ) (pre := ((((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase
+        + 27)) ++
+      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++
+          pBigQuarantineSeg) ++
         pBigEraseSeg) ++ pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++
           pBigShareSeg) ++ pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg) ++ pBigFenceSeg)
             ++ pBigLockSeg) ++ pBigMarkSeg) ++ pBigAssertSeg) ++ pBigSwitchSeg)) (seg := pBigAuthSeg) (a := 143)
@@ -254,8 +268,10 @@ theorem pBigS_tail {k : Nat} (hk : k < 1) :
     pBigS[147 + k]? = pBigTailSeg[k]? :=
   getElem?_chainFrom (R :=
     []
-    ) (pre := (((((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
-      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
+    ) (pre := (((((((((((((((((((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase
+        + 27)) ++
+      pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++
+          pBigQuarantineSeg) ++
         pBigEraseSeg) ++ pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++
           pBigShareSeg) ++ pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg) ++ pBigFenceSeg)
             ++ pBigLockSeg) ++ pBigMarkSeg) ++ pBigAssertSeg) ++ pBigSwitchSeg) ++ pBigAuthSeg)) (seg :=

@@ -41,15 +41,18 @@ theorem act_msgPayload110 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · have hctl : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  · have hctl : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
       ctlLab_mem_of_mem
         (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
-    have hmsgLab : (((u.ctl 0).atJoin (elaborateText p_big))).msgLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).msgLab 1 = 1 <<< 64 := (hu.labs 0 1).2.2.1
+    have hmsgLab : (((u.ctl 0).atJoin (elaborateText p_big))).msgLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+        p_big))).msgLab 1 = 1 <<< 64 := (hu.labs 0 1).2.2.1
     have hmsgEq : (((u.ctl 0).atJoin (elaborateText p_big))).msg 1 = (u.ctl 0).msg 1 :=
       congrFun atJoin_fields.2.2.2.2.2.1 1
     cases hm1 : (((u.ctl 0).atJoin (elaborateText p_big))).msg 1 with
     | none =>
-      simp only [hm1, Option.elim_none, hmsgLab, hctl, joinLabel_zero_zero]
+      simp only [hm1, Option.elim_none]
+      exact joinLabel_mem (joinLabel_mem (Or.inl rfl) hmsgLab) hctl
     | some mm =>
       have hm0 : mm.label = 0 := (hu.msgFacts mm (by rw [← hmsgEq]; exact hm1)).1
       simp only [hm1, Option.elim_some, hm0]
@@ -115,9 +118,12 @@ theorem act_send111 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   have hreg0 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 0 := by
     rw [congrFun atJoin_fields.2.1 0]
     exact hu.reg0.2.2 (by omega)
-  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 1 <<< 64 := (hu.labs 0 0).1
-  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 1 <<< 64 := (hu.labs 0 2).1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  have hl0 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 0 =
+      1 <<< 64 := (hu.labs 0 0).1
+  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 =
+      1 <<< 64 := (hu.labs 0 2).1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
@@ -279,6 +285,7 @@ theorem act_stop112 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
+    refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
