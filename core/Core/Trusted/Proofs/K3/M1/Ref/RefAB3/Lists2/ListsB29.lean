@@ -316,11 +316,11 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         rcases ha1i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rcases ha2i with ⟨rfl, -⟩ | ⟨rfl, -⟩
         · exact absurd rfl hne
         · refine ⟨by omega, by omega, Or.inr (Or.inr (Or.inl ?_))⟩
-          exact ⟨10, rfl,
+          exact ⟨12, rfl,
             ofList_wellFormed_any.crashIn 12 2 rfl (by omega),
             ofList_wellFormed_any.crashOut 12 15 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩
         · refine ⟨by omega, by omega, Or.inr (Or.inr (Or.inr ?_))⟩
-          exact ⟨10, rfl,
+          exact ⟨12, rfl,
             ofList_wellFormed_any.crashIn 12 2 rfl (by omega),
             ofList_wellFormed_any.crashOut 12 15 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩
         · exact absurd rfl hne
@@ -404,8 +404,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       by_cases hc0 : c = 0
       · subst hc0
         refine ⟨(idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN,
-            touchEvN, spawnEvB11, tickEvN, touchEvN]) ++ [(12, Ev.crash)] ++
-          (idxFrom 13 [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+            touchEvN, tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN]) ++ [(12, Ev.crash)] ++
+          (idxFrom 13 [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN]), heventsCrash0, ?_, ?_⟩
         · intro _
           refine ⟨hthread0, ?_, ?_, ?_⟩
@@ -434,8 +434,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
                 have hevq : evsCrashB11[25 + j]? = some e := by
                   have hbound : 25 ≤ 25 + j := by omega
                   show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN,
-                      touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash] ++
-                    [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN,
+                      touchEvN, tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash] ++
+                    [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
                       spawnEvB11, tickEvN, touchEvN] ++
                     [freeEvB11, tickEvB11, touchEvB11])[25 + j]? = some e
                   rw [List.getElem?_append_right hbound]
