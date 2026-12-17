@@ -132,7 +132,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEvB13, Ev.alloc.injEq] at hcase
@@ -160,7 +160,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEvB13, reduceCtorEq] at hcase
@@ -184,7 +184,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoCrash : ∀ {i : Nat}, evsEraseB13[i]? = some .crash → False := by
@@ -192,7 +192,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoNoise : ∀ {i cell w : Nat}, evsEraseB13[i]? = some (.noise cell w) → False := by
@@ -200,7 +200,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoWriteBack : ∀ {i l : Nat}, evsEraseB13[i]? = some (.writeBack l) → False := by
@@ -208,7 +208,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle},
@@ -217,7 +217,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoLockWait : ∀ {i c l : Nat}, evsEraseB13[i]? = some (.lockWait c l) → False := by
@@ -225,7 +225,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoJoin : ∀ {i c c' : Nat}, evsEraseB13[i]? = some (.join c c') → False := by
@@ -233,7 +233,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoLockAcquire : ∀ {i c l r : Nat},
@@ -242,7 +242,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoRecv : ∀ {i c : Nat} {m : Message}, evsEraseB13[i]? = some (.recv c m) → False := by
@@ -250,7 +250,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hctxOf : ∀ e ∈ evsEraseB13, e.ctx = 0 ∧ e.ofHw = false := by
@@ -258,7 +258,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [evsEraseB13, List.mem_cons, List.mem_singleton, List.not_mem_nil,
       or_false] at he
     rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
+      rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsEraseB13[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
   have hdom : ∀ i, i ≤ 13 → xEraseB13.DomainAt 0 i 0 := by
@@ -365,8 +365,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right]
   have hctl2b : t2b.ctl = [(1 <<< 64, 2)] := by
     rw [ht2bdef]
-    simp only [TCtl.branched, TCtl.atJoin, ht2def, TCtl.put, TCtl.init, List.filter_nil,
-      List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero]
+    simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init,
+      List.filter_nil, List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero]
   have hj2 : (M.code rB13).joinAt 2 = some 7 := by rw [hcode]; exact rB13_joinAt2
   have hatJoin2b : ((t2b).atJoin (M.code rB13).joinAt).ctl = [(1 <<< 64, 2)] := by
     show List.filter (fun e => (M.code rB13).joinAt e.2 != some t2b.pc) t2b.ctl = [(1 <<< 64, 2)]
@@ -409,14 +409,30 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (dur := fun ins' => h.dur ins' 0 (t3.view ins')) (c := 0) (i := 10)
       (t := (t3.atJoin (M.code rB13).joinAt))
       1 0 2 .sc 0 1 none none rfl using 2
-    rw [ht3def, ht2bdef, ht2def, ht1def]
-    simp only [storeEvB13, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.branched, TCtl.put,
-      TCtl.init, TCtl.addr, wrapLoc, ↓reduceIte, TCtl.ctlLab, List.filter_nil, List.foldl_nil,
-      List.find?_nil, Option.map_none, Option.getD_none, hctlLab2b, hctlLab3, hl3t2,
-      Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.or_self,
-      show (512 : Nat) % 2 ^ 64 = 512 from rfl, show (2 : Nat) % 2 ^ 64 = 2 from rfl,
-      show ¬ (0 : Nat) = 2 by omega, show ¬ (2 : Nat) = 1 by omega,
-      show ¬ (1 : Nat) = 2 by omega, show ¬ (0 : Nat) = 1 by omega]
+    have hcap1t3 : ((t3).atJoin (M.code rB13).joinAt).cap 1 = ⟨0, 0, true⟩ := by
+      show t3.cap 1 = ⟨0, 0, true⟩
+      rw [ht3def, ht2bdef, ht2def]
+      simp only [TCtl.next, TCtl.branched, TCtl.put, ↓reduceIte]
+    have hlab2t3 : ((t3).atJoin (M.code rB13).joinAt).lab 2 = 1 <<< 64 := by
+      show t3.lab 2 = 1 <<< 64
+      rw [ht3def]
+      simp only [TCtl.next, TCtl.put, ↓reduceIte, hctlLab2b, joinLabel, Nat.or_self]
+    have hcapLab1t3 : ((t3).atJoin (M.code rB13).joinAt).capLab 1 = 0 := by
+      show t3.capLab 1 = 0
+      rw [ht3def, ht2bdef, ht2def]
+      simp only [TCtl.next, TCtl.branched, TCtl.put, ↓reduceIte, TCtl.atJoin, ht1def,
+        TCtl.put, TCtl.init, TCtl.ctlLab, List.filter_nil, List.foldl_nil,
+        joinLabel_zero_right, joinLabel_zero_left]
+    have hreg2t3 : ((t3).atJoin (M.code rB13).joinAt).reg 2 = 3 := by
+      show t3.reg 2 = 3
+      rw [ht3def]
+      simp only [TCtl.next, TCtl.put, ↓reduceIte, show (3 : Nat) % 2 ^ 64 = 3 from rfl]
+    have hreg0t3 : ((t3).atJoin (M.code rB13).joinAt).reg 0 = 512 :=
+      (show t3.reg 0 = ((t1).atJoin (M.code rB13).joinAt).reg 0 from rfl).trans hreg0
+    simp only [storeEvB13, hdur, Ctl.addr, hcap1t3, hreg2t3, hreg0t3, hlab2t3, hcapLab1t3,
+      hctlLab3, authMsg, joinLabel, Nat.or_zero, Nat.zero_or, Nat.or_self,
+      Nat.add_zero, Nat.zero_add, Nat.zero_mod, wrapLoc,
+      show (512 : Nat) % 2 ^ 64 = 512 from rfl, show (3 : Nat) % 2 ^ 64 = 3 from rfl]
   have hemits4 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t4.view ins')) 0 13
       (t4.atJoin (M.code rB13).joinAt) (.switchDomain 1) switchEvB13
       (((t4.atJoin (M.code rB13).joinAt)).cleared) :=
