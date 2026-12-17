@@ -119,20 +119,19 @@ theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
 theorem succ_pc_value {x : Execution} {hashf : Nat → Nat → Nat} {c n : Nat} {t t' : TCtl}
     {ins : Instr} (hs : Silent x hashf c n t ins t') {m : Nat} (hm : t.pc = pBigBase + m)
     (hkB : ∀ k, (ins = .jump k ∨ ∃ r, ins = .branch r k) → pBigBase ≤ k) :
-    ∃ k, t'.pc = pBigBase + k := by
+    ∃ k, t'.pc = k ∧ (k = t.pc + 1 ∨ pBigBase ≤ k) := by
   cases hs with
-  | const r v => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | arith o r a b => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | jump k => exact ⟨k - pBigBase, by show k = pBigBase + (k - pBigBase); have := hkB k (Or.inl rfl); omega⟩
-  | branchTaken r k _ =>
-    exact ⟨k - pBigBase, by show k = pBigBase + (k - pBigBase); have := hkB k (Or.inr ⟨r, rfl⟩); omega⟩
-  | branchNext r k _ => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | take mm q j msg _ _ _ _ _ => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | takeNone mm q _ => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | hash r a b => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | msgPresent r mm => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | msgPayload r mm => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | pick k i => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
-  | flushTiming => exact ⟨m + 1, by show t.pc + 1 = pBigBase + (m + 1); omega⟩
+  | const r v => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | arith o r a b => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | jump k => exact ⟨k, rfl, Or.inr (hkB k (Or.inl rfl))⟩
+  | branchTaken r k _ => exact ⟨k, rfl, Or.inr (hkB k (Or.inr ⟨r, rfl⟩))⟩
+  | branchNext r k _ => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | take mm q j msg _ _ _ _ _ => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | takeNone mm q _ => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | hash r a b => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | msgPresent r mm => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | msgPayload r mm => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | pick k i => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
+  | flushTiming => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
 
 end Gabbro.Core.Goal.M1.BigB
