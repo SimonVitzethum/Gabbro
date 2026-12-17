@@ -20,14 +20,14 @@ open Gabbro.Core.Axiomatic
 /-- The reachable-state invariant of `r433` on S. -/
 def r433Inv (s : S.SState) : Prop :=
   (∀ j, j ≠ 0 → s.threads j = none) ∧ (∃ t, s.threads 0 = some t) ∧
-  ∀ t, s.threads 0 = some t →
+  (∀ t, s.threads 0 = some t →
     t.entry = 0 ∧ t.buf = [] ∧ t.rip ≤ 5 ∧
     (t.blocked = true → t.rip = 2) ∧
     (t.done = true → t.rip = 5) ∧
     (t.rip = 5 → t.done = true) ∧
     (1 ≤ t.rip → t.reg .rdi = 0) ∧
     (t.rip = 2 → t.reg .rax = 0) ∧
-    (t.rip = 4 → t.reg .rax = 4) ∧
+    (t.rip = 4 → t.reg .rax = 4)) ∧
   s.stopping = []
 
 /-- The start state satisfies the invariant of `r433`. -/
