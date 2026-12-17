@@ -32,16 +32,16 @@ def PmInstrTable (C : Code) : Prop :=
 /-- The control invariant of a context-`2`-shaped thread of `p_preempt`: every
     register, label, flag, handle and message register empty and zero, no open
     branch, and the program counter and the owed tick and touch are those of the
-    send at `8` or the jump at `9`, before or after the tick. -/
+    send at `11` or the jump at `12`, before or after the tick. -/
 def PmBInv2 (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.owed = none ∧ (t.pc = 14 ∨ t.pc = 12)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 12) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 12) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = false ∧ t.pc = 11) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = true ∧ t.pc = 11)
+  ((t.owed = none ∧ (t.pc = 11 ∨ t.pc = 12)) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 11) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 11) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = false ∧ t.pc = 12) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = true ∧ t.pc = 12)
 
 /-- An event of a context-`2`-shaped thread of `p_preempt`: the send of its context,
     the tick and touch each instruction owes, an answer, a crash, or a transient run
@@ -52,17 +52,17 @@ def PmAllowedB2Ev (c : Ctx) (e : Ev) : Prop :=
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 11 ∨ pc = 9)
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 11 ∨ pc = 12)
 
-/-- The starting control of a context entering at `8` keeps `PmBInv2`. -/
-theorem pmBInv2_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 8) :
+/-- The starting control of a context entering at `11` keeps `PmBInv2`. -/
+theorem pmBInv2_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 11) :
     PmBInv2 (TCtl.init C c) :=
   ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, Or.inl ⟨rfl, Or.inl hentry⟩⟩
 
 /-- Thread classification for the context-`2` shape of `p_preempt` (`pm_thread2_class`). -/
 theorem pm_thread2_class {C : Code} (hInstr : PmInstrTable C) {x : Execution} {hw : Hw}
-    (hc : hw.cpuFaults = false) {c : Ctx} (hentry : C.entry c = 8) :
+    (hc : hw.cpuFaults = false) {c : Ctx} (hentry : C.entry c = 11) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → PmBInv2 t →
       ∀ p ∈ evs, PmAllowedB2Ev c p.2 := by
   intro t evs hth
