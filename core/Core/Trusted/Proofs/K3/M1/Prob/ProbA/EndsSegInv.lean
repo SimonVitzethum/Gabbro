@@ -131,7 +131,7 @@ theorem ends_act_ended {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     {d cell w : Nat} {rd : Bool} (hu : InvEnds u)
     (hs : CStep (elaborateText p_ends) (Decl.ofText p_ends) hw u
       (some (.act 0 r vv d cell w rd)) v)
-    (hpcne : (u.ctl 0).pc ≠ 6) :
+    (hpcne : (u.ctl 0).pc ≠ 10) :
     v.ref.ended 0 = u.ref.ended 0 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   cases hs with
