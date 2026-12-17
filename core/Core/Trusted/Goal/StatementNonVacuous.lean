@@ -261,7 +261,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ 7 ∉ rowsOfText p) ∧
   (∃ p, ¬ M.accepts p ∧ (∃ q, (M.decl p).random q ≠ []) ∧ 17 ∉ rowsOfText p) ∧
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
-    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0) ∧
+    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated
+      h.freshRandom 0 (M.initDom p)) ∧
   M.NonVacuousRest
 
 end Gabbro.Core.Goal
