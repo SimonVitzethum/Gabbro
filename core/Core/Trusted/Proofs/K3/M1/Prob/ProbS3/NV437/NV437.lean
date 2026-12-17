@@ -42,7 +42,8 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       List.getElem?_eq_none_iff.mpr (by rw [endsTemplate_length]; exact ha)
     rw [hnone]
     rfl
-  refine ⟨hw, ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
+  set h' : Hw := { h with freshRandom := true } with hh'def
+  refine ⟨hw, ⟨h', fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
     (fun hc => by cases hc), (fun hc => by cases hc),
     fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
     fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩,
