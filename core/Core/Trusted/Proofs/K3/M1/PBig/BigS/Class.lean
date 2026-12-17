@@ -117,7 +117,7 @@ theorem big_scontract_facts {M : CodeModel} :
     faults and a bounded store buffer. -/
 theorem big_hwOkS_facts {M : CodeModel} {hw : S.SHw} (hhw : M.hwOkS p_big hw) :
     hw.cpuFaults = false ∧ ∃ n, hw.bufLimit = some n := by
-  obtain ⟨h, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hcpu, hbuf, _, _⟩ := hhw
+  obtain ⟨h, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hcpu, _, hbuf, _⟩ := hhw
   have h7 : 7 ∈ M.rowsOfS p_big := by
     rw [CodeModel.rowsOfS, CodeModel.rowsOf, pBig_text.2.1]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
