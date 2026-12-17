@@ -27,7 +27,7 @@ theorem step_exec_jmp {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip) (stepState s { t with rip := target }) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some { t with rip := target } else s.threads j, s.mem, s.durable,
-       s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+       s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec hth hdone hblocked hcode rfl (S.Exec.jmp target)
       (fun n hn => by
         rw [hbuf] at hn

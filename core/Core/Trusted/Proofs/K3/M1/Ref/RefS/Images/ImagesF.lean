@@ -210,7 +210,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (none, 0 / 8 * 8, S.read64 (S.SState.start S.genericOs).mem (0 / 8 * 8), []) ::
       (S.SState.start S.genericOs).stale, (S.SState.start S.genericOs).starts,
     (S.SState.start S.genericOs).quot, (S.SState.start S.genericOs).flushing,
-    (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer⟩ with hs1mdef
+    (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ with hs1mdef
   have hs1m_threads : s1m.threads 0 = some t0 := rfl
   have hstep_out : S.SStep (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])).code
       S.genericOs hw (S.SState.start S.genericOs) (.outside 1 0 5) s1m :=

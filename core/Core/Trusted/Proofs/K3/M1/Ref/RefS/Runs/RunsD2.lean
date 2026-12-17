@@ -115,7 +115,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs).stale,
     (S.SState.start S.genericOs).starts, (S.SState.start S.genericOs).quot,
     (S.SState.start S.genericOs).flushing, (S.SState.start S.genericOs).mapped,
-    (S.SState.start S.genericOs).offer⟩ with hs1def
+    (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ with hs1def
   have hstep0 : S.SStep (M.simage (rText [.faults 1 none, .switch 10009 10009])).code S.genericOs hw
       (S.SState.start S.genericOs) (.fault 0 1) s1 :=
     S.SStep.fault hfaultT (by omega)

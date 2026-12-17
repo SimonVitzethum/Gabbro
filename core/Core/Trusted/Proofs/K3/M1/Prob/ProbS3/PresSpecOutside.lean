@@ -213,7 +213,7 @@ theorem endsHistInv_preserved_outside
       (S.lastS os h).durable,
       (none, a / 8 * 8, S.read64 (S.lastS os h).mem (a / 8 * 8), []) :: (S.lastS os h).stale,
       (S.lastS os h).starts, (S.lastS os h).quot, (S.lastS os h).flushing,
-      (S.lastS os h).mapped, (S.lastS os h).offer⟩) (he : e = .outside party a v)
+      (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) (he : e = .outside party a v)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
   subst he

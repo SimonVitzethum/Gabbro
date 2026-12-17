@@ -154,7 +154,7 @@ theorem schedPick_wait {img : S.SImage} {os : S.Os} {hw : S.SHw}
       (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
         else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
         (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-        (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩) := by
+        (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) := by
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, hblockedf,
     ↓reduceIte]
 

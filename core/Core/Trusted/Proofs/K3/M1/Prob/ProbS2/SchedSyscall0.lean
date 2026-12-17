@@ -105,7 +105,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
             else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
             (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩) := by
+            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) := by
         simp only [schedPick, ht0, hdone_t, Bool.false_eq_true, hcode, hrax0, hblockedf, ↓reduceIte]
       have hdraw0 : S.drawS (M.simage p_ends)
           (schedPick (M.simage p_ends) os hw hos 999 privA h) = none := by
@@ -116,7 +116,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
             else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
             (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩) := by
+            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) := by
         simp only [S.pickS, hpick, hdraw0] <;> rfl
       refine Or.inr ⟨.wait 0, by rw [hpickS], ?_, Or.inr (Or.inr (Or.inl rfl))⟩
       rw [hpickS]

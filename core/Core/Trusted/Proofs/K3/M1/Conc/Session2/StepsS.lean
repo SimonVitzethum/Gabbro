@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 
 def stepState (s : S.SState) (t' : S.Thread) : S.SState :=
   ⟨fun j => if j = 0 then some t' else s.threads j, s.mem, s.durable, s.stale,
-   s.starts, s.quot, s.flushing, s.mapped, s.offer⟩
+   s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
 
 /-- The thread after a system call of thread `t` answered with `r` under the
     generic host (whose call registers and flags are the identity), at the
@@ -60,7 +60,7 @@ theorem step_exec_movRI {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip) (stepState s (t.set d imm).next) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem, s.durable,
-       s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+       s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec hth hdone hblocked hcode (by
       simp only [S.SInstr.encodable, decide_eq_true_eq]
       exact himm) (S.Exec.movRI d imm)
@@ -83,7 +83,7 @@ theorem step_exec_movRR {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some
       (stepState s (t.set .rdx (t.reg .rax)).next) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some (t.set .rdx (t.reg .rax)).next else s.threads j, s.mem,
-       s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+       s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec hth hdone hblocked hcode rfl (S.Exec.movRR .rdx .rax)
       (fun n hn => by
         rw [hbuf] at hn

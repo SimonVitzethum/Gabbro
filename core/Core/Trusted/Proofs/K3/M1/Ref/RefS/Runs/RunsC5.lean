@@ -278,7 +278,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs).stale,
     (S.SState.start S.genericOs).starts, (S.SState.start S.genericOs).quot,
     (S.SState.start S.genericOs).flushing, (S.SState.start S.genericOs).mapped,
-    (S.SState.start S.genericOs).offer⟩ with hs1def
+    (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ with hs1def
   have hstep0 : S.SStep (M.simage (rText [.outside 1 0, .switch 10002 10002])).code S.genericOs hw
       (S.SState.start S.genericOs) (.outside 1 0 7) s1 :=
     S.SStep.outside (by omega)

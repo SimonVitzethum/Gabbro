@@ -196,7 +196,7 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
     unchanged (moves, loads, stores and jumps). -/
 def execSucc (s : S.SState) (k : Nat) (t' : S.Thread) (m' : S.Bytes) : S.SState :=
   ⟨fun j => if j = k then some t' else s.threads j, m', s.durable, s.stale, s.starts, s.quot,
-    s.flushing, s.mapped, s.offer⟩
+    s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
 
 theorem execSucc_threads (s : S.SState) (k : Nat) (t' : S.Thread) (m' : S.Bytes) (j : Nat) :
     (execSucc s k t' m').threads j = if j = k then some t' else s.threads j := rfl

@@ -289,7 +289,7 @@ theorem ref10_concrete {img : S.SImage}
   have hmem2 : s2.mem = (fun _ => 0) := rfl
   set su : S.SState := ⟨s2.threads, S.setByte s2.mem 60 2, s2.durable,
     (none, 60 / 8 * 8, S.read64 s2.mem (60 / 8 * 8), []) :: s2.stale, s2.starts,
-    s2.quot, s2.flushing, s2.mapped, s2.offer⟩ with hsudef
+    s2.quot, s2.flushing, s2.mapped, s2.offer, s2.hist, s2.stopping⟩ with hsudef
   have hstepo : S.SStep img.code S.genericOs hw s2 (.outside 1 60 2) su :=
     S.SStep.outside (by omega)
   have htsu : su.threads 0 = some t2 := ht2
