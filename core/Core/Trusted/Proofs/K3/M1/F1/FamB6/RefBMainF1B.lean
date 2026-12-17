@@ -109,36 +109,73 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
                 rw [← ctx_untimed, hsend]
                 rfl
               exact hh
-            have hstepS : (f1MB M p h).step s
-                (some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)) (s ++ [e]) := by
-              rw [hsend, hv] at hstep
-              exact hstep
             have hactorS' : (f1MB M p h).actor s
                 (some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)) = some 0 := by
               rw [hsend, hv] at hactorS
               exact hactorS
+            obtain ⟨evx, hevx, heu⟩ : ∃ evx, x.event s.length = some evx ∧
+                e.untimed = evx.untimed := by
+              have hlen_e : (s ++ [e])[s.length]?.map Ev.untimed = some e.untimed := by
+                rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+                rfl
+              have hh2 := hstart s.length (by
+                simp only [List.length_append, List.length_singleton]; omega)
+              rw [hlen_e] at hh2
+              cases hevx : x.event s.length with
+              | none =>
+                rw [hevx] at hh2
+                cases hh2
+              | some evx =>
+                refine ⟨evx, rfl, ?_⟩
+                rw [hevx] at hh2
+                exact (Option.some.inj hh2).symm
+            have hevxsend : evx = Ev.send 0 ⟨0, lbl, 0⟩ ch false none := by
+              have hform_evx : f1BEventForm head lbl ch qlab evx :=
+                f1_b_class (h := {h with isolated := fun _ => false, wall := w}) hInstr hentry hout
+                  hlabel hcpu hx _ _ hevx
+              rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+                ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+              · rfl
+              all_goals
+                rw [heu] at hsend
+                simp only [Ev.untimed, reduceCtorEq] at hsend
+            subst hevxsend
+            have hmap : (s ++ [e]).map Ev.untimed =
+                (s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]).map Ev.untimed := by
+              simp only [List.map_append, List.map_cons, List.map_nil, heu]
+            obtain ⟨t'', ht'', hpathrest'⟩ := path_of_map_untimed hmap hpathrest
+            have hstepS : (f1MB M p h).step s
+                (some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true))
+                (s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]) :=
+              ⟨Ev.send 0 ⟨0, lbl, 0⟩ ch false none, x, ⟨w, hx⟩,
+                startsWithUntimed_of_map_eq hstart hmap, rfl,
+                by simp only [Ev.untimed, f1_shown_send]⟩
             have hup0 : UnitPath (f1MB M p h) 0 (unitPredB (f1MB M p h) 0) s
-                [some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)] (s ++ [e]) 1 :=
+                [some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)]
+                (s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]) 1 :=
               UnitPath.cons hstepS (Or.inl ⟨hactorS', f1_error_label_send true⟩) (.nil _)
-            have hφu : phaseOf (s ++ [e]) = .ps1 := by
-              rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hsend]
+            have hφu : phaseOf (s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]) = .ps1 := by
+              rw [phaseOf_append_one, hphase, ← phaseStep_untimed]
               exact phaseStep_send_p0
-            have hopen_u : openInstr (fun _ => false) (s ++ [e]) 0 = true := by
-              cases e with
-              | send c m ch0 r a =>
-                have hcc : c = 0 := congrArg Ev.ctx hsend
-                subst hcc
-                exact openInstr_snoc_send
-              | _ => simp only [Ev.untimed, reduceCtorEq] at hsend
-            rw [hsend, hv]
-            refine f1_seg_auxB hInstr hentry hout hlabel hcpu ihmain ls' hup0 hphase hφu
-              (by intro hcontra; cases hcontra) hopen_u (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hsend ⊢)) ?_ hpathrest
-            have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :
-                Option (f1MB M p h).Label) :: ls').length =
-                ls'.length + 1 :=
-              List.length_cons
-            simp only [List.length_nil]
-            omega
+            have hopen_u : openInstr (fun _ => false)
+                (s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]) 0 = true :=
+              openInstr_snoc_send
+            have hnoans' : ((s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]).any
+                fun x => x.ctx == 0 && x.readsAnswer) = false := by
+              rw [List.any_append, hnoans]
+              rfl
+            have hlen'' : (([] : List (Option (f1MB M p h).Label)).length + ls'.length + 1 = N) := by
+              simp only [List.length_nil, List.length_cons] at hlen ⊢
+              omega
+            obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
+              f1_seg_auxB hInstr hentry hout hlabel hcpu ihmain ls' hup0 hphase hφu
+                (by intro hcontra; cases hcontra) hopen_u hnoans' hlen'' hpathrest'
+            have hlabel : (some (e.untimed, e.shown (fun _ => false) none s) :
+                Option (f1MB M p h).Label) =
+                some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true) := by
+              rw [hsend, hv]; exact rfl
+            rw [hlabel]
+            exact ⟨t', obs, hrun, equiv_of_map_untimed hequiv ht'', hhoist⟩
           · exact env_case hrecv rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢))
