@@ -272,7 +272,7 @@ theorem transient_det_mem_alloc {M : CodeModel} {txt : String} {base : Nat}
         cases Option.some.inj (hinstr2.symm.trans hinstrw)
     | squash hnotfits2 =>
         exact (hnotfits2 (Or.inl ⟨k, size, label, kind, purpose, layout, exec,
-          hinstr⟩)).elim
+          by rw [← hpc]; exact hinstr⟩)).elim
     | allocP base2 hinstr2 htail2 =>
         have hinstrw : (M.code txt).instr l2.pc =
             some (.alloc k size label kind purpose layout exec) := by
@@ -381,7 +381,7 @@ theorem transient_det_mem_allocS {M : CodeModel} {txt : String} {base : Nat}
             some (.allocS k st size label kind purpose layout exec) := by
           rw [← hpc]
           exact hinstr
-        have hk : (1 : Nat) = 0 := congrArg (fun i : Instr => match i with
+        have hk : (0 : Nat) = 1 := congrArg (fun i : Instr => match i with
           | .allocS _ _ _ _ _ _ _ _ => 1 | .alloc _ _ _ _ _ _ _ => 0 | _ => 0)
           (Option.some.inj (hinstr2.symm.trans hinstrw))
         cases hk
@@ -390,13 +390,13 @@ theorem transient_det_mem_allocS {M : CodeModel} {txt : String} {base : Nat}
             some (.allocS k st size label kind purpose layout exec) := by
           rw [← hpc]
           exact hinstr
-        have hk : (1 : Nat) = 0 := congrArg (fun i : Instr => match i with
+        have hk : (0 : Nat) = 1 := congrArg (fun i : Instr => match i with
           | .allocP _ _ _ _ _ => 1 | .allocS _ _ _ _ _ _ _ _ => 0 | _ => 0)
           (Option.some.inj (hinstr2.symm.trans hinstrw))
         cases hk
     | squash hnotfits2 =>
         exact (hnotfits2 (Or.inr (Or.inl ⟨k, st, size, label, kind, purpose, layout,
-          exec, hinstr⟩))).elim
+          exec, by rw [← hpc]; exact hinstr⟩))).elim
 
 /-- Current case of transient determinacy for `p_mem`. -/
 theorem transient_det_mem_current {M : CodeModel} {txt : String} {base : Nat}
