@@ -24,8 +24,7 @@ open Gabbro.Core.Goal.M1.RefAB
     generation `0` before the crash. -/
 theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB11 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-      h.cpuFaults = false ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 33 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
