@@ -49,7 +49,7 @@ theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
 theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 42 = some (.switchDomain 0 1) := rfl
+theorem occursAtSwitchDomain : occursX.event 42 = some (.switchDomain 2 1) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
