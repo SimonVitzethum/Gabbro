@@ -183,8 +183,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             have hge : 1 ≤ asksBy 0 0 h0 := by
               by_cases hpc14 : 14 ≤ (u.ctl 0).pc
               · exact hask0 hpc14
-                rw [hAdv] at hle
-                rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+              · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
                 · omega
                 · exact absurd h1 (by omega)
             omega
@@ -204,8 +203,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             have hge : 1 ≤ asksBy 0 1 h0 := by
               by_cases hpc17 : 17 ≤ (u.ctl 0).pc
               · exact hask1 hpc17
-                rw [hAdv] at hle
-                rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+              · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
                 · omega
                 · exact absurd h1 (by omega)
             omega
@@ -225,8 +223,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
             have hge : 1 ≤ asksBy 0 2 h0 := by
               by_cases hpc20 : 20 ≤ (u.ctl 0).pc
               · exact hask2 hpc20
-                rw [hAdv] at hle
-                rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+              · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
                 · omega
                 · exact absurd h1 (by omega)
             omega
