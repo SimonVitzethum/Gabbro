@@ -90,7 +90,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       (fun tg' he => by
         cases he
         exact hpc'),
-      fun hne => (hne tg rfl).elim,
+      fun _ hne => (hne tg rfl).elim,
       (fun k st sz lb kd pu ly ex he => by cases he),
       (fun k st pg lb pu he => by cases he), href⟩
   | branch r tg =>
