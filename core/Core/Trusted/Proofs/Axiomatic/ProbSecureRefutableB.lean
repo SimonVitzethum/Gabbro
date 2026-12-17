@@ -98,7 +98,8 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl 
     (hr' : ReachedB (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
-  refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
+  refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr'],
+    fun p q hp => by rw [advB_new v hr] at hp; cases hp⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
@@ -123,7 +124,8 @@ theorem pickMatchB_shiftedRf_erfuellbar :
       ((some shiftRead0).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) ≠
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_⟩
+  · refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
+      fun p q hp => (by cases hp)⟩
     intro hn _
     have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
@@ -152,8 +154,10 @@ theorem pickMatchB_mac_erfuellbar :
         (Execution.ofList [.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
         (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0))
         (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0)) := by
-  refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl, rfl, ?_⟩,
-    ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_⟩, rfl, ?_⟩
+  refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl, rfl, ?_,
+      fun p q hp hq => by cases hp; cases hq; rfl⟩,
+    ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
+      fun p q hp => (by cases hp)⟩, rfl, ?_⟩
   · intro hn _
     have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0)).bind
         (progCtx (probDecl [])) = some 0 := rfl
@@ -179,8 +183,10 @@ theorem pickMatchB_noise_erfuellbar :
         (some (.writeBack 1)) (some (.writeBack 1)) ∧
       ¬ PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
         (some (.writeBack 1)) (some (.writeBack 0)) := by
-  refine ⟨⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl⟩, ?_,
-    ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl⟩, ?_⟩
+  refine ⟨⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
+      fun p q hp => (by cases hp)⟩, ?_,
+    ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
+      fun p q hp => (by cases hp)⟩, ?_⟩
   · intro hm
     have hp := hm.2.2.2.2 rfl rfl
     change (some (.noise 0 1) : Option Ev) = some (.noise 0 0) at hp
