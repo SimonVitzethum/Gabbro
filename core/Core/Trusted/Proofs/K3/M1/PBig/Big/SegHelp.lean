@@ -142,7 +142,7 @@ theorem atJoin_ctl_subset {l : Ctl} {code : Code} {e : Nat × Nat}
     only ticks, and the phase bundle at the new state is supplied by the segment lemma. -/
 theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
-    (hlb : lb = 0 ∨ lb = 1 <<< 64) (hpcge : (u.ctl 0).pc ≤ ((l0.set rn val lb).next).pc)
+    (hlb : lb = 0) (hpcge : (u.ctl 0).pc ≤ ((l0.set rn val lb).next).pc)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c ((l0.set rn val lb).next), upd u.uarch c w,
       u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -153,15 +153,14 @@ theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 ∨
-      ((l0.set rn val lb).next).lab r = 1 <<< 64 := by
+  have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 := by
     intro r
     by_cases hr : r = rn
-    · show (l0.set rn val lb).lab r = 0 ∨ (l0.set rn val lb).lab r = 1 <<< 64
+    · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [hr, updAtSelf]
       exact hlb
-    · show (l0.set rn val lb).lab r = 0 ∨ (l0.set rn val lb).lab r = 1 <<< 64
+    · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
       exact (hu.labs 0 r).1
@@ -175,7 +174,7 @@ theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
       exact hu.rel.1 0 r hr6
-  have hctl0 : ∀ e ∈ ((l0.set rn val lb).next).ctl, e.1 = 0 ∨ e.1 = 1 <<< 64 := by
+  have hctl0 : ∀ e ∈ ((l0.set rn val lb).next).ctl, e.1 = 0 := by
     intro e he
     have he1 : e ∈ l0.ctl := he
     rw [hl0] at he1
@@ -183,7 +182,7 @@ theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -198,12 +197,10 @@ theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w
     · subst hc'
       simp only [updAtSelf]
       refine ⟨hlab0 r, ?_, ?_, hctl0⟩
-      · show ((l0.set rn val lb).next).capLab r = 0 ∨
-          ((l0.set rn val lb).next).capLab r = 1 <<< 64
+      · show ((l0.set rn val lb).next).capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show ((l0.set rn val lb).next).msgLab r = 0 ∨
-          ((l0.set rn val lb).next).msgLab r = 1 <<< 64
+      · show ((l0.set rn val lb).next).msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
     · simp only [updAtOther _ _ hc']
@@ -235,28 +232,25 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  have hentry0 : (l0.lab rn ||| ((l0.ctl.find? fun e => e.2 == l0.pc).map Prod.fst).getD 0) = 0 ∨
-      (l0.lab rn ||| ((l0.ctl.find? fun e => e.2 == l0.pc).map Prod.fst).getD 0) = 1 <<< 64 := by
-    have hlab : l0.lab rn = 0 ∨ l0.lab rn = 1 <<< 64 := by
+  have hentry0 : (l0.lab rn ||| ((l0.ctl.find? fun e => e.2 == l0.pc).map Prod.fst).getD 0) = 0 := by
+    have hlab : l0.lab rn = 0 := by
       rw [hl0]
       exact (hu.labs 0 rn).1
-    have hfindmem : ((l0.ctl.find? fun e => e.2 == l0.pc).map Prod.fst).getD 0 = 0 ∨
-        ((l0.ctl.find? fun e => e.2 == l0.pc).map Prod.fst).getD 0 = 1 <<< 64 := by
+    have hfindmem : ((l0.ctl.find? fun e => e.2 == l0.pc).map Prod.fst).getD 0 = 0 := by
       cases hfind : (l0.ctl.find? fun e => e.2 == l0.pc) with
       | none =>
-        simp only [Option.map_none, Option.getD_none]
-        exact Or.inl True.intro
+        rfl
       | some e0 =>
         have he0 : e0 ∈ (u.ctl 0).ctl := by
           rw [hl0] at hfind
           have hmem : e0 ∈ ((u.ctl 0).atJoin code).ctl :=
             List.mem_of_find?_eq_some hfind
           exact atJoin_ctl_subset hmem
-        have he01 : e0.1 = 0 ∨ e0.1 = 1 <<< 64 := (hu.labs 0 0).2.2.2 e0 he0
+        have he01 : e0.1 = 0 := (hu.labs 0 0).2.2.2 e0 he0
         simp only [hfind, Option.map_some, Option.getD_some]
         exact he01
-    exact joinLabel_mem hlab hfindmem
-  have hctl0 : ∀ e ∈ (l0.branched rn t).ctl, e.1 = 0 ∨ e.1 = 1 <<< 64 := by
+    exact joinLabel_eq_zero hlab hfindmem
+  have hctl0 : ∀ e ∈ (l0.branched rn t).ctl, e.1 = 0 := by
     intro e he
     simp only [Ctl.branched, List.mem_cons, List.mem_filter] at he
     rcases he with rfl | ⟨he', -⟩
@@ -268,7 +262,7 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -283,13 +277,13 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, hctl0⟩
-      · show (l0.branched rn t).lab r = 0 ∨ (l0.branched rn t).lab r = 1 <<< 64
+      · show (l0.branched rn t).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show (l0.branched rn t).capLab r = 0 ∨ (l0.branched rn t).capLab r = 1 <<< 64
+      · show (l0.branched rn t).capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.branched rn t).msgLab r = 0 ∨ (l0.branched rn t).msgLab r = 1 <<< 64
+      · show (l0.branched rn t).msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
     · simp only [updAtOther _ _ hc']
