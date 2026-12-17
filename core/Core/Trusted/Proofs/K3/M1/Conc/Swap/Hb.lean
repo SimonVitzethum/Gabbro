@@ -219,7 +219,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         exact hyevj
       · obtain ⟨c1, dd, hh, e, hev1, -⟩ := hshare
         exact ((hform i _ hev1).2.2.2.2.2.2.2.1 c1 dd hh rfl).elim
-      · obtain ⟨c1, hh, dd, _, _, _, _, _, _, _, _, _, _, _, _, hev1, -⟩ := hfree
+      · obtain ⟨c1, hh, dd, _, _, _, _, _, _, _, _, _, _, _, _, _, hev1, -⟩ := hfree
         exact ((hform i _ hev1).2.2.2.2.2.2.2.2.1 c1 hh dd rfl).elim
       · obtain ⟨c1, qq, mm, hev1, -⟩ := hask
         exact ((hform i _ hev1).2.2.2.2.2.2.2.2.2.2 c1 qq rfl).elim
