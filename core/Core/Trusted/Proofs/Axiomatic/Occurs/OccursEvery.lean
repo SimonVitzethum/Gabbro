@@ -15,7 +15,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-theorem occursAtAlloc : occursX.event 1 = some (.alloc 0 100 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) := rfl
+theorem occursAtAlloc : occursX.event 1 = some (.alloc 0 100 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
 
 theorem occursAtAccess : occursX.event 11 = some (.access occursH0 occursRead none 0) := rfl
 
@@ -103,7 +103,7 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -134,10 +134,10 @@ theorem xAF_temporal : Temporal xAF := by
     rcases xAF_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
-    rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xAF_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, heq⟩ := hca
+    obtain ⟨c, dur, _, _, heq⟩ := hca
     rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
 
 /-- Disjointness of the allocation-failure run: it creates no cell. -/
@@ -145,11 +145,11 @@ theorem xAF_disjoint : Disjoint xAF := by
   have hsize : ∀ a b s g o l k p, xAF.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-  obtain ⟨c, dur, _, heq⟩ := ha
+  obtain ⟨c, dur, _, _, heq⟩ := ha
   rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
 
 /-- Race freedom of the allocation-failure run: it has no access. -/
