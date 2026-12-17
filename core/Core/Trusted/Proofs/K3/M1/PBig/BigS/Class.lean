@@ -149,6 +149,7 @@ def bigClass : S.SEv → Prop
   | .flushDone _ _ => True
   | .wait k => k = 0
   | .offer k _ => k = 0
+  | .stopNow j _ => j = 0
 
 /-- The instruction at address `7` of the image is the jump over the division gadget. -/
 theorem big_code7 {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
