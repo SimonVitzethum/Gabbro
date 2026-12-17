@@ -292,6 +292,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       refine ⟨t', ht'0, honly', ?_, Or.inl hentry, Or.inr (Or.inl ⟨_, rfl, hcodei, hrip, hdone',
         hblocked, hrax, hregq, hflags, hrbound⟩), ?_⟩
       · rw [hbuf', hbuf]
+        rfl
       · show (match s.stopped os 0 tth with
           | some (j, _) => j :: s.stopping | none => s.stopping) = []
         rw [hstoppednone, hstop0]
