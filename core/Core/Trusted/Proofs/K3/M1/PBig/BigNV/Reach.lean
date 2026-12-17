@@ -165,6 +165,93 @@ theorem pBig_ne_and_sub_two {n : Nat}
       | exact (hn123 rfl).elim
       | decide
 
+/-- One successor step in the reachability induction at an offset reached
+    by a plain successor step (not a branch or jump landing): the step from
+    `n - 1`. Separate lemma so this case has its own heartbeat budget. -/
+theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} (hpw : h.pageWords = 512) (hf : h.faults = false)
+    (hc : h.cpuFaults = false) {n : Nat} (hn147 : n ≤ 147)
+    (hnE :
+      n ≠ 2 ∧ n ≠ 7 ∧ n ≠ 10 ∧ n ≠ 13 ∧ n ≠ 20 ∧ n ≠ 21 ∧ n ≠ 25 ∧ n ≠ 32 ∧
+      n ≠ 41 ∧ n ≠ 50 ∧ n ≠ 55 ∧ n ≠ 63 ∧ n ≠ 72 ∧ n ≠ 81 ∧ n ≠ 89 ∧ n ≠ 97 ∧
+      n ≠ 103 ∧ n ≠ 110 ∧ n ≠ 113 ∧ n ≠ 122 ∧ n ≠ 130)
+    (hn0 : n ≠ 0) (hn136 : n ≠ 136) (hn135 : n ≠ 135)
+    (hnT : ¬(n = 3 ∨ n = 8 ∨ n = 11 ∨ n = 14 ∨ n = 22 ∨ n = 26 ∨ n = 33 ∨
+      n = 42 ∨ n = 51 ∨ n = 56 ∨ n = 64 ∨ n = 73 ∨ n = 82 ∨ n = 90 ∨ n = 98 ∨
+      n = 104 ∨ n = 111 ∨ n = 114 ∨ n = 123 ∨ n = 131))
+    (ih : ∀ m, m < n → m ≤ 147 →
+      (m ≠ 2 ∧ m ≠ 7 ∧ m ≠ 10 ∧ m ≠ 13 ∧ m ≠ 20 ∧ m ≠ 21 ∧ m ≠ 25 ∧ m ≠ 32 ∧
+      m ≠ 41 ∧ m ≠ 50 ∧ m ≠ 55 ∧ m ≠ 63 ∧ m ≠ 72 ∧ m ≠ 81 ∧ m ≠ 89 ∧ m ≠ 97 ∧
+      m ≠ 103 ∧ m ≠ 110 ∧ m ≠ 113 ∧ m ≠ 122 ∧ m ≠ 130) →
+      ∃ u, PBigInv u ∧ Reaches (M.step p_big h) (M.init p_big) u ∧
+        (u.ctl 0).pc = pBigBase + m ∧
+        ((m = 6 ∨ m = 9 ∨ m = 12 ∨ m = 24 ∨ m = 31 ∨ m = 40 ∨ m = 49 ∨
+          m = 54 ∨ m = 62 ∨ m = 71 ∨ m = 80 ∨ m = 88 ∨ m = 109 ∨ m = 112 ∨
+          m = 129) → (u.ctl 0).reg 8 = 1) ∧
+        ((m = 96 ∨ m = 102) → (u.ctl 0).reg 9 = 1) ∧
+        (m = 135 → u.ref.ticket 0 0 = none ∧ u.ref.locks 0 = none ∧
+          u.ref.nextTicket 0 = u.ref.serving 0) ∧
+        (m = 147 → u.ref.ended 0 = false)) :
+    ∃ u, PBigInv u ∧ Reaches (M.step p_big h) (M.init p_big) u ∧
+        (u.ctl 0).pc = pBigBase + n ∧
+        ((n = 6 ∨ n = 9 ∨ n = 12 ∨ n = 24 ∨ n = 31 ∨ n = 40 ∨ n = 49 ∨
+          n = 54 ∨ n = 62 ∨ n = 71 ∨ n = 80 ∨ n = 88 ∨ n = 109 ∨ n = 112 ∨
+          n = 129) → (u.ctl 0).reg 8 = 1) ∧
+        ((n = 96 ∨ n = 102) → (u.ctl 0).reg 9 = 1) ∧
+        (n = 135 → u.ref.ticket 0 0 = none ∧ u.ref.locks 0 = none ∧
+          u.ref.nextTicket 0 = u.ref.serving 0) ∧
+        (n = 147 → u.ref.ended 0 = false) := by
+  obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ :=
+    ih (n - 1) (by omega) (by omega) (pBig_ne_and_sub_one hn0 hnE hnT)
+  obtain ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, -, hexec, hreach1, hinv,
+    ⟨-, -, hp, hs8, hs9⟩, href⟩ :=
+    pBig_step_from hM hpw hf hc hu (by omega) (by omega)
+  have hpc' : (t.ctl 0).pc = pBigBase + n := by
+    have hne1 : ∀ r tg, i ≠ .branch r tg := by
+      intro r tg he
+      have hdis := hc8 r tg he
+      rcases hdis with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
+    have hne2 : ∀ tg, i ≠ .jump tg := by
+      intro tg he
+      have hdis := hc9 tg he
+      rcases hdis with ⟨h1, -⟩ | ⟨h1, -⟩ | h1 <;> omega
+    have hpp := hp hne1 hne2
+    omega
+  refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
+  · intro hB8
+    obtain ⟨k, st, sz, lb, kd, pu, ly, ex, hi_eq, rfl, rfl⟩ := hc10 (by omega)
+    exact hs8 k 8 0 lb kd pu ly ex hi_eq (by
+      show (u.ctl 0).reg 0 ≠ 0
+      have h0 := hu.reg0.2.1 (by omega)
+      omega)
+  · intro hB9
+    obtain ⟨k, st, pg, lb, pu, hi_eq, rfl, rfl⟩ := hc11 (by omega)
+    exact hs9 k 9 3 lb pu hi_eq (by
+      show (u.ctl 0).reg 3 ≠ 0
+      have h3 := hu.regVals.2.2.1 (by omega)
+      omega)
+  · intro hbad
+    exact absurd hbad (by omega)
+  · intro hn147
+    subst hn147
+    have hs146 : pBigS[146]? = some (.send (.num 0) (.num 2) 0 0 false none) := by
+      rw [pBigS_auth (show (3 : Nat) < 4 by omega)]
+      simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    have hi146 : (M.code p_big).instr (pBigBase + 146) =
+        some (.send 0 2 0 0 false none) := by
+      have hh := pBig_instr_at hM hs146
+      simp only [elaborateStmt, elaborateOperand] at hh
+      exact hh
+    have hi_eq : i = .send 0 2 0 0 false none := by
+      rw [hpcu, hi146] at hi
+      simp only [Option.some.injEq] at hi
+      exact hi.symm
+    rw [hi_eq] at hexec
+    cases hexec
+    rw [href]
+    exact hu.ended.2.1 (by omega)
+
+
 /-- Along the success path, every body offset but the failure blocks and the
     skipped jump instructions is reached by an invariant state; at the
     checked-allocation branch addresses the status register holds `1`, at the
@@ -403,54 +490,5 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
             rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             cases hbad
-    · obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ :=
-        ih (n - 1) (by omega) (by omega) (pBig_ne_and_sub_one hn0 hnE hnT)
-      obtain ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, -, hexec, hreach1, hinv,
-        ⟨-, -, hp, hs8, hs9⟩, href⟩ :=
-        pBig_step_from hM hpw hf hc hu (by omega) (by omega)
-      have hpc' : (t.ctl 0).pc = pBigBase + n := by
-        have hne1 : ∀ r tg, i ≠ .branch r tg := by
-          intro r tg he
-          have hdis := hc8 r tg he
-          rcases hdis with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
-        have hne2 : ∀ tg, i ≠ .jump tg := by
-          intro tg he
-          have hdis := hc9 tg he
-          rcases hdis with ⟨h1, -⟩ | ⟨h1, -⟩ | h1 <;> omega
-        have hpp := hp hne1 hne2
-        omega
-      refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
-      · intro hB8
-        obtain ⟨k, st, sz, lb, kd, pu, ly, ex, hi_eq, rfl, rfl⟩ := hc10 (by omega)
-        exact hs8 k 8 0 lb kd pu ly ex hi_eq (by
-          show (u.ctl 0).reg 0 ≠ 0
-          have h0 := hu.reg0.2.1 (by omega)
-          omega)
-      · intro hB9
-        obtain ⟨k, st, pg, lb, pu, hi_eq, rfl, rfl⟩ := hc11 (by omega)
-        exact hs9 k 9 3 lb pu hi_eq (by
-          show (u.ctl 0).reg 3 ≠ 0
-          have h3 := hu.regVals.2.2.1 (by omega)
-          omega)
-      · intro hbad
-        exact absurd hbad (by omega)
-      · intro hn147
-        subst hn147
-        have hs146 : pBigS[146]? = some (.send (.num 0) (.num 2) 0 0 false none) := by
-          rw [pBigS_auth (show (3 : Nat) < 4 by omega)]
-          simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-        have hi146 : (M.code p_big).instr (pBigBase + 146) =
-            some (.send 0 2 0 0 false none) := by
-          have hh := pBig_instr_at hM hs146
-          simp only [elaborateStmt, elaborateOperand] at hh
-          exact hh
-        have hi_eq : i = .send 0 2 0 0 false none := by
-          rw [hpcu, hi146] at hi
-          simp only [Option.some.injEq] at hi
-          exact hi.symm
-        rw [hi_eq] at hexec
-        cases hexec
-        rw [href]
-        exact hu.ended.2.1 (by omega)
-
+    · exact pBig_reaches_pc_step hM hpw hf hc hn147 hnE hn0 hn136 hn135 hnT ih
 end Gabbro.Core.Goal.M1
