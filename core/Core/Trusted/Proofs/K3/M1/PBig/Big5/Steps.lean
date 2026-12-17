@@ -26,7 +26,8 @@ theorem pBig_access_formX {h : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event
       (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) := by
   rcases hf.1 with ⟨c', d', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
       ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
-      ⟨cap, ev', a', d', cell, heq, ha, hUs, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder, hevlab, hval, hdur⟩ |
+      ⟨cap, ev', a', d', cell, heq, ha, hUs, hcell, hkind, hsize, hlabel, hexec, hlayout,
+        hloc, hty, hwidth, horder, hevlab, hval, hdur⟩ |
       ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
       ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap, dd', heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
       ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |

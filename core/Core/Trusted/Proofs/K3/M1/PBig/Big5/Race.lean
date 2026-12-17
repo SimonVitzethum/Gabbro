@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Disjoint
+public import Core.Trusted.Proofs.K3.M1.PBig.Big5.RaceBase
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
@@ -9,133 +9,6 @@ open Gabbro.Core.Goal
   escape-free classification (every emitted step is a tick or touch of context `0`
   or a classified step at the state before it) and the run hypothesis `PBigRunOk`.
 -/
-
-
-/-- A classified step is performed by context `0` or by context `1`. -/
-theorem pBig_formX_ctx {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s st) :
-    st.ctx = 0 ∨ st.ctx = 1 := by
-  rcases hf.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
-      ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-      ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-      ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
-    cases heq <;>
-    first
-      | exact Or.inl hc
-      | exact Or.inl rfl
-      | exact Or.inr rfl
-
-/-- A classified step using a handle is performed by context `0` without a hardware
-    fault, or by context `1`. -/
-theorem pBig_formX_capUsed {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s st)
-    {u : Cap} (hu : st.capUsed = some u) :
-    (st.ctx = 0 ∧ st.ofHw = false) ∨ st.ctx = 1 := by
-  rcases hf.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
-      ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-      ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-      ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
-    cases heq <;>
-    first
-      | exact Or.inl ⟨hc, rfl⟩
-      | exact Or.inl ⟨rfl, rfl⟩
-      | exact Or.inr rfl
-      | cases hu
-
-/-- A classified step ending a cell is performed by context `0` without a hardware
-    fault. -/
-theorem pBig_formX_capEnded {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s st)
-    {e : Cap} (he : st.capEnded = some e) :
-    st.ctx = 0 ∧ st.ofHw = false := by
-  rcases hf.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
-      ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-      ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-      ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
-    cases heq <;>
-    first
-      | exact ⟨hc, rfl⟩
-      | exact ⟨rfl, rfl⟩
-      | cases he
-
-/-- A classified mark step is by context `0` at point `0`. -/
-theorem pBig_formX_mark_ctx {h : Hw} {s : State} {c : Ctx} {p : Nat}
-    (hf : PBigFormX h s (.mark c p)) : c = 0 ∧ p = 0 := by
-  rcases hf.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
-      ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-      ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-      ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
-    cases heq
-  exact ⟨rfl, rfl⟩
-
-/-- A classified requirement step is by context `0` at point `0`. -/
-theorem pBig_formX_require_ctx {h : Hw} {s : State} {c : Ctx} {p : Nat}
-    (hf : PBigFormX h s (.require c p)) : c = 0 ∧ p = 0 := by
-  rcases hf.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
-      ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-      ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-      ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
-    cases heq
-  exact ⟨rfl, rfl⟩
-
-/-- A classified step ending a context is by context `0`. -/
-theorem pBig_formX_endCtx_ctx {h : Hw} {s : State} {c : Ctx}
-    (hf : PBigFormX h s (.endCtx c)) : c = 0 := by
-  rcases hf.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
-      ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-      ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-      ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
-    cases heq
-  exact rfl
-
-/-- Program order gives happens-before. -/
-theorem pBig_hb_po {run : Run} {i j : Nat} {a b : Step} (hij : i < j)
-    (hi : run[i]? = some a) (hj : run[j]? = some b) (hctx : a.ctx = b.ctx)
-    (h1 : a.ofHw = false) (h2 : b.ofHw = false) : StepHb run i j :=
-  StepHb.po hij hi hj hctx h1 h2
-
-/-- A step happens before a later crash. -/
-theorem pBig_hb_before_crash {run : Run} {i k : Nat} {a : Step} (hik : i < k)
-    (hi : run[i]? = some a) (hk : run[k]? = some Step.crash) : StepHb run i k :=
-  StepHb.sync ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨a, hi⟩, hk⟩)))⟩
-
-/-- A crash happens before a later step. -/
-theorem pBig_hb_after_crash {run : Run} {k j : Nat} {b : Step} (hkj : k < j)
-    (hk : run[k]? = some Step.crash) (hj : run[j]? = some b) : StepHb run k j :=
-  StepHb.sync ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk, ⟨b, hj⟩⟩))))⟩
-
-/-- A crash between two steps orders them. -/
-theorem pBig_hb_crash_between {run : Run} {i k j : Nat} {a b : Step}
-    (hik : i < k) (hkj : k < j) (hk : run[k]? = some Step.crash)
-    (hi : run[i]? = some a) (hj : run[j]? = some b) : StepHb run i j :=
-  StepHb.trans (pBig_hb_before_crash hik hi hk) (pBig_hb_after_crash hkj hk hj)
 
 /-- Race freedom of a `p_big` run: every race-relevant pair is ordered by program
     order within context `0` (the segments are sequential), except a use of a cell
@@ -193,11 +66,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         | some stj =>
           rw [hrj] at hj
           simp only [Option.bind_some] at hj
-          rcases hstep hri with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
-          · subst heq
-            cases hi
-          · subst heq
-            cases hi
+          rcases hstep hri with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
+          · cases hi
+          · cases hi
           · rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
             · cases hj
             · cases hj
@@ -210,97 +81,159 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
                     hloc, hgen, hij⟩)
                 obtain ⟨k, hkbet, hkcrash⟩ := hrun.1 i j hijne
                   (Or.inl ⟨sti, hri, hctxi⟩) hraw
-                rcases hkbet with ⟨hik, hkj⟩ |
-                    ⟨hjk, hki⟩ · exact hnhb (pBig_hb_crash_between hik hkj hkcrash hri hrj) · omega · rcases hstep hi with ⟨d, rd, rfl⟩ |
-                    ⟨cell, w, rfl⟩ |
-                    hfi · obtain ⟨hc, -, -, -, -, -⟩ := pBig_wrap_formX hfi subst hc cases hrj : (emitted CEv.emit es)[j]? with |
-                    none => rw [hrj] at hj cases hj |
-                    some stj => rw [hrj] at hj simp only [Option.bind_some] at hj rcases hstep hrj with ⟨d, rd, heq⟩ |
-                    ⟨cell, w, heq⟩ |
-                    hfj · cases heq cases hj · cases hj · have hcap := pBig_formX_capEnded hfj hj exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2) · rcases hstep hi with ⟨d, rd, rfl⟩ |
-                    ⟨cell, w, rfl⟩ |
-                    hfi · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX hfi subst hc rcases hstep hj with ⟨d, rd, heq⟩ |
-                    ⟨cell, w, heq⟩ |
-                    hfj · cases heq · cases heq · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfj subst hc' rcases lt_trichotomy i j with hlt |
-                    heq |
-                    hgt · exact hnhb1 (pBig_hb_po hlt hi hj rfl rfl rfl) · subst heq rw [hi] at hj cases hj · exact hnhb2 (pBig_hb_po hgt hj hi rfl rfl rfl) · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by rcases hstep hi with ⟨d, rd, heq⟩ |
-                    ⟨cell, w, heq⟩ |
-                    hfi · cases heq exact ⟨rfl, rfl⟩ · exact ⟨rfl, rfl⟩ · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ |
-                    ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ | ⟨cell', w', heq⟩ |
-                    ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-                    ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-                    ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ |
-                    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-                    ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-                    ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-                    ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ |
-                    ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+                rcases hkbet with ⟨hik, hkj⟩ | ⟨hjk, hki⟩
+                · exact hnhb (pBig_hb_crash_between hik hkj hkcrash hri hrj)
+                · omega
+    · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_wrap_formX hfi
+        subst hc
+        cases hrj : (emitted CEv.emit es)[j]? with
+        | none =>
+          rw [hrj] at hj
+          cases hj
+        | some stj =>
+          rw [hrj] at hj
+          simp only [Option.bind_some] at hj
+          rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+          · cases hj
+          · cases hj
+          · have hcap := pBig_formX_capEnded hfj hj
+            exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
+    · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX hfi
+        subst hc
+        rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+        · cases heq
+        · cases heq
+        · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfj
+          subst hc'
+          rcases lt_trichotomy i j with hlt | heq | hgt
+          · exact hnhb1 (pBig_hb_po hlt hi hj rfl rfl rfl)
+          · subst heq
+            rw [hi] at hj
+            cases hj
+          · exact hnhb2 (pBig_hb_po hgt hj hi rfl rfl rfl)
+    · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
+        rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
+        · exact ⟨rfl, rfl⟩
+        · exact ⟨rfl, rfl⟩
+        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
+            ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+            ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+            ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+            ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+            ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
-              | (rcases hri with hrr |
-    hrr <;> cases hrr) have hijne : i ≠ j := by intro heq subst heq have hstep_eq : ri = .access c2 v2 e2 a2 d2 := Option.some.inj (hi.symm.trans hj) subst hstep_eq rcases hri with hrr |
-    hrr <;> cases hrr rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ |
-    hfj · cases heq · cases heq · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX hfj subst hc2 rcases lt_trichotomy i j with hlt |
-    heq |
-    hgt · exact hnhb1 (pBig_hb_po hlt hi hj hctxi.1 hctxi.2 rfl) · exact absurd heq hijne · exact hnhb2 (pBig_hb_po hgt hj hi hctxi.1.symm rfl hctxi.2) · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by rcases hstep hi with ⟨d, rd, heq⟩ |
-    ⟨cell, w, heq⟩ |
-    hfi · cases heq exact ⟨rfl, rfl⟩ · exact ⟨rfl, rfl⟩ · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ |
-    ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ | ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq |
-    ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-    ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-    ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-    ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
-    ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ |
-    ⟨m', heq, -⟩ | heq <;>
+              | (rcases hri with hrr | hrr <;> cases hrr)
+      have hijne : i ≠ j := by
+        intro heq
+        subst heq
+        have hstep_eq : ri = .access c2 v2 e2 a2 d2 := Option.some.inj (hi.symm.trans hj)
+        subst hstep_eq
+        rcases hri with hrr | hrr <;> cases hrr
+      rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+      · cases heq
+      · cases heq
+      · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX hfj
+        subst hc2
+        rcases lt_trichotomy i j with hlt | heq | hgt
+        · exact hnhb1 (pBig_hb_po hlt hi hj hctxi.1 hctxi.2 rfl)
+        · exact absurd heq hijne
+        · exact hnhb2 (pBig_hb_po hgt hj hi hctxi.1.symm rfl hctxi.2)
+    · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
+        rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
+        · exact ⟨rfl, rfl⟩
+        · exact ⟨rfl, rfl⟩
+        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
+            ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+            ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+            ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+            ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+            ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
               | cases hwi
       have hctxj : rj.ctx = 0 ∧ rj.ofHw = false := by
-        rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
-        · cases heq
-          exact ⟨rfl, rfl⟩
+        rcases hstep hj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+        · exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
         · rcases hfj.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
-     ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-     ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-     ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-     ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
-     ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+            ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+            ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+            ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+            ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+            ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
-              | (rcases hrj with hrr | hrr <;> cases hrr) rcases lt_trichotomy i j with hlt | heq |
-    hgt · exact hnhb1 (pBig_hb_po hlt hi hj (hctxi.1.trans hctxj.1.symm) hctxi.2 hctxj.2) · exact absurd heq hne · exact hnhb2 (pBig_hb_po hgt hj hi (hctxj.1.trans hctxi.1.symm) hctxj.2 hctxi.2) · rcases hstep hi with ⟨d, rd, rfl⟩ |
-    ⟨cell, w, rfl⟩ |
-    hfi · obtain ⟨hc, -, -, -, -, -⟩ := pBig_ctEq_formX hfi subst hc cases hrj : (emitted CEv.emit es)[j]? with |
-    none => rw [hrj] at hj cases hj |
-    some stj => rw [hrj] at hj simp only [Option.bind_some] at hj rcases hstep hrj with ⟨d, rd, heq⟩ |
-    ⟨cell, w, heq⟩ |
-    hfj · cases heq cases hj · cases hj · have hcap := pBig_formX_capEnded hfj hj exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2) · rcases hstep hi with ⟨d, rd, rfl⟩ |
-    ⟨cell, w, rfl⟩ |
-    hfi · obtain ⟨hc, -, -, -, -, -, -, -⟩ := pBig_crypto_formX hfi subst hc cases hrj : (emitted CEv.emit es)[j]? with |
-    none => rw [hrj] at hj cases hj |
-    some stj => rw [hrj] at hj simp only [Option.bind_some] at hj rcases hstep hrj with ⟨d, rd, heq⟩ |
-    ⟨cell, w, heq⟩ |
-    hfj · cases heq cases hj · cases hj · have hcap := pBig_formX_capEnded hfj hj exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2) · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by rcases hstep hi with ⟨d, rd, heq⟩ |
-    ⟨cell, w, heq⟩ |
-    hfi · cases heq exact ⟨rfl, rfl⟩ · exact ⟨rfl, rfl⟩ · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ |
-    ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ | ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq |
-    ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-    ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-    ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
-    ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
-    ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ |
-    ⟨m', heq, -⟩ | heq <;>
+              | (rcases hrj with hrr | hrr <;> cases hrr)
+      rcases lt_trichotomy i j with hlt | heq | hgt
+      · exact hnhb1 (pBig_hb_po hlt hi hj (hctxi.1.trans hctxj.1.symm) hctxi.2 hctxj.2)
+      · exact absurd heq hne
+      · exact hnhb2 (pBig_hb_po hgt hj hi (hctxj.1.trans hctxi.1.symm) hctxj.2 hctxi.2)
+    · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_ctEq_formX hfi
+        subst hc
+        cases hrj : (emitted CEv.emit es)[j]? with
+        | none =>
+          rw [hrj] at hj
+          cases hj
+        | some stj =>
+          rw [hrj] at hj
+          simp only [Option.bind_some] at hj
+          rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+          · cases hj
+          · cases hj
+          · have hcap := pBig_formX_capEnded hfj hj
+            exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
+    · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · obtain ⟨hc, -, -, -, -, -, -, -⟩ := pBig_crypto_formX hfi
+        subst hc
+        cases hrj : (emitted CEv.emit es)[j]? with
+        | none =>
+          rw [hrj] at hj
+          cases hj
+        | some stj =>
+          rw [hrj] at hj
+          simp only [Option.bind_some] at hj
+          rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+          · cases hj
+          · cases hj
+          · have hcap := pBig_formX_capEnded hfj hj
+            exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
+    · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
+        rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
+        · exact ⟨rfl, rfl⟩
+        · exact ⟨rfl, rfl⟩
+        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
+            ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+            ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+            ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+            ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+            ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+            ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
+            ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
@@ -333,9 +266,8 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
       | some stf =>
         rw [hrf] at hfbind
         simp only [Option.bind_some] at hfbind
-        rcases hstep hrf with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hff
-        · cases heq
-          cases hfbind
+        rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
+        · cases hfbind
         · cases hfbind
         · have hcap := pBig_formX_capEnded hff hfbind
           exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
@@ -344,11 +276,15 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     · cases heq
     · cases heq
     · rcases pBig_switch_formX hfi with ⟨hc, -, -⟩ | ⟨hc, -, -⟩ <;> subst hc
-      · rcases hstep hz with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfz
+      · rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
+        · cases heq
+        · cases heq
         · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfz
           subst hc'
           exact pBig_hb_po hlt hz hi rfl rfl rfl
-      · rcases hstep hz with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfz
+      · rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
+        · cases heq
+        · cases heq
         · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfz
           subst hc'
           exact pBig_hb_po hlt hz hi rfl rfl rfl
