@@ -357,10 +357,10 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                   show ((vb.ctl 0).atJoin (M.code r5)).capLab 1 = 0
                   rw [(ctl_atJoin_fields_gen (M.code r5)).2.2.2.2.2.2.1 1, hcapLabB 1]
                   exact (ctl_atJoin_fields_gen (M.code r5)).2.2.2.2.2.2.1 1 |>.trans (by
-                    rw [hcapLab2,
+                    simp only [hcapLab2,
                       (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 0 |>.trans (hlab1 0),
                       (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
-                      hshapeLab1, joinLabel_zero_right])))))
+                      hshapeLab1, joinLabel_zero_right, joinLabel_zero_left])))))
         have hctlLabL : ((v6.ctl 0).atJoin (M.code r5)).ctlLab = 1 <<< 64 :=
           hctlLabV6
         simp only [Ctl.addr, hcapL, hreg2L, hlab2L, hcapLabL,
