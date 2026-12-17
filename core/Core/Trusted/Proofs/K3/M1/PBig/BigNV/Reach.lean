@@ -46,19 +46,19 @@ theorem pBig_init_pc {M : CodeModel} (hM : M.elaborate = elaborateText) :
 /-- The conditions tuple of `pBig_cond_0` to `pBig_cond_3`, shared target type. -/
 theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     (hpw : h.pageWords = 512) (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ n, n ≤ 24 → n ≠ 2 → ∃ u, PBigInv u ∧
+    ∀ n, n ≤ 24 → (n < 2 ∨ 9 ≤ pBigBase + n) → ∃ u, PBigInv u ∧
       Reaches (M.step p_big h) (M.init p_big) u ∧ (u.ctl 0).pc = pBigBase + n := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    intro hn24 hn2
+    intro hn24 hnhyp
+    have hb : pBigBase = 6 := pBigBase_eq
     by_cases hn0 : n = 0
     · subst hn0
       exact ⟨M.init p_big, pBigInv_init hM, Reaches.refl _, by
         rw [pBig_init_pc hM]⟩
-    by_cases hn3 : n = 3
-    · subst hn3
-      obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega)
+    by_cases hn3 : pBigBase + n = 9
+    · obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega)
       obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
       obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ :=
         pBig_cond_0a hM hu (by omega)
@@ -82,7 +82,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           (fun h1c => by
             obtain ⟨r, t, ht⟩ := c10 h1c
             exact ⟨r, t, Option.some.inj (hinstr.symm.trans ht)⟩)
-      exact ⟨t, hinv, Reaches.cons _ (hstepM hstep) hreach, hpc'.2 hpcu⟩
+      refine ⟨t, hinv, Reaches.cons _ (hstepM hstep) hreach, ?_⟩
+      have h9 := hpc'.2 hpcu
+      omega
     have hpre : ∃ u, PBigInv u ∧ Reaches (M.step p_big h) (M.init p_big) u ∧
         (u.ctl 0).pc = pBigBase + (n - 1) := ih (n - 1) (by omega) (by omega)
     obtain ⟨u, hu, hreach, hpcu⟩ := hpre
