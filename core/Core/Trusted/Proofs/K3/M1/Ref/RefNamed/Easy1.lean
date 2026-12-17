@@ -115,7 +115,7 @@ theorem r265_wellFormed : WellFormedText r265 := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact Or.inl ⟨by simp only [r265D, List.length_cons, List.length_nil]; omega, by simp only [r265D, r265S, List.length_cons, List.length_nil]; omega⟩
+        exact ⟨by simp only [r265D, List.length_cons, List.length_nil]; omega, by simp only [r265D, r265S, List.length_cons, List.length_nil]; omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
     simp only [r265D, List.mem_cons, List.not_mem_nil, or_false] at hl
@@ -194,7 +194,7 @@ theorem r344_wellFormed : WellFormedText r344 := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact Or.inl ⟨by simp only [r344D, List.length_cons, List.length_nil]; omega, by simp only [r344D, r344S, List.length_cons, List.length_nil]; omega⟩
+        exact ⟨by simp only [r344D, List.length_cons, List.length_nil]; omega, by simp only [r344D, r344S, List.length_cons, List.length_nil]; omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
     simp only [r344D, List.mem_cons, List.not_mem_nil, or_false] at hl
