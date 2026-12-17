@@ -21,11 +21,11 @@ theorem pBigForm_tick_ctx {s : State} {c : Ctx} {d : Nat} {rd : Bool}
     ⟨l, heq⟩ | ⟨cap, ev, a, d', cell', heq, -⟩ |
     ⟨base, size, label, kind, purpose, d', layout, exec, heq, -⟩ |
     ⟨label, kind, purpose, d', layout, exec, heq⟩ | ⟨cap, d', heq, -⟩ | ⟨cap, heq, -⟩ |
-    ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨dst, cap, a, heq, -⟩ |
-    ⟨dst, cap, heq, -⟩ | ⟨key, nloc, purpose, alg, d', cell', ncell, ncap, heq, -⟩ |
+    ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+    ⟨key, nloc, purpose, alg, d', cell', ncell, ncap, heq, -⟩ |
     ⟨key, purpose, d', cell', heq, -⟩ | ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨a, b, d', heq, -⟩ |
     ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-    ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨d', cap, a, heq, -⟩ | ⟨d', cap, heq, -⟩ <;>
+    ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
   exact hc
 

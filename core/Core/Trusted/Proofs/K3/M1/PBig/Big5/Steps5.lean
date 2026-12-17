@@ -73,7 +73,7 @@ theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step}
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+      ⟨dst', cap', heq, -⟩ |
       ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
       ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
       ⟨o', heq, -⟩ | heq |
@@ -82,7 +82,7 @@ theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step}
       heq | ⟨heq, -⟩ |
       ⟨heq, -⟩ | heq |
       ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-      heq | ⟨dd''', cap', aa', heq, -⟩ |
+      heq |
       ⟨dd''', cap', heq, -⟩ <;>
       cases heq
     exact rfl
