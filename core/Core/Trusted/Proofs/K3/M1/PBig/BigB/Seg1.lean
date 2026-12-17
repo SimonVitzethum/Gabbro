@@ -72,48 +72,50 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         · rw [if_neg hq5]
           exact hrelA q hq
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : pBigBase + 84 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 86 := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
+        have h' : t.pc + 1 ≤ pBigBase + 4 ∨ t.pc + 1 = pBigBase + 17 ∨
+            t.pc + 1 = pBigBase + 18 := h
         show (if (0 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 0) = 0
         rw [if_neg (by omega)]
         exact h0zA (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : (pBigBase + 5 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 16) ∨ (pBigBase + 19 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 103) := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : pBigBase + 104 ≤ t.pc + 1 := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : (pBigBase + 21 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 24) ∨ (pBigBase + 28 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 31) ∨
+            (pBigBase + 38 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 40) ∨ (pBigBase + 44 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 47) ∨ (pBigBase + 51 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 54) ∨ (pBigBase + 58 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 60) ∨ (pBigBase + 64 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 66) ∨ (pBigBase + 80 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 85) ∨ (pBigBase + 93 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 94) := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : (pBigBase + 22 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 23) ∨ (pBigBase + 29 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 30) ∨ t.pc + 1 = pBigBase + 39 ∨ (pBigBase + 45 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 46) ∨ (pBigBase + 52 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 53) ∨ t.pc + 1 = pBigBase + 59 ∨ t.pc + 1 = pBigBase + 65 ∨ (pBigBase + 81 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 83) := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : t.pc + 1 = pBigBase + 68 ∨ t.pc + 1 = pBigBase + 69 ∨ t.pc + 1 = pBigBase + 70 ∨ t.pc + 1 = pBigBase + 72 ∨ t.pc + 1 = pBigBase + 73 ∨ t.pc + 1 = pBigBase + 74 := h
+        exact absurd h' (by omega)
       · intro h
         show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 5) = 1
         rw [if_pos rfl]
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : t.pc + 1 = pBigBase + 15 ∨ (pBigBase + 20 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 24) ∨ (pBigBase + 27 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 31) ∨ t.pc + 1 = pBigBase + 34 ∨ (pBigBase + 37 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 40) ∨ (pBigBase + 43 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 47) ∨ (pBigBase + 50 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 54) ∨ (pBigBase + 57 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 60) ∨ (pBigBase + 63 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 66) ∨ (pBigBase + 69 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 70) ∨ (pBigBase + 73 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 75) ∨ (pBigBase + 78 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 84) := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : (pBigBase + 6 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 10) ∨ (pBigBase + 92 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 94) := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : pBigBase + 79 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 85 := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : pBigBase + 7 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 11 := h
+        exact absurd h' (by omega)
       · intro h
-        simp only [TCtl.atJoin, TCtl.put, TCtl.next] at h
-        exact absurd h (by omega)
+        have h' : pBigBase + 8 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 12 := h
+        exact absurd h' (by omega)
       · intro m hm
         exact hmsgA m hm
       · intro q hq
