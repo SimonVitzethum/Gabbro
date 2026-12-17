@@ -48,30 +48,47 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show (TCtl.init (M.code r2) 0).pc + 1 = 1
     rw [hpc]
   have hinstr1 : (M.code r2).instr t1.pc =
-      some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
+      some (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false) := by
     rw [hpc1, hcode]
     have h0 := elaborateText_printTextOf_instr r2_textOk r2_ne (i := 1)
-      (s := .alloc (.num 1) (.num 0) 0 0 0 false)
+      (s := .allocS (.num 1) (.num 2) (.num 0) 0 0 0 false)
       (by simp only [r2S, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [r2, elaborateStmt, elaborateOperand, List.length_nil] using h0
-  set t2 : TCtl := { (t1.atJoin (M.code r2).joinAt) with
+  set t2 : TCtl := ({ (t1.atJoin (M.code r2).joinAt) with
     cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
       else (t1.atJoin (M.code r2).joinAt).cap r,
     capLab := fun r => if r = 1 then
         joinLabel ((t1.atJoin (M.code r2).joinAt).lab 0)
           ((t1.atJoin (M.code r2).joinAt).ctlLab)
       else (t1.atJoin (M.code r2).joinAt).capLab r,
-    pc := (t1.atJoin (M.code r2).joinAt).pc + 1 } with ht2def
+    pc := (t1.atJoin (M.code r2).joinAt).pc + 1 }).put 2 1
+    (joinLabel (1 <<< 64) ((t1.atJoin (M.code r2).joinAt).ctlLab)) with ht2def
   have hpc2 : t2.pc = 2 := by
     show (TCtl.init (M.code r2) 0).pc + 1 + 1 = 2
     rw [hpc]
-  have hinstr2 : (M.code r2).instr t2.pc = some .stop := by
+  have hreg2t2 : ((t2).atJoin (M.code r2).joinAt).reg 2 ≠ 0 := by
+    show t2.reg 2 ≠ 0
+    rw [ht2def]
+    simp only [TCtl.put, ↓reduceIte]
+    omega
+  set t2b : TCtl := (t2.atJoin (M.code r2).joinAt).branched 2 4 with ht2bdef
+  have hpc2b : t2b.pc = 4 := rfl
+  have hinstrB : (M.code r2).instr t2.pc = some (.branch 2 4) := by
     rw [hpc2, hcode]
     have h0 := elaborateText_printTextOf_instr r2_textOk r2_ne (i := 2)
-      (s := .stop)
+      (s := .branch (.num 2) 4)
       (by simp only [r2S, List.getElem?_cons_succ, List.getElem?_cons_succ,
         List.getElem?_cons_zero])
-    simpa only [r2, elaborateStmt, elaborateOperand, List.length_nil] using h0
+    simpa only [r2, elaborateStmt, elaborateOperand, List.length_nil,
+      show (0 : Nat) + 2 = 2 from rfl] using h0
+  have hinstr2 : (M.code r2).instr t2b.pc = some .stop := by
+    rw [hpc2b, hcode]
+    have h0 := elaborateText_printTextOf_instr r2_textOk r2_ne (i := 4)
+      (s := .stop)
+      (by simp only [r2S, List.getElem?_cons_succ, List.getElem?_cons_succ,
+        List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero])
+    simpa only [r2, elaborateStmt, elaborateOperand, List.length_nil,
+      show (0 : Nat) + 4 = 4 from rfl] using h0
   have hno : ∀ {i : Nat} {e : Ev}, evsLeak2[i]? = some e →
       e = tickEvN ∨ e = touchEvN ∨ e = allocEv16 ∨ e = endEvB6 := by
     intro i e hi
@@ -189,17 +206,23 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu4 : xLeak2.uarchAt 4 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
+  have hu5 : xLeak2.uarchAt 5 (h.timingCell 0) = 0 := by
+    rw [tcell 0]
+    rfl
+  have hu6 : xLeak2.uarchAt 6 (h.timingCell 0) = 0 := by
+    rw [tcell 0]
+    rfl
   have hreg0 : (t1.atJoin (M.code r2).joinAt).reg 0 = 512 := by
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
   have hemits1 : Emits xLeak2 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
-      (t1.atJoin (M.code r2).joinAt) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
+      (t1.atJoin (M.code r2).joinAt) (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16 t2 := by
-    convert Emits.alloc (x := xLeak2) (hw := h)
+    convert Emits.allocS (x := xLeak2) (hw := h)
       (dur := fun ins' => h.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
       (t := (t1.atJoin (M.code r2).joinAt))
-      1 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (hdom 2)
+      1 2 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (hdom 2)
       (by rw [hreg0]; omega) (fun _ _ => rfl)
       (by rw [hreg0]; have h512 := pow64_ge_512; omega)
       (by
@@ -208,7 +231,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hc)
       rfl using 2
     simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec]
-  have htail : StopTail xLeak2 h 0 0 t2 [(6, tickEvN), (7, touchEvN)] := by
+  have htail : StopTail xLeak2 h 0 0 t2b [(8, tickEvN), (9, touchEvN)] := by
     refine ⟨?_, ?_, ?_⟩
     · intro p hp
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
@@ -239,7 +262,9 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (htouch _ _ _) (tcell 0)
       (thread_emit_tick_touch0 rfl hinstr1 hemits1 (hdom 2) hu3 (hdur _ _ _) rfl
         (htouch _ _ _) (tcell 0)
-        (Thread.stop 0 rfl hinstr2 (hdom 5) htail))
+        (thread_silent_tick_touch0 rfl hinstrB (Silent.branchTaken 2 4 hreg2t2) (hdom 2) hu5
+          (hdur _ _ _) rfl (htouch _ _ _) (tcell 0)
+          (Thread.stop 0 rfl hinstr2 (hdom 7) htail)))
   have hout0 : (M.decl r2).outside 0 = false := by
     show (Decl.ofText (printTextOf [] r2S)).outside 0 = false
     rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) r2_textOk r2_ne]
