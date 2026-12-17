@@ -50,33 +50,33 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
       show pc ≠ 7 by omega, show pc ≠ 8 by omega, show pc ≠ 9 by omega, show pc ≠ 10 by omega,
       show pc ≠ 11 by omega, show pc ≠ 12 by omega, show pc ≠ 13 by omega, ↓reduceIte]
   · by_cases h4 : pc = 4
-    · subst h1
+    · subst h4
       have h := hbody 0 (.const (.num 0) 1) (by rfl)
       simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
       rw [h]
       simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte]
     · by_cases h5 : pc = 5
-      · subst h2
+      · subst h5
         have h := hbody 1 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
         simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
         rw [h]
         simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬ ((5 : Nat) = 4) by omega]
       · by_cases h6 : pc = 6
-        · subst h3
+        · subst h6
           have h := hbody 2 (.spawn (.num 0) 0) (by rfl)
           simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
           rw [h]
           simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬ ((6 : Nat) = 4) by omega,
             show ¬ ((6 : Nat) = 5) by omega]
         · by_cases h7 : pc = 7
-          · subst h4
+          · subst h7
             have h := hbody 3 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
             simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
             rw [h]
             simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬ ((7 : Nat) = 4) by omega,
               show ¬ ((7 : Nat) = 5) by omega, show ¬ ((7 : Nat) = 6) by omega]
           · by_cases h8 : pc = 8
-            · subst h5
+            · subst h8
               have h := hbody 4 (.join (.num 0)) (by rfl)
               simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
               rw [h]
@@ -84,7 +84,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                 show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
                 show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega]
             · by_cases h9 : pc = 9
-              · subst h6
+              · subst h9
                 have h := hbody 5 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
                 simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                 rw [h]
@@ -93,7 +93,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                   show ¬ ((9 : Nat) = 6) by omega, show ¬ ((9 : Nat) = 7) by omega,
                   show ¬ ((9 : Nat) = 8) by omega]
               · by_cases h10 : pc = 10
-                · subst h7
+                · subst h10
                   have h := hbody 6 (.jump 12) (by rfl)
                   simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                   rw [h]
@@ -102,7 +102,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                     show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
                     show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega]
                 · by_cases h11 : pc = 11
-                  · subst h8
+                  · subst h11
                     have h := hbody 7 .stop (by rfl)
                     simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                     rw [h]
@@ -112,7 +112,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                       show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
                       show ¬ ((11 : Nat) = 10) by omega]
                   · by_cases h12 : pc = 12
-                    · subst h9
+                    · subst h12
                       have h := hbody 8 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
                       simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                       rw [h]
@@ -122,7 +122,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                         show ¬ ((12 : Nat) = 8) by omega, show ¬ ((12 : Nat) = 9) by omega,
                         show ¬ ((12 : Nat) = 10) by omega, show ¬ ((12 : Nat) = 11) by omega]
                     · by_cases h13 : pc = 13
-                      · subst h10
+                      · subst h13
                         have h := hbody 9 (.jump 12) (by rfl)
                         simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                         rw [h]
@@ -174,19 +174,19 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
       show pc ≠ 7 by omega, show pc ≠ 8 by omega, show pc ≠ 9 by omega, show pc ≠ 10 by omega,
       show pc ≠ 11 by omega, show pc ≠ 12 by omega, ↓reduceIte]
   · by_cases h4 : pc = 4
-    · subst h1
+    · subst h4
       have h := hbody 0 (.const (.num 0) 2) (by rfl)
       simp only [pPreemptD, List.length_cons, List.length_nil] at h
       rw [h]
       simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte]
     · by_cases h5 : pc = 5
-      · subst h2
+      · subst h5
         have h := hbody 1 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
         simp only [pPreemptD, List.length_cons, List.length_nil] at h
         rw [h]
         simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬ ((5 : Nat) = 4) by omega]
       · by_cases h6 : pc = 6
-        · subst h3
+        · subst h6
           have h := hbody 2 (.spawn (.num 0) 0) (by rfl)
           simp only [pPreemptD, List.length_cons, List.length_nil] at h
           rw [h]
@@ -194,7 +194,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
             show ¬ ((6 : Nat) = 4) by omega,
             show ¬ ((6 : Nat) = 5) by omega]
         · by_cases h7 : pc = 7
-          · subst h4
+          · subst h7
             have h := hbody 3 (.preempt (.num 0)) (by rfl)
             simp only [pPreemptD, List.length_cons, List.length_nil] at h
             rw [h]
@@ -203,7 +203,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
               show ¬ ((7 : Nat) = 5) by omega,
               show ¬ ((7 : Nat) = 6) by omega]
           · by_cases h8 : pc = 8
-            · subst h5
+            · subst h8
               have h := hbody 4 (.const (.num 0) 0) (by rfl)
               simp only [pPreemptD, List.length_cons, List.length_nil] at h
               rw [h]
@@ -213,7 +213,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                 show ¬ ((8 : Nat) = 6) by omega,
                 show ¬ ((8 : Nat) = 7) by omega]
             · by_cases h9 : pc = 9
-              · subst h6
+              · subst h9
                 have h := hbody 5 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
                 simp only [pPreemptD, List.length_cons, List.length_nil] at h
                 rw [h]
@@ -224,7 +224,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                   show ¬ ((9 : Nat) = 7) by omega,
                   show ¬ ((9 : Nat) = 8) by omega]
               · by_cases h10 : pc = 10
-                · subst h7
+                · subst h10
                   have h := hbody 6 (.stop) (by rfl)
                   simp only [pPreemptD, List.length_cons, List.length_nil] at h
                   rw [h]
@@ -236,7 +236,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                     show ¬ ((10 : Nat) = 8) by omega,
                     show ¬ ((10 : Nat) = 9) by omega]
                 · by_cases h11 : pc = 11
-                  · subst h8
+                  · subst h11
                     have h := hbody 7 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
                     simp only [pPreemptD, List.length_cons, List.length_nil] at h
                     rw [h]
@@ -249,7 +249,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                       show ¬ ((11 : Nat) = 9) by omega,
                       show ¬ ((11 : Nat) = 10) by omega]
                   · by_cases h12 : pc = 12
-                    · subst h9
+                    · subst h12
                       have h := hbody 8 (.jump 11) (by rfl)
                       simp only [pPreemptD, List.length_cons, List.length_nil] at h
                       rw [h]
