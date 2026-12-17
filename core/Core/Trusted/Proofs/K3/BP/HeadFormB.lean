@@ -25,16 +25,16 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
     (∃ m, e = .recv 0 m) ∨ e = .crash ∨
     (e = .send 0 ⟨0, 0, 0⟩ 0 false none ∧ bPhase t = 0) ∨
     (∃ d, e = .tick 0 d false ∧ d = hw.dur (.send 0 0 0 0 false none)
-      (z.uarchAt N (hw.timingCell 0)) ⟨0, fun _ => 0, 0, []⟩ ∧ bPhase t = 2) ∨
+      (z.uarchAt N (hw.timingCell 0)) ⟨3, fun _ => 0, 0, []⟩ ∧ bPhase t = 2) ∨
     (∃ d, e = .tick 0 d false ∧ d = hw.dur (.jump 3)
-      (z.uarchAt N (hw.timingCell 0)) ⟨1, fun _ => 0, 0, []⟩ ∧
+      (z.uarchAt N (hw.timingCell 0)) ⟨4, fun _ => 0, 0, []⟩ ∧
         (bPhase t = 4 ∨ bPhase t = 1)) ∨
     (∃ cell w, e = .touch 0 cell w ∧ cell = hw.timingCell 0 ∧
       w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.send 0 0 0 0 false none)
-        ⟨0, 1, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ bPhase t = 3) ∨
+        ⟨3, 4, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ bPhase t = 3) ∨
     (∃ cell w, e = .touch 0 cell w ∧ cell = hw.timingCell 0 ∧
       w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.jump 3)
-        ⟨1, 0, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ bPhase t = 5) ∨
+        ⟨4, 3, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ bPhase t = 5) ∨
     ∃ pc n w sc ds, e = .spec 0 pc n (hw.timingCell 0) w sc ds ∧ pc = t.pc ∧
       (bPhase t = 0 ∨ bPhase t = 1) ∧
       TransientB z (M0.code p0) hw 0 N [] [] n { t with pc := pc }
@@ -70,7 +70,7 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
                   (Option.some.inj hown1).symm
                 subst hpp
                 have hdm0 : dm = 0 := hDom _ dm hdm
-                have hv : t.view (.jump 3) = ⟨1, fun _ => 0, 0, []⟩ := by
+                have hv : t.view (.jump 3) = ⟨4, fun _ => 0, 0, []⟩ := by
                   simp only [TCtl.view, hpc1, show t.reg = fun _ => 0 from funext ht.1.1,
                     touchAddr_p0 _ (Or.inr rfl), cellBases_p0 _ (Or.inr rfl)]
                 refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, ?_, Or.inr hph1⟩))))
