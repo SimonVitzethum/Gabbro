@@ -40,7 +40,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact entry_printTextOf_default (fun d hd => absurd hd List.not_mem_nil)
       rB13_textOk rB13_ne 0 (by rfl)
   have hinstr0 : (M.code rB13).instr (TCtl.init (M.code rB13) 0).pc =
-      some (.const 0 512) := by rw [hpc, hcode]
+      some (.const 0 512) := by
+    rw [hpc, hcode]
     have h0 := elaborateText_printTextOf_instr rB13_textOk rB13_ne (i := 0)
       (s := .const (.num 0) 512) (by simp only [rB13S, List.getElem?_cons_zero])
     simpa only [rB13, elaborateStmt, elaborateOperand, List.length_nil] using h0
