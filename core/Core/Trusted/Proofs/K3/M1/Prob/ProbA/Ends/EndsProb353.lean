@@ -134,7 +134,7 @@ theorem ends_f_iterHist0 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ([endsAdv hw (M.init p_ends) []] ++
           [withDraw (Decl.ofText p_ends)
             (lastState (M.init p_ends) [endsAdv hw (M.init p_ends) []])
-            (endsAdv hw (M.init p_ends) [endsAdv hw (M.init p_ends) []]) 0])).ctl 0).pc = 3 :=
+            (endsAdv hw (M.init p_ends) [endsAdv hw (M.init p_ends) []]) 0])).ctl 0).pc = 7 :=
       hsecond.2.2.2.1
     simp only [endsDist0, if_neg hne, if_pos hpc3]
   have hdist110 : endsDist0
