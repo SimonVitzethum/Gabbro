@@ -320,19 +320,30 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
       InstrReachReads code q → InstrReachReads code pc
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
+/-- An instruction cites an answer its context received (an effect with an authority register). -/
+def Instr.citesAnswer : Instr → Bool
+  | .store _ _ _ _ _ _ (some _) => true
+  | .send _ _ _ _ _ (some _) => true
+  | .grant _ _ (some _) => true
+  | .crypto _ _ _ (some _) => true
+  | _ => false
+
 open Classical in
 /-- Noise, a write-back, and an answer that stands inside `c`'s open unit. An answer may stand inside only
     under the common conditions of both machines: the context has read no answer since its last crash or
-    start (here: it has received none this start, which the state carries, since a crash clears `received`)
-    and no instruction reading an answer is reachable from its current address. -/
+    start and no instruction reading an answer is reachable from its current address. Read no answer,
+    as the state carries it: the context took none this start (`taken` is zero in every register,
+    which a crash resets), and either it received none this start (which also rules out citing one,
+    since a crash clears `received`) or no instruction of the code cites an answer at all. -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with
   | some (.noise _ _, _) => decide (openUnitA code decl hw s c)
   | some (.env (.writeBack _), _) => decide (openUnitA code decl hw s c)
   | some (.env (.recv c' _), _) => decide (c' = c ∧ openUnitA code decl hw s c ∧
-      ¬ InstrReachReads code (s.ctl c).pc ∧
-      (s.ref.received.filter fun m => decide (m.1 = c)).length = 0)
+      ¬ InstrReachReads code (s.ctl c).pc ∧ (∀ r, (s.ctl c).taken r = 0) ∧
+      ((s.ref.received.filter fun m => decide (m.1 = c)).length = 0 ∨
+        ∀ pc i, code.instr pc = some i → i.citesAnswer = false))
   | _ => false
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
