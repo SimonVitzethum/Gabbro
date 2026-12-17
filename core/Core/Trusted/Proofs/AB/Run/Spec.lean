@@ -156,7 +156,7 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
   have hdead : Dead base g ((State.empty dom dR).after (run.take (f + 1))) := by
     rw [after_succ _ run hk]
     subst hb hgv
-    rcases hr with ⟨d, hr⟩ | hr | hr <;> rw [hr] at hsafe ⊢
+    rcases hr with ⟨d, shp, hr⟩ | hr | hr <;> rw [hr] at hsafe ⊢
     · obtain ⟨⟨_, cell', hc', hl', hg'⟩, _⟩ := hsafe
       exact ⟨{ cell' with state := .freed }, by rw [apply_free_cells, if_pos rfl, hc']; try rfl,
         Nat.le_of_eq hg', fun _ h => by cases h⟩
