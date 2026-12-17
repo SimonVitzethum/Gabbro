@@ -93,7 +93,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
         exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc], by rw [hpc]; exact Nat.add_le_add_left (by decide) _⟩)
-      · refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> dsimp only [] at h <;> simp only [updAtSelf] at h <;> rw [ha9'] at h <;> omega
+      · refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> have h1 := ha9' ▸ h <;> omega
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         omega
