@@ -278,17 +278,32 @@ theorem pBig_pageWords_bound {M : CodeModel} {h : Hw} (hrows : M.rowsHold p_big 
   have hle : h.pageWords ≤ 512 := hrows1 304 h304
   exact ⟨hplat.2.1, hle⟩
 
-/-- The A guarantees of `p_big` over `pBig_a_class`-shaped classification: the
-    declaration facts and startedness premises are discharged from the text; the
-    step classification hypothesis is the escape-free per-step form whose
-    underlying `PBigForm` classification is `cstep_pBig_class`/`pBig_a_class`. -/
+/-- The A guarantees of `p_big`: the declaration facts and startedness premises
+    are discharged from the text, the step classification is discharged from
+    `cstep_pBig_class`, the residual extra facts and the residual run conditions
+    (see `PBigExtraOk` and `PBigRunOkResid` in `Big5/Class.lean`). -/
 theorem k3m1_pBig_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_big h → h.faults = false → h.cpuFaults = false →
-    ∀ (hclass : PBigStepClass (M := M) h) {es u},
+    ∀ (hextra : PBigExtraOk (M := M) h) {es u},
     ReachesBy (M.step p_big h) (M.init p_big) es u →
-    PBigRunOk (M.start p_big) (emitted CEv.emit es) →
+    PBigRunOkResid (M.start p_big) (emitted CEv.emit es) →
     M.AGuarantees p_big h es := by
-  intro h hrows hf hc hclass es u hr hrun
+  intro h hrows hf hc hextra es u hr hresid
+  have hclass : PBigStepClass (M := M) h :=
+    pBigStepClass_of_core_extra hE hc hf (pBig_pageWords_bound hrows) hextra
+  have hinv0 : PBigInv (M.init p_big) := pBigInv_init hE
+  have hctxne : ∀ {k : Nat} {st : Step}, (emitted CEv.emit es)[k]? = some st → st.ctx ≠ 1 := by
+    intro k st hk
+    have hall := (pBig_allSteps_reaches hclass (P := fun _ r => r.ctx ≠ 1)
+      (fun hf => pBigForm_ctx_ne_one hf.1) hinv0 hr).2
+    rw [pBig_init_ref] at hall
+    exact hall k st hk
+  have hrun : PBigRunOk (M.start p_big) (emitted CEv.emit es) := by
+    refine ⟨?_, hresid.1, hresid.2.1, hresid.2.2.1, hresid.2.2.2.1, hresid.2.2.2.2⟩
+    intro i j _ hctx1 _
+    rcases hctx1 with ⟨r, hr1, hctx⟩ | ⟨r, hr1, hctx⟩
+    · exact (hctxne hr1 hctx).elim
+    · exact (hctxne hr1 hctx).elim
   exact k3m1_pBigFam_aGuarantees hE h hrows hf hc
     ⟨pBigDeclFacts_of_text, hclass, pBig_grantStarted_vacuous, pBig_shareStarted_vacuous⟩ hr hrun
 
