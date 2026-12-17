@@ -171,4 +171,12 @@ theorem pBig_instr_exists {M : CodeModel} (hM : M.elaborate = elaborateText) {pc
       rw [← h1]
       exact pBig_instr_at hM hs⟩
 
+/-- A control in the body of `p_big` with the pc-indexed facts keeps the B
+    invariant: an instruction stands at every body address. -/
+theorem bInv_of_pc_range {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
+    (htpc : pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 109) (hf : PBigPcFacts t.pc t) :
+    BInv (M.code p_big) PBigPcFacts t := by
+  obtain ⟨ins, hins⟩ := pBig_instr_exists hM htpc
+  exact ⟨ins, hins, hf⟩
+
 end Gabbro.Core.Goal.M1.BigB
