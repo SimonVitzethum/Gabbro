@@ -188,11 +188,11 @@ theorem pickMatchB_noise_erfuellbar :
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
       fun p q hp => (by cases hp)⟩, ?_⟩
   · intro hm
-    have hp := hm.2.2.2.2 rfl rfl
+    have hp := hm.2.2.2.2.1 rfl rfl
     change (some (.noise 0 1) : Option Ev) = some (.noise 0 0) at hp
     cases hp
   · intro hm
-    have hp := hm.2.2.2.2 rfl rfl
+    have hp := hm.2.2.2.2.1 rfl rfl
     change (some (.writeBack 1) : Option Ev) = some (.writeBack 0) at hp
     cases hp
 
