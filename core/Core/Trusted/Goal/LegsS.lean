@@ -36,18 +36,21 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
   { (S.osCatalogue (osOfText p)).getD S.genericContract with
     persistent := fun x => match durableOfText p with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
-      | none => false }
+      | none => false,
+    freshRandom := decide (17 ∈ rowsOfText p),
+    fairSched := decide (19 ∈ rowsOfText p) }
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
 def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
 
-/-- The rows selected for program `p` on machine S: its rows of A and row 7 (`reliableCompute`), which S always
-    assumes, since `hwOkS` excludes a processor fault on S (`SHw.cpuFaults` is false). The image on S, which the
-    model's rules choose, selects no row: a keyed hash the image computes where the code of A computes none
-    must keep the legs of S on hardware without the rows a keyed hash needs. -/
+/-- The rows selected for program `p` on machine S: exactly its rows of A. Nothing is added for S: row 7
+    (`reliableCompute`) holds on S only where the text selects it (every accepted text does,
+    `GabbroGoal`), and `hwOkS` then excludes a processor fault. The image on S, which the model's rules
+    choose, selects no row: a keyed hash the image computes where the code of A computes none must keep
+    the legs of S on hardware without the rows a keyed hash needs. -/
 noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
-  7 :: M.rowsOf p
+  M.rowsOf p
 
 /-- The durable region of text `p` is mappable on S as the catalogue contracts map it (in words: positive size, a
     4 KiB-aligned byte base `8 * b` at or above `2 ^ 32`, and a byte end at or below `2 ^ 47`): a condition of the
@@ -69,8 +72,9 @@ the rows of S (`rowsOfS`)
     the code where the row
     `speculationFollowsCode` is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT
     or eIBRS on), confines exactly
-    the parties the row `confined` names to the windows the program opens to them, and holds at least one store in its
-    buffer. The host exposes no
+    the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
+    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, and does not fault in the processor
+    where row 7 (`reliableCompute`) is selected. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight
     aligned bytes persist atomically (`Hw.persistAtomic8`, which `PlatformOk` requires), as the flush completion of S
@@ -86,7 +90,9 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 5) → hw.doit = true ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 32 = 15) → hw.sampling =
       false) ∧
-    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
     (∃ n, hw.bufLimit = some n) ∧
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
     hw.rflags = S.Flags.rflagsWord

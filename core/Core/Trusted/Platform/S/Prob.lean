@@ -26,7 +26,9 @@ def traceOf (os : Os) (h : List SChoice) : STrace :=
   (List.range h.length).filterMap fun j => (h[j]?).bind fun ch => ch.1.map fun e => (lastS os (h.take j), e)
 section
 variable (img : SImage) (os : Os) (hw : SHw)
-/-- An answer to a random question is drawn with the question's declared weights. -/
+/-- An answer to a random question is drawn with the question's declared weights. The draw replacement
+    (`drawS`/`fillS`) is the source's semantics only under row 17 (`os.freshRandom`, tied by
+    `OsOk.freshRandom` to the selected contract); without the field `ProbGuaranteesS` asserts nothing. -/
 def drawS (ch : SChoice) : Option (List Nat) :=
   match ch.1 with
   | some (.call _ n args _ _) => match img.io.input n args with
@@ -189,7 +191,10 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
     (answersOfS img q h = j ∧ ∃ k n args r r' ps ps', (A h).1 = some (.call k n args r ps) ∧
       img.io.input n args = some q ∧ (A' h).1 = some (.call k n args r' ps') ∧
       ps'.map (fun p => p.addr) = ps.map (fun p => p.addr))
-/-- The probabilistic guarantees on S, up to the first crash or fault of memory: every declared bound on ending holds,
+/-- The probabilistic guarantees on S, under row 17 (`os.freshRandom`: the draw replacement of
+    `drawS`/`fillS` is the source's semantics only there; without the field this asserts nothing, and a
+    text that declares random weights must select the row, `Goal.GabbroGoal`), up to the first crash or
+    fault of memory: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
     private question is differentially private with its factor in everything an observer at every level sees
     (outputs, the timing a co-resident party measures, transient observations) and in every output with the
@@ -197,7 +202,7 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
     view, every output, everything the lowest observer sees and which threads can step guesses a random answer
     better than declared. -/
 def ProbGuaranteesS : Prop :=
-  ∀ A, ValidS img os hw A →
+  os.freshRandom = true → ∀ A, ValidS img os hw A →
     (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
       probS img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,

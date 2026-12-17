@@ -318,6 +318,10 @@ structure SHw where
   /-- Whether split-lock detection traps a line-crossing locked instruction; without it the instruction keeps
       atomicity under a bus lock, as on processors without detection (Intel SDM §8.1.2, AMD APM §7.3.3). -/
   splitDetect : Bool := false
+  /-- The platform keeps the image (the bytes of the code at its addresses, held in `SState.mem`) and the
+      runtime's bookkeeping intact against faults of memory and every outside party (row 18,
+      `imageIntact`, tied by `hwOkS`); without it a fault or an outside write may overwrite them. -/
+  imageIntact : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
@@ -395,6 +399,13 @@ structure Os where
   maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
   /-- The mappings at an address the program passes. -/
   fixed : Nat → Bool := fun _ => false
+  /-- The host's scheduler is fair: a thread that can step again and again does step again and again
+      (row 19, `fair`; the progress legs on S name it through the contract, `OsOk.fairSched`). -/
+  fairSched : Bool := false
+  /-- The host's random service answers each input that asks a declared random question with a fresh draw,
+      independent of every earlier answer and of the memory and mappings the host has seen, at the declared
+      weights (row 17, `freshRandom`; `drawS`/`fillS` draw only under it, `OsOk.freshRandom`). -/
+  freshRandom : Bool := false
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
