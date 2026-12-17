@@ -118,10 +118,16 @@ theorem CtlRel.ctlLab {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} 
 
 theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {n : Nat} (h : CtlRel evs c τ l t)
     (m q : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
-    CtlRel evs c τ { l with msg := upd l.msg m am, msgLab := upd l.msgLab m (joinLabel (joinLabel (l.lab q)
-        (am.elim 0 Msg.label)) l.ctlLab), taken := upd l.taken m n, pc := l.pc + 1 }
-      { t with msg := fun r => if r = m then bm else t.msg r, msgLab := fun r => if r = m then
-        joinLabel (joinLabel (t.lab q) ((bm.map fun p => p.2.label).getD 0)) t.ctlLab else t.msgLab r,
+    CtlRel evs c τ { l with
+        msg := upd l.msg m am
+        msgLab := upd l.msgLab m (joinLabel (joinLabel (l.lab q) (am.elim 0 Msg.label)) l.ctlLab)
+        taken := upd l.taken m n
+        pc := l.pc + 1 }
+      { t with
+        msg := fun r => if r = m then bm else t.msg r
+        msgLab := fun r => if r = m then
+          joinLabel (joinLabel (t.lab q) ((bm.map fun p => p.2.label).getD 0)) t.ctlLab
+          else t.msgLab r
         pc := t.pc + 1 } := by
   refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, ?_, h.ctl, h.cap, fun r => ?_, h.rel⟩
   · funext r
