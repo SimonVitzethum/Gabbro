@@ -191,7 +191,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht4facts.2.1, ht4facts.2.2.1, rfl, ht4facts.2.2.2.2⟩
   have hstep5 := step_store (os := S.genericOs) (hw := hw) ht5 ht5facts.2.1 ht5facts.2.2.1 (by
     rw [ht5facts.1]
-    exact hcode4) (by decide)
+    exact hcode4) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
     (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
     (fun n hn => by
       have hb : t5.buf = [] := ht5facts.2.2.2.1

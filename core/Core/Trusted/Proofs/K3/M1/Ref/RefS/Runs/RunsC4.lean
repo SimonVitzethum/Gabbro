@@ -111,7 +111,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [ht3, Option.isSome_some]
   have hstep3 := step_call (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 (by
     rw [ht3facts.1]
-    exact hcode3) (by decide)
+    exact hcode3) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
     (by
       intro h
       rw [hrax3] at h
@@ -144,7 +144,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax3]
-      exact generic_answer_spawn pow64_pair.2) (by decide)
+      exact generic_answer_spawn pow64_pair.2) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s4 := S.callState S.genericOs hw s3 0 t3 1 [] with hs4def
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 0 := by
     rw [hs4def]
@@ -303,7 +303,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [ht3, Option.isSome_some]
   have hstep3 := step_call (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 (by
     rw [ht3facts.1]
-    exact hcode3) (by decide)
+    exact hcode3) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
     (by
       intro h
       rw [hrax3] at h
@@ -336,7 +336,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax3]
-      exact generic_answer_spawn pow64_pair.2) (by decide)
+      exact generic_answer_spawn pow64_pair.2) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s4 := S.callState S.genericOs hw s3 0 t3 1 [] with hs4def
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 999 := by
     rw [hs4def]

@@ -106,7 +106,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       thread_start_facts.2.2.2.2⟩
   have hstep2 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
     rw [ht1facts.1]
-    exact hcode1) (by decide)
+    exact hcode1) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
     (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
     (fun n hn => by
       have hb : ((t1.set .rax (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next).buf = [] :=
