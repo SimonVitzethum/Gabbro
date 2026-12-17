@@ -74,7 +74,7 @@ def Temporal (x : Execution) : Prop :=
 
 /-- The cell `(base, gen)` is freed by event `f`. -/
 def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
-  ∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen
+  ∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen
 
 /-- Allocations do not overlap: every created cell has positive size within the address word, and of two
     cells with overlapping extents, one is freed before the other is created, or a crash, which ends every
@@ -125,19 +125,28 @@ def Current (x : Execution) : Prop :=
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
   (∀ i c d h a, x.event i = some (.grant c d h (some a)) → x.Current a i)
 
-/-- No leak: when a context ends, every cell whose handle it holds and that a context of the program
-    created (context `0`, or one spawned before the end with no crash since: an outside party is never
-    spawned, and memory it provided is its own to take back) has been ended (a crash loses every handle,
-    so this is per start), and it holds no lock and has no outstanding ticket (a crash releases every
-    lock and ticket). When a context is forced out, its handles pass to the context forcing it out
+/-- No leak: when a context ends or changes its domain, every cell whose handle it holds and that a context
+    of the program created (context `0`, or one spawned before the end with no crash since: an outside party
+    is never spawned, and memory it provided is its own to take back) has been ended (a crash loses every
+    handle, so this is per start), and it holds no lock and has no outstanding ticket (a crash releases every
+    lock and ticket). A domain change loses the context's handles as an end does, so it owes the same clause.
+    When a context is forced out, its handles pass to the context forcing it out
     (named by the forced exit's handle list); the clause checks only that it holds no lock and has no
     outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
   (∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
-    (∀ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) →
+    (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
   (∀ i c l r, x.event i = some (.endCtx c) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+        x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
+      ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
+        x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
+  (∀ i c d h, x.event i = some (.switchDomain c d) → x.Holds c h i →
+    (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
+      c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
+    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
+  (∀ i c d l r, x.event i = some (.switchDomain c d) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
