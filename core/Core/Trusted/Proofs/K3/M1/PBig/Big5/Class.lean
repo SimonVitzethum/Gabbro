@@ -369,7 +369,7 @@ theorem pBigForm_no_grant {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg}
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
     ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
-    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
 
 /-- No share step is in classified form at `p_big`. -/
@@ -384,7 +384,7 @@ theorem pBigForm_no_share {s : State} {c dst : Ctx} {cap : Cap} :
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
     ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
-    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
 
 /-- The extra fact of a grant step holds vacuously at `p_big`. -/
@@ -423,7 +423,7 @@ theorem pBigForm_ctx_ne_one {s : State} {r : Step} (hf : PBigForm s r) : r.ctx �
     ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ |
     ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, rfl, -⟩ | ⟨key, purpose, d, cell, rfl, -⟩ |
     ⟨key, dest, dcell, dcap, rfl, -⟩ | ⟨a, b, d, rfl, -⟩ | ⟨o, rfl, -⟩ | rfl | rfl | rfl | rfl |
-    rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m, ch, rfl, -⟩ | ⟨m, rfl, -⟩ | ⟨m, rfl, -⟩ | rfl <;>
+    rfl | rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m, ch, rfl, -⟩ | ⟨m, rfl, -⟩ | ⟨m, rfl, -⟩ | rfl <;>
     subst_vars <;> show (0 : Nat) ≠ 1 <;> omega
 
 /-- The step classification at `p_big` from the classification of K3-BA1 and the
