@@ -285,7 +285,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc ds, M.execsB p h x ∧
     x.event i = some (.spec c pc n cell w sc ds) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc ∧
   (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
-    ∃ i k size label kind purpose exec, (lineForms p)[i]? =
+    ∃ (i : Nat) (k size : Operand) (label kind purpose : Nat) (exec : Bool), (lineForms p)[i]? =
       some (LineForm.atom (.alloc k size label kind purpose exec))) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
     ∃ c l, (c, l) ∈ entriesOfText p ∧ addrOfText p l = (placed p).length) ∧
