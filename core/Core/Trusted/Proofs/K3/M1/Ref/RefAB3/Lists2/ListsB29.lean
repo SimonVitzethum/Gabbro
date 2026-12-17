@@ -146,7 +146,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
   have hemits1 : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB11).joinAt) (.allocS 1 3 0 0 0 0 (fun _ => some (0, 1)) false)
-      allocEv16 t2 := by convert Emits.allocS (x := xCrashB11) (hw := h')
+      allocEv16 t2 := by
+        convert Emits.allocS (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
       (t := (t1.atJoin (M.code rB11).joinAt))
       1 3 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (crashB11_dom 2)
@@ -200,7 +201,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simpa only [rB11, elaborateStmt, elaborateOperand, show rB11D.length + 5 = 6 from rfl] using h0
   have hemits1post : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t1.view ins')) 0 15
       (t1.atJoin (M.code rB11).joinAt) (.allocS 1 3 0 0 0 0 (fun _ => some (0, 1)) false)
-      allocEvB11 t2post := by convert Emits.allocS (x := xCrashB11) (hw := h')
+      allocEvB11 t2post := by
+        convert Emits.allocS (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 (t1.view ins')) (c := 0) (i := 15)
       (t := (t1.atJoin (M.code rB11).joinAt))
       1 3 0 0 0 0 (fun _ => some (0, 1)) false 0 1 0 (crashB11_dom 15)
