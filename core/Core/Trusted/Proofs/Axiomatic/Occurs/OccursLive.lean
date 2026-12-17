@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHolds
+import Mathlib.Tactic.IntervalCases
 
 /-
   Liveness in the witness run: every handle use follows its allocation and no cell that it needs is
@@ -341,13 +342,13 @@ theorem occursNoLeakSwitch :
       · exact ⟨48, Or.inl ⟨0, occursH500, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨d, a, hes⟩ := hg
-      obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant s d 0 h a hes
+      obtain ⟨rfl, rfl, -, rfl, rfl⟩ := uniqGrant s d 0 h a hes
       exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨d, hes⟩ := hg
       exact absurd hes (occursNoShare s d 0 h)
     · obtain ⟨h0, hes, hb0, hg0, -⟩ := hg
-      obtain ⟨rfl, rfl, rfl⟩ := uniqProtect s 0 h0 hes
+      obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 hes
       exact ⟨46, Or.inl ⟨0, occursHpR, 0, 0, rfl, hb0, hg0⟩,
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨c', hs, hes, -, hmem⟩ := hg
@@ -357,7 +358,7 @@ theorem occursNoLeakSwitch :
     obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
     refine ⟨?_, ?_⟩
     · intro a ha _
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqLockAcquire a 0 l r ha
+      obtain ⟨rfl, -, rfl, rfl⟩ := uniqLockAcquire a 0 l r ha
       exact Or.inr ⟨33, Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩,
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
     · intro w hw _
