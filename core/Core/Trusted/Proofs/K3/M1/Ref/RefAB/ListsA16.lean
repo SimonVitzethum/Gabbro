@@ -44,7 +44,7 @@ theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     wStore, visSw, dSw, cellSw, wSw, u, hreach, hidx, hsw, hdom, -, -, -⟩ :=
     r5_run hE hpage
   refine ⟨r5, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r5_wellFormed, hrowsH, _, u, hreach, ?_⟩
+    r5_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), _, u, hreach, ?_⟩
   intro hg
   have h5 : Erasure (M.decl r5).outside (M.start r5) (emitted CEv.emit _) := hg
   have h0 := h5 18 (.switchDomain 0 1) hidx
