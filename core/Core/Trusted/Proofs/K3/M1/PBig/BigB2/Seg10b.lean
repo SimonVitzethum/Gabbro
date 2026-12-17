@@ -107,7 +107,7 @@ theorem obl_g72 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inl ⟨ba, gen, owner, dur (.allocP 1 9 3 0 0), ?_, hb⟩), ?_⟩
       · rw [hreg3A]
-        simp only [one_mul]
+        simp only [one_mul, cellKindOf, CellKind.withExec]
       · refine bInv_of_pc_range hM
           (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
             ⟨by omega, by omega⟩))
@@ -136,7 +136,7 @@ theorem obl_g72 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.allocP 1 9 3 0 0, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨dur (.allocP 1 9 3 0 0), by rw [hreg3A]; simp only [one_mul]⟩))), ?_⟩
+        ⟨dur (.allocP 1 9 3 0 0), by rw [hreg3A]; simp only [one_mul, cellKindOf, CellKind.withExec]⟩))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
