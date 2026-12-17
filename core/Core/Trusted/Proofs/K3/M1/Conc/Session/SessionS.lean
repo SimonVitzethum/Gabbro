@@ -161,12 +161,9 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hm⟩ := hcon
-      rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl
-      · exact absurd hm (by omega)
-      · exact absurd hm (by omega)
-      · rfl
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> first | rfl | exact absurd hm (by omega)
     · constructor
       · intro hc
         cases hc
