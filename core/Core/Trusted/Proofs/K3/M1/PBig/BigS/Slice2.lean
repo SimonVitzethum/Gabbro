@@ -15,9 +15,9 @@ open Gabbro.Core.S
 -/
 
 /-- Slice of the `Share` segment. -/
-theorem big_slice_share (k : Nat) (hk : k < 19) :
+theorem big_slice_share (k : Nat) (hk : k < 25) :
     bigTemplate[bigOffShare + k]? = (bigShareSegT bigOffShare)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -25,7 +25,7 @@ theorem big_slice_share (k : Nat) (hk : k < 19) :
       bigRevokeSegT bigOffRevoke, bigGrantSegT bigOffGrant].flatten).length =
       bigOffShare := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length, bigOffShare] <;> omega
@@ -35,7 +35,7 @@ theorem big_slice_share (k : Nat) (hk : k < 19) :
 /-- Slice of the `CtEq` segment. -/
 theorem big_slice_ctEq (k : Nat) (hk : k < 65) :
     bigTemplate[bigOffCtEq + k]? = (bigCtEqSegT bigOffCtEq)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -43,7 +43,7 @@ theorem big_slice_ctEq (k : Nat) (hk : k < 65) :
       bigRevokeSegT bigOffRevoke, bigGrantSegT bigOffGrant,
       bigShareSegT bigOffShare].flatten).length = bigOffCtEq := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -54,7 +54,7 @@ theorem big_slice_ctEq (k : Nat) (hk : k < 65) :
 /-- Slice of the `Released` segment. -/
 theorem big_slice_released (k : Nat) (hk : k < 7) :
     bigTemplate[bigOffReleased + k]? = (bigReleasedSegT bigOffReleased)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -63,7 +63,7 @@ theorem big_slice_released (k : Nat) (hk : k < 7) :
       bigShareSegT bigOffShare, bigCtEqSegT bigOffCtEq].flatten).length =
       bigOffReleased := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -74,7 +74,7 @@ theorem big_slice_released (k : Nat) (hk : k < 7) :
 /-- Slice of the `Hash` segment. -/
 theorem big_slice_hash (k : Nat) (hk : k < 3) :
     bigTemplate[bigOffHash + k]? = (bigHashSegT bigOffHash)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -83,7 +83,7 @@ theorem big_slice_hash (k : Nat) (hk : k < 3) :
       bigShareSegT bigOffShare, bigCtEqSegT bigOffCtEq,
       bigReleasedSegT bigOffReleased].flatten).length = bigOffHash := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -92,9 +92,9 @@ theorem big_slice_hash (k : Nat) (hk : k < 3) :
   exact big_slice_flatten hpre (by rw [bigHashSegT_length]; exact hk)
 
 /-- Slice of the `Mac` segment. -/
-theorem big_slice_mac (k : Nat) (hk : k < 23) :
+theorem big_slice_mac (k : Nat) (hk : k < 21) :
     bigTemplate[bigOffMac + k]? = (bigMacSegT bigOffMac)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -104,7 +104,7 @@ theorem big_slice_mac (k : Nat) (hk : k < 23) :
       bigReleasedSegT bigOffReleased, bigHashSegT bigOffHash].flatten).length =
       bigOffMac := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -116,7 +116,7 @@ theorem big_slice_mac (k : Nat) (hk : k < 23) :
 /-- Slice of the `Fence` segment. -/
 theorem big_slice_fence (k : Nat) (hk : k < 1) :
     bigTemplate[bigOffFence + k]? = (bigFenceSegT bigOffFence)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -126,7 +126,7 @@ theorem big_slice_fence (k : Nat) (hk : k < 1) :
       bigReleasedSegT bigOffReleased, bigHashSegT bigOffHash,
       bigMacSegT bigOffMac].flatten).length = bigOffFence := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -138,7 +138,7 @@ theorem big_slice_fence (k : Nat) (hk : k < 1) :
 /-- Slice of the `Lock` segment. -/
 theorem big_slice_lock (k : Nat) (hk : k < 3) :
     bigTemplate[bigOffLock + k]? = (bigLockSegT bigOffLock)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -148,7 +148,7 @@ theorem big_slice_lock (k : Nat) (hk : k < 3) :
       bigReleasedSegT bigOffReleased, bigHashSegT bigOffHash,
       bigMacSegT bigOffMac, bigFenceSegT bigOffFence].flatten).length = bigOffLock := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -160,7 +160,7 @@ theorem big_slice_lock (k : Nat) (hk : k < 3) :
 /-- Slice of the `Mark` segment. -/
 theorem big_slice_mark (k : Nat) (hk : k < 2) :
     bigTemplate[bigOffMark + k]? = (bigMarkSegT bigOffMark)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -171,7 +171,7 @@ theorem big_slice_mark (k : Nat) (hk : k < 2) :
       bigMacSegT bigOffMac, bigFenceSegT bigOffFence,
       bigLockSegT bigOffLock].flatten).length = bigOffMark := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -184,7 +184,7 @@ theorem big_slice_mark (k : Nat) (hk : k < 2) :
 /-- Slice of the `Assert` segment. -/
 theorem big_slice_assert (k : Nat) (hk : k < 2) :
     bigTemplate[bigOffAssert + k]? = (bigAssertSegT bigOffAssert)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -196,7 +196,7 @@ theorem big_slice_assert (k : Nat) (hk : k < 2) :
       bigLockSegT bigOffLock, bigMarkSegT bigOffMark].flatten).length =
       bigOffAssert := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -209,7 +209,7 @@ theorem big_slice_assert (k : Nat) (hk : k < 2) :
 /-- Slice of the `Switch` segment. -/
 theorem big_slice_switch (k : Nat) (hk : k < 18) :
     bigTemplate[bigOffSwitch + k]? = (bigSwitchSegT bigOffSwitch)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -221,7 +221,7 @@ theorem big_slice_switch (k : Nat) (hk : k < 18) :
       bigLockSegT bigOffLock, bigMarkSegT bigOffMark,
       bigAssertSegT bigOffAssert].flatten).length = bigOffSwitch := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -234,7 +234,7 @@ theorem big_slice_switch (k : Nat) (hk : k < 18) :
 /-- Slice of the `Auth` segment. -/
 theorem big_slice_auth (k : Nat) (hk : k < 12) :
     bigTemplate[bigOffAuth + k]? = (bigAuthSegT bigOffAuth)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -247,7 +247,7 @@ theorem big_slice_auth (k : Nat) (hk : k < 12) :
       bigAssertSegT bigOffAssert, bigSwitchSegT bigOffSwitch].flatten).length =
       bigOffAuth := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -261,7 +261,7 @@ theorem big_slice_auth (k : Nat) (hk : k < 12) :
 /-- Slice of the `Tail` segment. -/
 theorem big_slice_tail (k : Nat) (hk : k < 2) :
     bigTemplate[bigOffTail + k]? = (bigTailSegT bigOffTail)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
       bigSwapSegT bigOffSwap, bigAllocFreeSegT bigOffAllocFree2,
       bigQuarantineSegT bigOffQuarantine, bigEraseSegT bigOffErase,
@@ -274,7 +274,7 @@ theorem big_slice_tail (k : Nat) (hk : k < 2) :
       bigAssertSegT bigOffAssert, bigSwitchSegT bigOffSwitch,
       bigAuthSegT bigOffAuth].flatten).length = bigOffTail := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigAllocFreeSegT_length,
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,

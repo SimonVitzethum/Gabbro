@@ -358,12 +358,19 @@ theorem pGuess_sites : sitesOf p_guess =
 def pOutD : List DeclLine := [.outside 1 0, .row 32, .row 304]
 
 /-- The body of `p_out`: allocate one whole page (`allocP`, page count `1` in register `3`, status in
-    register `9`), store `7` sequentially ordered at its first word while the program still holds it, grant
-    it to context `1` (register `3`), then send in a loop whose head is at body index `6` (address `9`). -/
+    register `9`) and branch on the status at once: on failure (status `0`) the handle register holds
+    `noCap`, so the program jumps straight into the send loop at address `19` without ever using the
+    handle. On success it stores `7` sequentially ordered at the first word while the program still
+    holds the cell, then grants it to context `1` (register `3`). A second whole-page allocation,
+    likewise status-checked, is shared with context `1` and then revoked. The send loop head is at
+    address `19`; jump and branch targets are absolute text lines (the three header lines count). -/
 def pOutS : List Stmt :=
-  [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .const (.num 0) 0,
-    .const (.num 2) 7, .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
-    .grant (.num 1) (.num 3) none, .send (.num 0) (.num 0) 0 0 false none, .jump 9]
+  [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 7, .jump 19,
+    .const (.num 0) 0, .const (.num 2) 7, .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
+    .const (.num 3) 1, .grant (.num 1) (.num 3) none, .const (.num 3) 1,
+    .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 16, .jump 19, .const (.num 3) 1,
+    .share (.num 1) (.num 3), .revoke (.num 1), .send (.num 0) (.num 0) 0 0 false none,
+    .jump 19]
 
 /-- The outside program. -/
 def p_out : String := printTextOf pOutD pOutS
@@ -379,13 +386,24 @@ theorem pOut_declPrintable : ∀ d ∈ pOutD, DeclPrintable d := by
 theorem pOut_textOk : ∀ s ∈ pOutS, StmtTextOk s := by
   intro s hs
   simp only [pOutS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_allocP
+  · exact stmtTextOk_branch
+  · exact stmtTextOk_jump
   · exact stmtTextOk_const
   · exact stmtTextOk_const
   · exact stmtTextOk_store
+  · exact stmtTextOk_const
   · exact stmtTextOk_grant_none
+  · exact stmtTextOk_const
+  · exact stmtTextOk_allocP
+  · exact stmtTextOk_branch
+  · exact stmtTextOk_jump
+  · exact stmtTextOk_const
+  · exact stmtTextOk_share
+  · exact stmtTextOk_revoke
   · exact stmtTextOk_send_none
   · exact stmtTextOk_jump
 

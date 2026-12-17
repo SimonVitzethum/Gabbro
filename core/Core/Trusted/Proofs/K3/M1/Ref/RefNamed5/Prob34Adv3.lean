@@ -184,9 +184,8 @@ theorem adv34_reached {decl : Decl} (hrand : decl.random 0 = [1, 1])
   clear hr
   induction hrG with
   | nil =>
-    refine ⟨fun x hx => absurd hx List.not_mem_nil, 0, rfl, fun _ => rfl, ?_⟩
-    intro hm
-    exact absurd hm (by decide)
+    exact ⟨fun x hx => absurd hx List.not_mem_nil, 0, rfl, fun _ => rfl,
+      fun _ => Nat.zero_le 1⟩
   | @step h0 d hd hpre ih =>
     obtain ⟨hmem, v, hlast, hv3, hv4⟩ := ih
     have hsize : (lastExec (fun _ => 0) h0).size = h0.length := by

@@ -126,8 +126,8 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     apply hu.msgFacts m
     rw [hl0] at hm
     exact hm
-  · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))
+  · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))
     refine ⟨l0.cap 1, (l0.cap 2).loc, 3, none, d, cellk, celln, (u.ctl 0).cap 2, rfl, rfl, rfl,
       ?_, ?_, hkindk, hpurpk, hsizek, ?_, hkindn, hsizen, ?_, ?_, ?_, ?_⟩
     · rw [hcapEq 1]

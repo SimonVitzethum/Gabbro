@@ -8,7 +8,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-!
   Act classification of the share segment of `p_big` (addresses `74` to `78`): the
-  size constant, the allocation, the destination constant, the share and the free.
+  size constant, the allocation, and the destination constants.
 -/
 /-- Act classification at program counter `74` of `p_big`: the page count `1` in register `3`. -/
 theorem act_share74 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
