@@ -214,7 +214,8 @@ theorem crashB11_uarch {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) {i : Nat}
     (hi : i ∈ [1, 3, 6, 8, 12, 14, 17, 19, 22, 10, 16, 21, 23, 26]) :
     xCrashB11.uarchAt i (hw.timingCell 0) = 0 := by
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rw [htc 0] <;> rfl
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl <;> rw [htc 0] <;> rfl
 
 /-- Timing-cell state at tick index `3`. -/
 theorem crashB11_uarch3 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
