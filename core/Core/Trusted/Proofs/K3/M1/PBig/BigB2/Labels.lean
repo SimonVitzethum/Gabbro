@@ -92,18 +92,43 @@ theorem pBig_branch_form {M : CodeModel} (F : PBigFacts M) {pc r k : Nat} {ins :
       | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
       | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
       | ⟨h1, h2⟩ | ⟨h1, h2⟩
-    <;> rw [h2] at hbranch <;> cases hbranch <;> first | exact absurd h1 (by omega)
-      | exact Or.inl ⟨h1, rfl⟩
-      | exact Or.inr (Or.inl ⟨h1, rfl⟩)
-      | exact Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))
-      | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    <;> rw [h2] at hbranch <;> cases hbranch <;>
+      first
+        | exact absurd h1 (by omega)
+        | exact Or.inl ⟨h1, rfl⟩
+        | exact Or.inr (Or.inl ⟨h1, rfl⟩)
+        | exact Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))
+        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩)))))))))))))))))
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
 | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
@@ -154,18 +179,46 @@ theorem pBig_jump_form {M : CodeModel} (F : PBigFacts M) {pc k : Nat} {ins : Ins
       | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
       | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
       | ⟨h1, h2⟩ | ⟨h1, h2⟩
-    <;> rw [h2] at hjump <;> cases hjump <;> first | exact absurd h1 (by omega)
-      | exact Or.inl ⟨h1, rfl⟩
-      | exact Or.inr (Or.inl ⟨h1, rfl⟩)
-      | exact Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))
-      | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    <;> rw [h2] at hjump <;> cases hjump <;>
+      first
+        | exact absurd h1 (by omega)
+        | exact Or.inl ⟨h1, rfl⟩
+        | exact Or.inr (Or.inl ⟨h1, rfl⟩)
+        | exact Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))
+        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩))))))))))))))))))
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
 | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
@@ -285,161 +338,123 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
         exact pBig_alloc_label_instr F hins rfl
       · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @free _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @load _ _ _ _ _ _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @store _ _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @swap _ _ _ _ _ _ _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @fence _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @send _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @ask _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @grant _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @quarantine _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @revoke _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @erase _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @persist _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @protect _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @spawn _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @join _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @switchDomain _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @clock _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @crypto _ _ _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @wrap _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @lock _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @lockWait _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @unlock _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @ctEq _ _ _ _ _ _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @mark _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @require _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @assert _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @share _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @mac _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @preempt _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @allocFail _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @allocS _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
       simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
       · cases hp1
         exact pBig_allocS_label_instr F hins rfl
       · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @allocSFail _ _ _ _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @allocP _ _ _ _ _ ba gn ow _ _ _ _ _ _ =>
       simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
       · cases hp1
         exact pBig_allocP_label_instr F hins rfl
       · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
     | @allocPFail _ _ _ _ _ =>
-      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0
-      · cases hp1
-      · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+      simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+        first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
   | @tick t pd i evs hown htk hu _ ih =>
     intro p base size gen owner label purpose d shp kind ly hp0 hp1
-    simp only [List.mem_cons] at hp0
-    rcases hp0 with rfl | hp0
-    · cases hp1
-    · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+    simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+      first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
   | @touch t pd i evs hown htk _ ih =>
     intro p base size gen owner label purpose d shp kind ly hp0 hp1
-    simp only [List.mem_cons] at hp0
-    rcases hp0 with rfl | hp0
-    · cases hp1
-    · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+    simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+      first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro p base size gen owner label purpose d shp kind ly hp0 hp1
-    simp only [List.mem_cons] at hp0
-    rcases hp0 with rfl | hp0
-    · cases hp1
-    · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+    simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+      first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
   | @stop t i evs dm hown hins hdom htail =>
     intro p base size gen owner label purpose d shp kind ly hp0 hp1
     simp only [List.mem_cons] at hp0
@@ -461,16 +476,12 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
         · exact ih p base size gen owner label purpose d shp kind ly hp1' hp1
   | @answer t i m evs _ ih =>
     intro p base size gen owner label purpose d shp kind ly hp0 hp1
-    simp only [List.mem_cons] at hp0
-    rcases hp0 with rfl | hp0
-    · cases hp1
-    · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+    simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+      first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
   | @crash t i evs _ ih =>
     intro p base size gen owner label purpose d shp kind ly hp0 hp1
-    simp only [List.mem_cons] at hp0
-    rcases hp0 with rfl | hp0
-    · cases hp1
-    · exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
+    simp only [List.mem_cons] at hp0; rcases hp0 with rfl | hp0 <;>
+      first | cases hp1 | exact ih p base size gen owner label purpose d shp kind ly hp0 hp1
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
     cases hg
