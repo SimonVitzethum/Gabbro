@@ -50,15 +50,15 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
     (hspd : hw.splitDetect = true) :
     ∀ {s0 : S.SState} {tr : S.STrace} {s1 : S.SState},
       S.SRun img S.genericOs hw s0 tr s1 → S.envSeq tr = [] → Port6State s0 →
-      Port6State s1 := by
+      s0.stopping = [] → Port6State s1 ∧ s1.stopping = [] := by
   intro s0 tr s1 hrun
   induction hrun with
   | nil s =>
-      intro _ hstate
-      exact hstate
+      intro _ hstate hstop
+      exact ⟨hstate, hstop⟩
   | cons hstep hrest ih =>
       rename_i s s' s'' e rest
-      intro henv hstate
+      intro henv hstate hstop0
       have henv_rest : S.envSeq rest = [] := by
         have h := henv
         simp only [S.envSeq, List.filterMap_cons] at h
@@ -80,7 +80,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
         | wait k => exact h
         | offer k n => exact h
         | stopNow j k => exact h
-      have hstate' : Port6State s' := by
+      have hstate' : Port6State s' ∧ s'.stopping = [] := by
         obtain ⟨thr, hthreads, hphase, hmem⟩ := hstate
         have hword60 : S.word 60 = 60 := rfl
         have hword7 : S.word 7 = 7 := rfl
@@ -93,8 +93,8 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             · rw [hrip, hcode0] at hcode
               cases hcode
               cases hexec
-              refine ⟨(thr.set .rbx 60).next, inOut_threads_succ (fun j => rfl) hthreads,
-                Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩), hmem⟩
+              refine ⟨⟨(thr.set .rbx 60).next, inOut_threads_succ (fun j => rfl) hthreads,
+                Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩), hmem⟩, hstop0⟩
               · show thr.rip + 1 = 1
                 rw [hrip]
               · show (thr.set .rbx 60).reg .rbx = 60
@@ -114,8 +114,8 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             · rw [hrip, hcode1] at hcode
               cases hcode
               cases hexec
-              refine ⟨(thr.set .rax 7).next, inOut_threads_succ (fun j => rfl) hthreads,
-                Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩)), hmem⟩
+              refine ⟨⟨(thr.set .rax 7).next, inOut_threads_succ (fun j => rfl) hthreads,
+                Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩)), hmem⟩, hstop0⟩
               · show thr.rip + 1 = 2
                 rw [hrip]
               · show (thr.set .rax 7).reg .rbx = 60
@@ -182,7 +182,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             · rw [hrip, hcode2] at hcode
               cases hcode
         | evict =>
-            exact ⟨thr, hthreads, hphase, hmem⟩
+            exact ⟨⟨thr, hthreads, hphase, hmem⟩, hstop0⟩
         | crash hcr =>
             exfalso
             have hmem : S.SEv.crash ∈ S.envSeq ((s, S.SEv.crash) :: rest) := by
@@ -203,7 +203,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             simp only [S.envSeq, List.filterMap_cons] at henv
             cases henv
         | spec hk hdone hblocked htrans _ =>
-            exact ⟨thr, hthreads, hphase, hmem⟩
+            exact ⟨⟨thr, hthreads, hphase, hmem⟩, hstop0⟩
         | outside hv =>
             rename_i party a v
             exfalso
@@ -214,9 +214,9 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             rw [henv] at hmem
             cases hmem
         | outsideRead =>
-            exact ⟨thr, hthreads, hphase, hmem⟩
+            exact ⟨⟨thr, hthreads, hphase, hmem⟩, hstop0⟩
         | sampled hcond hrun' hv hcast =>
-            exact ⟨thr, hthreads, hphase, hmem⟩
+            exact ⟨⟨thr, hthreads, hphase, hmem⟩, hstop0⟩
         | trap hk hdone hblocked hcode hnot _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
@@ -230,7 +230,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
             · rw [hrip, hcode2] at hcode
               cases hcode
         | flushDone hf =>
-            exact ⟨thr, hthreads, hphase, hmem⟩
+            exact ⟨⟨thr, hthreads, hphase, hmem⟩, hstop0⟩
         | wait hk hdone hcode hblocks hblocked _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
@@ -251,9 +251,9 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               rcases hcode with h | h <;> cases h
             · rw [hrip, hcode1] at hcode
               rcases hcode with h | h <;> cases h
-            · refine ⟨(⟨thr.rip, (fun q => if q = .rsp then thr.reg q else 0),
+            · refine ⟨⟨(⟨thr.rip, (fun q => if q = .rsp then thr.reg q else 0),
                   S.cmpFlags 0 0, [], true, thr.entry, thr.blocked⟩ : S.Thread),
-                ?_, Or.inr (Or.inr (Or.inr ⟨rfl, ?_, rfl⟩)), ?_⟩
+                ?_, Or.inr (Or.inr (Or.inr ⟨rfl, ?_, rfl⟩)), ?_⟩, hstop0⟩
               · intro j
                 by_cases hj : j = 0
                 · subst hj
@@ -308,7 +308,10 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
                 cases henc
             · rw [hdone_t] at hdone
               cases hdone
-      exact ih henv_rest hstate'
+        | stopNow _ _ hstopin _ =>
+            rw [hstop0] at hstopin
+            exact absurd hstopin List.not_mem_nil
+      exact ih henv_rest hstate'.1 hstate'.2
 /-- The start state satisfies the exchange-gadget invariant. -/
 theorem port6_start : Port6State (S.SState.start S.genericOs) :=
   ⟨S.Thread.start S.genericOs.startRegs S.genericOs.startFlags,
@@ -330,7 +333,8 @@ theorem port6_inv {img : S.SImage} {hw : S.SHw}
     (hrun : S.SRun img S.genericOs hw (S.SState.start S.genericOs) tr s)
     (henv : S.envSeq tr = []) :
     Port6State s :=
-  port6_preserve hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hspd hrun henv port6_start
+  (port6_preserve hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hspd hrun henv port6_start
+    rfl).1
 /-- The concrete run on undetecting hardware: the exchange executes, and the
     load reads the exchanged word `7` at `60`, recorded at context `0`. -/
 theorem port6_concrete {img : S.SImage}
