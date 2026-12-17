@@ -210,7 +210,7 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine ⟨Or.inl ⟨ba, gen, owner,
         dur (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false),
         (cellKindOf 2).withExec false, 0, ?_, hb512,
-        Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩, ?_⟩
+        Or.inr (Or.inr ⟨rfl, rfl⟩)⟩, ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · refine bInv_of_pc_range hM
           (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
@@ -242,7 +242,7 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine ⟨Or.inr (Or.inr (Or.inl ⟨512, (cellKindOf 2).withExec false, 0,
           dur (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false), ?_, ?_⟩)), ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
-      · exact Or.inl ⟨rfl, Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
+      · exact Or.inl ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
       · refine bInv_of_pc_range hM
           (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
             ⟨by omega, by omega⟩))
