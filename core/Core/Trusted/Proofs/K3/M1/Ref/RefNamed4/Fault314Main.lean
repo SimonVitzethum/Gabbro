@@ -380,9 +380,7 @@ theorem k3m1_nv314 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
       rw [r314mark_rowsOf hE] at hi
-      simp only [List.mem_singleton] at hi
-      subst hi
-      exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+      cases hi
     · rw [r314mark_os (M := M)]
       exact hblindH
   have hy314 : M.execsB r314mark h0 y314 := by
