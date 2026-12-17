@@ -53,6 +53,7 @@ theorem op_ne_released_of_ann_none {img : S.SImage} (hann : ∀ a, img.ann a = n
       | flushDone k a => simp only [S.STrace.op, htr] at hi; cases hi
       | wait k => simp only [S.STrace.op, htr] at hi; cases hi
       | offer k n => simp only [S.STrace.op, htr] at hi; cases hi
+      | stopNow j k => simp only [S.STrace.op, htr] at hi; cases hi
 
 /-- The declarations of the labelled header are printable, and the tagged text
     adds no device, operating-system or durable line. -/

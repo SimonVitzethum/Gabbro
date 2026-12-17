@@ -294,6 +294,7 @@ theorem error10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
 /-- Only spec and buffer/register/flags sample labels are probes. -/
 theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -332,6 +333,7 @@ theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
 /-- Only memory and stale sample labels are peeks. -/
 theorem peek10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -368,6 +370,7 @@ theorem peek10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
 /-- The mid-run test of S is false outside drains, samples and evictions. -/
 theorem midCan10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
@@ -392,6 +395,7 @@ theorem midCan10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
 /-- `Done` for the gadget thread characterizes address `3`: at every other
     gadget address its next step is silent. -/
