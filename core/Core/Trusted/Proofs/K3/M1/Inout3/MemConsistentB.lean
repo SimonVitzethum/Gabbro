@@ -384,6 +384,24 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq3
       · cases heq3
     · cases heq
+      rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
+        ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
+        ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
+        ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
+      · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
+          | .alloc _ _ _ _ _ _ k _ _ _ shp => k | _ => .data) heq3
+        cases hkind
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
+      · cases heq3
     · cases heq
     · cases heq
     · cases heq
