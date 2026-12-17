@@ -13,17 +13,17 @@ open Gabbro.Core.IdealRun
 
 /-!
   Done and not-done facts at `p_preempt` (assignment K3-W6b): context `0` is
-  done at the addresses whose instruction is visible (`2, 3, 4, 6, 7`) and
+  done at the addresses whose instruction is visible (`5, 6, 7, 9, 10`) and
   when it has ended, not done at its two `const`s; context `2` is done at its
-  send address `8` and when it has ended, not done at its jump with theEnded
+  send address `11` and when it has ended, not done at its jump with theEnded
   flag clear.
 -/
 
 /-- Context `0` is done at the visible addresses of `p_preempt` and when ended. -/
 theorem pm_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {u : CSys} (hu : PmInv u)
-    (hpc : (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨
-      (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨ u.ref.ended 0 = true) :
+    (hpc : (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨
+      (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨ u.ref.ended 0 = true) :
     Done (impl M p_preempt h) 0 u := by
   intro l v hstep hactor
   obtain ⟨-, -, hpcfact⟩ := implStep_pm_class hE hf hc hu hstep
@@ -65,10 +65,10 @@ theorem pm_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   · have hcontra := FamB.impl_actor_noise.symm.trans hactor
     cases hcontra
 
-/-- Context `2` is done at its send address `8` and when it has ended. -/
+/-- Context `2` is done at its send address `11` and when it has ended. -/
 theorem pm_done2 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {u : CSys} (hu : PmInv u)
-    (hpc : (u.ctl 2).pc = 8 ∨ u.ref.ended 2 = true) :
+    (hpc : (u.ctl 2).pc = 11 ∨ u.ref.ended 2 = true) :
     Done (impl M p_preempt h) 2 u := by
   intro l v hstep hactor
   obtain ⟨-, -, hpcfact⟩ := implStep_pm_class hE hf hc hu hstep
@@ -108,7 +108,7 @@ theorem pm_done2 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     stand there. -/
 theorem pm_not_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {u : CSys} (hu : PmInv u)
-    (hpc : (u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 5) :
+    (hpc : (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 8) :
     ¬ Done (impl M p_preempt h) 0 u := by
   intro hdone
   have hst0 : u.ref.started 0 = true := hu.1.1
@@ -140,8 +140,8 @@ theorem pm_not_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     · have hinstr1 : (M.code p_preempt).instr (u.ctl 0).pc =
           some (.const 0 0) := by
         rw [pPreempt_code_of hE, pPreempt_instr]
-        simp only [h1, show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-          show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+        simp only [h1, show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
+          show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
       simp only [readsOthers, hinstr1]
   obtain ⟨d, cell, wt, v, hcstep, -⟩ : ∃ d cell wt v,
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt)
@@ -164,23 +164,23 @@ theorem pm_not_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   rw [FamB.impl_visible_jump] at hvis
   exact Bool.false_ne_true hvis
 
-/-- The jump step of context `2` at address `9` of `p_preempt`. -/
+/-- The jump step of context `2` at address `12` of `p_preempt`. -/
 theorem pm_jump2_step {h : Hw} {u : CSys} (hu : PmInv u)
-    (hpc : (u.ctl 2).pc = 9) (hst2 : u.ref.started 2 = true)
+    (hpc : (u.ctl 2).pc = 12) (hst2 : u.ref.started 2 = true)
     (hend2 : u.ref.ended 2 = false) :
     ∃ d cell wt v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 2 none false d cell wt false)) v := by
-  have hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc = some (.jump 8) := by
+  have hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc = some (.jump 11) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((9 : Nat) = 1) by omega, show ¬ ((9 : Nat) = 2) by omega,
-      show ¬ ((9 : Nat) = 3) by omega, show ¬ ((9 : Nat) = 4) by omega,
-      show ¬ ((9 : Nat) = 5) by omega, show ¬ ((9 : Nat) = 6) by omega,
-      show ¬ ((9 : Nat) = 7) by omega, show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
+    simp only [show ¬ ((12 : Nat) = 4) by omega, show ¬ ((12 : Nat) = 5) by omega,
+      show ¬ ((12 : Nat) = 6) by omega, show ¬ ((12 : Nat) = 7) by omega,
+      show ¬ ((12 : Nat) = 8) by omega, show ¬ ((12 : Nat) = 9) by omega,
+      show ¬ ((12 : Nat) = 10) by omega, show ¬ ((12 : Nat) = 11) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 2 ((u.ctl 2).atJoin (elaborateText p_preempt))
-      (h.dur (.jump 8) (u.uarch (h.timingCell (u.ref.dom 2)))
-        (ctlView (u.ctl 2) (.jump 8))) u.wallTimeline
-      (.jump 8) none { ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 } :=
-    Exec.jump 8
+      (h.dur (.jump 11) (u.uarch (h.timingCell (u.ref.dom 2)))
+        (ctlView (u.ctl 2) (.jump 11))) u.wallTimeline
+      (.jump 11) none { ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 } :=
+    Exec.jump 11
   have hfin : ¬ CodeFinal (Decl.ofText p_preempt) u :=
     fun hfin => Bool.false_ne_true
       (hend2.symm.trans (hfin 2 hst2 (pPreempt_declAt.1 2)))
@@ -192,7 +192,7 @@ theorem pm_jump2_step {h : Hw} {u : CSys} (hu : PmInv u)
 /-- Context `2` is not done at its jump with the ended flag clear. -/
 theorem pm_not_done2 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {u : CSys} (hu : PmInv u)
-    (hpc : (u.ctl 2).pc = 9) (hst2 : u.ref.started 2 = true)
+    (hpc : (u.ctl 2).pc = 12) (hst2 : u.ref.started 2 = true)
     (hend2 : u.ref.ended 2 = false) :
     ¬ Done (impl M p_preempt h) 2 u := by
   intro hdone
@@ -204,12 +204,12 @@ theorem pm_not_done2 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     { h with isolated := fun _ => false, wall := fun _ => 0 }) hu hpc hst2 hend2
   have hro : readsOthers (M.code p_preempt) u (.act 2 none false d cell wt false) =
       false := by
-    have hinstr1 : (M.code p_preempt).instr (u.ctl 2).pc = some (.jump 8) := by
+    have hinstr1 : (M.code p_preempt).instr (u.ctl 2).pc = some (.jump 11) := by
       rw [pPreempt_code_of hE, pPreempt_instr]
-      simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, show ¬ ((9 : Nat) = 2) by omega,
-        show ¬ ((9 : Nat) = 3) by omega, show ¬ ((9 : Nat) = 4) by omega,
-        show ¬ ((9 : Nat) = 5) by omega, show ¬ ((9 : Nat) = 6) by omega,
-        show ¬ ((9 : Nat) = 7) by omega, show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
+      simp only [hpc, show ¬ ((12 : Nat) = 4) by omega, show ¬ ((12 : Nat) = 5) by omega,
+        show ¬ ((12 : Nat) = 6) by omega, show ¬ ((12 : Nat) = 7) by omega,
+        show ¬ ((12 : Nat) = 8) by omega, show ¬ ((12 : Nat) = 9) by omega,
+        show ¬ ((12 : Nat) = 10) by omega, show ¬ ((12 : Nat) = 11) by omega, ↓reduceIte]
     simp only [readsOthers, hinstr1]
   have hstepimpl : (impl M p_preempt h).step u (some pmJump2Label) v := by
     refine ⟨some (.act 2 none false d cell wt false), fun _ => 0, ?_, ?_⟩
