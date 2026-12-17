@@ -108,13 +108,17 @@ theorem keyFlowsInto_cellKey (cell : Cell) (owner : Domain) (label : Label) (kin
     keyFlowsInto (some (cellKey cell)) (some (label, owner, toCellKind kind exec)) =
       cell.keepsFor owner label kind exec := by
   show (decide (Flows cell.label label) &&
-      decide ((cell.owner, toCellKind cell.kind cell.exec) = (owner, toCellKind kind exec))) =
+      decide ((cell.owner, toCellKind cell.kind cell.exec) = (owner, toCellKind kind exec)) &&
+      decide (toCellKind cell.kind cell.exec = toCellKind kind exec)) =
     (decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
       decide (kind = .data → cell.exec = exec))
-  rw [Bool.and_assoc, Bool.and_assoc]
-  congr 1
   apply Bool.eq_iff_iff.mpr
   simp only [Bool.and_eq_true, decide_eq_true_eq, Prod.mk.injEq, toCellKind_eq_iff]
+  constructor
+  · rintro ⟨hF, ⟨⟨hO, hk, he⟩, -⟩⟩
+    exact ⟨hF, hO, hk, he⟩
+  · rintro ⟨hF, hO, hk, he⟩
+    exact ⟨hF, ⟨hO, hk, he⟩, hk, he⟩
 
 /-- The reading counts the creation of a cell as the durable cell created again exactly when A keeps its
     contents. -/
