@@ -97,9 +97,12 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     exact hE
   | free k =>
     obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) (t.cap k)
-    exact ⟨t.next, Ev.free c (t.cap k) (dur (.free k)) (joinLabel (joinLabel lb (t.capLab k)) t.ctlLab),
-      Emits.free (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) k lb hcl,
-      rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
+    refine ⟨t.next, .free c (t.cap k) (dur (.free k))
+      (joinLabel (joinLabel lb (t.capLab k)) t.ctlLab), ?_, rfl, fun w => Iff.rfl,
+      fun du pre' => Iff.rfl, hnext.lab'⟩
+    have hE := Emits.free (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
+      (t := t) k lb hcl
+    exact hE
   | load r k off order ty width =>
     have hloc : t.addr k off = l.addr k off := by
       show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
