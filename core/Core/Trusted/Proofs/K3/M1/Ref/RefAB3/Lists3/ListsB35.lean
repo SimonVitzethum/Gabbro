@@ -175,14 +175,14 @@ theorem rB13_joinAt2 : (elaborateText rB13).joinAt 2 = some 7 := by
 
 /-- The clock event of the erasure refuter: value `2`, the two
     ticks before it. -/
-def clockEvB13 : Ev := .clockRead 0 2
+def clockEvB13 : Ev := .clockRead 0 3
 
 /-- The store event of the erasure refuter: a sequentially
     consistent write of the clock value `2` at offset `512` (register
     `0`) through the allocated handle, at the top label, duration
     `1`, citing no answer. -/
 def storeEvB13 : Ev :=
-  .access ⟨0, 0, true⟩ ⟨0, .write, 512, .sc, 2, none, 1, 0, 1 <<< 64⟩ none 1
+  .access ⟨0, 0, true⟩ ⟨0, .write, 512, .sc, 3, none, 1, 0, 1 <<< 64⟩ none 1
 
 /-- The switch event of the erasure refuter: switch to domain `1`
     without erasing. -/
