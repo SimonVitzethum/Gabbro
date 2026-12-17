@@ -71,7 +71,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     · simp only [recvChoice] at hve1
       cases hve1
   subst hc0
-  have hendOfPc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 3 →
+  have hendOfPc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 7 →
       (lastState (M.init p_ends) h).ref.ended 0 = false := by
     intro h3
     rcases hinv0'.2.2.2.2.2 with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend, -⟩ |
@@ -133,7 +133,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
         (m := { m with payload := dd })
       have hidx : ({ m with payload := dd } : Msg).qid = 0 := hmq
       exact hidx ▸ h1
-    by_cases hpc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 3
+    by_cases hpc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 7
     · simp only [hpc3, if_true, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
         hnewestEq, hendOfPc3 hpc3, show ¬((7 : Nat) = 6) by omega, ↓reduceIte,
         Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
