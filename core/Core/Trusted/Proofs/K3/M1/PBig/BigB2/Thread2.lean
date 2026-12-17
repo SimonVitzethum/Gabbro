@@ -119,12 +119,12 @@ theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
 theorem succ_pc_value {x : Execution} {hashf : Nat → Nat → Nat} {c n : Nat} {t t' : TCtl}
     {ins : Instr} (hs : Silent x hashf c n t ins t') {m : Nat} (hm : t.pc = pBigBase + m)
     (hkB : ∀ k, (ins = .jump k ∨ ∃ r, ins = .branch r k) → pBigBase ≤ k) :
-    ∃ k, t'.pc = k ∧ (k = t.pc + 1 ∨ pBigBase ≤ k) := by
+    ∃ k, t'.pc = k ∧ (k = t.pc + 1 ∨ ∃ off, k = pBigBase + off) := by
   cases hs with
   | const r v => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
   | arith o r a b => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
-  | jump k => exact ⟨k, rfl, Or.inr (hkB k (Or.inl rfl))⟩
-  | branchTaken r k _ => exact ⟨k, rfl, Or.inr (hkB k (Or.inr ⟨r, rfl⟩))⟩
+  | jump k => exact ⟨k, rfl, Or.inr ⟨k - pBigBase, by have := hkB k (Or.inl rfl); omega⟩⟩
+  | branchTaken r k _ => exact ⟨k, rfl, Or.inr ⟨k - pBigBase, by have := hkB k (Or.inr ⟨r, rfl⟩); omega⟩⟩
   | branchNext r k _ => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
   | take mm q j msg _ _ _ _ _ => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
   | takeNone mm q _ => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
