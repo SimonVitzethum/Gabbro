@@ -350,13 +350,13 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
       · show ((l0.withCap k noCap).withCapLab k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab)
           u.ref.shapeLab)).capLab r = 0
         by_cases hr : r = k
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab) u.ref.shapeLab) r = 0
           rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 := by
             rw [hl0]
             exact (hu.labs 0 sizeR).1
           exact joinLabel_eq_zero (joinLabel_eq_zero hlab0 hctlLab) hu.shapeLab
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab) u.ref.shapeLab) r = 0
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.1
       · show ((l0.withCap k noCap).withCapLab k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab)
@@ -446,13 +446,13 @@ theorem inv_allocSFailStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st 
       · show ((l0.withCap k noCap).withCapLab k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab)
           u.ref.shapeLab)).capLab r = 0
         by_cases hr : r = k
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab) u.ref.shapeLab) r = 0
           rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 := by
             rw [hl0]
             exact (hu.labs 0 sizeR).1
           exact joinLabel_eq_zero (joinLabel_eq_zero hlab0 hctlLab) hu.shapeLab
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab) u.ref.shapeLab) r = 0
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.1
       · show ((l0.withCap k noCap).withCapLab k (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab)
