@@ -201,9 +201,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [hpc, term_instr_elab]
           simp only [show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 5 := by
+        have hpc1 : (u1.ctl 0).pc = 9 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 5
+          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 9
           rw [hpcA, hpc]
         simp only [termFuel_pc5 hpc1, termFuel_pc4 hpc]
         omega
@@ -212,9 +212,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           simp only [show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega,
             ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 6 := by
+        have hpc1 : (u1.ctl 0).pc = 10 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 6
+          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 10
           rw [hpcA, hpc]
         simp only [termFuel_pc6 hpc1, termFuel_pc5 hpc]
         omega
@@ -223,9 +223,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           simp only [show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
             show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 7 := by
+        have hpc1 : (u1.ctl 0).pc = 11 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 7
+          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 11
           rw [hpcA, hpc]
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
           have hclass := term_class hf hc hu' hstep
@@ -238,9 +238,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           simp only [show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
             show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 8 := by
+        have hpc1 : (u1.ctl 0).pc = 12 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 8
+          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 12
           rw [hpcA, hpc]
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
           have hclass := term_class hf hc hu' hstep
@@ -258,9 +258,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
             show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 9 := by
+        have hpc1 : (u1.ctl 0).pc = 13 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 9
+          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 13
           rw [hpcA, hpc]
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
           have hclass := term_class hf hc hu' hstep
@@ -284,7 +284,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           obtain ⟨r', vv', d', cell', w', rd', hev⟩ := actChoice_event_some hi
           exact (hclass.2.1 r' vv' d' cell' w' rd' hev).2.2.2.1.2 (by omega)
         by_cases h0 : (u.ctl 0).reg 2 = 0
-        · have hpc1 : (u1.ctl 0).pc = 10 := by
+        · have hpc1 : (u1.ctl 0).pc = 14 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           have h6 : 6 * ((u.ctl 0).reg 3) ≤ 57 :=
@@ -293,7 +293,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             rw [Nat.add_comm (57 - 6 * ((u.ctl 0).reg 3)) 1, ← Nat.add_sub_assoc h6 1]
           rw [termFuel_pc10 hpc1, termFuel_pc9 hpc, hreg3, heq]
           exact Nat.lt_succ_self _
-        · have hpc1 : (u1.ctl 0).pc = 13 := by
+        · have hpc1 : (u1.ctl 0).pc = 17 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           have h6 : 6 * ((u.ctl 0).reg 3) ≤ 54 := Nat.mul_le_mul le_rfl h3le
@@ -309,9 +309,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             show ¬((14 : Nat) = 11) by omega, show ¬((14 : Nat) = 12) by omega,
             show ¬((14 : Nat) = 13) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 11 := by
+        have hpc1 : (u1.ctl 0).pc = 15 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 11
+          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 15
           rw [hpcA, hpc]
         have hvreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1 := by
           have hclass := term_class hf hc hu' hstep
@@ -342,9 +342,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             show ¬((15 : Nat) = 11) by omega, show ¬((15 : Nat) = 12) by omega,
             show ¬((15 : Nat) = 13) by omega, show ¬((15 : Nat) = 14) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 12 := by
+        have hpc1 : (u1.ctl 0).pc = 16 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 12
+          show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 16
           rw [hpcA, hpc]
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
           have hclass := term_class hf hc hu' hstep
@@ -366,12 +366,12 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           obtain ⟨r', vv', d', cell', w', rd', hev⟩ := actChoice_event_some hi
           exact (hclass.2.1 r' vv' d' cell' w' rd' hev).2.2.2.1.2 (by omega)
         by_cases h0 : (u.ctl 0).reg 6 = 0
-        · have hpc1 : (u1.ctl 0).pc = 13 := by
+        · have hpc1 : (u1.ctl 0).pc = 17 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           rw [termFuel_pc13 hpc1, termFuel_pc12 hpc]
           exact lt_of_lt_of_le (by omega) (Nat.le_add_right _ _)
-        · have hpc1 : (u1.ctl 0).pc = 7 := by
+        · have hpc1 : (u1.ctl 0).pc = 17 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           have heq : 1 + 6 * (10 - ((u.ctl 0).reg 3)) =

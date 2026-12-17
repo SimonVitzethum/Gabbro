@@ -211,7 +211,7 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
             show ¬((12 : Nat) = 10) by omega,
             show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
             show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-            show ¬((9 : Nat) = 6) by omega]
+            show ¬((13 : Nat) = 10) by omega]
       rw [hBeq]
     · exact absurd hform (hnoPre ch' hmem c0 0 vv d cell w rd)
     · exact absurd hprog hnoProg
