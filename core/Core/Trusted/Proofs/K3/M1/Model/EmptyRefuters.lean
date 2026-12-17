@@ -81,9 +81,9 @@ theorem r277_instr0 : (elaborateText r277).instr 0 = some (.const 0 7) := by
 theorem r277_not_mem_L : r277 ∉ L := by
   intro hx
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r277
-  · have hi := congrArg (fun t => (elaborateText t).instr 0) h
-    rw [r277_instr0, p0_instr0] at hi
-    simp only [Option.some.injEq, reduceCtorEq] at hi
+  · have hi := congrArg declLines h
+    rw [declLines_r277, p0_declLines] at hi
+    simp only [p0D, List.cons_ne_nil] at hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r277, rawLines_length_p_inout] at hl
     omega
@@ -113,9 +113,9 @@ theorem r280_instr0 : (elaborateText r280).instr 0 = some (.const 0 0) := by
 theorem r280_not_mem_L : r280 ∉ L := by
   intro hx
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r280
-  · have hi := congrArg (fun t => (elaborateText t).instr 0) h
-    rw [r280_instr0, p0_instr0] at hi
-    simp only [Option.some.injEq, reduceCtorEq] at hi
+  · have hi := congrArg declLines h
+    rw [declLines_r280, p0_declLines] at hi
+    simp only [p0D, List.cons_ne_nil] at hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r280, rawLines_length_p_inout] at hl
     omega
@@ -145,9 +145,9 @@ theorem r335_instr0 : (elaborateText r335).instr 0 = some (.const 0 (2 ^ 64)) :=
 theorem r335_not_mem_L : r335 ∉ L := by
   intro hx
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r335
-  · have hi := congrArg (fun t => (elaborateText t).instr 0) h
-    rw [r335_instr0, p0_instr0] at hi
-    simp only [Option.some.injEq, reduceCtorEq] at hi
+  · have hi := congrArg declLines h
+    rw [declLines_r335, p0_declLines] at hi
+    simp only [p0D, List.cons_ne_nil] at hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r335, rawLines_length_p_inout] at hl
     omega
@@ -179,10 +179,9 @@ theorem r305_instr0 : (elaborateText r305).instr 0 = some (.send 0 0 1 0 false n
 theorem r305_not_mem_L : r305 ∉ L := by
   intro hx
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r305
-  · have hi := congrArg (fun t => (elaborateText t).instr 0) h
-    rw [r305_instr0, p0_instr0] at hi
-    simp only [Option.some.injEq, Instr.send.injEq] at hi
-    omega
+  · have hi := congrArg declLines h
+    rw [declLines_r305, p0_declLines] at hi
+    simp only [p0D, List.cons_ne_nil] at hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r305, rawLines_length_p_inout] at hl
     omega
