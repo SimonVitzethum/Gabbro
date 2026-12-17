@@ -25,7 +25,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
       m.label = 0 ∧ m.payload < 2 ^ 64) {c : Ctx} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) hw c t evs →
       SessGenBInv outFirst t →
-      (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 1 ∧ t.owed = none) ∨
+      (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 4 ∧ t.owed = none) ∨
         ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
       (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
         Thread x (M.code txt) hw c t2 evs2 ∧ SessGenBInv outFirst t2 ∧
@@ -47,7 +47,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
         (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩)} : TCtl)),
         (∀ p ∈ evs, p.2 = .ask c 0 →
           (({t' with owed := (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
-            w, false⟩)} : TCtl).pc = 1 ∧
+            w, false⟩)} : TCtl).pc = 4 ∧
             ({t' with owed := (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
               w, false⟩)} : TCtl).owed = none) ∨
           ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
@@ -61,12 +61,12 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
       · cases hleft.2
       · exact Or.inr hright
     have htr : ∀ {u : TCtl}, u.owed ≠ none →
-        ((∀ p ∈ evs, p.2 = .ask c 0 → (u.pc = 1 ∧ u.owed = none) ∨
+        ((∀ p ∈ evs, p.2 = .ask c 0 → (u.pc = 4 ∧ u.owed = none) ∨
           ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
         (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
           Thread x (M.code txt) hw c t2 evs2 ∧ SessGenBInv outFirst t2 ∧
           t2.owed ≠ none)) →
-        (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 1 ∧ t.owed = none) ∨
+        (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 4 ∧ t.owed = none) ∨
           ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
         (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
           Thread x (M.code txt) hw c t2 evs2 ∧ SessGenBInv outFirst t2 ∧
@@ -121,7 +121,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
             simp only [Option.some.injEq, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl⟩ := h2
             exact ⟨hqid0, hlabm, hpaym⟩
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
         | takeNone m q _ =>
           refine htr ?_ (hcontra ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
@@ -142,7 +142,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
             exact hmsg r hr
           · intro pp mm h
             cases h
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
       · rw [rins] at hs
         cases hs with
@@ -170,7 +170,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
                   hctlLab, joinLabel_zero_zero]
             · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
               exact hlab r
-          · show t.pc + 1 = 4
+          · show t.pc + 1 = 7
             rw [hpc]
       · rw [rins] at hs
         cases hs
@@ -218,7 +218,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
           | send qq pp lbl ch rel auth ai hA =>
             obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
               Or.inr (Or.inl ⟨_, rfl, rins, rfl, by
-                show t.pc + 1 = 2
+                show t.pc + 1 = 5
                 rw [hpc]⟩)⟩
             refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
             · simp only [List.mem_cons] at hp
@@ -243,7 +243,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
           | ask qq =>
             obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
               Or.inr (Or.inl ⟨_, rfl, rins, rfl, by
-                show t.pc + 1 = 2
+                show t.pc + 1 = 5
                 rw [hpc]⟩)⟩
             refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
             · simp only [List.mem_cons] at hp
@@ -262,7 +262,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
                     hw.timingCell dm, w, false⟩)}, evs, rfl, hcont, ?_, ?_⟩
                 · refine ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1, ?_⟩
                   refine Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)
-                  show t.pc + 1 = 2
+                  show t.pc + 1 = 5
                   rw [hpc]
                 · simp only [ne_eq, Option.some_ne_none, not_false_eq_true]
               · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
@@ -278,7 +278,7 @@ theorem thread_sessGen_ask_props {M : CodeModel} {txt : String} {outFirst : Bool
           obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
               ⟨_, rfl, rins, rfl, by
-                show t.pc + 1 = 5
+                show t.pc + 1 = 8
                 rw [hpc]⟩)))))))⟩
           refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
           · simp only [List.mem_cons] at hp
