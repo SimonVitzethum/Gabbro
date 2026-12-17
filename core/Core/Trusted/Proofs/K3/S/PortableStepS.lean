@@ -73,6 +73,7 @@ theorem transfer_exec_mov {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     (hteq : threadEqMod t u)
     (hcode : (M0.simage p0).code t.rip = some (.movRI d imm))
     (hdone : t.done = false) (hblocked : t.blocked = false) (hbuf : t.buf = [])
+    (hstopn : (0 : Nat) ∉ s.stopping)
     (hexec : S.Exec hw s.starts s.mem t (.movRI d imm) t' m') :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip) s'_next ∧
       stateEqMod ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem,
@@ -105,9 +106,9 @@ theorem transfer_exec_mov {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
       rw [← hteq.2.2.1, hbuf]
       exact Nat.zero_le _
     · rw [← heq.2.2.2.2.2.2]
-      assumption
+      exact hstopn
   refine ⟨_, hstep', ?_, ?_⟩
-  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2, heq.2.2.2.2.2.1, heq.2.2.2.2.2.2⟩
+  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2.1, heq.2.2.2.2.2.1, heq.2.2.2.2.2.2⟩
     · intro j u1 u2 hu1 hu2
       by_cases hj : j = 0
       · subst hj
@@ -144,6 +145,7 @@ theorem transfer_exec_jmp {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     (hteq : threadEqMod t u)
     (hcode : (M0.simage p0).code t.rip = some (.jmp 0))
     (hdone : t.done = false) (hblocked : t.blocked = false) (hbuf : t.buf = [])
+    (hstopn : (0 : Nat) ∉ s.stopping)
     (hexec : S.Exec hw s.starts s.mem t (.jmp 0) t' m') :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip) s'_next ∧
       stateEqMod ⟨fun j => if j = 0 then some ({ t with rip := 0 } : S.Thread) else s.threads j,
@@ -175,9 +177,9 @@ theorem transfer_exec_jmp {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
       rw [← hteq.2.2.1, hbuf]
       exact Nat.zero_le _
     · rw [← heq.2.2.2.2.2.2]
-      assumption
+      exact hstopn
   refine ⟨_, hstep', ?_, ?_⟩
-  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2, heq.2.2.2.2.2.1, heq.2.2.2.2.2.2⟩
+  · refine ⟨?_, ?_, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2.1, heq.2.2.2.2.2.1, heq.2.2.2.2.2.2⟩
     · intro j u1 u2 hu1 hu2
       by_cases hj : j = 0
       · subst hj
@@ -227,6 +229,7 @@ theorem envSeq_cons_none {s : S.SState} {e : S.SEv} {tr : S.STrace}
       simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
   | wait k => simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
   | offer k n => simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+  | stopNow j k => simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
 
 /-- Transfer of the output call across hardware. -/
 theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
@@ -344,7 +347,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       cases hb
     · intro p hp
       exact (List.not_mem_nil hp).elim
-    · rw [hraax, hargs, hview, ← heq.2.2.2.2]
+    · rw [hraax, hargs, hview, ← heq.2.2.2.2.1]
       exact hans
     · rw [← heq.2.2.2.2.2.2]
       exact hstopn
@@ -397,7 +400,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
     · simp only [S.callState, hstop, hstop', hrng, hrng']
       exact heq.2.2.1
     · simp only [S.callState, hrng, hrng']
-      exact heq.2.2.2.2
+      exact heq.2.2.2.2.1
     · simp only [S.callState, heq.2.2.2.2.2.1]
     · simp only [S.callState, hstop, hstop']
       exact heq.2.2.2.2.2.2
