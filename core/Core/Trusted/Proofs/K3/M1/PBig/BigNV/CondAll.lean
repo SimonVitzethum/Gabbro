@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.Inv
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ClassLow
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ClassHigh
 public import Mathlib.Tactic.IntervalCases
@@ -90,13 +91,14 @@ theorem pBig_instr_class {M : CodeModel} (hM : M.elaborate = elaborateText) {pc 
       pc = pBigBase + 109 ∨ pc = pBigBase + 112 ∨ pc = pBigBase + 129) →
       ∃ r tg, i = .branch r tg ∧ tg = pc + 2 ∧ (r = 5 ∨ r = 8 ∨ r = 9)) := by
   have hb : pBigBase = 4 := pBigBase_eq
-  have hmain := by
-    by_cases hlow : pc ≤ pBigBase + 93
-    · exact pBig_class_low hM hi hpcrange hlow
-    · exact pBig_class_high hM hi hpcrange (by omega)
-  obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11⟩ := hmain
-  refine ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, ?_⟩
-  intro hpc
+  have h12 :     ((pc = pBigBase + 1 ∨ pc = pBigBase + 6 ∨ pc = pBigBase + 9 ∨
+      pc = pBigBase + 12 ∨ pc = pBigBase + 24 ∨ pc = pBigBase + 31 ∨
+      pc = pBigBase + 40 ∨ pc = pBigBase + 49 ∨ pc = pBigBase + 54 ∨
+      pc = pBigBase + 62 ∨ pc = pBigBase + 71 ∨ pc = pBigBase + 80 ∨
+      pc = pBigBase + 88 ∨ pc = pBigBase + 96 ∨ pc = pBigBase + 102 ∨
+      pc = pBigBase + 109 ∨ pc = pBigBase + 112 ∨ pc = pBigBase + 129) →
+      ∃ r tg, i = .branch r tg ∧ tg = pc + 2 ∧ (r = 5 ∨ r = 8 ∨ r = 9)) := by
+    intro hpc
 
   rcases hpc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · have hs : pBigS[1]? = some (.branch (.num 5) 7) := by
@@ -297,6 +299,15 @@ theorem pBig_instr_class {M : CodeModel} (hM : M.elaborate = elaborateText) {pc 
     rw [hi] at hi2
     simp only [Option.some.injEq] at hi2
     exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+
+
+  by_cases hlow : pc ≤ pBigBase + 93
+  · obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11⟩ :=
+      pBig_class_low hM hi hpcrange hlow
+    exact ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, h12⟩
+  · obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11⟩ :=
+      pBig_class_high hM hi hpcrange (by omega)
+    exact ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, h12⟩
 
 /-- The instruction conditions of `p_big` at every body address but the lock
     address `135` and the stop address: allocation size registers hold `0` or
