@@ -22,22 +22,22 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
     {a : Nat} (ha : a < 2 ^ 64) {h : List Choice}
     (hr : Reached (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h) :
     InvPriv (lastState (M.init p_priv) h) ∧
-    ((((lastState (M.init p_priv) h).ctl 0).pc = 4 + actsCount 0 h ∧
+    ((((lastState (M.init p_priv) h).ctl 0).pc = 10 + actsCount 0 h ∧
         (lastState (M.init p_priv) h).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h).ctl 0).pc = 29 ∧
+      (((lastState (M.init p_priv) h).ctl 0).pc = 35 ∧
         (lastState (M.init p_priv) h).ref.ended 0 = true ∧ actsCount 0 h = 26)) ∧
     (∀ q, newestReceived (lastState (M.init p_priv) h).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h = 0) ∧
     (∀ ch ∈ h, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0)) ∧
-    (8 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 0 h) ∧
-    (11 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 1 h) ∧
-    (14 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 2 h) := by
+    (20 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 0 h) ∧
+    (17 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 1 h) ∧
+    (20 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 2 h) := by
   induction hr with
   | nil =>
-    have hpc0 : ((M.init p_priv).ctl 0).pc = 4 := priv_pc_init hE
-    have hpc0' : ((lastState (M.init p_priv) ([] : List Choice)).ctl 0).pc = 4 := hpc0
+    have hpc0 : ((M.init p_priv).ctl 0).pc = 10 := priv_pc_init hE
+    have hpc0' : ((lastState (M.init p_priv) ([] : List Choice)).ctl 0).pc = 10 := hpc0
     have hinit : M.init p_priv =
         codeInit (elaborateText p_priv) (fun _ => 0) none := by
       simp only [CodeModel.init, CodeModel.initDom, priv_code_eq hE, pPriv_text.2.2.2.2]
@@ -163,7 +163,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               simp only [Option.some.injEq] at heq
               cases heq
         · intro hle
-          by_cases hpc7 : (u.ctl 0).pc = 7
+          by_cases hpc7 : (u.ctl 0).pc = 13
           · have hi7 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 7) := by
               rw [hpc7]
               exact priv_instr_ask7
@@ -182,7 +182,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               · omega
             omega
         · intro hle
-          by_cases hpc10 : (u.ctl 0).pc = 10
+          by_cases hpc10 : (u.ctl 0).pc = 16
           · have hi10 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 8) := by
               rw [hpc10]
               exact priv_instr_ask8
@@ -201,7 +201,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               · omega
             omega
         · intro hle
-          by_cases hpc13 : (u.ctl 0).pc = 13
+          by_cases hpc13 : (u.ctl 0).pc = 19
           · have hi13 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 9) := by
               rw [hpc13]
               exact priv_instr_ask9
