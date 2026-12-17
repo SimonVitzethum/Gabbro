@@ -29,7 +29,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hthreads : s'.threads = fun j => if j = k then some t' else s.threads j)
     (hflushing : s'.flushing = s.flushing) :
     bigInv s' ∧ bigClass (.exec k t.rip) := by
-  obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
+  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩ := hinv
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -52,7 +52,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       tg ≠ 437 := by
     intro cc tg htg
     exact bigTargets_facts ((bigTemplate_facts ho).2.2 cc tg (by rw [htg]))
-  refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+  refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, ⟨rfl, hrip8⟩⟩
   · intro j hj
     rw [hthreads]
     change (if j = 0 then some t' else s.threads j) = none
