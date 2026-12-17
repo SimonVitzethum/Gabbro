@@ -226,7 +226,7 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3),
       readsFrom u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3), 1, 0, 0⟩, none, d,
       cell, rfl, rfl, husable, hcell, hkind, hsize, hlabel, hexecf, ?_, haddr, rfl, rfl, rfl,
-      rfl, ?_, hu.durRegion⟩
+      Or.inl rfl, ?_, hu.durRegion⟩
     · rw [haddr]
       show cell.layout ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc -
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
