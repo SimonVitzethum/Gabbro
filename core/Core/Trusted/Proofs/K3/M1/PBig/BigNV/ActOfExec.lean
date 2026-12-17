@@ -31,7 +31,7 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) i (touchOf (u.ctl 0) l i))
         i.readsArrival)) v ∧ PBigInv v ∧ (v.ctl 0).pc = l.pc ∧
-      v.ctl 0 = upd u.ctl 0 l ∧
+      v.ctl 0 = upd u.ctl 0 l 0 ∧
       v.ref = Step.apply (applyOpt u.ref r)
         (.tick 0 (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
           i.readsArrival) := by
