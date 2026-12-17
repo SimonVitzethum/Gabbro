@@ -133,7 +133,7 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ <;> cases heq
   have hNoLeak : NoLeak x := by
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c hhh _ hholds _
       obtain ⟨s, -, hgives, -⟩ := hholds
       rcases hgives with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
@@ -146,6 +146,10 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     · intro i c l r _
       exact ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
         fun w hw => (hno_lockWait w c l hw).elim⟩
+    · intro i c d _ hi
+      exact (hno_switch i c d hi).elim
+    · intro i c d l r hi
+      exact (hno_switch i c d hi).elim
     · intro i c0 c hs l r hi
       exact (hno_preempt i c0 c hs hi).elim
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
