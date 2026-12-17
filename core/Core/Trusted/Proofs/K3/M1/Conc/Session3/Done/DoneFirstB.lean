@@ -218,14 +218,14 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       Or.inl rfl⟩
     exact Or.inr (Or.inl ⟨_, rfl, ht'.2.1⟩)
   · -- At the jump: its tick alone.
-    set tickEv : Ev := .tick 0 (hw.dur (Instr.jump 2) (cellFold (hw.timingCell 0) (evList y))
-      (t.view (Instr.jump 2))) (Instr.jump 2).readsArrival with htickdef
+    set tickEv : Ev := .tick 0 (hw.dur (Instr.jump 5) (cellFold (hw.timingCell 0) (evList y))
+      (t.view (Instr.jump 5))) (Instr.jump 5).readsArrival with htickdef
     have huarch0 : (Execution.ofList (evList y ++ [tickEv]) (M.initDom txt) none).uarchAt
         (evList y).length (hw.timingCell 0) = cellFold (hw.timingCell 0) (evList y) :=
       sess_uarchAt_append_take
     refine ⟨t, tickEv, Or.inl rfl, ?_, ?_, rfl, Or.inl ?_⟩
     · refine Thread.silent 0 (cellFold (hw.timingCell 0) (evList y)) h0 ?_
-        (Silent.jump 2) ?_ ?_
+        (Silent.jump 5) ?_ ?_
       · rw [hpc]
         exact F.instrJump
       · exact sess_domainAt_append (F.domainsF 0) hL (fun e he => by
