@@ -265,7 +265,7 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     exact Or.inl ⟨size, _, label, _, purpose, dur, _, shp, hev, rfl⟩
   | grant c0 d cap0 auth shp =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inr (Or.inl ⟨c0, auth, shp, hev⟩)
+    exact Or.inr (Or.inl ⟨c0, _, shp, hev⟩)
   | share c0 d cap0 shp =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inr (Or.inr (Or.inl ⟨c0, shp, hev⟩))
