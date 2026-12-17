@@ -236,14 +236,18 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hstart2 : v2.ref.started 0 = true := by
     rw [href2]
     show (Step.apply (Step.apply v1.ref
-      (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false)) (.tick 0 _ _)).started 0 =
+      (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false
+      joinLabel (((v1.ctl 0).atJoin (M.code r18)).lab 0)
+        (((v1.ctl 0).atJoin (M.code r18)).ctlLab))) (.tick 0 _ _)).started 0 =
       true
     rw [(apply_tick_fields _ 0 _ _).2.2.1]
     exact hstart1
   have hend2 : v2.ref.ended 0 = false := by
     rw [href2]
     show (Step.apply (Step.apply v1.ref
-      (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false)) (.tick 0 _ _)).ended 0 =
+      (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false
+      joinLabel (((v1.ctl 0).atJoin (M.code r18)).lab 0)
+        (((v1.ctl 0).atJoin (M.code r18)).ctlLab))) (.tick 0 _ _)).ended 0 =
       false
     rw [(apply_tick_fields _ 0 _ _).2.2.2.1]
     exact hend1
@@ -373,7 +377,8 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
       [.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
           (ctlView ((M.init r18).ctl 0) (.const 0 512))) false,
         .touch 0 cell1 w1,
-        .alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false,
+        .alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false
+        joinLabel (((v1.ctl 0).atJoin (M.code r18)).lab 0) (((v1.ctl 0).atJoin (M.code r18)).ctlLab),
         .tick 0 d2 (Instr.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival,
         .touch 0 cell2 w2,
         .tick 0 dB (Instr.branch 3 5).readsArrival,
@@ -390,7 +395,8 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
             (ctlView ((M.init r18).ctl 0) (.const 0 512))) false))
           (.touch 0 cell1 w1))
-          (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false))
+          (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false
+          joinLabel (((v1.ctl 0).atJoin (M.code r18)).lab 0) (((v1.ctl 0).atJoin (M.code r18)).ctlLab)))
           (.tick 0 d2 (Instr.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival))
           (.touch 0 cell2 w2))
           (.tick 0 dB (Instr.branch 3 5).readsArrival))
@@ -409,7 +415,8 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
             (ctlView ((M.init r18).ctl 0) (.const 0 512))) false,
           .touch 0 cell1 w1,
-          .alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false,
+          .alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false
+          joinLabel (((v1.ctl 0).atJoin (M.code r18)).lab 0) (((v1.ctl 0).atJoin (M.code r18)).ctlLab),
           .tick 0 d2 (Instr.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival,
           .touch 0 cell2 w2,
           .tick 0 dB (Instr.branch 3 5).readsArrival,
@@ -433,12 +440,14 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (fun _ => some (0, 1)), false⟩ := by
       rw [href2]
       show (Step.apply (Step.apply v1.ref
-        (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false))
+        (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false
+        joinLabel (((v1.ctl 0).atJoin (M.code r18)).lab 0) (((v1.ctl 0).atJoin (M.code r18)).ctlLab)))
         (.tick 0 d2 (Instr.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival)).cells 0 =
         some ⟨512, v1.ref.dom 0, (v1.ref.cells 0).elim 0 (fun c => c.gen + 1), 1, .data, 0,
           .live, (fun _ => some (0, 1)), false⟩
       rw [(apply_tick_fields _ 0 _ _).1,
-        (apply_alloc_fields v1.ref 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false).1]
+        (apply_alloc_fields v1.ref 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false
+        joinLabel (((v1.ctl 0).atJoin (M.code r18)).lab 0) (((v1.ctl 0).atJoin (M.code r18)).ctlLab)).1]
       exact updAtSelf _ _ _
     rw [href3', (apply_tick_fields _ 0 _ _).1, hrefB', (apply_tick_fields _ 0 _ _).1]
     exact e2
