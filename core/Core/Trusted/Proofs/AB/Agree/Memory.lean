@@ -262,7 +262,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       obtain ⟨_, bx, _, _, _, _, _, _, _, _, hex, _, _, _, hstx, cellx, hcx, hlx, _⟩ := F x hx
       obtain ⟨cy, by', sy, gy, lby, ky, py, dy, lyy, _, hey, hyi, _, _, _, _, _, _, _, _, _⟩ := F y hy
       rw [(hbase _ _ _ _ _ _ _ _ _ _ _ hex).1, (hbase _ _ _ _ _ _ _ _ _ _ _ hey).1] at heq
-      obtain ⟨kd, ex, hry, _, _⟩ := run_alloc_of hey
+      obtain ⟨kd, ex, _, hry, _, _⟩ := run_alloc_of hey
       have hyl' : y < run.length := (List.getElem?_eq_some_iff.mp hry).1
       have hms := allSteps_at hR.guar.memorySafe hyl'
       rw [List.getElem?_eq_getElem hyl'] at hry
@@ -291,15 +291,15 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             S.cells b = some cell ∧ cell.state = .live ∧ cell.owner = d := by
         intro b hb
         obtain ⟨a, ha, hab⟩ := List.mem_map.mp hb
-        obtain ⟨_, base, _, _, _, _, _, _, _, he, hs, cell, hc, hl, ho, _⟩ := cellAtS a ha
+        obtain ⟨_, base, _, _, _, _, _, _, _, _, he, hs, cell, hc, hl, ho, _⟩ := cellAtS a ha
         rw [← hab, (hbase _ _ _ _ _ _ _ _ _ _ _ he).1]
         exact ⟨hs, cell, hc, hl, ho⟩
       have hsum := hS _ hnodup hmem
       rw [List.map_map] at hsum
       rw [map_eq_on (a0 :: rest) (fun a ha => ?_)]
       · exact hsum
-      · obtain ⟨_, base, size, _, _, _, _, _, _, _, _, he, _, cell, hc, _, _, hsz⟩ := cellAtS a ha
-        obtain ⟨hb, hs⟩ := hbase _ _ _ _ _ _ _ _ _ _ he
+      · obtain ⟨_, base, size, _, _, _, _, _, _, _, he, _, cell, hc, _, _, hsz⟩ := cellAtS a ha
+        obtain ⟨hb, hs⟩ := hbase _ _ _ _ _ _ _ _ _ _ _ he
         show (readX dom dR run).allocSize a = (S.cells (allocBase (readX dom dR run) a)).elim 0 Cell.size
         rw [hs, hb, hc, ← hsz]
         rfl
@@ -334,7 +334,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           have hbeq : base ≠ base0 := by
             intro hb2
             exact two a i ha hcase hai'
-              (by rw [(hbase _ _ _ _ _ _ _ _ _ _ _ he).1, (hbase _ _ _ _ _ _ _ _ _ _ he0).1, hb2])
+              (by rw [(hbase _ _ _ _ _ _ _ _ _ _ _ he).1, (hbase _ _ _ _ _ _ _ _ _ _ _ he0).1, hb2])
           have hcell1 : ((State.empty dom dR).after (run.take (i + 1))).cells base = some cell := by
             rw [after_succ _ run hil, Option.some.inj hra0, apply_alloc_cells, if_neg hbeq, hst i hai' (Nat.le_refl i)]
             exact hc
