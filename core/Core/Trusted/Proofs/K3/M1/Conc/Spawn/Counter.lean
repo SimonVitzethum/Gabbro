@@ -33,8 +33,7 @@ theorem pm_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
       rcases hi with rfl | rfl | rfl
       · exact hh.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
       · exact hh.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
-      · exact hh.1 18 (by rw [p0_rowsOf]
-          exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+      · exact hh.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     · rw [hh.2.2, hos, hos0]
   exact ⟨h, hrows, p0_rowsHold_faultfree hh⟩
 
