@@ -24,14 +24,14 @@ def eR1 : Event := ⟨1, .read, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The erase run. -/
 def evsEr : List Ev :=
-  [.spawn 0 1 0, .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 0 1 hC, .access hC eR1 none 0,
+  [.spawn 0 1 0, .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 0 1 hC 0, .access hC eR1 none 0,
     .erase 0 hC]
 
 def xEr : Execution := Execution.ofList evsEr (fun _ => 0)
 
 theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
     (i = 0 ∧ e = .spawn 0 1 0) ∨ (i = 1 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-      (i = 2 ∧ e = .share 0 1 hC) ∨ (i = 3 ∧ e = .access hC eR1 none 0) ∨ (i = 4 ∧ e = .erase 0 hC) := by
+      (i = 2 ∧ e = .share 0 1 hC 0) ∨ (i = 3 ∧ e = .access hC eR1 none 0) ∨ (i = 4 ∧ e = .erase 0 hC) := by
   intro i e h
   have h' : evsEr[i]? = some e := h
   have hlt : i < 5 := (List.getElem?_eq_some_iff.mp h').1
