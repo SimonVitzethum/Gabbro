@@ -16,7 +16,7 @@ theorem Emits.allocFail_erfuellbar :
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
         { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 } := by
-  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
+  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
@@ -28,8 +28,9 @@ theorem Emits.allocS_erfuellbar :
       (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base gen owner : Nat),
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
-          (dur (.allocS k st size label kind purpose layout exec)) layout)
-        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab)) := by
+          (dur (.allocS k st size label kind purpose layout exec)) layout
+          (joinLabel (t.lab size) t.ctlLab))
+        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i))) := by
   refine ⟨Execution.ofList [] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 0,
@@ -57,8 +58,8 @@ theorem Emits.allocSFail_erfuellbar :
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
-        (({ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 0 (joinLabel (1 <<< 64) t.ctlLab)) := by
-  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
+        (({ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i))) := by
+  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
@@ -108,7 +109,7 @@ theorem Emits.allocP_erfuellbar :
       (label purpose base gen owner : Nat),
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))) t' ∧
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) (t.lab pages)) t' ∧
       0 < t.reg pages * hw.pageWords := by
   have hx : ({ TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : TCtl).reg 0 *
       hwZero.pageWords = 512 := rfl
@@ -137,8 +138,24 @@ theorem Emits.allocPFail_erfuellbar :
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
           (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false) t' := by
-  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0), hwZero,
+  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0), hwZero,
     fun _ => 0, 0, 1, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _,
     0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0⟩
+
+/-- Counterprobe on B: under empty open control, a size of label `0` and an empty memory shape before the event, a
+    successful reporting allocation writes its status register with label `0`. -/
+theorem Emits.allocS_lab_status_zero {x : Execution} {hw : Hw} {dur : Instr → Nat} {c i : Nat} {t t' : TCtl}
+    {k st size : Reg} {label kind purpose base gen owner : Nat}
+    {layout : Nat → Option (Nat × Nat)} {exec : Bool}
+    (hctl : t.ctlLab = 0) (hlab : t.lab size = 0) (hshape : x.shapeAt i = 0)
+    (h : Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+      (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
+        (dur (.allocS k st size label kind purpose layout exec)) layout
+        (joinLabel (t.lab size) t.ctlLab)) t') :
+    t'.lab st = 0 := by
+  cases h
+  show (if st = st then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.lab st) = 0
+  rw [if_pos rfl, hctl, hlab, hshape]
+  rfl
 
 end Gabbro.Core.Axiomatic

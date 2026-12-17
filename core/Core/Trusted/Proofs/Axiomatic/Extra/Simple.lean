@@ -59,7 +59,7 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
   · have := simple_of h hi
     cases this
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi⟩ | ⟨_, _, _, _, hi, _⟩ |
+      ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
       ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
     all_goals (have := simple_of (dom := dom) h hi; cases this)
   · have hf := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).2 _ (mem_of_event hi)
@@ -100,7 +100,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       cases this
     · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, hf, _⟩ | ⟨_, _, hf, _⟩ <;>
         (have := hs hf; cases this)
-    · obtain ⟨_, _, _, ha⟩ := ha
+    · obtain ⟨_, _, _, _, ha⟩ := ha
       have := hs ha
       cases this
   · show Disjoint (Execution.ofList evs dom)
