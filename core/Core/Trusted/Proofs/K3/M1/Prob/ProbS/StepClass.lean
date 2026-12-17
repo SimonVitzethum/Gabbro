@@ -123,7 +123,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   · intro n args view mapped r ps hanswer pp hp
     obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
       hg.stores n args view mapped r ps hanswer pp hp
-    exact ⟨h1, h2, a, len, by rw [← hio]; exact hfill, hle1, hle2⟩
+    exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
   · intro n args e sp h
     have h' := hg.spawns n args e sp h
     rw [hsp]
