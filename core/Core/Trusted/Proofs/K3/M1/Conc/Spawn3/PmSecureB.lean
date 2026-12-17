@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
     declared answer label flows to `ℓ`. -/
 theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : PmInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 1) (hentry2 : (M.code p).entry 2 = 8)
+    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 4) (hentry2 : (M.code p).entry 2 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (ℓ : Nat) (hflows : ∀ q, Flows (qlab q) ℓ) {x : Execution}
@@ -85,7 +85,7 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
 /-- Secrecy over machine B for a `p_preempt`-shaped program (`pm_secureB`). -/
 theorem pm_secureB {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : PmInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 1) (hentry2 : (M.code p).entry 2 = 8)
+    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 4) (hentry2 : (M.code p).entry 2 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {ℓ : Nat} (hflows : ∀ q, Flows (qlab q) ℓ) :
