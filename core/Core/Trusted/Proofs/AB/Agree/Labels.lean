@@ -62,7 +62,8 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
     have hf := hn hw
     have hcl : cellLabel ((State.empty dom dR).after (run.take i)) via =
         cell.label := by
-      simp only [cellLabel, hcell, if_pos ⟨hgen.symm, by rw [hstL]; decide⟩]
+      simp only [cellLabel, hcell,
+        if_pos (show cell.gen = cap.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
     rw [hcl] at hf
     rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
     exact hf
@@ -211,7 +212,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
   | _ => rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha
-  intro i c d h he houtc hout
+  intro i c d h shp he houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at hoc hk
   generalize run[i] = r at hstep ho
