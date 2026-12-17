@@ -61,9 +61,12 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     osOk_generic_of_scontract r433_text.2.2.1 r433_text.2.2.2.2 hos0
   have hio : (M.simage r433).io = S.genericContract.io :=
     (scontract_generic (M := M) r433_text.2.2.1 r433_text.2.2.2.2).1
+  have hrowsS : M.rowsOfS r433 = [7, 3] := by
+    simp only [CodeModel.rowsOfS, r433_rowsOf hE]
   have hcpu : hw.cpuFaults = false :=
     (hwOkS_facts (M := M) (p := r433)
-      (by simp only [CodeModel.rowsOfS, r433_rowsOf hE]) hhw).1
+      (by rw [hrowsS]; exact List.mem_cons_self)
+      (by rw [hrowsS]; exact List.mem_cons_of_mem _ List.mem_cons_self) hhw).1
   by_cases hrip5eq : t.rip = 5
   · have hdonetrue : t.done = true := hrip5donec hrip5eq
     cases hstep with

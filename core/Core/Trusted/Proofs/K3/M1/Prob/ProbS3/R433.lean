@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The header of `r433`: question `0` is a fair coin at label `1`. -/
-def r433D : List DeclLine := [.random 0 [1, 1], .label 0 1]
+def r433D : List DeclLine := [.random 0 [1, 1], .label 0 1, .row 7, .row 3]
 
 /-- The body of `r433`: ask question `0` once, then stop. -/
 def r433S : List Stmt :=
@@ -35,8 +35,10 @@ theorem r433_ne : r433D.length + r433S.length ≠ 0 := by
 theorem r433_declPrintable : ∀ d ∈ r433D, DeclPrintable d := by
   intro d hd
   simp only [r433D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
 
 theorem r433_textOk : ∀ s ∈ r433S, StmtTextOk s := by
@@ -47,7 +49,7 @@ theorem r433_textOk : ∀ s ∈ r433S, StmtTextOk s := by
   · exact stmtTextOk_take
   · exact stmtTextOk_stop
 
-theorem r433_text : declLines r433 = r433D ∧ rowsOfText r433 = [] ∧
+theorem r433_text : declLines r433 = r433D ∧ rowsOfText r433 = [7, 3] ∧
     osOfText r433 = 0 ∧ entriesOfText r433 = [] ∧ durableOfText r433 = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [r433, declLines_printTextOf r433_declPrintable r433_textOk r433_ne,
@@ -106,9 +108,8 @@ theorem r433_nospec : ∀ s ∈ r433S, ∀ names, ∀ i, elaborateStmt names s =
 
 /-- The rows `r433` selects, under (E): none, since its text selects none. -/
 theorem r433_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r433 = [] :=
-  rowsOf_printTextOf hE rfl r433_textOk r433_ne r433_devices r433_text.2.1 r433_faults
-    r433_text.2.2.1 r433_nospec
+    M.rowsOf r433 = [7, 3] := by
+  simp only [CodeModel.rowsOf, r433_text.2.1]
 
 /-- The template of `r433`: set the question register, the input call number, call,
     the exit call number, and call again. -/
@@ -181,7 +182,7 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
     pageBytes := 4096, confined := fun _ => false } with hwdef
-  have hrows : M.rowsOfS r433 = [] := by
+  have hrows : M.rowsOfS r433 = [7, 3] := by
     simp only [CodeModel.rowsOfS, r433_rowsOf hE]
   have hcode5 : ∀ a, 5 ≤ a → (M.simage r433).code a = none := by
     intro a ha
