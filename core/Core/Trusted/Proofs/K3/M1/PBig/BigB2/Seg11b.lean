@@ -128,7 +128,7 @@ theorem obl_k83 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).cap 1, (t.atJoin (M.code p_big).joinAt).cap 4,
-          dur (.ctEq 6 1 4), fa, fb, rfl⟩))))))))))))), ?_⟩
+          dur (.ctEq 6 1 4), fa, fb, rfl⟩))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
@@ -192,7 +192,7 @@ theorem obl_k84 {M : CodeModel} (hM : M.elaborate = elaborateText)
         (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
           ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · intro h
-        exact absurd h (by omega)
+        exact hrel6A (by omega)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -200,7 +200,7 @@ theorem obl_k84 {M : CodeModel} (hM : M.elaborate = elaborateText)
       · intro h
         exact absurd h (by omega)
       · intro h
-        exact absurd h (by omega)
+        exact h2A (by omega)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -209,7 +209,7 @@ theorem obl_k84 {M : CodeModel} (hM : M.elaborate = elaborateText)
         exact absurd h (by omega)
 
 
-/-- Obligation at `pBigBase + 85`: `free 1`. -/
+/-- Obligation at `pBigBase + 85`: `free 4`. -/
 theorem obl_k85 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
