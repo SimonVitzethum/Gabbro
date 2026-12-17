@@ -368,7 +368,8 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         rw [hrax0]
         exact hos.inputsFree 0 t.args _ _ _ r0 1 [] []
           (by rw [← hio]; simp only [hinput0, Option.isSome_some]) hans0
-          (by have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega) (Or.inr rfl)
+          (by have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega)
+          (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
     obtain ⟨t'', ht''0, -, hripcall, hdonecall, -, -, -, -, -⟩ :=
       call_props hos hio honly ht0 (Or.inl hrax0) hcallstep
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_call_input hE hf ht hos hos0

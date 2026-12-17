@@ -146,7 +146,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
         · simp only [hn5, hn0, hn3, ↓reduceIte] at hr
           rw [hr]
           exact pow_pos (by omega) 64
-  · intro n args view view' mapped r r' ps ps' hin hans hr' hps'
+  · intro n args view view' mapped r r' ps ps' hin hans hr' _ hps'
     have hn0 : n = 0 := by
       rw [p0_scontract.1] at hin
       change (if n = 0 then some (args.getD 0 0) else none).isSome at hin
