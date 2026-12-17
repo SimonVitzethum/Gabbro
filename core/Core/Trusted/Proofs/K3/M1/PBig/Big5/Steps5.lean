@@ -73,7 +73,7 @@ theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step}
         ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
         ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
         ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ |
-        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
     exact rfl
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
