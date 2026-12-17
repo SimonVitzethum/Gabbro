@@ -160,10 +160,10 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show (TCtl.init (M.code r16) 0).pc + 1 = 2
     rw [hpc]
   have hinstr1 : (M.code r16).instr t1.pc =
-      some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
+      some (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false) := by
     rw [hpc1, hcode]
     have h0 := elaborateText_printTextOf_instr r16_textOk r16_ne (i := 1)
-      (s := .alloc (.num 1) (.num 0) 0 0 0 false)
+      (s := .allocS (.num 1) (.num 2) (.num 0) 0 0 0 false)
       (by simp only [r16S, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [r16, elaborateStmt, elaborateOperand,
       show r16D.length + 1 = 2 from rfl] using h0
@@ -271,20 +271,21 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
   have hemits1 : Emits xAlloc16 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
-      (t1.atJoin (M.code r16).joinAt) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
+      (t1.atJoin (M.code r16).joinAt) (.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16
-      { (t1.atJoin (M.code r16).joinAt) with
+      (({ (t1.atJoin (M.code r16).joinAt) with
         cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
           else (t1.atJoin (M.code r16).joinAt).cap r,
         capLab := fun r => if r = 1 then
             joinLabel ((t1.atJoin (M.code r16).joinAt).lab 0)
               ((t1.atJoin (M.code r16).joinAt).ctlLab)
           else (t1.atJoin (M.code r16).joinAt).capLab r,
-        pc := (t1.atJoin (M.code r16).joinAt).pc + 1 } := by
-    convert Emits.alloc (x := xAlloc16) (hw := h)
+        pc := (t1.atJoin (M.code r16).joinAt).pc + 1 }).put 2 1
+        (joinLabel (1 <<< 64) ((t1.atJoin (M.code r16).joinAt).ctlLab))) := by
+    convert Emits.allocS (x := xAlloc16) (hw := h)
       (dur := fun ins' => h.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
       (t := (t1.atJoin (M.code r16).joinAt))
-      1 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (hdom 2)
+      1 2 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (hdom 2)
       (by rw [hreg0]; omega) (fun _ _ => rfl)
       (by rw [hreg0]; have h512 := pow64_ge_512; omega)
       (by
