@@ -104,7 +104,7 @@ inductive HoldsWith : Nat → Nat → Nat → Bool → Prop where
       (w = true → w' = true) → (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) →
       HoldsWith k base i w
   | stopped {k base i g j : Nat} {w : Bool} {u : Thread} : SHb tr img g i → ¬ CrashBetween tr g i →
-      tr.stopEnds img g j k u →
+      tr.stopEnds g j k u →
       tr.thread g = some k → HoldsWith j base g w →
       (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) → HoldsWith k base i w
 
