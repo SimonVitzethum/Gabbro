@@ -159,6 +159,10 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
+    | stopNow hk _ _ _ =>
+        have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
   have hFair : S.Fair (M.simage (rText [.switch 20007 20007])) S.genericOs hw st lb := by
     refine ⟨?_, ?_, ?_⟩
     · intro k hk n
@@ -217,7 +221,7 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     obtain ⟨st_i, e_i⟩ := x
     have htrm : tr'[i - m]? = some (st_i, e_i) := hx.symm
     obtain ⟨hPinv, hnotcall⟩ := jmp_inv hcode0 hcrashes hfaults hcpu hsamp hspec hrun'
-      hPstart (i - m) st_i e_i htrm
+      hPstart rfl (i - m) st_i e_i htrm
     have hx2 : ((S.prefixOf st lb m) ++ tr')[i]? = some (st_i, e_i) := by
       rw [List.getElem?_append_right (by rw [hprelen]; exact hmi), hprelen, htrm]
     rcases hadvi with ⟨n, args, r, ps, hlb, -⟩ | ⟨t, o, -, ht, hann, -, -⟩

@@ -349,7 +349,7 @@ theorem inOut_step_call {img : S.SImage} {hw : S.SHw}
       · have hj0 := hthreads j
         simp only [if_neg hj] at hj0
         by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
-        · simp only [S.callState, hj, hstop, hj0, Option.map_none, if_true, if_false]
+        · simp only [S.callState, hj, hstop, hj0, hspawn, Option.map_none, if_true, if_false]
         · simp only [S.callState, hj, hstop, hspawn, hj0, if_true, if_false]
     · exact hr
     · show thr.rip + 1 = 2
@@ -421,7 +421,7 @@ theorem inOut_step_call {img : S.SImage} {hw : S.SHw}
       · have hj0 := hthreads j
         simp only [if_neg hj] at hj0
         by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
-        · simp only [S.callState, hj, hstop, hj0, Option.map_none, if_true, if_false]
+        · simp only [S.callState, hj, hstop, hj0, hspawn, Option.map_none, if_true, if_false]
         · simp only [S.callState, hj, hstop, hspawn, hj0, if_true, if_false]
     · show thr.rip + 1 = 5
       rw [hrip]
