@@ -46,7 +46,39 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
-    | (rw [hpc'] at hK
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
+         | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+              unfold GenCapRange at h
+              rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+              · exact Or.inl rfl
+              · exact Or.inr (Or.inl rfl)
+              · exact Or.inr (Or.inr (Or.inl rfl))
+              · exact Or.inr (Or.inr (Or.inr rfl))
+            rcases hK4 with rfl | rfl | rfl | rfl <;> first
+              | (rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                   | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ2 h with h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ3 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ4 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega)))
+         | (rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+            all_goals first
+              | exact absurd h1 (by omega)
+              | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl))
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | (exfalso
@@ -99,7 +131,39 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
-    | (rw [hpc'] at hK
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
+         | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+              unfold GenCapRange at h
+              rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+              · exact Or.inl rfl
+              · exact Or.inr (Or.inl rfl)
+              · exact Or.inr (Or.inr (Or.inl rfl))
+              · exact Or.inr (Or.inr (Or.inr rfl))
+            rcases hK4 with rfl | rfl | rfl | rfl <;> first
+              | (rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                   | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ2 h with h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ3 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ4 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega)))
+         | (rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+            all_goals first
+              | exact absurd h1 (by omega)
+              | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl))
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | (exfalso
@@ -152,7 +216,39 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
-    | (rw [hpc'] at hK
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
+         | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+              unfold GenCapRange at h
+              rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+              · exact Or.inl rfl
+              · exact Or.inr (Or.inl rfl)
+              · exact Or.inr (Or.inr (Or.inl rfl))
+              · exact Or.inr (Or.inr (Or.inr rfl))
+            rcases hK4 with rfl | rfl | rfl | rfl <;> first
+              | (rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                   | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ2 h with h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ3 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ4 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega)))
+         | (rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+            all_goals first
+              | exact absurd h1 (by omega)
+              | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl))
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | (exfalso
@@ -205,7 +301,39 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
-    | (rw [hpc'] at hK
+    | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩ <;> first
+         | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+              unfold GenCapRange at h
+              rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+              · exact Or.inl rfl
+              · exact Or.inr (Or.inl rfl)
+              · exact Or.inr (Or.inr (Or.inl rfl))
+              · exact Or.inr (Or.inr (Or.inr rfl))
+            rcases hK4 with rfl | rfl | rfl | rfl <;> first
+              | (rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                   | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ2 h with h1 | h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ3 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega))
+              | (rcases genCapRangeB_succ4 h with h1 | h1
+                 all_goals first
+                   | exact hgenB _ (Or.inl h1) lb hl
+                   | (exfalso; simp only [hpc] at h1; omega)))
+         | (rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+              | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+            all_goals first
+              | exact absurd h1 (by omega)
+              | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl))
     | (rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
        all_goals first
          | (exfalso
