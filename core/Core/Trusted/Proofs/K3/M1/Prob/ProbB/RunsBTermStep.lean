@@ -80,7 +80,7 @@ theorem termInv_silent {C : Code}
       · intro r h2 h3 h4 h5 h6
         simp only [TCtl.put, TCtl.next, TCtl.atJoin, h3, ↓reduceIte]
         exact hregout r h2 h3 h4 h5 h6
-      · exact Or.inr (by simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]; exact Nat.le_add_right 5 1)
+      · exact Or.inr (by simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]; omega)
       · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_,
           ?_, ?_⟩)))
         · simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]
@@ -116,7 +116,7 @@ theorem termInv_silent {C : Code}
       · intro r h2 h3 h4 h5 h6
         simp only [TCtl.put, TCtl.next, TCtl.atJoin, h4, ↓reduceIte]
         exact hregout r h2 h3 h4 h5 h6
-      · exact Or.inr (by simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]; exact Nat.le_add_right 6 0)
+      · exact Or.inr (by simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]; omega)
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))
         · simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]
