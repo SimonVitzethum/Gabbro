@@ -121,7 +121,6 @@ theorem filterMap_session {α : Type} {ds : List DeclLine}
       exact ih (fun d hd => h d (List.mem_cons_of_mem _ hd))
     · simp only [List.filterMap_cons, hrow, Option.toList_none, List.nil_append]
       exact ih (fun d hd => h d (List.mem_cons_of_mem _ hd))
-    exact ih (fun d hd => h d (List.mem_cons_of_mem _ hd))
 
 /-- No instruction of an ask-once text stands at or above `ds.length + 5`, and every
     instruction there is one of the five body forms (the `instrCases` field). -/
@@ -203,7 +202,7 @@ theorem devicesOfText_inout {ds : List DeclLine}
   rw [devicesOfText_printTextOf hds hok hne]
   have hf : ds.filterMap (fun d => match d with
       | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = [] :=
-    filterMap_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+    filterMap_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   have hgoal : (ds.filterMap (fun d => match d with
       | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
       (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = [] := by
@@ -253,10 +252,10 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
   have hrowstext : rowsOfText (printTextOf ds (inoutBody ds.length)) = [] := by
     rw [rowsOfText_printTextOf hds hok hne]
-    exact filterMap_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+    exact filterMap_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   have hos : osOfText (printTextOf ds (inoutBody ds.length)) = 0 := by
     rw [osOfText_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) 0
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) 0
   have hblind : ((S.osCatalogue (osOfText (printTextOf ds (inoutBody ds.length)))).map
       fun c => c.io.blind).getD false = false := by
     rw [hos]
@@ -264,7 +263,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hfaults : (M.decl (printTextOf ds (inoutBody ds.length))).faults = none := by
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).faults = none
     rw [decl_faults_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   simp only [CodeModel.rowsOf, hrowstext]
 
 /-- The facts of an ask-once text over a header of session lines only, under a model
@@ -286,7 +285,7 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     apply entry_printTextOf_default hds hok hne c
     have hf : ds.filterMap (fun d => match d with
         | .entry c l => some (c, l) | _ => none) = [] :=
-      filterMap_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+      filterMap_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
     have h2 : (ds.filterMap (fun d => match d with
         | .entry c l => some (c, l) | _ => none)).find? (fun e => e.1 == c) = none := by
       rw [hf]
@@ -327,21 +326,21 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
   · intro c
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).outside c = false
     rw [decl_outside_printTextOf hds hok hne]
-    exact any_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+    exact any_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   · intro q
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).qlabel q = 0
     rw [decl_qlabel_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q0 side ts => rfl (fun a n => rfl) 0
+    exact foldl_session hsess _ (fun a ch q0 side ts => rfl) (fun a n => rfl) 0
   · intro ch
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).protocol ch = none
     rw [decl_protocol_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch0 q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch0 q side ts => rfl) (fun a n => rfl) none
   · intro c
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).reach c = none
     rw [decl_reach_printTextOf hds hok hne]
     have h2 : (ds.any fun d => match d with
         | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) = false :=
-      any_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+      any_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
     have hgoal : (if (ds.any fun d => match d with
         | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) = true
         then some ((ds.foldl (fun o d => match d with
@@ -355,61 +354,61 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
   · intro d
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).budget d = none
     rw [decl_budget_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · intro d
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).memLimit d = none
     rw [decl_memLimit_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · intro l
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).holdLimit l = none
     rw [decl_holdLimit_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · intro w
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).recover w = true
     rw [decl_recover_printTextOf hds hok hne]
-    exact all_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+    exact all_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   · show (Decl.ofText (printTextOf ds (inoutBody ds.length))).constDuration = none
     rw [decl_constDuration_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · show (Decl.ofText (printTextOf ds (inoutBody ds.length))).deterministic = false
     rw [decl_deterministic_printTextOf hds hok hne]
-    exact any_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+    exact any_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   · show (Decl.ofText (printTextOf ds (inoutBody ds.length))).faults = none
     rw [decl_faults_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · intro q
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).random q = []
     rw [decl_random_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q0 side ts => rfl (fun a n => rfl) []
+    exact foldl_session hsess _ (fun a ch q0 side ts => rfl) (fun a n => rfl) []
   · show (Decl.ofText (printTextOf ds (inoutBody ds.length))).ends = []
     rw [decl_ends_printTextOf hds hok hne]
-    exact filterMap_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+    exact filterMap_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   · intro c
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).terminates c = false
     rw [decl_terminates_printTextOf hds hok hne]
-    exact any_session hsess _ (fun ch q side ts => rfl (fun n => rfl)
+    exact any_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   · intro c
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).expected c = none
     rw [decl_expected_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q0 side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q0 side ts => rfl) (fun a n => rfl) none
   · intro q
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).privacy q = none
     rw [decl_privacy_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q0 side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q0 side ts => rfl) (fun a n => rfl) none
   · intro q
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).guess q = none
     rw [decl_guess_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q0 side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q0 side ts => rfl) (fun a n => rfl) none
   · intro d
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).share d = none
     rw [decl_share_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · intro c
     show domainsOfText (printTextOf ds (inoutBody ds.length)) c = 0
     rw [domainsOfText_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) 0
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) 0
   · rw [durableOfText_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl (fun a n => rfl) none
+    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · exact hdev
   · intro h hr
     exact rowsHold_inout_faultfree hE hds hsess hr
