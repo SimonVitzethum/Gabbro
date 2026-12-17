@@ -96,6 +96,15 @@ theorem implB_mid_grouping_erfuellbar :
     letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
     rw [decide_eq_false hnr]
     rfl
+  have hnr : ¬ ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0 := by
+    intro hpc
+    have key : ∀ pc, ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) pc → False := by
+      intro pc h
+      induction h with
+      | here hi _ => cases hi
+      | step _ _ _ ih => exact ih
+      | stepT _ _ ih => exact ih
+    exact key 0 hpc
   refine ⟨List.cons_ne_nil _ _, ⟨_, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), ?_⟩, ?_⟩

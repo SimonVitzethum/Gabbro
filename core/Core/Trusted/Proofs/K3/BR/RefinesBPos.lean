@@ -38,7 +38,7 @@ theorem p0_not_reachReadsB : ∀ pc, ¬ ReachReadsB (M0.code p0) pc := by
   intro pc h
   induction h with
   | here hi hr =>
-    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> simp only [readsAnswerB] at hr
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> simp only [readsAnswerInstrB] at hr
   | step _ _ _ ih => exact ih
   | stepT _ _ ih => exact ih
 
