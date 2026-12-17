@@ -99,11 +99,12 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
       else (t1.atJoin (M.code rB11).joinAt).cap r,
     capLab := fun r => if r = 1 then
-        joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
-          ((t1.atJoin (M.code rB11).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
+          ((t1.atJoin (M.code rB11).joinAt).ctlLab)) (xCrashB11.shapeAt 2)
       else (t1.atJoin (M.code rB11).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB11).joinAt).pc + 1 }).put 3 1
-    (joinLabel (1 <<< 64) ((t1.atJoin (M.code rB11).joinAt).ctlLab)) with ht2def
+    (joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
+      ((t1.atJoin (M.code rB11).joinAt).ctlLab)) (xCrashB11.shapeAt 2)) with ht2def
   have hpc2 : t2.pc = 3 := by show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]
   have hreg3t2 : ((t2).atJoin (M.code rB11).joinAt).reg 3 ≠ 0 := by
     show t2.reg 3 ≠ 0
@@ -144,6 +145,14 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
+  have hlab0 : (t1.atJoin (M.code rB11).joinAt).lab 0 = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte, TCtl.init, TCtl.ctlLab,
+      List.filter_nil, List.foldl_nil]
+  have hctlLab1 : (t1.atJoin (M.code rB11).joinAt).ctlLab = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, TCtl.ctlLab, TCtl.init,
+      List.filter_nil, List.foldl_nil]
   have hemits1 : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB11).joinAt) (.allocS 1 3 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16 t2 := by
@@ -156,7 +165,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (by
         intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc)
       rfl using 2
-    simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec]
+    simp only [allocEv16, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
+      joinLabel_zero_right, joinLabel_zero_left, show xCrashB11.shapeAt 2 = 0 from rfl]
   have hemitsSpawn : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t3.view ins')) 0 9
       (t3.atJoin (M.code rB11).joinAt) (.spawn 2 0) spawnEvB11
       ((t3.atJoin (M.code rB11).joinAt).next) :=
@@ -165,11 +175,12 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cap := fun r => if r = 1 then (⟨0, 1, true⟩ : Handle)
       else (t1.atJoin (M.code rB11).joinAt).cap r,
     capLab := fun r => if r = 1 then
-        joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
-          ((t1.atJoin (M.code rB11).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
+          ((t1.atJoin (M.code rB11).joinAt).ctlLab)) (xCrashB11.shapeAt 15)
       else (t1.atJoin (M.code rB11).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB11).joinAt).pc + 1 }).put 3 1
-    (joinLabel (1 <<< 64) ((t1.atJoin (M.code rB11).joinAt).ctlLab)) with ht2postdef
+    (joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
+      ((t1.atJoin (M.code rB11).joinAt).ctlLab)) (xCrashB11.shapeAt 15)) with ht2postdef
   have hpc2post : t2post.pc = 3 := by show (TCtl.init (M.code rB11) 0).pc + 1 + 1 = 3; rw [hpc0]
   have hreg3t2post : ((t2post).atJoin (M.code rB11).joinAt).reg 3 ≠ 0 := by
     show t2post.reg 3 ≠ 0
@@ -212,7 +223,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (by
         intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc)
       rfl using 2
-    simp only [allocEvB11, hdur, hreg0, cellKindOf, CellKind.withExec]
+    simp only [allocEvB11, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
+      joinLabel_zero_right, joinLabel_zero_left, show xCrashB11.shapeAt 15 = 0 from rfl]
   have hemitsSpawnPost : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t3post.view ins')) 0 22
       (t3post.atJoin (M.code rB11).joinAt) (.spawn 2 0) spawnEvB11
       ((t3post.atJoin (M.code rB11).joinAt).next) :=
