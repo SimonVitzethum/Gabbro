@@ -449,8 +449,8 @@ def f1EnvEv (outside : Ctx → Bool) (e : Ev) : Option Ev :=
   | .glitch c _ r v hh => some (.glitch c 0 r v hh)
   | .access _ ev _ _ =>
     if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
-  | .grant c _ _ _ => if outside c = true then some e.untimed else none
-  | .share c _ _ => if outside c = true then some e.untimed else none
+  | .grant c _ _ _ _ => if outside c = true then some e.untimed else none
+  | .share c _ _ _ => if outside c = true then some e.untimed else none
   | .alloc c .. => if outside c = true then some e.untimed else none
   | _ => none
 /-- A fault event is no environment choice. -/

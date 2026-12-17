@@ -72,7 +72,7 @@ def Step.ofUntimed : Step → Step
   | .tick c dur rd => .tick c 0 rd
   | .send c m channel released authBy => .send c m channel released authBy
   | .recv c m => .recv c m
-  | .grant c d cap authBy => .grant c d cap authBy
+  | .grant c d cap authBy shp => .grant c d cap authBy shp
   | .quarantine c via => .quarantine c via
   | .endCtx c => .endCtx c
   | .spawn c c' d => .spawn c c' d
@@ -92,7 +92,7 @@ def Step.ofUntimed : Step → Step
   | .persist c via => .persist c via
   | .crash => .crash
   | .clause c holds => .clause c holds
-  | .share c d cap => .share c d cap
+  | .share c d cap shp => .share c d cap shp
   | .fault l v => .fault l v
   | .lockWait c l => .lockWait c l
   | .touch c cell w => .touch c cell w
