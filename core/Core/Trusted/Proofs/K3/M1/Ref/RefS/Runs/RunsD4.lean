@@ -75,8 +75,7 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         cases hi)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (fun hmem => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
-        omega)
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem)
   have hcode0 : (M.simage (rText [.faults 1 none, .switch 10026 10026])).code 0 = some (.load .rax ⟨.rbx, 0⟩) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
