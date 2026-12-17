@@ -188,7 +188,7 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     precede that module. -/
 theorem crypto_keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
-    (hr : run[u]? = some (.alloc c base size lb kd p du ly ex)) :
+    (hr : run[u]? = some (.alloc c base size lb kd p du ly ex shp)) :
     (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
   have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   have hru : run[u] = .alloc c base size lb kd p du ly ex := by

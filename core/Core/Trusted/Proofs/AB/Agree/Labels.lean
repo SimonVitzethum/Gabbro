@@ -24,7 +24,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen) :
     ∀ lb, (readX dom dR run).CellLabel (toHandle via) lb → lb = cell.label := by
   obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
-  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) := hev
+  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
   rcases hlb with ⟨a, size, owner, kind, purpose, c₁, d₁, y₁, ha⟩ | ⟨hnone, _⟩
   · have ha' : (readX dom dR run).event a =

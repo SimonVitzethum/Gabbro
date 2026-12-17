@@ -31,17 +31,17 @@ theorem readStep_alloc_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx}
   | _ => cases hr
 
 theorem readStep_free {s : State} {evs : List Ev} {c : Ctx} {via : Cap} {d : Nat} :
-    readStep s evs (.free c via d) = .free c (toHandle via) d := rfl
+    readStep s evs (.free c via d 0) = .free c (toHandle via) d := rfl
 
 theorem apply_alloc_cells (s : State) (c : Ctx) (b size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
     (layout : Nat → Option (Nat × Nat)) (exec : Bool) (x : Nat) :
-    (Step.apply s (.alloc c b size label kind purpose dur layout exec)).cells x =
+    (Step.apply s (.alloc c b size label kind purpose dur layout exec 0)).cells x =
       if x = b then some ⟨size, s.dom c, (s.cells b).elim 0 (fun cell => cell.gen + 1), label, kind, purpose,
         .live, layout, exec⟩
       else s.cells x := rfl
 
 theorem apply_free_cells (s : State) (c : Ctx) (via : Cap) (dur x : Nat) :
-    (Step.apply s (.free c via dur)).cells x =
+    (Step.apply s (.free c via dur 0)).cells x =
       if x = via.loc then (s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed } else s.cells x :=
   rfl
 
@@ -185,7 +185,7 @@ theorem after_succ (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
 theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a base g sz : Nat}
     (h0 : Alive base g sz (s₀.after (run.take (a + 1)))) :
     ∀ k, a + 1 + k ≤ run.length → Alive base g sz (s₀.after (run.take (a + 1 + k))) ∨
-      (∃ f c via d, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d) ∧ via.loc = base ∧ via.gen = g) ∨
+      (∃ f c via d, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d shp) ∧ via.loc = base ∧ via.gen = g) ∨
       ∃ f, a < f ∧ f < a + 1 + k ∧ run[f]? = some .crash := by
   intro k
   induction k with
@@ -208,7 +208,7 @@ theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a
     its generation and extent. -/
 theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size gen owner label : Nat}
     {kind : CellKind} {purpose dur : Nat} {ly : (Nat → Option (Nat × Nat))}
-    (h : (readRun s₀ [] run)[a]? = some (.alloc c base size gen owner label kind purpose dur ly)) :
+    (h : (readRun s₀ [] run)[a]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) :
     ∃ ha : a < run.length, (∃ label' kind' layout exec,
       run[a] = .alloc c base size label' kind' purpose dur layout exec) ∧
       gen = ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
@@ -256,8 +256,8 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       (Execution.ofList (readRun s₀ [] run) dom dR).CrashBetween a b := by
   obtain ⟨ca, da, ya, hea⟩ := ha
   obtain ⟨cb, db, yb, heb⟩ := hb
-  have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya) := hea
-  have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db yb) := heb
+  have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya shp) := hea
+  have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db yb shp) := heb
   obtain ⟨_, _, _, halive⟩ := reading_alloc hea'
   obtain ⟨hbl, ⟨lb, kb, layb, exb, hrb⟩, _, _⟩ := reading_alloc heb'
   have hmsb := allSteps_at hms hbl
@@ -290,12 +290,12 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨c, toHandle via, d, s1, a, cb, b2, s2, g2, o2, l2, k2, p2, db, yb, hevf, hf1,
         ⟨ca, o1, l1, k1, p1, da, ya, ?_, ?_⟩, heb', ?_, ?_⟩)))))
-    · show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da ya)
+    · show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da ya shp)
       rw [hloc, hgen]
       exact hea'
     · intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' haa' _ heq'
       have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
-          some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'') := heq'
+          some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp) := heq'
       rw [hloc, hgen] at heq''
       exact reading_freshGen s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
     · show b2 < via.loc + s1
@@ -313,7 +313,7 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b1 s1 g1 o1 l1 k1 p1 ha
     obtain ⟨ca, da, ya, hea⟩ := ha
-    have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya) := hea
+    have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya shp) := hea
     obtain ⟨halt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc hea'
     have hmsa := allSteps_at hms halt
     rw [hrb] at hmsa
@@ -323,7 +323,7 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
   have hpos1 : 0 < s1 := by
     obtain ⟨ca, da, ya, hea⟩ := ha
-    have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya) := hea
+    have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya shp) := hea
     obtain ⟨halt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc hea'
     have hmsa := allSteps_at hms halt
     rw [hrb] at hmsa
@@ -331,7 +331,7 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
     exact hpos
   have hpos2 : 0 < s2 := by
     obtain ⟨cb, db, yb, heb⟩ := hb
-    have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db yb) := heb
+    have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db yb shp) := heb
     obtain ⟨hblt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc heb'
     have hmsb := allSteps_at hms hblt
     rw [hrb] at hmsb
@@ -424,7 +424,7 @@ theorem lost_between {P : State → Prop} {init : State} {run : Run} {m : Nat} :
 /-- Without an allocation at its base, the cell recorded there keeps its owner, label and size. -/
 theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell} :
     ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
-      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? ≠ some (.alloc c base size lb kd p du ly ex)) →
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? ≠ some (.alloc c base size lb kd p du ly ex shp)) →
       ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧ cell'.owner = cell.owner ∧
         cell'.label = cell.label ∧ cell'.size = cell.size := by
   intro d

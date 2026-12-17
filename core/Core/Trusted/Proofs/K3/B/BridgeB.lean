@@ -113,7 +113,7 @@ theorem k3_execsAB : ∀ p h, M0.accepts p → M0.rowsHold p h → ∀ x, M0.exe
     exact (allowed_ne_fault hall hrstep).elim
   · intro i c base size gen owner label kind purpose dur ly hi _
     have hR : (AB.readRun (M0.start p0) [] (emitted CEv.emit es))[i]? =
-        some (.alloc c base size gen owner label kind purpose dur ly) := hi
+        some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
     obtain ⟨label', kind', layout, exec, hrstep, -⟩ := AB.readStep_alloc_inv hstep.symm
     have hall : AllowedStep (emitted CEv.emit es)[i] :=

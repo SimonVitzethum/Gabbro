@@ -31,7 +31,7 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
     (hnoAcq : ∀ {k c l r : Nat}, x.event k = some (.lockAcquire c l r) → False)
     (halloc : ∀ {k c base size gen owner label purpose du : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
-      x.event k = some (.alloc c base size gen owner label kind purpose du ly) →
+      x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
         k = k0 ∧ 0 < size ∧ base + size ≤ 2 ^ 64) :
     Runtime x := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -169,7 +169,7 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
       show r16D.length + 1 = 2 from rfl] using h0
   have hnoAllocEv : ∀ {i : Nat} {c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsAlloc16[i]? = some (.alloc c b s g o l kd p du ly) →
+      evsAlloc16[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro i c b s g o l p du kd ly hi
     have hc := evsAlloc16_cases hi

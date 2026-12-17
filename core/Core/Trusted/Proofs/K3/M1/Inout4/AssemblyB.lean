@@ -299,7 +299,7 @@ theorem inout_execsB_append {M : CodeModel} {txt : String} {base : Nat}
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       (Execution.ofList (evList y ++ tail) (M.initDom txt) none).event k =
-        some (.alloc c b s g o l kk p du ly) → False :=
+        some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => bformInout_not_alloc (hformsZ _ (List.mem_of_getElem? hk)) rfl
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       (Execution.ofList (evList y ++ tail) (M.initDom txt) none).event k =

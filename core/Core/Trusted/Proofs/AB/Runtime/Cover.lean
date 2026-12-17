@@ -229,7 +229,7 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
     obtain ⟨n, c, o, lb, k, p, du, ly, hn⟩ := cellSizeIn_alloc evs hsz
     have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
     obtain ⟨m, size, owner, label, kind, purpose, ⟨c', dur, ly', hm⟩, h1, h2⟩ := hc
-    have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly) := by
+    have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly shp) := by
       show R[n]? = _
       rw [hpre n hnl, hn]
     have hsize : size = sz := by

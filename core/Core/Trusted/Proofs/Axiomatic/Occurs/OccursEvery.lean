@@ -31,7 +31,7 @@ theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp) := rfl
 
 theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq) := rfl
 
-theorem occursAtFree : occursX.event 20 = some (.free 0 occursHf 0) := rfl
+theorem occursAtFree : occursX.event 20 = some (.free 0 occursHf 0 0) := rfl
 
 theorem occursAtRevoke : occursX.event 21 = some (.revoke 0 occursHr) := rfl
 

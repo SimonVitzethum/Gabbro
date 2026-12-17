@@ -25,7 +25,7 @@ open Gabbro.Core.Goal.M1.RefAB
 theorem runtime_of_classified_access {x : Execution} (hx : x.WellFormed)
     (hnoAlloc : ∀ {k c base size gen owner label purpose du : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
-      x.event k = some (.alloc c base size gen owner label kind purpose du ly) →
+      x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
       False)
     (hnoCrash : ∀ {k : Nat}, x.event k = some .crash → False)
     (hnoWait : ∀ {k c l : Nat}, x.event k = some (.lockWait c l) → False)
@@ -138,7 +138,7 @@ theorem k3m1_nv230_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
       List.filter_nil, List.foldl_nil]
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {k : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsStoreR1[i]? = some (.alloc c b s g o l k p du ly) → False := by
+      evsStoreR1[i]? = some (.alloc c b s g o l k p du ly shp) → False := by
     intro i c b s g o l p du k ly hi
     have hc := three_cases hi
     rcases hc with hcase | hcase | hcase <;>

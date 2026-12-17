@@ -149,7 +149,7 @@ theorem prefixExec_handoff_false {N i j : Nat} : ¬ (prefixExec N).handoff i j :
   · obtain ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hfree, -, -,
       halloc, -, -⟩ := h
     exact noLoop_alloc (show (loopEvs N)[j]? =
-      some (.alloc c2 b s g o l k p du ly) from halloc)
+      some (.alloc c2 b s g o l k p du ly shp) from halloc)
   · obtain ⟨c, q, m, hi, hj, hqid⟩ := h
     exact noLoop_recv (show (loopEvs N)[j]? = some (.recv c m) from hj)
   · obtain ⟨hi, e, hj⟩ := h

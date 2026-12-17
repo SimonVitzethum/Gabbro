@@ -104,7 +104,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simpa only [rB13, elaborateStmt, elaborateOperand, List.length_nil] using h0
   have hnoAllocEv : ∀ {i : Nat} {c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsEraseB13[i]? = some (.alloc c b s g o l kd p du ly) →
+      evsEraseB13[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro i c b s g o l p du kd ly hi
     have hc := evsEraseB13_cases hi

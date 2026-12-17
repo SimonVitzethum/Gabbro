@@ -54,7 +54,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
       (((∃ c base size gen owner label kind purpose dur ly,
-          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly)) ∨
+          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
@@ -122,7 +122,7 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
       (((∃ c base size gen owner label kind purpose dur ly,
-          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly)) ∨
+          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) :=
   shownUpdate_vis E.vis E.hpre E.hlen hv

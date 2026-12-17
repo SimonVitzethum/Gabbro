@@ -187,7 +187,7 @@ def allocFits (h : Handle) (ev : Event) : Ev → Bool
 def typedOk (evs : List Ev) : Bool :=
   (List.range evs.length).all fun i => match evs[i]? with
     | some (.access h ev _ _) => (List.range i).any fun n => match evs[n]? with | some f => allocFits h ev f | none => false
-    | some (.free _ h _) => h.write | some (.erase _ h) => h.write
+    | some (.free _ h _ _) => h.write | some (.erase _ h) => h.write
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
@@ -211,7 +211,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c hh d he
-    have he' : evs[i]? = some (.free c hh d) := he
+    have he' : evs[i]? = some (.free c hh d shp) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc; exact hc
   · intro i c hh he

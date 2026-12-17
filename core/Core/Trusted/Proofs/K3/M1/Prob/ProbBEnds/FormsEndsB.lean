@@ -167,7 +167,7 @@ theorem endsForms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
     (hforms : ∀ e ∈ evs, endsBEventForm e) : Runtime (Execution.ofList evs dom dur) := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly) → False :=
+      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => ends_not_alloc (hforms _ (List.mem_of_getElem? hk)) rfl
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       (Execution.ofList evs dom dur).event k = some (.access hh e a d) → False :=

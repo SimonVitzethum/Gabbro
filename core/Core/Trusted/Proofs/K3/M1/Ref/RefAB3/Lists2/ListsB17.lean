@@ -128,7 +128,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
       using h0
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsClkB7[i]? = some (.alloc c b s g o l kd p du ly) → False := by
+      evsClkB7[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
     intro i c b s g o l p du kd ly hi
     have hc := evsClkB7_cases hi
     rcases hc with hcase | hcase | hcase | hcase <;>

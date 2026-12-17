@@ -111,7 +111,7 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly,
-      x.event i ≠ some (.alloc c base size gen owner label kind purpose dur ly) := by
+      x.event i ≠ some (.alloc c base size gen owner label kind purpose dur ly shp) := by
     intro i c base size gen owner label kind purpose dur ly hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
@@ -187,7 +187,7 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_free : ∀ i c hh d, x.event i ≠ some (.free c hh d) := by
+  have hno_free : ∀ i c hh d, x.event i ≠ some (.free c hh d shp) := by
     intro i c hh d hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |

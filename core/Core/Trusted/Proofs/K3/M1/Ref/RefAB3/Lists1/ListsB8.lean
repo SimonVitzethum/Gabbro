@@ -39,7 +39,7 @@ theorem evsRequire12_cases {i : Nat} {e : Ev} (h : evsRequire12[i]? = some e) :
 /-- No allocation stands in the require list. -/
 theorem evsRequire12_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsRequire12[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsRequire12[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsRequire12_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [requireEv12, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -230,7 +230,7 @@ theorem evsClause15_cases {i : Nat} {e : Ev} (h : evsClause15[i]? = some e) :
 /-- No allocation stands in the clause list. -/
 theorem evsClause15_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsClause15[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsClause15[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsClause15_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [clauseEv15, tickEvN, touchEvN, reduceCtorEq] at hcase

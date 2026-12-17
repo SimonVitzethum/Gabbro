@@ -98,7 +98,7 @@ theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.
 /-- A one-word allocation at `B` after a run whose allocations lie below `B` is memory-safe. -/
 theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true) (hB : B + 1 ≤ 2 ^ 64)
     {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} :
-    memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false) := by
+    memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false 0) := by
   have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h)
   refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, fun h => (by cases h), by omega, hB, secretLayout_pos, fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
   · have h1 := hinv b cell h

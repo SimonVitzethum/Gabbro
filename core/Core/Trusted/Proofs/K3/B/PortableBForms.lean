@@ -31,9 +31,9 @@ theorem forms_no_access {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
 theorem forms_no_alloc {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     (hforms : ∀ e ∈ evs, YEvForm e) {i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : (Execution.ofList evs dom dur).event i = some (.alloc c b s g o l k p du ly)) :
+    (hi : (Execution.ofList evs dom dur).event i = some (.alloc c b s g o l k p du ly shp)) :
     False := by
-  have hi' : evs[i]? = some (.alloc c b s g o l k p du ly) := hi
+  have hi' : evs[i]? = some (.alloc c b s g o l k p du ly shp) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
   rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
@@ -235,7 +235,7 @@ theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
     (hforms : ∀ e ∈ evs, YEvForm e) : Runtime (Execution.ofList evs dom dur) := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly) → False :=
+      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => forms_no_alloc hforms hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       (Execution.ofList evs dom dur).event k = some (.access hh e a d) → False :=

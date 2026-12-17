@@ -39,7 +39,7 @@ theorem evsUnlock7_cases {i : Nat} {e : Ev} (h : evsUnlock7[i]? = some e) :
 /-- No allocation stands in the unlock list. -/
 theorem evsUnlock7_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsUnlock7[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsUnlock7[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsUnlock7_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [unlockEv7, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -229,7 +229,7 @@ theorem evsSend3_cases {i : Nat} {e : Ev} (h : evsSend3[i]? = some e) :
 /-- No allocation stands in the send list. -/
 theorem evsSend3_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsSend3[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsSend3[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsSend3_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [sendEv3, tickEvN, touchEvN, reduceCtorEq] at hcase

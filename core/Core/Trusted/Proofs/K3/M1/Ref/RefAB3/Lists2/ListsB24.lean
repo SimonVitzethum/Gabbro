@@ -122,7 +122,7 @@ theorem k3m1_nv230_j9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inr rfl))
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsAskB10[i]? = some (.alloc c b s g o l kd p du ly) → False := by
+      evsAskB10[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
     intro i c b s g o l p du kd ly hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>
