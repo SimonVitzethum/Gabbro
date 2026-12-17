@@ -123,13 +123,12 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | send c m ch rl a =>
     rcases pBig_send_formX hf with ⟨hc, hch, -, -, -, hlab⟩ | ⟨hc, hch, -, -, -, hlab⟩ |
       ⟨hc, hch, -, -, -, hlab⟩ <;>
-      subst hc <;> subst hch <;> show Flows m.label 0 <;> rcases hlab with rfl | rfl <;>
+      simp only [noDownFlowAt, hc, hch] <;> rcases hlab with rfl | rfl <;>
       simp only [Flows, Nat.zero_and]
   | access c via ev a d =>
     obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
     obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,
       hevlab, hval, hdur⟩ := hcellEx
-    subst hc
     intro _
     rcases hevlab with rfl | rfl
     · simp only [Flows, hcell]
