@@ -182,12 +182,20 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu : xFreeB2.uarchAt 1 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
+  have hcell : xFreeB2.CellLabel noHandle 0 :=
+    Or.inr ⟨fun a size owner l kind purpose hc => by
+      obtain ⟨c, dur, ly, shp, he⟩ := hc
+      exact three_no_alloc hclass he, rfl⟩
   have hemits : Emits xFreeB2 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB2) 0).view ins')) 0 0
       ((TCtl.init (M.code rB2) 0).atJoin (M.code rB2).joinAt) (.free 0) freeEvB2
       (((TCtl.init (M.code rB2) 0).atJoin (M.code rB2).joinAt).next) := by
-    convert Emits.free 0 using 2
-    simp only [freeEvB2, hdur, TCtl.atJoin, TCtl.init]
+    have h0 := Emits.free (x := xFreeB2) (hw := h)
+      (dur := fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB2) 0).view ins')) (c := 0) (i := 0)
+      (t := ((TCtl.init (M.code rB2) 0).atJoin (M.code rB2).joinAt)) 0 0 hcell
+    convert h0 using 2
+    simp only [freeEvB2, hdur, TCtl.atJoin, TCtl.init, TCtl.ctlLab, List.filter_nil,
+      List.foldl_nil, joinLabel, Nat.or_zero, Nat.zero_or]
   have hthread : Thread xFreeB2 (M.code rB2) h 0 (TCtl.init (M.code rB2) 0)
       (idxFrom 0 [freeEvB2, tickEvN, touchEvN]) :=
     thread_emit_tick_touch0 rfl hinstr hemits (domainAt_three_zero hclass 0)
