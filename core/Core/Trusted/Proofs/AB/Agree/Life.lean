@@ -76,33 +76,33 @@ theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
 
 theorem run_grant_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle} {a : Option Nat}
-    (he : (readX dom dR run).event k = some (.grant d c h a)) :
-    ∃ cap a', run[k]? = some (.grant d c cap a') ∧ toHandle cap = h := by
+    {shp : Nat} (he : (readX dom dR run).event k = some (.grant d c h a shp)) :
+    ∃ cap a' shp', run[k]? = some (.grant d c cap a' shp') ∧ toHandle cap = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
   intro hs
   cases st with
-  | grant d' c' cap' a' =>
-    injection hs with h1 h2 h3 _
+  | grant d' c' cap' a' shp' =>
+    injection hs with h1 h2 h3 _ _
     subst h1 h2
-    exact ⟨cap', a', rfl, h3.symm⟩
+    exact ⟨cap', a', shp', rfl, h3.symm⟩
   | _ => cases hs
 
-theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.share d c h)) :
-    ∃ cap, run[k]? = some (.share d c cap) ∧ toHandle cap = h := by
+theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle} {shp : Nat}
+    (he : (readX dom dR run).event k = some (.share d c h shp)) :
+    ∃ cap shp', run[k]? = some (.share d c cap shp') ∧ toHandle cap = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
   intro hs
   cases st with
-  | share d' c' cap' =>
-    injection hs with h1 h2 h3
+  | share d' c' cap' shp' =>
+    injection hs with h1 h2 h3 _
     subst h1 h2
-    exact ⟨cap', rfl, h3.symm⟩
+    exact ⟨cap', shp', rfl, h3.symm⟩
   | _ => cases hs
 
 theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
@@ -140,10 +140,10 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       Hb (readX dom dR run) g s := fun e he hc =>
     Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, Or.inl hc⟩⟩))))
   -- a grant or share to the context synchronises with its forced exit
-  have hord : ∀ r, run[g]? = some r → ((∃ d h a, r = .grant d c'' h a) ∨ (∃ d h, r = .share d c'' h)) →
+  have hord : ∀ r, run[g]? = some r → ((∃ d h a shp, r = .grant d c'' h a shp) ∨ (∃ d h shp, r = .share d c'' h shp)) →
       Hb (readX dom dR run) g s := by
     intro r hr hw
-    have hw : (∃ c₁ h a, r = .grant c₁ c'' h a) ∨ ∃ c₁ h, r = .share c₁ c'' h := hw
+    have hw : (∃ c₁ h a shp, r = .grant c₁ c'' h a shp) ∨ ∃ c₁ h shp, r = .share c₁ c'' h shp := hw
     refine stepHb_read hR (StepHb.sync ⟨hgs, ?_⟩)
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨c₀, c'', r, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
@@ -152,16 +152,16 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ | ⟨d, a, hge⟩ | ⟨d, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
     ⟨c3, hs3, hge, _, hm3⟩
   · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, shp, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
-  · obtain ⟨cap', a', hrg, hcap'⟩ := run_grant_of hge
+  · obtain ⟨cap', a', _, hrg, hcap'⟩ := run_grant_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
-    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inl ⟨d, _, a', rfl⟩))⟩
-  · obtain ⟨cap', hrg, hcap'⟩ := run_share_of hge
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inl ⟨d, _, a', _, rfl⟩))⟩
+  · obtain ⟨cap', _, hrg, hcap'⟩ := run_share_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
-    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inr ⟨d, _, rfl⟩))⟩
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inr ⟨d, _, _, rfl⟩))⟩
   · obtain ⟨via, hrg, hvia⟩ := run_protect_of hge
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ via hrg rfl
     have hl : via.loc = cap.loc := (congrArg Handle.base hvia).trans hb0

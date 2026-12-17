@@ -429,7 +429,7 @@ theorem holdsHpAt46 : occursX.Holds 0 ⟨212, 0, false⟩ 46 := by
     · rcases uniqFree l 0 ⟨212, 0, false⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
-    · rcases uniqQuarantine l 0 ⟨212, 0, false⟩ hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
+    · rcases uniqQuarantine l 0 ⟨212, 0, false⟩ hq with ⟨_, _, hh⟩ | ⟨hi, _, hh⟩ <;> first | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨212, 0, false⟩ hr
       cases hh
     · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 ⟨212, 0, false⟩ hp
