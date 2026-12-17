@@ -414,10 +414,10 @@ theorem pBig_send_formX {h : Hw} {s : State} {c : Ctx} {m : Msg} {ch : Nat} {rl 
     ⟨heq, -⟩ | heq | ⟨m', ch', heq, hch, hqid, hlab⟩ |
     ⟨m', heq, hqid, hlab⟩ | heq | ⟨dd''', cap', aa', heq, -⟩ |
     ⟨dd''', cap', heq, -⟩ <;>
-    cases heq
-  first
-    | exact Or.inl ⟨rfl, hch, rfl, rfl, hqid, hlab⟩
-    | exact Or.inr ⟨rfl, rfl, rfl, rfl, hqid, hlab⟩
+    cases heq <;>
+    first
+      | exact Or.inl ⟨rfl, hch, rfl, rfl, hqid, hlab⟩
+      | exact Or.inr ⟨rfl, rfl, rfl, rfl, hqid, hlab⟩
 
 /-- The components of a domain-switch step in classified form at `p_big` -/
 theorem pBig_switch_formX {h : Hw} {s : State} {c : Ctx} {d : Domain}
@@ -440,9 +440,9 @@ theorem pBig_switch_formX {h : Hw} {s : State} {c : Ctx} {d : Domain}
     ⟨heq, hdom⟩ | heq | ⟨m', ch', heq, -⟩ |
     ⟨m', heq, -⟩ | heq | ⟨dd''', cap', aa', heq, -⟩ |
     ⟨dd''', cap', heq, -⟩ <;>
-    cases heq
-  first
-    | exact Or.inl ⟨rfl, rfl, hdom⟩
-    | exact Or.inr ⟨rfl, rfl, hdom⟩
+    cases heq <;>
+    first
+      | exact Or.inl ⟨rfl, rfl, hdom⟩
+      | exact Or.inr ⟨rfl, rfl, hdom⟩
 
 end Gabbro.Core.Goal.M1
