@@ -167,13 +167,8 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
         rw [show xEraseB12.durRegion = none from rfl] at hc
         cases hc)
       rfl using 2
-<<<<<<< HEAD
-    simp only [allocEv16, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
-      joinLabel_zero_right, joinLabel_zero_left, show xEraseB12.shapeAt 2 = 0 from rfl]
-=======
     all_goals simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0,
       hctl0, hshape2, joinLabel, Nat.or_zero, Nat.zero_or]
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   have hemitsSpawn : Emits xEraseB12 hw (fun ins' => hw.dur ins' 0 (t3.view ins')) 0 9
       (t3.atJoin (M.code rB12).joinAt) (.spawn 2 0) spawnEvB11
       ((t3.atJoin (M.code rB12).joinAt).next) :=
@@ -189,21 +184,12 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
     have hl3t2 : t2.lab 3 = 0 := by
       rw [ht2def]
       simp only [TCtl.put, ↓reduceIte, if_true, TCtl.atJoin, ht1def, TCtl.next, TCtl.put,
-<<<<<<< HEAD
-        TCtl.init, TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right,
-        show xEraseB12.shapeAt 2 = 0 from rfl]
-=======
         TCtl.init, TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right, hshape2]
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
     rw [ht4def, ht3def, ht2bdef, ht2def, ht1def]
     simp only [storeEvB12, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.branched, TCtl.put,
       TCtl.init, TCtl.addr, wrapLoc, ↓reduceIte, if_true, TCtl.ctlLab, List.filter_cons,
       List.filter_nil, List.foldl_cons, List.foldl_nil, List.find?_nil, Option.map_none,
-<<<<<<< HEAD
-      Option.getD_none, hj3, hpc2b, hpc3, hpc4, hl3t2, show xEraseB12.shapeAt 2 = 0 from rfl,
-=======
       Option.getD_none, hj3, hpc2b, hpc3, hpc4, hl3t2, hshape2,
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       show ((some (9 : Nat)) != some 5) = true from rfl,
       show ((some (9 : Nat)) != some 6) = true from rfl,
       show ((some (9 : Nat)) != some 7) = true from rfl,
