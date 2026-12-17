@@ -42,7 +42,7 @@ theorem rowsHold_inout_witness {M : CodeModel} (hE : M.elaborate = elaborateText
   rcases hi with rfl | rfl | rfl
   · exact hh0.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
   · exact hh0.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
-  · exact hh0.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem (List.mem_cons_of_mem List.mem_cons_self))
+  · exact hh0.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem 7 (List.mem_cons_of_mem 3 List.mem_cons_self))
 
 /-- An event read from an allowed step occurs in the read run. -/
 theorem mem_readRun_inout {s : State} {rs : Run} (hallow : ∀ r ∈ rs, AllowedStepInout r)
