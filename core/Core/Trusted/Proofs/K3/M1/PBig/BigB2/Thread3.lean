@@ -58,52 +58,52 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   all_goals have hpc' := emit_pc_big F hins hem
   all_goals cases hem
   all_goals intro K hK lb hl
-  all_goals cases hpc' with
-  | inl hpc' =>
-    rw [hpc'] at hK
-    rcases hK with h | ⟨st, hpp, hreg⟩
-    · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-        unfold GenCapRange GenCapRangeB at h
-        rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr (Or.inl rfl))
-        · exact Or.inr (Or.inr (Or.inr rfl))
-      rcases hK4 with rfl | rfl | rfl | rfl
-      · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-          | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ2 h with h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ3 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ4 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-    · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-      all_goals first
-        | exact absurd h1 (by omega)
-        | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
-        | (rcases hl with ⟨a, size, owner, kind, purpose, hcr⟩ | ⟨hnocr, -⟩
-           <;> first
-             | exact hall0 a _ size _ owner lb kind purpose hcr
-             | (exfalso
-                exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev⟩))
-  | inr hpc' =>
-    rw [hpc'] at hK
-    rcases hK with h | ⟨st, hpp, hreg⟩
-    · exact hgenB _ (Or.inl h) lb hl
-    · exact hgenB _ (Or.inr ⟨st, hpp, hreg⟩) lb hl
+  all_goals try dsimp only at hpc'
+  all_goals rcases hpc' with hpc' | hpc'
+  all_goals first
+    | (rw [hpc'] at hK
+       rcases hK with h | ⟨st, hpp, hreg⟩
+       · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+           unfold GenCapRange at h
+           rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+           · exact Or.inl rfl
+           · exact Or.inr (Or.inl rfl)
+           · exact Or.inr (Or.inr (Or.inl rfl))
+           · exact Or.inr (Or.inr (Or.inr rfl))
+         rcases hK4 with rfl | rfl | rfl | rfl
+         · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+             | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ2 h with h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ3 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ4 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+       · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+         all_goals first
+           | exact absurd h1 (by omega)
+           | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
+           | (rcases hl with ⟨a, size, owner, kind, purpose, hcr⟩ | ⟨hnocr, -⟩
+              <;> first
+                | exact hall0 a _ size _ owner lb kind purpose hcr
+                | (exfalso
+                   exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev⟩)))
+    | (rw [hpc'] at hK
+       rcases hK with h | ⟨st, hpp, hreg⟩
+       · exact hgenB _ (Or.inl h) lb hl
+       · exact hgenB _ (Or.inr ⟨st, hpp, hreg⟩) lb hl)
 
 
 /-- A tick event is allowed. -/
