@@ -160,7 +160,7 @@ theorem alloc_live_mem {M : CodeModel} {txt : String} {base : Nat}
     | allocS k st size label kind purpose layout exec base1 _ _ _ _ _ _ =>
       have hb1 : base1 = 0 := by
         simp only [Option.some.injEq, CEv.act.injEq, Step.alloc.injEq] at hev
-        exact hev.2.2.1.symm
+        exact hev.2.1.2.1.symm
       subst hb1
       simp only [Step.apply, applyOpt, State.charge, upd]
       exact ⟨_, rfl, rfl⟩
