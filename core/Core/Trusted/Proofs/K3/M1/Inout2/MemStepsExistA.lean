@@ -304,4 +304,63 @@ theorem jump_step_mem {M : CodeModel} {txt : String} {base : Nat}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_mem F hf hc hu hinstr hexec
   exact ⟨_, _, _, v, hstep, hinv, hpcv⟩
 
+/-- The failure jump of `p_mem`, at the head address after the branch, back to the
+    send. -/
+theorem jumpFail_step_mem {M : CodeModel} {txt : String} {base : Nat}
+    (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : MemInv base u) (hpc : (u.ctl 0).pc = base + 3) :
+    ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
+      (some (.act 0 none false d cell w false)) v ∧
+      MemInv base v ∧ (v.ctl 0).pc = base + 9 := by
+  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.jump (base + 9)) := by
+    rw [hpc]
+    exact F.instrJumpFail
+  have hexec := @Exec.jump h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
+    (h.dur (.jump (base + 9)) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump (base + 9)))) u.wallTimeline (base + 9)
+  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_mem F hf hc hu hinstr hexec
+  exact ⟨_, _, _, v, hstep, hinv, hpcv⟩
+
+/-- The branch on the allocation status of `p_mem`: taken to the second constant on
+    the success path, falling through to the failure jump on the failure path. -/
+theorem branch_step_mem {M : CodeModel} {txt : String} {base : Nat}
+    (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : MemInv base u) (hpc : (u.ctl 0).pc = base + 2) :
+    (∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
+        (some (.act 0 none false d cell w false)) v ∧
+        MemInv base v ∧ (v.ctl 0).pc = base + 4) ∨
+      (∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
+        (some (.act 0 none false d cell w false)) v ∧
+        MemInv base v ∧ (v.ctl 0).pc = base + 3) := by
+  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.branch 8 (base + 4)) := by
+    rw [hpc]
+    exact F.instrBranch
+  obtain ⟨href, hpcInv, hpcOther, hctlInv, hpcbase, hreg0, hreg2a, hreg2b, hreg3a,
+    hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
+  have huFull : MemInv base u := ⟨href, hpcInv, hpcOther, hctlInv, hpcbase, hreg0,
+    hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, hcellInv⟩
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
+  have hle : base + 2 ≤ (u.ctl 0).pc := by rw [hpc]
+  rcases hcellInv.2 hle with hsucc | hfail
+  · obtain ⟨b, g, -, -, -, -, hreg8, -, -⟩ := hsucc
+    have hne : ((u.ctl 0).atJoin (M.code txt)).reg 8 ≠ 0 := by
+      rw [haj.2.1 8, hreg8]
+      exact Nat.one_ne_zero
+    have hexec := @Exec.branchTaken h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
+      (h.dur (.branch 8 (base + 4)) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.branch 8 (base + 4)))) u.wallTimeline 8 (base + 4) hne
+    obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_mem F hf hc huFull hinstr hexec
+    exact Or.inl ⟨_, _, _, v, hstep, hinv, hpcv⟩
+  · obtain ⟨-, hreg8, -, -, -, -⟩ := hfail
+    have heq : ((u.ctl 0).atJoin (M.code txt)).reg 8 = 0 := by
+      rw [haj.2.1 8, hreg8]
+    have hexec := @Exec.branchNext h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
+      (h.dur (.branch 8 (base + 4)) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.branch 8 (base + 4)))) u.wallTimeline 8 (base + 4) heq
+    obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_mem F hf hc huFull hinstr hexec
+    exact Or.inr ⟨_, _, _, v, hstep, hinv, by
+      rw [hpcv]
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
+      rw [haj.1, hpc]⟩
+
 end Gabbro.Core.Goal.M1.Inout
