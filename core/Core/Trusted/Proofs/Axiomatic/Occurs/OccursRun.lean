@@ -41,6 +41,15 @@ def occursHp : Handle := ⟨212, 0, true⟩
 /-- The key handle for the cryptographic operation and the wrap. -/
 def occursHkey : Handle := ⟨300, 0, true⟩
 
+/-- The handle of the cell at 196, freed before the domain switch. -/
+def occursH196 : Handle := ⟨196, 0, true⟩
+
+/-- The handle of the cell at 500, freed before the domain switch. -/
+def occursH500 : Handle := ⟨500, 0, true⟩
+
+/-- The read-only handle the protect at 18 gives for the cell at 212. -/
+def occursHpR : Handle := ⟨212, 0, false⟩
+
 /-- The single read of the witness run. -/
 def occursRead : Event := ⟨0, .read, 100, .na, 0, none, 1, 0, 0⟩
 
@@ -77,7 +86,7 @@ def occursEvs : List Ev :=
     .endCtx 2,
     .join 0 2,
     .endCtx 99,
-    .lockWait 0 7,
+    .lockWait 0 0,
     .clockRead 0 0,
     .lockAcquire 0 0 5,
     .lockRelease 0 0,
@@ -89,6 +98,13 @@ def occursEvs : List Ev :=
     .mark 0 9,
     .require 0 9,
     .fault 1000 0,
+    .free 0 occursH0 0 0,
+    .free 0 occursH1 0 0,
+    .free 0 occursHe 0 0,
+    .free 0 occursH196 0 0,
+    .free 0 occursHpR 0 0,
+    .free 0 occursHkey 0 0,
+    .free 0 occursH500 0 0,
     .switchDomain 0 1,
     .touch 0 0 0,
     .spec 0 0 0 0 0 [] 0,
@@ -100,10 +116,10 @@ def occursEvs : List Ev :=
 /-- The witness run: the event list read as an event graph. -/
 def occursX : Execution := Execution.ofList occursEvs (fun _ => 0)
 
-theorem occursLen : occursEvs.length = 49 := rfl
+theorem occursLen : occursEvs.length = 56 := rfl
 
 /-- Every event of the list lies below its length. -/
-theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 49 := by
+theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 56 := by
   intro i e h
   have hb : i < occursEvs.length := by
     by_contra hc
@@ -111,7 +127,7 @@ theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 49 := by
     have hn : occursEvs[i]? = none := List.getElem?_eq_none_iff.mpr hle
     rw [h] at hn
     cases hn
-  have hb2 : i < 49 := by rw [← occursLen]; exact hb
+  have hb2 : i < 56 := by rw [← occursLen]; exact hb
   exact hb2
 
 theorem allocCases : ∀ i c b s g o l k p d ly shp,
@@ -179,10 +195,22 @@ theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
-    i = 20 ∧ c = 0 ∧ h = occursHf ∧ d = 0 := by
+    (i = 20 ∧ c = 0 ∧ h = occursHf ∧ d = 0) ∨ (i = 42 ∧ c = 0 ∧ h = occursH0 ∧ d = 0) ∨
+    (i = 43 ∧ c = 0 ∧ h = occursH1 ∧ d = 0) ∨ (i = 44 ∧ c = 0 ∧ h = occursHe ∧ d = 0) ∨
+    (i = 45 ∧ c = 0 ∧ h = occursH196 ∧ d = 0) ∨ (i = 46 ∧ c = 0 ∧ h = occursHpR ∧ d = 0) ∨
+    (i = 47 ∧ c = 0 ∧ h = occursHkey ∧ d = 0) ∨ (i = 48 ∧ c = 0 ∧ h = occursH500 ∧ d = 0) := by
   intro i c h d shp h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;>
+    first
+      | exact Or.inl ⟨rfl, rfl, rfl, rfl⟩
+      | exact Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)
+      | exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))
+      | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩))))))
 
 theorem uniqRevoke : ∀ i c h, occursEvs[i]? = some (.revoke c h) → i = 21 ∧ c = 0 ∧ h = occursHr := by
   intro i c h h
@@ -222,7 +250,7 @@ theorem uniqJoin : ∀ i c c', occursEvs[i]? = some (.join c c') → i = 28 ∧ 
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqSwitchDomain : ∀ i c d, occursEvs[i]? = some (.switchDomain c d) →
-    i = 42 ∧ c = 0 ∧ d = 1 := by
+    i = 49 ∧ c = 0 ∧ d = 1 := by
   intro i c d h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
@@ -255,7 +283,7 @@ theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   interval_cases i <;> cases h <;> rfl
 
 theorem uniqPreempt : ∀ (i : Nat) (c c' : Ctx) (hs : List Handle), occursEvs[i]? = some (Ev.preempt c c' hs) →
-    i = 48 ∧ c = 0 ∧ c' = 1 ∧ hs = [] := by
+    i = 55 ∧ c = 0 ∧ c' = 1 ∧ hs = [] := by
   intro i c c' hs h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
