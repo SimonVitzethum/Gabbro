@@ -202,7 +202,7 @@ theorem pBlind_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- Every instruction of `p_det` is the send at `1` or the jump at `2` back to `1`. -/
 theorem pDet_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_det).instr pc = some i) :
-    (pc = 1 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 2 ∧ i = .jump 1) := by
+    (pc = 4 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 5 ∧ i = .jump 4) := by
   rw [pDet_code_eq hE, p_det_eq_f1] at hi
   have h := f1_elaborate_instr_cases hi
   simp only [pDetD, List.length_cons, List.length_nil] at h
@@ -211,7 +211,7 @@ theorem pDet_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc 
 /-- Every instruction of `p_fault` is the send at `1` or the jump at `2` back to `1`. -/
 theorem pFault_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_fault).instr pc = some i) :
-    (pc = 1 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 2 ∧ i = .jump 1) := by
+    (pc = 3 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 4 ∧ i = .jump 3) := by
   rw [pFault_code_eq hE, p_fault_eq_f1] at hi
   have h := f1_elaborate_instr_cases hi
   simp only [pFaultD, List.length_cons, List.length_nil] at h
@@ -220,7 +220,7 @@ theorem pFault_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
 /-- Every instruction of `p_share` is the send at `1` or the jump at `2` back to `1`. -/
 theorem pShare_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_share).instr pc = some i) :
-    (pc = 1 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 2 ∧ i = .jump 1) := by
+    (pc = 4 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 5 ∧ i = .jump 4) := by
   rw [pShare_code_eq hE, p_share_eq_f1] at hi
   have h := f1_elaborate_instr_cases hi
   simp only [pShareD, List.length_cons, List.length_nil] at h
@@ -229,7 +229,7 @@ theorem pShare_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
 /-- Every instruction of `p_secret` is the send at `1` or the jump at `2` back to `1`. -/
 theorem pSecret_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_secret).instr pc = some i) :
-    (pc = 1 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 2 ∧ i = .jump 1) := by
+    (pc = 4 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 5 ∧ i = .jump 4) := by
   rw [pSecret_code_eq hE, p_secret_eq_f1] at hi
   have h := f1_elaborate_instr_cases hi
   simp only [pSecretD, List.length_cons, List.length_nil] at h
@@ -239,7 +239,7 @@ theorem pSecret_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {
     `2`. -/
 theorem pBlind_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_blind).instr pc = some i) :
-    (pc = 2 ∧ i = .send 0 0 1 1 false none) ∨ (pc = 3 ∧ i = .jump 2) := by
+    (pc = 7 ∧ i = .send 0 0 1 1 false none) ∨ (pc = 8 ∧ i = .jump 7) := by
   rw [pBlind_code_eq hE, p_blind_eq_f1] at hi
   have h := f1_elaborate_instr_cases hi
   simp only [pBlindD, List.length_cons, List.length_nil] at h
@@ -248,8 +248,8 @@ theorem pBlind_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
 /-- The instruction of `p_det` at each address. -/
 theorem pDet_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_det).instr pc =
-      if pc = 1 then some (.send 0 0 0 0 false none)
-      else if pc = 2 then some (.jump 1) else none := by
+      if pc = 4 then some (.send 0 0 0 0 false none)
+      else if pc = 5 then some (.jump 4) else none := by
   rw [pDet_code_eq hE, p_det_eq_f1]
   have h := f1_elaborate_instr pDetD 0 0 pc
   simp only [pDetD, List.length_cons, List.length_nil] at h
@@ -258,8 +258,8 @@ theorem pDet_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat)
 /-- The instruction of `p_fault` at each address. -/
 theorem pFault_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_fault).instr pc =
-      if pc = 1 then some (.send 0 0 0 0 false none)
-      else if pc = 2 then some (.jump 1) else none := by
+      if pc = 3 then some (.send 0 0 0 0 false none)
+      else if pc = 4 then some (.jump 3) else none := by
   rw [pFault_code_eq hE, p_fault_eq_f1]
   have h := f1_elaborate_instr pFaultD 0 0 pc
   simp only [pFaultD, List.length_cons, List.length_nil] at h
@@ -268,8 +268,8 @@ theorem pFault_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Na
 /-- The instruction of `p_share` at each address. -/
 theorem pShare_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_share).instr pc =
-      if pc = 1 then some (.send 0 0 0 0 false none)
-      else if pc = 2 then some (.jump 1) else none := by
+      if pc = 4 then some (.send 0 0 0 0 false none)
+      else if pc = 5 then some (.jump 4) else none := by
   rw [pShare_code_eq hE, p_share_eq_f1]
   have h := f1_elaborate_instr pShareD 0 0 pc
   simp only [pShareD, List.length_cons, List.length_nil] at h
@@ -278,8 +278,8 @@ theorem pShare_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Na
 /-- The instruction of `p_secret` at each address. -/
 theorem pSecret_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_secret).instr pc =
-      if pc = 1 then some (.send 0 0 0 0 false none)
-      else if pc = 2 then some (.jump 1) else none := by
+      if pc = 4 then some (.send 0 0 0 0 false none)
+      else if pc = 5 then some (.jump 4) else none := by
   rw [pSecret_code_eq hE, p_secret_eq_f1]
   have h := f1_elaborate_instr pSecretD 0 0 pc
   simp only [pSecretD, List.length_cons, List.length_nil] at h
@@ -288,8 +288,8 @@ theorem pSecret_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : N
 /-- The instruction of `p_blind` at each address. -/
 theorem pBlind_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_blind).instr pc =
-      if pc = 2 then some (.send 0 0 1 1 false none)
-      else if pc = 3 then some (.jump 2) else none := by
+      if pc = 7 then some (.send 0 0 1 1 false none)
+      else if pc = 8 then some (.jump 7) else none := by
   rw [pBlind_code_eq hE, p_blind_eq_f1]
   have h := f1_elaborate_instr pBlindD 1 1 pc
   simp only [pBlindD, List.length_cons, List.length_nil] at h
@@ -297,7 +297,7 @@ theorem pBlind_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Na
 
 /-- Every context enters `p_det` at `1`. -/
 theorem pDet_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_det).entry c = 1 := by
+    ∀ c, (M.code p_det).entry c = 4 := by
   rw [pDet_code_eq hE, p_det_eq_f1]
   have h := f1_elaborate_entry (ds := pDetD) (lbl := 0) (ch := 0) pDet_declPrintable
     (fun c => by simp only [pDetD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
@@ -306,7 +306,7 @@ theorem pDet_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- Every context enters `p_fault` at `1`. -/
 theorem pFault_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_fault).entry c = 1 := by
+    ∀ c, (M.code p_fault).entry c = 3 := by
   rw [pFault_code_eq hE, p_fault_eq_f1]
   have h := f1_elaborate_entry (ds := pFaultD) (lbl := 0) (ch := 0) pFault_declPrintable
     (fun c => by simp only [pFaultD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
@@ -315,7 +315,7 @@ theorem pFault_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- Every context enters `p_share` at `1`. -/
 theorem pShare_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_share).entry c = 1 := by
+    ∀ c, (M.code p_share).entry c = 4 := by
   rw [pShare_code_eq hE, p_share_eq_f1]
   have h := f1_elaborate_entry (ds := pShareD) (lbl := 0) (ch := 0) pShare_declPrintable
     (fun c => by simp only [pShareD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
@@ -324,7 +324,7 @@ theorem pShare_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- Every context enters `p_secret` at `1`. -/
 theorem pSecret_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_secret).entry c = 1 := by
+    ∀ c, (M.code p_secret).entry c = 4 := by
   rw [pSecret_code_eq hE, p_secret_eq_f1]
   have h := f1_elaborate_entry (ds := pSecretD) (lbl := 0) (ch := 0) pSecret_declPrintable
     (fun c => by simp only [pSecretD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
@@ -333,7 +333,7 @@ theorem pSecret_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- Every context enters `p_blind` at `2`. -/
 theorem pBlind_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_blind).entry c = 2 := by
+    ∀ c, (M.code p_blind).entry c = 7 := by
   rw [pBlind_code_eq hE, p_blind_eq_f1]
   have h := f1_elaborate_entry (ds := pBlindD) (lbl := 1) (ch := 1) pBlind_declPrintable
     (fun c => by simp only [pBlindD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
