@@ -108,8 +108,11 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
             exact Nat.add_le_add_left (by decide) _
       · exact ⟨fun _ => hu.capDistinct.1 (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h.2 (by intro hh; simp only [CSys.ctl, Ctl.set,
-          updAtSelf, Nat.zero_mod] at hh; exact absurd hh (by decide))⟩
+      · exact ⟨fun h => absurd h (by omega),
+          fun h => absurd h.2 (by
+            intro hh
+            simp only [CSys.ctl, Ctl.set, updAtSelf, Nat.zero_mod] at hh
+            exact absurd hh (by decide))⟩
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
