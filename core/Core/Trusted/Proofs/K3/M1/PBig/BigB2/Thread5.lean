@@ -44,6 +44,8 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by cases hs <;> exact ⟨_, rfl⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals try unfold TCtl.branched at hpc'
   all_goals try unfold TCtl.next at hpc'
   all_goals try unfold TCtl.put at hpc'
@@ -103,6 +105,16 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            | (exfalso
               rw [hpc'] at h; unfold GenCapRange GenCapRangeB at h
               omega)
+           | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
+           | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
            | (refine hgenB _ (Or.inl ?_) lb hl
               try unfold GenCapRange
               unfold GenCapRangeB
@@ -120,7 +132,7 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso
-              rw [hpc'] at hpp; unfold LinkPair LinkPairB at hpp
+              unfold LinkPair LinkPairB at hpp
               omega))
 
 theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
@@ -151,6 +163,8 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by cases hs <;> exact ⟨_, rfl⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals try unfold TCtl.branched at hpc'
   all_goals try unfold TCtl.next at hpc'
   all_goals try unfold TCtl.put at hpc'
@@ -210,6 +224,16 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            | (exfalso
               rw [hpc'] at h; unfold GenCapRange GenCapRangeB at h
               omega)
+           | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
+           | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
            | (refine hgenB _ (Or.inl ?_) lb hl
               try unfold GenCapRange
               unfold GenCapRangeB
@@ -227,7 +251,7 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso
-              rw [hpc'] at hpp; unfold LinkPair LinkPairB at hpp
+              unfold LinkPair LinkPairB at hpp
               omega))
 
 theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
@@ -258,6 +282,8 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by cases hs <;> exact ⟨_, rfl⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals try unfold TCtl.branched at hpc'
   all_goals try unfold TCtl.next at hpc'
   all_goals try unfold TCtl.put at hpc'
@@ -317,6 +343,16 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            | (exfalso
               rw [hpc'] at h; unfold GenCapRange GenCapRangeB at h
               omega)
+           | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
+           | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
            | (refine hgenB _ (Or.inl ?_) lb hl
               try unfold GenCapRange
               unfold GenCapRangeB
@@ -334,7 +370,7 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso
-              rw [hpc'] at hpp; unfold LinkPair LinkPairB at hpp
+              unfold LinkPair LinkPairB at hpp
               omega))
 
 theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
@@ -365,6 +401,8 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by cases hs <;> exact ⟨_, rfl⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals try unfold TCtl.branched at hpc'
   all_goals try unfold TCtl.next at hpc'
   all_goals try unfold TCtl.put at hpc'
@@ -424,6 +462,16 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            | (exfalso
               rw [hpc'] at h; unfold GenCapRange GenCapRangeB at h
               omega)
+           | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
+           | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+              unfold LinkPair LinkPairB
+              rw [hpc]
+              decide
+              assumption)
            | (refine hgenB _ (Or.inl ?_) lb hl
               try unfold GenCapRange
               unfold GenCapRangeB
@@ -441,7 +489,7 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso
-              rw [hpc'] at hpp; unfold LinkPair LinkPairB at hpp
+              unfold LinkPair LinkPairB at hpp
               omega))
 
 theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
