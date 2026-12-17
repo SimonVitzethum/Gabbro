@@ -110,13 +110,13 @@ def termInv (t : TCtl) : Prop :=
 /-- The ticks still owed from a program counter with counter `k`. -/
 def termPot0 (pc k : Nat) : Nat :=
   match pc with
-  | 15 => 65
-  | 16 => 64
-  | 17 => 63
-  | 14 => 62
-  | 15 => 6 * (10 - k) + 1
-  | 16 => 6 * (10 - k)
-  | 17 => 6 * (10 - k) - 1
+  | 7 => 65
+  | 8 => 64
+  | 9 => 63
+  | 10 => 62
+  | 11 => 6 * (10 - k) + 1
+  | 12 => 6 * (10 - k)
+  | 13 => 6 * (10 - k) - 1
   | 14 => 6 * (10 - k) - 2
   | 15 => 6 * (10 - k) + 3
   | 16 => 6 * (10 - k) + 2
