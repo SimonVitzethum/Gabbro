@@ -128,10 +128,14 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       ⟨l, heq⟩
     · rw [heq] at huses
       cases huses
-test
+    · rw [heq] at huses
+      cases huses
+    · rw [heq] at hi huses
+      obtain ⟨rfl, rfl⟩ := huses
+      obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, hcrash⟩ :=
         halloc_before i b g (Or.inr ⟨dd, hi⟩)
       have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
-          (fun _ => some (0, 1))) ∈ evs0 :=
+          (fun _ => some (0, 1)) shp2) ∈ evs0 :=
         hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
       have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩
           none dd) ∈ evs0 :=
@@ -172,7 +176,7 @@ test
 test
         halloc_before i b g (Or.inl ⟨rf, v, dd, hi⟩)
       have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
-          (fun _ => some (0, 1))) ∈ evs0 :=
+          (fun _ => some (0, 1)) shp2) ∈ evs0 :=
         hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
       have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩
           none dd) ∈ evs0 :=
