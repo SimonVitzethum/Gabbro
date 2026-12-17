@@ -146,7 +146,8 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
       m.label = 0 ∧ m.payload < 2 ^ 64 := by
     intro i c m hi
     obtain ⟨hl, hp⟩ := hrecv i c m hi
-    rw [hl, labelOfText_eq_qlabel, F.qlabelF]
+    have hlab : labelOfText p_big m.qid = 0 := F.qlabelF m.qid
+    rw [hl, hlab]
     exact ⟨rfl, hp⟩
   obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
   have hspawn : ∀ (s : Nat) (c0 c' d : Nat), x.event s ≠ some (.spawn c0 c' d) := by
@@ -159,6 +160,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
       (s, .spawn c0 c' d) hmem
     exact allowed_ne_spawn hform c' d rfl
   intro i e hi
+  unfold BEventFormBig
   by_cases hof : e.ofHw = true
   · cases e <;> simp only [Ev.ofHw, Bool.false_eq_true, reduceCtorEq] at hof
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
