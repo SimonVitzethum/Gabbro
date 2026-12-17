@@ -135,9 +135,9 @@ theorem thread_sess_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · intro r
             by_cases hr1 : r = 1
             · subst hr1
-              show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg.label)
+              show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
                 ((t.atJoin (M.code txt).joinAt).ctlLab) = 0
-              rw [hlab0', hctlLab, hlabm]
+              rw [hlab0', hctlLab]
               simp only [joinLabel, Nat.or_zero, Nat.zero_or]
             · simp only [hr1, ↓reduceIte]
               exact hmsgLab r
