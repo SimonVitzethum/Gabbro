@@ -283,7 +283,9 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
+              (by rw [hrecv, midCan_label_recv]
+              letI := Classical.propDecidable (ReachReadsB (M0.code p0) 0)
+              simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
@@ -294,7 +296,9 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
+              (by rw [hrecv, midCan_label_recv]
+              letI := Classical.propDecidable (ReachReadsB (M0.code p0) 0)
+              simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
@@ -306,7 +310,9 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .pj1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
+              (by rw [hrecv, midCan_label_recv]
+              letI := Classical.propDecidable (ReachReadsB (M0.code p0) 0)
+              simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · have hv : e.shown (fun _ => false) none s = false := hv_of_form hspec (shown_spec s 1 n cell wv sc ds)
@@ -388,7 +394,9 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             exact eR ▸ hoist_append_left hhoist'
           · have hφu' : phaseOf (s ++ [e]) = .pj2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, midCan_label_recv]; simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
+              (by rw [hrecv, midCan_label_recv]
+              letI := Classical.propDecidable (ReachReadsB (M0.code p0) 0)
+              simp only [hopen, hrc, p0_code_entry, decide_eq_false (p0_not_reachReadsB 0)]) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
