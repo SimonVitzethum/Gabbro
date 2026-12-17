@@ -138,7 +138,8 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
           ∀ c pc r v cap, label' t k ≠ some (.glitch c pc r v cap)) ∧
         ∃ p ∈ g, ∃ t st v d cell w' rd, m ≤ t ∧ t < m' ∧
           label' t p.1 = some (.act p.2 (some st) v d cell w' rd) ∧
-          st.synchronizes ((fun k => M.decl (sessPair.getD k "")) p.1).outside = true ∧
+          st.synchronizes (fun d => ((fun k => M.decl (sessPair.getD k "")) p.1).outside d &&
+            !((fun k => M.decl (sessPair.getD k "")) p.1).device d) = true ∧
           st.givesFresh (state' t p.1).ref := by
   intro _ m t0 _ _ _ _ g hgne hg
   obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hgne
