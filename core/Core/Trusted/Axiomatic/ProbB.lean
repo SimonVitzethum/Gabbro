@@ -277,7 +277,8 @@ noncomputable def enabledChangesB (E : Execution → Prop) (decl : Decl) (wall :
   changesB (enabledSeenB E decl wall isolated ℓ dom0 h)
 
 /-- The adversary decides from its view only, as over A: on chains it cannot tell apart it makes the same
-    decisions, as `PickMatchB` reads them, and lets the same private answer arrive. -/
+    decisions, as `PickMatchB` reads them (including whether an allocation is granted), and lets the same private
+    answer arrive. -/
 def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat)
   (isolated : Nat → Bool) (ℓ : Nat)
     (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
@@ -292,7 +293,9 @@ def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bo
     (newEvent dom0 h (A h)).bind glitchOfB = (newEvent dom0 h' (A h')).bind glitchOfB ∧
     ((newEvent dom0 h (A h)).bind (progCtx decl) = none → (newEvent dom0 h (A h)).bind glitchOfB = none →
       (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)) ∧
-    (newEvent dom0 h (A h)).bind (privPayloadB decl) = (newEvent dom0 h' (A h')).bind (privPayloadB decl)
+    (newEvent dom0 h (A h)).bind (privPayloadB decl) = (newEvent dom0 h' (A h')).bind (privPayloadB decl) ∧
+    (∀ p q, (newEvent dom0 h (A h)).bind allocOutcomeB = some p →
+      (newEvent dom0 h' (A h')).bind allocOutcomeB = some q → p = q)
 
 /-- The events of the execution that satisfy `p`. -/
 def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
