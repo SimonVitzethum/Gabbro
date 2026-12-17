@@ -147,7 +147,7 @@ theorem obl_a19 {M : CodeModel} (hM : M.elaborate = elaborateText)
             ⟨by omega, by omega⟩))
           (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
             (show (0 : Nat) < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
-            ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+            ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
         · intro h
           exact absurd h (by omega)
         · intro h
@@ -310,14 +310,14 @@ theorem obl_a22 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs
   · intro e t' v tc cell w hem hv
     cases hem with
-    | @store _ _ _ _ _ _ _ hA =>
+    | @store _ _ _ _ _ _ _ _ hA =>
       have hai : _ = none := hA
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
         owed := some ⟨.store 1 3 2 .sc 0 1 none, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨b, g, w, dur (.store 1 3 2 .sc 0 1 none), by
-          rw [hcap1, haddr, hreg2A, hlabEq, hai]⟩))), ?_⟩
+          rw [hcap1, haddr, hreg2A, hlabEq, hai]⟩)))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
