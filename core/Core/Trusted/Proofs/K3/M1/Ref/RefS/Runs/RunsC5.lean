@@ -399,8 +399,8 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           cases hi
         · rw [htr0] at hi
           cases hi
-      · obtain ⟨t, hstops, -⟩ := h
-        obtain ⟨s, k2, n, args, r, ps, t2, hi, -, -, -, -, -⟩ := hstops
+      · obtain ⟨t, kk, u, hstopEnds, -, -⟩ := h
+        obtain ⟨s, hi, -, -⟩ := hstopEnds
         rw [htr1] at hi
         cases hi
       · obtain ⟨s, hi⟩ := h
