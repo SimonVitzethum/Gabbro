@@ -35,7 +35,7 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   rcases runRaceFree_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
     cases heq
   refine ⟨⟨0, Hb.trans runRaceFree_hb01 runRaceFree_hb12, Or.inl ⟨10, 0, 0, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 hlos => ?_⟩,
-    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.trans runRaceFree_hb01 runRaceFree_hb12, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
+    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.trans runRaceFree_hb01 runRaceFree_hb12, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
   have hf1 := runRaceFree_fwd _ _ h1
   have hf2 := runRaceFree_fwd _ _ h2
   have hl : l = 1 := by omega
