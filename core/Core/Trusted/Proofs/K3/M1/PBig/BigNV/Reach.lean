@@ -244,7 +244,7 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     have hne147 : (u.ctl 0).pc ≠ pBigBase + 147 := by
       clear hi_eq hi146 hs146 hpc' href hs8 hs9 hp hinv hreach1 hc11 hc10
       clear hc9 hc8 hi hreach hu ih hn135 hn136 hnE hn0 hnT hpw hf hc hM d
-      clear i r t
+      clear i t
       omega
     exact hu.ended.2.1 hne147
 
