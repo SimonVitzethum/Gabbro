@@ -239,4 +239,35 @@ theorem k3_sgoal_system :
       rw [session_none_getD hacc' l.a l.ch₁] at h1
       cases h1
 
+
+/-- A stop call returns at once while its target has not stood still: the generic host answers
+    call `8` immediately, the caller continues, and the signalled thread is on the stopping list,
+    not yet ended — the pending-stop shape every host of the contract may have. -/
+theorem prematureStop_refutable :
+    ∃ (os : S.Os) (hw : S.SHw) (s s' : S.SState) (k j : Nat),
+      S.SStep (fun _ => some .syscall) os hw s (.call k 8 [1, 0, 0, 0, 0, 0] 0 []) s' ∧
+        (s'.threads j).map S.Thread.done ≠ some true ∧ j ∈ s'.stopping := by
+  let t0 : S.Thread := S.Thread.start
+    (fun q => if q = .rax then 8 else if q = .rdi then 1 else 0)
+    ⟨false, false, false, false, false, false, false⟩
+  let t1 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags
+  let s : S.SState := ⟨fun i => if i = 0 then some t0 else if i = 1 then some t1 else none,
+    fun _ => 0, fun _ => 0, [], 0, (0, 0), [], [], [], [], []⟩
+  refine ⟨S.genericOs, S.shwZero, s, S.callState S.genericOs S.shwZero s 0 t0 0 [], 0, 1, ?_, ?_, ?_⟩
+  · refine S.SStep.call (by rfl) rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · decide
+    · intro h
+      cases h
+    · intro n hn
+      cases hn
+    · intro h
+      cases h
+    · decide
+    · intro p hp
+      cases hp
+    · exact ⟨rfl, by decide⟩
+    · exact List.not_mem_nil
+  · decide
+  · decide
+
 end Gabbro.Core.Goal
