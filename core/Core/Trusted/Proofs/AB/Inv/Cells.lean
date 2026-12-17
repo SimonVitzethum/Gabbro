@@ -198,7 +198,10 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
   obtain ⟨a, c', o, k, p, du, shp, _, he⟩ := cells_created dom run n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
-    simp only [cellLabel, hc, if_pos hg.symm]
+    unfold cellLabel
+    rw [hc]
+    dsimp only
+    rw [if_pos hg.symm]
   rw [hl]
   refine Or.inl ⟨a, cell.size, o, k, p, c', du, cell.layout, shp, ?_⟩
   show (readRun (State.empty dom dR) [] run)[a]? = _
