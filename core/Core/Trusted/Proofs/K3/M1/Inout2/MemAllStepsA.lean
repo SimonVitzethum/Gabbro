@@ -77,7 +77,7 @@ theorem mem_after_append {s : State} {l1 l2 : Run} :
 theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     (hu : MemInv base u) (hev : @MemEvForm base u e) {n : Nat}
     (hn : n ≤ (CEv.emit e).length) : MemRefInv (u.ref.after ((CEv.emit e).take n)) := by
-  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcell⟩ := hu
+  obtain ⟨href, -, -, -, -, -, -, -, -, -, -, hfreed, hcellInv⟩ := hu
   rcases hev with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, shp, cell, w, rfl, hpc, hb⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ | ⟨b, g, d, cell, w, rfl, hpc, hcap⟩ |
