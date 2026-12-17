@@ -133,9 +133,9 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
   | noise hfin htouches =>
     refine ⟨hu0, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩)))))))))))))
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩)))))))))))))
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
