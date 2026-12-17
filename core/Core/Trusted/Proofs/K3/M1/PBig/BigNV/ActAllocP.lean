@@ -84,14 +84,7 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     refine ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl, ?_⟩
     intro _
-    cases hstep with
-    | act hfin hout hstarted hended hinstr' hexec' =>
-      show (((upd u.ctl 0 (((u.ctl 0).atJoin (M.code p_big)).withCap k
-        ⟨base, (u.ref.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
-        (joinLabel (((u.ctl 0).atJoin (M.code p_big)).lab pg)
-          (((u.ctl 0).atJoin (M.code p_big)).ctlLab)) |>.set st 1
-        (joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p_big)).ctlLab))) 0).reg st = 1
-      rw [updAtSelf]
-      rfl
+    rw [hctlv, updAtSelf]
+    simp only [Ctl.set, updAtSelf]
 
 end Gabbro.Core.Goal.M1
