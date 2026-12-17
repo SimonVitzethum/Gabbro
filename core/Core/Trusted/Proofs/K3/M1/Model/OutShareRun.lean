@@ -190,42 +190,19 @@ theorem out_allocP_step {M : CodeModel} {h : Hw} (hpage : h.pageWords = 512)
   have h1mod : (1 : Nat) % 2 ^ 64 = 1 := Nat.mod_eq_of_lt (by omega)
   have hgen : (u.ref.cells B).elim 0 (fun cell => cell.gen + 1) = 0 := by
     rw [hbase]
+    rfl
   refine ⟨v, _, hstep, hinvv, ?_, ?_, ?_, ?_, hcellv⟩
   · rw [hvctl]
-    show ((((u.ctl 0).atJoin (M.code p_out)).withCap 1
-      ⟨B, (u.ref.cells B).elim 0 (fun cell => cell.gen + 1), true⟩).withCapLab 1
-        (joinLabel (((u.ctl 0).atJoin (M.code p_out)).lab 3)
-          (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).set 9 1
-            (joinLabel (1 <<< 64)
-              (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).pc = P + 1
     simp only [Ctl.set, Ctl.withCapLab, Ctl.withCap]
     rw [out_atJoin_pc, hpc]
   · rw [hvctl]
-    show ((((u.ctl 0).atJoin (M.code p_out)).withCap 1
-      ⟨B, (u.ref.cells B).elim 0 (fun cell => cell.gen + 1), true⟩).withCapLab 1
-        (joinLabel (((u.ctl 0).atJoin (M.code p_out)).lab 3)
-          (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).set 9 1
-            (joinLabel (1 <<< 64)
-              (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).reg 9 = 1
     simp only [Ctl.set, updAtSelf, h1mod]
   · rw [hvctl]
-    show ((((u.ctl 0).atJoin (M.code p_out)).withCap 1
-      ⟨B, (u.ref.cells B).elim 0 (fun cell => cell.gen + 1), true⟩).withCapLab 1
-        (joinLabel (((u.ctl 0).atJoin (M.code p_out)).lab 3)
-          (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).set 9 1
-            (joinLabel (1 <<< 64)
-              (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).reg 3 = 1
     simp only [Ctl.set, Ctl.withCapLab, Ctl.withCap,
       updAtOther _ _ (show (3 : Nat) ≠ 9 by omega)]
     rw [out_atJoin_reg]
     exact hreg3
   · rw [hvctl]
-    show ((((u.ctl 0).atJoin (M.code p_out)).withCap 1
-      ⟨B, (u.ref.cells B).elim 0 (fun cell => cell.gen + 1), true⟩).withCapLab 1
-        (joinLabel (((u.ctl 0).atJoin (M.code p_out)).lab 3)
-          (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).set 9 1
-            (joinLabel (1 <<< 64)
-              (((u.ctl 0).atJoin (M.code p_out)).ctlLab))).cap 1 = ⟨B, 0, true⟩
     simp only [Ctl.set, Ctl.withCapLab, Ctl.withCap, updAtSelf, hgen]
 
 /-- The share step of `p_out`: the cell in handle register `1` is shared with
