@@ -273,8 +273,8 @@ theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
 theorem occursEndsOnce : ∀ f g base gen, occursX.Ends f base gen → occursX.Ends g base gen → f = g := by
   have key : ∀ f base gen, occursX.Ends f base gen →
       (f = 20 ∧ base = 148) ∨ (f = 42 ∧ base = 100) ∨ (f = 43 ∧ base = 116) ∨
-      (f = 44 ∧ base = 180) ∨ (f = 45 ∧ base = 196) ∨ (f = 46 ∧ base = 212) ∨
-      (f = 47 ∧ base = 300) ∨ (f = 48 ∧ base = 500) ∨ (f = 19 ∧ base = 132) ∨
+      (f = 44 ∧ base = 180) ∨ (f = 45 ∧ base = 196) ∨ (f = 47 ∧ base = 300) ∨
+      (f = 48 ∧ base = 500) ∨ (f = 19 ∧ base = 132) ∨ (f = 46 ∧ base = 212) ∨
       (f = 21 ∧ base = 164) := by
     intro f base gen hf
     rcases hf with ⟨c, h, d, shp, hev, hb, _⟩ | ⟨c, h, hev, hb, _⟩ | ⟨c, h, hev, hb, _⟩
@@ -290,8 +290,9 @@ theorem occursEndsOnce : ∀ f g base gen, occursX.Ends f base gen → occursX.E
           | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩)))))
           | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩))))))
           | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩)))))))
-    · obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩))))))))
+    · rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hb.symm⟩)))))))
     · obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hb.symm⟩))))))))
   intro f g base gen hf hg
