@@ -133,15 +133,15 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
       | .spec .. | .crash => true
     | _ => false
   | _ => false
+open Classical in
 /-- Executions `E` of `code` as a machine: a step adds the next event; faults are errors, transient runs
 probes, a preempt forces its context out, a crash ends every context. An answer is mid-instruction only
 under the common conditions of both machines: the context has an instruction open, no event of it since
 the last crash reads an answer, and no instruction reading an answer is reachable in `code` (from its
 entry address, the reachable over-approximation the event list carries; A's `midACan` reads from the
 current address). -/
-open Classical in
-def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) :
-    IdealRun.Impl where
+noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool)
+    (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
   step evs l evs' := ∃ e x, E x ∧ x.StartsWithUntimed (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
