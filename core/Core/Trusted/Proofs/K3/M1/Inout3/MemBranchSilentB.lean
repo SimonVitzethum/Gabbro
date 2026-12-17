@@ -40,7 +40,7 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
     fun e he => hctl e (List.mem_filter.mp he).1
   have hctlLabA : (t.atJoin (M.code txt).joinAt).ctlLab = 0 :=
     bCtlLab_eq_zero hctlA
-obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hinstr
+  obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hinstr
   · cases hs with
     | @branchTaken r0 k0 hne =>
       have hsucc : MemBInv base
