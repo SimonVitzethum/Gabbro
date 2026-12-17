@@ -48,17 +48,17 @@ def r286raceRunEvsA : List Ev :=
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
     .spawn 1 1 0, .tick 1 1 false, .touch 1 0 0,
-    .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
+    .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
-    .send 1 ⟨0, 0, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
+    .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
     .endCtx 1, .tick 1 1 false, .touch 1 0 0,
-    .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
+    .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 32, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
-    .send 0 ⟨0, 0, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
+    .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
     .endCtx 0, .tick 0 1 false, .touch 0 0 0]
 
 /-- The events of trace B, read concretely. -/
@@ -67,18 +67,18 @@ def r286raceRunEvsB : List Ev :=
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0, .tick 0 1 false, .touch 0 0 0,
     .spawn 0 1 0, .tick 0 1 false, .touch 0 0 0,
-    .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
+    .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
-    .send 0 ⟨0, 0, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
+    .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
     .endCtx 0, .tick 0 1 false, .touch 0 0 0,
     .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
-    .send 1 ⟨0, 0, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
+    .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
     .endCtx 1, .tick 1 1 false, .touch 1 0 0]
 
 theorem r286raceRunEvsA_length : r286raceRunEvsA.length = 44 := rfl
@@ -130,7 +130,7 @@ theorem readStep_spawnB3 {M : CodeModel} (s : State) (evs : List Ev) :
 theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
     AB.readStep s evs (r286raceStoreStep M (r286raceA8 (M := M)) 1) =
-      .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1 := by
+      .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1 := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
@@ -138,7 +138,7 @@ theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, applyOpt,
     Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
-    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, noCap,
+    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.bind_none, List.find?_nil, Option.map_none, Option.getD_none, Option.elim_none,
     show ((none : Option Nat) != some 4) = true by rfl,
     show ((none : Option Nat) != some 5) = true by rfl,
@@ -152,7 +152,7 @@ theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
     AB.readStep s evs (r286raceStoreStep M (r286raceA12 (M := M)) 0) =
-      .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1 := by
+      .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1 := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceA12, r286raceA11, r286raceA10, r286raceA9,
@@ -161,7 +161,7 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, r286raceSendStep, applyOpt,
     Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
-    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, noCap,
+    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.bind_none, List.find?_nil, Option.map_none, Option.getD_none, Option.elim_none,
     show ((none : Option Nat) != some 4) = true by rfl,
     show ((none : Option Nat) != some 5) = true by rfl,
@@ -175,7 +175,7 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
     AB.readStep s evs (r286raceStoreStep M (r286raceB4 (M := M)) 0) =
-      .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1 := by
+      .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1 := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceB4, r286raceB3, r286raceB2, r286raceB1,
@@ -183,7 +183,7 @@ theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceSpawnStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set,
     Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
-    Nat.or_zero, Nat.zero_or, noCap, r286race_entry_all hE, Nat.reduceAdd,
+    Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, r286race_entry_all hE, Nat.reduceAdd,
     Option.bind_none, List.find?_nil, Option.map_none, Option.getD_none, Option.elim_none,
     show ((none : Option Nat) != some 4) = true by rfl,
     show ((none : Option Nat) != some 5) = true by rfl,
@@ -198,7 +198,7 @@ theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
     AB.readStep s evs (r286raceSendStep M (r286raceA10 (M := M)) 1) =
-      .send 1 ⟨0, 0, 1⟩ 0 false none := by
+      .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
@@ -208,7 +208,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply, State.charge, Ctl.next,
     Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
-    Nat.or_zero, Nat.zero_or, noCap, Option.map_none, Option.getD_none, Option.elim_none,
+    Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, Bool.false_eq_true,
     show ((none : Option Nat) != some 4) = true by rfl,
     show ((none : Option Nat) != some 5) = true by rfl,
@@ -225,7 +225,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
     AB.readStep s evs (r286raceSendStep M (r286raceA14 (M := M)) 0) =
-      .send 0 ⟨0, 0, 1⟩ 0 false none := by
+      .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
@@ -253,7 +253,7 @@ theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
     AB.readStep s evs (r286raceSendStep M (r286raceB6 (M := M)) 0) =
-      .send 0 ⟨0, 0, 1⟩ 0 false none := by
+      .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
@@ -262,7 +262,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt,
     Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
-    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, noCap,
+    List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.map_none, Option.getD_none, Option.elim_none, r286race_entry_all hE,
     Nat.reduceAdd, Bool.false_eq_true,
     show ((none : Option Nat) != some 4) = true by rfl,
@@ -282,7 +282,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
     AB.readStep s evs (r286raceSendStep M (r286raceB12 (M := M)) 1) =
-      .send 1 ⟨0, 0, 1⟩ 0 false none := by
+      .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
@@ -292,7 +292,7 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply,
     State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init,
     codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons, List.filter_nil,
-    List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, noCap, Option.map_none,
+    List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none,
     Option.getD_none, Option.elim_none, r286race_entry_all hE, Nat.reduceAdd,
     Bool.false_eq_true,
     show ((none : Option Nat) != some 4) = true by rfl,
@@ -348,7 +348,7 @@ theorem readStep_loadA5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceLoadCtl, r286raceSpawnStep, applyOpt, Step.apply, State.charge, Ctl.next,
     Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
-    Nat.or_zero, Nat.zero_or, noCap, Option.map_none, Option.getD_none, Option.elim_none,
+    Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
     show ((none : Option Nat) != some 4) = true by rfl,
     show ¬ ((0 : Nat) = 1) by omega, show ¬ ((1 : Nat) = 0) by omega,
@@ -367,7 +367,7 @@ theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
         [.spawn 1 1 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
-        [.access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0])
       (r286raceLoadStep M (r286raceA9 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1 := by
@@ -401,13 +401,13 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
         [.spawn 1 1 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
-        [.access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1] ++
-        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.send 1 ⟨0, 0, 1⟩ 0 false none] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.endCtx 1] ++ [.tick 1 1 false] ++
         [.touch 1 0 0] ++
-        [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1] ++
+        [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] ++
         [.tick 0 1 false] ++ [.touch 0 0 0])
       (r286raceLoadStep M (r286raceA13 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 32, 8, 0, 0⟩ none 1 := by
