@@ -138,7 +138,7 @@ theorem endsHistInv_preserved_none
       have hch : (∀ j k n args r ps,
             (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
             os.stops n args ≠ some j) ∧
-          ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+          (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
         refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
           rw [h1none] at hh <;> cases hh
       exact stopped_append hstop' ⟨t, ht0', hctx0'⟩
