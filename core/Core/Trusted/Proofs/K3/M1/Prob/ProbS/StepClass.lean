@@ -39,8 +39,8 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
     (hos0 : osOfText p = 0) (hdur0 : durableOfText p = none)
     (hos : S.OsOk (M.scontract p) os) : S.OsOk S.genericContract os := by
   obtain ⟨hio, hsp, hex, hpers⟩ := scontract_generic (M := M) hos0 hdur0
-  refine ⟨hos.total, hos.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hos.spawnAnswers, hos.spawnFails, ?_,
-    ?_, ?_, ?_, ?_, hos.keepsRegs, hos.keepsFlags, ?_, ?_, ?_, hos.disjointMaps, ?_, ?_⟩
+  refine ⟨hos.total, hos.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hos.spawnAnswers, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hos.disjointMaps, ?_, ?_⟩
   · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
     exact hos.inputsFree n args view view' mapped r r' ps ps' (by rw [hio]; exact hinput)
       hanswer hr' hps'
@@ -64,6 +64,8 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
   · intro n args k
     have h' := hos.stops n args k
     rwa [hio] at h'
+  · intro n args view mapped r ps hsp hspawn hans
+    exact hos.spawnFails n args view mapped r ps (by rw [hio]; exact hsp) hspawn hans
   · intro n args view mapped r ps h1 hanswer
     exact hos.stopAnswer n args view mapped r ps (by rw [hio]; exact h1) hanswer
   · intro n args view mapped r ps h1 hanswer hr
@@ -81,6 +83,10 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
       (by rw [hio]; exact houtput) hlen hagree' hanswer
   · intro n args view mapped r ps h1 hanswer
     exact hos.revokeAnswer n args view mapped r ps (by rw [hio]; exact h1) hanswer
+  · intro n args regs f r h
+    exact hos.keepsRegs n args regs f r (by rw [hio]; exact h)
+  · intro n args regs f h
+    exact hos.keepsFlags n args regs f (by rw [hio]; exact h)
   · intro n args r
     rw [← hio]
     exact hos.mapsAgree n args r
@@ -103,8 +109,8 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
     S.OsOk (M.scontract p) S.genericOs := by
   obtain ⟨hio, hsp, hex, hpers⟩ := scontract_generic (M := M) hos0 hdur0
   have hg := S.osOk_genericOs.1
-  refine ⟨hg.total, hg.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hg.spawnAnswers, hg.spawnFails, ?_,
-    ?_, ?_, ?_, ?_, hg.keepsRegs, hg.keepsFlags, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_⟩
+  refine ⟨hg.total, hg.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hg.spawnAnswers, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_⟩
   · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
     rw [hio] at hinput
     exact hg.inputsFree n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
@@ -128,6 +134,9 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   · intro n args k
     rw [hio]
     exact hg.stops n args k
+  · intro n args view mapped r ps hsp hspawn hans
+    rw [hio] at hsp
+    exact hg.spawnFails n args view mapped r ps hsp hspawn hans
   · intro n args view mapped r ps h1 hanswer
     rw [hio] at h1
     exact hg.stopAnswer n args view mapped r ps h1 hanswer
@@ -143,6 +152,12 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   · intro n args view mapped r ps h1 hanswer
     rw [hio] at h1
     exact hg.revokeAnswer n args view mapped r ps h1 hanswer
+  · intro n args regs f r h
+    rw [hio] at h
+    exact hg.keepsRegs n args regs f r h
+  · intro n args regs f h
+    rw [hio] at h
+    exact hg.keepsFlags n args regs f h
   · intro n args r
     rw [hio]
     exact hg.mapsAgree n args r
