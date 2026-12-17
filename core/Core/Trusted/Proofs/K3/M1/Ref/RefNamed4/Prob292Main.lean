@@ -279,8 +279,25 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   set h0' : Hw := { h0 with freshRandom := false } with hh0'def
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h0' := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hholds 3 List.mem_cons_self
+    · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
+    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    · exact hholds 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
+    · exact hholds 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+    · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))))
+    · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
   have hrows : M.rowsHold r290e h0' :=
-    rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds hblindH
+    rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds' hblindH
   have ht : ∀ c, (M.decl r290e).terminates c = false := by
     intro c
     show (Decl.ofText (printTextOf r290eD r290S)).terminates c = false
@@ -309,7 +326,7 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ⟨fun hk => (hk rfl).elim, fun _ => ht, fun _ => hx, fun _ => hpv, fun _ => hg⟩
   have hexecs : ∀ n, M.execsB r290e h0' (prefixExec n) :=
     fun n => execsB_loop_prefix (r290e_code hE) r290e_outside (r290e_entry hE)
-      r290e_domains r290e_durable_none hdur htouch htc n
+      r290e_domains r290e_durable_none (show h0'.dur = (fun _ _ _ => 1) from hdur) (show h0'.touch = (fun _ _ _ => 0) from htouch) (show h0'.timingCell = (fun _ => 0) from htc) n
   have hdom0 : M.initDom r290e = fun _ => 0 := funext r290e_domains
   have hrand : (M.decl r290e).random 0 = [1, 1] := by
     show (Decl.ofText (printTextOf r290eD r290S)).random 0 = [1, 1]
@@ -344,8 +361,25 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   set h0' : Hw := { h0 with freshRandom := false } with hh0'def
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h0' := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hholds 3 List.mem_cons_self
+    · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
+    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    · exact hholds 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
+    · exact hholds 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+    · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))))
+    · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
   have hrows : M.rowsHold r290t h0' :=
-    rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds hblindH
+    rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds' hblindH
   have hends : (M.decl r290t).ends = [] := by
     show (Decl.ofText (printTextOf r290tD r290S)).ends = []
     rw [decl_ends_printTextOf r290t_declPrintable r290_textOk r290t_ne]
@@ -373,7 +407,7 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ⟨fun _ => hends, fun hk => (hk rfl).elim, fun _ => hx, fun _ => hpv, fun _ => hg⟩
   have hexecs : ∀ n, M.execsB r290t h0' (prefixExec n) :=
     fun n => execsB_loop_prefix (r290t_code hE) r290t_outside (r290t_entry hE)
-      r290t_domains r290t_durable_none hdur htouch htc n
+      r290t_domains r290t_durable_none (show h0'.dur = (fun _ _ _ => 1) from hdur) (show h0'.touch = (fun _ _ _ => 0) from htouch) (show h0'.timingCell = (fun _ => 0) from htc) n
   have hdom0 : M.initDom r290t = fun _ => 0 := funext r290t_domains
   refine ⟨r290t, h0', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290t_wellFormed, hrows, honly, hcpuF, ?_⟩
@@ -404,8 +438,25 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   set h0' : Hw := { h0 with freshRandom := false } with hh0'def
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h0' := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hholds 3 List.mem_cons_self
+    · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
+    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    · exact hholds 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
+    · exact hholds 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+    · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))))
+    · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
   have hrows : M.rowsHold r290x h0' :=
-    rowsHold_r290 (r290x_rowsOf hE) (r290x_os (M := M)) hplat hholds hblindH
+    rowsHold_r290 (r290x_rowsOf hE) (r290x_os (M := M)) hplat hholds' hblindH
   have hends : (M.decl r290x).ends = [] := by
     show (Decl.ofText (printTextOf r290xD r290S)).ends = []
     rw [decl_ends_printTextOf r290x_declPrintable r290_textOk r290x_ne]
@@ -433,7 +484,7 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ⟨fun _ => hends, fun _ => ht, fun hk => (hk rfl).elim, fun _ => hpv, fun _ => hg⟩
   have hexecs : ∀ n, M.execsB r290x h0' (prefixExec n) :=
     fun n => execsB_loop_prefix (r290x_code hE) r290x_outside (r290x_entry hE)
-      r290x_domains r290x_durable_none hdur htouch htc n
+      r290x_domains r290x_durable_none (show h0'.dur = (fun _ _ _ => 1) from hdur) (show h0'.touch = (fun _ _ _ => 0) from htouch) (show h0'.timingCell = (fun _ => 0) from htc) n
   have hdom0 : M.initDom r290x = fun _ => 0 := funext r290x_domains
   refine ⟨r290x, h0', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290x_wellFormed, hrows, honly, hcpuF, ?_⟩
