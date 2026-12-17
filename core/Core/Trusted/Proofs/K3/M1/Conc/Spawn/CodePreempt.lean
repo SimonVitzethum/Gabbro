@@ -14,57 +14,57 @@ open Gabbro.Core.Ref
 -/
 
 theorem pPreempt_instr_cases : ∀ pc i, (elaborateText p_preempt).instr pc = some i →
-    (pc = 1 ∧ i = .const 0 2) ∨ (pc = 2 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 3 ∧ i = .spawn 0 0) ∨ (pc = 4 ∧ i = .preempt 0) ∨
-    (pc = 5 ∧ i = .const 0 0) ∨ (pc = 6 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 7 ∧ i = .stop) ∨ (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 9 ∧ i = .jump 8) := by
+    (pc = 4 ∧ i = .const 0 2) ∨ (pc = 5 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 6 ∧ i = .spawn 0 0) ∨ (pc = 7 ∧ i = .preempt 0) ∨
+    (pc = 8 ∧ i = .const 0 0) ∨ (pc = 9 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 12 ∧ i = .jump 11) := by
   intro pc i hi
   rw [pPreempt_instr] at hi
-  by_cases h1 : pc = 1
-  · subst h1
+  by_cases h4 : pc = 4
+  · subst h4
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h2 : pc = 2
-    · subst h2
-      simp only [h1, ↓reduceIte, Option.some.injEq] at hi
+  · by_cases h5 : pc = 5
+    · subst h5
+      simp only [h4, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-    · by_cases h3 : pc = 3
-      · subst h3
-        simp only [h1, h2, ↓reduceIte, Option.some.injEq] at hi
+    · by_cases h6 : pc = 6
+      · subst h6
+        simp only [h4, h5, ↓reduceIte, Option.some.injEq] at hi
         exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-      · by_cases h4 : pc = 4
-        · subst h4
-          simp only [h1, h2, h3, ↓reduceIte, Option.some.injEq] at hi
+      · by_cases h7 : pc = 7
+        · subst h7
+          simp only [h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        · by_cases h5 : pc = 5
-          · subst h5
-            simp only [h1, h2, h3, h4, ↓reduceIte, Option.some.injEq] at hi
+        · by_cases h8 : pc = 8
+          · subst h8
+            simp only [h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
-          · by_cases h6 : pc = 6
-            · subst h6
-              simp only [h1, h2, h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
+          · by_cases h9 : pc = 9
+            · subst h9
+              simp only [h4, h5, h6, h7, h8, ↓reduceIte, Option.some.injEq] at hi
               exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
-            · by_cases h7 : pc = 7
-              · subst h7
-                simp only [h1, h2, h3, h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
+            · by_cases h10 : pc = 10
+              · subst h10
+                simp only [h4, h5, h6, h7, h8, h9, ↓reduceIte, Option.some.injEq] at hi
                 exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
-              · by_cases h8 : pc = 8
-                · subst h8
-                  simp only [h1, h2, h3, h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
+              · by_cases h11 : pc = 11
+                · subst h11
+                  simp only [h4, h5, h6, h7, h8, h9, h10, ↓reduceIte, Option.some.injEq] at hi
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))
-                · by_cases h9 : pc = 9
-                  · subst h9
-                    simp only [h1, h2, h3, h4, h5, h6, h7, h8, ↓reduceIte,
+                · by_cases h12 : pc = 12
+                  · subst h12
+                    simp only [h4, h5, h6, h7, h8, h9, h10, h11, ↓reduceIte,
                       Option.some.injEq] at hi
                     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                       ⟨rfl, hi.symm⟩)))))))
-                  · simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte] at hi
+                  · simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, ↓reduceIte] at hi
                     cases hi
 
 
 theorem pPreempt_entry_all : ∀ c, (elaborateText p_preempt).entry c =
-    if c = 2 then 8 else 1 := by
+    if c = 2 then 11 else 4 := by
   intro c
   by_cases hc : c = 2
   · subst hc
@@ -72,13 +72,13 @@ theorem pPreempt_entry_all : ∀ c, (elaborateText p_preempt).entry c =
     exact pPreempt_entry
   · have h := entry_printTextOf_default pPreempt_declPrintable pPreempt_textOk
       pPreempt_ne c (by
-        show List.find? (fun e : Ctx × Nat => e.1 == c) [(2, 8)] = none
+        show List.find? (fun e : Ctx × Nat => e.1 == c) [(2, 11)] = none
         have hbeq : ¬ ((2 : Ctx) == c) = true := by
           simp only [beq_iff_eq]
           exact fun h => hc h.symm
         simp only [List.find?_cons, hbeq, ↓reduceIte, List.find?_nil])
     simp only [hc, ↓reduceIte]
-    show (elaborateText (printTextOf pPreemptD pPreemptS)).entry c = 1
+    show (elaborateText (printTextOf pPreemptD pPreemptS)).entry c = 4
     exact h
 
 
