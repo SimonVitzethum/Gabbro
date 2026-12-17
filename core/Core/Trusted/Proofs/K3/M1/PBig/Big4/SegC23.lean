@@ -134,7 +134,7 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0 hsize.1
-    · exact joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab4 hctlLab0)
+    · exact Or.inl (joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab4 hctlLab0))
     · intro _
       exact hreg2
 /-- Act classification at program counter `86` of `p_big`: the comparison. -/
@@ -187,7 +187,7 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 4)))
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
-    exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero (Or.inl hcellLabel1) (Or.inl hcellLabel4))
+    exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero hcellLabel1 hcellLabel4)
         (joinLabel_eq_zero
         hcapLab1 hcapLab4)) hctlLab0
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).setRel 6
