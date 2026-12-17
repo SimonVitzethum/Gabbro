@@ -240,7 +240,7 @@ theorem big_syscall_at_switch {a : Nat} (h1 : bigOffSwitch ≤ a) (h2 : a < bigO
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffSwitch + k := ⟨a - bigOffSwitch, by omega⟩
   rw [big_slice_switch k (by omega)] at h
-  have hk : k < 20 := by omega
+  have hk : k < 18 := by omega
   interval_cases k <;> first
     | (injection h with hh'
        cases hh'
