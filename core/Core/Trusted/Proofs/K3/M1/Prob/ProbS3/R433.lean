@@ -200,7 +200,10 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     fun hcon => ?_, ⟨0, rfl⟩,
     fun c => ?_, rfl⟩, rfl, rfl, ⟨0, rfl⟩⟩
   · rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl
+    · exact hholds 7 (List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self))
+    · exact hholds 3 List.mem_cons_self
   · show (4096 : Nat) = 8 * h.pageWords
     rw [hpage]
   · have hi5 : i < 5 := by
@@ -216,25 +219,31 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     omega
   · obtain ⟨i, hi, hi5⟩ := hcon
     rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> omega
   · obtain ⟨i, hi, hi10⟩ := hcon
     rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> omega
   · obtain ⟨i, hi, hi15⟩ := hcon
     rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> omega
   · obtain ⟨i, hi, hi12⟩ := hcon
     rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> omega
   · obtain ⟨i, hi, -⟩ := hcon
     rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> omega
   · constructor
     · intro hc
       cases hc
     · intro hcon
       obtain ⟨i, hi, hi0, -⟩ := hcon
       rw [hrows] at hi
-      simp only [List.not_mem_nil] at hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> omega
 
 end Gabbro.Core.Goal.M1
