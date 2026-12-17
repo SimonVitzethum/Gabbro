@@ -41,8 +41,10 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
   · exact (hnone n cell.size o cell.label k p cell.state ⟨⟨c', du, cell.layout, shp, by
       rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
+      show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
+        some (cell.size, via.gen, cell.state)
       rw [cellsAt_after dom dom run τ hτ via.loc, hcell]
-      simp only [Option.map_some, toHandle, hgen], hst⟩).elim
+      simp only [Option.map_some, hgen], hst⟩).elim
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
     cell. -/
