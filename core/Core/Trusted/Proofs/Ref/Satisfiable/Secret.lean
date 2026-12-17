@@ -26,8 +26,8 @@ def secretEv : Event :=
 
 /-- Allocate a secret cell, write a secret, erase it, free the cell, leave the domain, end. -/
 def secretRun : Run :=
-  [.alloc 0 1 1 1 .data 0 0 secretLayout false, .access 0 secretCap secretEv none 0, .erase 0 secretCap,
-   .free 0 secretCap 0, .switchDomain 0 1, .endCtx 0]
+  [.alloc 0 1 1 1 .data 0 0 secretLayout false 0, .access 0 secretCap secretEv none 0, .erase 0 secretCap,
+   .free 0 secretCap 0 0, .switchDomain 0 1, .endCtx 0]
 
 theorem secretLayout_fits : ∀ off ty w, secretLayout off = some (ty, w) → off + w ≤ 1 := by
   intro off ty w hl
@@ -138,7 +138,7 @@ def totalEv : Event :=
 
 /-- A cell of two words under the total layout, written at offset one word. -/
 def totalRun : Run :=
-  [.alloc 0 10 2 0 .data 0 0 (fun _ => some (0, 1)) false, .access 0 totalCap totalEv none 0]
+  [.alloc 0 10 2 0 .data 0 0 (fun _ => some (0, 1)) false 0, .access 0 totalCap totalEv none 0]
 
 /-- Satisfiable: a two-word cell under the total layout, written at offset one, is memory-safe on A. -/
 theorem totalLayoutRun_memorySafe_erfuellbar :
