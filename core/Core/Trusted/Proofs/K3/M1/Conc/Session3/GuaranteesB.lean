@@ -358,7 +358,7 @@ theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} (F : SessFacts M
       rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
-        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;> cases hu
+        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> first | cases hu | exact absurd hu (by decide)
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [F.durableF] at hdur
       cases hdur
