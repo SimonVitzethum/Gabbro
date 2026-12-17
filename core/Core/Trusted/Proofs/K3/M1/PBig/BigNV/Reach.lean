@@ -1,0 +1,142 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Advance
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Goal
+
+/-!
+  Reachability at `p_big` up to body offset `24` (assignment K3-NV): from the start
+  state, iterated acting steps reach an invariant state at every offset except `2`
+  (the taken branch at offset `1` skips the division), with the instruction there.
+  All addresses are relative to `pBigBase`.
+-/
+
+/-- Some instruction stands at the program counter of an invariant state at body
+    offset at most `109` of `p_big`. -/
+theorem pBig_instr_some {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSys}
+    (hu : PBigInv u) (hpc109 : (u.ctl 0).pc ≤ pBigBase + 109) :
+    ∃ i, (M.code p_big).instr (u.ctl 0).pc = some i := by
+  have h1 := hu.pcRange.1
+  have hm : (u.ctl 0).pc - pBigBase < 110 := by omega
+  have hs : pBigS[(u.ctl 0).pc - pBigBase]? =
+      some pBigS[(u.ctl 0).pc - pBigBase]'(by rw [pBigS_length]; exact hm) := by
+    exact List.getElem?_eq_getElem (by rw [pBigS_length]; exact hm)
+  have hi := pBig_instr_at hM hs
+  rw [show pBigBase + ((u.ctl 0).pc - pBigBase) = (u.ctl 0).pc by omega] at hi
+  exact ⟨_, hi⟩
+
+/-- The start state of `p_big` stands at the base address. -/
+theorem pBig_init_pc {M : CodeModel} (hM : M.elaborate = elaborateText) :
+    ((M.init p_big).ctl 0).pc = pBigBase := by
+  simp only [CodeModel.init, CodeModel.initDom, codeInit, Ctl.init, pBig_entry hM]
+
+/-- The conditions tuple of `pBig_cond_0` to `pBig_cond_3`, shared target type. -/
+theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
+    (hpw : h.pageWords = 512) (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ n, n ≤ 24 → n ≠ 2 → ∃ u, PBigInv u ∧
+      Reaches (M.step p_big h) (M.init p_big) u ∧ (u.ctl 0).pc = pBigBase + n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro hn24 hn2
+    by_cases hn0 : n = 0
+    · subst hn0
+      exact ⟨M.init p_big, pBigInv_init hM, Reaches.refl _, by
+        rw [pBig_init_pc hM]⟩
+    by_cases hn3 : n = 3
+    · subst hn3
+      obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega)
+      obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
+      obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ :=
+        pBig_cond_0 hM hu (by omega)
+      have hstepM : ∀ {s t : CSys} {e : Option CEv},
+          CStep (M.code p_big) (M.decl p_big) h s e t → M.step p_big h s e t :=
+        fun hs => hs
+      obtain ⟨t, r, l', d, cell, w, hstep, hinv, -, -, hpc'⟩ :=
+        pBig_act_next hM hpw hf hc hu (by omega) hinstr
+          (fun k sz lb kd pu ly ex he =>
+            c1 k sz lb kd pu ly ex (hinstr.trans (congrArg Option.some he)))
+          (fun k st sz lb kd pu ly ex he =>
+            c2 k st sz lb kd pu ly ex (hinstr.trans (congrArg Option.some he)))
+          (fun k st pg lb pu he =>
+            c3 k st pg lb pu (hinstr.trans (congrArg Option.some he)))
+          (fun r t he => c4 r t (hinstr.trans (congrArg Option.some he)))
+          (fun lk rk he => c5 lk rk (hinstr.trans (congrArg Option.some he)))
+          (fun t he => c6 t (hinstr.trans (congrArg Option.some he)))
+          (fun r he => c7 r (hinstr.trans (congrArg Option.some he)))
+          (fun r he => c8 r (hinstr.trans (congrArg Option.some he)))
+          (fun he => (c9 (hinstr.trans (congrArg Option.some he))).elim)
+          (fun h1c => by
+            obtain ⟨r, t, ht⟩ := c10 h1c
+            exact ⟨r, t, Option.some.inj (hinstr.symm.trans ht)⟩)
+      exact ⟨t, hinv, Reaches.cons _ (hstepM hstep) hreach, hpc'.2 hpcu⟩
+    have hpre : ∃ u, PBigInv u ∧ Reaches (M.step p_big h) (M.init p_big) u ∧
+        (u.ctl 0).pc = pBigBase + (n - 1) := ih (n - 1) (by omega) (by omega)
+    obtain ⟨u, hu, hreach, hpcu⟩ := hpre
+    obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
+    have hcond : (∀ k sz lb kd pu ly ex, (M.code p_big).instr (u.ctl 0).pc =
+          some (.alloc k sz lb kd pu ly ex) →
+        (((u.ctl 0).atJoin (M.code p_big)).reg sz = 0 ∨
+          ((u.ctl 0).atJoin (M.code p_big)).reg sz = 512)) ∧
+      (∀ k st sz lb kd pu ly ex, (M.code p_big).instr (u.ctl 0).pc =
+          some (.allocS k st sz lb kd pu ly ex) →
+        (((u.ctl 0).atJoin (M.code p_big)).reg sz = 0 ∨
+          ((u.ctl 0).atJoin (M.code p_big)).reg sz = 512)) ∧
+      (∀ k st pg lb pu, (M.code p_big).instr (u.ctl 0).pc =
+          some (.allocP k st pg lb pu) →
+        (((u.ctl 0).atJoin (M.code p_big)).reg pg = 0 ∨
+          ((u.ctl 0).atJoin (M.code p_big)).reg pg = 1)) ∧
+      (∀ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t) →
+        ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = (u.ctl 0).pc + 2 ∧
+          (u.ctl 0).pc = pBigBase + 1) ∧
+      (∀ lk rk, (M.code p_big).instr (u.ctl 0).pc = some (.lock lk rk) →
+        (u.ctl 0).pc = pBigBase + 96) ∧
+      (∀ t, (M.code p_big).instr (u.ctl 0).pc ≠ some (.jump t)) ∧
+      (∀ r, (M.code p_big).instr (u.ctl 0).pc ≠ some (.join r)) ∧
+      (∀ r, (M.code p_big).instr (u.ctl 0).pc ≠ some (.preempt r)) ∧
+      ((M.code p_big).instr (u.ctl 0).pc ≠ some .stop) ∧
+      ((u.ctl 0).pc = pBigBase + 1 →
+        ∃ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t)) := by
+      by_cases hr1 : (u.ctl 0).pc ≤ pBigBase + 6
+      · exact pBig_cond_0 hM hu hr1
+      by_cases hr2 : (u.ctl 0).pc ≤ pBigBase + 12
+      · exact pBig_cond_1 hM hu (by omega) hr2
+      by_cases hr3 : (u.ctl 0).pc ≤ pBigBase + 18
+      · exact pBig_cond_2 hM hu (by omega) hr3
+      · exact pBig_cond_3 hM hu (by omega) (by omega)
+    obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ := hcond
+    have hstepM : ∀ {s t : CSys} {e : Option CEv},
+        CStep (M.code p_big) (M.decl p_big) h s e t → M.step p_big h s e t :=
+      fun hs => hs
+    obtain ⟨t, r, l', d, cell, w, hstep, hinv, -, -, hpc'⟩ :=
+      pBig_act_next hM hpw hf hc hu (by omega) hinstr
+        (fun k sz lb kd pu ly ex he =>
+          c1 k sz lb kd pu ly ex (hinstr.trans (congrArg Option.some he)))
+        (fun k st sz lb kd pu ly ex he =>
+          c2 k st sz lb kd pu ly ex (hinstr.trans (congrArg Option.some he)))
+        (fun k st pg lb pu he =>
+          c3 k st pg lb pu (hinstr.trans (congrArg Option.some he)))
+        (fun r t he => c4 r t (hinstr.trans (congrArg Option.some he)))
+        (fun lk rk he => c5 lk rk (hinstr.trans (congrArg Option.some he)))
+        (fun t he => c6 t (hinstr.trans (congrArg Option.some he)))
+        (fun r he => c7 r (hinstr.trans (congrArg Option.some he)))
+        (fun r he => c8 r (hinstr.trans (congrArg Option.some he)))
+        (fun he => (c9 (hinstr.trans (congrArg Option.some he))).elim)
+        (fun h1c => by
+          obtain ⟨r, t, ht⟩ := c10 h1c
+          exact ⟨r, t, Option.some.inj (hinstr.symm.trans ht)⟩)
+    refine ⟨t, hinv, Reaches.cons _ (hstepM hstep) hreach, ?_⟩
+    have hpc1 : (u.ctl 0).pc ≠ pBigBase + 1 := by omega
+    have := hpc'.1 hpc1
+    omega
+
+end Gabbro.Core.Goal.M1

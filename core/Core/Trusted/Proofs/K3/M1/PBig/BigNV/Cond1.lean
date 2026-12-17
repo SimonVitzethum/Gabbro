@@ -45,257 +45,257 @@ theorem pBig_cond_1 {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSys
     ((M.code p_big).instr (u.ctl 0).pc ≠ some .stop) ∧
     ((u.ctl 0).pc = pBigBase + 1 →
       ∃ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t)) := by
-  have hb : pBigBase = 6 := pBigBase_eq
-  have h1 := hu.pcRange.1
-  rw [hb] at hpc7 hpc13
-  interval_cases hpcE : (u.ctl 0).pc
-  · have hpcE' : (u.ctl 0).pc = pBigBase + 7 := by omega
+  have hbase := hu.pcRange.1
+  obtain ⟨k, hpcE', hk⟩ : ∃ k, (u.ctl 0).pc = pBigBase + k ∧ k ≤ 12 ∧ 7 ≤ k :=
+    ⟨(u.ctl 0).pc - pBigBase, by omega, by omega, by omega⟩
+  interval_cases k
+  ·
     have hs : pBigS[7]? = some (.alloc (.num 3) (.num 0) 0 0 0 false) := by
       rw [pBigS_cryptoWrap (show (3 : Nat) < 9 by omega)]
       simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi : (M.code p_big).instr 13 = some (.alloc 3 0 0 0 0 (fun _ => some (0, 1)) false) := by
+    have hi : (M.code p_big).instr (pBigBase + 7) = some (.alloc 3 0 0 0 0 (fun _ => some (0, 1)) false) := by
       have hh := pBig_instr_at hM hs
       simp only [elaborateStmt, elaborateOperand] at hh
       exact hh
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
-      | (intro a b c d e f g h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e f g1 g2 h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g1 g2 h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
       | (intro h1c; exfalso; omega)
-      | (intro h1c; exact ⟨5, 9, hi⟩)
+      | (intro h1c; exact ⟨5, 9, by rw [hpcE']; exact hi⟩)
     obtain ⟨-, rfl, -⟩ := h
     exact Or.inr (hu.reg0.2.1 (by omega))
-  · have hpcE' : (u.ctl 0).pc = pBigBase + 8 := by omega
+  ·
     have hs : pBigS[8]? = some (.crypto (.num 1) (some (.num 2)) 3 none) := by
       rw [pBigS_cryptoWrap (show (4 : Nat) < 9 by omega)]
       simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi : (M.code p_big).instr 14 = some (.crypto 1 (some 2) 3 none) := by
+    have hi : (M.code p_big).instr (pBigBase + 8) = some (.crypto 1 (some 2) 3 none) := by
       have hh := pBig_instr_at hM hs
       simp only [elaborateStmt, elaborateOperand] at hh
       exact hh
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
-      | (intro a b c d e f g h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e f g1 g2 h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g1 g2 h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
       | (intro h1c; exfalso; omega)
-      | (intro h1c; exact ⟨5, 9, hi⟩)
-  · have hpcE' : (u.ctl 0).pc = pBigBase + 9 := by omega
+      | (intro h1c; exact ⟨5, 9, by rw [hpcE']; exact hi⟩)
+  ·
     have hs : pBigS[9]? = some (.wrap (.num 1) (.num 3)) := by
       rw [pBigS_cryptoWrap (show (5 : Nat) < 9 by omega)]
       simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi : (M.code p_big).instr 15 = some (.wrap 1 3) := by
+    have hi : (M.code p_big).instr (pBigBase + 9) = some (.wrap 1 3) := by
       have hh := pBig_instr_at hM hs
       simp only [elaborateStmt, elaborateOperand] at hh
       exact hh
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
-      | (intro a b c d e f g h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e f g1 g2 h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g1 g2 h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
       | (intro h1c; exfalso; omega)
-      | (intro h1c; exact ⟨5, 9, hi⟩)
-  · have hpcE' : (u.ctl 0).pc = pBigBase + 10 := by omega
+      | (intro h1c; exact ⟨5, 9, by rw [hpcE']; exact hi⟩)
+  ·
     have hs : pBigS[10]? = some (.free (.num 1)) := by
       rw [pBigS_cryptoWrap (show (6 : Nat) < 9 by omega)]
       simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi : (M.code p_big).instr 16 = some (.free 1) := by
+    have hi : (M.code p_big).instr (pBigBase + 10) = some (.free 1) := by
       have hh := pBig_instr_at hM hs
       simp only [elaborateStmt, elaborateOperand] at hh
       exact hh
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
-      | (intro a b c d e f g h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e f g1 g2 h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g1 g2 h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
       | (intro h1c; exfalso; omega)
-      | (intro h1c; exact ⟨5, 9, hi⟩)
-  · have hpcE' : (u.ctl 0).pc = pBigBase + 11 := by omega
+      | (intro h1c; exact ⟨5, 9, by rw [hpcE']; exact hi⟩)
+  ·
     have hs : pBigS[11]? = some (.free (.num 2)) := by
       rw [pBigS_cryptoWrap (show (7 : Nat) < 9 by omega)]
       simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi : (M.code p_big).instr 17 = some (.free 2) := by
+    have hi : (M.code p_big).instr (pBigBase + 11) = some (.free 2) := by
       have hh := pBig_instr_at hM hs
       simp only [elaborateStmt, elaborateOperand] at hh
       exact hh
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
-      | (intro a b c d e f g h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e f g1 g2 h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g1 g2 h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
       | (intro h1c; exfalso; omega)
-      | (intro h1c; exact ⟨5, 9, hi⟩)
-  · have hpcE' : (u.ctl 0).pc = pBigBase + 12 := by omega
+      | (intro h1c; exact ⟨5, 9, by rw [hpcE']; exact hi⟩)
+  ·
     have hs : pBigS[12]? = some (.free (.num 3)) := by
       rw [pBigS_cryptoWrap (show (8 : Nat) < 9 by omega)]
       simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi : (M.code p_big).instr 18 = some (.free 3) := by
+    have hi : (M.code p_big).instr (pBigBase + 12) = some (.free 3) := by
       have hh := pBig_instr_at hM hs
       simp only [elaborateStmt, elaborateOperand] at hh
       exact hh
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
-      | (intro a b c d e f g h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e f g1 g2 h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e f g1 g2 h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b c d e h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b c d e h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a b h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a b h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro a h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro a h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
-      | (intro h; rw [hi] at h; simp only [Option.some.injEq,
+      | (intro h; rw [hpcE', hi] at h; simp only [Option.some.injEq,
           Instr.alloc.injEq, Instr.allocS.injEq, Instr.allocP.injEq,
           Instr.branch.injEq, Instr.lock.injEq, Instr.jump.injEq,
           Instr.join.injEq, Instr.preempt.injEq, Instr.stop.injEq,
           reduceCtorEq] at h)
       | (intro h1c; exfalso; omega)
-      | (intro h1c; exact ⟨5, 9, hi⟩)
+      | (intro h1c; exact ⟨5, 9, by rw [hpcE']; exact hi⟩)
 
 end Gabbro.Core.Goal.M1

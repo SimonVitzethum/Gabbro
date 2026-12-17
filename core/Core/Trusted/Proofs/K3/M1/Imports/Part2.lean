@@ -226,3 +226,8 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Advance
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Reach
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Witness
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Occurs485
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Transient491
