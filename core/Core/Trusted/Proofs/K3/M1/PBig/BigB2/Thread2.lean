@@ -20,6 +20,14 @@ open Gabbro.Core.Axiomatic
 
 /-- The starting control of `p_big` keeps the generation facts: at the entry
     address no handle register is used and no allocation has just happened. -/
+theorem genCapRange_ge {pc K : Nat} (h : GenCapRange pc K) : pBigBase + 1 ≤ pc := by
+  rcases h with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> omega
+
+theorem linkPair_ge {pc K st : Nat} (h : LinkPair pc K st) : pBigBase + 1 ≤ pc := by
+  rcases h with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+    | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+    | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
+
 theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
     GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) := by
   intro K hK lb _
@@ -27,10 +35,10 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
   have hentry : (TCtl.init (M.code p_big) c).pc = pBigBase := pBig_entry F.elaborateEq c
   rw [hentry] at hK
   rcases hK with h | ⟨st, hp, -⟩
-  · rcases h with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> omega
-  · rcases hp with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-      | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-      | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
+  · have hge := genCapRange_ge h
+    omega
+  · have hge := linkPair_ge hp
+    omega
 
 /-- A silent step of `p_big` keeps the generation facts: the step does not write a
     handle register (there is no `pick` in `p_big`), so a used handle at the successor
@@ -58,8 +66,7 @@ theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   all_goals have hpc' : t'.pc = t.pc + 1 ∨ ∃ n, t'.pc = pBigBase + n := by
-    cases hs
-    all_goals first
+    cases hs <;> first
       | exact Or.inl rfl
       | exact Or.inr ⟨_, rfl⟩
   all_goals cases hs
