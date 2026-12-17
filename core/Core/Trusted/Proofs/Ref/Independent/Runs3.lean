@@ -169,7 +169,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
 theorem indep_erasure : IndependentLeg 5 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact (h 4 _ rfl).2 _ (List.Mem.head _) rfl
+    exact (h 4 _ rfl).2 (0, 1) (List.Mem.head _) rfl
   · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
@@ -219,6 +219,14 @@ theorem indep_erasure : IndependentLeg 5 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl, rfl⟩
+      | (simp only [leakFreeAt]
+         refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
+         intro cap hc
+         simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
+           List.mem_singleton] at hc
+         obtain ⟨h1, h2⟩ := hc
+         exact ((of_decide_eq_true h2) h1).elim)
       | exact List.Mem.head _
 
 /-- Spawning a running context again breaks only confinement. -/
