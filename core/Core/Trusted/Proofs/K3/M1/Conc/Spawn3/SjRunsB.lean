@@ -32,14 +32,14 @@ def SjBEventForm (qlab : Nat → Nat) (e : Ev) : Prop :=
   (∃ m, e = .recv 1 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
-    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 10)) ∨
-  (∃ pc n cell w sc ds, e = .spec 1 pc n cell w sc ds ∧ pc = 8) ∨
+    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 13)) ∨
+  (∃ pc n cell w sc ds, e = .spec 1 pc n cell w sc ds ∧ pc = 11) ∨
   (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
 
 /-- Execution classification for a `p_spawnjoin`-shaped program (`sj_b_class`). -/
 theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : SjInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 1) (hentry1 : (M.code p).entry 1 = 8)
+    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 4) (hentry1 : (M.code p).entry 1 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) :
