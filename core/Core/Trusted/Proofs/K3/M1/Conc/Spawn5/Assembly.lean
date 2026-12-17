@@ -87,8 +87,8 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
                 (hh.base ≤ e.loc → e.loc < hh.base + size →
                   ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
           q.2 = .crash ∨
-          (∃ base size gen owner label purpose, q.2 = .alloc c base size gen owner
-              label .data purpose 0 (rawLayout size) ∧
+          (∃ base size gen owner label purpose shp, q.2 = .alloc c base size gen owner
+              label .data purpose 0 (rawLayout size) shp ∧
             (∀ b n, (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion =
               some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
             0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧
@@ -214,9 +214,9 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     hdurable.symm, hRecvZ,
     fun i hh ea a d hi _ => (hprops.2.1 _ (hforms _ (List.mem_of_getElem? hi)) hh ea a d
       rfl).elim, hFaultValZ,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (hprops.1 _ (hforms _ (List.mem_of_getElem? hi)) c base size gen owner label kind
-        purpose du ly rfl).elim⟩, hExtendsZ, hNoBadZ, hsizeZ⟩
+        purpose du ly shp rfl).elim⟩, hExtendsZ, hNoBadZ, hsizeZ⟩
   intro c
   obtain ⟨evs, hEvOf, hconds⟩ := hctxdata c
   exact ⟨evs, hEvOf, hconds⟩
