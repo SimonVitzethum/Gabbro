@@ -213,7 +213,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     revert hgk hkout
     generalize run[k] = st
     intro hkout hgk
-    rcases apply_written_keep _ st hkin with h' | ⟨c0, b, size0, lb, kd, p, du, ly, ex, hst, hkeep, hb1, hb2⟩ |
+    rcases apply_written_keep _ st hkin with h' | ⟨c0, b, sz, lb, kd, p, du, ly, ex, shp, hst, hkeep, hb1, hb2⟩ |
         ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
