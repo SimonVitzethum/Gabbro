@@ -221,11 +221,11 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     actsCount 0 (beforeHw [termAdv hw (M.init p_term) []]) = 1 := by
   have hinv0 := termInv_init hE
   have hstarted : (M.init p_term).ref.started 0 = true := term_started0 hinv0
-  have hpc0 : ((M.init p_term).ctl 0).pc = 3 := by
+  have hpc0 : ((M.init p_term).ctl 0).pc = 7 := by
     have h1 : (M.init p_term).ctl 0 = Ctl.init (elaborateText p_term) 0 := by
       simp only [CodeModel.init, term_code_eq hE, codeInit]
     rw [h1]
-    show (Ctl.init (elaborateText p_term) 0).pc = 3
+    show (Ctl.init (elaborateText p_term) 0).pc = 7
     simp only [Ctl.init, term_entry_elab]
   have hend0 : (M.init p_term).ref.ended 0 = false := by
     obtain ⟨-, -, -, -, -, hphase0⟩ := hinv0
@@ -312,7 +312,7 @@ theorem k3m1_nv360 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hfirst := termAdv_first hE (hw := hw)
   refine ⟨p_term, hw, 0, termAdv hw (M.init p_term), hacc, hrows, pTerm_decl.1,
     termAdv_valid hE hf hc, termAdv_once, [termAdv hw (M.init p_term) []], hfirst.2.1, ?_,
-    fun ε hε => (hG.2 _ (termAdv_valid hE hf hc) termAdv_once).2.1 0 pTerm_decl.1 ε hε⟩
+    fun ε hε => (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.1 0 pTerm_decl.1 ε hε⟩
   have h1 := hfirst.2.2
   omega
 
@@ -348,6 +348,6 @@ theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
     omega
   · rw [hexp]
     norm_num
-  · exact (hG.2 _ (termAdv_valid hE hf hc) termAdv_once).2.2.1 0 1000 pTerm_decl.2.1 1
+  · exact (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.2.1 0 1000 pTerm_decl.2.1 1
 
 end Gabbro.Core.Goal.M1
