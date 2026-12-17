@@ -305,7 +305,7 @@ theorem holdsHeAt44 : occursX.Holds 0 occursHe 44 := by
       cases hh
     · rcases uniqFree l 0 occursHe d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHe hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
@@ -332,7 +332,7 @@ theorem holds196At45 : occursX.Holds 0 ⟨196, 0, true⟩ 45 := by
       cases hh
     · rcases uniqFree l 0 ⟨196, 0, true⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨196, 0, true⟩ hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨196, 0, true⟩ hr
@@ -359,7 +359,7 @@ theorem holdsHkeyAt47 : occursX.Holds 0 occursHkey 47 := by
       cases hh
     · rcases uniqFree l 0 occursHkey d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHkey hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
@@ -386,7 +386,7 @@ theorem holds500At48 : occursX.Holds 0 ⟨500, 0, true⟩ 48 := by
       cases hh
     · rcases uniqFree l 0 ⟨500, 0, true⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨500, 0, true⟩ hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨500, 0, true⟩ hr
@@ -409,11 +409,11 @@ theorem holdsH1at43 : occursX.Holds 0 occursH1 43 := by
     have hf1 := occursHbForward _ _ hsl
     have hf2 := occursHbForward _ _ hli
     rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
-    · obtain ⟨rfl, _, _, _, _, _⟩ := uniqGrant l 0 0 occursH1 a _ hg
+    · obtain ⟨rfl, _, _, _, _, _⟩ := uniqGrant l 0 d occursH1 a _ hg
       omega
     · rcases uniqFree l 0 occursH1 d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH1 hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
@@ -439,12 +439,12 @@ theorem holdsHpAt46 : occursX.Holds 0 ⟨212, 0, false⟩ 46 := by
       cases hh
     · rcases uniqFree l 0 ⟨212, 0, false⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨212, 0, false⟩ hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨212, 0, false⟩ hr
       cases hh
-    · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 ⟨212, 0, true⟩ hp
+    · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 ⟨212, 0, false⟩ hp
       omega
     · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
     · have := uniqCrash l hcr
