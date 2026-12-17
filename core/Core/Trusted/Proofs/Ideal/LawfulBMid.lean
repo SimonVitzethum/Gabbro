@@ -88,7 +88,7 @@ theorem implB_mid_grouping_erfuellbar :
         !readsAnswerSinceCrash [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] 0 &&
         !decide (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)) = true
       rw [decide_eq_false hnr]
-      rfl)))
+      rfl)))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), Nat.le_refl _⟩, ?_⟩
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
