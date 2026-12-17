@@ -265,7 +265,11 @@ theorem prematureStop_refutable :
     · decide
     · intro p hp
       cases hp
-    · exact ⟨rfl, by decide⟩
+    · refine ⟨rfl, ?_⟩
+      have hrax : t0.reg GReg.rax = 8 := rfl
+      simp only [S.genericOs, hrax, show ¬ ((8 : Nat) = 0) by decide,
+        show ¬ ((8 : Nat) = 1) by decide, show ¬ ((8 : Nat) = 2) by decide,
+        show ¬ ((8 : Nat) = 3) by decide, show ¬ ((8 : Nat) = 5) by decide, ↓reduceIte]
     · exact List.not_mem_nil
   · decide
   · decide
