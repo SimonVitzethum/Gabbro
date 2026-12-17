@@ -101,7 +101,7 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ a < i := by
   obtain ⟨s, hsi, hg, _⟩ := hh
   have hsi' := hR.hb _ _ hsi
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
     ⟨c3, hs3, hes, _, hm3⟩
   rotate_left 4
   · obtain ⟨hsl, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
@@ -114,11 +114,11 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     rw [show cap0.loc = h.base from congrArg Handle.base hch, show cap0.gen = h.gen from congrArg Handle.gen hch] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
   · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, shp, hes⟩, hsi'⟩
-  · obtain ⟨cap, a', hrs, hcap⟩ := run_grant_of hes
+  · obtain ⟨cap, a', _, hrs, hcap⟩ := run_grant_of hes
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl
     rw [show cap.loc = h.base from congrArg Handle.base hcap, show cap.gen = h.gen from congrArg Handle.gen hcap] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
-  · obtain ⟨cap, hrs, hcap⟩ := run_share_of hes
+  · obtain ⟨cap, _, hrs, hcap⟩ := run_share_of hes
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl
     rw [show cap.loc = h.base from congrArg Handle.base hcap, show cap.gen = h.gen from congrArg Handle.gen hcap] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
@@ -194,17 +194,17 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   obtain ⟨f, hfB, hf1, hf2⟩ := hcrs
   have haf := hR.hb _ _ hf1
   have hfs := hR.hb _ _ hf2
-  rcases hgv with ⟨size', o', lb', kd', p', du', ly', shp', hes, _⟩ | ⟨d, a', hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hgv with ⟨size', o', lb', kd', p', du', ly', shp', hes, _⟩ | ⟨d, a', shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
     ⟨c'', hs, hes, _, hmem⟩
   · obtain ⟨c0, du0, ly0, shp0, hea⟩ := hcr
     rw [hb, hg] at hes
     exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hes
-  · obtain ⟨cap', a'', hrs, hcap'⟩ := run_grant_of hes
+  · obtain ⟨cap', a'', _, hrs, hcap'⟩ := run_grant_of hes
     refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
     rw [show cap'.loc = base from (congrArg Handle.base hcap').trans hb,
       show cap'.gen = gen from (congrArg Handle.gen hcap').trans hg]
     exact hcr
-  · obtain ⟨cap', hrs, hcap'⟩ := run_share_of hes
+  · obtain ⟨cap', _, hrs, hcap'⟩ := run_share_of hes
     refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
     rw [show cap'.loc = base from (congrArg Handle.base hcap').trans hb,
       show cap'.gen = gen from (congrArg Handle.gen hcap').trans hg]
@@ -222,7 +222,7 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rcases Nat.lt_trichotomy g f with hgf | hgf | hgf
     · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
     · subst hgf
-      rcases hgive with ⟨_, _, _, _, _, _, _, shp, hes', _⟩ | ⟨_, _, hes'⟩ | ⟨_, hes'⟩ | ⟨_, hes', _⟩ | ⟨_, _, hes', _⟩ <;>
+      rcases hgive with ⟨_, _, _, _, _, _, _, shp, hes', _⟩ | ⟨_, _, _, hes'⟩ | ⟨_, _, hes'⟩ | ⟨_, hes', _⟩ | ⟨_, _, hes', _⟩ <;>
         exact absurd (hes'.symm.trans hfB) (fun h => by cases h)
     · exact ih g hgs c'' (toHandle cap) (by rw [hch]; exact hb) (by rw [hch]; exact hg) hgive
         ⟨f, hfB, hf1, hb_from_crash hgf hfB (hsome g (by omega))⟩
@@ -274,7 +274,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         · exfalso
           have hfs' : f = s := by omega
           subst hfs'
-          rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
+          rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
             exact absurd (hes.symm.trans hfB) (fun h => by cases h)
       have hcrs : (readX dom dR run).CrashBetween a s :=
         ⟨f, hfB, hb_to_crash h1 (hsome a (by omega)) hfB, hb_from_crash hfs hfB (hsome s (by omega))⟩
