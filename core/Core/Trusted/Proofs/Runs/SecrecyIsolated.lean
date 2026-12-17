@@ -288,7 +288,7 @@ theorem enabledB_isoZeroExec {j c : Nat} : EnabledB isoE (isoZeroExec j) c ↔ (
 
 /-- No timed input at level `0` in any prefix: the only answer has label `1`, and ticks are no inputs. -/
 theorem isoE_lowInputs {y : Execution} (hy : isoE y) :
-    y.lowInputs (fun _ => false) secWall (fun _ => true) 0 = [] := by
+    y.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => true) 0 = [] := by
   simp only [isoE] at hy
   rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 

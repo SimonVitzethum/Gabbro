@@ -226,7 +226,7 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
     (level : Nat → Nat) (isolated : Nat → Bool) :
     x.lowOutputs hw outside conf clearance release level isolated ℓ =
       y.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-    x.lowInputs outside hw.wall isolated ℓ = y.lowInputs outside hw.wall isolated ℓ := by
+    x.lowInputs outside clearance hw.wall isolated ℓ = y.lowInputs outside clearance hw.wall isolated ℓ := by
   have hwall : ∀ i, x.wallAt hw.wall i = y.wallAt hw.wall i :=
     fun i => f1_wallAt_corr hsize htick hhas hctx hw.wall i
   have hper : ∀ i, i < x.size →
@@ -236,8 +236,8 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       ((y.obsOf hw outside conf clearance release ℓ i (y.event i)).toList.map
           (fun o => (o, y.wallAt hw.wall i)) ++
         (y.viewOf outside level ℓ i).toList.map (fun o => (o, y.timeAt hw.wall isolated i))) ∧
-      (x.inputOf outside ℓ i (x.event i)).map (fun o => (o, x.wallAt hw.wall i)) =
-        (y.inputOf outside ℓ i (y.event i)).map (fun o => (o, y.wallAt hw.wall i)) := by
+      (x.inputOf outside clearance ℓ i (x.event i)).map (fun o => (o, x.wallAt hw.wall i)) =
+        (y.inputOf outside clearance ℓ i (y.event i)).map (fun o => (o, y.wallAt hw.wall i)) := by
     intro i hi
     obtain ⟨a, ha⟩ := hxev i hi
     obtain ⟨a', ha'⟩ := hyev i (by omega)
@@ -273,7 +273,7 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       rcases hcorr with ⟨c0, m0, rfl, rfl⟩ | ⟨rfl, -⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, _, rfl⟩)))
       · exact hform
-    have hinput : x.inputOf outside ℓ i (x.event i) = y.inputOf outside ℓ i (y.event i) := by
+    have hinput : x.inputOf outside clearance ℓ i (x.event i) = y.inputOf outside clearance ℓ i (y.event i) := by
       rw [ha, ha']
       rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
       · simp only [Execution.inputOf]
@@ -319,9 +319,9 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} (h : F1EvCorrList (F1ZeroMsg ℓ) evs evs')
     (hacc : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
       (Execution.ofList evs' dom dur).event i ≠ some (.access hh e a d))
-    (outside : Ctx → Bool) :
-    (Execution.ofList evs' dom dur).SecretsZero outside ℓ := by
-  refine ⟨?_, ?_⟩
+    (outside : Ctx → Bool) (hout : ∀ c, outside c = false) (clearance : Ctx → Nat) :
+    (Execution.ofList evs' dom dur).SecretsZero outside clearance ℓ := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m' hev hnot
     have hev2 : evs'[i]? = some (.recv c m') := hev
     obtain ⟨a, ha, hcorr⟩ : ∃ a, evs[i]? = some a ∧ F1EvCorr (F1ZeroMsg ℓ) a (.recv c m') := by
@@ -344,6 +344,15 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     · exact ((hnot2 c ⟨m'.qid, m'.label, m'.payload⟩) h2.symm).elim
   · intro i hh e a d hev _ _ _
     exact absurd hev (hacc i hh e a d)
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rw [hout c] at hout
+    cases hout
+  · intro i c d hh a hev hout _ _
+    rw [hout c] at hout
+    cases hout
+  · intro i c d hh hev hout _
+    rw [hout c] at hout
+    cases hout
 
 /-!
   Masked faults over machine A for the F1 family (assignment K3-W1a): a run of `p_fault`

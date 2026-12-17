@@ -184,6 +184,8 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         (pm_holds_none hInstr hentry0 hentry2 hout hlabel hcpu hx2 c hh i hholds).elim,
         fun i c l r _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
           fun w hw => (hno_lockWait w c l hw).elim⟩,
+        fun i c d hh hi => (hno_switch i c d hi).elim,
+        fun i c d l r hi => (hno_switch i c d hi).elim,
         fun i c0 c hs l r _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
           fun w hw => (hno_lockWait w c l hw).elim⟩⟩
       confined := fun i c d hh a hi => (hno_grant i c d hh a hi).elim

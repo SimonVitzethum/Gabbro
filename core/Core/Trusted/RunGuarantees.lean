@@ -144,7 +144,8 @@ write goes to executable memory; a free and
     an erasure go through a handle with the right to write. -/
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
-      cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false)
+      cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
+      0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
   | .free _ via _ _ => via.write = true
   | .erase _ via => via.write = true
   | _ => True

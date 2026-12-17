@@ -120,11 +120,18 @@ theorem runConfined_current : Current runConfined := by
     cases heq
 
 theorem runConfined_noleak : NoLeak runConfined := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h hev hholds
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
     cases heq
   · intro i c l r hev
+    refine ⟨fun a ha => ?_, fun w hw => ?_⟩
+    · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
+    · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
+  · intro i c d h hev hholds
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
+    cases heq
+  · intro i c d l r hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq

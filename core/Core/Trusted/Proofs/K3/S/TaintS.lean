@@ -196,6 +196,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
       obtain ⟨rfl, rfl, rfl, -, -, -, hg4⟩ := hclass
       have hinput1 : (M0.simage p0).io.input 1 args = none := congrFun p0_io_one.2.1 args
       have hmaps1 : (M0.simage p0).io.maps 1 args r = none := p0_io_one.2.2.2.2.2.2.1 args r
+      have hmk1 : ¬ (M0.simage p0).io.mapsKind 1 args := p0_io_one.2.2.2.2.2.2.2.2.2 args
       have hreads1 : (M0.simage p0).io.reads 1 args = some (args.getD 3 0, 0) := by
         rw [p0_io_one.2.2.2.2.2.2.2.1 args, hg4]
       obtain ⟨hpc0, hpcAns0⟩ := taintInv_pc ⟨hreg, hflag, hpcs, hbuf, hbufAns, hmem, hdur, hans,
@@ -222,7 +223,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
           List.nil_append]
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro k' q
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         by_cases h1 : k' = 0 ∧ q = GReg.rax
         · rw [if_pos h1]
@@ -244,7 +245,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
               · rw [if_neg h4]
                 exact hreg k' q
       · intro k'
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         by_cases h1 : (k' = 0 ∧ (M0.simage p0).io.keepsFlags = false) ∨ (s.threads k').isNone = true
         · rw [if_pos h1]
@@ -252,7 +253,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
         · rw [if_neg h1]
           exact hflag k'
       · intro k' e he
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero] at he
         by_cases h1 : (s.threads k').isNone = true
         · rw [if_pos h1] at he
@@ -262,7 +263,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
         · rw [if_neg h1] at he
           exact hpcs k' e he
       · intro k' x hx
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, ↓reduceCtorEq, Option.map_none,
           Option.isSome_none, hg4, List.map_nil, List.append_nil] at hx
         by_cases hk' : k' = 0
@@ -272,7 +273,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
         · rw [if_neg hk'] at hx
           exact hbuf k' x hx
       · intro k' x hx
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, ↓reduceCtorEq, Option.map_none,
           Option.isSome_none, hg4, List.map_nil, List.append_nil] at hx
         by_cases hk' : k' = 0
@@ -282,15 +283,15 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
         · rw [if_neg hk'] at hx
           exact hbufAns k' x hx
       · intro x
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         exact hmem x
       · intro x
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         exact hdur x
       · intro k' q
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         by_cases h1 : k' = 0 ∧ q = GReg.rax
         · rw [if_pos h1]
@@ -312,7 +313,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
               · rw [if_neg h4]
                 exact hans k' q
       · intro k'
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         by_cases h1 : (k' = 0 ∧ (M0.simage p0).io.keepsFlags = false) ∨ (s.threads k').isNone = true
         · rw [if_pos h1]
@@ -320,15 +321,15 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
         · rw [if_neg h1]
           exact hflagAns k'
       · intro x
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         exact hmemAns x
       · intro x
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         exact hdurAns x
       · intro k' q
-        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+        simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, Nat.or_zero]
         by_cases h1 : k' = 0 ∧ (none : Option Nat) = some q
         · obtain ⟨-, h2⟩ := h1
@@ -339,7 +340,7 @@ theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
             exact htaken 0 q
           · rw [if_neg h2]
             exact htaken k' q
-      · simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one,
+      · simp only [S.Taint.step, S.Taint.step0, ht0, hinput1, hmaps1, hreads1, p0_io_stops_one, hmk1,
           Bool.false_eq_true, false_and, ↓reduceIte, hg4, Option.isSome_none, hrev1, hshape, Nat.or_zero]
   | spec k sc obs =>
       have hspec : ∀ (τ' : S.Taint), τ'.reg = τ.reg → τ'.flag = τ.flag → τ'.pcs = τ.pcs →

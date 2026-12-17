@@ -276,7 +276,8 @@ theorem pBig_pageWords_bound {M : CodeModel} {h : Hw} (hrows : M.rowsHold p_big 
     rw [pBig_text.2.1]
     exact List.mem_append_left _ List.mem_cons_self
   have hle : h.pageWords ≤ 512 := hrows1 304 h304
-  exact ⟨hplat.2.1, hle⟩
+  obtain ⟨k, -, hk⟩ := hplat.2.1
+  exact ⟨⟨k, hk⟩, hle⟩
 
 /-- The A guarantees of `p_big`: the declaration facts and startedness premises
     are discharged from the text, the step classification is discharged from

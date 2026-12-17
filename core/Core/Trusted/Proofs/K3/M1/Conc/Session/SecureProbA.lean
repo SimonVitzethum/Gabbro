@@ -134,13 +134,13 @@ theorem readOf_secretsZero_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) {tr : List (Option CEv × CSys)}
     (htr : Trace (M.step txt h) (M.init txt) tr) :
-    (M.readOf txt tr).SecretsZero (M.decl txt).outside ℓ := by
+    (M.readOf txt tr).SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   obtain ⟨v, hreach⟩ := trace_reachesBy_sess htr
   obtain ⟨-, -, hallowed⟩ := a_class_sess F hf hc (sessInv_init F) hreach
   have hform : ∀ ev ∈ AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)),
       SessReadForm ev :=
     fun ev hev => readRun_sess_form hallowed hev
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     have hmem : Ev.recv c m ∈
         AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
@@ -154,6 +154,15 @@ theorem readOf_secretsZero_sess {M : CodeModel} {txt : String}
         AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
       List.mem_of_getElem? hev
     exact ((hform _ hmem).2 hh e a d rfl).elim
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rw [F.outsideF c] at hout
+    cases hout
+  · intro i c d hh a hev hout _ _
+    rw [F.outsideF c] at hout
+    cases hout
+  · intro i c d hh hev hout _
+    rw [F.outsideF c] at hout
+    cases hout
 
 /-- Secrecy over machine A for the session body, by the identity pairing. -/
 theorem k3m1_sessFam_secureA {M : CodeModel} {txt : String}
