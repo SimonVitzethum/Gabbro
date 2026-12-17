@@ -445,12 +445,12 @@ theorem pBig_crashScoped_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s
     {r : Step} (hf : PBigFormX h s r) :
     (fun s st => ((M.decl p_big).outside st.ctx = false → ∀ cap, st.capUsed = some cap →
         cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
-      ∀ c base size label kind purpose d ly ex b n,
-        st = .alloc c base size label kind purpose d ly ex →
+      ∀ c base size label kind purpose d ly ex shp b n,
+        st = .alloc c base size label kind purpose d ly ex shp →
         durableOfText p_big = some (b, n) → base < b + n → b < base + size →
         base = b ∧ size = n) s r := by
   refine ⟨fun hout cap hcap => hf.2.2 cap hcap hout, ?_⟩
-  intro c base size label kind purpose d ly ex b n _ hdur _ _
+  intro c base size label kind purpose d ly ex shp b n _ hdur _ _
   rw [F.durableNone] at hdur
   cases hdur
 
