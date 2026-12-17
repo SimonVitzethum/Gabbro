@@ -143,14 +143,16 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   | allocS k st sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
     have hcells8 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells b =
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells b =
         upd u.ref.cells base (some {
           size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           label := 0, kind := kindOf 1, purpose := 3, state := .live,
           layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
     have hnewcell8 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells base =
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells base =
         some {
           size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
           owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
@@ -168,7 +170,9 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       exact joinLabel_eq_zero (joinLabel_eq_zero h1 h2) hu.shapeLab
     have hfailS : PBigFailAt (pBigBase + 6)
         ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab)))) (.tick 0 d rd), upd u.ctl 0
             ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
                 cell0.gen + 1), true⟩).withCapLab 1 (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText
                     p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 1
@@ -188,7 +192,8 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
                     (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).reg 8 (1 % 2 ^ 64) 8 = 1
           rw [updAtSelf]
         · obtain ⟨cell8, hcell8⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))))).cells
               base = some cell := ⟨_, hnewcell8⟩
           have hcell8eq := Option.some.inj (hcell8.symm.trans hnewcell8)
           refine ⟨⟨?_, cell8, ?_, ?_, ?_⟩, rfl, cell8, ?_, ?_, ?_, ?_⟩
@@ -226,7 +231,8 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro h
         exact absurd h (by omega)
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false)) (.tick 0 d rd),
+        (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false (joinLabel ((((u.ctl 0).atJoin
+            (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))) (.tick 0 d rd),
         upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel (joinLabel ((((u.ctl
               0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))
@@ -251,7 +257,8 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro _
         obtain ⟨cell8, hcell8⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1))
-          false))).cells base = some cell := ⟨_, hnewcell8⟩
+          false (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
+              (elaborateText p_big))).ctlLab))))).cells base = some cell := ⟨_, hnewcell8⟩
         have hcell8eq := Option.some.inj (hcell8.symm.trans hnewcell8)
         refine ⟨⟨?_, cell8, ?_, ?_, ?_⟩, rfl, cell8, ?_, ?_, ?_, ?_⟩
         · exact List.mem_cons_self
