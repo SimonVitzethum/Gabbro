@@ -109,17 +109,17 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
           simp only [hreg0]] at hem
         cases hem
 
-/-- A loop send (payload `0`) is the next event of a coupled thread only at
-    phase `4`, or at the head with the send first. -/
+/-- A loop send is the next event of a coupled thread only at phase `4`, or
+    at the head with the send first, and its payload is `0`. -/
 theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt) {hw : Hw} (hc : hw.cpuFaults = false)
     {z : Execution}
     (hNoRecv : ∀ j c m, z.event j ≠ some (.recv c m))
-    {N : Nat} {t : TCtl} {eh : List (Nat × Ev)}
+    {N : Nat} {t : TCtl} {eh : List (Nat × Ev)} {v : Nat}
     (hth : Thread z (M.code txt) hw 0 t eh) (ht : SessGenBInvD outFirst hw t)
     (hpair : eh.Pairwise (fun p q => p.1 < q.1)) (hmin : ∀ p ∈ eh, N ≤ p.1)
-    (hmem : (N, .send 0 ⟨0, 0, 0⟩ 0 false none) ∈ eh) :
-    sessGenPhase t = 4 ∨ sessGenPhase t = 1 ∧ outFirst = true := by
+    (hmem : (N, .send 0 ⟨0, 0, v⟩ 0 false none) ∈ eh) :
+    (sessGenPhase t = 4 ∨ sessGenPhase t = 1 ∧ outFirst = true) ∧ v = 0 := by
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
@@ -173,49 +173,50 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
       have hctlLab : (t.atJoin (M.code txt).joinAt).ctlLab = 0 := by
         have hctl : t.ctl = [] := ht.1.2.2.2.2.1
         simp only [TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil, List.foldl_nil]
+      have hsend : ((.send 0 ⟨0, 0, v⟩ 0 false none : Ev) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab, v⟩ 0 false none) := by
+        simp only [hreg0, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte, joinLabel,
+          Nat.or_zero, Nat.zero_or, Bool.false_eq_true]
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
-        refine Or.inr ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩
-        by_cases ho : outFirst = true
-        · exact ho
-        · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
-          subst hf
-          have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 N
-              (t.atJoin (M.code txt).joinAt) (.ask 0) (.send 0 ⟨0, 0, 0⟩ 0 false none) t' :=
-            hem
-          cases hem'
-      · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
-          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
-              (if false && (t.atJoin (M.code txt).joinAt).rel 2
-                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
-              (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
-          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
+        refine ⟨Or.inr ⟨by simp only [sessGenPhase, hown, hpc1], ?_⟩, ?_⟩
+        · by_cases ho : outFirst = true
+          · exact ho
+          · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
+            subst hf
+            have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 N
+                (t.atJoin (M.code txt).joinAt) (.ask 0) (.send 0 ⟨0, 0, v⟩ 0 false none) t' :=
+              hem
+            cases hem'
+        · by_cases ho : outFirst = true
+          · subst ho
+            simp only [↓reduceIte] at hem
+            rw [hsend] at hem
+            cases hem with
+            | send q p label channel released auth ai hAuth =>
+                exact hreg2
+          · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
+            subst hf
+            have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 N
+                (t.atJoin (M.code txt).joinAt) (.ask 0) (.send 0 ⟨0, 0, v⟩ 0 false none) t' :=
+              hem
+            cases hem'
+      · rw [rins] at hem
         cases hem
-      · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
-          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
-              (if false && (t.atJoin (M.code txt).joinAt).rel 2
-                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
-              (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
-          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
+      · rw [rins] at hem
         cases hem
       · subst rins
-        exact Or.inl (by simp only [sessGenPhase, hown, hpc1])
-      · rw [rins, show ((.send 0 ⟨0, 0, 0⟩ 0 false none : Ev) =
-          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
-            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
-              (if false && (t.atJoin (M.code txt).joinAt).rel 2
-                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
-              (t.atJoin (M.code txt).joinAt).ctlLab,
-            (t.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none) from by
-          simp only [hreg0, hreg2, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte,
-            joinLabel, Nat.or_zero, Nat.zero_or, Bool.false_eq_true]] at hem
+        refine ⟨Or.inl (by simp only [sessGenPhase, hown, hpc1]), ?_⟩
+        rw [hsend] at hem
+        cases hem with
+        | send q p label channel released auth ai hAuth =>
+            exact hreg2
+      · rw [rins] at hem
         cases hem
 
 end Gabbro.Core.Goal.M1.Session4

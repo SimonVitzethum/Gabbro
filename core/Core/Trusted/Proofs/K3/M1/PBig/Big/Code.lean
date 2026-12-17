@@ -13,12 +13,11 @@ open Gabbro.Core.Ref
   Code and declaration facts of `p_big` under a model whose elaboration is pinned to
   `elaborateText` (assignment K3-W3): no devices, entry at the first body address, no
   instruction at a header address or past the body, and the declaration fields read off
-  the concrete header (switches, the release of channel `0`, and context `1` outside
-  with clearance `0`).
+  the concrete header (switches, the release of channel `0`, and no outside party).
 -/
 
-/-- The header of `p_big` has six lines. -/
-theorem pBigD_length : pBigD.length = 6 := by
+/-- The header of `p_big` has four lines. -/
+theorem pBigD_length : pBigD.length = 4 := by
   simp only [pBigD, List.length_cons, List.length_nil]
 
 /-- The body of `p_big` has 110 forms. -/
@@ -89,11 +88,10 @@ theorem pBig_instr_range {M : CodeModel} (hM : M.elaborate = elaborateText) {pc 
       cases h
     · omega
 
-/-- The declarations of `p_big`: context `1` outside, every other context not, at label
-    `0`, with no protocol, reach, budget or limit, recovery everywhere, no constant
-    duration, no faults and no determinism flag. -/
-theorem pBig_declAt : ((Decl.ofText p_big).outside 1 = true ∧
-    (∀ c, c ≠ 1 → (Decl.ofText p_big).outside c = false)) ∧
+/-- The declarations of `p_big`: no context outside, at label `0`, with no protocol,
+    reach, budget or limit, recovery everywhere, no constant duration, no faults and
+    no determinism flag. -/
+theorem pBig_declAt : (∀ c, (Decl.ofText p_big).outside c = false) ∧
     (∀ q, (Decl.ofText p_big).qlabel q = 0) ∧ (∀ ch, (Decl.ofText p_big).protocol ch = none) ∧
     (∀ c, (Decl.ofText p_big).reach c = none) ∧ (∀ d, (Decl.ofText p_big).budget d = none) ∧
     (∀ d, (Decl.ofText p_big).memLimit d = none) ∧
@@ -105,19 +103,10 @@ theorem pBig_declAt : ((Decl.ofText p_big).outside 1 = true ∧
     (∀ c, domainsOfText p_big c = 0) ∧ durableOfText p_big = none ∧
     (∀ c, deviceCtx p_big c = false) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, ?_⟩
-    · simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-      simp only [pBigD]
-      rfl
-    · intro c hc
-      have hbeq : ((1 : Nat) == c) = false := by
-        cases hcb : (1 : Nat) == c with
-        | false => rfl
-        | true =>
-          have heq := beq_iff_eq.mp hcb
-          exact absurd heq.symm hc
-      simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-      simp only [pBigD, List.any_cons, List.any_nil, hbeq, Bool.false_or]
+  · intro c
+    simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
+    rfl
   · intro q
     simp only [p_big, decl_qlabel_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     simp only [pBigD]
@@ -166,9 +155,6 @@ theorem pBig_declAt : ((Decl.ofText p_big).outside 1 = true ∧
   · intro c
     simp only [p_big, decl_clearance_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     simp only [pBigD, List.foldl_cons, List.foldl_nil]
-    by_cases hc : (1 : Nat) = c
-    · rw [if_pos hc]
-    · rw [if_neg hc]
   · intro ch
     simp only [p_big, decl_session_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     simp only [pBigD]

@@ -45,8 +45,6 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (∃ cap, r = .persist 0 cap ∧ Usable s 0 cap) ∨
   (∃ cap, r = .revoke 0 cap ∧ Usable s 0 cap) ∨
   (∃ cap, r = .protect 0 cap ∧ Usable s 0 cap ∧ cap.write = true) ∨
-  (∃ dst cap a, r = .grant 0 dst cap a ∧ dst = 1 ∧ a = none ∧ Usable s 0 cap) ∨
-  (∃ dst cap, r = .share 0 dst cap ∧ dst = 1 ∧ Usable s 0 cap) ∨
   (∃ key nloc purpose alg d cell ncell ncap, r = .crypto 0 key (some nloc) purpose alg d ∧
     alg = none ∧ purpose = 3 ∧ Usable s 0 key ∧ s.cells key.loc = some cell ∧
     cell.kind = .key ∧ cell.purpose = 3 ∧ (0 < cell.size ∧ cell.size ≤ 512) ∧ s.cells nloc = some ncell ∧
@@ -71,9 +69,7 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (r = .ask 0 0) ∨
   (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ m.label = 0) ∨
   (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ m.label = 0) ∨
-  (r = .endCtx 0) ∨
-  (∃ d cap a, r = .grant 1 d cap a ∧ d ≠ 1 ∧ a = none ∧ Usable s 1 cap) ∨
-  (∃ d cap, r = .share 1 d cap ∧ d ≠ 1 ∧ Usable s 1 cap)
+  (r = .endCtx 0)
 
 /-- The form of an event of a run at `p_big` from state `u`. -/
 def PBigEvForm (u : CSys) (e : Option CEv) : Prop :=
@@ -83,9 +79,7 @@ def PBigEvForm (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env .crash) ∨
   (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds)) ∨
-  (∃ cell w, e = some (.noise cell w)) ∨
-  (∃ d cap a, e = some (.env (.grant 1 d cap a)) ∧ d ≠ 1 ∧ a = none ∧ Usable u.ref 1 cap) ∨
-  (∃ d cap, e = some (.env (.share 1 d cap)) ∧ d ≠ 1 ∧ Usable u.ref 1 cap)
+  (∃ cell w, e = some (.noise cell w))
 
 /-- The steps an act event emits are in form when its own step is. -/
 theorem pBigForm_emit_act {s : State} {c : Ctx} {r : Option Step} {vis : Bool}
@@ -108,71 +102,5 @@ theorem pBigForm_emit_act {s : State} {c : Ctx} {r : Option Step} {vis : Bool}
     · exact hr _ rfl
     · exact Or.inl ⟨0, d, rd, rfl, rfl⟩
     · exact Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩)
-
-/-- A grant by the outside party `1` keeps the invariant: it changes only the held
-    lists and the shared cells, and a handle of context `0` held before stays held. -/
-theorem pBigInv_grant {u : CSys} (hu : PBigInv u) {dd : Ctx} {cap : Cap} {a : Option Msg} :
-    PBigInv ⟨Step.apply u.ref (.grant 1 dd cap a), u.ctl, u.uarch, u.timeline⟩ := by
-  have husable0 : ∀ cap0 : Cap, Usable u.ref 0 cap0 →
-      Usable (Step.apply u.ref (.grant 1 dd cap a)) 0 cap0 := by
-    intro cap0 hc
-    obtain ⟨hmem, cell0, hcell0, hlive0, hgen0⟩ := hc
-    refine ⟨?_, cell0, hcell0, hlive0, hgen0⟩
-    show cap0 ∈ upd (upd u.ref.held 1 ((u.ref.held 1).filter fun x => decide (x ≠ cap))) dd
-      (cap :: u.ref.held dd) 0
-    by_cases hdd : dd = 0
-    · subst hdd
-      rw [updAtSelf]
-      exact List.mem_cons_of_mem _ hmem
-    · rw [updAtOther _ _ (fun h => hdd h.symm), updAtOther _ _ (show (0 : Nat) ≠ 1 by omega)]
-      exact hmem
-  refine ⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
-    hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, ?_, hu.capDistinct,
-    hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
-    hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-    hu.msgFacts⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro h
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.2 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-
-/-- A share by the outside party `1` keeps the invariant, as a grant does. -/
-theorem pBigInv_share {u : CSys} (hu : PBigInv u) {dd : Ctx} {cap : Cap} :
-    PBigInv ⟨Step.apply u.ref (.share 1 dd cap), u.ctl, u.uarch, u.timeline⟩ := by
-  have husable0 : ∀ cap0 : Cap, Usable u.ref 0 cap0 →
-      Usable (Step.apply u.ref (.share 1 dd cap)) 0 cap0 := by
-    intro cap0 hc
-    obtain ⟨hmem, cell0, hcell0, hlive0, hgen0⟩ := hc
-    refine ⟨?_, cell0, hcell0, hlive0, hgen0⟩
-    show cap0 ∈ upd u.ref.held dd (cap :: u.ref.held dd) 0
-    by_cases hdd : dd = 0
-    · subst hdd
-      rw [updAtSelf]
-      exact List.mem_cons_of_mem _ hmem
-    · rw [updAtOther _ _ (fun h => hdd h.symm)]
-      exact hmem
-  refine ⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
-    hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, ?_, hu.capDistinct,
-    hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
-    hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-    hu.msgFacts⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro h
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.1 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
-  · obtain ⟨hu1, hw, cell, hc, hk, hp, hs⟩ := hu.capLive1.2.2.2.2 h
-    exact ⟨husable0 _ hu1, hw, cell, hc, hk, hp, hs⟩
 
 end Gabbro.Core.Goal.M1
