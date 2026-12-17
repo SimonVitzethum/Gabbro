@@ -84,6 +84,69 @@ theorem pairSegT_length (off label kind purpose : Nat)
   simp only [pairSegT, bigGuard_length, List.length_append, List.length_cons, List.length_nil]
   omega
 
+/-- An allocation-pair segment template without the trailing free move: for the operations
+    that end the cell's usability themselves (quarantine, protect, revoke), a following free
+    would end the region twice. -/
+def opSegT (off : Nat) (label kind purpose : Nat)
+    (memOps failOps tailOps : List (S.SInstr × Option S.SOp)) :
+    List (S.SInstr × Option S.SOp) :=
+  [(S.SInstr.movRI .rbx 512, none), (S.SInstr.movRI .rdi 4096, none),
+   (S.SInstr.movRI .rax 2, none), (S.SInstr.syscall, none)] ++
+  bigGuard (off + 16 + memOps.length) ++
+  [(S.SInstr.movRR .rbp .rax, some (S.SOp.alloc .rbp .rdi label kind purpose))] ++
+  memOps ++
+  [(S.SInstr.jmp (off + 16 + memOps.length + failOps.length), none)] ++
+  failOps ++ tailOps
+
+theorem opSegT_length (off label kind purpose : Nat)
+    (memOps failOps tailOps : List (S.SInstr × Option S.SOp)) :
+    (opSegT off label kind purpose memOps failOps tailOps).length =
+      16 + memOps.length + failOps.length + tailOps.length := by
+  simp only [opSegT, bigGuard_length, List.length_append, List.length_cons, List.length_nil]
+  omega
+
+/-- A page-allocation segment template (`allocP` of one page): the page count `1` is staged in
+    `.r13` (`r3`), then a mapping call of `4096` bytes, guarded exactly as in `pairSegT` (the
+    guard's alignment and range clauses are the page alignment and room of the page cell), the
+    allocation mark on the move after the guard, `memOps` (or `failOps` with the same marks),
+    then `tailOps` on both paths. There is no trailing free: the grant takes the handle out of
+    context `0` and the share ends in a revoke. On the failure path the status register `r9`
+    of `p_big`, which it never reads, is left alone. -/
+def pageSegT (off : Nat) (label purpose : Nat)
+    (memOps failOps tailOps : List (S.SInstr × Option S.SOp)) :
+    List (S.SInstr × Option S.SOp) :=
+  [(S.SInstr.movRI .r13 1, none), (S.SInstr.movRI .rdi 4096, none),
+   (S.SInstr.movRI .rax 2, none), (S.SInstr.syscall, none)] ++
+  bigGuard (off + 16 + memOps.length) ++
+  [(S.SInstr.movRR .rbp .rax, some (S.SOp.alloc .rbp .rdi label 0 purpose))] ++
+  memOps ++
+  [(S.SInstr.jmp (off + 16 + memOps.length + failOps.length), none)] ++
+  failOps ++ tailOps
+
+theorem pageSegT_length (off label purpose : Nat)
+    (memOps failOps tailOps : List (S.SInstr × Option S.SOp)) :
+    (pageSegT off label purpose memOps failOps tailOps).length =
+      16 + memOps.length + failOps.length + tailOps.length := by
+  simp only [pageSegT, bigGuard_length, List.length_append, List.length_cons, List.length_nil]
+  omega
+
+/-- One guarded allocation of a multi-allocation segment: map 512 words, guard to the failure
+    move, the allocation mark on the answer move (or on the zero move on the failure path),
+    then on to the next block. -/
+def allocOneT (off : Nat) (h : S.GReg) (kind purpose : Nat) :
+    List (S.SInstr × Option S.SOp) :=
+  [(S.SInstr.movRI .rbx 512, none), (S.SInstr.movRI .rdi 4096, none),
+   (S.SInstr.movRI .rax 2, none), (S.SInstr.syscall, none)] ++
+  bigGuard (off + 16) ++
+  [(S.SInstr.movRR h .rax, some (S.SOp.alloc h .rdi 0 kind purpose)),
+   (S.SInstr.jmp (off + 17), none),
+   (S.SInstr.movRI h 0, some (S.SOp.alloc h .rdi 0 kind purpose))]
+
+theorem allocOneT_length (off : Nat) (h : S.GReg) (kind purpose : Nat) :
+    (allocOneT off h kind purpose).length = 17 := by
+  simp only [allocOneT, bigGuard_length, List.length_append, List.length_cons,
+    List.length_nil]
+
 /-- The `AllocFree` segment template. -/
 def bigAllocFreeSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
   pairSegT off 0 0 0 [] [] []
@@ -153,11 +216,11 @@ def bigPairFail : List (S.SInstr × Option S.SOp) :=
 
 /-- The `Quarantine` segment template: the quarantine move (reuse `false`) in the tail. -/
 def bigQuarantineSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  pairSegT off 0 0 0 bigPairStore bigPairFail
+  opSegT off 0 0 0 bigPairStore bigPairFail
     [(S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp false))]
 
-theorem bigQuarantineSegT_length (off : Nat) : (bigQuarantineSegT off).length = 21 := by
-  simp only [bigQuarantineSegT, pairSegT_length, bigPairStore, bigPairFail, List.length_cons,
+theorem bigQuarantineSegT_length (off : Nat) : (bigQuarantineSegT off).length = 20 := by
+  simp only [bigQuarantineSegT, opSegT_length, bigPairStore, bigPairFail, List.length_cons,
     List.length_nil]
 
 /-- The `Erase` segment template: the erasure itself writes no word and marks nothing (its A
@@ -182,64 +245,70 @@ theorem bigPersistSegT_length (off : Nat) : (bigPersistSegT off).length = 21 := 
 
 /-- The `Protect` segment template: the protect move in the tail. -/
 def bigProtectSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  pairSegT off 0 0 0 bigPairStore bigPairFail
+  opSegT off 0 0 0 bigPairStore bigPairFail
     [(S.SInstr.movRI .r11 0, some (S.SOp.protect .rbp))]
 
-theorem bigProtectSegT_length (off : Nat) : (bigProtectSegT off).length = 21 := by
-  simp only [bigProtectSegT, pairSegT_length, bigPairStore, bigPairFail, List.length_cons,
+theorem bigProtectSegT_length (off : Nat) : (bigProtectSegT off).length = 20 := by
+  simp only [bigProtectSegT, opSegT_length, bigPairStore, bigPairFail, List.length_cons,
     List.length_nil]
 
 /-- The `Revoke` segment template: call `7` at the tail, staging party `1` and the base, the
     revoke mark on the call. -/
 def bigRevokeSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  pairSegT off 0 0 0 bigPairStore bigPairFail
+  opSegT off 0 0 0 bigPairStore bigPairFail
     [(S.SInstr.movRI .rdi 1, none), (S.SInstr.movRR .rsi .rbp, none),
      (S.SInstr.movRI .rax 7, none),
      (S.SInstr.syscall, some (S.SOp.revoke .rbp))]
 
-theorem bigRevokeSegT_length (off : Nat) : (bigRevokeSegT off).length = 24 := by
-  simp only [bigRevokeSegT, pairSegT_length, bigPairStore, bigPairFail, List.length_cons,
+theorem bigRevokeSegT_length (off : Nat) : (bigRevokeSegT off).length = 23 := by
+  simp only [bigRevokeSegT, opSegT_length, bigPairStore, bigPairFail, List.length_cons,
     List.length_nil]
 
-/-- The `Grant` segment template: `r3 = 1`, then call `6` opening the window (party `1`, the
-    base, 4096 bytes, writable), the give mark on the call. -/
+/-- The `Grant` segment template: one page by `allocP` (`r3 = 1` staged in `pageSegT`), then
+    call `6` opening the window (party `1`, the base, 4096 bytes, writable), the give mark on
+    the call. No free follows: the grant takes the handle out of context `0`. -/
 def bigGrantSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  pairSegT off 0 0 0 [(S.SInstr.movRI .r13 1, none)] []
+  pageSegT off 0 0 [] []
     [(S.SInstr.movRI .rdi 1, none), (S.SInstr.movRR .rsi .rbp, none),
      (S.SInstr.movRI .rdx 4096, none), (S.SInstr.movRI .r10 1, none),
      (S.SInstr.movRI .rax 6, none),
      (S.SInstr.syscall, some (S.SOp.give 1 .rbp false true))]
 
-theorem bigGrantSegT_length (off : Nat) : (bigGrantSegT off).length = 24 := by
-  simp only [bigGrantSegT, pairSegT_length, List.length_cons, List.length_nil]
+theorem bigGrantSegT_length (off : Nat) : (bigGrantSegT off).length = 22 := by
+  simp only [bigGrantSegT, pageSegT_length, List.length_cons, List.length_nil]
 
-/-- The `Share` segment template: `r3 = 1`, then the give move that keeps the region writable. -/
+/-- The `Share` segment template: one page by `allocP`, then call `6` opening the window with
+    the give mark keeping the region writable, then call `7` closing it again with the revoke
+    mark, which takes the outside party's mapping away. No free follows. -/
 def bigShareSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  pairSegT off 0 0 0 [(S.SInstr.movRI .r13 1, none)] []
-    [(S.SInstr.movRI .r11 0, some (S.SOp.give 1 .rbp true true))]
+  pageSegT off 0 0 [] []
+    [(S.SInstr.movRI .rdi 1, none), (S.SInstr.movRR .rsi .rbp, none),
+     (S.SInstr.movRI .rdx 4096, none), (S.SInstr.movRI .r10 1, none),
+     (S.SInstr.movRI .rax 6, none),
+     (S.SInstr.syscall, some (S.SOp.give 1 .rbp true true)),
+     (S.SInstr.movRI .rax 7, none),
+     (S.SInstr.syscall, some (S.SOp.revoke .rbp))]
 
-theorem bigShareSegT_length (off : Nat) : (bigShareSegT off).length = 19 := by
-  simp only [bigShareSegT, pairSegT_length, List.length_cons, List.length_nil]
+theorem bigShareSegT_length (off : Nat) : (bigShareSegT off).length = 24 := by
+  simp only [bigShareSegT, pageSegT_length, List.length_cons, List.length_nil]
 
-/-- The `Mac` segment template: a key cell (kind `1`), the store, a flush of its line, then the
-    keyed hash under purpose `3`; the crypto mark is on the hash instruction itself. -/
+/-- The memory operations of the `Mac` segment: the data word `7` in `r2`, then the keyed hash
+    under purpose `3`; the crypto mark is on the hash instruction itself. The key cell is never
+    accessed as data, so there is no store and no flush. -/
 def bigMacMem : List (S.SInstr × Option S.SOp) :=
   [(S.SInstr.movRI .r12 7, none),
-   (S.SInstr.store ⟨.rbp, 0⟩ .r12, some S.SOp.atomic),
-   (S.SInstr.clflush ⟨.rbp, 0⟩, none),
    (S.SInstr.mac .r9 .rbp .r12, some (S.SOp.crypto .rbp none 3))]
 
-/-- The failure path of the `Mac` segment: the atomic mark, then the keyed hash (its result is
-    never read again and its mark carries no key). -/
+/-- The failure path of the `Mac` segment: the keyed hash (its result is never read again and
+    its mark carries no key). -/
 def bigMacFail : List (S.SInstr × Option S.SOp) :=
-  [(S.SInstr.movRI .r11 0, some S.SOp.atomic),
-   (S.SInstr.mac .r9 .rbp .r12, some (S.SOp.crypto .rbp none 3))]
+  [(S.SInstr.mac .r9 .rbp .r12, some (S.SOp.crypto .rbp none 3))]
 
-/-- The `Mac` segment template. -/
+/-- The `Mac` segment template: a key cell (kind `1`, purpose `3`), freed at the tail. -/
 def bigMacSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
-  pairSegT off 0 1 0 bigMacMem bigMacFail []
+  pairSegT off 0 1 3 bigMacMem bigMacFail []
 
-theorem bigMacSegT_length (off : Nat) : (bigMacSegT off).length = 23 := by
+theorem bigMacSegT_length (off : Nat) : (bigMacSegT off).length = 20 := by
   simp only [bigMacSegT, pairSegT_length, bigMacMem, bigMacFail, List.length_cons,
     List.length_nil]
 
