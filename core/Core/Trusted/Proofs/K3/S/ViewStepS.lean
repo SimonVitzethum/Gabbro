@@ -193,10 +193,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨rfl, rfl⟩ := hv
           subst hk0
           cases hstep with
-          | spec hk1 hdone1 hblocked1 htrans1 _ =>
+          | spec hk1 hdone1 hblocked1 htrans1 =>
               rename_i t1
               cases hstep' with
-              | spec hk2 hdone2 hblocked2 htrans2 _ =>
+              | spec hk2 hdone2 hblocked2 htrans2 =>
                   rename_i t2
                   rw [hk1] at hk2
                   simp only [Option.some.injEq] at hk2
