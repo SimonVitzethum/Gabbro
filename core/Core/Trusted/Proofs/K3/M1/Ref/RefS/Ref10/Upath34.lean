@@ -240,6 +240,9 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | outsideOffer _ _ _ _ =>
             simp only [S.SEv.thread] at hthread
             cases hthread
+        | stopNow _ _ hstopin _ =>
+            rw [hstopping] at hstopin
+            exact absurd hstopin List.not_mem_nil
       · have hthread : e.thread = none := hax.symm.trans hactor
         cases hss with
         | exec _ _ _ _ _ _ _ _ _ =>
@@ -324,6 +327,9 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               (first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode) <;>
                 (have hh := Option.some.inj hcode; cases hh)
+        | stopNow _ _ _ _ =>
+            simp only [S.SEv.thread] at hthread
+            cases hthread
 
 end Gabbro.Core.Goal.M1.RefS
 
