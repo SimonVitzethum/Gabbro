@@ -24,28 +24,28 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
   have eBranch : bigOffBranch = 0 := rfl
   have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
   have eAllocFree1 : bigOffAllocFree1 = 68 := rfl
-  have eAllocFail : bigOffAllocFail = 85 := rfl
-  have eAccess : bigOffAccess = 90 := rfl
-  have eSwap : bigOffSwap = 112 := rfl
-  have eAllocFree2 : bigOffAllocFree2 = 137 := rfl
-  have eQuarantine : bigOffQuarantine = 154 := rfl
-  have eErase : bigOffErase = 174 := rfl
-  have ePersist : bigOffPersist = 194 := rfl
-  have eProtect : bigOffProtect = 215 := rfl
-  have eRevoke : bigOffRevoke = 235 := rfl
-  have eGrant : bigOffGrant = 258 := rfl
-  have eShare : bigOffShare = 280 := rfl
-  have eCtEq : bigOffCtEq = 304 := rfl
-  have eReleased : bigOffReleased = 369 := rfl
-  have eHash : bigOffHash = 376 := rfl
-  have eMac : bigOffMac = 379 := rfl
-  have eFence : bigOffFence = 399 := rfl
-  have eLock : bigOffLock = 400 := rfl
-  have eMark : bigOffMark = 403 := rfl
-  have eAssert : bigOffAssert = 405 := rfl
-  have eSwitch : bigOffSwitch = 407 := rfl
-  have eAuth : bigOffAuth = 425 := rfl
-  have eTail : bigOffTail = 437 := rfl
+  have eAllocFail : bigOffAllocFail = 86 := rfl
+  have eAccess : bigOffAccess = 91 := rfl
+  have eSwap : bigOffSwap = 114 := rfl
+  have eAllocFree2 : bigOffAllocFree2 = 140 := rfl
+  have eQuarantine : bigOffQuarantine = 158 := rfl
+  have eErase : bigOffErase = 179 := rfl
+  have ePersist : bigOffPersist = 200 := rfl
+  have eProtect : bigOffProtect = 222 := rfl
+  have eRevoke : bigOffRevoke = 243 := rfl
+  have eGrant : bigOffGrant = 267 := rfl
+  have eShare : bigOffShare = 288 := rfl
+  have eCtEq : bigOffCtEq = 313 := rfl
+  have eReleased : bigOffReleased = 378 := rfl
+  have eHash : bigOffHash = 385 := rfl
+  have eMac : bigOffMac = 388 := rfl
+  have eFence : bigOffFence = 409 := rfl
+  have eLock : bigOffLock = 410 := rfl
+  have eMark : bigOffMark = 413 := rfl
+  have eAssert : bigOffAssert = 415 := rfl
+  have eSwitch : bigOffSwitch = 417 := rfl
+  have eAuth : bigOffAuth = 435 := rfl
+  have eTail : bigOffTail = 447 := rfl
   have lAccessMem : bigAccessMem.length = 3 := rfl
   have lAccessFail : bigAccessFail.length = 2 := rfl
   have lSwapMem : bigSwapMem.length = 6 := rfl
