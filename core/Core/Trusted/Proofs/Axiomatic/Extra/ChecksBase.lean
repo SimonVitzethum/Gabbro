@@ -205,7 +205,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     case alloc c b size g owner label kind purpose dur ly shp =>
       rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hfit
       have hb := hfit.1
       have hg := hfit.2.1
       have hlo := hfit.2.2.1
