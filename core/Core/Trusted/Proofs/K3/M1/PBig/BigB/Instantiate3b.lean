@@ -166,7 +166,7 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
   · intro h hrows
     have hbound : h.pageWords ≤ 2 ^ (304 / 32) := hrows.1 304 h304m
     obtain ⟨k, hk⟩ := hrows.2.1.2.1
-    have h512 : 2 ^ (304 / 32) = 512 := by decide
+    have h512 : 2 ^ (304 / 32) = 512 := rfl
     rw [h512] at hbound
     exact ⟨hbound, by have hpos : 0 < 2 ^ k := pow_pos (by omega) k; omega⟩
 
