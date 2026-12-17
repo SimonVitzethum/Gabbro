@@ -58,7 +58,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
                   · rw [if_pos he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
                   · rw [if_neg he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
               · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
-    · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+    · intro n args view view' mapped r r' ps ps' hinput hanswer hr' _ hps'
       have hn0 : n = 0 := by
         by_contra hn
         change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
@@ -276,9 +276,9 @@ theorem osOk_erfuellbar (c : OsContract)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
-    · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+    · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
       rw [hio] at hinput
-      exact hg.inputsFree n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+      exact hg.inputsFree n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
     · intro n args v v' mapped r ps hinput hsame hanswer
       rw [hio] at hinput
       have hsame' : SameReads c₀ n args v v' := by

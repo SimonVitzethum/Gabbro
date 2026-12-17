@@ -43,10 +43,11 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   total : ∀ n args view mapped, ∃ r ps, os.answer n args view mapped r ps
   /-- Every answer is a word: the operating system returns it in a 64-bit register. -/
   answerWord : ∀ n args view mapped r ps, os.answer n args view mapped r ps → r < 2 ^ 64
-  /-- An input may be answered with every word and every content of stores it may make, whatever memory
-      holds: the outside chooses the answer, and the operating system passes it on. -/
+  /-- An input may be answered with every word and every content of stores it may make (byte values below
+      256, as `stores` requires of every store), whatever memory holds: the outside chooses the answer, and
+      the operating system passes it on. -/
   inputsFree : ∀ n args view view' mapped r r' ps ps', (c.io.input n args).isSome → os.answer n args view mapped r ps →
-    r' < 2 ^ 64 →
+    r' < 2 ^ 64 → (∀ p ∈ ps', ∀ b ∈ p.bytes, b < 256) →
     (ps'.map (fun p => (p.addr, p.bytes.length)) = ps.map (fun p => (p.addr, p.bytes.length)) ∨ ps' = []) →
     os.answer n args view' mapped r' ps'
   /-- Every other answer depends on memory only where the call reads it. -/
