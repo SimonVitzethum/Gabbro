@@ -38,8 +38,8 @@ theorem obl_o84 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hreg2A : (t.atJoin (M.code p_big).joinAt).reg 2 = 7 := h2A (by omega)
   have hreg3A : (t.atJoin (M.code p_big).joinAt).reg 3 = 0 := h30A (by omega)
-  have hlab2A : (t.atJoin (M.code p_big).joinAt).lab 2 = 0 := hlabA 2 (by intro h; cases h)
-  have hlab3A : (t.atJoin (M.code p_big).joinAt).lab 3 = 0 := hlabA 3 (by intro h; cases h)
+  have hlab2A : (t.atJoin (M.code p_big).joinAt).lab 2 = 0 := hlabA 2
+  have hlab3A : (t.atJoin (M.code p_big).joinAt).lab 3 = 0 := hlabA 3
   have hlabEq : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 2)
       ((t.atJoin (M.code p_big).joinAt).lab 3))
       (joinLabel ((t.atJoin (M.code p_big).joinAt).capLab 1)
@@ -114,7 +114,7 @@ theorem obl_o85 {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
         owed := some ⟨.protect 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨(t.atJoin (M.code p_big).joinAt).cap 1, rfl⟩))))))))))))), ?_⟩
+        ⟨(t.atJoin (M.code p_big).joinAt).cap 1, rfl⟩)))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
