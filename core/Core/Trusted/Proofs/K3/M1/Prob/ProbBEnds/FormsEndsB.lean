@@ -33,8 +33,7 @@ theorem ends_not_access {e : Ev} (h : endsBEventForm e) {hh : Handle} {ea : Even
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no allocation. -/
-theorem ends_not_alloc {e : Ev} (h : endsBEventForm e) {c b s g o l p du shp : Nat}
-    {k : CellKind}
+theorem ends_not_alloc {e : Ev} (h : endsBEventForm e) {c b s g o l p du shp : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)} : e ≠ .alloc c b s g o l k p du ly shp := by
   intro heq
   subst heq
@@ -184,10 +183,10 @@ theorem endsForms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
     fun hk => ends_not_lockAcquire (hforms _ (List.mem_of_getElem? hk)) rfl
   have hwf := ofList_wellFormed_any (evs := evs) (dom := dom) (dur := dur)
   refine ⟨⟨fun a b s g o l k p hc => by
-      obtain ⟨c, du, ly, shp, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-    by obtain ⟨c, du, ly, shp, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ _ _ ha _ =>
+    by obtain ⟨c, du, ly, _, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ _ ha _ =>
       (hnoAlloc ha).elim,
     ?_, fun j hh e a d w hj => (hnoAcc hj).elim,
     fun i j c c' l r r' hi => (hnoAcq hi).elim,

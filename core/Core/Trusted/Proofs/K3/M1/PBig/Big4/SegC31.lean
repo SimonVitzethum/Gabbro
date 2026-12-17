@@ -50,11 +50,11 @@ theorem act_msgPayload110 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
     cases hm1 : (((u.ctl 0).atJoin (elaborateText p_big))).msg 1 with
     | none =>
       simp only [hm1, Option.elim_none]
-      exact joinLabel_eq_zero (joinLabel_eq_zero (Or.inl rfl) hmsgLab) hctl
+      exact joinLabel_eq_zero (joinLabel_eq_zero rfl hmsgLab) hctl
     | some mm =>
       have hm0 : mm.label = 0 := (hu.msgFacts mm (by rw [← hmsgEq]; exact hm1)).1
       simp only [hm1, Option.elim_some, hm0]
-      exact joinLabel_eq_zero (joinLabel_eq_zero (Or.inl rfl) hmsgLab) hctl
+      exact joinLabel_eq_zero (joinLabel_eq_zero rfl hmsgLab) hctl
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 2
       (((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.payload)
       (joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText p_big))).msg 1).elim 0 Msg.label)
@@ -193,7 +193,7 @@ theorem act_send111 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 2⟩ (Exists.intro 0 ⟨?_, rfl, hreg0, ?_⟩)
     · rfl
-    · exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero (Or.inl rfl) hl0) hif) hctlLab0
+    · exact Or.inl (joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero rfl hl0) hif) hctlLab0)
 /-- Act classification at the payload and send of the auth segment of `p_big`. -/
 theorem act_msgSend {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}

@@ -42,7 +42,7 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     (hAccess : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
       evs[i]? = some (.access hh e a d) → (M.decl p).outside e.ctx = true →
       e.value < 2 ^ 64)
-    (hAlloc : ∀ (i c base size gen owner label purpose du : Nat)
+    (hAlloc : ∀ (i c base size gen owner label purpose du shp : Nat)
       (kind : CellKind) (ly : Nat → Option (Nat × Nat)),
       evs[i]? = some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p).outside c = true →
@@ -72,7 +72,7 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
     fun i c base size gen owner label kind purpose du ly shp hi =>
-      hAlloc i c base size gen owner label purpose du kind ly hi⟩
+      hAlloc i c base size gen owner label purpose du shp kind ly hi⟩
   · funext c
     show (0 : Nat) = M.initDom p c
     exact (hdoms c).symm
@@ -326,7 +326,7 @@ theorem not_created_three {ev : Ev} (hclass : classifiedEv ev = true)
     ¬ (Execution.ofList [ev, tickEvN, touchEvN] (fun _ => 0) none).Created a base size
       gen owner label kind purpose := by
   intro hc
-  obtain ⟨c, dur, ly, he⟩ := hc
+  obtain ⟨c, dur, ly, shp, he⟩ := hc
   exact three_no_alloc hclass he
 
 /-- A classified three-event execution whose context-`0` thread follows the
@@ -363,7 +363,7 @@ theorem execsB_of_three {M : CodeModel} {p : String} {hw : Hw} {ev : Ev}
     (fun i c c' hs hi => three_no_preempt hclass hi)
     (fun i c m hi => (three_no_recv hclass hi).elim)
     (fun i hh e a d hi _ => (three_no_access hclass hi).elim)
-    (fun i c base size gen owner label kind purpose du ly shp hi _ =>
+    (fun i c base size gen owner label purpose du shp kind ly hi _ =>
       (three_no_alloc hclass hi).elim)
 
 /-- The share event of the share refuter: the empty handle shared by context
