@@ -21,7 +21,7 @@ theorem pBig_toctouFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     subst ha
     exact True.intro
   | send c m ch rl a =>
-    rcases pBig_send_formX hf with ⟨hc, -, -, ha, -, -⟩ | ⟨hc, -, -, ha, -, -⟩ <;>
+    rcases pBig_send_formX hf with ⟨hc, -, -, ha, -, -⟩ | ⟨hc, -, -, ha, -, -⟩ | ⟨hc, -, -, ha, -, -⟩ <;>
       subst hc <;> subst ha <;> exact True.intro
   | grant c dst cap a =>
     rcases pBig_grant_formX hf with ⟨hc, -, ha, -⟩ | ⟨hc, -, ha, -⟩ <;>
@@ -72,12 +72,12 @@ theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
     rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
         ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
         ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-        ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨size', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨cap', dd'', shp', heq, -⟩ | ⟨cap', heq, -⟩ |
         ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
         ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
         ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
         ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ |
-        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+        heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
