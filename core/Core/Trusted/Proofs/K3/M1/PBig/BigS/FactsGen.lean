@@ -52,21 +52,21 @@ def PairListFacts (l : List (S.SInstr × Option S.SOp)) : Prop :=
     ∀ cc t, y.1 ≠ S.SInstr.jcc cc t
 
 /-- Encodability and jump targets of a pair segment, from the facts of its operation lists: the
-    only unconditional jump is the segment's own (to its tail), the only conditional jumps are
-    the guard's (to its failure path). -/
+    only unconditional jump is the segment's own (over the failure block, to the exit), the only
+    conditional jumps are the guard's (to the failure block). -/
 theorem pairSegT_facts {off label kind purpose : Nat}
-    {memOps failOps tailOps : List (S.SInstr × Option S.SOp)}
-    (hmem : PairListFacts memOps) (hfail : PairListFacts failOps)
+    {memOps tailOps : List (S.SInstr × Option S.SOp)}
+    (hmem : PairListFacts memOps)
     (htail : PairListFacts tailOps) {x : S.SInstr × Option S.SOp}
-    (hx : x ∈ pairSegT off label kind purpose memOps failOps tailOps) :
+    (hx : x ∈ pairSegT off label kind purpose memOps tailOps) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + memOps.length + 1 + failOps.length) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + memOps.length) := by
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 20 + memOps.length + tailOps.length) ∧
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 18 + memOps.length + tailOps.length) := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
   simp only [pairSegT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false, or_assoc] at hx
-  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | hxm | rfl | rfl | hxf | hxt | rfl
+  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | rfl | hxm | hxt | rfl | rfl | rfl | rfl
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
@@ -85,8 +85,16 @@ theorem pairSegT_facts {off label kind purpose : Nat}
     · exact (bigGuard_jumps hxg).2 cc t ht
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+    simp only [S.SInstr.encodable, decide_eq_true_eq]
+    omega
   · exact ⟨(hmem x hxm).1, fun t ht => ((hmem x hxm).2.1 t ht).elim,
       fun cc t ht => ((hmem x hxm).2.2 cc t ht).elim⟩
+  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
+      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+    simp only [S.SInstr.encodable, decide_eq_true_eq]
+    omega
   · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
     · simp only [S.SInstr.encodable]
     · injection ht with ht'
@@ -94,10 +102,6 @@ theorem pairSegT_facts {off label kind purpose : Nat}
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
-  · exact ⟨(hfail x hxf).1, fun t ht => ((hfail x hxf).2.1 t ht).elim,
-      fun cc t ht => ((hfail x hxf).2.2 cc t ht).elim⟩
-  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
-      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
@@ -106,18 +110,18 @@ theorem pairSegT_facts {off label kind purpose : Nat}
 /-- Encodability and jump targets of an operation-pair segment (no trailing free), from the
     facts of its operation lists. -/
 theorem opSegT_facts {off label kind purpose : Nat}
-    {memOps failOps tailOps : List (S.SInstr × Option S.SOp)}
-    (hmem : PairListFacts memOps) (hfail : PairListFacts failOps)
+    {memOps tailOps : List (S.SInstr × Option S.SOp)}
+    (hmem : PairListFacts memOps)
     (htail : PairListFacts tailOps) {x : S.SInstr × Option S.SOp}
-    (hx : x ∈ opSegT off label kind purpose memOps failOps tailOps) :
+    (hx : x ∈ opSegT off label kind purpose memOps tailOps) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + memOps.length + 1 + failOps.length) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + memOps.length) := by
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 19 + memOps.length + tailOps.length) ∧
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 17 + memOps.length + tailOps.length) := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
   simp only [opSegT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false, or_assoc] at hx
-  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | hxm | rfl | rfl | hxf | hxt
+  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | rfl | hxm | hxt | rfl | rfl | rfl
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
@@ -136,8 +140,13 @@ theorem opSegT_facts {off label kind purpose : Nat}
     · exact (bigGuard_jumps hxg).2 cc t ht
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+    simp only [S.SInstr.encodable, decide_eq_true_eq]
+    omega
   · exact ⟨(hmem x hxm).1, fun t ht => ((hmem x hxm).2.1 t ht).elim,
       fun cc t ht => ((hmem x hxm).2.2 cc t ht).elim⟩
+  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
+      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
   · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
     · simp only [S.SInstr.encodable]
     · injection ht with ht'
@@ -145,25 +154,24 @@ theorem opSegT_facts {off label kind purpose : Nat}
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
-  · exact ⟨(hfail x hxf).1, fun t ht => ((hfail x hxf).2.1 t ht).elim,
-      fun cc t ht => ((hfail x hxf).2.2 cc t ht).elim⟩
-  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
-      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+    simp only [S.SInstr.encodable, decide_eq_true_eq]
+    omega
 
 /-- Encodability and jump targets of a page segment, from the facts of its operation lists. -/
 theorem pageSegT_facts {off label purpose : Nat}
-    {memOps failOps tailOps : List (S.SInstr × Option S.SOp)}
-    (hmem : PairListFacts memOps) (hfail : PairListFacts failOps)
+    {memOps tailOps : List (S.SInstr × Option S.SOp)}
+    (hmem : PairListFacts memOps)
     (htail : PairListFacts tailOps) {x : S.SInstr × Option S.SOp}
-    (hx : x ∈ pageSegT off label purpose memOps failOps tailOps) :
+    (hx : x ∈ pageSegT off label purpose memOps tailOps) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 17 + memOps.length + 2 + failOps.length) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 17 + memOps.length) := by
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 19 + memOps.length + tailOps.length) ∧
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 17 + memOps.length + tailOps.length) := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
   simp only [pageSegT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false, or_assoc] at hx
-  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | rfl | hxm | rfl | rfl | rfl | hxf | hxt
+  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | rfl | hxm | hxt | rfl | rfl | rfl
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
@@ -187,6 +195,8 @@ theorem pageSegT_facts {off label purpose : Nat}
     omega
   · exact ⟨(hmem x hxm).1, fun t ht => ((hmem x hxm).2.1 t ht).elim,
       fun cc t ht => ((hmem x hxm).2.2 cc t ht).elim⟩
+  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
+      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
   · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
     · simp only [S.SInstr.encodable]
     · injection ht with ht'
@@ -197,22 +207,19 @@ theorem pageSegT_facts {off label purpose : Nat}
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
-  · exact ⟨(hfail x hxf).1, fun t ht => ((hfail x hxf).2.1 t ht).elim,
-      fun cc t ht => ((hfail x hxf).2.2 cc t ht).elim⟩
-  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
-      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
 
-/-- Encodability and jump targets of one guarded allocation block. -/
-theorem allocOneT_facts {off : Nat} {h : S.GReg} {kind purpose : Nat}
-    {x : S.SInstr × Option S.SOp} (hx : x ∈ allocOneT off h kind purpose) :
+/-- Encodability and jump targets of one guarded allocation block: no unconditional jump, and
+    the guard's conditional jumps target the failure block `err`. -/
+theorem allocOneT_facts {off err : Nat} {h : S.GReg} {kind purpose : Nat}
+    {x : S.SInstr × Option S.SOp} (hx : x ∈ allocOneT off err h kind purpose) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 17) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16) := by
+    (∀ t, x.1 ≠ S.SInstr.jmp t) ∧
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = err) := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
   simp only [allocOneT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false, or_assoc] at hx
-  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | rfl | rfl
+  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | rfl
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
@@ -231,10 +238,6 @@ theorem allocOneT_facts {off : Nat} {h : S.GReg} {kind purpose : Nat}
     · exact (bigGuard_jumps hxg).2 cc t ht
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
-    · simp only [S.SInstr.encodable]
-    · injection ht with ht'
-      exact ht'.symm
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega

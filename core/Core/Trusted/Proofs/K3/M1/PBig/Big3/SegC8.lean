@@ -2,6 +2,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.PBig.Big3.SegC7
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.AllocBasis
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.K3.M1.PBig.Big3a.SegC8a
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
@@ -10,11 +11,10 @@ open Gabbro.Core.Goal
   Act classification of the quarantine segment of `p_big` (addresses `38` to `43`):
   an allocation pair ending in the quarantine of its cell, with no free.
 -/
-/-- Act classification at program counter `38` of `p_big`: the size constant. -/
-theorem act_quarantine38 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
+theorem act_quarantineBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 35)
+    (hpc : (u.ctl 0).pc = pBigBase + 54)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -23,10 +23,141 @@ theorem act_quarantine38 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[35]? = some (.const (.num 0) 512) := by
-    rw [pBigS_quarantine (show (0 : Nat) < 6 by omega)]
-    rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 35) = some (.const 0 512) := by
+  have hs : pBigS[54]? = some (.branch (.num 8) (pBigBase + 56)) := by
+    rw [pBigS_quarantine (show (2 : Nat) < 8 by omega)]
+    simp only [pBigQuarantineSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
+  have hi : (elaborateText p_big).instr (pBigBase + 54) =
+      some (.branch 8 (pBigBase + 56)) := by
+    have hh := pBig_instr_at hM hs
+    simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
+    exact hh
+  rw [hi] at hinstr
+  simp only [Option.some.injEq] at hinstr
+  subst hinstr
+  cases hexec with
+  | branchTaken r t hregn =>
+    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 (pBigBase + 56)).pc = pBigBase + 56 := rfl
+    refine ⟨?_, fun st hst => by cases hst⟩
+    refine inv_branch hu rfl rfl ?_ ?_
+    · show (u.ctl 0).pc ≤ pBigBase + 56
+      omega
+    · refine pBigPhase_intro (q := pBigBase + 56) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      · exact hpcnew
+      · exact ended_convert hu.ended (by omega) (by omega)
+      · refine ⟨by omega, by omega, ?_⟩
+        intro c' hc'
+        exact pcRange_other hu hc'
+      · exact dom_convert hu.dom (by omega) (by omega)
+      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        intro _
+        rcases hu.failCase.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
+        · exact (hregn h1).elim
+        · exact h2
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · exact fun _ => hu.askedCount (by omega)
+      · exact fun h => absurd h (by omega)
+      · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
+      · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
+      · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
+      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+  | branchNext r t hregn =>
+    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText
+        p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
+    have hfailJ : PBigFailAt (pBigBase + 55)
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl
+            0).atJoin (elaborateText p_big))).pc + 1)),
+        upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
+      unfold PBigFailAt
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro _
+        refine Or.inl ⟨hregn, ?_⟩
+        rcases hu.failCase.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
+        · exact hcap
+        · have h01 : (0 : Nat) = 1 := hregn.symm.trans hreg1
+          exact absurd h01 (by decide)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h.1 (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro _
+        exact hregn
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+    refine ⟨?_, fun st hst => by cases hst⟩
+    refine inv_branch hu rfl rfl ?_ ?_
+    · exact Nat.le_succ _
+    · refine pBigPhase_intro (q := pBigBase + 55) (hfail := hfailJ) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      · exact hpcnew.trans (by omega)
+      · exact ended_convert hu.ended (by omega) (by omega)
+      · refine ⟨by omega, by omega, ?_⟩
+        intro c' hc'
+        exact pcRange_other hu hc'
+      · exact dom_convert hu.dom (by omega) (by omega)
+      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · exact fun _ => hu.askedCount (by omega)
+      · exact fun h => absurd h (by omega)
+      · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
+      · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
+      · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
+      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+
+/-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
+    segment on allocation failure. -/
+theorem act_quarantineJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
+    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
+    {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
+    (hpc : (u.ctl 0).pc = pBigBase + 55)
+    (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
+    (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
+    PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
+      u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
+    (∀ st, r = some st → PBigForm u.ref st) := by
+  subst hc0
+  rw [pBig_code_eq hM] at hinstr hexec
+  rw [hpc] at hinstr
+  have hs : pBigS[55]? = some (.jump (pBigBase + 60)) := by
+    rw [pBigS_quarantine (show (3 : Nat) < 8 by omega)]
+    simp only [pBigQuarantineSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
+  have hi : (elaborateText p_big).instr (pBigBase + 55) =
+      some (.jump (pBigBase + 60)) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -34,28 +165,20 @@ theorem act_quarantine38 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   cases hexec
-  have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
+  have hpcnew : ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 60}).pc = pBigBase + 60 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
-  refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
-      (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
-  · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next).pc
+  refine inv_jumpStep0 hu rfl rfl ?_ ?_
+  · show (u.ctl 0).pc ≤ pBigBase + 60
     omega
-  · refine pBigPhase_intro (q := pBigBase + 36) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · exact hpcnew.trans (by omega)
+  · refine pBigPhase_intro (q := pBigBase + 60) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · exact hpcnew
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
       intro c' hc'
       exact pcRange_other hu hc'
     · exact dom_convert hu.dom (by omega) (by omega)
-    · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega)⟩
-      intro _
-      show ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-        (elaborateText p_big))).ctlLab).next.reg 0 = 512
-      change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 0 (512 % 2 ^ 64) 0 = 512
-      rw [updAtSelf]
+    · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+        fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
@@ -74,158 +197,12 @@ theorem act_quarantine38 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-/-- Act classification at program counter `39` of `p_big`: the data allocation. -/
-theorem act_quarantine39 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
-    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
-    {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 36)
-    (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
-    (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
-    PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
-      u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
-    (∀ st, r = some st → PBigForm u.ref st) := by
-  subst hc0
-  rw [pBig_code_eq hM] at hinstr hexec
-  rw [hpc] at hinstr
-  have hs : pBigS[36]? = some (.alloc (.num 1) (.num 0) 0 0 0 false) := by
-    rw [pBigS_quarantine (show (1 : Nat) < 6 by omega)]
-    simp only [pBigQuarantineSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 36) =
-      some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
-    have hh := pBig_instr_at hM hs
-    simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
-    exact hh
-  rw [hi] at hinstr
-  simp only [Option.some.injEq] at hinstr
-  subst hinstr
-  have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-    refine hu.reg0.2.1 (Or.inr ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
-      hpc.le.trans (Nat.le_add_right (pBigBase + 36) 67)⟩)
-  cases hexec with
-  | allocFail k sizeR label kind purpose layout exec hfail =>
-    exfalso
-    obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-    have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := hSuppSz
-    have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen8 : hSuppL.length ≤ pBigBase + 36 := hSuppLen.trans_eq hpc
-      have hlen22 : 2 * hSuppL.length + 2 ≤ 86 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 36) + 2 :=
-              Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
-          _ ≤ 86 := by rw [pBigBase_eq]; try exact Nat.le_of_ble_eq_true rfl
-      have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 86 * 512 :=
-        Nat.mul_le_mul hlen22 (le_refl 512)
-      have hle2 : (86 : Nat) * 512 ≤ 128 * 512 :=
-        Nat.mul_le_mul (Nat.le_of_ble_eq_true rfl) (le_refl 512)
-      have hle3 : (128 : Nat) * 512 ≤ 2 ^ 64 := by
-        rw [show (128 : Nat) * 512 = 2 ^ 16 from rfl]
-        exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl)
-      exact le_trans hle1 (le_trans hle2 hle3)
-    obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, hdurB⟩ :=
-      allocBasis_exists (pw := h.pageWords) hSuppN
-        (fun b cell hb hst => hSuppLive b cell hb hst) hszB hfitB2 hu.durRegion
-    rcases hfail with h0 | hnone
-    · exact absurd h0 (by rw [hsize]; exact Nat.succ_ne_zero 511)
-    · rw [← hsize] at hdisjB hfitB hdurB
-      exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
-  | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
-    have hcells39 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b =
-        upd u.ref.cells base (some {
-          size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
-          owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
-          label := 0, kind := kindOf 0, purpose := 0, state := .live,
-          layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
-    have hnewcell39 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
-        base = some {
-          size := (((u.ctl 0).atJoin (elaborateText p_big)).reg 0),
-          owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
-          label := 0, kind := kindOf 0, purpose := 0, state := .live,
-          layout := fun _ => some (0, 1), exec := false } := by rw [hcells39, updAtSelf]
-    have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base,
-        (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
-        (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
-    have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))
-        (.tick 0 d rd), upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
-        ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
-        (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
-      u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := pBigBase + 37) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · exact hpcnew.trans (by omega)
-      · exact ended_convert hu.ended (by omega) (by omega)
-      · refine ⟨by omega, by omega, ?_⟩
-        intro c' hc'
-        exact pcRange_other hu hc'
-      · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
-      · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-        intro _
-        obtain ⟨cell39, hcell39⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
-            base = some cell := ⟨_, hnewcell39⟩
-        have hcell39eq := Option.some.inj (hcell39.symm.trans hnewcell39)
-        refine ⟨⟨?_, cell39, ?_, ?_, ?_⟩, rfl, cell39, ?_, ?_, ?_, ?_⟩
-        · exact List.mem_cons_self
-        · exact hcell39
-        · exact congrArg Cell.state hcell39eq
-        · exact (congrArg Cell.gen hcell39eq).symm
-        · exact hcell39
-        · exact congrArg Cell.kind hcell39eq
-        · exact congrArg Cell.purpose hcell39eq
-        · exact (by rw [(congrArg Cell.size hcell39eq).trans hsize]; exact ⟨Nat.succ_pos 511, le_refl 512⟩)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
-      · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by omega)
-      · intro x hx cell hcell
-        exact strict_upd_transfer
-          (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (pBigBase + 37 = pBigBase + 9 ∨ pBigBase + 37 = pBigBase + 10))
-          (fun b => hcells39 b) hu.noncesWeak hu.noncesStrict
-          (fun x _ hPx => by
-            rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
-          (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
-      · intro x hx cell hcell
-        exact strict_upd_transfer
-          (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (pBigBase + 37 = pBigBase + 9 ∨ pBigBase + 37 = pBigBase + 10 ∨ pBigBase + 37 = pBigBase + 94))
-          (fun b => hcells39 b) hu.keysUsedWeak hu.keysUsedStrict
-          (fun x _ hPx => by
-            rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
-          (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
-      · intro x hx cell hcell
-        exact strict_upd_transfer
-          (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            pBigBase + 37 = pBigBase + 94)
-          (fun b => hcells39 b) hu.keysOnceWeak hu.keysOnceStrict
-          (fun x _ hPx => by rw [hpc] at hPx; exact absurd (Nat.add_left_cancel hPx.2) (by decide))
-          (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
-      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-    refine ⟨?_, ?_⟩
-    · exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hphase).1
-    · intro st hst
-      simp only [Option.some.injEq] at hst
-      subst hst
-      exact (inv_allocStep hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hphase).2
+
 /-- Act classification at program counter `40` of `p_big`: the value constant. -/
 theorem act_quarantine40 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 37)
+    (hpc : (u.ctl 0).pc = pBigBase + 56)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -234,10 +211,10 @@ theorem act_quarantine40 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[37]? = some (.const (.num 2) 7) := by
-    rw [pBigS_quarantine (show (2 : Nat) < 6 by omega)]
+  have hs : pBigS[56]? = some (.const (.num 2) 7) := by
+    rw [pBigS_quarantine (show (4 : Nat) < 8 by omega)]
     simp only [pBigQuarantineSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 37) = some (.const 2 7) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 56) = some (.const 2 7) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -249,12 +226,12 @@ theorem act_quarantine40 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 2 7 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 38) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 57) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -289,7 +266,7 @@ theorem act_quarantine40 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
 theorem act_quarantine41 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 38)
+    (hpc : (u.ctl 0).pc = pBigBase + 57)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -298,10 +275,10 @@ theorem act_quarantine41 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[38]? = some (.const (.num 3) 0) := by
-    rw [pBigS_quarantine (show (3 : Nat) < 6 by omega)]
+  have hs : pBigS[57]? = some (.const (.num 3) 0) := by
+    rw [pBigS_quarantine (show (5 : Nat) < 8 by omega)]
     simp only [pBigQuarantineSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 38) = some (.const 3 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 57) = some (.const 3 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -313,12 +290,12 @@ theorem act_quarantine41 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 0 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 39) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 58) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩

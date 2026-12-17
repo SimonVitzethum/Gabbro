@@ -143,7 +143,7 @@ theorem rB8_decls : DeclsWellFormed rB8 := by
 
 theorem rB8_wellFormed : WellFormedText rB8 := by
   refine Gabbro.Core.Goal.M1.RefNamed.wellFormedText_printTextOf
-    rB8_declPrintable rB8_textOk rB8_ne rB8_decls ?_ ?_
+    rB8_declPrintable rB8_textOk rB8_ne rB8_decls (by rfl) ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB8S, List.mem_singleton] at hs
