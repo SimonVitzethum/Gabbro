@@ -58,7 +58,7 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
         rw [apply_alloc_cells]
         by_cases hb : base = b
         · subst hb
-          obtain ⟨hkeep, hcover⟩ := hno (m + d) (by omega) (by omega) c size lb kd p du ly ex hget
+          obtain ⟨hkeep, hcover⟩ := hno (m + d) (by omega) (by omega) c size lb kd p du ly ex shp hget
           unfold State.keeps at hkeep
           cases hdR : (((State.empty dom dR).after (run.take (m + d)))).durRegion with
           | none =>
@@ -161,11 +161,11 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       generalize run[u'] = stu
       intro hsu' hgetu'
       cases stu with
-      | alloc cₐ bₐ szₐ lb kdₐ pp duₐ lay exₐ =>
+      | alloc cₐ bₐ szₐ lb kdₐ pp duₐ lay exₐ shpₐ =>
         simp only [readStep] at hsu'
-        injection hsu' with hcc hbb hss _ hoo hll _ _ _ _
+        injection hsu' with hcc hbb hss _ hoo hll _ _ _ _ _
         subst hcc hbb hss hll
-        have hstepu : run[u'] = .alloc c' (toHandle v).base size' l' kdₐ pp duₐ lay exₐ :=
+        have hstepu : run[u'] = .alloc c' (toHandle v).base size' l' kdₐ pp duₐ lay exₐ shpₐ :=
           Option.some.inj ((List.getElem?_eq_getElem hu'l).symm.trans hgetu')
         rw [after_succ _ run hu'l, hstepu, apply_alloc_cells]
         exact ⟨_, if_pos rfl, rfl, hoo.symm, rfl⟩
@@ -175,8 +175,8 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨cellu, hcellu, hszu, hownu, hlabu⟩ := hcellu
     obtain ⟨cell'', hc'', ho'', hl'', hcov''⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := u' + 1)
       hlo (by rw [hszu]; exact hcov') (i - (u' + 1)) (by omega) hcellu
-      (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 hk =>
-        (hnonew k c0 size0 _ _ lb0 _ p0 du0 ly0 (by omega) (by omega)
+      (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 shp0 hk =>
+        (hnonew k c0 size0 _ _ lb0 _ p0 du0 ly0 _ (by omega) (by omega)
           (ev_of_run (dom := dom) (dR := dR) hk)).elim)
     rw [show u' + 1 + (i - (u' + 1)) = i by omega] at hc''
     -- A records the write
@@ -221,7 +221,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         intro hK
         rw [(keepsAt_run hR hgk).mp hK] at hkeep
         cases hkeep
-      exact Or.inl ⟨k, Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run (dom := dom) (dR := dR) hgk, hb1, hb2, hnk⟩),
+      exact Or.inl ⟨k, Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run (dom := dom) (dR := dR) hgk, hb1, hb2, hnk⟩),
         by omega, by omega⟩
     · subst hst
       exact Or.inl ⟨k, Or.inl (Or.inr ⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hgk,
