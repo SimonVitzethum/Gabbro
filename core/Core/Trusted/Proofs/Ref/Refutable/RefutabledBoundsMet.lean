@@ -26,7 +26,7 @@ theorem BoundsMet_independent :
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent zeroMemDecl init run ∧ ClausesHold init run ∧ Faithful init run := by
-  let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false
+  let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false 0
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt

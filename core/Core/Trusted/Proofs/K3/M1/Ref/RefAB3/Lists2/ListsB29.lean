@@ -273,11 +273,11 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · constructor
       · intro a b s g o l kd p hc
-        obtain ⟨c, du, ly, ha⟩ := hc
+        obtain ⟨c, du, ly, _, ha⟩ := hc
         have h2 := pow64_ge_512
         obtain ⟨-, hs, hb⟩ := crashB11_allocEv ha; omega
       · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 hc2 hne _ _
-        obtain ⟨c, du, ly, ha1⟩ := hc1; obtain ⟨c', du', ly', ha2⟩ := hc2
+        obtain ⟨c, du, ly, _, ha1⟩ := hc1; obtain ⟨c', du', ly', _, ha2⟩ := hc2
         obtain ⟨ha1i, hs1, -⟩ := crashB11_allocEv ha1; obtain ⟨ha2i, hs2, -⟩ := crashB11_allocEv ha2
         rcases ha1i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rcases ha2i with ⟨rfl, -⟩ | ⟨rfl, -⟩
         · exact absurd rfl hne
@@ -290,7 +290,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
             ofList_wellFormed_any.crashIn 12 2 rfl (by omega),
             ofList_wellFormed_any.crashOut 12 15 rfl ⟨allocEvB11, rfl⟩ (by omega)⟩
         · exact absurd rfl hne
-    · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ hne ha hb
+    · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb
       obtain ⟨ha1, -, -⟩ := crashB11_allocEv ha; obtain ⟨ha2, -, -⟩ := crashB11_allocEv hb
       rcases ha1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
       rcases ha2 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩
@@ -487,7 +487,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h33 : CrashScoped xCrashB11 (M.decl rB11).outside (durableOfText rB11) := hg
   have hcon := h33.1 25 freeEvB11 1 ⟨0, 0, false⟩ rfl (Or.inl ⟨rfl, rfl⟩) (houtall 1)
-    2 512 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), rfl⟩; exact hcon ⟨12, rfl,
+    2 512 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), 0, rfl⟩; exact hcon ⟨12, rfl,
     ofList_wellFormed_any.crashIn 12 2 rfl (by omega),
     ofList_wellFormed_any.crashOut 12 25 rfl ⟨freeEvB11, rfl⟩ (by omega)⟩
 
