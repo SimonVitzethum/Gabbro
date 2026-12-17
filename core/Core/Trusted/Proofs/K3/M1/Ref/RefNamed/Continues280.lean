@@ -167,7 +167,7 @@ theorem r280_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
   refine ⟨h, ⟨?_, hplat, ?_⟩, hcpu⟩
   · intro i hi
     rw [r280_rowsOf hE] at hi
-    exact (List.not_mem_nil i hi).elim
+    cases hi
   · have hos : osOfText r280 = 0 := by
       show osOfText (printTextOf [] r280S) = 0
       rw [osOfText_printTextOf r280_declPrintable r280_textOk r280_ne]

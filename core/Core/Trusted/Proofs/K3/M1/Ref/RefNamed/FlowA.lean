@@ -165,7 +165,7 @@ theorem r305_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
   refine ⟨h, ⟨?_, hplat, ?_⟩, hfaults, hcpu⟩
   · intro i hi
     rw [r305_rowsOf hE] at hi
-    exact (List.not_mem_nil i hi).elim
+    cases hi
   · have hos : osOfText r305 = 0 := by
       show osOfText (printTextOf [] r305S) = 0
       rw [osOfText_printTextOf (fun d hd => by cases hd) r305_textOk r305_ne]
