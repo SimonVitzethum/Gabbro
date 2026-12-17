@@ -94,13 +94,15 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro i e hi
     have hc := evsLeak2_cases hi
     rcases hc with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ |
-      ⟨-, rfl⟩ | ⟨-, rfl⟩
+      ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr (Or.inl rfl))
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr (Or.inr rfl))
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl rfl)
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
   have hnoAllocEv : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
@@ -110,7 +112,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro i c b s g o l p du kd ly hi
     have hc := evsLeak2_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEv16, Ev.alloc.injEq] at hcase
@@ -118,6 +120,8 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       refine ⟨rfl, by omega, ?_⟩
       have h512 := pow64_ge_512
       omega
+    · simp only [tickEvN, reduceCtorEq] at hcase
+    · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [endEvB6, reduceCtorEq] at hcase
@@ -190,7 +194,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hctxOf : ∀ e ∈ evsLeak2, e.ctx = 0 ∧ e.ofHw = false := by
     intro e he
     simp only [evsLeak2, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsLeak2[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
   have hdom : ∀ i, xLeak2.DomainAt 0 i 0 :=
@@ -308,28 +312,32 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r2_wellFormed, hrowsH, xLeak2, hexecs, ?_⟩
   intro hg
   have h6 : NoLeak xLeak2 := hg
-  have hHb25 : Hb xLeak2 2 5 :=
+  have hHb25 : Hb xLeak2 2 7 :=
     Hb.po ⟨by omega, allocEv16, endEvB6, rfl, rfl, rfl, rfl, rfl⟩
-  have hholds : xLeak2.Holds 0 ⟨0, 0, true⟩ 5 := by
+  have hholds : xLeak2.Holds 0 ⟨0, 0, true⟩ 7 := by
     refine ⟨2, hHb25, ?_, ?_⟩
     · exact Or.inl ⟨512, 0, 0, .data, 0, 1, fun _ => some (0, 1), rfl, rfl⟩
     · intro l hl1 hl2 hlose
       have hl3 : 2 < l := ofList_wellFormed_any.hbForward 2 l hl1
-      have hl5 : l < 5 := ofList_wellFormed_any.hbForward l 5 hl2
+      have hl5 : l < 7 := ofList_wellFormed_any.hbForward l 7 hl2
       interval_cases l <;>
         rcases hlose with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c0, hs, he⟩ |
           ⟨d, he⟩ <;>
         simp only [show xLeak2.event 3 = some tickEvN from rfl,
-          show xLeak2.event 4 = some touchEvN from rfl, tickEvN, touchEvN,
+          show xLeak2.event 4 = some touchEvN from rfl,
+          show xLeak2.event 5 = some tickEvN from rfl,
+          show xLeak2.event 6 = some touchEvN from rfl, tickEvN, touchEvN,
           Option.some.injEq, reduceCtorEq] at he
   have hcond : ∀ n c' size o lb kd pu du ly,
       xLeak2.event n = some (.alloc c' 0 size 0 o lb kd pu du ly) →
-        c' = 0 ∨ ∃ s c₀ d, xLeak2.event s = some (.spawn c₀ c' d) ∧ s < 5 ∧
-          ∀ k, s < k → k < 5 → xLeak2.event k ≠ some .crash := by
+        c' = 0 ∨ ∃ s c₀ d, xLeak2.event s = some (.spawn c₀ c' d) ∧ s < 7 ∧
+          ∀ k, s < k → k < 7 → xLeak2.event k ≠ some .crash := by
     intro n c' size o lb kd pu du ly he
     have hc := evsLeak2_cases he
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+    · simp only [tickEvN, reduceCtorEq] at hcase
+    · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [allocEv16, Ev.alloc.injEq] at hcase
@@ -337,18 +345,22 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       exact Or.inl rfl
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
+    · simp only [tickEvN, reduceCtorEq] at hcase
+    · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [endEvB6, reduceCtorEq] at hcase
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
-  obtain ⟨f, hends, hb⟩ := h6.1 5 0 ⟨0, 0, true⟩ rfl hholds hcond
-  have hf : f < 5 := ofList_wellFormed_any.hbForward f 5 hb
+  obtain ⟨f, hends, hb⟩ := h6.1 7 0 ⟨0, 0, true⟩ rfl hholds hcond
+  have hf : f < 7 := ofList_wellFormed_any.hbForward f 7 hb
   interval_cases f <;>
     rcases hends with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩ <;>
     simp only [show xLeak2.event 0 = some tickEvN from rfl,
       show xLeak2.event 1 = some touchEvN from rfl,
       show xLeak2.event 2 = some allocEv16 from rfl,
       show xLeak2.event 3 = some tickEvN from rfl,
-      show xLeak2.event 4 = some touchEvN from rfl, allocEv16, tickEvN, touchEvN,
+      show xLeak2.event 4 = some touchEvN from rfl,
+      show xLeak2.event 5 = some tickEvN from rfl,
+      show xLeak2.event 6 = some touchEvN from rfl, allocEv16, tickEvN, touchEvN,
       Option.some.injEq, reduceCtorEq, false_and] at he
 
 end Gabbro.Core.Goal.M1.RefAB3
