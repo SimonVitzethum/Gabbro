@@ -46,7 +46,7 @@ theorem obl_c4 {M : CodeModel} (hM : M.elaborate = elaborateText)
           ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
         owed := some ⟨.const 0 512, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
         (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
           (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
@@ -112,10 +112,12 @@ theorem obl_c5 {M : CodeModel} (hM : M.elaborate = elaborateText)
         TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inl ⟨ba, gen, owner,
         dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false),
-        (cellKindOf 0).withExec false, 0, ?_, hb512, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
+        (cellKindOf 0).withExec false, 0,
+        joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
+          ((t.atJoin (M.code p_big).joinAt).ctlLab), ?_, hb512, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · refine bInv_of_pc_range hM
-          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
             ⟨by omega, by omega⟩))
           (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
             (show ba < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
@@ -136,7 +138,7 @@ theorem obl_c5 {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact absurd h (by omega)
         · intro h
           exact absurd h (by omega)
-    | @allocFail _ _ _ _ _ _ _ hfail =>
+    | @allocFail _ _ _ _ _ _ hfail =>
       have hsuccpc : ({ allocSucc (t.atJoin (M.code p_big).joinAt) 1 0 noHandle
           (t.atJoin (M.code p_big).joinAt).pc with
         owed := some ⟨.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
@@ -146,7 +148,7 @@ theorem obl_c5 {M : CodeModel} (hM : M.elaborate = elaborateText)
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · exact Or.inl ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
       · refine bInv_of_pc_range hM
-          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
             ⟨by omega, by omega⟩))
           (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
             (show (0 : Nat) < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
@@ -213,7 +215,7 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
         Or.inr (Or.inr ⟨rfl, rfl⟩)⟩, ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · refine bInv_of_pc_range hM
-          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
             ⟨by omega, by omega⟩))
           (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
             (show ba < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
@@ -234,7 +236,7 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact absurd h (by omega)
         · intro h
           exact absurd h (by omega)
-    | @allocFail _ _ _ _ _ _ _ hfail =>
+    | @allocFail _ _ _ _ _ _ hfail =>
       have hsuccpc : ({ allocSucc (t.atJoin (M.code p_big).joinAt) 2 0 noHandle
           (t.atJoin (M.code p_big).joinAt).pc with
         owed := some ⟨.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
@@ -244,7 +246,7 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · exact Or.inl ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
       · refine bInv_of_pc_range hM
-          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
             ⟨by omega, by omega⟩))
           (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
             (show (0 : Nat) < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
