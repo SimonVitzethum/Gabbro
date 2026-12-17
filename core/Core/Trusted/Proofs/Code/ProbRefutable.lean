@@ -91,7 +91,7 @@ def privacyDecl : Decl := { probDecl [] with privacy := fun _ => some (1, 1), ql
 /-- The allocator adversary: at each history it allocates at the base counting its earlier allocations,
     so its next base depends on its own past choices, which its view shows. -/
 def allocAdv (u₀ : CSys) : Adversary := fun h =>
-  (some (.act 0 (some (.alloc 0 (h.countP fun ch => (allocBase ch.1).isSome) 1 0 .data 0 0 (fun _ => none) false))
+  (some (.act 0 (some (.alloc 0 (h.countP fun ch => (allocBase ch.1).isSome) 1 0 .data 0 0 (fun _ => none) false 0))
     true 1 0 0 false), u₀)
 
 /-- `viewOf` shows an allocation's base exactly where the step allocates: the projected allocation step
