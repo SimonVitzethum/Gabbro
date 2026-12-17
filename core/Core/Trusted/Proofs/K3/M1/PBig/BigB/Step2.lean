@@ -268,7 +268,7 @@ theorem pcFacts_cleared {pc : Nat} {t : TCtl} {ins : Instr}
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
-    fun h => absurd h (by omega), ?_, ?_, fun _ => pow_pos (by omega) 64⟩
+    fun h => absurd h (by omega), ?_, ?_, fun _ => show (0 : Nat) < 2 ^ 64 from pow_pos (by omega) 64⟩
   · intro e he
     change e ∈ ([] : List (Nat × Nat)) at he
     cases he
