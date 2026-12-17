@@ -80,7 +80,7 @@ theorem visible_prob_refuted :
         h.freshRandom 0 (M1.initDom p) := by
   have hacc : M1.accepts r290e = false := m1_premises_erfuellbar.2.2.2.2.2.1
   obtain ⟨p, h, -, -, -, -, -, hfresh, hrand, hnot⟩ :=
-    k3m1_nv292_k0 (M := M1) m1_elaborate_pin hacc
+    k3m1_nv292_k0 (M := M1) (funext m1_elaborate_pin) hacc
   exact ⟨p, h, hfresh, ⟨0, by rw [hrand]; exact List.cons_ne_nil _ _⟩, hnot⟩
 
 end Gabbro.Core.Goal.M1.RefRows
