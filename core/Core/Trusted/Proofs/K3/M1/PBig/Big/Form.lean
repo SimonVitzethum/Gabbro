@@ -28,7 +28,7 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (∃ cap ev a d cell, r = .access 0 cap ev a d ∧ a = none ∧ Usable s 0 cap ∧
     s.cells cap.loc = some cell ∧ cell.kind = .data ∧ (0 < cell.size ∧ cell.size ≤ 512) ∧ cell.label = 0 ∧
     cell.exec = false ∧ cell.layout (ev.loc - cap.loc) = some (0, 1) ∧ ev.loc = cap.loc ∧
-    ev.ty = 0 ∧ ev.width = 1 ∧ ev.order = .sc ∧ (ev.label = 0 ∨ ev.label = 1 <<< 64) ∧
+    ev.ty = 0 ∧ ev.width = 1 ∧ ev.order = .sc ∧ ev.label = 0 ∧
     (ev.kind = .write → ev.value = 7) ∧ s.durRegion = none) ∨
   (∃ base size label kind purpose d layout exec shp, r = .alloc 0 base size label kind purpose d
       layout exec shp ∧ (0 < size ∧ size ≤ 512) ∧ label = 0 ∧ exec = false ∧
@@ -71,9 +71,9 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (r = .mark 0 0) ∨ (r = .require 0 0) ∨ (r = .clause 0 true) ∨
   (r = .switchDomain 0 1 ∧ s.dom 0 = 0) ∨ (r = .switchDomain 0 0 ∧ s.dom 0 = 1) ∨
   (r = .ask 0 0) ∨
-  (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ (m.label = 0 ∨ m.label = 1 <<< 64)) ∨
-  (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ (m.label = 0 ∨ m.label = 1 <<< 64)) ∨
-  (∃ m, r = .send 0 m 0 false none ∧ m.qid = 512 ∧ (m.label = 0 ∨ m.label = 1 <<< 64)) ∨
+  (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ m.label = 0) ∨
+  (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ m.label = 0) ∨
+  (∃ m, r = .send 0 m 0 false none ∧ m.qid = 512 ∧ m.label = 0) ∨
   (r = .endCtx 0)
 
 /-- The form of an event of a run at `p_big` from state `u`. -/

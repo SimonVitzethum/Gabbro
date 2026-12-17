@@ -223,6 +223,13 @@ theorem privPayload_recvChoice {decl : Decl} {u u' : CSys} {c : Ctx} {m : Msg} :
     privPayload decl (recvChoice u c m).1 = privPayload decl (recvChoice u' c m).1 := by
   simp only [privPayload, recvChoice]
 
+/-- An acting choice never allocates, so it shows no allocation outcome. -/
+theorem allocOutcome_actChoice {code : Code} {hw : Hw} {u : CSys} {c : Ctx} :
+    allocOutcome (actChoice code hw u c).1 = none := by
+  cases hi : code.instr (u.ctl c).pc with
+  | none => simp only [actChoice, hi, allocOutcome]
+  | some i => cases i <;> simp only [actChoice, hi, execStepOf, allocOutcome]
+
 /-- A schedule adversary is blind when the view determines, at any two
     reached histories with equal views and equal enabled changes, the current
     address of the scheduled context, its started and ended flags and the due

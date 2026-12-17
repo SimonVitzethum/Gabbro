@@ -99,11 +99,12 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl 
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
   refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr'],
-    fun p q hp => by rw [advB_new v hr] at hp; cases hp⟩
+    fun p q hp => ?_⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
+  · rw [advB_new v hr] at hp; cases hp
 
 /-- A write of `7` to location `0` by context `0`. -/
 def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0, 0⟩ none 0
@@ -154,8 +155,8 @@ theorem pickMatchB_mac_erfuellbar :
         (Execution.ofList [.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
         (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0))
         (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0)) := by
-  refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl, rfl, ?_,
-      fun p q hp hq => by cases hp; cases hq; rfl⟩,
+  refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl,
+      rfl, ?_, fun p q hp hq => by cases hp; cases hq; rfl⟩,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
       fun p q hp => (by cases hp)⟩, rfl, ?_⟩
   · intro hn _

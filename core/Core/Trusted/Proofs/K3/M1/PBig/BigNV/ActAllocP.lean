@@ -41,11 +41,11 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   have hlen : L.length ≤ pBigBase + 146 := le_trans hlenL hpc146
   have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by
     have hlen2 : 2 * L.length + 2 ≤ 512 := by
-      have hb2 := pBigBase_eq
-      omega
+      rw [pBigBase_eq] at hlen
+      exact le_trans (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen) 2) (Nat.le_of_ble_eq_true rfl)
     exact le_trans (Nat.mul_le_mul hlen2 (le_refl 512))
       (by rw [show (512 : Nat) * 512 = 2 ^ 18 from rfl]
-          exact Nat.pow_le_pow_right (by omega) (by omega))
+          exact Nat.pow_le_pow_right (Nat.succ_pos 1) (Nat.le_of_ble_eq_true rfl))
   obtain ⟨base, hbaseAlign, hbaseDisj, hbaseFreed, hbaseBound, -⟩ :=
     allocBasis_exists (pw := h.pageWords) (L := L) hnd hliveL hszL hfit hu.durRegion
   rcases hallocP with hreg | hreg

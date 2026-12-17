@@ -74,10 +74,11 @@ theorem secretAdv_fst (v : Nat) (h : List Choice) (hr : Reached (secDecl) emptyS
 theorem secretAdv_match (v w : Nat) {h h' : List Choice} (hr : Reached (secDecl) emptyStart (secretAdv v) h)
     (hr' : Reached (secDecl) emptyStart (secretAdv w) h') : PickMatch 0 (secretAdv v h) (secretAdv w h') := by
   refine ⟨?_, fun x y hx => ?_, ?_, fun _ _ => by rw [secretAdv_view v h hr, secretAdv_view w h' hr'],
-    fun x y hx => by rw [secretAdv_fst v h hr] at hx; cases hx⟩
+    fun x y hx => ?_⟩
   · rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']; rfl
   · rw [secretAdv_fst v h hr] at hx; cases hx
   · rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']; rfl
+  · rw [secretAdv_fst v h hr] at hx; cases hx
 
 theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).Valid emptyCode (secDecl) plainHw emptyStart := by
   intro h d _ _

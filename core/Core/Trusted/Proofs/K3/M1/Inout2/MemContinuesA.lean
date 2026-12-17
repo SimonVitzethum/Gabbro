@@ -54,7 +54,7 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
   obtain (hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc) := hinv.2.1
   · obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
       const0_step_mem F hf hcpu hinv hpc
-    obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2⟩ :=
+    obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, -⟩ :=
       alloc_step_mem F hf hcpu hinv1 hpc1
     have hshape : joinLabel (((v1.ctl 0).atJoin (M.code txt)).lab 0)
         (((v1.ctl 0).atJoin (M.code txt)).ctlLab) = 0 := by
@@ -144,7 +144,7 @@ theorem k3m1_memFam_continues {M : CodeModel} {txt : String} {base : Nat}
         simp only [List.mem_cons, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl | rfl | rfl <;>
           exact ⟨0, _, _, _, _, _, _, rfl⟩)
-  · obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2⟩ :=
+  · obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, -⟩ :=
       alloc_step_mem F hf hcpu hinv hpc
     have hshape : joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
         (((u.ctl 0).atJoin (M.code txt)).ctlLab) = 0 := by
