@@ -167,7 +167,7 @@ theorem xSpatial_temporal : Temporal xSpatial := by
   · intro f g base gen hf hg
     exact (xSpatial_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, ly, heq⟩ := hca
+    obtain ⟨c, dur, ly, _, heq⟩ := hca
     obtain ⟨c', dur', _, _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       have hc := xSpatial_cases a _ heq
@@ -301,7 +301,7 @@ theorem xSpatial_rest :
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
     · intro i h e a d hi n size owner label purpose hc
-      obtain ⟨c, dur, ly, heq⟩ := hc
+      obtain ⟨c, dur, ly, _, heq⟩ := hc
       have hcases := xSpatial_cases n _ heq
       rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
