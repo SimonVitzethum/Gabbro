@@ -26,7 +26,8 @@ def MemStepPred (s : State) (r : Step) : Prop :=
   (match r with
    | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
-       (ev.kind.writes = true → cell.exec = false)
+       (ev.kind.writes = true → cell.exec = false) ∧
+       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
    | .free _ via _ shp => via.write = true
    | .erase _ via => via.write = true
    | _ => True) ∧
@@ -158,7 +159,7 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         cases hi
       · intro _ hk
         cases hk
-    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6⟩
+    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6, by omega, by omega⟩
     · intro _
       exact hflow
     · intro i hi
@@ -213,7 +214,7 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
     · exact faithfulAt_read (s := u.ref) (c := 0) (cap := ⟨b, g, true⟩) (kind := .read)
         (l := b) (order := .sc) (v := 7) (width := 1) (ty := 0) (lb := 0) (a := none)
         (d := d) (fun _ => (hword7 (by omega)).symm)
-    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6⟩
+    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6, by omega, by omega⟩
     · intro hk
       cases hk
     · intro i hi
