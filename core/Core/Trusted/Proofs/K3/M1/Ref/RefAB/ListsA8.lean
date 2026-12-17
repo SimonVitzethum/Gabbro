@@ -286,6 +286,7 @@ theorem r16_wellFormed : WellFormedText r16 := by
 theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r16 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 16 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
@@ -367,7 +368,8 @@ theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
       (by have h := hinstr1; rw [hpc1'] at h; exact h) hreg01 hpage hcells1 hdurR1
   refine ⟨r16, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r16_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), _, v2,
+    r16_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), _, v2,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl v2)), ?_⟩
   intro hg
   have h16 : BoundsMet (M.decl r16) (M.start r16) (emitted CEv.emit _) := hg

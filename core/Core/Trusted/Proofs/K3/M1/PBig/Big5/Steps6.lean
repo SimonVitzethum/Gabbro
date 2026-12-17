@@ -29,8 +29,10 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
     have hlay : cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) := by
       rw [hty, hwidth]
       exact hlayout
-    exact ⟨cell, hcell, le_of_eq hloc.symm, hlay, fun _ => hexec, by omega,
-      by rw [hloc, hwidth]; simp only [Nat.sub_self, Nat.zero_add]; exact hsize.1⟩
+    exact ⟨cell, hcell, le_of_eq hloc.symm, hlay, fun _ => hexec, by omega, by
+      rw [hloc, hwidth]
+      simp only [Nat.sub_self, Nat.zero_add]
+      exact hsize.1⟩
   | free c via d shp =>
     obtain ⟨hc, hUs, hwrite⟩ := pBig_free_formX hf
     subst hc

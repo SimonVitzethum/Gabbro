@@ -338,6 +338,26 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
           · have hcap := pBig_formX_capEnded hff hfbind
             exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
 
+  · intro i f c d' cap e hi _ hfbind _ _ hfilt
+    rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+    · cases heq
+    · cases heq
+    · have hc0 : c = 0 := by
+        rcases pBig_switch_formX hfi with ⟨hc0, -, -⟩ | ⟨hc0, -, -⟩ <;> exact hc0
+      subst hc0
+      cases hrf : (emitted CEv.emit es)[f]? with
+      | none =>
+        rw [hrf] at hfbind
+        cases hfbind
+      | some stf =>
+        rw [hrf] at hfbind
+        simp only [Option.bind_some] at hfbind
+        rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
+        · cases hfbind
+        · cases hfbind
+        · have hcap := pBig_formX_capEnded hff hfbind
+          exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
+
 /-- The mark-before-requirement order of a `p_big` run, from the run hypothesis and
     program order within context `0`. -/
 theorem pBig_requiredOrdered_of_reaches {M : CodeModel} {h : Hw}

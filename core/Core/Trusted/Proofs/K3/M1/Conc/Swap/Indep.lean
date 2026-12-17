@@ -114,7 +114,6 @@ theorem visibleAfter_eq_of_sharedIn {l l' : List Ev} {e e' : Ev}
   cases e <;> cases e' <;> simp only [Ev.untimed, visibleAfter, ↓reduceCtorEq] at he ⊢ <;>
     first
       | rfl
-      | (injection he <;> subst_vars <;> simp only [h] <;> done)
       | (have ho := congrArg (fun s : Ev => match s with
             | .access _ ev _ _ => ev.order | _ => Order.na) he;
           have hl := congrArg (fun s : Ev => match s with
@@ -122,9 +121,23 @@ theorem visibleAfter_eq_of_sharedIn {l l' : List Ev} {e e' : Ev}
           have hk := congrArg (fun s : Ev => match s with
             | .access _ ev _ _ => ev.kind | _ => AccessKind.read) he;
           have hb := congrArg (fun s : Ev => match s with
-            | .access h _ _ _ => h.base | _ => 0) he;
-          dsimp only [] at ho hl hk hb;
-          simp only [ho, hl, hk, hb, h])
+            | .access h _ _ _ => h.base | .alloc _ b _ _ _ _ _ _ _ _ _ => b
+            | .free _ h _ _ => h.base | .erase _ h => h.base | .quarantine _ h => h.base
+            | .revoke _ h => h.base | .protect _ h => h.base | .wrap _ _ d => d | _ => 0) he;
+          have hb1 := congrArg (fun s : Ev => match s with
+            | .ctEq _ a _ _ _ _ => a.base | _ => 0) he;
+          have hb2 := congrArg (fun s : Ev => match s with
+            | .ctEq _ _ b _ _ _ => b.base | _ => 0) he;
+          have hk1 := congrArg (fun s : Ev => match s with
+            | .crypto _ k _ _ _ _ _ => k.base | _ => 0) he;
+          have hn := congrArg (fun s : Ev => match s with
+            | .crypto _ _ n _ _ _ _ => n | _ => none) he;
+          dsimp only [] at ho hl hk hb hb1 hb2 hk1 hn;
+          simp only [ho, hl, hk, hb, hb1, hb2, hk1, hn, h])
+      | (have hc := congrArg (fun s : Ev => match s with
+            | .tick _ _ rd => rd | _ => false) he;
+          dsimp only [] at hc;
+          simp only [hc])
 
 /-- Shownness depends on the prefix list only through `sharedIn`, and on the
     event only through its untimed image. -/

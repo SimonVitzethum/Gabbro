@@ -17,13 +17,6 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The witness run shares no handle. -/
-theorem occursNoShare (s c d : Nat) (h : Handle) : occursX.event s ≠ some (.share c d h) := by
-  intro hev
-  have hm := List.mem_of_getElem? hev
-  simp only [occursEvs, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, false_or] at hm
-
-/-- No handle is ever given to context 2. -/
 theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   intro h s hg
   rcases hg with hg | hg | hg | hg | hg
@@ -92,10 +85,30 @@ theorem occursTemporal : Temporal occursX := by
     | preempt _ _ _ => cases huses
     | free cf hf df shp =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree i cf hf df shp hev
-      subst h1
-      subst h2
-      exact ⟨holdsHfFree, liveHfAt20⟩
+      rcases uniqFree i cf hf df shp hev with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHfFree, liveHfAt20⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH0free, liveH0at42⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH1free, liveH1at43⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHeFree, liveHeAt44⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH196free, liveH196at45⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHkeyFree, liveHkeyAt47⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH500free, liveH500at48⟩
     | access hh ee aa dd =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqAccess i hh ee aa dd hev
@@ -107,10 +120,13 @@ theorem occursTemporal : Temporal occursX := by
     | grant _ _ _ _ => cases huses
     | quarantine cq hq =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine i cq hq hev
-      subst h1
-      subst h2
-      exact ⟨holdsHqQuar, liveHqat19⟩
+      rcases uniqQuarantine i cq hq hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHqQuar, liveHqat19⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHpRquar, liveHpAt46⟩
     | endCtx _ => cases huses
     | spawn _ _ _ => cases huses
     | join _ _ => cases huses
@@ -211,20 +227,8 @@ theorem occursNoLeak : NoLeak occursX := by
       have hf := occursHbForward _ _ hwi
       have hwlt := occursEvLt w _ hw
       rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
-  · intro i c d h hev hh _
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
-    obtain ⟨s, _, hg, _⟩ := hh
-    exact absurd hg (occursNoGives2 h s)
-  · intro i c d l r hev
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
-    refine ⟨?_, ?_⟩
-    · intro a ha _
-      obtain ⟨-, hc, -, -⟩ := uniqLockAcquire a 2 l r ha
-      cases hc
-    · intro w hw hwi
-      have hf := occursHbForward _ _ hwi
-      have hwlt := occursEvLt w _ hw
-      interval_cases w <;> cases hw <;> omega
+  · exact occursNoLeakSwitch.1
+  · exact occursNoLeakSwitch.2
   · intro i c₀ c hsx l r hev
     refine ⟨?_, ?_⟩
     · intro a ha hai

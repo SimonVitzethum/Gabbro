@@ -273,9 +273,10 @@ open Classical in
 theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290e = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 0 ∧
+      h.cpuFaults = false ∧
       ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
         (M.initDom p) := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
+  obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   have hrows : M.rowsHold r290e h0 :=
     rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds hblindH
@@ -310,7 +311,7 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
       r290e_domains r290e_durable_none hdur htouch htc n
   have hdom0 : M.initDom r290e = fun _ => 0 := funext r290e_domains
   refine ⟨r290e, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r290e_wellFormed, hrows, honly, ?_⟩
+    r290e_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   rw [hdom0] at hPG
   obtain ⟨-, hpos⟩ := hPG
@@ -331,9 +332,10 @@ open Classical in
 theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290t = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 1 ∧
+      h.cpuFaults = false ∧
       ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
         (M.initDom p) := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
+  obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   have hrows : M.rowsHold r290t h0 :=
     rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds hblindH
@@ -367,7 +369,7 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
       r290t_domains r290t_durable_none hdur htouch htc n
   have hdom0 : M.initDom r290t = fun _ => 0 := funext r290t_domains
   refine ⟨r290t, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r290t_wellFormed, hrows, honly, ?_⟩
+    r290t_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   rw [hdom0] at hPG
   obtain ⟨-, hpos⟩ := hPG
@@ -389,9 +391,10 @@ open Classical in
 theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290x = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 2 ∧
+      h.cpuFaults = false ∧
       ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
         (M.initDom p) := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
+  obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   have hrows : M.rowsHold r290x h0 :=
     rowsHold_r290 (r290x_rowsOf hE) (r290x_os (M := M)) hplat hholds hblindH
@@ -425,7 +428,7 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
       r290x_domains r290x_durable_none hdur htouch htc n
   have hdom0 : M.initDom r290x = fun _ => 0 := funext r290x_domains
   refine ⟨r290x, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r290x_wellFormed, hrows, honly, ?_⟩
+    r290x_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   rw [hdom0] at hPG
   obtain ⟨-, hpos⟩ := hPG

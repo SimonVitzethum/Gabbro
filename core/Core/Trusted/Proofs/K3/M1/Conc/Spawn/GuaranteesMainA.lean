@@ -357,7 +357,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
         fun i j c v ev a d cz e hi _ _ _ _ _ =>
           absurd rfl (sj_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi))),
         fun i f c d' cap e hi _ _ _ _ _ =>
-        absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
+          absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, -, -, -, -, -⟩ |
         ⟨u', e', hu, -, -, -, -, -⟩ | ⟨c, key, dest, e', hi, -, -, -, -⟩ |
         ⟨c, v, ev, a, d, c', e', hi, -, -, -, -, -⟩ |

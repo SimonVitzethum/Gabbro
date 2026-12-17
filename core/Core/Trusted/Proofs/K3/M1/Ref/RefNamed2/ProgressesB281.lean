@@ -18,11 +18,11 @@ open Gabbro.Core.Axiomatic
 /-- NV:281: a refused well-formed text breaking progress over B. -/
 theorem k3m1_nv281 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r294 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
       ¬ ProgressesB (M.execsB p h) (M.code p) h (fun c =>
         (M.decl p).outside c || deviceCtx p c)
         (deviceCtx p) := by
-  obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
+  obtain ⟨h, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
     hholds⟩ := refHwExists
   have hdur : ∀ ins w v, h.dur ins w v = 1 := fun ins w v => by simp only [hdurEq]
   have htouch : ∀ w ins t, h.touch w ins t = 0 := fun w ins t => by simp only [htouchEq]
@@ -50,7 +50,7 @@ theorem k3m1_nv281 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [decl_outside_printTextOf r294_declPrintable r294_textOk r294_ne]
     rfl
   refine ⟨r294, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r294_wellFormed, hrows, ?_⟩
+    r294_wellFormed, hrows, hcpuF, ?_⟩
   intro hprog
   have hx0 : M.execsB r294 h (Execution.ofList [] (fun _ => 0) none) :=
     execsB296_empty hE
