@@ -92,22 +92,22 @@ theorem act_pc_next_sess {M : CodeModel} {txt : String}
     · cases hexec
       refine ⟨fun _ => ?_, fun hbad => by omega, fun hbad => by omega,
         fun hbad => by omega, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
       rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun _ => ?_, fun hbad => by omega,
         fun hbad => by omega, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 3
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
       rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun hbad => by omega, fun _ => ?_,
         fun hbad => by omega, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
       rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
         fun _ => ?_, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
       rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
