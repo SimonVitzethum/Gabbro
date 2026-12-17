@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class3
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.Code
 
 @[expose] public section
 
