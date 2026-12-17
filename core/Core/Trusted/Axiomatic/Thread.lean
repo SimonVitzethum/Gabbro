@@ -192,7 +192,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) (t.lab pages))
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))
+          (joinLabel (t.lab pages) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab pages) t.ctlLab else t.capLab r,
@@ -451,7 +452,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
           OnPages hw h.base size e.loc ∧
           (h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
-      (∃ base size gen owner label purpose, p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) 0 ∧
+      (∃ base size gen owner label purpose,
+        p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) 0 ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
