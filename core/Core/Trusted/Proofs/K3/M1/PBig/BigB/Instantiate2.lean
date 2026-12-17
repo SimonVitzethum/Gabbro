@@ -184,20 +184,20 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
     ∀ pc i, (M.code p_big).instr pc = some i →
     (pc = pBigBase + 0 ∧ i = .const 5 1) ∨ (pc = pBigBase + 1 ∧ i = .branch 5 (pBigBase + 3)) ∨
     (pc = pBigBase + 2 ∧ i = .arith .div 6 5 5) ∨ (pc = pBigBase + 3 ∧ i = .arith .add 6 5 5) ∨
-    (pc = pBigBase + 4 ∧ i = .const 0 512) ∨ (pc = pBigBase + 5 ∧ i = .allocS 1 8 0 0 1 3 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 4 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 5 ∧ i = .allocS 1 8 0 0 1 3 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 6 ∧ i = .branch 8 (pBigBase + 8)) ∨ (pc = pBigBase + 7 ∧ i = .jump (pBigBase + 22)) ∨
     (pc = pBigBase + 8 ∧ i = .allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false) ∨ 
       (pc = pBigBase + 9 ∧ i = .branch 8 (pBigBase + 11)) ∨
-    (pc = pBigBase + 10 ∧ i = .jump (pBigBase + 21)) ∨ (pc = pBigBase + 11 ∧ i = .allocS 3 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 10 ∧ i = .jump (pBigBase + 21)) ∨
+    (pc = pBigBase + 11 ∧ i = .allocS 3 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 12 ∧ i = .branch 8 (pBigBase + 14)) ∨ (pc = pBigBase + 13 ∧ i = .jump (pBigBase + 20)) ∨
     (pc = pBigBase + 14 ∧ i = .crypto 1 (some 2) 3 none) ∨ (pc = pBigBase + 15 ∧ i = .wrap 1 3) ∨
     (pc = pBigBase + 16 ∧ i = .free 1) ∨ (pc = pBigBase + 17 ∧ i = .free 2) ∨
     (pc = pBigBase + 18 ∧ i = .free 3) ∨ (pc = pBigBase + 19 ∧ i = .jump (pBigBase + 22)) ∨
     (pc = pBigBase + 20 ∧ i = .free 2) ∨ (pc = pBigBase + 21 ∧ i = .free 1) ∨
-    (pc = pBigBase + 22 ∧ i = .const 0 512) ∨ (pc = pBigBase + 23 ∧ i = .allocS 1 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 22 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 23 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 24 ∧ i = .branch 8 (pBigBase + 26)) ∨ (pc = pBigBase + 25 ∧ i = .jump (pBigBase + 27)) ∨
     (pc = pBigBase + 26 ∧ i = .free 1) ∨ (pc = pBigBase + 27 ∧ i = .const 0 0) ∨
     (pc = pBigBase + 28 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨ 
@@ -207,8 +207,8 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
     (pc = pBigBase + 32 ∧ i = .jump (pBigBase + 38)) ∨ (pc = pBigBase + 33 ∧ i = .const 2 7) ∨
     (pc = pBigBase + 34 ∧ i = .const 3 0) ∨ (pc = pBigBase + 35 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
     (pc = pBigBase + 36 ∧ i = .load 3 1 3 .sc 0 1) ∨ (pc = pBigBase + 37 ∧ i = .free 1) ∨
-    (pc = pBigBase + 38 ∧ i = .const 0 512) ∨ (pc = pBigBase + 39 ∧ i = .allocS 1 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 38 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 39 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 40 ∧ i = .branch 8 (pBigBase + 42)) ∨ (pc = pBigBase + 41 ∧ i = .jump (pBigBase + 47)) ∨
     (pc = pBigBase + 42 ∧ i = .const 2 7) ∨ (pc = pBigBase + 43 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 44 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 45 ∧ i = .swap 4 1 3 2 .sc 0 1) ∨
@@ -216,13 +216,13 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
     (pc = pBigBase + 48 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨ 
       (pc = pBigBase + 49 ∧ i = .branch 8 (pBigBase + 51)) ∨
     (pc = pBigBase + 50 ∧ i = .jump (pBigBase + 52)) ∨ (pc = pBigBase + 51 ∧ i = .free 1) ∨
-    (pc = pBigBase + 52 ∧ i = .const 0 512) ∨ (pc = pBigBase + 53 ∧ i = .allocS 1 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 52 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 53 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 54 ∧ i = .branch 8 (pBigBase + 56)) ∨ (pc = pBigBase + 55 ∧ i = .jump (pBigBase + 60)) ∨
     (pc = pBigBase + 56 ∧ i = .const 2 7) ∨ (pc = pBigBase + 57 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 58 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 59 ∧ i = .quarantine 1) ∨
-    (pc = pBigBase + 60 ∧ i = .const 0 512) ∨ (pc = pBigBase + 61 ∧ i = .allocS 1 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 60 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 61 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 62 ∧ i = .branch 8 (pBigBase + 64)) ∨ (pc = pBigBase + 63 ∧ i = .jump (pBigBase + 69)) ∨
     (pc = pBigBase + 64 ∧ i = .const 2 7) ∨ (pc = pBigBase + 65 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 66 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 67 ∧ i = .erase 1) ∨
@@ -232,13 +232,13 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
     (pc = pBigBase + 72 ∧ i = .jump (pBigBase + 78)) ∨ (pc = pBigBase + 73 ∧ i = .const 2 7) ∨
     (pc = pBigBase + 74 ∧ i = .const 3 0) ∨ (pc = pBigBase + 75 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
     (pc = pBigBase + 76 ∧ i = .persist 1) ∨ (pc = pBigBase + 77 ∧ i = .free 1) ∨
-    (pc = pBigBase + 78 ∧ i = .const 0 512) ∨ (pc = pBigBase + 79 ∧ i = .allocS 1 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 78 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 79 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 80 ∧ i = .branch 8 (pBigBase + 82)) ∨ (pc = pBigBase + 81 ∧ i = .jump (pBigBase + 86)) ∨
     (pc = pBigBase + 82 ∧ i = .const 2 7) ∨ (pc = pBigBase + 83 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 84 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 85 ∧ i = .protect 1) ∨
-    (pc = pBigBase + 86 ∧ i = .const 0 512) ∨ (pc = pBigBase + 87 ∧ i = .allocS 1 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 86 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 87 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 88 ∧ i = .branch 8 (pBigBase + 90)) ∨ (pc = pBigBase + 89 ∧ i = .jump (pBigBase + 94)) ∨
     (pc = pBigBase + 90 ∧ i = .const 2 7) ∨ (pc = pBigBase + 91 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 92 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 93 ∧ i = .revoke 1) ∨
@@ -251,8 +251,8 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
     (pc = pBigBase + 106 ∧ i = .revoke 1) ∨ (pc = pBigBase + 107 ∧ i = .const 0 512) ∨
     (pc = pBigBase + 108 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨ 
       (pc = pBigBase + 109 ∧ i = .branch 8 (pBigBase + 111)) ∨
-    (pc = pBigBase + 110 ∧ i = .jump (pBigBase + 123)) ∨ (pc = pBigBase + 111 ∧ i = .allocS 4 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 110 ∧ i = .jump (pBigBase + 123)) ∨
+    (pc = pBigBase + 111 ∧ i = .allocS 4 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 112 ∧ i = .branch 8 (pBigBase + 114)) ∨ (pc = pBigBase + 113 ∧ i = .jump (pBigBase + 122)) ∨
     (pc = pBigBase + 114 ∧ i = .const 2 7) ∨ (pc = pBigBase + 115 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 116 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 117 ∧ i = .store 4 3 2 .sc 0 1 none) ∨
