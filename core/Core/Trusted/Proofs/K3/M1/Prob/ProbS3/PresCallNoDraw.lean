@@ -97,7 +97,7 @@ theorem endsHistInv_preserved_call_nodraw
   rw [ht0'] at hk
   have htt : t = tt := Option.some.inj hk
   subst htt
-  have hps : ps = [] := os_ps_nil hos _ _ _ _ _ _ hans
+  have hps : ps = [] := os_ps_nil hos _ _ _ _ _ _ _ hans
   subst hps
   have hrip27 : t.rip = 2 ∨ t.rip = 8 ∨ t.rip = 15 := by
     have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨

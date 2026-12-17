@@ -360,13 +360,13 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         exact ⟨hblockedtrue, hoffer⟩
       · have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega
       · intro p hp; cases hp
-      · obtain ⟨r0, ps0, hans0⟩ := hos.total 0 t.args
+      · obtain ⟨r0, ps0, hans0⟩ := hos.total (S.lastS os (endsSchedPath M os hw hos 4)).hist 0 t.args
           (t.view (S.lastS os (endsSchedPath M os hw hos 4)).mem)
           (S.lastS os (endsSchedPath M os hw hos 4)).mapped
-        have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ hans0
+        have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ _ hans0
         subst hps0
         rw [hrax0]
-        exact hos.inputsFree 0 t.args _ _ _ r0 1 [] []
+        exact hos.inputsFree (S.lastS os (endsSchedPath M os hw hos 4)).hist 0 t.args _ _ _ r0 1 [] []
           (by rw [← hio]; simp only [hinput0, Option.isSome_some]) hans0
           (by have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega)
           (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
