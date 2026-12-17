@@ -43,7 +43,8 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (f1MB M p h).Label)) {s t : List Ev}, ls'.length < N →
-      phaseOf s = .p0 → Path (f1MB M p h) (fun _ _ => True) s ls' t →
+      phaseOf s = .p0 → (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
+      Path (f1MB M p h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s obs t' ∧
         (f1MB M p h).equiv t' t ∧ Hoist (f1MB M p h) obs (ls'.filter (f1MB M p h).shown)) :
     ∀ (ls : List (Option (f1MB M p h).Label)) {s0 s t : List Ev} {φ : BPhaseL}
@@ -51,6 +52,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
       UnitPath (f1MB M p h) 0 (unitPredB (f1MB M p h) 0) s0
         (some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true) :: acc) s 1 →
       phaseOf s0 = .p0 → phaseOf s = φ → φ ≠ .p0 → openInstr (fun _ => false) s 0 = true →
+      (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       acc.length + ls.length + 1 = N → Path (f1MB M p h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s0 obs t' ∧
         (f1MB M p h).equiv t' t ∧
@@ -60,7 +62,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
   intro ls
   induction ls with
   | nil =>
-    intro s0 s t φ acc hup _ _ _ _ _ hpath
+    intro s0 s t φ acc hup _ _ _ _ _ _ hpath
     rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
     · by_cases hdone : Done (f1MB M p h) 0 s
       · have hunit : IsUnit (f1MB M p h) 0 s0
@@ -82,7 +84,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         rw [List.append_nil, List.append_nil]; exact Hoist.refl _
     · cases hls
   | cons l ls ih =>
-    intro s0 s t φ acc hup hφ0 hφs hφne hopen hlen hpath
+    intro s0 s t φ acc hup hφ0 hφs hφne hopen hnoans hlen hpath
     rcases Path.inv hpath with ⟨h1, -⟩ | ⟨l', u, ms, hls, hstep, -, hpathrest⟩
     · cases h1
     · injection hls with hl1 hls2
@@ -122,6 +124,15 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         intro ev hform hne hcr
         rw [hcr] at hform
         exact hne hform.symm
+      have hnoans_snoc : ∀ {ev : Ev}, e.untimed = ev → (ev.ctx == 0 && ev.readsAnswer) = false →
+          ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false := by
+        intro ev hform hev
+        have hctx : (e.ctx == 0) = (ev.ctx == 0) := by rw [← ctx_untimed, hform]
+        have hra : e.readsAnswer = ev.readsAnswer := by
+          rw [← hform]
+          cases e <;> rfl
+        rw [List.any_append, hnoans]
+        simp only [List.any_cons, List.any_nil, hctx, hra, hev, Bool.or_false, Bool.false_or]
       have heq : (((some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true) ::
             (acc ++ ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)] :
               List (Option (f1MB M p h).Label)))) :
@@ -146,9 +157,10 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
           (f1MB M p h).midCan s
             ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0 =
             true →
+          ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false →
           phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → e ≠ .crash →
           f1SegResultB lbl ch M p h s0 s acc e ls t := by
-        intro φ' hactor hmid hφ' hne' hcr'
+        intro φ' hactor hmid hnoans' hφ' hne' hcr'
         have hup1 := unitPath_append_zero hup hstep
           (show unitPredB (f1MB M p h) 0 s
             ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) from
@@ -162,7 +174,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             rw [hmid] at hh2
             simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true] at hh2))
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-          ih hup1 hφ0 hφ' hne' (openInstr_snoc_true hopen hcr') hlen' hpathrest
+          ih hup1 hφ0 hφ' hne' (openInstr_snoc_true hopen hcr') hnoans' hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have append_ctx : ∀ {ev : Ev}, e.untimed = ev →
           (f1MB M p h).actor s
@@ -202,7 +214,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ih hup1 hφ0 hφ' hne'
             (openInstr_snoc_true hopen (hcr_of_form htick (by
-              intro hcontra; cases hcontra))) hlen' hpathrest
+              intro hcontra; cases hcontra))) (hnoans_snoc htick rfl) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have touch_case : ∀ {φ' : BPhaseL}, (∃ cell wv, e.untimed = .touch 0 cell wv) →
           phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → f1SegResultB lbl ch M p h s0 s acc e ls t := by
@@ -214,7 +226,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ih hup1 hφ0 hφ' hne'
             (openInstr_snoc_true hopen (hcr_of_form htouch (by
-              intro hcontra; cases hcontra))) hlen' hpathrest
+              intro hcontra; cases hcontra))) (hnoans_snoc htouch rfl) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have fault_case : ∀ {l v : Nat}, e.untimed = .fault l v →
           phaseOf (s ++ [e]) = φ → f1SegResultB lbl ch M p h s0 s acc e ls t := by
@@ -246,12 +258,13 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ih hup1 hφ0 hφu' hφne
             (openInstr_snoc_true hopen (hcr_of_form hfault (by
-              intro hcontra; cases hcontra))) hlen' hpathrest
+              intro hcontra; cases hcontra))) (hnoans_snoc hfault rfl) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have crash_case : e.untimed = .crash → phaseOf (s ++ [e]) = .p0 →
           f1SegResultB lbl ch M p h s0 s acc e ls t := by
         intro hcrash hφu0
-        obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls hlenlt hφu0 hpathrest
+        obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
+          ihmain ls hlenlt hφu0 (hnoans_snoc hcrash rfl) hpathrest
         have hv : e.shown (fun _ => false) none s = true := hv_of_form hcrash (shown_crash s)
         have hactor := actor_none hcrash rfl
         have hshown_crash : (f1MB M p h).shown
@@ -305,7 +318,8 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, f1_midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
@@ -316,7 +330,8 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, f1_midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
@@ -328,7 +343,8 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .pj1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, f1_midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · have hv : e.shown (fun _ => false) none s = false :=
@@ -354,7 +370,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
               ih hup1 hφ0 hφu' (by intro hcontra; cases hcontra)
                 (openInstr_snoc_true hopen (hcr_of_form hspec (by
-                  intro hcontra; cases hcontra))) hlen' hpathrest
+                  intro hcontra; cases hcontra))) (hnoans_snoc hspec rfl) hlen' hpathrest
             exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
           · exact crash_case hcrash
               (by rw [hφstep hcrash]; exact phaseStep_crash _)
@@ -375,7 +391,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               ⟨(by intro hcon; cases hcon), ⟨1, hup1, le_refl 1⟩,
                 f1_done_p0 hInstr hentry hout hlabel hcpu hφu0⟩
             obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-              ihmain ls hlenlt hφu0 hpathrest
+              ihmain ls hlenlt hφu0 (hnoans_snoc htouch rfl) hpathrest
             refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc)
               hrun', hequiv', ?_⟩
             have hshown_touch : (f1MB M p h).shown
@@ -409,7 +425,8 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             exact eR ▸ hoist_append_left hhoist'
           · have hφu' : phaseOf (s ++ [e]) = .pj2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by rw [hrecv, f1_midCan_label_recv]; exact hopen) hφu'
+              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (hnoans_snoc hrecv rfl) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · exact crash_case hcrash
@@ -418,11 +435,11 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         exact fault_case hfault hφu'
       · have hφu' : phaseOf (s ++ [e]) = φ := by rw [hφstep hnoise]; cases φ <;> rfl
         exact mid_case (actor_none hnoise rfl)
-          (by rw [hnoise, f1_midCan_label_noise]; exact hopen) hφu' hφne
+          (by rw [hnoise, f1_midCan_label_noise]; exact hopen) (hnoans_snoc hnoise rfl) hφu' hφne
           (hcr_of_form hnoise (by intro hcontra; cases hcontra))
       · have hφu' : phaseOf (s ++ [e]) = φ := by rw [hφstep hwb]; cases φ <;> rfl
         exact mid_case (actor_none hwb rfl)
-          (by rw [hwb, f1_midCan_label_writeBack]; exact hopen) hφu' hφne
+          (by rw [hwb, f1_midCan_label_writeBack]; exact hopen) (hnoans_snoc hwb rfl) hφu' hφne
           (hcr_of_form hwb (by intro hcontra; cases hcontra))
 
 end Gabbro.Core.Goal.M1.FamB6
