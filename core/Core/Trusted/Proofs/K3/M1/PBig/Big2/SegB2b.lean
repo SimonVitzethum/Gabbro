@@ -93,7 +93,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
         exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc], by rw [hpc]; exact Nat.add_le_add_left (by decide) _⟩)
-      · refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> omega
+      · refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> rw [ha9] at h <;> omega
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         have ha : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 9 := by
