@@ -365,7 +365,7 @@ theorem obl_g95 {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact h31A (by omega)
         · intro h
           exact absurd h (by omega)
-    | @allocPFail _ _ _ _ _ hfail =>
+    | @allocPFail _ _ _ _ _ =>
       have hsuccpc : ({ allocPSucc (t.atJoin (M.code p_big).joinAt) 1 3 9 0 noHandle
           (t.atJoin (M.code p_big).joinAt).pc (x.shapeAt i) with
         owed := some ⟨.allocP 1 9 3 0 0, v, tc, cell, w, false⟩ } : TCtl).pc =
