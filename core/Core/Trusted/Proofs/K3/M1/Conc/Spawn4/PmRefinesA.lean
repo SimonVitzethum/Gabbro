@@ -181,7 +181,7 @@ theorem pm_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
             exact FamB.hoist_append_left hhoist'
           · -- context 2's send: the segmented unit of context 2
             subst hlab
-            have hpc0eq : (s.ctl 0).pc = 4 := by
+            have hpc0eq : (s.ctl 0).pc = 7 := by
               rcases hu.2.1 with h | h | h | h | h | h | h
               · exfalso
                 exact Bool.false_ne_true ((hu.2.2.1 (Or.inl h)).symm.trans hst2f)
