@@ -301,7 +301,7 @@ theorem obl_d123 {M : CodeModel} (hM : M.elaborate = elaborateText)
           (t.atJoin (M.code p_big).joinAt).reg 6, by
             simp only [hreg0A, hlab0A, hlab6A, hctlLabA, hai, hrel6, Bool.true_and,
               Bool.false_and, Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero],
-        hreg6A⟩)))))))))))))))))))))))))))))) ), hsucc⟩
+        hreg6A⟩))))))))))))))))))))))))))))))))), hsucc⟩
 
 /-- Obligation at `pBigBase + 124`: `const 5 7`. -/
 theorem obl_h124 {M : CodeModel} (hM : M.elaborate = elaborateText)
