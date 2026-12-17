@@ -75,7 +75,7 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
     · obtain ⟨c', o', l', k', pp', d', shp', ly', ha1, hno⟩ := halloc1
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o,
         l, kk, pp, du, ly, (hfree i c hh d shf).mp hfree1, hlt, ⟨c', o', l', k', pp', d', shp', ly',        (halloc aidx c' hh.base sz hh.gen o' l' k' pp' d' ly' shp').mp ha1, ?_⟩,
-        (halloc j c2 b s1 g o l kk pp du ly sha).mp hj1, hov1, hov2⟩)))))
+        sha, (halloc j c2 b s1 g o l kk pp du ly sha).mp hj1, hov1, hov2⟩)))))
       intro a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2 hc
       exact hno a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2
         ((halloc a' c'' hh.base sz'' hh.gen o'' l'' k'' pp'' d'' ly'' shp'').mpr hc)
@@ -116,7 +116,7 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
     · obtain ⟨c', o', l', k', pp', d', shp', ly', ha1, hno⟩ := halloc1
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o,
         l, kk, pp, du, ly, (hfree i c hh d shf).mpr hfree1, hlt, ⟨c', o', l', k', pp', d', shp', ly',        (halloc aidx c' hh.base sz hh.gen o' l' k' pp' d' ly' shp').mpr ha1, ?_⟩,
-        (halloc j c2 b s1 g o l kk pp du ly sha).mpr hj1, hov1, hov2⟩)))))
+        sha, (halloc j c2 b s1 g o l kk pp du ly sha).mpr hj1, hov1, hov2⟩)))))
       intro a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2 hc
       exact hno a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2
         ((halloc a' c'' hh.base sz'' hh.gen o'' l'' k'' pp'' d'' ly'' shp'').mp hc)
