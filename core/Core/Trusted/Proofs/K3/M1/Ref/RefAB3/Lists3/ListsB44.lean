@@ -195,7 +195,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
           cases hout
       · by_cases hc1 : c = 1
         · subst hc1
-          refine ⟨idxFrom 13 [storeEvB14, tickEvB11, touchEvB11], heventsRace1, ?_, ?_⟩
+          refine ⟨idxFrom 15 [storeEvB14, tickEvB11, touchEvB11], heventsRace1, ?_, ?_⟩
           · intro _
             refine ⟨hthread1, ?_, ?_, ?_⟩
             · intro _ p hp _
