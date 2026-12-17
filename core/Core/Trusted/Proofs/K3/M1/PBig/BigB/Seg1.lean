@@ -354,4 +354,22 @@ theorem test_succ_pc {M : CodeModel} {t : TCtl} {v : View} {tc : Touch} {cell w 
         ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
       owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
 
+/-- Test: BInv packaging with instruction existence at the successor address itself. -/
+theorem test_b0_pkg2 {M : CodeModel} {t : TCtl} {ins2 : Instr}
+    {v : View} {tc : Touch} {cell w : Nat}
+    (hex2 : (M.code p_big).instr ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = some ins2)
+    (hf2 : PBigPcFacts ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc
+      { ((t.atJoin (M.code p_big).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ }) :
+    BInv (M.code p_big) PBigPcFacts
+      { ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } :=
+  ⟨ins2, hex2, hf2⟩
+
 end Gabbro.Core.Goal.M1.BigB
