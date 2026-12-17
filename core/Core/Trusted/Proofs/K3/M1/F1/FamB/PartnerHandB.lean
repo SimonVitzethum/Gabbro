@@ -29,12 +29,12 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
   have hreq : ∀ k c p, (recvMap φ x).event k = some (.require c p) ↔
       x.event k = some (.require c p) :=
     fun k c p => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hgrant : ∀ k c d hh a, (recvMap φ x).event k = some (.grant c d hh a) ↔
-      x.event k = some (.grant c d hh a) :=
-    fun k c d hh a => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hshare : ∀ k c d hh, (recvMap φ x).event k = some (.share c d hh) ↔
-      x.event k = some (.share c d hh) :=
-    fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hgrant : ∀ k c d hh a shp, (recvMap φ x).event k = some (.grant c d hh a shp) ↔
+      x.event k = some (.grant c d hh a shp) :=
+    fun k c d hh a shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hshare : ∀ k c d hh shp, (recvMap φ x).event k = some (.share c d hh shp) ↔
+      x.event k = some (.share c d hh shp) :=
+    fun k c d hh shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hfree : ∀ k c hh d shp, (recvMap φ x).event k = some (.free c hh d shp) ↔
       x.event k = some (.free c hh d shp) :=
     fun k c hh d shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
@@ -145,12 +145,12 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
   have hreq : ∀ k c p, (recvMap φ x).event k = some (.require c p) ↔
       x.event k = some (.require c p) :=
     fun k c p => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hgrant : ∀ k c d hh a, (recvMap φ x).event k = some (.grant c d hh a) ↔
-      x.event k = some (.grant c d hh a) :=
-    fun k c d hh a => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hshare : ∀ k c d hh, (recvMap φ x).event k = some (.share c d hh) ↔
-      x.event k = some (.share c d hh) :=
-    fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hgrant : ∀ k c d hh a shp, (recvMap φ x).event k = some (.grant c d hh a shp) ↔
+      x.event k = some (.grant c d hh a shp) :=
+    fun k c d hh a shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hshare : ∀ k c d hh shp, (recvMap φ x).event k = some (.share c d hh shp) ↔
+      x.event k = some (.share c d hh shp) :=
+    fun k c d hh shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hfree : ∀ k c hh d shp, (recvMap φ x).event k = some (.free c hh d shp) ↔
       x.event k = some (.free c hh d shp) :=
     fun k c hh d shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
