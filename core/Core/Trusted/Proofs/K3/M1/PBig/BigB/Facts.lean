@@ -211,9 +211,8 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
     hcd, hd, hf, hs, hc, hdom, hdur, pBig_devices, ?_, ?_⟩
   · intro pc i hins
     obtain ⟨hlo, hhi⟩ := pBig_instr_range hM hins
-    have hk : pc - pBigBase ≤ 147 := by omega
-    set k := pc - pBigBase with hkdef
-    have hpc : pc = pBigBase + k := by omega
+    obtain ⟨k, hpc, hk⟩ : ∃ k, pc = pBigBase + k ∧ k ≤ 147 :=
+      ⟨pc - pBigBase, by omega, by omega⟩
     interval_cases k
     all_goals
       have hs : pBigS[k]? = some ((pBigS[k]?).getD .stop) := by
