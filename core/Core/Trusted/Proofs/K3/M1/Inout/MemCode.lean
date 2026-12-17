@@ -154,12 +154,7 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
     at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))))))))))
-  · have h := pMem_code 8 (.jump 7) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
-    at h
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,
-      Option.some.inj (hi.symm.trans h)⟩)))))))
+      (Or.inr ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))))))))
 
 /-- No instruction of `p_mem` stands at or above `11`. -/
 theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 11 ≤ pc) :
