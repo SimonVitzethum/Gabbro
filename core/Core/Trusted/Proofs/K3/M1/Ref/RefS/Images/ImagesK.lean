@@ -37,7 +37,7 @@ def inOutAdvT2 : S.Thread := { inOutAdvT1 with blocked := true }
 def inOutAdvS2 : S.SState :=
   ⟨fun j => if j = 0 then some inOutAdvT2 else inOutAdvS1.threads j, inOutAdvS1.mem,
     inOutAdvS1.durable, inOutAdvS1.stale, inOutAdvS1.starts, inOutAdvS1.quot,
-    inOutAdvS1.flushing, inOutAdvS1.mapped, inOutAdvS1.offer⟩
+    inOutAdvS1.flushing, inOutAdvS1.mapped, inOutAdvS1.offer, inOutAdvS1.hist, inOutAdvS1.stopping⟩
 
 /-- The state after the outside offer of the input call. -/
 def inOutAdvS3 : S.SState :=
@@ -142,7 +142,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
   have ht2 : inOutAdvS2.threads 0 = some inOutAdvT2 := by
     show (⟨fun j => if j = 0 then some inOutAdvT2 else inOutAdvS1.threads j, inOutAdvS1.mem,
       inOutAdvS1.durable, inOutAdvS1.stale, inOutAdvS1.starts, inOutAdvS1.quot,
-      inOutAdvS1.flushing, inOutAdvS1.mapped, inOutAdvS1.offer⟩ : S.SState).threads 0 =
+      inOutAdvS1.flushing, inOutAdvS1.mapped, inOutAdvS1.offer, inOutAdvS1.hist, inOutAdvS1.stopping⟩ : S.SState).threads 0 =
       some inOutAdvT2
     simp only [↓reduceIte]
   have ht3s : (inOutAdvS4 hw v).threads 0 = some (inOutAdvT3 hw v) := rfl

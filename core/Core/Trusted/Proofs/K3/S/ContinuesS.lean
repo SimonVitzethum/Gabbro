@@ -100,7 +100,7 @@ theorem step_exec_mov {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     exact Nat.zero_le _
   have hstep : S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem, s.durable, s.stale,
-        s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+        s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.movRI d imm)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
   exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, rfl⟩
@@ -124,7 +124,7 @@ theorem step_exec_jmp {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     exact Nat.zero_le _
   have hstep : S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some ({ t with rip := 0 } : S.Thread) else s.threads j, s.mem,
-        s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+        s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.jmp 0)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
   exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, ⟨{ t with rip := 0 }, rfl, rfl⟩⟩

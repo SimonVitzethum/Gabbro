@@ -53,11 +53,11 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
   have hstep1 : S.SStep img.code S.genericOs hw s1
       (.wait 0)
       ⟨fun j => if j = 0 then some { t1 with blocked := true } else s1.threads j, s1.mem,
-        s1.durable, s1.stale, s1.starts, s1.quot, s1.flushing, s1.mapped, s1.offer⟩ :=
+        s1.durable, s1.stale, s1.starts, s1.quot, s1.flushing, s1.mapped, s1.offer, s1.hist, s1.stopping⟩ :=
     S.SStep.wait ht1 ht1done (by rw [ht1rip]; exact hcode1) hblocks1 ht1blocked
   set t2 : S.Thread := { t1 with blocked := true } with ht2def
   set s2 : S.SState := ⟨fun j => if j = 0 then some t2 else s1.threads j, s1.mem, s1.durable,
-    s1.stale, s1.starts, s1.quot, s1.flushing, s1.mapped, s1.offer⟩ with hs2def
+    s1.stale, s1.starts, s1.quot, s1.flushing, s1.mapped, s1.offer, s1.hist, s1.stopping⟩ with hs2def
   have ht2 : s2.threads 0 = some t2 := by
     rw [hs2def]; simp only [↓reduceIte]
   have ht2rip : t2.rip = 1 := rfl

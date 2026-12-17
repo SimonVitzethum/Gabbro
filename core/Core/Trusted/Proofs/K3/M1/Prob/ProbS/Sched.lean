@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 /-- The state after thread `0` executes to `t'` in state `s` (no memory instruction). -/
 def execState (s : S.SState) (t' : S.Thread) : S.SState :=
   ⟨fun j => if j = 0 then some t' else s.threads j, s.mem, s.durable, s.stale, s.starts,
-    s.quot, s.flushing, s.mapped, s.offer⟩
+    s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
 
 /-- The answer the schedule gives to a call, from the host's totality choice at non-input
     calls, the fixed private answer at the private question, and `0` at random questions
@@ -46,7 +46,7 @@ noncomputable def schedPick (img : S.SImage) (os : S.Os) (hw : S.SHw)
           if t.blocked = false then
             (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
               else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing,
-              s.mapped, s.offer⟩)
+              s.mapped, s.offer, s.hist, s.stopping⟩)
           else if (0, t.reg .rax) ∈ s.offer then
             (some (.call 0 0 t.args (answerOf hos privQ privA 0 t.args (t.view s.mem)
               s.mapped) []), S.callState os hw s 0 t

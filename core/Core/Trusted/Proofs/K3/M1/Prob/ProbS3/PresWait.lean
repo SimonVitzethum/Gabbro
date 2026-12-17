@@ -76,7 +76,7 @@ theorem endsHistInv_preserved_wait
     (hst' : st' = ⟨fun j => if j = k then some { tt with blocked := true }
       else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
       (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-      (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩)
+      (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩)
     (he : e = .wait k)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by

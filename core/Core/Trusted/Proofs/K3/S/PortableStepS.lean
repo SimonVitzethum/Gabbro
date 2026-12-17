@@ -75,7 +75,7 @@ theorem transfer_exec_mov {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     (hexec : S.Exec hw s.starts s.mem t (.movRI d imm) t' m') :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip) s'_next ∧
       stateEqMod ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem,
-        s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ s'_next ∧
+        s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ s'_next ∧
       ∀ (rest tr' : S.STrace) (c : Nat),
         (match S.STrace.thread ((s', .exec 0 u.rip) :: tr') 0 with
          | some k => if S.STrace.ctx ((s', .exec 0 u.rip) :: tr') (M0.simage p0) 0 k = some c then
@@ -144,7 +144,7 @@ theorem transfer_exec_jmp {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     (hexec : S.Exec hw s.starts s.mem t (.jmp 0) t' m') :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip) s'_next ∧
       stateEqMod ⟨fun j => if j = 0 then some ({ t with rip := 0 } : S.Thread) else s.threads j,
-        s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ s'_next ∧
+        s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ s'_next ∧
       ∀ (rest tr' : S.STrace) (c : Nat),
         (match S.STrace.thread ((s', .exec 0 u.rip) :: tr') 0 with
          | some k => if S.STrace.ctx ((s', .exec 0 u.rip) :: tr') (M0.simage p0) 0 k = some c then

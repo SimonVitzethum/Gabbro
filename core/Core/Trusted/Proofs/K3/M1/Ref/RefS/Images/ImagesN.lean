@@ -394,7 +394,7 @@ theorem port6_concrete {img : S.SImage}
     | .xchg o _ | .cmpxchg o _ =>
       (S.wordsOf (t2.addr o) 8).map (fun w => (some 0, w, S.read64 s2.mem w, [])) ++ s2.stale
     | .lfence => s2.stale.map fun e => (e.1, e.2.1, e.2.2.1, 0 :: e.2.2.2)
-    | _ => s2.stale), s2.starts, s2.quot, s2.flushing, s2.mapped, s2.offer⟩ with hs3def
+    | _ => s2.stale), s2.starts, s2.quot, s2.flushing, s2.mapped, s2.offer, s2.hist, s2.stopping⟩ with hs3def
   have ht3 : s3.threads 0 = some t3 := by
     rw [hs3def]
     simp only [↓reduceIte]
