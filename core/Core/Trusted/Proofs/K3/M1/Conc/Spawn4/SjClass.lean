@@ -192,7 +192,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- spawn at 3
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              4 := by
+              7 := by
             rw [updAtSelf]
             show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7
             rw [haj0.1, hpc]
@@ -208,7 +208,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 4
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              5 := by
+              8 := by
             rw [updAtSelf]
             show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 8
             rw [haj0.1, hpc]
@@ -226,7 +226,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- join at 5
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              6 := by
+              9 := by
             rw [updAtSelf]
             show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 9
             rw [haj0.1, hpc]
@@ -242,7 +242,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 6
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              7 := by
+              10 := by
             rw [updAtSelf]
             show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 10
             rw [haj0.1, hpc]
@@ -260,7 +260,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- jump at 7
           cases hexec
           have hvpc : ((upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) 0).pc = 9) := by
+              with pc := 12 }) 0).pc = 12) := by
             rw [updAtSelf]
           have hro : ∀ d cell wt, readsOthers (M.code p_spawnjoin) u
               (.act 0 none false d cell wt false) = false := by
@@ -284,7 +284,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 9
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              10 := by
+              13 := by
             rw [updAtSelf]
             show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 13
             rw [haj0.1, hpc]
@@ -302,7 +302,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- jump at 10
           cases hexec
           have hvpc : ((upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) 0).pc = 9) := by
+              with pc := 12 }) 0).pc = 12) := by
             rw [updAtSelf]
           have hro : ∀ d cell wt, readsOthers (M.code p_spawnjoin) u
               (.act 0 none false d cell wt false) = false := by
