@@ -154,11 +154,15 @@ theorem blind_allocator_erfuellbar :
         congrArg (List.countP (fun e => (allocBase e).isSome)) h1
       rw [countP_allocBase_viewOf, countP_allocBase_viewOf] at h2
       exact h2
-    refine ⟨rfl, ?_, rfl, ?_, rfl⟩
+    refine ⟨rfl, ?_, rfl, ?_, rfl, ?_⟩
     · intro x y hx hy
       have hx' : x = h.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hx).symm
       have hy' : y = h'.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hy).symm
       rw [hx', hy', hcount]
+    · intro x y hx hy
+      have hx' : x = true := Option.some.inj hx
+      have hy' : y = true := Option.some.inj hy
+      rw [hx', hy']
     · intro hn _
       have hact : actOf (allocAdv idleStart h).1 = some 0 := rfl
       rw [hact] at hn
