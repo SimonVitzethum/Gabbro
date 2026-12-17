@@ -26,4 +26,20 @@ theorem test_branch9 {pc : Nat} (hkpc : pc = 4 + (94 + 2)) :
   intro r tg he
   cases he
   exact Or.inr (Or.inr ⟨by omega, rfl, by omega⟩)
+theorem test_jump_list {b pc : Nat} (hkpc : pc = b + (94 + 3)) :
+    pc = b + 7 ∨ pc = b + 10 ∨ pc = b + 13 ∨ pc = b + 25 ∨ pc = b + 32 ∨
+      pc = b + 41 ∨ pc = b + 50 ∨ pc = b + 55 ∨ pc = b + 63 ∨ pc = b + 72 ∨
+      pc = b + 81 ∨ pc = b + 89 ∨ pc = b + 97 ∨ pc = b + 103 ∨ pc = b + 110 ∨
+      pc = b + 113 ∨ pc = b + 130 := by
+  omega
+theorem test_jump_comp {b pc : Nat} (hkpc : pc = b + (94 + 3)) :
+    (∀ tg, Instr.jump (b + 100) = .jump tg →
+      (pc = b + 19 ∧ tg = b + 22) ∨ (pc = b + 121 ∧ tg = b + 123) ∨
+      (pc = b + 7 ∨ pc = b + 10 ∨ pc = b + 13 ∨ pc = b + 25 ∨ pc = b + 32 ∨
+        pc = b + 41 ∨ pc = b + 50 ∨ pc = b + 55 ∨ pc = b + 63 ∨ pc = b + 72 ∨
+        pc = b + 81 ∨ pc = b + 89 ∨ pc = b + 97 ∨ pc = b + 103 ∨ pc = b + 110 ∨
+        pc = b + 113 ∨ pc = b + 130)) := by
+  intro tg he
+  cases he
+  exact Or.inr (Or.inr (by omega))
 end Gabbro.Core.Goal.M1
