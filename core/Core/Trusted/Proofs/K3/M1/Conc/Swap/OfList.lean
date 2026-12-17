@@ -117,7 +117,7 @@ theorem domainAt_eq_zero_of_forms {x : Execution} {k : Ctx}
     hypothesis `hjoin`. -/
 theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     (hno : ∀ i e, (Execution.ofList L dom dur).event i = some e →
-      (∀ c b s g o l kk p du ly, e ≠ .alloc c b s g o l kk p du ly) ∧
+      (∀ c b s g o l kk p du ly shp, e ≠ .alloc c b s g o l kk p du ly shp) ∧
       (∀ h ev a d, e ≠ .access h ev a d) ∧
       (∀ c l r, e ≠ .lockAcquire c l r) ∧
       (∀ c l, e ≠ .lockWait c l))
@@ -129,13 +129,13 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro a b s g o l kk p hcr
-      obtain ⟨c, du, ly, hev⟩ := hcr
-      exact ((hno a _ hev).1 c b s g o l kk p du ly rfl).elim
+      obtain ⟨c, du, ly, _, hev⟩ := hcr
+      exact ((hno a _ hev).1 c b s g o l kk p du ly _ rfl).elim
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hcr1 _ _ _ _
-      obtain ⟨c, du, ly, hev⟩ := hcr1
-      exact ((hno a _ hev).1 c b1 s1 g1 o1 l1 k1 p1 du ly rfl).elim
+      obtain ⟨c, du, ly, _, hev⟩ := hcr1
+      exact ((hno a _ hev).1 c b1 s1 g1 o1 l1 k1 p1 du ly _ rfl).elim
   · intro a b c1 c2 base s1 s2 g o1 o2 l1 l2 k1 k2 p1 p2 d1 d2 y1 y2 _ h1 h2
-    exact ((hno a _ h1).1 c1 base s1 g o1 l1 k1 p1 d1 y1 rfl).elim
+    exact ((hno a _ h1).1 c1 base s1 g o1 l1 k1 p1 d1 y1 _ rfl).elim
   · intro j h e a d i hev _
     exact ((hno j _ hev).2.1 h e a d rfl).elim
   · intro j h e a d w hev
