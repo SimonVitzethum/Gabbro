@@ -25,7 +25,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
     MemInv base v ∧ @MemEvForm base u e ∧ (∀ st ∈ CEv.emit e, AllowedStepMem st) := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hpcbase, hreg0, hreg2a, hreg2b, hreg3a,
-    hreg3b, hreg3c, hfreed, hcell⟩ := hu
+    hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
   have hrefFull : MemRefInv u.ref := href
   have hctlInvFull : MemCtlInv (u.ctl 0) := hctlInv
   cases hstep with
@@ -40,9 +40,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
       refine ⟨⟨memRefInv_recv hrefFull hl hp, hpcInv, hpcOther, hctlInvFull, hpcbase,
         hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
         allowed_emit_mem (base := base) (u := u) ?_⟩
-      · intro hle
-        obtain ⟨b, g, hcap1, hcellb, hheld, hb512, hw0, hw7⟩ := hcell hle
-        exact ⟨b, g, hcap1, hcellb, hheld, hb512, hw0, hw7⟩
+      · exact ⟨hcellInv.1, hcellInv.2⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨m, rfl, hl, hp⟩)))))))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -57,7 +55,8 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
         show (Ctl.init (M.code txt) c).pc = base
         simp only [Ctl.init, F.entryEq c]
       · exact ⟨fun r => rfl, fun r => rfl, fun r => rfl, fun r => rfl, fun r => rfl,
-          rfl, fun r _ => rfl, fun r => rfl, rfl, rfl, fun r _ _ _ _ _ => rfl⟩
+          fun e he => (List.not_mem_nil he).elim, fun r _ => rfl, fun r => rfl, rfl, rfl,
+          ⟨fun r _ _ _ _ _ _ => rfl, Or.inl rfl⟩⟩
       · intro _
         exact ⟨rfl, rfl, rfl, rfl⟩
       · intro hle
@@ -68,19 +67,20 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
       · intro _
         rfl
       · intro hle
-        change base + 3 ≤ (Ctl.init (M.code txt) 0).pc at hle
+        obtain ⟨hle1, -⟩ := hle
+        change base + 5 ≤ (Ctl.init (M.code txt) 0).pc at hle1
         have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
         omega
       · intro _
         rfl
       · intro hbad
-        change (Ctl.init (M.code txt) 0).pc = base + 6 at hbad
+        change (Ctl.init (M.code txt) 0).pc = base + 8 at hbad
         have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
         omega
       · intro hle
-        change base + 7 ≤ (Ctl.init (M.code txt) 0).pc at hle
+        change base + 9 ≤ (Ctl.init (M.code txt) 0).pc at hle
         have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
         omega
@@ -95,7 +95,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
           simp only [hcl, Option.map_some, Option.some_inj] at hl
           subst hl
           rfl
-      · intro hle
+      · refine ⟨hcellInv.1, fun hle => ?_⟩
         change base + 2 ≤ (Ctl.init (M.code txt) 0).pc at hle
         have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
@@ -107,9 +107,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
     · refine ⟨⟨memRefInv_writeBack hrefFull l, hpcInv, hpcOther, hctlInvFull, hpcbase,
         hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
         allowed_emit_mem (base := base) (u := u) ?_⟩
-      · intro hle
-        obtain ⟨b, g, hcap1, hcellb, hheld, hb512, hw0, hw7⟩ := hcell hle
-        exact ⟨b, g, hcap1, hcellb, hheld, hb512, hw0, hw7⟩
+      · exact ⟨hcellInv.1, hcellInv.2⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -121,8 +119,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
     refine ⟨⟨memRefInv_spec hrefFull 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS,
       hpcInv, hpcOther, hctlInvFull, hpcbase, hreg0, hreg2a, hreg2b, hreg3a, hreg3b,
       hreg3c, hfreed, ?_⟩, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
-    · intro hle
-      exact hcell hle
+    · exact ⟨hcellInv.1, hcellInv.2⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS,
           dsS, rfl, ?_⟩))))))))))))
@@ -136,9 +133,9 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
   | noise hfin htouches =>
     refine ⟨hu0, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩)))))))))))))
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩)))))))))))))
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
