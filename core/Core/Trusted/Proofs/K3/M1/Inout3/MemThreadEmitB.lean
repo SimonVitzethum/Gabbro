@@ -266,6 +266,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             · show (if 8 = 8 then (0 : Nat) % 2 ^ 64
                 else (t.atJoin (M.code txt).joinAt).reg 8) = 0
               rw [if_pos rfl]
+              exact Nat.zero_mod _
             · show t.pc + 1 = base + 2
               omega
           · intro hbad
@@ -286,15 +287,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
           have h1 : t.pc + 1 ≤ base + 1 := hle
           omega
         · intro b2 g2 hform
-          rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩
-          · have hkind : AccessKind.write = .read :=
-              congrArg (fun ev : Ev => match ev with
-                | .access _ e _ _ => e.kind | _ => .read) heq
-            cases hkind
-          · have hkind : AccessKind.read = .write :=
-              congrArg (fun ev : Ev => match ev with
-                | .access _ e _ _ => e.kind | _ => .read) heq
-            cases hkind
+          rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
         · refine Or.inr (Or.inl ⟨hw.dur (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) w
               (t.view (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)), ?_⟩)
           simp only [hreg0A, cellKindOf, CellKind.withExec]
@@ -436,7 +429,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
           refine ⟨?_, ?_, hcapLab, hmsgLab, hmsg, hctlA, hcap,
             Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by
               show t.pc + 1 = base + 8
-              omega⟩))))))⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+              omega⟩)))))))⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · intro r hr
             show (if r = 3 then joinLabel (joinLabel lb
                 ((t.atJoin (M.code txt).joinAt).lab 4))
