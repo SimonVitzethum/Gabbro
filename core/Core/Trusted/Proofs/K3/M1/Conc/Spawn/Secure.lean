@@ -150,20 +150,17 @@ theorem sj_readOf_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText)
       List.mem_of_getElem? hev
     exact ((hform _ hmem).2 hh e a d rfl).elim
   · intro i c b sz g o l k pu du ly shp hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    have h0 : (M.decl p_spawnjoin).outside c = false := pSpawnJoin_declAt.1 c
+    rw [h0] at hout
+    cases hout
   · intro i c d hh a hev hout _ _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    have h0 : (M.decl p_spawnjoin).outside c = false := pSpawnJoin_declAt.1 c
+    rw [h0] at hout
+    cases hout
   · intro i c d hh hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    have h0 : (M.decl p_spawnjoin).outside c = false := pSpawnJoin_declAt.1 c
+    rw [h0] at hout
+    cases hout
 
 /-- Secrecy over machine A at `p_spawnjoin`, by the identity pairing. -/
 theorem k3m1_spawnjoin_secureA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
