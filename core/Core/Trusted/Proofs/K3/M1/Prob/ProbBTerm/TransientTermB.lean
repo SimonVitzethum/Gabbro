@@ -101,9 +101,9 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
     · subst rins
       cases hsil with
       | branchTaken _ _ hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 2 13 hr) ih
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 2 17 hr) ih
       | branchNext _ _ hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 2 13 hr) ih
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 2 17 hr) ih
     · subst rins
       cases hsil
       exact TransientB.silent lab hinstr htrans hpass (Silent.arith .add 3 3 5) ih
@@ -113,9 +113,9 @@ theorem transientB_transfer_term {x z : Execution} {code : Code}
     · subst rins
       cases hsil with
       | branchTaken _ _ hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 6 7 hr) ih
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 6 11 hr) ih
       | branchNext _ _ hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 6 7 hr) ih
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 6 11 hr) ih
     · rw [rins] at hsil
       cases hsil
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
