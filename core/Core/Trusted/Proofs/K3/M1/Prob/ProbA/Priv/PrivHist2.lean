@@ -182,6 +182,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
           · rw [asksBy_append]
             have hge : 1 ≤ asksBy 0 0 h0 := by
               apply hask0
+              try rw [hAdv] at hle
               try rw [hlast] at hle
               rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
               · omega
@@ -202,6 +203,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
           · rw [asksBy_append]
             have hge : 1 ≤ asksBy 0 1 h0 := by
               apply hask1
+              try rw [hAdv] at hle
               try rw [hlast] at hle
               rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
               · omega
@@ -222,6 +224,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
           · rw [asksBy_append]
             have hge : 1 ≤ asksBy 0 2 h0 := by
               apply hask2
+              try rw [hAdv] at hle
               try rw [hlast] at hle
               rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
               · omega
