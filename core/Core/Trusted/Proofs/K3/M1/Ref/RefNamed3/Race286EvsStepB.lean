@@ -24,7 +24,7 @@ theorem readStep_loadB1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuB1,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceB1, r286raceB0,
-    r286raceSucc, r286raceConstCtl, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set,
+    r286raceSucc, r286raceConstCtl, applyOpt, Ctl.next, Ctl.set,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero,
     Nat.zero_or, noCap, Option.map_none, Option.getD_none, Option.elim_none,
