@@ -35,6 +35,7 @@ theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
       rcases F.instrCases pc _ hi with ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ |
         ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;>
       simp only [Instr.alloc.injEq, Instr.allocS.injEq, reduceCtorEq] at h <;>
+      obtain ⟨-, -, -, -, -, h01, -⟩ := h <;>
       omega
   have hnoct : ¬ ∃ pc r a b, (M.code p_mem).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hi⟩
@@ -84,12 +85,10 @@ theorem branch_taken_mem {M : CodeModel} {txt : String} {base : Nat}
     have hlivev : ∃ cell, v.ref.cells 0 = some cell ∧ cell.state = .live := by
       cases hstep with
       | act hfin hout hstarted hended hinstr hexec =>
-        cases hexec with
-        | branchNext r t heq =>
-          obtain ⟨cellx, hcellx, hstatex⟩ := hlive
-          refine ⟨cellx, ?_, hstatex⟩
-          simp only [Step.apply, applyOpt, State.charge]
-          exact hcellx
+        obtain ⟨cellx, hcellx, hstatex⟩ := hlive
+        refine ⟨cellx, ?_, hstatex⟩
+        simp only [Step.apply, applyOpt, State.charge]
+        exact hcellx
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hcellInv⟩ := hinv
     rcases hcellInv.2 (by omega) with hsucc | hfail
     · obtain ⟨-, -, -, -, -, -, -, hpcne, -, -, -⟩ := hsucc
@@ -126,10 +125,8 @@ theorem alloc_live_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨d, cell, w, v, hstep, hinv, hpcv, ?_⟩
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
-    cases hexec with
-    | allocS k st size label kind purpose layout exec base1 _ _ _ _ _ _ =>
-      refine ⟨_, ?_, rfl⟩
-      simp only [Step.apply, applyOpt, State.charge, upd]
+    refine ⟨_, ?_, rfl⟩
+    simp only [Step.apply, applyOpt, State.charge, upd]
 
 /-- Reading a run appends at the state and events the first part reaches. -/
 theorem readRun_append_mem {s : State} {acc : List Ev} {rs1 rs2 : Run} :
@@ -222,7 +219,7 @@ theorem k3m1_nv485_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
     some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0))
       (visibleTo v1.ref (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
       d2 cell2 w2 false), v2,
-    .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false,
+    .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0,
     Reaches.cons _ hstep1 (Reaches.refl _), hstep2, List.mem_cons_self,
     by simp only [Step.ctorIdx]⟩
 
