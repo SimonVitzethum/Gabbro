@@ -56,7 +56,7 @@ noncomputable def shB1 {M : CodeModel} : Shadow Nat :=
       (tB1 (M := M)).capLab
       (fun m => (((tB0 (M := M)).msg m).map Prod.fst).toList) (tookB (tB0 (M := M)) (tB1 (M := M)) (.const 3 7))
       (Instr.memWords (.const 3 7) (fun r => ((tB0 (M := M)).cap r).base) (tB0 (M := M)).addr)
-      (x310.size + 1) (2 ^ 64)) (.const 3 7) (tB0 (M := M)) (tB1 (M := M))
+      0 0 (x310.size + 1) (2 ^ 64)) (.const 3 7) (tB0 (M := M)) (tB1 (M := M))
 
 /-- The shadow after the ask. -/
 noncomputable def shB2 {M : CodeModel} : Shadow Nat :=
@@ -66,7 +66,7 @@ noncomputable def shB2 {M : CodeModel} : Shadow Nat :=
       (tB2 (M := M)).capLab
       (fun m => (((tB1 (M := M)).msg m).map Prod.fst).toList) (tookB (tB1 (M := M)) (tB2 (M := M)) (.ask 3))
       (Instr.memWords (.ask 3) (fun r => ((tB1 (M := M)).cap r).base) (tB1 (M := M)).addr)
-      (x310.size + 1) (2 ^ 64)) (.ask 0 7) (.ask 3) (tB1 (M := M)) (tB2 (M := M))
+      0 0 (x310.size + 1) (2 ^ 64)) (.ask 0 7) (.ask 3) (tB1 (M := M)) (tB2 (M := M))
 
 /-- The shadow after the first take. -/
 noncomputable def shB3 {M : CodeModel} : Shadow Nat :=
@@ -76,7 +76,7 @@ noncomputable def shB3 {M : CodeModel} : Shadow Nat :=
       (tB3 (M := M)).capLab
       (fun m => (((tB2 (M := M)).msg m).map Prod.fst).toList) (tookB (tB2 (M := M)) (tB3 (M := M)) (.take 9 3))
       (Instr.memWords (.take 9 3) (fun r => ((tB2 (M := M)).cap r).base) (tB2 (M := M)).addr)
-      (x310.size + 1) (2 ^ 64)) (.take 9 3) (tB2 (M := M)) (tB3 (M := M))
+      0 0 (x310.size + 1) (2 ^ 64)) (.take 9 3) (tB2 (M := M)) (tB3 (M := M))
 
 /-- The shadow after the payload read. -/
 noncomputable def shB4 {M : CodeModel} : Shadow Nat :=
@@ -86,7 +86,7 @@ noncomputable def shB4 {M : CodeModel} : Shadow Nat :=
       (tB4 (M := M)).capLab
       (fun m => (((tB3 (M := M)).msg m).map Prod.fst).toList) (tookB (tB3 (M := M)) (tB4 (M := M)) (.msgPayload 4 9))
       (Instr.memWords (.msgPayload 4 9) (fun r => ((tB3 (M := M)).cap r).base) (tB3 (M := M)).addr)
-      (x310.size + 1) (2 ^ 64)) (.msgPayload 4 9) (tB3 (M := M)) (tB4 (M := M))
+      0 0 (x310.size + 1) (2 ^ 64)) (.msgPayload 4 9) (tB3 (M := M)) (tB4 (M := M))
 
 /-- The shadow after the second take: register `4` depends on event `5`, and
     question `7` has taken event `10`. -/
@@ -97,7 +97,7 @@ noncomputable def shB5 {M : CodeModel} : Shadow Nat :=
       (tB5 (M := M)).capLab
       (fun m => (((tB4 (M := M)).msg m).map Prod.fst).toList) (tookB (tB4 (M := M)) (tB5 (M := M)) (.take 9 3))
       (Instr.memWords (.take 9 3) (fun r => ((tB4 (M := M)).cap r).base) (tB4 (M := M)).addr)
-      (x310.size + 1) (2 ^ 64)) (.take 9 3) (tB4 (M := M)) (tB5 (M := M))
+      0 0 (x310.size + 1) (2 ^ 64)) (.take 9 3) (tB4 (M := M)) (tB5 (M := M))
 
 /-- The shadow after the store. -/
 noncomputable def shB6 {M : CodeModel} : Shadow Nat :=
@@ -108,7 +108,7 @@ noncomputable def shB6 {M : CodeModel} : Shadow Nat :=
       (fun m => (((tB5 (M := M)).msg m).map Prod.fst).toList)
       (tookB (tB5 (M := M)) (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none))
       (Instr.memWords (.store 0 5 4 .rlx 0 8 none) (fun r => ((tB5 (M := M)).cap r).base) (tB5 (M := M)).addr)
-      (x310.size + 1) (2 ^ 64)) (.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1)
+      0 0 (x310.size + 1) (2 ^ 64)) (.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1)
       (.store 0 5 4 .rlx 0 8 none) (tB5 (M := M)) (tB6 (M := M))
 
 theorem tB2_reg3' {M : CodeModel} : (tB2 (M := M)).reg 3 = 7 := by rfl

@@ -289,8 +289,8 @@ theorem shadowInv_keepDur {sh : Shadow Msg} (h : ShadowInv sh) (inDur : Nat → 
 theorem shadowInv_step_p0 {sh : Shadow Msg} (h : ShadowInv sh) {pc : Nat}
     {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0)
     (join : Option Nat) (post : Reg → Nat) (postCap : Reg → Nat) (msgAns : Reg → List Msg)
-    (took : Option (Nat × Option Msg)) (words : List Nat) (ph : Msg) (phQ : Nat) :
-    ShadowInv (sh.step pc ins join post postCap msgAns took words ph phQ) := by
+    (took : Option (Nat × Option Msg)) (words : List Nat) (tookLab freeLab : Nat) (ph : Msg) (phQ : Nat) :
+    ShadowInv (sh.step pc ins join post postCap msgAns took words tookLab freeLab ph phQ) := by
   obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
   have hat := shadowInv_at ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ pc
   rcases hins with rfl | rfl <;>
