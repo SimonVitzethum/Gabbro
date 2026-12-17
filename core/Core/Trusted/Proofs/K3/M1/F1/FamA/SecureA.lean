@@ -255,6 +255,38 @@ theorem f1_zeroMsg_idem (ℓ : Nat) (m : Msg) :
     have hfl2 : ¬ Flows ({ m with payload := 0 }).label ℓ := hfl
     simp only [F1ZeroMsg, if_neg hfl2]
 
+/-- Allocation requests are pinned by an event correspondence that only remaps receipts:
+    non-receipt events are identical, so every allocation request and answer matches. -/
+theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
+    (hcorr : ∀ (i : Nat) {a a' : Ev}, x.event i = some a → y.event i = some a' →
+      (∃ c m m', a = .recv c (AB.toMessage m) ∧ a' = .recv c (AB.toMessage m')) ∨ a' = a)
+    (hnone : ∀ i, x.event i = none → y.event i = none)
+    (hnone' : ∀ i, y.event i = none → x.event i = none) :
+    x.allocRequests = y.allocRequests := by
+  unfold Execution.allocRequests
+  rw [hsize]
+  have hcong : ∀ (l : List Nat) (f g : Nat → Option ((Ctx × Nat × Nat × Nat) × (Bool × Nat))),
+      (∀ k ∈ l, f k = g k) → l.filterMap f = l.filterMap g := by
+    intro l f g hh
+    induction l with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [List.filterMap_cons, hh a (by simp), ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))]
+  apply hcong
+  intro i _
+  cases hx : x.event i with
+  | none =>
+    rw [hnone i hx]
+  | some a =>
+    cases hy : y.event i with
+    | none =>
+      rw [hnone' i hy] at hx
+      cases hx
+    | some a' =>
+      rcases hcorr i hx hy with ⟨c, m, m', rfl, rfl⟩ | rfl
+      · rfl
+      · rfl
+
 /-- Secrecy over A for an F1 program: every trace has a secret-free mate with the same
     low observations, and both extension directions match. -/
 theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
@@ -293,7 +325,36 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
     (f1_zeroMsg_idem ℓ) (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hpair0 htr
   have hObs := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
     (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hp'
-  refine ⟨tr', hp'.trace_right, hsec_of hp', (congrArg (fun x => x.2.2.2) hObs).symm,
+  have hSameOf : ∀ {ta tb : List (Option CEv × CSys)},
+      F1PairTrace (F1ZeroMsg ℓ) (F1ZeroMsg ℓ) (M.code p) (M.decl p) h K (M.init p) (M.init p)
+        ta tb →
+      (M.readOf p tb).SameAllocatorChoices (M.readOf p ta) := by
+    intro ta tb hp'
+    have hlist : F1EvCorrList (F1ZeroMsg ℓ)
+        (AB.readRun (M.start p) [] (emitted CEv.emit (ta.map Prod.fst)))
+        (AB.readRun (M.start p) [] (emitted CEv.emit (tb.map Prod.fst))) :=
+      f1_readRun_corr hF hc (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m))
+        (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m))
+        (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hp'
+    obtain ⟨hsz, -, -, -, hcorrEv⟩ := f1_ofList_corr hlist
+    have hEq : (M.readOf p ta).allocRequests = (M.readOf p tb).allocRequests :=
+      allocRequests_eq_of_corr hsz (fun i {a a'} ha ha' => by
+        rcases hcorrEv i ha ha' with ⟨c, m, rfl, rfl⟩ | ⟨rfl, -⟩
+        · exact Or.inl ⟨c, m, F1ZeroMsg ℓ m, rfl, rfl⟩
+        · exact Or.inr rfl)
+        (fun i hi => List.getElem?_eq_none_iff.mpr (by
+          have h1 := List.getElem?_eq_none_iff.mp hi
+          have h2 := F1EvCorrList.length_eq hlist
+          omega))
+        (fun i hi => List.getElem?_eq_none_iff.mpr (by
+          have h1 := List.getElem?_eq_none_iff.mp hi
+          have h2 := F1EvCorrList.length_eq hlist
+          omega))
+    intro i a b ha hb _
+    rw [← hEq] at hb
+    exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))
+  refine ⟨tr', hp'.trace_right, hsec_of hp', hSameOf hp',
+    (congrArg (fun x => x.2.2.2) hObs).symm,
     f1_noiseOf_corr hp', (congrArg Prod.fst hObs).symm, f1_sharedSeen_corr hp',
     (congrArg (fun x => x.2.2.1) hObs).symm, ?_, ?_⟩
   · intro z hz hzext
@@ -309,7 +370,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
       (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm])
       (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m))
       (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hpz
-    exact ⟨tr' ++ suf'', hpz.trace_right, ⟨suf'', rfl⟩, hsec_of hpz,
+    exact ⟨tr' ++ suf'', hpz.trace_right, ⟨suf'', rfl⟩, hsec_of hpz, hSameOf hpz,
       (congrArg (fun x => x.2.2.2) hObsz).symm, f1_noiseOf_corr hpz,
       (congrArg Prod.fst hObsz).symm, f1_sharedSeen_corr hpz,
       (congrArg (fun x => x.2.2.1) hObsz).symm⟩
@@ -325,7 +386,33 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
       (F1PairTraceProb.of_uniform_zeroMsg hF hc hp').append
         (F1PairTraceProb.symm hF hc (F1PairTraceProb.of_uniform_id hF hc hpsuf))
     have hObsZ := f1_pairTraceProb_lowObs hF hdom hdur hc hpzProb
-    exact ⟨tr ++ suf'', hpzProb.trace_left, ⟨suf'', rfl⟩,
+    have hSameProb : (M.readOf p (tr ++ suf'')).SameAllocatorChoices (M.readOf p (tr' ++ suf')) := by
+      have hlistP : F1ProbEvCorrList ℓ
+          (AB.readRun (M.start p) [] (emitted CEv.emit ((tr ++ suf'').map Prod.fst)))
+          (AB.readRun (M.start p) [] (emitted CEv.emit ((tr' ++ suf').map Prod.fst))) :=
+        f1_readRun_corrProb hF hc hpzProb (M.start p) (M.start p) [] []
+          F1ProbEvCorrList.nil
+      have hEq : (M.readOf p (tr' ++ suf')).allocRequests =
+          (M.readOf p (tr ++ suf'')).allocRequests :=
+        allocRequests_eq_of_corr (F1ProbEvCorrList.length_eq hlistP) (fun i {a a'} ha ha' => by
+          obtain ⟨a'', ha'', hc⟩ := F1ProbEvCorrList.getElem_corr hlistP i ha
+          have haa : a'' = a' := Option.some.inj (ha''.symm.trans ha')
+          subst haa
+          rcases hc with ⟨c, m, mv, rfl, rfl, -, -, -, -⟩ | ⟨rfl, -⟩
+          · exact Or.inl ⟨c, m, mv, rfl, rfl⟩
+          · exact Or.inr rfl)
+          (fun i hi => List.getElem?_eq_none_iff.mpr (by
+            have h1 := List.getElem?_eq_none_iff.mp hi
+            have h2 := F1ProbEvCorrList.length_eq hlistP
+            omega))
+          (fun i hi => List.getElem?_eq_none_iff.mpr (by
+            have h1 := List.getElem?_eq_none_iff.mp hi
+            have h2 := F1ProbEvCorrList.length_eq hlistP
+            omega))
+      intro i a b ha hb _
+      rw [← hEq] at hb
+      exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))
+    exact ⟨tr ++ suf'', hpzProb.trace_left, ⟨suf'', rfl⟩, hSameProb,
       (congrArg (fun x => x.2.2.2) hObsZ).symm, f1_noiseOf_corrProb hpzProb,
       (congrArg Prod.fst hObsZ).symm, f1_sharedSeen_corrProb hpzProb,
       (congrArg (fun x => x.2.2.1) hObsZ).symm⟩
