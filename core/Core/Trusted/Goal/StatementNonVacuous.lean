@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Goal.StatementBase
+public import Core.Trusted.Goal.StatementNonVacuous2
 
 /-
   The goal statement: the model is not degenerate (`CodeModel.NonVacuous`), and every accepted program keeps
@@ -97,11 +98,13 @@ open Gabbro.Core.Axiomatic
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
-  (∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ Trace (M.step p h) (M.init p) tr ∧
-    ¬ (M.readOf p tr).SecretsZero (M.decl p).outside ℓ ∧ ∃ c ch q v t,
+  (∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
+    Trace (M.step p h) (M.init p) tr ∧
+    ¬ (M.readOf p tr).SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧ ∃ c ch q v t,
       (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
         (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
-  (∃ p h ℓ x, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ M.execsB p h x ∧ ¬ x.SecretsZero (M.decl p).outside ℓ ∧
+  (∃ p h ℓ x, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ M.execsB p h x ∧
+    ¬ x.SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
     ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ x.lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
       (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
   (∃ p os hw ℓ tr, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
@@ -230,10 +233,11 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (M.simage p).io.blind = true ∧ ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧
     ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
   (∀ j, j < (M.AList "" hwZero []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
-    h.faults = false ∧ ∃
+    h.faults = false ∧ h.cpuFaults = false ∧ ∃
     es u, ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p h es).getD j True) ∧
   (∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
-    WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
+    WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ ∃ x, M.execsB p h x ∧
+      ¬ (M.BList p h x).getD j True) ∧
   (∀ j, j < (sRunList [] (M.simage "") S.shwZero (S.SState.start S.genericOs)).length → ∃ p os hw tr s, ¬ M.accepts p ∧
     WellFormedText p ∧ M.hwOkS p hw ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
@@ -251,262 +255,6 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
           false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
-  (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ ProbNoninterferent (M.code p) (M.decl p) h (M.init p)
-    ℓ (M.lowObs p h ℓ)) ∧
-  (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ ProbNoninterferentB (M.execsB p h) (M.decl p)
-    (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
-  (∃ p h ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧
-    (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs) ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.Valid (M.code p) (M.decl p) h (M.init p) ∧
-    A.BlindAt (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧ A'.BlindAt (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    A.SameLow (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) A') ∧
-  (∃ p h ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧
-    (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs) ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧
-    A.BlindAt (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧ A'.BlindAt (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧
-    A.SameLow (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A') ∧
-  (∃ p, ¬ M.accepts p ∧ ¬ DeclsWellFormed p) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (S.osCatalogue (osOfText p)).isNone) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧
-    ¬ IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
-      (M.decl p).outside (durableOfText p)) []) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
-      (M.decl p).outside (durableOfText p)) []) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ∃ state label,
-    IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
-    ¬ M.Progresses p state label) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ¬ M.Continues p h) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.code p) h (fun c =>
-    (M.decl p).outside c || deviceCtx p c)
-    (deviceCtx p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
-    ∃ x, M.execsB p h x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreadsComm x y) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧
-    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0) ∧
-  (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧
-    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0 (M.initDom p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx
-    p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ¬ SharesKeptB (M.execsB p h) (M.code p) h (fun c =>
-    (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p) (M.decl p).share) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ EffectsFaithful (M.step p h) (M.init p) (sitesOf p)
-    (M.siteOf p)
-      (deviceCtx p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl
-    p).outside
-      (sitesOf p) (M.siteOf p) (deviceCtx p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level
-    (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
-    p).outside (M.decl p).level) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl
-    p).outside) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked
-    (M.execsA p h) (M.decl p).outside k pt) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked
-    (M.execsB p h) (M.decl p).outside k pt) ∧
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p) ∧
-    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    ¬ SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
-      (fun k => M.init (ps.getD k "")) ∧
-    ¬ SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
-        (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
-  (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈
-    ps, WellFormedText p) ∧ w ≠ [] ∧
-    (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧ S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
-    ¬ S.SystemKept (fun k => M.simage (ps.getD k "")) oss hws ps.length w) ∧
-  (∃ p s, ¬ M.accepts p ∧ WellFormedText p ∧ s < (sitesOf p).length ∧ (∃ h, M.rowsHold p h) ∧ ∀ h, M.rowsHold p h →
-    ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
-    ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
-      (deviceCtx p) s) ∧
-  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ s < (sitesOf p).length ∧
-    SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
-    SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p) (deviceCtx p) s) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.EntryBound p) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ Code.Bounded (M.code p)) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ Code.Closed (M.elaborate p)) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none)) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.jump t) → t
-    < deviceBaseOfText p)) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc r t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.branch r
-    t) → t < deviceBaseOfText p)) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc i, pc + 1 = deviceBaseOfText p → (M.code p).instr pc = some i → (∃ t,
-    i = .jump t) ∨ i = .stop)) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ durableMappableS p) ∧
-  (∃ p, ¬ M.accepts p ∧ (stripText? 0 p.toList) = none) ∧
-  (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
-  (∀ p, M.accepts p → ∃ hw os, M.hwOkS p hw ∧ S.OsOk (M.scontract p) os) ∧
-  (∃ p h es u, M.accepts p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    AnswersAsked (emitted CEv.emit es) ∧ (∃ (i : Nat) (c : Ctx) (m : Msg), (emitted CEv.emit es)[i]? = some (Step.recv c
-      m)) ∧
-    (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) ∧
-    (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es)) ∧
-  (∃ p h c n pr r, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
-    (pr : ℚ) < (r : ℚ) ∧ A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
-    (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
-    ∃ k, 0 < probOf (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw
-      hh)) k ∧
-      probOf (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k
-        < 1) ∧
-  (∃ p h c, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
-    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
-    (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf (M.decl p) (M.init p) A
-      (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k ≤ ε)) ∧
-  (∃ p h c b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
-    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
-    ∃ k, 0 < expOf (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ∧
-      expOf (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤ b) ∧
-  (∃ p h q pr r ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
-    (M.decl p).random q = [] ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h
-      (M.init p) ℓ ∧
-    A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAsk (M.decl p) (M.init p) ∧ A'.Blind (M.code p) (M.decl p) h
-      (M.init p) ℓ ∧ Neighbour (M.init p) q A A' ∧
-    (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧ beforeHw hs = hs) ∧
-    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOf (M.decl p) (M.init p) A (fun hs => T (sendsOf hs,
-      sendTimes h hs)) k ≠
-      probOf (M.decl p) (M.init p) A' (fun hs => T (sendsOf hs, sendTimes h hs)) k) ∧
-  (∃ p h q pr r b ℓ, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
-    (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h
-      (M.init p) ℓ ∧
-    (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧ answersAll (beforeHw hs) ≤ b) ∧
-    ∃ hs hs' a a', Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A hs' ∧
-      hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
-      a ≠ a' ∧ answersBut q (beforeHw hs) = answersBut q (beforeHw hs') ∧ advView (M.decl p) h (beforeHw hs) ≠ advView
-        (M.decl p) h (beforeHw hs')) ∧
-  (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
-    (pr : ℚ) < (r : ℚ) ∧ A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧
-    A.OncePerAsk (M.decl p) (M.initDom p) ∧
-    (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
-    ∃ k, 0 < probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom
-      p) c n (beforeHwB hh)) k ∧
-      probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n
-        (beforeHwB hh)) k < 1) ∧
-  (∃ p h c, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
-    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c ∧
-    (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probB (M.decl p) (M.initDom p) A
-      (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k ≤ ε)) ∧
-  (∃ p h c b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
-    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c ∧
-    ∃ k, 0 < expB (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p) (beforeHwB h)).actsOf c : ℚ)) k ∧
-      expB (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p) (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
-  (∃ p h q pr r ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
-    (M.decl p).random q = [] ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h)
-      (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAsk (M.decl p) (M.initDom p) ∧ A'.Blind (M.execsB p h)
-      (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    NeighbourB (M.initDom p) q A A' ∧
-    (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧ beforeHwB
-      hs = hs) ∧
-    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop,
-      probB (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) hs).sends, (lastExec (M.initDom p)
-        hs).sendTimes h.wall h.isolated)) k ≠
-        probB (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) hs).sends, (lastExec (M.initDom p)
-          hs).sendTimes h.wall h.isolated)) k) ∧
-  (∃ p h q pr r b ℓ, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
-    (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h)
-      (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ((lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q).isSome ∧
-      (lastExec (M.initDom p) (beforeHwB hs)).answersAll ≤ b) ∧
-    ∃ hs hs' a a', ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A hs' ∧
-      hs.length = hs'.length ∧ (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q = some a ∧
-      (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q = some a' ∧ a ≠ a' ∧
-      (lastExec (M.initDom p) (beforeHwB hs)).answersBut q = (lastExec (M.initDom p) (beforeHwB hs')).answersBut q ∧
-      (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall h.isolated) ≠ (beforeHwB hs').map (viewB (M.decl p)
-        h.outsideTouches h.wall h.isolated)) ∧
-  (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.BlindS (M.simage p) os hw ℓ A A ∧
-    S.BlindS (M.simage p) os hw ℓ A' A' ∧ S.BlindS (M.simage p) os hw ℓ A A' ∧
-    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h) ∧
-  (∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ (pr : ℚ) < (r : ℚ) ∧ S.ValidS (M.simage p) os hw A ∧
-    ∃ m, 0 < S.probS (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m ∧
-      S.probS (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m < 1) ∧
-  (∃ p os hw c, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (M.simage p).decl.terminates c = true ∧ S.ValidS (M.simage p) os hw A ∧
-    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
-    (∀ ε : ℚ, 0 < ε → ∃ n, ∀ m, S.probS (M.simage p) os hw A
-      (fun hh => S.WithoutEndS (M.simage p) os c n (S.beforeHwS hh)) m ≤ ε)) ∧
-  (∃ p os hw c b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (M.simage p).decl.expected c = some b ∧ S.ValidS (M.simage p) os hw A ∧
-    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
-    ∃ m, 0 < S.expS (M.simage p) os hw A (fun hh => (S.stepsOfS (M.simage p) os c (S.beforeHwS hh) : ℚ)) m ∧
-      S.expS (M.simage p) os hw A (fun hh => (S.stepsOfS (M.simage p) os c (S.beforeHwS hh) : ℚ)) m ≤ b) ∧
-  (∃ p os hw q pr r ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
-    S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.NeighbourS (M.simage p) q A A' ∧
-    S.BlindS (M.simage p) os hw ℓ A A ∧ S.BlindS (M.simage p) os hw ℓ A' A' ∧ S.PayloadBlindS (M.simage p) os hw ℓ A ∧
-    S.PayloadBlindS (M.simage p) os hw ℓ A' ∧
-    (∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h ∧ S.beforeHwS h = h) ∧
-    ∃ m, ∃ T : List S.SObs → Prop,
-      S.probS (M.simage p) os hw A (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os (S.beforeHwS h)))) m ≠
-        S.probS (M.simage p) os hw A' (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os (S.beforeHwS h)))) m) ∧
-  (∃ p os hw q pr r b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (M.simage p).decl.guess q = some (pr, r, b) ∧ (M.simage p).decl.random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    S.ValidS (M.simage p) os hw A ∧ S.BlindS (M.simage p) os hw 0 A A ∧ S.PayloadBlindS (M.simage p) os hw 0 A ∧
-    (∃ h, S.ReachedS (M.simage p) os hw A h ∧ (S.firstAnswerS (M.simage p) q (S.beforeHwS h)).isSome ∧ S.answersAllS
-      (M.simage p) (S.beforeHwS h) ≤ b) ∧
-    ∃ h h' a a', S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A h' ∧ h.length = h'.length ∧
-      S.firstAnswerS (M.simage p) q (S.beforeHwS h) = some a ∧ S.firstAnswerS (M.simage p) q (S.beforeHwS h') = some a'
-        ∧
-      a ≠ a' ∧ S.answersButS (M.simage p) os q (S.beforeHwS h) = S.answersButS (M.simage p) os q (S.beforeHwS h') ∧
-      S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠ S.observe (M.simage p) hw 0 (S.traceOf os
-        (S.beforeHwS h'))) ∧
-  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧
-  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (implB (fun x => ∃ w, M.execsB p { h with
-    isolated := fun _ => false, wall := w } x) (M.decl p).outside (durableOfText p)) []) ∧
-  (∃ p os hw, ∃ tr : S.STrace, ∃ s, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ hw.sampling = true ∧
-    S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
-    S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ (∀ c, IdealRun.Done (S.implS (M.simage p) os hw) c s) ∧
-    (∃ pre post j a₁ a₂ r v, ∃ s₁ s₂ s₃ : S.SState,
-      tr = pre ++ (s₁, .exec j a₁) :: (s₂, .sampled (.reg j r) v) :: (s₃, .exec j a₂) :: post ∧
-      (S.implS (M.simage p) os hw).visible (some (.exec j a₁, S.touchedWords (M.simage p) os s₁ (.exec j a₁))) = false ∧
-      ¬ IdealRun.Done (S.implS (M.simage p) os hw) j s₂) ∧
-    ((tr.map fun q => some (q.2, S.touchedWords (M.simage p) os q.1 q.2)).filter
-      (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
-  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
-    (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) → ∃ p h, M.accepts p ∧
-    M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx =
-    r.ctorIdx) ∧
-  (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → (∀ c v, e ≠ .clockRead c v) → ∃ p h, M.accepts p ∧ M.rowsHold p h
-    ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
-    e'.ctorIdx = e.ctorIdx) ∧
-  (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
-    Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
-    ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
-  ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc ds, M.execsB p h x ∧
-    x.event i = some (.spec c pc n cell w sc ds) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc
-
+  M.NonVacuousRest
 
 end Gabbro.Core.Goal

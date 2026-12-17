@@ -226,7 +226,7 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
       b0 + 512 ≤ 2 ^ 64 ∧
       (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
         b + sz ≤ b0 ∨ b0 + 512 ≤ b) ∧
-      (∀ gen, ¬ x.BlockedAt b0 gen i) ∧
+      (∀ gen, ¬ ∃ sz st, x.cellsAt i b0 = some (sz, gen, st) ∧ st ≠ CellState.freed) ∧
       (∀ b n, x.durRegion = some (b, n) → b0 + 512 ≤ b ∨ b + n ≤ b0 ∨ (b0 = b ∧ 512 = n)))
     (hup : ∀ j e, j < i → x.event j = some e → BEventFormMem base e)
     (hcapContra : ∀ b g owner d shp a,
