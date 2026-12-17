@@ -403,7 +403,7 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+      · exact ⟨fun _ => hu.capLive1.1 (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
@@ -594,12 +594,10 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     refine ⟨?_, ?_⟩
     · exact (inv_allocSStepGen hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hlbS hphase (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hphase).1
+        hdisj hfreebase hfit hlbS hphase).1
     · intro st hst
       simp only [Option.some.injEq] at hst
       subst hst
       exact (inv_allocSStepGen hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hlbS hphase (fun _ _ => rfl) rfl
-        hdisj hfreebase hfit hphase).2
+        hdisj hfreebase hfit hlbS hphase).2
 end Gabbro.Core.Goal.M1
