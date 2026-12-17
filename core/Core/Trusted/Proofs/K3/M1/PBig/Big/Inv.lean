@@ -119,7 +119,7 @@ structure PBigInv (u : CSys) : Prop where
       (pBigBase + 111 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 119) ∨
       (u.ctl 0).pc = pBigBase + 122 → CapLive u.ref ((u.ctl 0).cap 1) .data 0) ∧
     ((pBigBase + 8 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 16) ∨
-    (u.ctl 0).pc = pBigBase + 20 ∨ (u.ctl 0).pc = pBigBase + 21) ∨
+    (u.ctl 0).pc = pBigBase + 20 ∨ (u.ctl 0).pc = pBigBase + 21 ∨
     (pBigBase + 131 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 133) →
       CapLive u.ref ((u.ctl 0).cap 1) .key 3) ∧
     (pBigBase + 114 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 120 → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
@@ -242,7 +242,7 @@ theorem foldl_or_mem {l : List (Nat × Nat)} :
     have ha' : (a ||| e.1) = 0 ∨ (a ||| e.1) = 1 <<< 64 := by
       rcases ha with rfl | rfl <;> rcases he with h | h <;> rw [h] <;>
         simp only [Nat.or_zero, Nat.zero_or, Nat.or_self] <;>
-        first | exact Or.inl rfl | exact Or.inr rfl
+        first | exact Or.inl rfl | exact Or.inr rfl | exact True.intro
     exact ih ha' (fun e' he' => hl e' (List.mem_cons_of_mem _ he'))
 
 /-- The open-control label of a control whose branch labels lie in `{0, 1 <<< 64}` lies
@@ -256,7 +256,7 @@ theorem joinLabel_mem {a b : Nat} (ha : a = 0 ∨ a = 1 <<< 64)
     (hb : b = 0 ∨ b = 1 <<< 64) : joinLabel a b = 0 ∨ joinLabel a b = 1 <<< 64 := by
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
     simp only [joinLabel, Nat.or_zero, Nat.zero_or, Nat.or_self] <;>
-    first | exact Or.inl rfl | exact Or.inr rfl
+    first | exact Or.inl rfl | exact Or.inr rfl | exact True.intro
 
 /-- The start state of `p_big` keeps the invariant. -/
 theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
