@@ -60,6 +60,8 @@ theorem mem_sinceStart_aux {base : Nat} {u : CSys} (hu : MemInv base u)
     · exfalso; omega
     · exfalso; omega
 
+    · exfalso; omega
+    · exfalso; omega
 /-- At every event of a `p_mem` step, the next state keeps the since-start fact and
     the emitted steps are crash-scoped. -/
 theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
@@ -195,7 +197,7 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
         have hcapEq : cap = ⟨b, g, true⟩ := (Option.some.inj hcapu).symm
         subst hcapEq
         exact ⟨hP b g hcap cellb hcellsb hstateb, cellb, hcellsb, hgenb⟩
-      · intro _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
+      · intro _ _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
         rw [F.durableF] at hd
         cases hd
   · have hemit : CEv.emit (some (.act 0 (some (.access 0 ⟨b, g, true⟩
@@ -234,7 +236,7 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
         have hcapEq : cap = ⟨b, g, true⟩ := (Option.some.inj hcapu).symm
         subst hcapEq
         exact ⟨hP b g hcap cellb hcellsb hstateb, cellb, hcellsb, hgenb⟩
-      · intro _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
+      · intro _ _ _ _ _ _ _ _ _ _ _ _ hst hd _ _
         rw [F.durableF] at hd
         cases hd
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
