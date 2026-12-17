@@ -231,7 +231,9 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
       have crash_case : e.untimed = .crash → phaseOf (s ++ [e]) = .p0 →
           SegResultB h s0 s acc e ls t := by
         intro hcrash hφu0
-        obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls hlenlt hφu0 hpathrest
+        obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls hlenlt hφu0
+          (readsAnswerSinceCrash_snoc hrc (Or.inr (by
+            cases e <;> simp only [Ev.untimed, ↓reduceCtorEq] at hcrash ⊢))) hpathrest
         have hv : e.shown (fun _ => false) none s = true := hv_of_form hcrash (shown_crash s)
         have hactor := actor_none hcrash rfl
         have hshown_crash : (MB0 h).shown
@@ -355,7 +357,10 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               ⟨(by intro hcon; cases hcon), ⟨1, hup1, le_refl 1⟩,
                 done_p0_mb0 hf hc hφu0⟩
             obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-              ihmain ls hlenlt hφu0 hpathrest
+              ihmain ls hlenlt hφu0
+                (readsAnswerSinceCrash_snoc hrc (Or.inl (by
+                  cases e <;> simp only [Ev.untimed, Ev.readsAnswer, ↓reduceCtorEq] at htouch ⊢)))
+                hpathrest
             refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc)
               hrun', hequiv', ?_⟩
             have hshown_touch : (MB0 h).shown
@@ -451,7 +456,8 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           have hactor := actor_none hform hof
           obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls' hlen' hφu
             (readsAnswerSinceCrash_snoc hrc (Or.inl (by
-              cases e <;> simp only [Ev.untimed, Ev.ofEnv, Ev.readsAnswer, ↓reduceCtorEq] at hform hof ⊢)))
+              cases e <;> simp only [Ev.readsAnswer, ↓reduceCtorEq] <;> rw [hform] at hof <;>
+                simp only [Ev.untimed, Ev.ofEnv, ↓reduceCtorEq] at hof)))
             hpathrest
           refine ⟨t', _, IRun.cons (IStep.env hstep hactor) (fun c _ hc => by cases hc)
             hrun', hequiv', ?_⟩
