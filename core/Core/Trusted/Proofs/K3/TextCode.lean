@@ -33,7 +33,7 @@ theorem stripText?_zero_isSome {cs : List Char}
 /-- The text of `p0` strips. -/
 theorem p0_stripSome : (stripText? 0 p0.toList).isSome = true := by
   apply stripText?_zero_isSome
-  have hchars := no_bad_chars_joinLines_printTextOf p0Stmts_textOk
+  have hchars := M1.no_bad_chars_joinLines_printTextOf p0Stmts_textOk
   have hlist : p0.toList = joinLines ((p0D.map fun d => joinWords (printDeclWords d)) ++
       (p0Stmts.map fun s => joinWords (printStmt s))) :=
     String.toList_ofList
@@ -108,6 +108,7 @@ theorem p0_placed : placed p0 =
     List.getElem?_cons_succ]
   simp only [Option.map_some, Option.getD_some, lineFragment, Stmt.relocate_id haddr,
     elaborateStmt_p0Send]
+  rfl
 
 /-- The line of each address of `p0`. -/
 theorem p0_lineOfAddr : ∀ pc, lineOfAddr p0 pc =
@@ -129,10 +130,12 @@ theorem p0_lineOfAddr : ∀ pc, lineOfAddr p0 pc =
             (some (.jump 3), some 4)] : List (Option Instr × Option Nat))[pc]? =
             some (none, none) := by
         by_cases hlt : pc < 5
-        · interval_cases pc <;> first
-            | exact Or.inr rfl
-            | exact absurd rfl h3
-            | exact absurd rfl h4
+        · by_cases hlt3 : pc < 3
+          · rcases (show pc = 0 ∨ pc = 1 ∨ pc = 2 by omega) with rfl | rfl | rfl <;>
+              exact Or.inr rfl
+          · rcases (show pc = 3 ∨ pc = 4 by omega) with rfl | rfl
+            · exact absurd rfl h3
+            · exact absurd rfl h4
         · exact Or.inl (List.getElem?_eq_none_iff.mpr (by simp only [List.length_cons,
             List.length_nil]; omega))
       rcases hnone with hnone | hnone <;>
@@ -163,9 +166,10 @@ theorem p0_siteOfText : siteOfText p0 3 = some 0 ∧ ∀ pc, pc ≠ 3 → siteOf
         simp only [siteOfText, p0_progLines, hdiff,
           if_neg (show ¬ ((4 : Nat) < 3) from by omega), h13, List.getElem?_cons_succ,
           List.getElem?_cons_zero, lineSites_p0JumpLine, List.isEmpty_nil, ite_true]
-      · have hnone : ([p0SendLine, p0JumpLine] : List (List Char))[pc - 3]? = none :=
-          List.getElem?_eq_none_iff.mpr (by simp only [List.length_cons, List.length_nil];
-            omega)
+      · have hnone : ([p0SendLine, p0JumpLine] : List (List Char))[pc - 3]? = none := by
+          apply List.getElem?_eq_none_iff.mpr
+          simp only [List.length_cons, List.length_nil]
+          omega
         simp only [siteOfText, p0_progLines, hdiff,
           if_neg (show ¬ (pc < 3) from by omega), hnone]
 
@@ -206,7 +210,7 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
         [p0SendLine, p0JumpLine] := by
       simp only [p0D, List.map_cons, List.map_nil, List.cons_append, List.dropWhile_cons,
         headerLine_joinWords_printDeclWords, if_true, headerLine_p0SendLine,
-        Bool.false_eq_true, ↓reduceIte]
+        Bool.false_eq_true, ↓reduceIte, List.nil_append]
     rw [hdrop] at hl
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
     have hsend : declareLine p0SendLine = false := by
@@ -226,7 +230,9 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
         reduceCtorEq, DeclLine.row.injEq, exists_false, false_and, and_false, not_false_eq_true,
         List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil,
         List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try omega) <;> (try contradiction))
+      (try rcases ‹_ ∨ _ ∨ _› with rfl | rfl | rfl) <;>
+      (try rcases ‹_ ∨ _› with rfl | rfl) <;>
+      (try omega) <;> (try contradiction) <;> (try rfl))
 
 /-- A jump line reads when its target reaches an instruction (stated over variables, so the decision
     inside `lineReads` stays open). -/

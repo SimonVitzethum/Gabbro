@@ -153,10 +153,12 @@ theorem p0_code_instr : ∀ pc, (M0.code p0).instr pc =
             (some (.jump 3), some 4)] : List (Option Instr × Option Nat))[pc]? =
             some (none, none) := by
         by_cases hlt : pc < 5
-        · interval_cases pc <;> first
-            | exact Or.inr rfl
-            | exact absurd rfl h3
-            | exact absurd rfl h4
+        · by_cases hlt3 : pc < 3
+          · rcases (show pc = 0 ∨ pc = 1 ∨ pc = 2 by omega) with rfl | rfl | rfl <;>
+              exact Or.inr rfl
+          · rcases (show pc = 3 ∨ pc = 4 by omega) with rfl | rfl
+            · exact absurd rfl h3
+            · exact absurd rfl h4
         · exact Or.inl (List.getElem?_eq_none_iff.mpr (by simp only [List.length_cons,
             List.length_nil]; omega))
       rcases hnone with hnone | hnone <;>
