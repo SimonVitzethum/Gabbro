@@ -87,17 +87,18 @@ theorem implB_mid_grouping_erfuellbar :
       have key : ∀ pc, ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) pc → False := by
         intro pc h
         induction h with
-        | here hi _ => cases hi
-        | step _ _ ih => exact ih
-        | stepT _ ih => exact ih
+        | here pc i hi _ => cases hi
+        | step pc q i _ _ ih => exact ih
+        | stepT pc t _ ih => exact ih
       exact key 0 hpc
     change (0 == 0 && openInstr (fun _ => false)
         [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] 0 &&
       !readsAnswerSinceCrash [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] 0 &&
       !@decide (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
         (Classical.propDecidable _)) = true
-    rw [decide_eq_false hnr]
-    rfl
+    have hd : @decide (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
+        (Classical.propDecidable _) = false := decide_eq_false hnr
+    rw [hd]
   refine ⟨List.cons_ne_nil _ _, ⟨1, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), Nat.le_refl _⟩, ?_⟩
