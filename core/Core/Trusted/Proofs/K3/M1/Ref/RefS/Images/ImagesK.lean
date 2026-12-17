@@ -164,7 +164,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
     show S.genericOs.blocks 0 inOutAdvT1.args = true
     rfl
   have hstep1 : S.SStep img.code S.genericOs hw inOutAdvS1 (.wait 0) inOutAdvS2 :=
-    S.SStep.wait ht1 ht1done (by rw [ht1rip]; exact hcode1) hblocks1 ht1blocked
+    S.SStep.wait ht1 ht1done (by rw [ht1rip]; exact hcode1) hblocks1 ht1blocked (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   have ht2rip : inOutAdvT2.rip = 1 := rfl
   have ht2rax : inOutAdvT2.reg .rax = 0 := rfl
   have ht2done : inOutAdvT2.done = false := ht1done

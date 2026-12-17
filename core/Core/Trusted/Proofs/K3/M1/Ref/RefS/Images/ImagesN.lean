@@ -414,7 +414,7 @@ theorem port6_concrete {img : S.SImage}
         simp only [List.length_nil]
         omega)
       (fun h => by cases h)
-      (fun o r _ => Or.inl hspd)
+      (fun o r _ => Or.inl hspd) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   have hmem7 : S.read64 s3.mem 60 = 7 := by
     show S.read64 (S.write64 s2.mem (t2.addr ⟨.rbx, 0⟩) (t2.reg .rax)) 60 = 7
     rw [ht2addr, ht2rax]
