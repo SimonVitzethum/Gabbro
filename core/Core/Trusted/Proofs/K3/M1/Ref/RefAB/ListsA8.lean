@@ -280,6 +280,28 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
   · rw [href]
     rfl
 
+/-- One `AllReach` step forward: the address is the target, or the next address on
+    reaches it. -/
+theorem allReach_next {code : Code} {j pc q : Nat} {i : Instr}
+    (h : code.AllReach j pc) (hi : code.instr pc = some i) (hq : q ∈ i.succs pc) :
+    pc = j ∨ code.AllReach j q := by
+  cases h with
+  | here => exact Or.inl rfl
+  | step _ hi' _ hall =>
+    rw [hi] at hi'
+    cases hi'
+    exact Or.inr (hall q hq)
+
+/-- A nearest join is the value of `joinAt` at its branch. -/
+theorem code_joinAt_of_isJoin {code : Code} {b j : Nat} (h : code.IsJoin b j) :
+    code.joinAt b = some j := by
+  have hex : ∃ j', code.IsJoin b j' := ⟨j, h⟩
+  have hch : code.IsJoin b (Classical.choose hex) := Classical.choose_spec hex
+  have heq : Classical.choose hex = j :=
+    le_antisymm (hch.2 j h) (h.2 _ hch)
+  unfold Code.joinAt
+  rw [dif_pos hex, heq]
+
 /-- The header of the memory-limit refuter: domain `0` may hold `1` word. -/
 def r16D : List DeclLine := [.memLimit 0 1]
 
