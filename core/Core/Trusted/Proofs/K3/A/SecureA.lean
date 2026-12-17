@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.A.ReplayA
+public import Core.Trusted.Proofs.K3.M1.DeclOf
 
 @[expose] public section
 
