@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
+public import Core.Trusted.Proofs.Ref.Independent.RunsErasure
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 
 /-
@@ -165,6 +166,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
+/-- Spawning a running context again breaks only confinement. -/
 theorem indep_confinement : IndependentLeg 6 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runConfinement, ?_, fun i hi hne => ?_⟩
   · intro h

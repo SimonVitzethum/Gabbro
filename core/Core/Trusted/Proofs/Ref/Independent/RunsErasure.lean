@@ -96,6 +96,5 @@ theorem indep_erasure : IndependentLeg 5 := by
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
-/-- Spawning a running context again breaks only confinement. -/
 
 end Gabbro.Core.Ref

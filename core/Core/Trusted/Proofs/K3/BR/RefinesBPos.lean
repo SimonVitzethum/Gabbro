@@ -134,6 +134,7 @@ theorem equiv_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
         shown_eq_of_map_untimed (by simp only [List.map_append, hm.symm]) rfl outside dur
       rw [hseen]
       exact h2 k e₁ e₂ hx1 hx2
+/-- Every run at `p0` from a prefix at phase `p0` groups into ideal units and environment steps. -/
 theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ (ls : List (Option (MB0 h).Label)) {s t : List Ev}, phaseOf s = .p0 →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
