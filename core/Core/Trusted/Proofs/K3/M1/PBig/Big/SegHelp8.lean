@@ -17,17 +17,17 @@ open Gabbro.Core.Goal
   caller, which knows the allocation outcome.
 -/
 
-/-- Setting a status register of context `0` keeps the invariant, given the stored label
-    lies in `{0, 1 <<< 64}` and the failure facts at the new state. -/
-theorem pBigInv_setSt {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (Ctx × Domain × Nat)} {lA : Ctl}
-    {st val lb : Nat} (hu : PBigInv ⟨R, upd C 0 lA, U, T⟩) (hst : st ≠ 6)
+/-- Setting register `9` of context `0` keeps the invariant, given the stored label lies
+    in `{0, 1 <<< 64}` and the failure facts at the new state. -/
+theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (Ctx × Domain × Nat)} {lA : Ctl}
+    {val lb : Nat} (hu : PBigInv ⟨R, upd C 0 lA, U, T⟩)
     (hlb : lb = 0 ∨ lb = 1 <<< 64)
-    (hfail : PBigFailAt ((upd C 0 (lA.set st val lb) 0).pc)
-      ⟨R, upd C 0 (lA.set st val lb), U, T⟩) :
-    PBigInv ⟨R, upd C 0 (lA.set st val lb), U, T⟩ := by
+    (hfail : PBigFailAt ((upd C 0 (lA.set 9 val lb) 0).pc)
+      ⟨R, upd C 0 (lA.set 9 val lb), U, T⟩) :
+    PBigInv ⟨R, upd C 0 (lA.set 9 val lb), U, T⟩ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, hlabs, hrel, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
     h22, h23, h24, h25, h26, h27, h28⟩ := hu
-  refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, ?_⟩, h12, h13, h14, h15, h16, h17,
+  refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail⟩
   · intro c hc
     have hp := h3.2.2 c hc
@@ -42,28 +42,17 @@ theorem pBigInv_setSt {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List 
       rw [updAtSelf] at hl
       rw [updAtSelf]
       refine ⟨?_, hl.2.1, hl.2.2.1, hl.2.2.2⟩
-      show upd lA.lab st lb r = 0 ∨ upd lA.lab st lb r = 1 <<< 64
-      by_cases hr : r = st
-      · rw [hr, updAtSelf]
+      show upd lA.lab 9 lb r = 0 ∨ upd lA.lab 9 lb r = 1 <<< 64
+      by_cases hr9 : r = 9
+      · rw [hr9, updAtSelf]
         exact hlb
-      · rw [updAtOther _ _ hr]
+      · rw [updAtOther _ _ hr9]
         exact hl.1
     · have hl := hlabs c r
       dsimp only at hl ⊢
       rw [updAtOther _ _ hc] at hl
       rw [updAtOther _ _ hc]
       exact hl
-  · intro h
-    have hold := hrel.2 h
-    refine ⟨?_, ?_⟩
-    · show (lA.set st val lb).rel 6 = true
-      simp only [Ctl.set]
-      rw [updAtOther _ _ hst]
-      exact hold.1
-    · show (lA.set st val lb).reg 6 < 2 ^ 64
-      simp only [Ctl.set]
-      rw [updAtOther _ _ hst]
-      exact hold.2
   · intro c r hr6
     by_cases hc : c = 0
     · subst hc
@@ -71,10 +60,64 @@ theorem pBigInv_setSt {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List 
       dsimp only at hl ⊢
       rw [updAtSelf] at hl
       rw [updAtSelf]
-      show upd lA.rel st false r = false
-      by_cases hr : r = st
-      · rw [hr, updAtSelf]
-      · rw [updAtOther _ _ hr]
+      show upd lA.rel 9 false r = false
+      by_cases hr9 : r = 9
+      · rw [hr9, updAtSelf]
+      · rw [updAtOther _ _ hr9]
+        exact hl
+    · have hl := hrel.1 c r hr6
+      dsimp only at hl ⊢
+      rw [updAtOther _ _ hc] at hl
+      rw [updAtOther _ _ hc]
+      exact hl
+
+/-- Setting register `8` of context `0` keeps the invariant, given the stored label lies
+    in `{0, 1 <<< 64}` and the failure facts at the new state. -/
+theorem pBigInv_set8 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (Ctx × Domain × Nat)} {lA : Ctl}
+    {val lb : Nat} (hu : PBigInv ⟨R, upd C 0 lA, U, T⟩)
+    (hlb : lb = 0 ∨ lb = 1 <<< 64)
+    (hfail : PBigFailAt ((upd C 0 (lA.set 8 val lb) 0).pc)
+      ⟨R, upd C 0 (lA.set 8 val lb), U, T⟩) :
+    PBigInv ⟨R, upd C 0 (lA.set 8 val lb), U, T⟩ := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, hlabs, hrel, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
+    h22, h23, h24, h25, h26, h27, h28⟩ := hu
+  refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail⟩
+  · intro c hc
+    have hp := h3.2.2 c hc
+    dsimp only at hp ⊢
+    rw [updAtOther _ _ hc] at hp ⊢
+    exact hp
+  · intro c r
+    by_cases hc : c = 0
+    · subst hc
+      have hl := hlabs 0 r
+      dsimp only at hl ⊢
+      rw [updAtSelf] at hl
+      rw [updAtSelf]
+      refine ⟨?_, hl.2.1, hl.2.2.1, hl.2.2.2⟩
+      show upd lA.lab 8 lb r = 0 ∨ upd lA.lab 8 lb r = 1 <<< 64
+      by_cases hr8 : r = 8
+      · rw [hr8, updAtSelf]
+        exact hlb
+      · rw [updAtOther _ _ hr8]
+        exact hl.1
+    · have hl := hlabs c r
+      dsimp only at hl ⊢
+      rw [updAtOther _ _ hc] at hl
+      rw [updAtOther _ _ hc]
+      exact hl
+  · intro c r hr6
+    by_cases hc : c = 0
+    · subst hc
+      have hl := hrel.1 0 r hr6
+      dsimp only at hl ⊢
+      rw [updAtSelf] at hl
+      rw [updAtSelf]
+      show upd lA.rel 8 false r = false
+      by_cases hr8 : r = 8
+      · rw [hr8, updAtSelf]
+      · rw [updAtOther _ _ hr8]
         exact hl
     · have hl := hrel.1 c r hr6
       dsimp only at hl ⊢
