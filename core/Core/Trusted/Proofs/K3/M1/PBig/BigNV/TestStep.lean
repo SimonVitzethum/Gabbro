@@ -41,14 +41,14 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
       {u.ctl 0 with pc := (u.ctl 0).pc}
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step] :=
-    ⟨_, _, Transient.step hinstr (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr hc; cases hc)
+    ⟨_, _, Transient.step hinstr (by rfl) (by rfl) (by intro cr hc; cases hc)
       (@Exec.const h u.ref 0 _ _ u.wallTimeline 5 1) Transient.stop⟩
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep := CStep.spec hfin hout0 hstarted0 hended0 rfl (by omega) htrans
   have hstepM : M.step p_big h u _ _ := hstep
   exact ⟨p_big, h, hacc, hrows, u, _, 0, _, 1, _, w', .step, [.step], ds',
     hreach, hstepM, List.mem_cons_self,
-    rfl, by simp only [TakenWhole, choiceRuns, List.filter_cons, List.length_cons, List.getLast?_cons]⟩
+    rfl, ⟨rfl, by omega, rfl⟩⟩
 
 
 end Gabbro.Core.Goal.M1
