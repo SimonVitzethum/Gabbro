@@ -276,7 +276,7 @@ theorem k3m1_p_blind_flowsA {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
     `0` sees. -/
 theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
     (hacc : M.accepts p_secret) :
-    ∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ Trace (M.step p h) (M.init p) tr ∧
+    ∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ Trace (M.step p h) (M.init p) tr ∧
       ¬ (M.readOf p tr).SecretsZero (M.decl p).outside ℓ ∧
       ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside
         h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ := by
@@ -313,7 +313,7 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
         afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
         (M.init p_secret).uarch, (M.init p_secret).timeline⟩),
      (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v2)],
-    hacc, hrows, Trace.cons hstep1 (Trace.cons hstep2 (Trace.nil v2)), ?_, ?_⟩
+    hacc, hrows, hf, Trace.cons hstep1 (Trace.cons hstep2 (Trace.nil v2)), ?_, ?_⟩
   · intro hsz
     have hev0 : (M.readOf p_secret
         [(some (.env (.recv 0 ⟨0, 1, 1⟩)),
