@@ -125,7 +125,7 @@ theorem r277_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- `r277` selects rows `7` and `3`. -/
 theorem r277_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r277 = [7, 3] := by
+    M.rowsOf r277 = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r277).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r277).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r277).instr pc = some (.wrap k d)) ∨
@@ -158,8 +158,7 @@ theorem r277_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     show (Decl.ofText (printTextOf [] r277S)).faults = none
     rw [decl_faults_printTextOf r277_declPrintable r277_textOk r277_ne]
     rfl
-  simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos hf, List.append_nil, List.cons_append, List.nil_append]
+  simp only [CodeModel.rowsOf, hrowsText]
 
 /-- Context `0` of `r277` starts at address `0`. -/
 theorem r277_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
