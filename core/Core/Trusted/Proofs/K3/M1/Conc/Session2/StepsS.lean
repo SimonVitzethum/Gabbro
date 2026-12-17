@@ -121,7 +121,7 @@ theorem step_call_in {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = true)
     (hoffer : (0, 0) ∈ s.offer)
     (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0)
-    (hbufT : t.buf = []) :
+    (hbufT : t.buf = []) (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.call 0 (t.reg .rax) t.args 0 [])
       (S.callState S.genericOs hw s 0 t 0 []) := by
   have hstop : S.genericOs.stops (t.reg .rax) t.args ≠ some 0 := by
@@ -135,7 +135,7 @@ theorem step_call_in {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     change (if t.reg .rax = 3 then some (t.args.getD 0 0, t.args.getD 1 0) else none) = none
     rw [if_neg (by omega)]
   refine S.SStep.call hth hdone hcode hstop (fun h => ?_) (fun n hn => ?_)
-    (fun _ => ⟨hblocked, ?_⟩) (by omega) (fun p hp => by cases hp) ?_
+    (fun _ => ⟨hblocked, ?_⟩) (by omega) (fun p hp => by cases hp) ?_ hstopn
   · rw [hspawn] at h
     cases h
   · rw [hbuf] at hn
@@ -157,7 +157,7 @@ theorem step_call_out {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0
     (hth : s.threads 0 = some t) (hdone : t.done = false)
     (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 1)
     (hrdi : t.reg .rdi = 0) (hrsi : t.reg .rsi = 0) (hr8 : t.reg .r8 = 0)
-    (hbufT : t.buf = []) :
+    (hbufT : t.buf = []) (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.call 0 (t.reg .rax) t.args 0 [])
       (S.callState S.genericOs hw s 0 t 0 []) := by
   have hstop : S.genericOs.stops (t.reg .rax) t.args ≠ some 0 := by
@@ -174,7 +174,7 @@ theorem step_call_out {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0
     change (t.reg .rax == 0) = false
     rw [hrax]; rfl
   refine S.SStep.call hth hdone hcode hstop (fun h => ?_) (fun n hn => ?_)
-    (fun h => ?_) (by omega) (fun p hp => by cases hp) ?_
+    (fun h => ?_) (by omega) (fun p hp => by cases hp) ?_ hstopn
   · rw [hspawn] at h
     cases h
   · rw [hbuf] at hn
