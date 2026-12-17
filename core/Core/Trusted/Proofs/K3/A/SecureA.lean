@@ -118,20 +118,11 @@ theorem readOf_secretsZero_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
       List.mem_of_getElem? hev
     exact ((hform _ hmem).2 hh e a d rfl).elim
   · intro i c b sz g o l k pu du ly shp hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M0.start p0) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    exact absurd hout (by decide)
   · intro i c d hh a hev hout _ _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M0.start p0) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    exact absurd hout (by decide)
   · intro i c d hh hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M0.start p0) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    exact ((hform _ hmem).2 hh e a d rfl).elim
+    exact absurd hout (by decide)
 
 /-- Secrecy over machine A for `p0`, by the identity pairing: every trace is its own secret-free
     match, and every extension matches itself. -/
