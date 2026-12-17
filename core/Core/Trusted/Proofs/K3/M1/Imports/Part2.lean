@@ -222,5 +222,7 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34TextG
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34TextP
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Thread
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Thread2
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.CondLow
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.CondMid
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3
