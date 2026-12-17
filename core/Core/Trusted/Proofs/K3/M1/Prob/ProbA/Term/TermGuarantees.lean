@@ -77,12 +77,12 @@ theorem term_instr_cases : ∀ pc i, (elaborateText p_term).instr pc = some i �
     (pc = 3 ∧ i = .ask 0) ∨ (pc = 4 ∧ i = .const 3 0) ∨
     (pc = 5 ∧ i = .const 4 10) ∨ (pc = 6 ∧ i = .const 5 1) ∨
     (pc = 7 ∧ i = .take 1 0) ∨ (pc = 8 ∧ i = .msgPayload 2 1) ∨
-    (pc = 9 ∧ i = .branch 2 13) ∨ (pc = 10 ∧ i = .arith .add 3 3 5) ∨
-    (pc = 11 ∧ i = .arith .sub 6 4 3) ∨ (pc = 12 ∧ i = .branch 6 7) ∨
-    (pc = 13 ∧ i = .stop) := by
+    (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
+    (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
+    (pc = 17 ∧ i = .stop) := by
   intro pc i hi
   rw [term_instr_elab] at hi
-  by_cases hlt : pc < 14
+  by_cases hlt : pc < 18
   · interval_cases pc <;>
       norm_num at hi <;>
       first
@@ -112,17 +112,17 @@ theorem term_instr_cases : ∀ pc i, (elaborateText p_term).instr pc = some i �
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, hi.symm⟩))))))))))
         | cases hi
-  · have n3 : ¬ pc = 3 := by omega
-    have n4 : ¬ pc = 4 := by omega
-    have n5 : ¬ pc = 5 := by omega
-    have n6 : ¬ pc = 6 := by omega
-    have n7 : ¬ pc = 7 := by omega
-    have n8 : ¬ pc = 8 := by omega
-    have n9 : ¬ pc = 9 := by omega
-    have n10 : ¬ pc = 10 := by omega
-    have n11 : ¬ pc = 11 := by omega
-    have n12 : ¬ pc = 12 := by omega
-    have n13 : ¬ pc = 13 := by omega
+  · have n3 : ¬ pc = 7 := by omega
+    have n4 : ¬ pc = 8 := by omega
+    have n5 : ¬ pc = 9 := by omega
+    have n6 : ¬ pc = 10 := by omega
+    have n7 : ¬ pc = 11 := by omega
+    have n8 : ¬ pc = 12 := by omega
+    have n9 : ¬ pc = 13 := by omega
+    have n10 : ¬ pc = 14 := by omega
+    have n11 : ¬ pc = 15 := by omega
+    have n12 : ¬ pc = 16 := by omega
+    have n13 : ¬ pc = 17 := by omega
     rw [if_neg n3, if_neg n4, if_neg n5, if_neg n6, if_neg n7, if_neg n8, if_neg n9,
       if_neg n10, if_neg n11, if_neg n12, if_neg n13] at hi
     cases hi
