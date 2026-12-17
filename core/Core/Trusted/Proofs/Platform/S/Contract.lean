@@ -11,7 +11,7 @@ namespace Gabbro.Core.S
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -236,10 +236,14 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         · subst h5
           exact Or.inl rfl
       · rw [if_neg hc] at hmaps; cases hmaps
+    · intro hfr
+      cases hfr
+    · intro hfs
+      cases hfs
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
-    hg.disjointMaps⟩⟩
+    hg.disjointMaps, hg.freshRandom, hg.fairSched⟩⟩
   intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
   have hn1 : n = 1 := by
     by_contra hn
@@ -270,10 +274,10 @@ theorem osOk_erfuellbar (c : OsContract)
     (hc : c.io = genericContract.io ∨ c.io = blindContract.io)
     (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
   have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
-      c₀.spawnCall = 3 → c₀.exitCall = 4 →
+      c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
       OsOk c { genericOs with persistent := c.persistent } := by
-    intro c₀ hg hio h3₀ h4₀
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    intro c₀ hg hio h3₀ h4₀ hinput0
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
@@ -335,9 +339,22 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [hio]; exact hg.blocksAgree n args
     · intro n args view mapped r ps a len a' len' hanswer hmaps hmem
       exact hg.disjointMaps n args view mapped r ps a len a' len' hanswer hmaps hmem
+    · intro _
+      refine ⟨rfl, ?_⟩
+      intro n args view view' mapped mapped' r ps hinput hanswer
+      rw [hio, hinput0] at hinput
+      have hn0 : n = 0 := by
+        by_contra hn
+        change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
+        rw [if_neg hn] at hinput; cases hinput
+      subst hn0
+      obtain ⟨hps, hcond⟩ := hanswer
+      exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
+    · intro _
+      rfl
   rcases hc with hc | hc
-  · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl⟩
-  · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl⟩
+  · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
+  · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
 
 /-- The blocking wait is satisfiable: the first thread of the generic host, at call `0` (a blocking input of
     the generic contract), waits. -/
