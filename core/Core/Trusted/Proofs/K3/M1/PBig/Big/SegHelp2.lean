@@ -60,7 +60,7 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
   refine ⟨⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩, ?_⟩
+    hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab⟩, ?_⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -75,13 +75,13 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
+      · show (l0.next).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
+      · show (l0.next).capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
+      · show (l0.next).msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -144,24 +144,28 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
 /-- Preservation by a `free`: the cell at the handle becomes freed and the handle leaves
     the held list; every other cell, generation and list is unchanged, the control
     advances by one, and the phase bundle at the new state is supplied by the caller. -/
-theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : Nat}
+theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
-    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d shp)) (.tick c d rd),
+    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d
+      (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
-    PBigInv ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d shp)) (.tick c d rd),
+    PBigInv ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d
+      (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  have hcells : ∀ b, (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b =
+  have hcells : ∀ b, (Step.apply u.ref (.free 0 (l0.cap k) d
+    (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells b =
       upd u.ref.cells (l0.cap k).loc
         ((u.ref.cells (l0.cap k).loc).map fun cell => { cell with state := .freed }) b :=
     fun b => rfl
   have hweakN : ∀ x ∈ u.ref.noncesSeen, ∃ cell,
-      (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells x.1.1 = some cell ∧
+      (Step.apply u.ref (.free 0 (l0.cap k) d
+        (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells x.1.1 = some cell ∧
         x.1.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
@@ -174,7 +178,8 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : 
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
   have hweakKU : ∀ x ∈ u.ref.keysUsed, ∃ cell,
-      (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells x.1 = some cell ∧
+      (Step.apply u.ref (.free 0 (l0.cap k) d
+        (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells x.1 = some cell ∧
         x.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysUsedWeak x hx
@@ -187,7 +192,8 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : 
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
   have hweakKO : ∀ x ∈ u.ref.keysOnce, ∃ cell,
-      (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells x.1 = some cell ∧
+      (Step.apply u.ref (.free 0 (l0.cap k) d
+        (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells x.1 = some cell ∧
         x.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysOnceWeak x hx
@@ -199,14 +205,34 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : 
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
+  have hctlLab : l0.ctlLab = 0 := by
+    rw [hl0]
+    exact ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  have hshp0 : joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab = 0 := by
+    have hcell0 : cellLabel u.ref (l0.cap k) = 0 := by
+      show (u.ref.cells (l0.cap k).loc).elim 0 Cell.label = 0
+      cases hc : u.ref.cells (l0.cap k).loc with
+      | none => rfl
+      | some c0 => exact (hu.cells _ c0 hc).2.1
+    have hcap0 : l0.capLab k = 0 := by
+      rw [hl0]
+      exact (hu.labs 0 k).2.1
+    exact joinLabel_eq_zero (joinLabel_eq_zero hcell0 hcap0) hctlLab
+  have hshape0 : (Step.apply (Step.apply u.ref
+      (.free 0 (l0.cap k) d (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k))
+        l0.ctlLab))) (.tick 0 d rd)).shapeLab = 0 := by
+    show u.ref.shapeLab ||| joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k))
+        l0.ctlLab = 0
+    rw [hu.shapeLab, hshp0, Nat.zero_or]
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, hu.received, ?_, hFail⟩
+    ?_, hKeysOS, hTicket, hu.received, ?_, hFail, hshape0⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
-    have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b = some cell := hb
+    have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d
+      (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells b = some cell := hb
     rw [hcells] at hb'
     by_cases hb1 : b = (l0.cap k).loc
     · subst hb1
@@ -223,8 +249,10 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : 
     · rw [updAtOther _ _ hb1] at hb'
       exact hu.cells b cell hb'
   · intro b b' cell cell' hb hb' hne hst hst'
-    have hb1' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b = some cell := hb
-    have hb2' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b' = some cell' := hb'
+    have hb1' : (Step.apply u.ref (.free 0 (l0.cap k) d
+      (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells b = some cell := hb
+    have hb2' : (Step.apply u.ref (.free 0 (l0.cap k) d
+      (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells b' = some cell' := hb'
     rw [hcells] at hb1' hb2'
     by_cases hb1 : b = (l0.cap k).loc
     · subst hb1
@@ -257,7 +285,8 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : 
     · show hSuppL.length ≤ (l0.next).pc
       omega
     · intro b cell hb hst
-      have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b = some cell := hb
+      have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d
+        (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells b = some cell := hb
       rw [hcells] at hb'
       by_cases hb1 : b = (l0.cap k).loc
       · subst hb1
@@ -278,13 +307,13 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : 
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
+      · show (l0.next).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
+      · show (l0.next).capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
+      · show (l0.next).msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -335,7 +364,7 @@ theorem inv_wrapStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : C
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -350,13 +379,13 @@ theorem inv_wrapStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : C
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
+      · show (l0.next).lab r = 0
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
+      · show (l0.next).capLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
+      · show (l0.next).msgLab r = 0
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
