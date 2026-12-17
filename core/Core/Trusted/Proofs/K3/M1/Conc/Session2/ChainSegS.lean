@@ -97,7 +97,8 @@ theorem sstep_thread_some {code : Nat → Option S.SInstr} {os : S.Os} {hw : S.S
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
-  · exact ⟨_, by assumption⟩
+  · rename_i j u
+    exact ⟨u, by assumption⟩
 
 /-- The image code of `p_sessC` at all seventeen template addresses. -/
 theorem sessC_simage_code_all17 {M : CodeModel}
