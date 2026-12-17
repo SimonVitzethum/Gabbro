@@ -119,7 +119,7 @@ theorem invEnds_crash {u : CSys} (hu : InvEnds u) :
   obtain ⟨hcore, -, -, -, -, -⟩ := hu
   refine ⟨refCore_crash hcore, fun c _ => rfl, fun c _ => rfl, rfl, rfl,
     Or.inl ⟨?_, rfl, rfl, rfl, True.intro⟩⟩
-  show (Ctl.init (elaborateText p_ends) 0).pc = 2
+  show (Ctl.init (elaborateText p_ends) 0).pc = 6
   simp only [Ctl.init, ends_entry_elab]
 
 /-- Step classification at `p_ends`. -/
@@ -173,9 +173,9 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- take at `3` to `4`
+    · -- take at `7` to `8`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
