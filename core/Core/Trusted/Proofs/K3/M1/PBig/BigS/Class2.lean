@@ -45,11 +45,11 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     simp only [Option.map_none] at hcode
     cases hcode
   obtain ⟨o, ho⟩ := big_code_mem hS hT hcode
-  have htgt : ∀ {tg : Nat}, i = S.SInstr.jmp tg → tg < 439 ∧ tg ≠ 8 ∧ tg ≠ 429 := by
+  have htgt : ∀ {tg : Nat}, i = S.SInstr.jmp tg → tg < 439 ∧ tg ≠ 8 ∧ tg ≠ 427 := by
     intro tg htg
     exact bigTargets_facts ((bigTemplate_facts ho).2.1 tg (by rw [htg]))
   have htgcc : ∀ {cc : S.Cond} {tg : Nat}, i = S.SInstr.jcc cc tg → tg < 439 ∧ tg ≠ 8 ∧
-      tg ≠ 429 := by
+      tg ≠ 427 := by
     intro cc tg htg
     exact bigTargets_facts ((bigTemplate_facts ho).2.2 cc tg (by rw [htg]))
   refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩

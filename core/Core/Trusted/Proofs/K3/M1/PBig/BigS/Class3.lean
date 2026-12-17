@@ -14,7 +14,7 @@ open Gabbro.Core.S
   Preservation and classification of a system call of the image of `p_big`, the dispatch over
   all step forms, and the classification of whole runs (assignment K3-W4). A call of the image
   is at a call site with its number staged in `.rax`; it neither spawns nor stops a thread
-  (its number is never `3` or `8`), and it exits exactly at the exit call `440`.
+  (its number is never `3` or `8`), and it exits exactly at the exit call `438`.
 -/
 
 /-- One system call of the image preserves the invariant and is classified. -/
@@ -105,7 +105,7 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         have h := (hos.exits n).mp hd
         rw [hexitCall] at h
         exact h
-      have h440 : t.rip = 440 := bigCallTable_num4 hn hn4
+      have h438 : t.rip = 438 := bigCallTable_num4 hn hn4
       refine Or.inl ?_
       show t.rip + 1 = 439
       omega
@@ -303,7 +303,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       rw [k3m1_big_image_code hS hT] at hcode'
       obtain ⟨m, hm⟩ := big_syscall_at hcode'
       have hraxm : t.reg .rax = m := hraxtab hdone (t.rip, m) hm rfl
-      have h429 : t.rip = 429 := bigCallTable_num0 hm (hraxm.symm.trans hn0)
+      have h427 : t.rip = 427 := bigCallTable_num0 hm (hraxm.symm.trans hn0)
       refine ⟨⟨?_, ?_, hinv_flushing⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some { t with blocked := true } else s.threads j) = none
@@ -315,7 +315,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         simp only [↓reduceIte, Option.some.injEq] at ht''
         subst ht''
         refine ⟨hentry, hrip_le, hrip8,
-          fun hdF p hp hrip' => hraxtab hdF p hp hrip', fun _ => h429, ?_⟩
+          fun hdF p hp hrip' => hraxtab hdF p hp hrip', fun _ => h427, ?_⟩
         intro hd
         change t.done = true at hd
         rw [hdone] at hd
