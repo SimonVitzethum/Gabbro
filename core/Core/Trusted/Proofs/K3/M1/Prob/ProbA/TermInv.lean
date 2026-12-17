@@ -28,128 +28,128 @@ theorem term_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The instruction at each address of `p_term`. -/
 theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
-    if pc = 3 then some (.ask 0)
-    else if pc = 4 then some (.const 3 0)
-    else if pc = 5 then some (.const 4 10)
-    else if pc = 6 then some (.const 5 1)
-    else if pc = 7 then some (.take 1 0)
-    else if pc = 8 then some (.msgPayload 2 1)
-    else if pc = 9 then some (.branch 2 13)
-    else if pc = 10 then some (.arith .add 3 3 5)
-    else if pc = 11 then some (.arith .sub 6 4 3)
-    else if pc = 12 then some (.branch 6 7)
-    else if pc = 13 then some (.stop)
+    if pc = 7 then some (.ask 0)
+    else if pc = 8 then some (.const 3 0)
+    else if pc = 9 then some (.const 4 10)
+    else if pc = 10 then some (.const 5 1)
+    else if pc = 11 then some (.take 1 0)
+    else if pc = 12 then some (.msgPayload 2 1)
+    else if pc = 13 then some (.branch 2 17)
+    else if pc = 14 then some (.arith .add 3 3 5)
+    else if pc = 15 then some (.arith .sub 6 4 3)
+    else if pc = 16 then some (.branch 6 11)
+    else if pc = 17 then some (.stop)
     else none := by
   intro pc
-  by_cases h3 : pc = 3
+  by_cases h3 : pc = 7
   · subst h3
     have hs : pTermS[0]? = some (.ask (.num 0)) := by
       simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
     have h := pTerm_code 0 _ hs
-    have hlen : pTermD.length + 0 = 3 := rfl
+    have hlen : pTermD.length + 0 = 7 := rfl
     rw [hlen] at h
     simp only [↓reduceIte]
     exact h
-  · by_cases h4 : pc = 4
+  · by_cases h4 : pc = 8
     · subst h4
       have hs : pTermS[1]? = some (.const (.num 3) 0) := by
         simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
       have h := pTerm_code 1 _ hs
-      have hlen : pTermD.length + 1 = 4 := rfl
+      have hlen : pTermD.length + 1 = 8 := rfl
       rw [hlen] at h
       simp only [h3, ↓reduceIte]
       exact h
-    · by_cases h5 : pc = 5
+    · by_cases h5 : pc = 9
       · subst h5
         have hs : pTermS[2]? = some (.const (.num 4) 10) := by
           simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
         have h := pTerm_code 2 _ hs
-        have hlen : pTermD.length + 2 = 5 := rfl
+        have hlen : pTermD.length + 2 = 9 := rfl
         rw [hlen] at h
         simp only [h3, h4, ↓reduceIte]
         exact h
-      · by_cases h6 : pc = 6
+      · by_cases h6 : pc = 10
         · subst h6
           have hs : pTermS[3]? = some (.const (.num 5) 1) := by
             simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
           have h := pTerm_code 3 _ hs
-          have hlen : pTermD.length + 3 = 6 := rfl
+          have hlen : pTermD.length + 3 = 10 := rfl
           rw [hlen] at h
           simp only [h3, h4, h5, ↓reduceIte]
           exact h
-        · by_cases h7 : pc = 7
+        · by_cases h7 : pc = 11
           · subst h7
             have hs : pTermS[4]? = some (.take (.num 1) (.num 0)) := by
               simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
             have h := pTerm_code 4 _ hs
-            have hlen : pTermD.length + 4 = 7 := rfl
+            have hlen : pTermD.length + 4 = 11 := rfl
             rw [hlen] at h
             simp only [h3, h4, h5, h6, ↓reduceIte]
             exact h
-          · by_cases h8 : pc = 8
+          · by_cases h8 : pc = 12
             · subst h8
               have hs : pTermS[5]? = some (.msgPayload (.num 2) (.num 1)) := by
                 simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
               have h := pTerm_code 5 _ hs
-              have hlen : pTermD.length + 5 = 8 := rfl
+              have hlen : pTermD.length + 5 = 12 := rfl
               rw [hlen] at h
               simp only [h3, h4, h5, h6, h7, ↓reduceIte]
               exact h
-            · by_cases h9 : pc = 9
+            · by_cases h9 : pc = 13
               · subst h9
-                have hs : pTermS[6]? = some (.branch (.num 2) 13) := by
+                have hs : pTermS[6]? = some (.branch (.num 2) 17) := by
                   simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                 have h := pTerm_code 6 _ hs
-                have hlen : pTermD.length + 6 = 9 := rfl
+                have hlen : pTermD.length + 6 = 13 := rfl
                 rw [hlen] at h
                 simp only [h3, h4, h5, h6, h7, h8, ↓reduceIte]
                 exact h
-              · by_cases h10 : pc = 10
+              · by_cases h10 : pc = 14
                 · subst h10
                   have hs : pTermS[7]? = some (.arith .add (.num 3) (.num 3) (.num 5)) := by
                     simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                   have h := pTerm_code 7 _ hs
-                  have hlen : pTermD.length + 7 = 10 := rfl
+                  have hlen : pTermD.length + 7 = 14 := rfl
                   rw [hlen] at h
                   simp only [h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
                   exact h
-                · by_cases h11 : pc = 11
+                · by_cases h11 : pc = 15
                   · subst h11
                     have hs : pTermS[8]? = some (.arith .sub (.num 6) (.num 4) (.num 3)) := by
                       simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                     have h := pTerm_code 8 _ hs
-                    have hlen : pTermD.length + 8 = 11 := rfl
+                    have hlen : pTermD.length + 8 = 15 := rfl
                     rw [hlen] at h
                     simp only [h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte]
                     exact h
-                  · by_cases h12 : pc = 12
+                  · by_cases h12 : pc = 16
                     · subst h12
-                      have hs : pTermS[9]? = some (.branch (.num 6) 7) := by
+                      have hs : pTermS[9]? = some (.branch (.num 6) 11) := by
                         simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                       have h := pTerm_code 9 _ hs
-                      have hlen : pTermD.length + 9 = 12 := rfl
+                      have hlen : pTermD.length + 9 = 16 := rfl
                       rw [hlen] at h
                       simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, ↓reduceIte]
                       exact h
-                    · by_cases h13 : pc = 13
+                    · by_cases h13 : pc = 17
                       · subst h13
                         have hs : pTermS[10]? = some (.stop) := by
                           simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                         have h := pTerm_code 10 _ hs
-                        have hlen : pTermD.length + 10 = 13 := rfl
+                        have hlen : pTermD.length + 10 = 17 := rfl
                         rw [hlen] at h
                         simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ↓reduceIte]
                         exact h
                       · simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte]
-                        by_cases hlt : pc < 3
-                        · have hdlen : pTermD.length = 3 := rfl
+                        by_cases hlt : pc < 7
+                        · have hdlen : pTermD.length = 7 := rfl
                           have h := elaborateText_printTextOf_instr_header (ds := pTermD)
                             (ss := pTermS) pTerm_textOk pTerm_ne (j := pc) (by
                               rw [hdlen]; exact hlt)
                           exact h
-                        · have hge : 14 ≤ pc := by omega
-                          have hlen : (placed p_term).length = 14 := by
-                            show (placed (printTextOf pTermD pTermS)).length = 14
+                        · have hge : 18 ≤ pc := by omega
+                          have hlen : (placed p_term).length = 18 := by
+                            show (placed (printTextOf pTermD pTermS)).length = 18
                             rw [placed_printTextOf pTerm_textOk pTerm_ne]
                             simp only [List.length_map, List.length_range, pTermD, pTermS,
                               List.length_cons, List.length_nil]
@@ -161,7 +161,7 @@ theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
 theorem term_entry_elab : ∀ c, (elaborateText p_term).entry c = 3 := by
   intro c
   have h := entry_printTextOf_default pTerm_declPrintable pTerm_textOk pTerm_ne c (by rfl)
-  have hdlen : pTermD.length = 3 := rfl
+  have hdlen : pTermD.length = 7 := rfl
   rw [hdlen] at h
   exact h
 
