@@ -187,7 +187,7 @@ theorem pmInstrTable_preempt {M : CodeModel} (hE : M.elaborate = elaborateText) 
 
 /-- The entries of `p_preempt` under an elaboration pinning. -/
 theorem pmEntry_preempt {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (∀ c, c ≠ 2 → (M.code p_preempt).entry c = 1) ∧ (M.code p_preempt).entry 2 = 8 := by
+    (∀ c, c ≠ 2 → (M.code p_preempt).entry c = 4) ∧ (M.code p_preempt).entry 2 = 11 := by
   constructor
   · intro c hc
     rw [pPreempt_code_of hE, pPreempt_entry_all]
