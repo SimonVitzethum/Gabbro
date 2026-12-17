@@ -294,7 +294,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hlab2b3 : ((b3.ctl 0).atJoin (M.code r10)).lab 2 = 1 <<< 64 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.1 2 |>.trans (by
       rw [hvctlJ]
-      show ((b2.ctl 0).atJoin (M.code r10)).lab 2 = 0
+      show ((b2.ctl 0).atJoin (M.code r10)).lab 2 = 1 <<< 64
       rw [hctl0b2]
       exact hlab2a7)
   have hlab6b3 : ((b3.ctl 0).atJoin (M.code r10)).lab 6 = 0 :=
