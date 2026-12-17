@@ -112,7 +112,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hnoAllocEv : ∀ {i : Nat} {c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsEraseB13[i]? = some (.alloc c b s g o l kd p du ly) →
-        i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by intro i c b s g o l p du kd ly hi
+        i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro i c b s g o l p du kd ly hi
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
@@ -139,7 +140,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · simp only [touchEvN, reduceCtorEq] at hcase
   have hnoAccessEv : ∀ {i : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       evsEraseB13[i]? = some (.access hh e a d) →
-        e.rf = none ∧ e.kind = .write ∧ e.ctx = 0 := by intro i hh e a d hi
+        e.rf = none ∧ e.kind = .write ∧ e.ctx = 0 := by
+    intro i hh e a d hi
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
@@ -195,7 +197,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle},
-      evsEraseB13[i]? = some (.preempt c c' hs) → False := by intro i c c' hs hi
+      evsEraseB13[i]? = some (.preempt c c' hs) → False := by
+    intro i c c' hs hi
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
@@ -219,7 +222,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
         reduceCtorEq] at hcase
   have hnoLockAcquire : ∀ {i c l r : Nat},
-      evsEraseB13[i]? = some (.lockAcquire c l r) → False := by intro i c l r hi
+      evsEraseB13[i]? = some (.lockAcquire c l r) → False := by
+    intro i c l r hi
     have hc := evsEraseB13_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
