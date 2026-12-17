@@ -392,8 +392,9 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
       simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
       · cases hp1
-      · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
-          ⟨by omega, by omega⟩) p base size gen owner label purpose d kind ly hp0 hp1
+      · exact ih ⟨Nat.le_trans htpc.1 (Nat.le_succ t.pc),
+          Nat.succ_le_of_lt (lt_of_le_of_ne htpc.2 hpc109)⟩
+          p base size gen owner label purpose d kind ly hp0 hp1
     | @allocFail _ _ _ _ _ _ _ =>
       simp only [List.mem_cons] at hp0
       rcases hp0 with rfl | hp0
