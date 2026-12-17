@@ -29,8 +29,8 @@ theorem allowed_ne_fault {r : Step} (hr : AllowedStep r) {l v : Nat} : r ≠ .fa
 
 /-- An allowed step is no allocation. -/
 theorem allowed_ne_alloc {r : Step} (hr : AllowedStep r) {c : Ctx} {base size purpose dur : Nat}
-    {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} :
-    r ≠ .alloc c base size label kind purpose dur layout exec := by
+    {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Nat} :
+    r ≠ .alloc c base size label kind purpose dur layout exec shp := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -111,7 +111,7 @@ theorem k3_execsAB : ∀ p h, M0.accepts p → M0.rowsHold p h → ∀ x, M0.exe
     have hall : AllowedStep (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact (allowed_ne_fault hall hrstep).elim
-  · intro i c base size gen owner label kind purpose dur ly hi _
+  · intro i c base size gen owner label kind purpose dur ly shp hi _
     have hR : (AB.readRun (M0.start p0) [] (emitted CEv.emit es))[i]? =
         some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
