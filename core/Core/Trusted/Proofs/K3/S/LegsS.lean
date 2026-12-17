@@ -173,6 +173,8 @@ theorem k3_s_raceFree {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
             simp only [sClassP0] at hclass
         | flushDone k a =>
             simp only [sClassP0] at hclass
+        | stopNow j k =>
+            simp only [sClassP0] at hclass
         | wait k =>
             simp only [sClassP0] at hclass
         | offer k n =>
