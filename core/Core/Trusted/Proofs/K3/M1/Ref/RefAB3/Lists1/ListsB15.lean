@@ -39,7 +39,7 @@ theorem rB6_textOk : ∀ s ∈ rB6S, StmtTextOk s := by
     exact stmtTextOk_send_none
 
 theorem rB6_wellFormed : WellFormedText rB6 :=
-  wellFormed_printNil rB6_textOk rB6_ne (fun t ht => by
+  wellFormed_printNil rB6_textOk rB6_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h

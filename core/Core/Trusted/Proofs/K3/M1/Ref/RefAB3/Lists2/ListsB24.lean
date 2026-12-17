@@ -47,7 +47,7 @@ theorem rB10_textOk : ∀ s ∈ rB10S, StmtTextOk s := by
   · exact wordOk_numWord 1
 
 theorem rB10_wellFormed : WellFormedText rB10 :=
-  wellFormed_printNil rB10_textOk rB10_ne (fun t ht => by
+  wellFormed_printNil rB10_textOk rB10_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB10S, List.mem_singleton] at hs
     subst hs

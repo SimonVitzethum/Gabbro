@@ -82,7 +82,7 @@ theorem r309stale_decls : DeclsWellFormed r309stale := by
 /-- `r309stale` is a well-formed text. -/
 theorem r309stale_wellFormed : WellFormedText r309stale := by
   refine wellFormedText_printTextOf (ds := r309staleD) r309stale_declPrintable r309stale_textOk
-    r309stale_ne r309stale_decls ?_ ?_
+    r309stale_ne r309stale_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r309staleS, List.mem_cons, List.not_mem_nil, or_false] at hs

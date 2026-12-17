@@ -189,7 +189,7 @@ theorem r16_decls : DeclsWellFormed r16 := by
         (have h512 := pow64_ge_512; omega))
 
 theorem r16_wellFormed : WellFormedText r16 := by
-  refine wellFormedText_printTextOf r16_declPrintable r16_textOk r16_ne r16_decls ?_ ?_
+  refine wellFormedText_printTextOf r16_declPrintable r16_textOk r16_ne r16_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs

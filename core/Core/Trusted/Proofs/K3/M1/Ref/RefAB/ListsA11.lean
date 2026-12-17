@@ -38,7 +38,7 @@ theorem r27_textOk : ∀ s ∈ r27S, StmtTextOk s := by
     exact stmtTextOk_send_none
 
 theorem r27_wellFormed : WellFormedText r27 :=
-  wellFormed_printNil r27_textOk r27_ne (fun t ht => by
+  wellFormed_printNil r27_textOk r27_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h

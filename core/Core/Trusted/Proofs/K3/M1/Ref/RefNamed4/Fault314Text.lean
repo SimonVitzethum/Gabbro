@@ -66,7 +66,7 @@ theorem r314mark_decls : DeclsWellFormed r314mark := by
 /-- `r314mark` is a well-formed text. -/
 theorem r314mark_wellFormed : WellFormedText r314mark := by
   refine wellFormedText_printTextOf (ds := r314markD) r314mark_declPrintable r314mark_textOk
-    r314mark_ne r314mark_decls ?_ ?_
+    r314mark_ne r314mark_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r314markS, List.mem_cons, List.not_mem_nil, or_false] at hs

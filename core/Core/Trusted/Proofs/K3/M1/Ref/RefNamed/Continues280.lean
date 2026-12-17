@@ -60,7 +60,7 @@ theorem r280_decls : DeclsWellFormed r280 := by
 /-- `r280` is a well-formed text. -/
 theorem r280_wellFormed : WellFormedText r280 := by
   refine wellFormedText_printTextOf (ds := []) r280_declPrintable r280_textOk
-    r280_ne r280_decls ?_ ?_
+    r280_ne r280_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r280S, List.mem_cons, List.not_mem_nil, or_false] at hs

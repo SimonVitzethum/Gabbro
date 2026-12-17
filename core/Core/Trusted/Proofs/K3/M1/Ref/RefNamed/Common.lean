@@ -356,7 +356,7 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
     (hne : ds.length + ss.length ≠ 0)
     (hdecls : DeclsWellFormed (printTextOf ds ss))
-    (hnoalloc : ss.all (fun s => match s with | .alloc .. => false | _ => true) = true := by rfl)
+    (hnoalloc : ss.all (fun s => match s with | .alloc .. => false | _ => true) = true)
     (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
       (ds.length ≤ t ∧ t < ds.length + ss.length) ∨ t = ds.length + ss.length)
     (hentries : ∀ c l, DeclLine.entry c l ∈ ds →

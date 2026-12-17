@@ -40,7 +40,7 @@ theorem r2_textOk : ∀ s ∈ r2S, StmtTextOk s := by
       exact stmtTextOk_stop
 
 theorem r2_wellFormed : WellFormedText r2 :=
-  wellFormed_printNil r2_textOk r2_ne (fun t ht => by
+  wellFormed_printNil r2_textOk r2_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h

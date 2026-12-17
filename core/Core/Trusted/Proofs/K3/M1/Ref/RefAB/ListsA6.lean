@@ -99,7 +99,7 @@ theorem r13_decls : DeclsWellFormed r13 := by
         (have h512 := pow64_ge_512; omega))
 
 theorem r13_wellFormed : WellFormedText r13 := by
-  refine wellFormedText_printTextOf r13_declPrintable r13_textOk r13_ne r13_decls ?_ ?_
+  refine wellFormedText_printTextOf r13_declPrintable r13_textOk r13_ne r13_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r13S, List.mem_singleton] at hs
