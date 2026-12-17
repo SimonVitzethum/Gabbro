@@ -61,7 +61,7 @@ def Ev.readsAnswer : Ev → Bool
   | .crypto _ _ _ _ none _ _ => false
   | _ => false
 /-- An instruction reads an answer its context received, as A's `Instr.readsReceived`, written here for B. -/
-def Instr.readsAnswerB : Instr → Bool
+def readsAnswerInstrB : Instr → Bool
   | .take .. => true
   | .store _ _ _ _ _ _ (some _) => true
   | .send _ _ _ _ _ (some _) => true
@@ -72,7 +72,7 @@ def Instr.readsAnswerB : Instr → Bool
 /-- From `pc`, over successors (`Instr.succs`) and the transient fall-through of a `jump`, an instruction
     reading an answer is reachable, as A's `InstrReachReads`, written here for B. -/
 inductive ReachReadsB (code : Code) : Nat → Prop where
-  | here {pc : Nat} {i : Instr} : code.instr pc = some i → i.readsAnswerB = true →
+  | here {pc : Nat} {i : Instr} : code.instr pc = some i → readsAnswerInstrB i = true →
       ReachReadsB code pc
   | step {pc q : Nat} {i : Instr} : code.instr pc = some i → q ∈ i.succs pc →
       ReachReadsB code q → ReachReadsB code pc
@@ -139,6 +139,7 @@ under the common conditions of both machines: the context has an instruction ope
 the last crash reads an answer, and no instruction reading an answer is reachable in `code` (from its
 entry address, the reachable over-approximation the event list carries; A's `midACan` reads from the
 current address). -/
+open Classical in
 def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) :
     IdealRun.Impl where
   State := List Ev
