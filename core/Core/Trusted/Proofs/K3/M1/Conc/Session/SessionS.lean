@@ -84,14 +84,14 @@ theorem sess_simage_decl_session {M : CodeModel} {p : String} :
 
 /-- The host contract of `p_sessA`: the generic contract. -/
 theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := by
-  simp only [CodeModel.scontract, pSessA_text.2.2.1, pSessA_text.2.2.2.2, S.osCatalogue,
-    Option.getD_some]
+  simp only [CodeModel.scontract, pSessA_text.2.1, pSessA_text.2.2.1, pSessA_text.2.2.2.2,
+    S.osCatalogue, Option.getD_some]
   rfl
 
 /-- The host contract of `p_sessB`: the generic contract. -/
 theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := by
-  simp only [CodeModel.scontract, pSessB_text.2.2.1, pSessB_text.2.2.2.2, S.osCatalogue,
-    Option.getD_some]
+  simp only [CodeModel.scontract, pSessB_text.2.1, pSessB_text.2.2.1, pSessB_text.2.2.2.2,
+    S.osCatalogue, Option.getD_some]
   rfl
 
 /-- The generic host keeps the contract of both session texts. -/
@@ -113,21 +113,24 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
+    pageBytes := 4096, confined := fun _ => false, imageIntact := true } with hwdef
   have key : ∀ {txt : String}, M.rowsOfS txt = [7, 3, 18] →
       (∀ a, 11 ≤ a → (M.simage txt).code a = none) → M.hwOkS txt hw := by
     intro txt hrowsS hcode11
     refine ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
       (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
-      fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, rfl, ⟨0, rfl⟩,
+      fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
+      fun hcon => ?_, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
     · rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl
       · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-      · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 List.mem_cons_self
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     · show (4096 : Nat) = 8 * h.pageWords
       rw [hpage]
     · have hi11 : i < 11 := by
@@ -157,6 +160,13 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
+    · obtain ⟨i, hi, hm⟩ := hcon
+      rw [hrowsS] at hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl
+      · exact absurd hm (by omega)
+      · exact absurd hm (by omega)
+      · rfl
     · constructor
       · intro hc
         cases hc
