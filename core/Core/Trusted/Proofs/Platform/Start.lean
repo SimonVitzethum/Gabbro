@@ -27,8 +27,8 @@ theorem admissibleStart_iff (s : State) :
   · intro h
     rw [h]
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl,             rfl,       rfl,       rfl,       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl⟩
+      rfl,             rfl,       rfl,       rfl,       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl⟩
 
 /-- Every declared empty start is catalogue-conformant. -/
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
