@@ -450,14 +450,14 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
     simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
-    · rcases htail.1 p hp0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ <;> exact Ev.noConfusion (hm.symm.trans hp1)
+    · rcases htail.1 p hp0 with ⟨m, hm⟩ | hm | hm <;> exact Ev.noConfusion (hm.symm.trans hp1)
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro _ p base size gen owner label purpose d kind ly hp0 hp1
     simp only [List.mem_cons] at hp0
     rcases hp0 with rfl | hp0
     · cases hp1
     · rcases List.mem_append.mp hp0 with hp1' | hp1'
-      · rcases htail.1 p hp1' with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ <;> exact Ev.noConfusion (hm.symm.trans hp1)
+      · rcases htail.1 p hp1' with ⟨m, hm⟩ | hm | hm <;> exact Ev.noConfusion (hm.symm.trans hp1)
       · simp only [List.mem_cons] at hp1'
         rcases hp1' with rfl | hp1'
         · cases hp1
