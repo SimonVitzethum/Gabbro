@@ -78,8 +78,8 @@ theorem lockAcquire_ne_recv (a : Ctx) (b r : Nat) (c : Ctx) (m : Message) :
 
 /-- An allocation is not a received message. -/
 theorem alloc_ne_recv (c : Ctx) (base size gen owner label : Nat) (kind : CellKind)
-    (purpose dur : Nat) (layout : Nat → Option (Nat × Nat)) (c' : Ctx) (m : Message) :
-    (Ev.alloc c base size gen owner label kind purpose dur layout : Ev) ≠ Ev.recv c' m := by
+    (purpose dur : Nat) (layout : Nat → Option (Nat × Nat)) (shp : Nat) (c' : Ctx) (m : Message) :
+    (Ev.alloc c base size gen owner label kind purpose dur layout shp : Ev) ≠ Ev.recv c' m := by
   intro h
   simp only [↓reduceCtorEq] at h
 
@@ -144,8 +144,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
                   ⟨c1, d1, hh1, a1, e1, he1, he2, hctx⟩ | ⟨⟨e1, he1⟩, he2⟩ |
                   ⟨c1, d1, hh1, e1, he1, he2, hctx⟩ |
-                  ⟨c1, hh1, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
-                    he2, -, -⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
+                  ⟨c1, hh1, d1, sz1, a1, _, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
+                    ⟨_, he2, -, -⟩⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
                   ⟨c1, c2, l, he1, he2⟩
                 · simp only [hfi, hgi, Option.some.injEq, ↓reduceCtorEq] at he1
                 · simp only [hfi, hgi, Option.some.injEq, ↓reduceCtorEq] at he1
@@ -160,8 +160,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
                   ⟨c1, d1, hh1, a1, e1, he1, he2, hctx⟩ | ⟨⟨e1, he1⟩, he2⟩ |
                   ⟨c1, d1, hh1, e1, he1, he2, hctx⟩ |
-                  ⟨c1, hh1, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
-                    he2, -, -⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
+                  ⟨c1, hh1, d1, sz1, a1, _, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
+                    ⟨_, he2, -, -⟩⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
                   ⟨c1, c2, l, he1, he2⟩
                 · simp only [hgi, Option.some.injEq, ↓reduceCtorEq] at he1
                 · simp only [hgi, Option.some.injEq, ↓reduceCtorEq] at he1
@@ -199,8 +199,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
                   ⟨c1, d1, hh1, a1, e1, he1, he2, hctx⟩ | ⟨⟨e1, he1⟩, he2⟩ |
                   ⟨c1, d1, hh1, e1, he1, he2, hctx⟩ |
-                  ⟨c1, hh1, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
-                    he2, -, -⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
+                  ⟨c1, hh1, d1, sz1, a1, _, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
+                    ⟨_, he2, -, -⟩⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
                   ⟨c1, c2, l, he1, he2⟩
                 · simp only [hgj, hgi, Option.some.injEq, ↓reduceCtorEq] at he2
                 · simp only [hgj, hgi, Option.some.injEq, ↓reduceCtorEq] at he2
@@ -226,8 +226,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
                   ⟨c1, d1, hh1, a1, e1, he1, he2, hctx⟩ | ⟨⟨e1, he1⟩, he2⟩ |
                   ⟨c1, d1, hh1, e1, he1, he2, hctx⟩ |
-                  ⟨c1, hh1, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
-                    he2, -, -⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
+                  ⟨c1, hh1, d1, sz1, a1, _, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
+                    ⟨_, he2, -, -⟩⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
                   ⟨c1, c2, l, he1, he2⟩
                 · rw [hgi] at he2
                   simp only [Option.some.injEq, ↓reduceCtorEq] at he2
@@ -274,8 +274,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
         rcases hcl with ⟨c1, c2, l, rk, he1, he2, h3⟩ | ⟨c1, c2, p, he1, he2⟩ |
           ⟨c1, d1, hh1, a1, e1, he1, he2, hctx⟩ | ⟨⟨e1, he1⟩, he2⟩ |
           ⟨c1, d1, hh1, e1, he1, he2, hctx⟩ |
-          ⟨c1, h1, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt,
-            ⟨c3, o3, l3, k3, p3, d3, ly3, he3, hmax⟩, he2, hb1, hb2⟩ |
+          ⟨c1, h1, d1, sz1, a1, shp1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt,
+            ⟨c3, o3, l3, k3, p3, d3, shp3, ly3, he3, hmax⟩, ⟨shp2, he2, hb1, hb2⟩⟩ |
           ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ | ⟨c1, c2, l, he1, he2⟩
         · refine Or.inl ⟨c1, c2, l, rk, hfi.symm.trans he1, hgj.symm.trans he2, ?_⟩
           intro k hk1 hk2 c'' r
@@ -290,15 +290,15 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
             hgj.symm.trans he2⟩)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, e1, hfi.symm.trans he1,
             hgj.symm.trans he2, hctx⟩))))
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, h1, d1, sz1, a1, c2, b1,
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, h1, d1, sz1, a1, shp1, c2, b1,
             s1, g1, o1, l1, k1, p1, du1, ly1, hfi.symm.trans he1, hlt,
-            ⟨c3, o3, l3, k3, p3, d3, ly3,
-              x_event_of_fillB_nonrecv hsz (alloc_ne_recv c3 h1.base sz1 h1.gen o3 l3 k3 p3 d3 ly3)
-                he3, ?_⟩, hgj.symm.trans he2, hb1, hb2⟩)))))
-          intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2 hv
-          exact hmax a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2
+            ⟨c3, o3, l3, k3, p3, d3, shp3, ly3,
+              x_event_of_fillB_nonrecv hsz (alloc_ne_recv c3 h1.base sz1 h1.gen o3 l3 k3 p3 d3 ly3 shp3)
+                he3, ?_⟩, ⟨shp2, hgj.symm.trans he2, hb1, hb2⟩)))))
+          intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2 hv
+          exact hmax a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2
             (fillB_event_of_x_nonrecv hsz
-              (alloc_ne_recv c'' h1.base sz'' h1.gen o'' l'' k'' p'' d'' ly'') hv)
+              (alloc_ne_recv c'' h1.base sz'' h1.gen o'' l'' k'' p'' d'' ly'' shp'') hv)
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m1,
             hfi.symm.trans he1, hgj.symm.trans he2, hqid⟩))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
@@ -309,8 +309,8 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
         rcases hcl with ⟨c1, c2, l, rk, he1, he2, h3⟩ | ⟨c1, c2, p, he1, he2⟩ |
           ⟨c1, d1, hh1, a1, e1, he1, he2, hctx⟩ | ⟨⟨e1, he1⟩, he2⟩ |
           ⟨c1, d1, hh1, e1, he1, he2, hctx⟩ |
-          ⟨c1, h1, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt,
-            ⟨c3, o3, l3, k3, p3, d3, ly3, he3, hmax⟩, he2, hb1, hb2⟩ |
+          ⟨c1, h1, d1, sz1, a1, shp1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt,
+            ⟨c3, o3, l3, k3, p3, d3, shp3, ly3, he3, hmax⟩, ⟨shp2, he2, hb1, hb2⟩⟩ |
           ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ | ⟨c1, c2, l, he1, he2⟩
         · refine Or.inl ⟨c1, c2, l, rk, hfi.trans he1, hgj.trans he2, ?_⟩
           intro k hk1 hk2 c'' r
@@ -324,15 +324,15 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
         · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e1, hfi.trans he1⟩, hgj.trans he2⟩)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, e1, hfi.trans he1,
             hgj.trans he2, hctx⟩))))
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, h1, d1, sz1, a1, c2, b1,
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, h1, d1, sz1, a1, shp1, c2, b1,
             s1, g1, o1, l1, k1, p1, du1, ly1, hfi.trans he1, hlt,
-            ⟨c3, o3, l3, k3, p3, d3, ly3,
-              fillB_event_of_x_nonrecv hsz (alloc_ne_recv c3 h1.base sz1 h1.gen o3 l3 k3 p3 d3 ly3)
-                he3, ?_⟩, hgj.trans he2, hb1, hb2⟩)))))
-          intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2 hv
-          exact hmax a' c'' sz'' o'' l'' k'' p'' d'' ly'' ha1 ha2
+            ⟨c3, o3, l3, k3, p3, d3, shp3, ly3,
+              fillB_event_of_x_nonrecv hsz (alloc_ne_recv c3 h1.base sz1 h1.gen o3 l3 k3 p3 d3 ly3 shp3)
+                he3, ?_⟩, ⟨shp2, hgj.trans he2, hb1, hb2⟩)))))
+          intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2 hv
+          exact hmax a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' ha1 ha2
             (x_event_of_fillB_nonrecv hsz
-              (alloc_ne_recv c'' h1.base sz'' h1.gen o'' l'' k'' p'' d'' ly'') hv)
+              (alloc_ne_recv c'' h1.base sz'' h1.gen o'' l'' k'' p'' d'' ly'' shp'') hv)
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m1,
             hfi.trans he1, hgj.trans he2, hqid⟩))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
