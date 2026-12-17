@@ -88,35 +88,41 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
 
 /-- The addresses at which handle register `K` of `p_big` is used on a success path:
     the cap-shape ranges of `PBigPcFacts` for that register. -/
+abbrev GenCapRangeB (base pc K : Nat) : Prop :=
+  (K = 1 ∧ ((pc = base + 26 ∨ (base + 33 ≤ pc ∧ pc ≤ base + 37) ∨
+      (base + 42 ≤ pc ∧ pc ≤ base + 46) ∨ pc = base + 51 ∨
+      (base + 56 ≤ pc ∧ pc ≤ base + 59) ∨
+      (base + 64 ≤ pc ∧ pc ≤ base + 68) ∨
+      (base + 73 ≤ pc ∧ pc ≤ base + 77) ∨
+      (base + 82 ≤ pc ∧ pc ≤ base + 85) ∨
+      (base + 90 ≤ pc ∧ pc ≤ base + 93) ∨
+      (base + 98 ≤ pc ∧ pc ≤ base + 99) ∨
+      (base + 104 ≤ pc ∧ pc ≤ base + 106) ∨
+      (base + 111 ≤ pc ∧ pc ≤ base + 119) ∨ pc = base + 122) ∨
+    ((base + 8 ≤ pc ∧ pc ≤ base + 16) ∨ pc = base + 20 ∨
+      pc = base + 21 ∨ (base + 131 ≤ pc ∧ pc ≤ base + 133)))) ∨
+  (K = 2 ∧ ((base + 11 ≤ pc ∧ pc ≤ base + 17) ∨ pc = base + 20)) ∨
+  (K = 3 ∧ (base + 14 ≤ pc ∧ pc ≤ base + 18)) ∨
+  (K = 4 ∧ (base + 114 ≤ pc ∧ pc ≤ base + 120))
+
 abbrev GenCapRange (pc K : Nat) : Prop :=
-  (K = 1 ∧ ((pc = pBigBase + 26 ∨ (pBigBase + 33 ≤ pc ∧ pc ≤ pBigBase + 37) ∨
-      (pBigBase + 42 ≤ pc ∧ pc ≤ pBigBase + 46) ∨ pc = pBigBase + 51 ∨
-      (pBigBase + 56 ≤ pc ∧ pc ≤ pBigBase + 59) ∨
-      (pBigBase + 64 ≤ pc ∧ pc ≤ pBigBase + 68) ∨
-      (pBigBase + 73 ≤ pc ∧ pc ≤ pBigBase + 77) ∨
-      (pBigBase + 82 ≤ pc ∧ pc ≤ pBigBase + 85) ∨
-      (pBigBase + 90 ≤ pc ∧ pc ≤ pBigBase + 93) ∨
-      (pBigBase + 98 ≤ pc ∧ pc ≤ pBigBase + 99) ∨
-      (pBigBase + 104 ≤ pc ∧ pc ≤ pBigBase + 106) ∨
-      (pBigBase + 111 ≤ pc ∧ pc ≤ pBigBase + 119) ∨ pc = pBigBase + 122) ∨
-    ((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 16) ∨ pc = pBigBase + 20 ∨
-      pc = pBigBase + 21 ∨ (pBigBase + 131 ≤ pc ∧ pc ≤ pBigBase + 133)))) ∨
-  (K = 2 ∧ ((pBigBase + 11 ≤ pc ∧ pc ≤ pBigBase + 17) ∨ pc = pBigBase + 20)) ∨
-  (K = 3 ∧ (pBigBase + 14 ≤ pc ∧ pc ≤ pBigBase + 18)) ∨
-  (K = 4 ∧ (pBigBase + 114 ≤ pc ∧ pc ≤ pBigBase + 120))
+  GenCapRangeB pBigBase pc K
 
 /-- The status-branch addresses of the allocations of `p_big`: at `pc`, an allocation
     has just written handle register `K` and reported its status in register `st`. -/
+abbrev LinkPairB (base pc K st : Nat) : Prop :=
+  (pc = base + 6 ∧ K = 1 ∧ st = 8) ∨ (pc = base + 9 ∧ K = 2 ∧ st = 8) ∨
+  (pc = base + 12 ∧ K = 3 ∧ st = 8) ∨ (pc = base + 24 ∧ K = 1 ∧ st = 8) ∨
+  (pc = base + 31 ∧ K = 1 ∧ st = 8) ∨ (pc = base + 40 ∧ K = 1 ∧ st = 8) ∨
+  (pc = base + 49 ∧ K = 1 ∧ st = 8) ∨ (pc = base + 54 ∧ K = 1 ∧ st = 8) ∨
+  (pc = base + 62 ∧ K = 1 ∧ st = 8) ∨ (pc = base + 71 ∧ K = 1 ∧ st = 8) ∨
+  (pc = base + 80 ∧ K = 1 ∧ st = 8) ∨ (pc = base + 88 ∧ K = 1 ∧ st = 8) ∨
+  (pc = base + 96 ∧ K = 1 ∧ st = 9) ∨ (pc = base + 102 ∧ K = 1 ∧ st = 9) ∨
+  (pc = base + 109 ∧ K = 1 ∧ st = 8) ∨ (pc = base + 112 ∧ K = 4 ∧ st = 8) ∨
+  (pc = base + 129 ∧ K = 1 ∧ st = 8)
+
 abbrev LinkPair (pc K st : Nat) : Prop :=
-  (pc = pBigBase + 6 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 9 ∧ K = 2 ∧ st = 8) ∨
-  (pc = pBigBase + 12 ∧ K = 3 ∧ st = 8) ∨ (pc = pBigBase + 24 ∧ K = 1 ∧ st = 8) ∨
-  (pc = pBigBase + 31 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 40 ∧ K = 1 ∧ st = 8) ∨
-  (pc = pBigBase + 49 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 54 ∧ K = 1 ∧ st = 8) ∨
-  (pc = pBigBase + 62 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 71 ∧ K = 1 ∧ st = 8) ∨
-  (pc = pBigBase + 80 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 88 ∧ K = 1 ∧ st = 8) ∨
-  (pc = pBigBase + 96 ∧ K = 1 ∧ st = 9) ∨ (pc = pBigBase + 102 ∧ K = 1 ∧ st = 9) ∨
-  (pc = pBigBase + 109 ∧ K = 1 ∧ st = 8) ∨ (pc = pBigBase + 112 ∧ K = 4 ∧ st = 8) ∨
-  (pc = pBigBase + 129 ∧ K = 1 ∧ st = 8)
+  LinkPairB pBigBase pc K st
 
 /-- Every handle of `p_big` used on a success path has a creation in the execution `x`:
     at a use address of register `K`, or just after a successful allocation into `K`
