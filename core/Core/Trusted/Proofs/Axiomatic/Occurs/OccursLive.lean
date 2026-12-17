@@ -198,7 +198,9 @@ theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
+      rcases uniqQuarantine f c h hev with ⟨_, _, rfl⟩ | ⟨rfl, _, _⟩
+      · cases hb1
+      · exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩)
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1

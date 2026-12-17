@@ -91,7 +91,8 @@ theorem implB_mid_grouping_erfuellbar :
         | step _ _ _ ih => exact ih
         | stepT _ _ ih => exact ih
       exact key 0 hpc
-    dsimp only [implB, Ev.untimed, openInstr, readsAnswerSinceCrash, Ev.readsAnswer]
+    dsimp only [implB, Ev.untimed, openInstr, readsAnswerSinceCrash, Ev.readsAnswer,
+      List.foldl_cons, List.foldl_nil]
     letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
     rw [decide_eq_false hnr]
   refine ⟨List.cons_ne_nil _ _, ⟨1, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
