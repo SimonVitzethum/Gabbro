@@ -50,7 +50,7 @@ def xCtEqB1 : Execution := Execution.ofList [ctEqEvB1, tickEvN, touchEvN] (fun _
     no cell was created for. -/
 theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB1 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 1 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -118,7 +118,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB1 h xCtEqB1 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB1, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB1_wellFormed, hrowsH, xCtEqB1, hexecs, ?_⟩
+    rB1_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xCtEqB1, hexecs, ?_⟩
   intro hg
   have h1 : Spatial xCtEqB1 := hg
   obtain ⟨n, size, owner, label, kind, purpose, hcreated, -, -⟩ :=
@@ -157,7 +157,7 @@ def xFreeB2 : Execution := Execution.ofList [freeEvB2, tickEvN, touchEvN] (fun _
     which context `0` does not hold. -/
 theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB2 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 2 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -219,7 +219,7 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB2 h xFreeB2 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB2, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB2_wellFormed, hrowsH, xFreeB2, hexecs, ?_⟩
+    rB2_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xFreeB2, hexecs, ?_⟩
   intro hg
   have h2 : Temporal xFreeB2 := hg
   exact not_holds_three_zero ((h2.1 0 freeEvB2 0 noHandle rfl ⟨rfl, rfl⟩).1)

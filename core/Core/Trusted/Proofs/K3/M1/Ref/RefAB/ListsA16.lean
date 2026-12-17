@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
     run finds the secret write `(0, 7, 0, 0)` of its own domain unerased. -/
 theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r5 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 5 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=

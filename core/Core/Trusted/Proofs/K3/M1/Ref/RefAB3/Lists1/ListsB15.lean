@@ -67,7 +67,7 @@ def xSendB6 : Execution := Execution.ofList evsSendB6 (fun _ => 0) none
     marked, but no release line declares channel `0` for context `0`. -/
 theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB6 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 25 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -193,7 +193,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (mem_no_alloc hclassAll hi).elim)
   refine ⟨rB6, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB6_wellFormed, hrowsH, xSendB6, hexecs, ?_⟩
+    rB6_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xSendB6, hexecs, ?_⟩
   intro hg
   have h25 : Execution.ReleasesDeclared xSendB6 (M.decl rB6).release := hg
   have h0 : (M.decl rB6).release 0 0 = true := h25 3 0 ⟨0, 0, 1⟩ 0 none rfl

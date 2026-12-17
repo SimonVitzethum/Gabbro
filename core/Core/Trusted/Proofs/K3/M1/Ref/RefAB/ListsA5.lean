@@ -167,13 +167,13 @@ theorem r0_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
 /-- NV:228 index `0` (`MemorySafe`): the load names no cell at all. -/
 theorem k3m1_nv228_j0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r0 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 0 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r0, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, ?_⟩
+    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   obtain ⟨d1, cell1, w1, d2, cell2, w2, vis2, rd2, u, hreach, hcells, hheld, -⟩ :=
     r0_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩
@@ -189,13 +189,13 @@ theorem k3m1_nv228_j0 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- NV:228 index `21` (`TypedRun`): the load's cell does not exist. -/
 theorem k3m1_nv228_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r0 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 21 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r0, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, ?_⟩
+    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   obtain ⟨d1, cell1, w1, d2, cell2, w2, vis2, rd2, u, hreach, hcells, -, -⟩ :=
     r0_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩
@@ -215,13 +215,13 @@ theorem k3m1_nv228_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- NV:228 index `30` (`CrashScoped`): the load's base was allocated in no start. -/
 theorem k3m1_nv228_j30 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r0 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 30 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r0, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, ?_⟩
+    r0_wellFormed, rowsHold_printNil hE r0_textOk r0_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   obtain ⟨d1, cell1, w1, d2, cell2, w2, vis2, rd2, u, hreach, -, -, hsince⟩ :=
     r0_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩

@@ -179,13 +179,13 @@ theorem r8_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
     unanswered. -/
 theorem k3m1_nv228_j8 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r8 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 8 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r8, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r8_wellFormed, rowsHold_printNil hE r8_textOk r8_ne hplat hblind hholds, ?_⟩
+    r8_wellFormed, rowsHold_printNil hE r8_textOk r8_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   obtain ⟨d1, cell1, w1, vis2, d2, cell2, w2, rd2, u, hreach, hasked, hrecv⟩ :=
     r8_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩
@@ -203,13 +203,13 @@ theorem k3m1_nv228_j8 {M : CodeModel} (hE : M.elaborate = elaborateText)
     unanswered. -/
 theorem k3m1_nv228_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r8 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 22 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r8, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r8_wellFormed, rowsHold_printNil hE r8_textOk r8_ne hplat hblind hholds, ?_⟩
+    r8_wellFormed, rowsHold_printNil hE r8_textOk r8_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   obtain ⟨d1, cell1, w1, vis2, d2, cell2, w2, rd2, u, hreach, hasked, hrecv⟩ :=
     r8_run hE (h := h)
   refine ⟨_, u, hreach, ?_⟩

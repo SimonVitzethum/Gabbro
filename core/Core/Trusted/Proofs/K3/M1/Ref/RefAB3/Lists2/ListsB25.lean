@@ -35,7 +35,7 @@ theorem crash13_cases {i : Nat} {e : Ev} (h : [Ev.crash][i]? = some e) :
     `img 0 = 7`. -/
 theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r13 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 16 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -219,7 +219,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hce := (hcase hi).2
       simp only [reduceCtorEq] at hce
   refine ⟨r13, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r13_wellFormed, hrowsH, xCrash13, hexecs, ?_⟩
+    r13_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xCrash13, hexecs, ?_⟩
   intro hg
   have h16 : CrashConsistent xCrash13 (M.decl r13).recover := hg
   have himg : xCrash13.DurableImage 0 (fun _ => 0) := by

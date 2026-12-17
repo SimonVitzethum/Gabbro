@@ -207,7 +207,7 @@ theorem threadSend29 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
     outside the declared reach `[1]` of context `0`. -/
 theorem k3m1_nv230_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r29 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 28 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _,
       htcellE, _, hmcaE, hholds⟩ :=
@@ -271,7 +271,7 @@ theorem k3m1_nv230_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label purpose du shp kind ly hi _ =>
         (mem4_no_alloc hmem4 hi).elim)
   refine ⟨r29, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r29_wellFormed, hrowsH, xPlain, hexecs, ?_⟩
+    r29_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xPlain, hexecs, ?_⟩
   intro hg
   have h28 : xPlain.ReachKept (M.decl r29).reach
       (fun c => (M.decl r29).outside c || deviceCtx r29 c) := hg
