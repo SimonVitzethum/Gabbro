@@ -298,10 +298,10 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · simp only [touchEvN, touchEvB11, reduceCtorEq] at hcase
     · intro s c₀ d' hs _
       have hc := evsEraseB13_cases hs
-    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-      ⟨-, hcase⟩ <;>
+      rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+        ⟨-, hcase⟩ <;>
         simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, spawnEvB11, Ev.spawn.injEq,
           tickEvN, touchEvN, reduceCtorEq, false_and, and_false] at hcase
   have hu0 : xEraseB13.uarchAt 0 (h.timingCell 0) = 0 := rfl
