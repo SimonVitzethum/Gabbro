@@ -71,11 +71,12 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cap := fun r => if r = 0 then (⟨0, 0, true⟩ : Handle)
       else (t1.atJoin (M.code rB7).joinAt).cap r,
     capLab := fun r => if r = 0 then
-        joinLabel ((t1.atJoin (M.code rB7).joinAt).lab 3)
-          ((t1.atJoin (M.code rB7).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code rB7).joinAt).lab 3)
+          ((t1.atJoin (M.code rB7).joinAt).ctlLab)) (xClkB7.shapeAt 2)
       else (t1.atJoin (M.code rB7).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB7).joinAt).pc + 1 }).put 4 1
-    (joinLabel (1 <<< 64) ((t1.atJoin (M.code rB7).joinAt).ctlLab)) with ht2def
+    (joinLabel (joinLabel ((t1.atJoin (M.code rB7).joinAt).lab 3)
+      ((t1.atJoin (M.code rB7).joinAt).ctlLab)) (xClkB7.shapeAt 2)) with ht2def
   have hpc2 : t2.pc = 2 := by show t1.pc + 1 = 2; rw [hpc1]
   have hreg4t2 : ((t2).atJoin (M.code rB7).joinAt).reg 4 ≠ 0 := by
     show t2.reg 4 ≠ 0
@@ -278,30 +279,30 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨rfl, -, -⟩ := hcase
         exact hdom 11
       · simp only [touchEvN, reduceCtorEq] at hcase
-  have hl4t2 : t2.lab 4 = 1 <<< 64 := by
+  have hl4t2 : t2.lab 4 = 0 := by
     rw [ht2def]
     simp only [TCtl.put, ↓reduceIte, if_true, TCtl.atJoin, ht1def, TCtl.next, TCtl.put, TCtl.init,
       TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right]
-  have hctl2b : t2b.ctl = [(1 <<< 64, 2)] := by
+  have hctl2b : t2b.ctl = [(0, 2)] := by
     rw [ht2bdef]
     simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init,
       TCtl.ctlLab, List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true,
       List.find?_nil, Option.map_none, Option.getD_none, hl4t2, Nat.or_zero,
       joinLabel_zero_right, show (M.code rB7).entry 0 = 0 from hpc]
   have hj2 : (M.code rB7).joinAt 2 = some 6 := by rw [hcode]; exact rB7_joinAt2
-  have hatJoin2b : ((t2b).atJoin (M.code rB7).joinAt).ctl = [(1 <<< 64, 2)] := by
-    show List.filter (fun e => (M.code rB7).joinAt e.2 != some t2b.pc) t2b.ctl = [(1 <<< 64, 2)]
+  have hatJoin2b : ((t2b).atJoin (M.code rB7).joinAt).ctl = [(0, 2)] := by
+    show List.filter (fun e => (M.code rB7).joinAt e.2 != some t2b.pc) t2b.ctl = [(0, 2)]
     simp only [hctl2b, List.filter_cons, List.filter_nil, hj2, hpc2b]; rfl
-  have hctlLab2b : ((t2b).atJoin (M.code rB7).joinAt).ctlLab = 1 <<< 64 := by
-    show List.foldl (fun a e => a ||| e.1) 0 (((t2b).atJoin (M.code rB7).joinAt).ctl) = 1 <<< 64
+  have hctlLab2b : ((t2b).atJoin (M.code rB7).joinAt).ctlLab = 0 := by
+    show List.foldl (fun a e => a ||| e.1) 0 (((t2b).atJoin (M.code rB7).joinAt).ctl) = 0
     rw [hatJoin2b]
     simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
-  have hctl3 : t3.ctl = [(1 <<< 64, 2)] := hatJoin2b
-  have hatJoin3 : ((t3).atJoin (M.code rB7).joinAt).ctl = [(1 <<< 64, 2)] := by
-    show List.filter (fun e => (M.code rB7).joinAt e.2 != some t3.pc) t3.ctl = [(1 <<< 64, 2)]
+  have hctl3 : t3.ctl = [(0, 2)] := hatJoin2b
+  have hatJoin3 : ((t3).atJoin (M.code rB7).joinAt).ctl = [(0, 2)] := by
+    show List.filter (fun e => (M.code rB7).joinAt e.2 != some t3.pc) t3.ctl = [(0, 2)]
     simp only [hctl3, List.filter_cons, List.filter_nil, hj2, hpc3]; rfl
-  have hctlLab3 : ((t3).atJoin (M.code rB7).joinAt).ctlLab = 1 <<< 64 := by
-    show List.foldl (fun a e => a ||| e.1) 0 (((t3).atJoin (M.code rB7).joinAt).ctl) = 1 <<< 64
+  have hctlLab3 : ((t3).atJoin (M.code rB7).joinAt).ctlLab = 0 := by
+    show List.foldl (fun a e => a ||| e.1) 0 (((t3).atJoin (M.code rB7).joinAt).ctl) = 0
     rw [hatJoin3]
     simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
   have hemits1 : Emits xClkB7 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
@@ -319,7 +320,8 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [show xClkB7.durRegion = none from rfl] at hc
         cases hc)
       rfl using 2
-    simp only [allocEvB7, hdur, hreg3, cellKindOf, CellKind.withExec]
+    simp only [allocEvB7, hdur, hreg3, hlab3, hctlLab1, cellKindOf, CellKind.withExec,
+      joinLabel_zero_right, joinLabel_zero_left]
   have hemits2 : Emits xClkB7 h (fun ins' => h.dur ins' 0 (t2b.view ins')) 0 7
       (t2b.atJoin (M.code rB7).joinAt) (.clock 2) clockEvB7 t3 :=
     Emits.clock 2 3 hclock
