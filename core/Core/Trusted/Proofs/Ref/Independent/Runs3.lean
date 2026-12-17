@@ -163,6 +163,16 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | (refine ⟨?_, ?_, ?_⟩ <;> first
+          | (intro cap hc cell hcell hgen hstart
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
+               List.mem_filter, List.mem_singleton] at hc
+             obtain ⟨rfl, hne⟩ := hc
+             cases hne)
+          | (intro cap hc
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
+          | (intro l r hl; cases hl)
+          | (intro l; rfl))
       | exact List.Mem.head _
 
 /-- Leaving a domain with a secret not erased breaks only erasure. -/
@@ -219,6 +229,16 @@ theorem indep_erasure : IndependentLeg 5 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | (refine ⟨?_, ?_, ?_⟩ <;> first
+          | (intro cap hc cell hcell hgen hstart
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
+               List.mem_filter, List.mem_singleton] at hc
+             obtain ⟨rfl, hne⟩ := hc
+             cases hne)
+          | (intro cap hc
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
+          | (intro l r hl; cases hl)
+          | (intro l; rfl))
       | exact List.Mem.head _
 
 /-- Spawning a running context again breaks only confinement. -/
@@ -276,6 +296,16 @@ theorem indep_confinement : IndependentLeg 6 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | (refine ⟨?_, ?_, ?_⟩ <;> first
+          | (intro cap hc cell hcell hgen hstart
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
+               List.mem_filter, List.mem_singleton] at hc
+             obtain ⟨rfl, hne⟩ := hc
+             cases hne)
+          | (intro cap hc
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
+          | (intro l r hl; cases hl)
+          | (intro l; rfl))
       | exact List.Mem.head _
 
 /-- Releasing a lock not held breaks only lock discipline. -/
@@ -333,6 +363,16 @@ theorem indep_lock : IndependentLeg 7 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | (refine ⟨?_, ?_, ?_⟩ <;> first
+          | (intro cap hc cell hcell hgen hstart
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
+               List.mem_filter, List.mem_singleton] at hc
+             obtain ⟨rfl, hne⟩ := hc
+             cases hne)
+          | (intro cap hc
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
+          | (intro l r hl; cases hl)
+          | (intro l; rfl))
       | exact List.Mem.head _
 
 /-- Asking a question while one is still unanswered breaks only answer provenance. -/
@@ -390,6 +430,16 @@ theorem indep_ask : IndependentLeg 8 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | (refine ⟨?_, ?_, ?_⟩ <;> first
+          | (intro cap hc cell hcell hgen hstart
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
+               List.mem_filter, List.mem_singleton] at hc
+             obtain ⟨rfl, hne⟩ := hc
+             cases hne)
+          | (intro cap hc
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
+          | (intro l r hl; cases hl)
+          | (intro l; rfl))
       | exact List.Mem.head _
 
 /-- A comparison off the declared duration breaks only constant time. -/
@@ -447,6 +497,16 @@ theorem indep_constTime : IndependentLeg 9 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | (refine ⟨?_, ?_, ?_⟩ <;> first
+          | (intro cap hc cell hcell hgen hstart
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
+               List.mem_filter, List.mem_singleton] at hc
+             obtain ⟨rfl, hne⟩ := hc
+             cases hne)
+          | (intro cap hc
+             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
+          | (intro l r hl; cases hl)
+          | (intro l; rfl))
       | exact List.Mem.head _
 
 /-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not: in a
