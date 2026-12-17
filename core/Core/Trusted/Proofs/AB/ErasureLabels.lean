@@ -159,9 +159,9 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   show (readRun (State.empty dom dR) [] run)[n]? = _
   rw [hen]
   show some (Ev.alloc cn e'.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-      cell.layout) =
+      cell.layout shp') =
     some (Ev.alloc cn e'.loc cell.size e'.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-      cell.layout)
+      cell.layout shp')
   rw [hgen]
 
 /-- The switch of the reading is a step of a started context, in the domain B finds for it. -/
@@ -214,8 +214,8 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       (readX dom dR run).DomainAt e.ctx w d → w < i →
         (∃ z, ((∃ c h, (readX dom dR run).event z = some (.erase c h) ∧ (readX dom dR run).Covers h e.loc) ∧
             Hb (readX dom dR run) w z ∧ Hb (readX dom dR run) z i) ∨
-          (((∃ c base size gen owner label kind purpose d ly, (readX dom dR run).event z = some (.alloc c base size
-              gen owner label kind purpose d ly) ∧ base ≤ e.loc ∧ e.loc < base + size ∧
+          (((∃ c base size gen owner label kind purpose d ly shp, (readX dom dR run).event z = some (.alloc c base size
+                                                                                                      gen owner label kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧
               ¬ (readX dom dR run).KeepsAt z) ∨
             ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         ((readX dom dR run).CrashBetween w i ∧
@@ -352,7 +352,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         have hk2 := (keepsAt_run hR hrz).mp hk
         rw [hk2] at hkeep
         cases hkeep
-      exact Or.inl ⟨z, Or.inr ⟨Or.inl ⟨c, b, sz, _, _, lb, _, p, du, ly,
+      exact Or.inl ⟨z, Or.inr ⟨Or.inl ⟨c, b, sz, _, _, lb, _, p, du, ly, shp,
         ev_of_run (dom := dom) (dR := dR) hrz, hb1, hb2, hnk⟩, hwz, hzi⟩⟩
     · subst hl
       exact Or.inl ⟨z, Or.inr ⟨Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hrz, rfl⟩, hwz, hzi⟩⟩
