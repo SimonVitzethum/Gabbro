@@ -123,10 +123,10 @@ theorem inv_nextStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
       · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show (l0.next).capLab r = 0
+      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0
+      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -252,10 +252,10 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
       · show l0.lab r = 0 ∨ l0.lab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).1
-      · show l0.capLab r = 0
+      · show l0.capLab r = 0 ∨ l0.capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show l0.msgLab r = 0
+      · show l0.msgLab r = 0 ∨ l0.msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
