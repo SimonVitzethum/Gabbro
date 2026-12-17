@@ -149,9 +149,9 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       ⟨c₀, c'', r, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
     exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
-  rcases hgive with ⟨size, o, lb, kd, p, du, ly, hge, _⟩ | ⟨d, a, hge⟩ | ⟨d, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
+  rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ | ⟨d, a, hge⟩ | ⟨d, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
     ⟨c3, hs3, hge, _, hm3⟩
-  · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
+  · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, shp, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
   · obtain ⟨cap', a', hrg, hcap'⟩ := run_grant_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
@@ -189,9 +189,9 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     intro k hk r cap hr hu
     obtain ⟨s, hsk, hgives, _⟩ := holds_of_use hR hr hu
     have hsk' := hR.hb s k hsk
-    rcases hgives with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+    rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
       ⟨c3, hs3, hes, _, hm3⟩
-    · exact ⟨s, size, o, lb, kd, p, ⟨r.ctx, du, ly, hes⟩, hsk⟩
+    · exact ⟨s, size, o, lb, kd, p, ⟨r.ctx, du, ly, shp, hes⟩, hsk⟩
     · obtain ⟨cap', a', hrs, hcap⟩ := run_grant_of hes
       obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl
       have hl : cap'.loc = cap.loc := congrArg Handle.base hcap
@@ -230,7 +230,7 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   rintro ⟨kc, hkc, h1, h2⟩
   have hak := hR.hb _ _ h1
   have hkk := hR.hb _ _ h2
-  obtain ⟨c0, du0, ly0, hea⟩ := hcr
+  obtain ⟨c0, du0, ly0, shp0, hea⟩ := hcr
   obtain ⟨_, _, _, cell0, hc0, hg0, _, _⟩ := reading_alloc (s₀ := State.empty dom dR) (run := run) hea
   have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
     ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
@@ -277,7 +277,7 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
     have hend : (run[f]?).bind Step.capEnded = some via := by
       rw [List.getElem?_eq_getElem hfl]
-      rcases hr' with ⟨d, hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+      rcases hr' with ⟨d, shp, hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
     have huse : (run[k]?).bind Step.capUsed = some cap := by rw [h]; exact hu
     by_cases hkf : StepHb run k f
     · exact stepHb_read hR hkf
