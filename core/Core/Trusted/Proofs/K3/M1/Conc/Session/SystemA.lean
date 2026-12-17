@@ -52,14 +52,14 @@ theorem sessStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     every component either with nothing or with a classified session event. -/
 theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {u : Nat → CSys} {e : Nat → Option CEv} {v : Nat → CSys}
-    (hu : ∀ k, k < 2 → SessInv (u k))
+    {u : (Nat → CSys) × Buffer} {e : Nat → Option CEv} {v : (Nat → CSys) × Buffer}
+    (hu : ∀ k, k < 2 → SessInv (u.1 k))
     (hstep : SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring u e v) :
-    (∀ k, k < 2 → SessInv (v k)) ∧
-    (∀ k, k < 2 → e k = none ∨ SessEvForm (u k) (e k)) := by
+    (∀ k, k < 2 → SessInv (v.1 k)) ∧
+    (∀ k, k < 2 → e k = none ∨ SessEvForm (u.1 k) (e k)) := by
   cases hstep
-  case solo kk e0 v0 hk hC hnl hdel =>
+  case solo kk e0 v0 hk hC _ _ =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
@@ -72,29 +72,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  case send kk jj e0 v0 v1 c m hk hj hne hC hdel hended hC2 =>
-    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
-    · by_cases hkk : k = kk
-      · have h1 : kk ≠ jj := fun hh => hne hh.symm
-        simp only [upd, hkk, h1, ↓reduceIte]
-        exact (sessStep_inv hE hrows hk (hu kk hk) hC).1
-      · by_cases hkj : k = jj
-        · simp only [upd, hkj, ↓reduceIte]
-          exact (sessStep_inv hE hrows hj (hu jj hj) hC2).1
-        · simp only [upd, hkk, hkj, ↓reduceIte]
-          exact hu k hk2
-    · by_cases hkk : k = kk
-      · right
-        simp only [hkk, ↓reduceIte]
-        exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
-      · by_cases hkj : k = jj
-        · right
-          have h1 : jj ≠ kk := hne
-          simp only [hkj, h1, ↓reduceIte]
-          exact (sessStep_inv hE hrows hj (hu jj hj) hC2).2
-        · left
-          simp only [hkk, hkj, ↓reduceIte]
-  case drop kk jj e0 v0 c m hk hC hdel hcond =>
+  case sendIns kk e0 v0 c m hk hC hdel =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
@@ -107,6 +85,25 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
+  case deliverBuf jj c m v0 _ hj _ _ _ hended hC =>
+    refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
+    · by_cases hkk : k = jj
+      · simp only [upd, hkk, ↓reduceIte]
+        exact (sessStep_inv hE hrows hj (hu jj hj) hC).1
+      · simp only [upd, hkk, ↓reduceIte]
+        exact hu k hk2
+    · by_cases hkk : k = jj
+      · right
+        simp only [only, hkk, ↓reduceIte]
+        exact (sessStep_inv hE hrows hj (hu jj hj) hC).2
+      · left
+        simp only [only, hkk, ↓reduceIte]
+  case dup x hx _ =>
+    exact ⟨hu, fun k _ => Or.inl rfl⟩
+  case dropBuf x hx _ _ =>
+    exact ⟨hu, fun k _ => Or.inl rfl⟩
+  case corrupt idx _ _ _ _ _ =>
+    exact ⟨hu, fun k _ => Or.inl rfl⟩
   case wait =>
     exact ⟨hu, fun k _ => Or.inl rfl⟩
 
@@ -114,20 +111,20 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     invariant, and every label is nothing or a classified session event. -/
 theorem sessSysRun_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {state : Nat → Nat → CSys} {label : Nat → Nat → Option CEv}
-    (h0 : state 0 = fun k => M.init (sessPair.getD k ""))
+    {state : Nat → (Nat → CSys) × Buffer} {label : Nat → Nat → Option CEv}
+    (h0 : state 0 = ((fun k => M.init (sessPair.getD k "")), []))
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) :
-    (∀ t k, k < 2 → SessInv (state t k)) ∧
-    (∀ t k, k < 2 → label t k = none ∨ SessEvForm (state t k) (label t k)) := by
-  have hinit : ∀ k, k < 2 → SessInv (state 0 k) := by
+    (∀ t k, k < 2 → SessInv ((state t).1 k)) ∧
+    (∀ t k, k < 2 → label t k = none ∨ SessEvForm ((state t).1 k) (label t k)) := by
+  have hinit : ∀ k, k < 2 → SessInv ((state 0).1 k) := by
     intro k hk
     rw [h0]
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · exact sessInv_init (sessFacts_p_sessA hE)
     · exact sessInv_init (sessFacts_p_sessB hE)
-  have hinv : ∀ t k, k < 2 → SessInv (state t k) := by
+  have hinv : ∀ t k, k < 2 → SessInv ((state t).1 k) := by
     intro t
     induction t with
     | zero => exact hinit
@@ -139,8 +136,8 @@ theorem sessSysRun_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     message carries label `0` into the receiver's declared label `0`. -/
 theorem k3m1_sess_sysFlows {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {state : Nat → Nat → CSys} {label : Nat → Nat → Option CEv}
-    (h0 : state 0 = fun k => M.init (sessPair.getD k ""))
+    {state : Nat → (Nat → CSys) × Buffer} {label : Nat → Nat → Option CEv}
+    (h0 : state 0 = ((fun k => M.init (sessPair.getD k "")), []))
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) :
