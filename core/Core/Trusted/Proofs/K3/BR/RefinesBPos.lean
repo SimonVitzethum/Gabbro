@@ -42,12 +42,12 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
   induction ls generalizing s s' with
   | nil =>
     intro t hp
-    rcases Path.inv hp with ⟨rfl, rfl⟩ | ⟨l', u, -, hls, -, -, -⟩
+    rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, ms, hls, -, -, -⟩
     · exact ⟨s', (by assumption).symm, Path.nil s'⟩
     · cases hls
   | cons l ls ih =>
     intro t hp
-    rcases Path.inv hp with ⟨h1, -⟩ | ⟨l', u, -, hls, hstep, hP, hprest⟩
+    rcases Path.inv hp with ⟨h1, -⟩ | ⟨l', u, ms, hls, hstep, hP, hprest⟩
     · cases h1
     · injection hls with hl1 hls2
       subst hl1
@@ -610,7 +610,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true))
                 (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) :=
               ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, x, ⟨w, hx⟩,
-                startsWithUntimed_of_map_eq hstart hmap, rfl, by simp only [Ev.untimed, shown_send]⟩
+                startsWithUntimed_of_map_eq hstart hmap, rfl, by rw [shown_send]; exact rfl⟩
             have hup0 : UnitPath (MB0 h) 0 (unitPredB (MB0 h) 0) s
                 [some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)]
                 (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 1 :=
