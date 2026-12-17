@@ -166,8 +166,9 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
           have hk := List.all_eq_true.mp hrange k (List.mem_range.mpr hki)
           rw [hb] at hk
           simp only [Option.elim_some, hjk, decide_true, Bool.true_and] at hk
-          rw [Bool.not_eq_true] at hk
-          exact hk
+          cases hre : replacesAt hh.base b with
+          | false => exact hre
+          | true => rw [hre] at hk; cases hk
         obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
           (gen := hh.gen) hja hji hbad
         rcases hcl with ⟨n, size', owner, kind', purpose, st', ⟨c', dur', ly', _, hn⟩, hcells',
