@@ -14,13 +14,13 @@ open Gabbro.Core.S
 /-!
   Counterexample schemas for the S legs of `p_big` (assignment K3-W4), retained for the
   current text: the conditional `if` both stated schemas occur in a trace. On the current
-  text neither instantiation is available: context `1` is a declared outside party with
-  clearance `0` (header `.outside 1 0`), so the give of the `Grant` and `Share` segments to
-  `1` is confined (lemma `big_outside_party` below), and the `Quarantine`, `Protect`,
-  `Revoke`, `Grant` and `Share` segments carry no trailing free, so no end-then-finish pair
-  arises from them. The `MemSafe` schema is kept as the precise shape a double end would
-  have to take; the remaining legs of `SRealises` are the straight-line runs through the
-  segment templates.
+  text neither instantiation is available: the `Grant` and `Share` segments carry no give
+  (their only calls are the mapping call and, for `Share`, the revoke call), and the
+  `Quarantine`, `Protect`, `Revoke`, `Grant` and `Share` segments carry no trailing free, so
+  no end-then-finish pair arises from them. The text declares no outside party (lemma
+  `big_no_outside_party` below). The `MemSafe` schema is kept as the precise shape a double
+  end would have to take; the remaining legs of `SRealises` are the straight-line runs
+  through the segment templates.
 -/
 
 /-- Happens-before on S only goes forward in the trace. -/
@@ -100,10 +100,10 @@ theorem big_device_false {M : CodeModel} (c : Nat) :
     rfl
   simp only [CodeModel.sdeclOf, hdev, List.any_nil]
 
-/-- Context `1` is a declared outside party of `p_big` on S (header `.outside 1 0`), so the
-    give premise of `not_confined_of_give` fails for the `Grant` and `Share` segments. -/
-theorem big_outside_party (M : CodeModel) : (M.sdeclOf p_big).outside 1 = true := by
-  have h1 : (Decl.ofText p_big).outside 1 = true := pBig_declAt.1.1
+/-- No context is an outside party of `p_big` on S: the current header declares none. -/
+theorem big_no_outside_party (M : CodeModel) (c : Nat) :
+    (M.sdeclOf p_big).outside c = false := by
+  have h1 : (Decl.ofText p_big).outside c = false := pBig_declAt.1 c
   simp only [CodeModel.sdeclOf, h1]
 
 end Gabbro.Core.Goal.M1

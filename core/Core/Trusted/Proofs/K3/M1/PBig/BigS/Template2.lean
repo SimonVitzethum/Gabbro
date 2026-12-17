@@ -35,20 +35,22 @@ theorem bigCryptoWrapSegT_length (off : Nat) : (bigCryptoWrapSegT off).length = 
 
 /-- The `CtEq` segment template: two allocations with independent guards, a guarded store into
     each, the constant-time comparison (`ctBegin` move, both loads, compare, `setcc`, `ctEnd`
-    move), then both frees. -/
+    move), then both frees. Each failure move sets its handle register to `0` (A's `noCap`)
+    with no allocation mark (A emits `allocFail`, which carries no mark), and the zero handle
+    is what skips the guarded store and load below. -/
 def bigCtEqSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
   [(S.SInstr.movRI .rbx 512, none), (S.SInstr.movRI .rdi 4096, none),
    (S.SInstr.movRI .rax 2, none), (S.SInstr.syscall, none)] ++
   bigGuard (off + 16) ++
   [(S.SInstr.movRR .rbp .rax, some (S.SOp.alloc .rbp .rdi 0 0 0)),
    (S.SInstr.jmp (off + 17), none),
-   (S.SInstr.movRI .rbp 0, some (S.SOp.alloc .rbp .rdi 0 0 0)),
+   (S.SInstr.movRI .rbp 0, none),
    (S.SInstr.movRI .rdi 4096, none), (S.SInstr.movRI .rax 2, none),
    (S.SInstr.syscall, none)] ++
   bigGuard (off + 32) ++
   [(S.SInstr.movRR .r14 .rax, some (S.SOp.alloc .r14 .rdi 0 0 0)),
    (S.SInstr.jmp (off + 33), none),
-   (S.SInstr.movRI .r14 0, some (S.SOp.alloc .r14 .rdi 0 0 0)),
+   (S.SInstr.movRI .r14 0, none),
    (S.SInstr.movRI .r12 7, none), (S.SInstr.movRI .r11 0, none),
    (S.SInstr.cmp .rbp .r11, none), (S.SInstr.jcc .e (off + 39), none),
    (S.SInstr.store ⟨.rbp, 0⟩ .r12, some S.SOp.atomic),
@@ -188,70 +190,70 @@ def bigOffCryptoWrap : Nat := 12
 def bigOffAllocFree1 : Nat := 68
 
 /-- The start address of the `AllocFail` segment in `bigTemplate`. -/
-def bigOffAllocFail : Nat := 85
+def bigOffAllocFail : Nat := 86
 
 /-- The start address of the `Access` segment in `bigTemplate`. -/
-def bigOffAccess : Nat := 90
+def bigOffAccess : Nat := 91
 
 /-- The start address of the `Swap` segment in `bigTemplate`. -/
-def bigOffSwap : Nat := 112
+def bigOffSwap : Nat := 114
 
 /-- The start address of the second `AllocFree` segment in `bigTemplate`. -/
-def bigOffAllocFree2 : Nat := 137
+def bigOffAllocFree2 : Nat := 140
 
 /-- The start address of the `Quarantine` segment in `bigTemplate`. -/
-def bigOffQuarantine : Nat := 154
+def bigOffQuarantine : Nat := 158
 
 /-- The start address of the `Erase` segment in `bigTemplate`. -/
-def bigOffErase : Nat := 174
+def bigOffErase : Nat := 179
 
 /-- The start address of the `Persist` segment in `bigTemplate`. -/
-def bigOffPersist : Nat := 194
+def bigOffPersist : Nat := 200
 
 /-- The start address of the `Protect` segment in `bigTemplate`. -/
-def bigOffProtect : Nat := 215
+def bigOffProtect : Nat := 222
 
 /-- The start address of the `Revoke` segment in `bigTemplate`. -/
-def bigOffRevoke : Nat := 235
+def bigOffRevoke : Nat := 243
 
 /-- The start address of the `Grant` segment in `bigTemplate`. -/
-def bigOffGrant : Nat := 258
+def bigOffGrant : Nat := 267
 
 /-- The start address of the `Share` segment in `bigTemplate`. -/
-def bigOffShare : Nat := 280
+def bigOffShare : Nat := 288
 
 /-- The start address of the `CtEq` segment in `bigTemplate`. -/
-def bigOffCtEq : Nat := 304
+def bigOffCtEq : Nat := 313
 
 /-- The start address of the `Released` segment in `bigTemplate`. -/
-def bigOffReleased : Nat := 369
+def bigOffReleased : Nat := 378
 
 /-- The start address of the `Hash` segment in `bigTemplate`. -/
-def bigOffHash : Nat := 376
+def bigOffHash : Nat := 385
 
 /-- The start address of the `Mac` segment in `bigTemplate`. -/
-def bigOffMac : Nat := 379
+def bigOffMac : Nat := 388
 
 /-- The start address of the `Fence` segment in `bigTemplate`. -/
-def bigOffFence : Nat := 399
+def bigOffFence : Nat := 409
 
 /-- The start address of the `Lock` segment in `bigTemplate`. -/
-def bigOffLock : Nat := 400
+def bigOffLock : Nat := 410
 
 /-- The start address of the `Mark` segment in `bigTemplate`. -/
-def bigOffMark : Nat := 403
+def bigOffMark : Nat := 413
 
 /-- The start address of the `Assert` segment in `bigTemplate`. -/
-def bigOffAssert : Nat := 405
+def bigOffAssert : Nat := 415
 
 /-- The start address of the `Switch` segment in `bigTemplate`. -/
-def bigOffSwitch : Nat := 407
+def bigOffSwitch : Nat := 417
 
 /-- The start address of the `Auth` segment in `bigTemplate`. -/
-def bigOffAuth : Nat := 425
+def bigOffAuth : Nat := 435
 
 /-- The start address of the `Tail` segment in `bigTemplate`. -/
-def bigOffTail : Nat := 437
+def bigOffTail : Nat := 447
 
 /-- The segment templates of `p_big` in body order. -/
 def bigSegList : List (List (S.SInstr × Option S.SOp)) :=
@@ -269,7 +271,7 @@ def bigSegList : List (List (S.SInstr × Option S.SOp)) :=
 /-- The template of `p_big`: its segments in body order, flattened. -/
 def bigTemplate : List (S.SInstr × Option S.SOp) := bigSegList.flatten
 
-theorem bigTemplate_length : bigTemplate.length = 439 := by
+theorem bigTemplate_length : bigTemplate.length = 449 := by
   simp only [bigTemplate, bigSegList, List.length_flatten, List.map_cons, List.map_nil,
     List.sum_cons, List.sum_nil, bigBranchSegT_length, bigCryptoWrapSegT_length,
     bigAllocFreeSegT_length,
@@ -330,17 +332,16 @@ theorem k3m1_big_image_ann {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
 
 /-- The call sites of `bigTemplate` as (address, call number): every mapping call `2` at its
     segment head (+3; the three `CryptoWrap` calls at +3, +20, +37 and the second `CtEq` call
-    at +19), the revoke call `7` at `+22` of `Revoke` and `+23` of `Share`, the grant calls `6`
-    at `+21` of `Grant` and `Share`, the output calls `1`, the input call `0` and the exit
-    call `4`. -/
+    at +19), the revoke call `7` at `+23` of `Revoke` and `+24` of `Share`, the output calls
+    `1`, the input call `0` and the exit call `4`. -/
 def bigCallTable : List (Nat × Nat) :=
   [(bigOffCryptoWrap + 3, 2), (bigOffCryptoWrap + 20, 2), (bigOffCryptoWrap + 37, 2),
    (bigOffAllocFree1 + 3, 2), (bigOffAllocFail + 3, 2), (bigOffAccess + 3, 2),
    (bigOffSwap + 3, 2), (bigOffAllocFree2 + 3, 2), (bigOffQuarantine + 3, 2),
    (bigOffErase + 3, 2), (bigOffPersist + 3, 2), (bigOffProtect + 3, 2),
    (bigOffRevoke + 3, 2), (bigOffGrant + 3, 2), (bigOffShare + 3, 2),
-   (bigOffCtEq + 3, 2), (bigOffCtEq + 19, 2), (bigOffRevoke + 22, 7),
-   (bigOffGrant + 21, 6), (bigOffShare + 21, 6), (bigOffShare + 23, 7),
+   (bigOffCtEq + 3, 2), (bigOffCtEq + 19, 2), (bigOffRevoke + 23, 7),
+   (bigOffShare + 24, 7),
    (bigOffReleased + 6, 1), (bigOffMac + 3, 2),
    (bigOffAuth + 2, 0), (bigOffAuth + 11, 1), (bigOffTail + 1, 4)]
 

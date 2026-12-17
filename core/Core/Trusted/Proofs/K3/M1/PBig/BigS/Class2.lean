@@ -37,7 +37,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       cases hk
   subst hk0
   obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-  have hrip_lt : t.rip < 439 := by
+  have hrip_lt : t.rip < 449 := by
     by_contra hc
     have hnone : bigTemplate[t.rip]? = none :=
       List.getElem?_eq_none_iff.mpr (by rw [bigTemplate_length]; omega)
@@ -45,11 +45,11 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     simp only [Option.map_none] at hcode
     cases hcode
   obtain ⟨o, ho⟩ := big_code_mem hS hT hcode
-  have htgt : ∀ {tg : Nat}, i = S.SInstr.jmp tg → tg < 439 ∧ tg ≠ 8 ∧ tg ≠ 427 := by
+  have htgt : ∀ {tg : Nat}, i = S.SInstr.jmp tg → tg < 449 ∧ tg ≠ 8 ∧ tg ≠ 437 := by
     intro tg htg
     exact bigTargets_facts ((bigTemplate_facts ho).2.1 tg (by rw [htg]))
-  have htgcc : ∀ {cc : S.Cond} {tg : Nat}, i = S.SInstr.jcc cc tg → tg < 439 ∧ tg ≠ 8 ∧
-      tg ≠ 427 := by
+  have htgcc : ∀ {cc : S.Cond} {tg : Nat}, i = S.SInstr.jcc cc tg → tg < 449 ∧ tg ≠ 8 ∧
+      tg ≠ 437 := by
     intro cc tg htg
     exact bigTargets_facts ((bigTemplate_facts ho).2.2 cc tg (by rw [htg]))
   refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
@@ -66,7 +66,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     cases hexec with
     | movRI d imm =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -92,7 +92,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | movRR d s =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -116,7 +116,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | load d o =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -141,7 +141,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | store o s =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -166,7 +166,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | alu o d s =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -192,7 +192,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | div s _ _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -219,7 +219,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | cmp a b =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -257,7 +257,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         exact hcomp.2.1 _ (by simp only [hthreads, ↓reduceIte])
     | jccNext cc k _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -281,7 +281,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | xchg o r _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -305,7 +305,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | cmpxchgEq o r _ _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -331,7 +331,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | cmpxchgNe o r _ _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -357,7 +357,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | mfence _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -381,7 +381,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | hash d a b =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -406,7 +406,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | setcc d cc =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -431,7 +431,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | mac d k a =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7
@@ -456,7 +456,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           cases hd
     | lfence =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
-        · show t.rip + 1 ≤ 439
+        · show t.rip + 1 ≤ 449
           omega
         · show t.rip + 1 ≠ 8
           by_cases h7 : t.rip = 7

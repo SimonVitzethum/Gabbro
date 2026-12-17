@@ -15,7 +15,7 @@ open Gabbro.Core.S
 -/
 
 /-- Slice of the `Share` segment. -/
-theorem big_slice_share (k : Nat) (hk : k < 24) :
+theorem big_slice_share (k : Nat) (hk : k < 25) :
     bigTemplate[bigOffShare + k]? = (bigShareSegT bigOffShare)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -92,7 +92,7 @@ theorem big_slice_hash (k : Nat) (hk : k < 3) :
   exact big_slice_flatten hpre (by rw [bigHashSegT_length]; exact hk)
 
 /-- Slice of the `Mac` segment. -/
-theorem big_slice_mac (k : Nat) (hk : k < 20) :
+theorem big_slice_mac (k : Nat) (hk : k < 21) :
     bigTemplate[bigOffMac + k]? = (bigMacSegT bigOffMac)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,

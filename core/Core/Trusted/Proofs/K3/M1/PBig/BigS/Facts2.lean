@@ -19,9 +19,9 @@ open Gabbro.Core.S
 
 /-- Every jump target numeral of `bigTemplate`. -/
 def bigJumpTargets : List Nat :=
-  [9, 28, 29, 45, 46, 62, 63, 84, 109, 111, 134, 136, 153, 172, 173, 192, 193, 213, 214, 233,
-   234, 253, 254, 274, 296, 320, 321, 336, 337, 343, 344, 349, 350, 356, 357, 362, 363, 397,
-   398]
+  [9, 28, 29, 45, 46, 62, 63, 84, 85, 107, 113, 130, 139, 156, 157, 174, 178, 195, 199, 216,
+   221, 238, 242, 259, 263, 284, 286, 305, 307, 329, 330, 345, 346, 352, 353, 358, 359, 365,
+   366, 371, 372]
 
 /-- No call site is a jump target. -/
 theorem bigCallTable_avoid {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
@@ -29,11 +29,11 @@ theorem bigCallTable_avoid {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
   intro t ht
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   simp only [bigJumpTargets, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
-  rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
-    hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;> subst h1 <;>
-    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+  rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
+    hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;> subst h1 <;>
+    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
@@ -174,7 +174,7 @@ theorem bigBranchSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigAllocFreeSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigAllocFreeSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + ([] : List (S.SInstr × Option S.SOp)).length +
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + ([] : List (S.SInstr × Option S.SOp)).length + 1 +
       ([] : List (S.SInstr × Option S.SOp)).length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 +
       ([] : List (S.SInstr × Option S.SOp)).length) :=
@@ -186,7 +186,7 @@ theorem bigAllocFreeSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigAccessSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigAccessSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigAccessMem.length + bigAccessFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigAccessMem.length + 1 + bigAccessFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + bigAccessMem.length) :=
   pairSegT_facts bigAccessMem_facts bigAccessFail_facts
     (by intro y hy; simp only [List.not_mem_nil] at hy) hx
@@ -195,7 +195,7 @@ theorem bigAccessSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigSwapSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigSwapSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigSwapMem.length + bigSwapFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigSwapMem.length + 1 + bigSwapFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + bigSwapMem.length) :=
   pairSegT_facts bigSwapMem_facts bigSwapFail_facts
     (by intro y hy; simp only [List.not_mem_nil] at hy) hx
@@ -204,7 +204,7 @@ theorem bigSwapSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigQuarantineSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigQuarantineSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + bigPairFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + 1 + bigPairFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + bigPairStore.length) :=
   opSegT_facts bigPairStore_facts bigPairFail_facts (by
     intro y hy
@@ -218,7 +218,7 @@ theorem bigQuarantineSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigEraseSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigEraseSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + bigPairFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + 1 + bigPairFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + bigPairStore.length) :=
   pairSegT_facts bigPairStore_facts bigPairFail_facts
     (by intro y hy; simp only [List.not_mem_nil] at hy) hx
@@ -227,7 +227,7 @@ theorem bigEraseSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigPersistSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigPersistSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + 3 + bigPairFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + 3 + 1 + bigPairFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + 3) :=
   pairSegT_facts (by
     intro y hy
@@ -246,7 +246,7 @@ theorem bigPersistSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigProtectSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigProtectSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + bigPairFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + 1 + bigPairFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + bigPairStore.length) :=
   opSegT_facts bigPairStore_facts bigPairFail_facts (by
     intro y hy
@@ -260,7 +260,7 @@ theorem bigProtectSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigRevokeSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigRevokeSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + bigPairFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigPairStore.length + 1 + bigPairFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + bigPairStore.length) :=
   opSegT_facts bigPairStore_facts bigPairFail_facts (by
     intro y hy
@@ -280,9 +280,28 @@ theorem bigRevokeSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigGrantSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigGrantSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + ([] : List (S.SInstr × Option S.SOp)).length +
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 17 + ([] : List (S.SInstr × Option S.SOp)).length + 2 +
       ([] : List (S.SInstr × Option S.SOp)).length) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 +
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 17 +
+      ([] : List (S.SInstr × Option S.SOp)).length) :=
+  pageSegT_facts (by intro y hy; simp only [List.not_mem_nil] at hy)
+    (by intro y hy; simp only [List.not_mem_nil] at hy) (by
+    intro y hy
+    have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
+    rcases hy with rfl | rfl
+    · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+    · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
+
+/-- Facts of the `Share` segment. -/
+theorem bigShareSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
+    (hx : x ∈ bigShareSegT off) :
+    x.1.encodable = true ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 17 + ([] : List (S.SInstr × Option S.SOp)).length + 2 +
+      ([] : List (S.SInstr × Option S.SOp)).length) ∧
+    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 17 +
       ([] : List (S.SInstr × Option S.SOp)).length) :=
   pageSegT_facts (by intro y hy; simp only [List.not_mem_nil] at hy)
     (by intro y hy; simp only [List.not_mem_nil] at hy) (by
@@ -290,37 +309,6 @@ theorem bigGrantSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    · exact ⟨by simp only [S.SInstr.encodable],
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    · exact ⟨by simp only [S.SInstr.encodable],
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
-
-/-- Facts of the `Share` segment. -/
-theorem bigShareSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
-    (hx : x ∈ bigShareSegT off) :
-    x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + ([] : List (S.SInstr × Option S.SOp)).length +
-      ([] : List (S.SInstr × Option S.SOp)).length) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 +
-      ([] : List (S.SInstr × Option S.SOp)).length) :=
-  pageSegT_facts (by intro y hy; simp only [List.not_mem_nil] at hy)
-    (by intro y hy; simp only [List.not_mem_nil] at hy) (by
-    intro y hy
-    have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
-    rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    · exact ⟨by simp only [S.SInstr.encodable],
-        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
         fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
@@ -338,7 +326,7 @@ theorem bigShareSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
 theorem bigMacSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     (hx : x ∈ bigMacSegT off) :
     x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigMacMem.length + bigMacFail.length) ∧
+    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + bigMacMem.length + 1 + bigMacFail.length) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + bigMacMem.length) :=
   pairSegT_facts bigMacMem_facts bigMacFail_facts
     (by intro y hy; simp only [List.not_mem_nil] at hy) hx
