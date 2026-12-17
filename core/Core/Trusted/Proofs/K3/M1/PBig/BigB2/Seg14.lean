@@ -10,56 +10,53 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  The instruction obligations of the authentication segment and the tail of
-  `p_big` over machine B (assignment K3-BB1, step 2): ask question `0`, take
-  its answer (of label `0` and word payload, as every answer of `p_big` is),
-  send the payload back at question `0`, and stop.
+  The instruction obligations of the fence, lock, mark, assert and switch
+  segments of `p_big` over machine B (assignment K3-BB1, step 2): the fence,
+  the lock acquisition (which may wait at its address), the unlock, the
+  mark and requirement, the assertion on the constant register, and the two
+  domain switches, each clearing the control.
 -/
 
-/-- Obligation at `pBigBase + 105`: `ask 0`. -/
-theorem obl_t105 {M : CodeModel} (hM : M.elaborate = elaborateText)
+/-- Obligation at `pBigBase + 134`: `fence .sc`. -/
+theorem obl_f134 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
     (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0)
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 105)
-    (hins : (M.code p_big).instr t.pc = some (.ask 0)) :
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 134)
+    (hins : (M.code p_big).instr t.pc = some (.fence .sc)) :
     SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.ask 0) ∧
+      t (.fence .sc) ∧
     EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
-      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.ask 0) := by
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.fence .sc) := by
   obtain ⟨ins0, hins0, hf⟩ := ht
   have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hreg0A : (t.atJoin (M.code p_big).joinAt).reg 0 = 0 := h0tA (by omega)
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs
   · intro e t' v tc cell w hem hv
     cases hem with
-    | @ask _ =>
+    | @fence _ =>
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
-        owed := some ⟨.ask 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        (by rw [hreg0A])))))))))))))))))))))))))), ?_⟩
+        owed := some ⟨.fence .sc, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
         (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
           ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         exact absurd h (by omega)
       · intro h
-        exact absurd h (by omega)
+        exact h0sA (by omega)
       · intro h
         exact absurd h (by omega)
-      · intro h
-        exact h0tA (by omega)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -69,194 +66,44 @@ theorem obl_t105 {M : CodeModel} (hM : M.elaborate = elaborateText)
       · intro h
         exact absurd h (by omega)
 
-/-- Obligation at `pBigBase + 106`: `take 1 0`. -/
-theorem obl_t106 {M : CodeModel} (hM : M.elaborate = elaborateText)
+/-- Obligation at `pBigBase + 135`: `lock 0 0`. -/
+theorem obl_l135 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
     (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0)
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 106)
-    (hins : (M.code p_big).instr t.pc = some (.take 1 0)) :
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 135)
+    (hins : (M.code p_big).instr t.pc = some (.lock 0 0)) :
     SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.take 1 0) ∧
+      t (.lock 0 0) ∧
     EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
-      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.take 1 0) := by
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.lock 0 0) := by
   obtain ⟨ins0, hins0, hf⟩ := ht
   have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
-  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0 (by intro h; cases h)
-  have hjoinA : joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
-      ((t.atJoin (M.code p_big).joinAt).ctlLab) = 0 := by
-    simp only [hlab0A, hctlLabA, joinLabel_zero_zero]
-  refine ⟨?_, ?_⟩
-  · intro t' hs v tc cell w hv
-    cases hs with
-    | @take m0 q0 j0 msg0 hev _ _ _ _ =>
-      have hmsgv : msg0.label = 0 ∧ msg0.payload < 2 ^ 64 := hrecv0 j0 c msg0 hev
-      have hsuccpc : ({ takeSucc (t.atJoin (M.code p_big).joinAt) 1 0 j0 msg0
-          (t.atJoin (M.code p_big).joinAt).pc with
-        owed := some ⟨.take 1 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-      refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
-          ⟨by omega, by omega⟩))
-        (pcFacts_take_next (pc := t.pc) htA rfl hjoinA hmsgv
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact h0tA (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-    | @takeNone m0 q0 _ =>
-      have hsuccpc : ({ takeNoneSucc (t.atJoin (M.code p_big).joinAt) 1 0
-          (t.atJoin (M.code p_big).joinAt).pc with
-        owed := some ⟨.take 1 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-      refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
-          ⟨by omega, by omega⟩))
-        (pcFacts_takeNone_next (pc := t.pc) htA rfl hjoinA
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact h0tA (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-  · intro e t' v tc cell w hem hv
-    cases hem
-
-/-- Obligation at `pBigBase + 107`: `msgPayload 2 1`. -/
-theorem obl_t107 {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
-    {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
-    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0)
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 107)
-    (hins : (M.code p_big).instr t.pc = some (.msgPayload 2 1)) :
-    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.msgPayload 2 1) ∧
-    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
-      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.msgPayload 2 1) := by
-  obtain ⟨ins0, hins0, hf⟩ := ht
-  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
-  have htA0 := htA
-  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
-  have hmsg1lab : ((t.atJoin (M.code p_big).joinAt).msg 1).elim 0
-      (fun p => p.2.label) = 0 := by
-    cases hm1 : (t.atJoin (M.code p_big).joinAt).msg 1 with
-    | none => rfl
-    | some mm => exact (hmsgA mm hm1).1
-  have hlbA : joinLabel (joinLabel
-      (((t.atJoin (M.code p_big).joinAt).msg 1).elim 0 (fun p => p.2.label))
-      ((t.atJoin (M.code p_big).joinAt).msgLab 1))
-      ((t.atJoin (M.code p_big).joinAt).ctlLab) = 0 := by
-    simp only [hmsg1lab, hmsgLabA 1, hctlLabA, joinLabel_zero_zero]
-  refine ⟨?_, ?_⟩
-  · intro t' hs v tc cell w hv
-    cases hs with
-    | @msgPayload r0 m0 =>
-      have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 2
-          (((t.atJoin (M.code p_big).joinAt).msg 1).elim 0 (fun p => p.2.payload))
-          (joinLabel (joinLabel
-            (((t.atJoin (M.code p_big).joinAt).msg 1).elim 0 (fun p => p.2.label))
-            ((t.atJoin (M.code p_big).joinAt).msgLab 1))
-            ((t.atJoin (M.code p_big).joinAt).ctlLab))).next with
-        owed := some ⟨.msgPayload 2 1, v, tc, cell, w, false⟩ } : TCtl).pc =
-        t.pc + 1 := rfl
-      refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
-          ⟨by omega, by omega⟩))
-        (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact h0tA (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-      · intro h
-        exact absurd h (by omega)
-  · intro e t' v tc cell w hem hv
-    cases hem
-
-/-- Obligation at `pBigBase + 108`: `send 0 2 0 0 false none`. -/
-theorem obl_t108 {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
-    {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
-    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0)
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 108)
-    (hins : (M.code p_big).instr t.pc = some (.send 0 2 0 0 false none)) :
-    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.send 0 2 0 0 false none) ∧
-    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
-      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.send 0 2 0 0 false none) := by
-  obtain ⟨ins0, hins0, hf⟩ := ht
-  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
-  have htA0 := htA
-  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
-  have hreg0A : (t.atJoin (M.code p_big).joinAt).reg 0 = 0 := h0tA (by omega)
-  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0 (by intro h; cases h)
-  have hlab2A : (t.atJoin (M.code p_big).joinAt).lab 2 = 0 := hlabA 2 (by intro h; cases h)
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs
   · intro e t' v tc cell w hem hv
     cases hem with
-    | @send _ _ _ _ _ _ _ hA =>
-      have hai : _ = none := hA
+    | @lock _ _ =>
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
-        owed := some ⟨.send 0 2 0 0 false none, v, tc, cell, w, false⟩ } : TCtl).pc =
-        t.pc + 1 := rfl
-      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨(t.atJoin (M.code p_big).joinAt).reg 2, by
-          simp only [hreg0A, hlab0A, hlab2A, hctlLabA, hai, Bool.false_and,
-            Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero]⟩))))))))))))))))))))))))))), ?_⟩
+        owed := some ⟨.lock 0 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
         (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
           ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact h0sA (by omega)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -264,7 +111,59 @@ theorem obl_t108 {M : CodeModel} (hM : M.elaborate = elaborateText)
       · intro h
         exact absurd h (by omega)
       · intro h
-        exact h0tA (by omega)
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+    | @lockWait _ _ =>
+      have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt) with
+        owed := some ⟨.lock 0 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))), ?_⟩
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_stay htA (by show v.pc ≤ t.pc; omega))
+
+/-- Obligation at `pBigBase + 136`: `unlock 0`. -/
+theorem obl_l136 {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
+    {c : Ctx} {n i : Nat} {t : TCtl}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 136)
+    (hins : (M.code p_big).instr t.pc = some (.unlock 0)) :
+    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
+      t (.unlock 0) ∧
+    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.unlock 0) := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  refine ⟨?_, ?_⟩
+  · intro t' hs v tc cell w hv
+    cases hs
+  · intro e t' v tc cell w hem hv
+    cases hem with
+    | @unlock _ =>
+      have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
+        owed := some ⟨.unlock 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))), ?_⟩
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact h0sA (by omega)
+      · intro h
+        exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -274,23 +173,277 @@ theorem obl_t108 {M : CodeModel} (hM : M.elaborate = elaborateText)
       · intro h
         exact absurd h (by omega)
 
-/-- Obligation at `pBigBase + 109`: `stop`. -/
-theorem obl_t109 {M : CodeModel} (hM : M.elaborate = elaborateText)
+/-- Obligation at `pBigBase + 137`: `mark 0`. -/
+theorem obl_m137 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
     (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0)
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 109)
-    (hins : (M.code p_big).instr t.pc = some .stop) :
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 137)
+    (hins : (M.code p_big).instr t.pc = some (.mark 0)) :
     SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t .stop ∧
+      t (.mark 0) ∧
     EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
-      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t .stop := by
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.mark 0) := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs
   · intro e t' v tc cell w hem hv
+    cases hem with
+    | @mark _ =>
+      have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
+        owed := some ⟨.mark 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))), ?_⟩
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact h0sA (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+
+/-- Obligation at `pBigBase + 138`: `require 0`. -/
+theorem obl_m138 {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
+    {c : Ctx} {n i : Nat} {t : TCtl}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 138)
+    (hins : (M.code p_big).instr t.pc = some (.require 0)) :
+    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
+      t (.require 0) ∧
+    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.require 0) := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  refine ⟨?_, ?_⟩
+  · intro t' hs v tc cell w hv
+    cases hs
+  · intro e t' v tc cell w hem hv
+    cases hem with
+    | @require _ =>
+      have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
+        owed := some ⟨.require 0, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))), ?_⟩
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact h0sA (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+
+/-- Obligation at `pBigBase + 139`: `const 5 1`. -/
+theorem obl_a139 {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
+    {c : Ctx} {n i : Nat} {t : TCtl}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 139)
+    (hins : (M.code p_big).instr t.pc = some (.const 5 1)) :
+    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
+      t (.const 5 1) ∧
+    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.const 5 1) := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
+  refine ⟨?_, ?_⟩
+  · intro t' hs v tc cell w hv
+    cases hs with
+    | @const r0 v0 =>
+      have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_put_next (pc := t.pc) htA rfl hctlLabA
+          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact h0sA (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
+          (t.atJoin (M.code p_big).joinAt).reg 5) = 1
+        rw [if_pos rfl]
+  · intro e t' v tc cell w hem hv
     cases hem
+
+/-- Obligation at `pBigBase + 140`: `assert 5`. -/
+theorem obl_a140 {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
+    {c : Ctx} {n i : Nat} {t : TCtl}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 140)
+    (hins : (M.code p_big).instr t.pc = some (.assert 5)) :
+    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
+      t (.assert 5) ∧
+    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.assert 5) := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  have hreg5A : (t.atJoin (M.code p_big).joinAt).reg 5 = 1 := h5A (by omega)
+  have hdec : decide ((t.atJoin (M.code p_big).joinAt).reg 5 ≠ 0) = true := by
+    rw [hreg5A]
+    rfl
+  refine ⟨?_, ?_⟩
+  · intro t' hs v tc cell w hv
+    cases hs
+  · intro e t' v tc cell w hem hv
+    cases hem with
+    | @assert _ =>
+      have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
+        owed := some ⟨.assert 5, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inl (by rw [hdec]))))))))))))))))))))))))), ?_⟩
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact h0sA (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+
+/-- Obligation at `pBigBase + 141`: `switchDomain 1`. -/
+theorem obl_w141 {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
+    {c : Ctx} {n i : Nat} {t : TCtl}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 141)
+    (hins : (M.code p_big).instr t.pc = some (.switchDomain 1)) :
+    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
+      t (.switchDomain 1) ∧
+    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.switchDomain 1) := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  refine ⟨?_, ?_⟩
+  · intro t' hs v tc cell w hv
+    cases hs
+  · intro e t' v tc cell w hem hv
+    cases hem with
+    | @switchDomain _ =>
+      have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).cleared with
+        owed := some ⟨.switchDomain 1, v, tc, cell, w, false⟩ } : TCtl).pc =
+        t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inl ⟨1, rfl, Or.inr rfl⟩))))))))))))))))))))))))), ?_⟩
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_cleared (pc := t.pc) (by omega) rfl (by show v.pc ≤ t.pc + 1; omega))
+
+/-- Obligation at `pBigBase + 142`: `switchDomain 0`. -/
+theorem obl_w142 {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
+    {c : Ctx} {n i : Nat} {t : TCtl}
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 142)
+    (hins : (M.code p_big).instr t.pc = some (.switchDomain 0)) :
+    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
+      t (.switchDomain 0) ∧
+    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.switchDomain 0) := by
+  obtain ⟨ins0, hins0, hf⟩ := ht
+  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
+  have htA0 := htA
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
+  refine ⟨?_, ?_⟩
+  · intro t' hs v tc cell w hv
+    cases hs
+  · intro e t' v tc cell w hem hv
+    cases hem with
+    | @switchDomain _ =>
+      have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).cleared with
+        owed := some ⟨.switchDomain 0, v, tc, cell, w, false⟩ } : TCtl).pc =
+        t.pc + 1 := rfl
+      refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inl ⟨0, rfl, Or.inl rfl⟩))))))))))))))))))))))))), ?_⟩
+      refine bInv_of_pc_range hM
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩))
+        (pcFacts_cleared (pc := t.pc) (by omega) rfl (by show v.pc ≤ t.pc + 1; omega))
 
 end Gabbro.Core.Goal.M1.BigB
