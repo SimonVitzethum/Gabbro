@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.LegsGoal
+public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
