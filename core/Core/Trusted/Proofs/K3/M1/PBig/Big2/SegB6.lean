@@ -57,7 +57,7 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   obtain ⟨hheld3, cell32, hcell32, hlive3, hgen3⟩ := husable3
   have hcell33 : cell32 = cell3 := Option.some.inj (hcell32.symm.trans hcell3)
   rw [hcell33] at hcell32 hlive3 hgen3
-  have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+  have hcapnonce : CapLive u.ref ((u.ctl 0).cap 2) .nonce 0 := hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
   obtain ⟨husablen, hwriten, celln, hcelln, hkindn, hpurpn, hsizen⟩ := hcapnonce
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
