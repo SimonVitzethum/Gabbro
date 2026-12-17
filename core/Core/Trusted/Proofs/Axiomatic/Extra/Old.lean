@@ -131,7 +131,7 @@ theorem extra_xWfBad : ∀ j, j < 16 →
   exact extra_of_neutral (fun i _ _ _ _ he => (hn i _ he).elim) (fun i _ _ he => (hn i _ he).elim)
     (fun i _ _ _ he => (hn i _ he).elim)
     ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
-      fun i _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
+      fun i _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
     (fun j c q he => (hn j _ he).elim)
     ⟨fun i _ _ he => hn i _ he, fun i _ _ _ _ _ _ he => (hn i _ he).elim, fun j _ _ _ he => (hn j _ he).elim⟩
     (fun i _ _ _ _ _ _ he => (hn i _ he).elim)
