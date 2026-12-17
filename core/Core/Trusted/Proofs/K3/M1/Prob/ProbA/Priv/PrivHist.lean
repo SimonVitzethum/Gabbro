@@ -63,33 +63,33 @@ theorem priv_instr_exists_of_inv {hw : Hw} (hf : hw.faults = false)
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩
-  · exact ⟨.const 7 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 8 1, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 9 2, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.ask 7, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.take 1 7, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.msgPayload 2 1, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.ask 8, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.take 1 8, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.msgPayload 3 1, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.ask 9, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.take 1 9, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.msgPayload 4 1, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.arith .land 5 2 8, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.arith .lor 5 5 4, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.arith .land 6 3 5, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 0 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 1 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 5 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 2 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 3 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 4 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 7 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 8 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.const 9 0, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.send 0 6 0 0 false none, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.stop, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
-  · exact ⟨.stop, by rw [hpc, priv_instr_elab]; simp only [↓reduceIte]⟩
+  · exact ⟨.const 7 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 8 1, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 9 2, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.ask 7, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.take 1 7, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.msgPayload 2 1, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.ask 8, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.take 1 8, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.msgPayload 3 1, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.ask 9, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.take 1 9, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.msgPayload 4 1, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.arith .land 5 2 8, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.arith .lor 5 5 4, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.arith .land 6 3 5, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 0 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 1 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 5 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 2 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 3 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 4 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 7 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 8 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.const 9 0, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.send 0 6 0 0 false none, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.stop, by rw [hpc, priv_instr_elab]⟩
+  · exact ⟨.stop, by rw [hpc, priv_instr_elab]⟩
 
 /-- The acting choice at an address holding an instruction is an acting step
     of context `0`, with the reference step `execStepOf` gives. -/
