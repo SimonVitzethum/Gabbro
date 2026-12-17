@@ -193,7 +193,7 @@ theorem act_send111 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 2⟩ (Exists.intro 0 ⟨?_, rfl, hreg0, ?_⟩)
     · rfl
-    · exact joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero rfl hl0) hif) hctlLab0
+    · exact Or.inl (joinLabel_eq_zero (joinLabel_eq_zero (joinLabel_eq_zero rfl hl0) hif) hctlLab0)
 /-- Act classification at the payload and send of the auth segment of `p_big`. -/
 theorem act_msgSend {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
