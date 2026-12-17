@@ -20,11 +20,11 @@ theorem pBigBranchSeg_length : pBigBranchSeg.length = 4 := by
   simp only [pBigBranchSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigCryptoWrapSeg`. -/
-theorem pBigCryptoWrapSeg_length : pBigCryptoWrapSeg.length = 9 := by
+theorem pBigCryptoWrapSeg_length : pBigCryptoWrapSeg.length = 18 := by
   simp only [pBigCryptoWrapSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigAllocFreeSeg`. -/
-theorem pBigAllocFreeSeg_length : pBigAllocFreeSeg.length = 3 := by
+theorem pBigAllocFreeSeg_length {ok next : Nat} : (pBigAllocFreeSeg ok next).length = 5 := by
   simp only [pBigAllocFreeSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigAllocFailSeg`. -/
@@ -32,43 +32,43 @@ theorem pBigAllocFailSeg_length : pBigAllocFailSeg.length = 2 := by
   simp only [pBigAllocFailSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigAccessSeg`. -/
-theorem pBigAccessSeg_length : pBigAccessSeg.length = 7 := by
+theorem pBigAccessSeg_length : pBigAccessSeg.length = 9 := by
   simp only [pBigAccessSeg, allocPairBody, List.length_cons, List.length_nil]
 
 /-- The length of `pBigSwapSeg`. -/
-theorem pBigSwapSeg_length : pBigSwapSeg.length = 7 := by
+theorem pBigSwapSeg_length : pBigSwapSeg.length = 9 := by
   simp only [pBigSwapSeg, allocPairBody, List.length_cons, List.length_nil]
 
 /-- The length of `pBigQuarantineSeg`. -/
-theorem pBigQuarantineSeg_length : pBigQuarantineSeg.length = 6 := by
+theorem pBigQuarantineSeg_length : pBigQuarantineSeg.length = 8 := by
   simp only [pBigQuarantineSeg, allocOpBody, List.length_cons, List.length_nil]
 
 /-- The length of `pBigEraseSeg`. -/
-theorem pBigEraseSeg_length : pBigEraseSeg.length = 7 := by
+theorem pBigEraseSeg_length : pBigEraseSeg.length = 9 := by
   simp only [pBigEraseSeg, allocPairBody, List.length_cons, List.length_nil]
 
 /-- The length of `pBigPersistSeg`. -/
-theorem pBigPersistSeg_length : pBigPersistSeg.length = 7 := by
+theorem pBigPersistSeg_length : pBigPersistSeg.length = 9 := by
   simp only [pBigPersistSeg, allocPairBody, List.length_cons, List.length_nil]
 
 /-- The length of `pBigProtectSeg`. -/
-theorem pBigProtectSeg_length : pBigProtectSeg.length = 6 := by
+theorem pBigProtectSeg_length : pBigProtectSeg.length = 8 := by
   simp only [pBigProtectSeg, allocOpBody, List.length_cons, List.length_nil]
 
 /-- The length of `pBigRevokeSeg`. -/
-theorem pBigRevokeSeg_length : pBigRevokeSeg.length = 6 := by
+theorem pBigRevokeSeg_length : pBigRevokeSeg.length = 8 := by
   simp only [pBigRevokeSeg, allocOpBody, List.length_cons, List.length_nil]
 
 /-- The length of `pBigGrantSeg`. -/
-theorem pBigGrantSeg_length : pBigGrantSeg.length = 4 := by
+theorem pBigGrantSeg_length : pBigGrantSeg.length = 6 := by
   simp only [pBigGrantSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigShareSeg`. -/
-theorem pBigShareSeg_length : pBigShareSeg.length = 5 := by
+theorem pBigShareSeg_length : pBigShareSeg.length = 7 := by
   simp only [pBigShareSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigCtEqSeg`. -/
-theorem pBigCtEqSeg_length : pBigCtEqSeg.length = 10 := by
+theorem pBigCtEqSeg_length : pBigCtEqSeg.length = 16 := by
   simp only [pBigCtEqSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigReleasedSeg`. -/
@@ -80,7 +80,7 @@ theorem pBigHashSeg_length : pBigHashSeg.length = 3 := by
   simp only [pBigHashSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigMacSeg`. -/
-theorem pBigMacSeg_length : pBigMacSeg.length = 5 := by
+theorem pBigMacSeg_length : pBigMacSeg.length = 7 := by
   simp only [pBigMacSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigFenceSeg`. -/
@@ -88,7 +88,7 @@ theorem pBigFenceSeg_length : pBigFenceSeg.length = 1 := by
   simp only [pBigFenceSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigLockSeg`. -/
-theorem pBigLockSeg_length : pBigLockSeg.length = 3 := by
+theorem pBigLockSeg_length : pBigLockSeg.length = 2 := by
   simp only [pBigLockSeg, List.length_cons, List.length_nil]
 
 /-- The length of `pBigMarkSeg`. -/
@@ -133,11 +133,11 @@ theorem pBigS_branch {k : Nat} (hk : k < 4) :
     pBigS[0 + k]? = pBigBranchSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigCryptoWrapSeg,
-      pBigAllocFreeSeg,
+      pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27),
       pBigAllocFailSeg,
       pBigAccessSeg,
       pBigSwapSeg,
-      pBigAllocFreeSeg,
+      pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52),
       pBigQuarantineSeg,
       pBigEraseSeg,
       pBigPersistSeg,
@@ -161,14 +161,14 @@ theorem pBigS_branch {k : Nat} (hk : k < 4) :
     (by rw [pBigBranchSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `4 + k` is the `k`-th form of its segment. -/
-theorem pBigS_cryptoWrap {k : Nat} (hk : k < 9) :
+theorem pBigS_cryptoWrap {k : Nat} (hk : k < 18) :
     pBigS[4 + k]? = pBigCryptoWrapSeg[k]? :=
   getElem?_chainFrom (R :=
-    [pBigAllocFreeSeg,
+    [pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27),
       pBigAllocFailSeg,
       pBigAccessSeg,
       pBigSwapSeg,
-      pBigAllocFreeSeg,
+      pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52),
       pBigQuarantineSeg,
       pBigEraseSeg,
       pBigPersistSeg,
@@ -193,14 +193,14 @@ theorem pBigS_cryptoWrap {k : Nat} (hk : k < 9) :
         pBigBranchSeg_length])
     (by rw [pBigCryptoWrapSeg_length]; exact hk)
 
-/-- The form of `p_big` at body index `13 + k` is the `k`-th form of its segment. -/
-theorem pBigS_allocFree1 {k : Nat} (hk : k < 3) :
-    pBigS[13 + k]? = pBigAllocFreeSeg[k]? :=
+/-- The form of `p_big` at body index `22 + k` is the `k`-th form of its segment. -/
+theorem pBigS_allocFree1 {k : Nat} (hk : k < 5) :
+    pBigS[22 + k]? = pBigAllocFreeSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigAllocFailSeg,
       pBigAccessSeg,
       pBigSwapSeg,
-      pBigAllocFreeSeg,
+      pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52),
       pBigQuarantineSeg,
       pBigEraseSeg,
       pBigPersistSeg,
@@ -219,20 +219,20 @@ theorem pBigS_allocFree1 {k : Nat} (hk : k < 3) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := (pBigBranchSeg ++ pBigCryptoWrapSeg)) (seg := pBigAllocFreeSeg) (a := 13)
+    ) (pre := (pBigBranchSeg ++ pBigCryptoWrapSeg)) (seg := pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) (a := 22)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
         pBigCryptoWrapSeg_length])
     (by rw [pBigAllocFreeSeg_length]; exact hk)
 
-/-- The form of `p_big` at body index `16 + k` is the `k`-th form of its segment. -/
+/-- The form of `p_big` at body index `27 + k` is the `k`-th form of its segment. -/
 theorem pBigS_allocFail {k : Nat} (hk : k < 2) :
-    pBigS[16 + k]? = pBigAllocFailSeg[k]? :=
+    pBigS[27 + k]? = pBigAllocFailSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigAccessSeg,
       pBigSwapSeg,
-      pBigAllocFreeSeg,
+      pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52),
       pBigQuarantineSeg,
       pBigEraseSeg,
       pBigPersistSeg,
@@ -251,7 +251,7 @@ theorem pBigS_allocFail {k : Nat} (hk : k < 2) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := ((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg)) (seg := pBigAllocFailSeg) (a := 16)
+    ) (pre := ((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27))) (seg := pBigAllocFailSeg) (a := 27)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
@@ -259,12 +259,12 @@ theorem pBigS_allocFail {k : Nat} (hk : k < 2) :
         pBigAllocFreeSeg_length])
     (by rw [pBigAllocFailSeg_length]; exact hk)
 
-/-- The form of `p_big` at body index `18 + k` is the `k`-th form of its segment. -/
-theorem pBigS_access {k : Nat} (hk : k < 7) :
-    pBigS[18 + k]? = pBigAccessSeg[k]? :=
+/-- The form of `p_big` at body index `29 + k` is the `k`-th form of its segment. -/
+theorem pBigS_access {k : Nat} (hk : k < 9) :
+    pBigS[29 + k]? = pBigAccessSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigSwapSeg,
-      pBigAllocFreeSeg,
+      pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52),
       pBigQuarantineSeg,
       pBigEraseSeg,
       pBigPersistSeg,
@@ -283,8 +283,8 @@ theorem pBigS_access {k : Nat} (hk : k < 7) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := (((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg) ++ pBigAllocFailSeg)) (seg :=
-      pBigAccessSeg) (a := 18)
+    ) (pre := (((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg)) (seg :=
+      pBigAccessSeg) (a := 29)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
@@ -293,11 +293,11 @@ theorem pBigS_access {k : Nat} (hk : k < 7) :
         pBigAllocFailSeg_length])
     (by rw [pBigAccessSeg_length]; exact hk)
 
-/-- The form of `p_big` at body index `25 + k` is the `k`-th form of its segment. -/
-theorem pBigS_swap {k : Nat} (hk : k < 7) :
-    pBigS[25 + k]? = pBigSwapSeg[k]? :=
+/-- The form of `p_big` at body index `38 + k` is the `k`-th form of its segment. -/
+theorem pBigS_swap {k : Nat} (hk : k < 9) :
+    pBigS[38 + k]? = pBigSwapSeg[k]? :=
   getElem?_chainFrom (R :=
-    [pBigAllocFreeSeg,
+    [pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52),
       pBigQuarantineSeg,
       pBigEraseSeg,
       pBigPersistSeg,
@@ -316,8 +316,8 @@ theorem pBigS_swap {k : Nat} (hk : k < 7) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := ((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg) ++ pBigAllocFailSeg) ++
-      pBigAccessSeg)) (seg := pBigSwapSeg) (a := 25)
+    ) (pre := ((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
+      pBigAccessSeg)) (seg := pBigSwapSeg) (a := 38)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
@@ -327,9 +327,9 @@ theorem pBigS_swap {k : Nat} (hk : k < 7) :
         pBigAccessSeg_length])
     (by rw [pBigSwapSeg_length]; exact hk)
 
-/-- The form of `p_big` at body index `32 + k` is the `k`-th form of its segment. -/
-theorem pBigS_allocFree2 {k : Nat} (hk : k < 3) :
-    pBigS[32 + k]? = pBigAllocFreeSeg[k]? :=
+/-- The form of `p_big` at body index `47 + k` is the `k`-th form of its segment. -/
+theorem pBigS_allocFree2 {k : Nat} (hk : k < 5) :
+    pBigS[47 + k]? = pBigAllocFreeSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigQuarantineSeg,
       pBigEraseSeg,
@@ -349,8 +349,8 @@ theorem pBigS_allocFree2 {k : Nat} (hk : k < 3) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := (((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg) ++ pBigAllocFailSeg) ++
-      pBigAccessSeg) ++ pBigSwapSeg)) (seg := pBigAllocFreeSeg) (a := 32)
+    ) (pre := (((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
+      pBigAccessSeg) ++ pBigSwapSeg)) (seg := pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) (a := 47)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
@@ -361,9 +361,9 @@ theorem pBigS_allocFree2 {k : Nat} (hk : k < 3) :
         pBigSwapSeg_length])
     (by rw [pBigAllocFreeSeg_length]; exact hk)
 
-/-- The form of `p_big` at body index `35 + k` is the `k`-th form of its segment. -/
-theorem pBigS_quarantine {k : Nat} (hk : k < 6) :
-    pBigS[35 + k]? = pBigQuarantineSeg[k]? :=
+/-- The form of `p_big` at body index `52 + k` is the `k`-th form of its segment. -/
+theorem pBigS_quarantine {k : Nat} (hk : k < 8) :
+    pBigS[52 + k]? = pBigQuarantineSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigEraseSeg,
       pBigPersistSeg,
@@ -382,8 +382,8 @@ theorem pBigS_quarantine {k : Nat} (hk : k < 6) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := ((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg) ++ pBigAllocFailSeg) ++
-      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg)) (seg := pBigQuarantineSeg) (a := 35)
+    ) (pre := ((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
+      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52))) (seg := pBigQuarantineSeg) (a := 52)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
@@ -395,9 +395,9 @@ theorem pBigS_quarantine {k : Nat} (hk : k < 6) :
         pBigAllocFreeSeg_length])
     (by rw [pBigQuarantineSeg_length]; exact hk)
 
-/-- The form of `p_big` at body index `41 + k` is the `k`-th form of its segment. -/
-theorem pBigS_erase {k : Nat} (hk : k < 7) :
-    pBigS[41 + k]? = pBigEraseSeg[k]? :=
+/-- The form of `p_big` at body index `60 + k` is the `k`-th form of its segment. -/
+theorem pBigS_erase {k : Nat} (hk : k < 9) :
+    pBigS[60 + k]? = pBigEraseSeg[k]? :=
   getElem?_chainFrom (R :=
     [pBigPersistSeg,
       pBigProtectSeg,
@@ -415,8 +415,8 @@ theorem pBigS_erase {k : Nat} (hk : k < 7) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := (((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg) ++ pBigAllocFailSeg) ++
-      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg) ++ pBigQuarantineSeg)) (seg := pBigEraseSeg) (a :=
+    ) (pre := (((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
+      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg)) (seg := pBigEraseSeg) (a :=
         41)
     (by
       simp only [List.length_append,
