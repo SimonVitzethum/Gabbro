@@ -141,10 +141,16 @@ theorem runDisjoint_current : Current runDisjoint := by
     rcases runDisjoint_event i _ hg with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_noleak : NoLeak runDisjoint := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h hev hholds
     rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c l r hev
+    refine ⟨fun a ha => ?_, fun w hw => ?_⟩
+    · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
+    · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
+  · intro i c d h hev hholds
+    rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c d l r hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
