@@ -32,7 +32,7 @@ theorem r7_textOk : ∀ s ∈ r7S, StmtTextOk s := by
   exact stmtTextOk_unlock
 
 theorem r7_wellFormed : WellFormedText r7 :=
-  wellFormed_printNil r7_textOk r7_ne (fun t ht => by
+  wellFormed_printNil r7_textOk r7_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r7S, List.mem_singleton] at hs
     subst hs
@@ -107,7 +107,7 @@ theorem r4_textOk : ∀ s ∈ r4S, StmtTextOk s := by
   · exact wordOk_none_word
 
 theorem r4_wellFormed : WellFormedText r4 :=
-  wellFormed_printNil r4_textOk r4_ne (fun t ht => by
+  wellFormed_printNil r4_textOk r4_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r4S, List.mem_singleton] at hs
     subst hs
@@ -188,7 +188,7 @@ theorem r6_textOk : ∀ s ∈ r6S, StmtTextOk s := by
   exact stmtTextOk_spawn
 
 theorem r6_wellFormed : WellFormedText r6 :=
-  wellFormed_printNil r6_textOk r6_ne (fun t ht => by
+  wellFormed_printNil r6_textOk r6_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r6S, List.mem_singleton] at hs
     subst hs

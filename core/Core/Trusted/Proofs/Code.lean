@@ -6,7 +6,7 @@ public import Core.Trusted.Code
 
 namespace Gabbro.Core.Ref
 
-/-- The failure form is inhabited: one cell covering the whole address word admits no further allocation. -/
+/-- The failure form is inhabited: the provider may refuse an allocation. -/
 theorem Exec.allocFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
@@ -16,14 +16,7 @@ theorem Exec.allocFail_erfuellbar :
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
-    0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
-  refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
-  refine Or.inr ?_
-  rintro ⟨base, -, hdisj, -, hle, -⟩
-  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
-  have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
-  have hle' : base + 1 ≤ 2 ^ 64 := hle
-  omega
+    0, 0, 0, 0, 0, fun _ => none, false, Exec.allocFail 0 0 0 0 0 (fun _ => none) false⟩
 
 /-- The success form is inhabited: in an empty address space the first word admits an allocation. -/
 theorem Exec.allocS_erfuellbar :
@@ -50,8 +43,7 @@ theorem Exec.allocS_erfuellbar :
   · intro b n h
     cases h
 
-/-- The failure form of the reporting allocation is inhabited: one cell covering the whole address word
-    admits no further allocation. -/
+/-- The failure form of the reporting allocation is inhabited: the provider may refuse it. -/
 theorem Exec.allocSFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
@@ -62,14 +54,7 @@ theorem Exec.allocSFail_erfuellbar :
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
-    0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
-  refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
-  refine Or.inr ?_
-  rintro ⟨base, -, hdisj, -, hle, -⟩
-  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
-  have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
-  have hle' : base + 1 ≤ 2 ^ 64 := hle
-  omega
+    0, 0, 0, 0, 0, 0, fun _ => none, false, Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false⟩
 
 /-- An allocation claiming size zero fails in A, with the empty handle, rather than creating a cell. -/
 theorem Exec.allocFail_zero_erfuellbar :
@@ -81,7 +66,7 @@ theorem Exec.allocFail_zero_erfuellbar :
   refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 }, 0, [],
     0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
-  exact Exec.allocFail 0 0 0 0 0 (fun _ => none) false (Or.inl rfl)
+  exact Exec.allocFail 0 0 0 0 0 (fun _ => none) false
 
 /-- The forced exit is inhabited: in the empty state the victim holds no lock and no ticket. -/
 theorem Exec.preempt_erfuellbar :
@@ -121,24 +106,17 @@ theorem Exec.allocP_erfuellbar :
   · rw [hx]
     omega
 
-/-- The failure form of the page allocation is inhabited: one cell covering the whole address word admits no page. -/
+/-- The failure form of the page allocation is inhabited: the provider may refuse it. -/
 theorem Exec.allocPFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l l' : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
       (label purpose : Nat),
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
           (rawLayout (l.reg pages * hw.pageWords)) false)) l' := by
-  have hx : ({ Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : Ctl).reg 0 *
-      hwZero.pageWords = 512 := rfl
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _, 0, [],
-    0, 0, 0, 0, 0, Exec.allocPFail 0 0 0 0 0 (Or.inr ?_)⟩
-  rintro ⟨base, -, hdisj, -, hle, -⟩
-  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
-  rw [hx] at h1 hle
-  have h1' : 2 ^ 64 ≤ base ∨ base + 512 ≤ 0 := h1
-  omega
+    0, 0, 0, 0, 0, Exec.allocPFail 0 0 0 0 0⟩
 
 end Gabbro.Core.Ref

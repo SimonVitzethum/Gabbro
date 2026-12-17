@@ -58,7 +58,7 @@ theorem r277_decls : DeclsWellFormed r277 := by
 /-- `r277` is a well-formed text. -/
 theorem r277_wellFormed : WellFormedText r277 := by
   refine wellFormedText_printTextOf (ds := []) r277_declPrintable r277_textOk
-    r277_ne r277_decls ?_ ?_
+    r277_ne r277_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r277S, List.mem_cons, List.not_mem_nil, or_false] at hs

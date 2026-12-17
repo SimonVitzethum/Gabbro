@@ -74,7 +74,7 @@ theorem r290e_decls : DeclsWellFormed r290e := by
     (try refine ⟨by omega, fun o h => h.elim⟩)
 
 theorem r290e_wellFormed : WellFormedText r290e := by
-  refine wellFormedText_printTextOf r290e_declPrintable r290_textOk r290e_ne r290e_decls ?_ ?_
+  refine wellFormedText_printTextOf r290e_declPrintable r290_textOk r290e_ne r290e_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r290S, List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -223,7 +223,7 @@ theorem r290t_decls : DeclsWellFormed r290t := by
     (try refine ⟨by omega, fun o h => h.elim⟩)
 
 theorem r290t_wellFormed : WellFormedText r290t := by
-  refine wellFormedText_printTextOf r290t_declPrintable r290_textOk r290t_ne r290t_decls ?_ ?_
+  refine wellFormedText_printTextOf r290t_declPrintable r290_textOk r290t_ne r290t_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r290S, List.mem_cons, List.not_mem_nil, or_false] at hs

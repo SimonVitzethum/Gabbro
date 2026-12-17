@@ -99,7 +99,7 @@ theorem r34g_decls : DeclsWellFormed r34g := by
     simp_all only [hlab, Flows, show ((1 : Nat) &&& 0) = 0 from rfl, reduceCtorEq]
 
 theorem r34g_wellFormed : WellFormedText r34g := by
-  refine wellFormedText_printTextOf r34g_declPrintable r34g_textOk r34g_ne r34g_decls ?_ ?_
+  refine wellFormedText_printTextOf r34g_declPrintable r34g_textOk r34g_ne r34g_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r34gS, List.mem_cons, List.not_mem_nil, or_false] at hs

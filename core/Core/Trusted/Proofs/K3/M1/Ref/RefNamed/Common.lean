@@ -349,11 +349,14 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     exact Or.inl (h54 s hs)
 
 /-- A printed header/body text is well formed when its declarations are, its jump and
-    branch targets land on body lines or at its end, and its entries land on body lines. -/
+    branch targets land on body lines or at its end, its entries land on body lines, and
+    no body line allocates without a failure channel (no plain `alloc`: `lineReads`
+    refuses it). The last premise is `rfl` for a concrete body without one. -/
 theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
     (hne : ds.length + ss.length ≠ 0)
     (hdecls : DeclsWellFormed (printTextOf ds ss))
+    (hnoalloc : ss.all (fun s => match s with | .alloc .. => false | _ => true) = true)
     (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
       (ds.length ≤ t ∧ t < ds.length + ss.length) ∨ t = ds.length + ss.length)
     (hentries : ∀ c l, DeclLine.entry c l ∈ ds →
@@ -407,6 +410,9 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
         simp only [elaborateText] at hinstr
         simp only [hinstr, Option.isSome_some]
       · exact Or.inr (by rw [hend, hplacedlen])
+    | alloc k sz lb kd pu ex =>
+      have hall := List.all_eq_true.mp hnoalloc _ hs
+      exact Bool.noConfusion hall
     | _ => rfl
   have hreads : ∀ i f, (lineForms (printTextOf ds ss))[i]? = some f →
       i < headerLen (printTextOf ds ss) ∨
