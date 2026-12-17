@@ -108,7 +108,7 @@ theorem act_swap32 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0 hsize.1
-    · exact Or.inl (joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab1 hctlLab0))
+    · exact joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab1 hctlLab0)
     · intro _
       exact hreg2
 /-- Act classification at program counter `33` of `p_big`: the swap. -/
@@ -235,7 +235,7 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       simp only [Nat.sub_self]
       exact hlayout 0 hsize.1
     · have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 := (hu.labs 0 2).1
-      exact Or.inl (joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab1 hctlLab0))
+      exact joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab1 hctlLab0)
     · intro h
       cases h
 /-- Act classification at program counter `34` of `p_big`: freeing the data cell. -/
