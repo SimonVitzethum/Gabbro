@@ -318,3 +318,4 @@ public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToAllocB
 public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDet
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitAllocB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitStepsB
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread2

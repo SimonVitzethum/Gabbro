@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread2
 
 @[expose] public section
 
@@ -197,6 +197,16 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     exact ⟨rfl, hp⟩
   have hwf : x.WellFormed := hexec.1
   obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  have hall0 : ∀ a base size gen owner l kind purpose,
+      x.Created a base size gen owner l kind purpose → l = 0 := by
+    intro a base size gen owner l kind purpose hcr
+    obtain ⟨c, dur, ly, shp, hev⟩ := hcr
+    obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c
+    have hmem : (a, .alloc c base size gen owner l kind purpose dur ly shp) ∈ evs :=
+      hevOf.1 a _ hev (Or.inl ⟨rfl, rfl⟩)
+    exact pBig_thread_alloc_label F hcpu (hcInfo.1 (F.outsideF c)).1
+      (a, .alloc c base size gen owner l kind purpose dur ly shp)
+      base size gen owner l purpose dur shp kind ly hmem rfl
   have hshape : ∀ i, (∀ j e, j < i → x.event j = some e →
       BEventFormBig h.pageWords e) → x.shapeAt i = 0 := by
     intro i
@@ -263,8 +273,9 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
       by_cases hc0 : e.ctx = 0
       · have hincr : evs.Pairwise (fun p q => p.1 < q.1) :=
           hevOf.2.2.imp (fun h => hwf.hbForward _ _ h)
-        have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0 hshape_lt
-          (hcInfo.1 (F.outsideF e.ctx)).1 hincr (pBigBInv_init F.elaborateEq e.ctx) (i, e) hmem
+        have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0 hshape_lt hall0
+          (hcInfo.1 (F.outsideF e.ctx)).1 (fun j e' hj => (hevOf.2.1 (j, e') hj).1) hincr
+          (pBigBInv_init F.elaborateEq e.ctx) (genB_init F e.ctx) (i, e) hmem
           (Nat.lt_succ_self i)
         rw [hc0] at hform
         exact allowed_to_bevent hform (fun m hm => hrecv0 i 0 m (by rw [← hm]; exact hi))
