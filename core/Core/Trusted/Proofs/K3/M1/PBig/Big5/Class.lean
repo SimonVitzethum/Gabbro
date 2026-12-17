@@ -119,7 +119,7 @@ structure PBigDeclFacts (M : CodeModel) : Prop where
     non-outside context must show (vacuous while no such step is classified). -/
 structure PBigFacts (M : CodeModel) (h : Hw) : Prop where
   decl : PBigDeclFacts M
-  class : PBigStepClass (M := M) h
+  stepClass : PBigStepClass (M := M) h
   grantStarted : ∀ {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg},
     PBigFormX h s (.grant c dst cap a) → (M.decl p_big).outside c = false →
     (M.decl p_big).outside dst = false → s.started dst = true ∧ s.ended dst = false
