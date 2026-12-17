@@ -74,11 +74,11 @@ theorem thread_term_ask_separated {C : Code}
       (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
       (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
       (pc = 17 ∧ i = .stop))
-    (hentry : C.entry 0 = 3)
+    (hentry : C.entry 0 = 7)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw 0 t evs → termInv t →
       evs.Pairwise (fun p q => p.1 < q.1) →
-      (∀ p ∈ evs, p.2 = .ask 0 0 → (t.pc = 3 ∧ t.owed = none) ∨
+      (∀ p ∈ evs, p.2 = .ask 0 0 → (t.pc = 7 ∧ t.owed = none) ∨
         ∃ k, (k, .crash) ∈ evs ∧ k < p.1) ∧
       (∀ p ∈ evs, ∀ q ∈ evs, p.2 = .ask 0 0 → q.2 = .ask 0 0 → p.1 = q.1 ∨
         ∃ k, (k, .crash) ∈ evs ∧ ((p.1 < k ∧ k < q.1) ∨ (q.1 < k ∧ k < p.1))) := by
