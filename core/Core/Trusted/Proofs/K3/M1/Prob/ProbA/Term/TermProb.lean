@@ -150,7 +150,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
-      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 13) := by
+      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 17) := by
           rw [hpc, term_instr_elab]
           simp only [show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
             show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
@@ -176,7 +176,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
-      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 7) := by
+      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 11) := by
           rw [hpc, term_instr_elab]
           simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
             show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
@@ -272,7 +272,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [Nat.add_comm (58 - 6 * ((u.ctl 0).reg 3)) 1, ← Nat.add_sub_assoc h6 1]
         rw [termFuel_pc9 hpc1, termFuel_pc8 hpc, hreg3, heq]
         exact Nat.lt_succ_self _
-      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 13) := by
+      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 17) := by
           rw [hpc, term_instr_elab]
           simp only [show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
             show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
@@ -352,7 +352,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           exact (hclass.2.1 r' vv' d' cell' w' rd' hev).2.2.2.1.2 (by omega)
         rw [termFuel_pc12 hpc1, termFuel_pc11 hpc, hreg3]
         exact Nat.add_lt_add_right (by omega) _
-      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 7) := by
+      · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 11) := by
           rw [hpc, term_instr_elab]
           simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
             show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
@@ -371,7 +371,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           rw [termFuel_pc13 hpc1, termFuel_pc12 hpc]
           exact lt_of_lt_of_le (by omega) (Nat.le_add_right _ _)
-        · have hpc1 : (u1.ctl 0).pc = 17 := by
+        · have hpc1 : (u1.ctl 0).pc = 11 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           have heq : 1 + 6 * (10 - ((u.ctl 0).reg 3)) =
