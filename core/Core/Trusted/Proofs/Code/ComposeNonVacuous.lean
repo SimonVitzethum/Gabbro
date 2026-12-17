@@ -484,6 +484,17 @@ theorem sysStep_sendLive_erfuellbar :
     0, 1, 0, by decide, by decide, rfl, rfl⟩
 
 
+/-- Code: send question `0`, set register `0` to `1`, send again (now question `1`). -/
+def swapCode : Code :=
+  { instr := fun pc => if pc = 0 then some (.send 0 1 0 0 false none)
+      else if pc = 1 then some (.const 0 1)
+      else if pc = 2 then some (.send 0 1 0 0 false none) else none, entry := fun _ => 0 }
+
+/-- A start state of `swapCode` with context `0` running and none ended. -/
+def swapState : CSys :=
+  { ref := { State.empty (fun _ => 0) with started := fun _ => true },
+    ctl := fun c => Ctl.init swapCode c, uarch := fun _ => 0, timeline := [] }
+
 /-- Without the `authenticLink` row the wire may deliver linked messages out of order: given the
     two sends (questions `0`, then `1`, payloads `0`, then `1`) and the peer's two receives in the
     swapped order, the buffer run realising them is a system run whose delivered sequence does not
