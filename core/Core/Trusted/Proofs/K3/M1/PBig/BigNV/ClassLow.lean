@@ -58,10 +58,12 @@ theorem pBig_class_low {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : 
       intro hh
       rw [List.getElem?_eq_none_iff, pBigS_length] at hh
       omega
-    exact Option.ne_none_iff_exists.mp hne
+    obtain ⟨s0, hs0⟩ := Option.ne_none_iff_exists.mp hne
+    exact ⟨s0, hs0.symm⟩
   have hi2 := pBig_instr_at hM hs0
   rw [show pBigBase + (pc - pBigBase) = pc by omega] at hi2
   obtain ⟨k, hkpc⟩ : ∃ k, pc = pBigBase + k ∧ k < 148 := ⟨pc - pBigBase, by omega, by omega⟩
+  rw [show pc - pBigBase = k by omega] at hs0
   by_cases hr0 : k < 4
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 0 + kk := ⟨k - 0, by omega⟩
     subst hkk
