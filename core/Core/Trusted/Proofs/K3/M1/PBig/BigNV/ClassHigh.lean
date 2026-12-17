@@ -53,6 +53,7 @@ theorem pBig_class_high {M : CodeModel} (hM : M.elaborate = elaborateText) {pc :
     ((pc = pBigBase + 95 ∨ pc = pBigBase + 101) →
       ∃ k st pg lb pu, i = .allocP k st pg lb pu ∧ st = 9 ∧ pg = 3) := by
   have hkpc0 : pc = pBigBase + (pc - pBigBase) := by omega
+  have hb : pBigBase = 4 := pBigBase_eq
   obtain ⟨s0, hs0⟩ : ∃ s0, pBigS[pc - pBigBase]? = some s0 := by
     have hne : pBigS[pc - pBigBase]? ≠ none := by
       intro hh
