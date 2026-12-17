@@ -36,16 +36,16 @@ theorem pBig_instrCases_share {M : CodeModel} (hM : M.elaborate = elaborateText)
 theorem pBig_instrCases_ctEq {M : CodeModel} (hM : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hpc : pBigBase + 107 ≤ pc ∧ pc < pBigBase + 123)
     (hins : (M.code p_big).instr pc = some i) :
-    (pc = pBigBase + 107 ∧ i = .const 0 512) ∨ (pc = pBigBase + 108 ∧ i = .allocS 1 8 0 0 0 0 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 107 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 108 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 109 ∧ i = .branch 8 (pBigBase + 111)) ∨ (pc = pBigBase + 110 ∧ i = .jump (pBigBase + 123)) ∨
-    (pc = pBigBase + 111 ∧ i = .allocS 4 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨ 
-      (pc = pBigBase + 112 ∧ i = .branch 8 (pBigBase + 114)) ∨
-    (pc = pBigBase + 113 ∧ i = .jump (pBigBase + 122)) ∨ (pc = pBigBase + 114 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 115 ∧ i = .const 3 0) ∨ (pc = pBigBase + 116 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 117 ∧ i = .store 4 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 118 ∧ i = .ctEq 6 1 4) ∨
-    (pc = pBigBase + 119 ∧ i = .free 1) ∨ (pc = pBigBase + 120 ∧ i = .free 4) ∨
-    (pc = pBigBase + 121 ∧ i = .jump (pBigBase + 123)) ∨ (pc = pBigBase + 122 ∧ i = .free 1) := by
+    (pc = pBigBase + 111 ∧ i = .allocS 4 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 112 ∧ i = .branch 8 (pBigBase + 114)) ∨ (pc = pBigBase + 113 ∧ i = .jump (pBigBase + 122)) ∨
+    (pc = pBigBase + 114 ∧ i = .const 2 7) ∨ (pc = pBigBase + 115 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 116 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 117 ∧ i = .store 4 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 118 ∧ i = .ctEq 6 1 4) ∨ (pc = pBigBase + 119 ∧ i = .free 1) ∨
+    (pc = pBigBase + 120 ∧ i = .free 4) ∨ (pc = pBigBase + 121 ∧ i = .jump (pBigBase + 123)) ∨
+    (pc = pBigBase + 122 ∧ i = .free 1) := by
   obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigCtEqSeg) (off := 107)
     (fun j hj => pBigS_ctEq hj) hpc.1 hpc.2 hins
   have hjlen' : j < 16 := hjlen
@@ -82,8 +82,8 @@ theorem pBig_instrCases_hash {M : CodeModel} (hM : M.elaborate = elaborateText)
 theorem pBig_instrCases_mac {M : CodeModel} (hM : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hpc : pBigBase + 127 ≤ pc ∧ pc < pBigBase + 134)
     (hins : (M.code p_big).instr pc = some i) :
-    (pc = pBigBase + 127 ∧ i = .const 0 512) ∨ (pc = pBigBase + 128 ∧ i = .allocS 1 8 0 0 1 3 (f
-      un _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 127 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 128 ∧ i = .allocS 1 8 0 0 1 3 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 129 ∧ i = .branch 8 (pBigBase + 131)) ∨ (pc = pBigBase + 130 ∧ i = .jump (pBigBase + 134)) ∨
     (pc = pBigBase + 131 ∧ i = .const 2 7) ∨ (pc = pBigBase + 132 ∧ i = .mac 6 1 2 3) ∨
     (pc = pBigBase + 133 ∧ i = .free 1) := by
