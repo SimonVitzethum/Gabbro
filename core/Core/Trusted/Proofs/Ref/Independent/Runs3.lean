@@ -169,7 +169,10 @@ theorem indep_crashImages : IndependentLeg 14 := by
 theorem indep_erasure : IndependentLeg 5 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact (h 4 _ rfl).2 (0, 1) (List.Mem.head _) rfl
+    exact Bool.false_ne_true ((h 4 _ rfl).1 1
+      { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0,
+        state := .freed, layout := secretLayout, exec := false } (by rfl) rfl (by decide) 0 1
+      (List.Mem.head _) rfl (by decide))
   · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
@@ -219,7 +222,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl, rfl⟩
+      | exact ⟨List.Mem.head _, _, by rfl, rfl, rfl, rfl⟩
       | (simp only [leakFreeAt]
          refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
          intro cap hc
