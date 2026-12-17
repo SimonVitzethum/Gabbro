@@ -47,12 +47,12 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
   · intro n args v v' mapped r ps hinput hsame hanswer
     have hsame' : S.SameReads (M.scontract p) n args v v' := by
       intro a b len hr hab hlt
-      exact hsame a b len (by rw [hio]; exact hr) hab hlt
+      exact hsame a b len (by rw [← hio]; exact hr) hab hlt
     exact hos.readsOnly n args v v' mapped r ps (by rw [hio]; exact hinput) hsame' hanswer
   · intro n args view mapped r ps hanswer pp hp
     obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
       hos.stores n args view mapped r ps hanswer pp hp
-    exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
+    exact ⟨h1, h2, a, len, by rw [← hio]; exact hfill, hle1, hle2⟩
   · intro n args e sp h
     have h' := hos.spawns n args e sp h
     rw [hsp] at h'
@@ -123,7 +123,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   · intro n args view mapped r ps hanswer pp hp
     obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
       hg.stores n args view mapped r ps hanswer pp hp
-    exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
+    exact ⟨h1, h2, a, len, by rw [← hio]; exact hfill, hle1, hle2⟩
   · intro n args e sp h
     have h' := hg.spawns n args e sp h
     rw [hsp]
@@ -146,6 +146,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
     exact hg.mapsFixed n args view mapped r ps h1 hanswer hr
   · intro x
     rw [hpers x]
+    rfl
   · intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
     rw [hio] at hblind houtput hagree
     exact hg.blindAnswers n args args' view mapped r ps hblind houtput hlen hagree hanswer
