@@ -20,7 +20,7 @@ theorem pBig_access_formX {h : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event
       (∃ cell, s.cells via.loc = some cell ∧ cell.kind = .data ∧
         (0 < cell.size ∧ cell.size ≤ 512) ∧ cell.label = 0 ∧ cell.exec = false ∧
         cell.layout (ev.loc - via.loc) = some (0, 1) ∧ ev.loc = via.loc ∧ ev.ty = 0 ∧
-        ev.width = 1 ∧ ev.order = .sc ∧ (ev.label = 0 ∨ ev.label = 1 <<< 64) ∧
+        ev.width = 1 ∧ ev.order = .sc ∧ ev.label = 0 ∧
         (ev.kind = .write → ev.value = 7) ∧ s.durRegion = none) ∧
       (ev.kind.writes = true → via.write = true) ∧
       (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) := by

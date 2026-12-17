@@ -129,9 +129,8 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,
       hevlab, hval, hdur⟩ := hcellEx
     intro _
-    rcases hevlab with hevlab | hevlab <;> rw [hevlab]
-    · simp only [Flows, hcell, Option.elim_some, hlabel]
-    · simp only [Flows, hcell, Option.elim_some, hlabel]
+    rw [hevlab, hcell]
+    simp only [Flows, Nat.zero_and]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
