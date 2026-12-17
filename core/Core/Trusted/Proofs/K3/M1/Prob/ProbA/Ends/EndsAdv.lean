@@ -126,7 +126,7 @@ theorem recvAtEnds_eq_some {u : CSys} {m : Msg} (h : recvAtEnds u = some m) :
     cases h
 
 /-- No response is due away from the take after the ask. -/
-theorem recvAtEnds_none_of_pc_ne {u : CSys} (hpc : (u.ctl 0).pc ≠ 3) :
+theorem recvAtEnds_none_of_pc_ne {u : CSys} (hpc : (u.ctl 0).pc ≠ 7) :
     recvAtEnds u = none := by
   show (if (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none
     then some (endsMsg 0) else none) = none
