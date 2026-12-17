@@ -155,7 +155,8 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
         | some cell => simp only [State.keeps, hr5, hcb]
       refine ⟨⟨memRefInv_tick (memRefInv_allocStep (d := d) hrefFull hbound hfreed') 0 _ false,
         Or.inr (Or.inr (Or.inl hpc')), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inl ⟨b, d, cell, w, ?_, hpc, hbound⟩), ?_⟩
+        Or.inr (Or.inl ⟨b, d, joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+          ((u.ctl 0).atJoin (M.code txt)).ctlLab, cell, w, ?_, hpc, hbound⟩), ?_⟩
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
         exact hpcOther c hc
@@ -208,7 +209,8 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
           omega
       · simp only [visibleTo, hr25, kindOf, List.contains, List.elem, Instr.readsArrival]
       · apply allowed_emit_mem
-        exact Or.inr (Or.inl ⟨b, d, cell, w,
+        exact Or.inr (Or.inl ⟨b, d, joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+            ((u.ctl 0).atJoin (M.code txt)).ctlLab, cell, w,
           by simp only [visibleTo, hr25, kindOf, List.contains, List.elem,
             Instr.readsArrival], hpc, hbound⟩)
     · rename_i hfail

@@ -60,14 +60,14 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
     width. -/
 theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
     Typed (readX dom dR run) := by
-  refine ⟨?_, fun i c hd d he => ?_, fun i c hd he => ?_,
-    fun i c base size gen owner label kind purpose du ly he b n hdr => ?_⟩
+  refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
+    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
-    | free c' via d' =>
+    | free c' via d' shp =>
       cases hstep
       exact hms.2
     | _ => cases hstep
@@ -83,7 +83,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
-    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
       injection hstep with _ hb0 hs0
       subst hb0
       subst hs0
@@ -99,7 +99,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, _, _, hly, hexec, hfit⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
-    obtain ⟨n, c', du, hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
     have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := reading_at hev
       have hmsn := allSteps_at h hnl
@@ -107,19 +107,19 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       generalize run[n] = rn
       intro hsn hmsn
       cases rn with
-      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
-        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
         rw [hly0]
         exact hmsn.2.2.2.2.2.1
       | _ => cases hsn
-    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hnlt, hlo,
+    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
       hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout) =
+          cell.layout shp') =
         some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout)
+          cell.layout shp')
       rw [hgen]
     · rw [hexec hw]
       cases cell.kind <;> exact fun h => CellKind.noConfusion h
@@ -139,7 +139,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨⟨_, cell, hcell, _, hgen⟩, hloc, cell', hcell', hlo, hhi, hw, _, hexec, _⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
       have hbdd : via.loc + cell.size ≤ 2 ^ 64 := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -147,19 +147,19 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
         generalize run[n] = rn
         intro hsn hmsn
         cases rn with
-        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
           injection hsn with _ hb0 hs0 _ _ _ _ _ _ _
           rw [hb0, hs0]
           exact hmsn.2.2.2.2.1
         | _ => cases hsn
       refine ⟨hw, hloc, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-        ⟨c', du, cell.layout, ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
+        ⟨c', du, cell.layout, shp', ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
       · show (readRun (State.empty dom dR) [] run)[n]? = _
         rw [hev]
         show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-            cell.purpose du cell.layout) =
+            cell.purpose du cell.layout shp') =
           some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-            cell.purpose du cell.layout)
+            cell.purpose du cell.layout shp')
         rw [hgen]
       · cases hkind : cell.kind <;> cases hex : cell.exec
         · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
@@ -187,12 +187,12 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨cell', hcell', hpos'⟩ := hpos
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', o, k, p, du, hnlt, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) x.loc cell hcell
-      refine ⟨n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hpos', hnlt⟩
+      obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) x.loc cell hcell
+      refine ⟨n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, shp, ?_⟩, hpos', hnlt⟩
       show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
-      show some (Ev.alloc c' x.loc cell.size cell.gen o cell.label k p du cell.layout) =
-        some (Ev.alloc c' x.loc cell.size x.gen o cell.label k p du cell.layout)
+      show some (Ev.alloc c' x.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
+        some (Ev.alloc c' x.loc cell.size x.gen o cell.label k p du cell.layout shp)
       rw [hgen]
     generalize run[i] = r at hstep hms
     cases r with

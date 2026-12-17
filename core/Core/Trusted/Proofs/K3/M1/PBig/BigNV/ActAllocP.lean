@@ -13,16 +13,18 @@ open Gabbro.Core.Goal
 /-!
   The page-allocation case of acting-step existence at `p_big` (assignment K3-NV):
   a page allocation whose page register holds `0` fails, and one holding `1`
-  allocates a page at a basis from `allocBasis_exists`.
+  allocates a page at a basis from `allocBasis_exists`. On success the status
+  register is set to `1`.
 -/
 
 /-- The acting step at a page allocation of `p_big` from an invariant state whose
-    page register holds `0` or `1`, away from the branch at offset `1`. -/
+    page register holds `0` or `1`: the step exists, the invariant is kept, the
+    counter advances by one, and on a nonzero page count the status register
+    of the new state holds `1`. -/
 theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     (hpw : h.pageWords = 512) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PBigInv u) (hpc95 : (u.ctl 0).pc ≤ pBigBase + 95)
-    (hpc109 : (u.ctl 0).pc ≠ pBigBase + 109)
-    (hpc1eq : ¬ (u.ctl 0).pc = pBigBase + 1)
+    {u : CSys} (hu : PBigInv u) (hpc146 : (u.ctl 0).pc ≤ pBigBase + 146)
+    (hended0 : u.ref.ended 0 = false)
     {k st pg : Reg} {lb pu : Nat}
     (hinstr : (M.code p_big).instr (u.ctl 0).pc = some (.allocP k st pg lb pu))
     (hallocP : ((u.ctl 0).atJoin (M.code p_big)).reg pg = 0 ∨
@@ -32,31 +34,29 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         (Instr.allocP k st pg lb pu).readsArrival)) t ∧
       PBigInv t ∧ (t.ctl 0).pc = l'.pc ∧
       Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline
-        (.allocP k st pg lb pu) r l' ∧
-      (((u.ctl 0).pc ≠ pBigBase + 1 → (t.ctl 0).pc = (u.ctl 0).pc + 1) ∧
-        ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 7)) := by
-  have hb := pBigBase_eq
+        (.allocP k st pg lb pu) r l' ∧ (t.ctl 0).pc = (u.ctl 0).pc + 1 ∧
+      (((u.ctl 0).atJoin (M.code p_big)).reg pg ≠ 0 → (t.ctl 0).reg st = 1) ∧
+      t.ref = Step.apply (applyOpt u.ref r) (.tick 0 d (Instr.allocP k st pg lb pu).readsArrival) := by
   obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
-  have hlen : L.length ≤ pBigBase + 95 := le_trans hlenL hpc95
-  have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 :=
-    le_trans (Nat.mul_le_mul
-      ((Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen) 2).trans
-        (by rw [pBigBase_eq])) (le_refl 512))
-      (le_trans (Nat.mul_le_mul (Nat.le_of_ble_eq_true rfl) (le_refl 512))
-        (by rw [show (256 : Nat) * 512 = 2 ^ 17 from rfl]
-            exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl)
-              (Nat.le_of_ble_eq_true rfl)))
+  have hlen : L.length ≤ pBigBase + 146 := le_trans hlenL hpc146
+  have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by
+    have hlen2 : 2 * L.length + 2 ≤ 512 := by
+      have hb2 := pBigBase_eq
+      omega
+    exact le_trans (Nat.mul_le_mul hlen2 (le_refl 512))
+      (by rw [show (512 : Nat) * 512 = 2 ^ 18 from rfl]
+          exact Nat.pow_le_pow_right (by omega) (by omega))
   obtain ⟨base, hbaseAlign, hbaseDisj, hbaseFreed, hbaseBound, -⟩ :=
     allocBasis_exists (pw := h.pageWords) (L := L) hnd hliveL hszL hfit hu.durRegion
   rcases hallocP with hreg | hreg
   · have hexec := @Exec.allocPFail h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.allocP k st pg lb pu) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.allocP k st pg lb pu)))
-      u.wallTimeline k st pg lb pu (Or.inl hreg)
-    obtain ⟨v, hstep, hinv, hpcv⟩ :=
-      pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
-    exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
+      u.wallTimeline k st pg lb pu
+    obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
+      pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
+    exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl,
+      fun hne => (hne hreg).elim, hrefv⟩
   · have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg pg := by omega
     have hbase0 : base % h.pageWords = 0 := by
       apply hbaseAlign
@@ -81,9 +81,11 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       (h.dur (.allocP k st pg lb pu) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.allocP k st pg lb pu)))
       u.wallTimeline k st pg lb pu base hpos hbase0 hoverlap hbaseFreed hbound hdur2
-    obtain ⟨v, hstep, hinv, hpcv⟩ :=
-      pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
-    exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-      fun _ => hpcv.trans rfl, fun h1c => (hpc1eq h1c).elim⟩
+    obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
+      pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
+    refine ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl, ?_, hrefv⟩
+    intro _
+    rw [hctlv, updAtSelf]
+    simp only [Ctl.set, updAtSelf]
 
 end Gabbro.Core.Goal.M1

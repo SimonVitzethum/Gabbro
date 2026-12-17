@@ -53,7 +53,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       have hc := xFlow_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -78,14 +78,14 @@ theorem xFlow_wf : xFlow.WellFormed := ofList_wellFormed _ _ xFlow_noSw
 theorem xFlow_noGives : ∀ c h s, ¬ xFlow.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ | ⟨_, _, heq, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ | ⟨_, _, heq, _⟩ <;>
     rcases xFlow_mem_cases (xFlow_mem_of heq) with h <;> cases h
 
 /-- The flow run ends no cell. -/
 theorem xFlow_noEnds : ∀ f base gen, ¬ xFlow.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xFlow_mem_cases (xFlow_mem_of heq) with h <;> cases h
 
 /-- The flow run is temporally safe. -/
@@ -102,7 +102,7 @@ theorem xFlow_temporal : Temporal xFlow := by
   · intro f g base gen hf hg
     exact (xFlow_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, heq⟩ := hca
+    obtain ⟨c, dur, _, _, heq⟩ := hca
     have hc := xFlow_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
@@ -113,7 +113,7 @@ theorem xFlow_memory :
   have hsize : ∀ a b s g o l k p, xFlow.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     have hc := xFlow_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
@@ -125,7 +125,7 @@ theorem xFlow_memory :
     cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     have hc := xFlow_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
@@ -199,7 +199,7 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
       rcases hc with ⟨_, heq⟩
       cases heq
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, _, heq⟩ := hc
+    obtain ⟨c, dur, _, _, heq⟩ := hc
     have hcases := xFlow_cases n _ heq
     rcases hcases with ⟨_, heq2⟩
     cases heq2

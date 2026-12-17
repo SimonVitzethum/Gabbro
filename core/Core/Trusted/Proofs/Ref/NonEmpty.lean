@@ -118,7 +118,7 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
       obtain ⟨_, hd⟩ := hs
       rcases hd with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h1⟩ | ⟨h1, _⟩ |
         ⟨_, _, _, _, h1, _⟩ |
-        ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hrel, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hrel, _⟩ |
         ⟨_, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩
       all_goals first
         | (have h1' := Option.some.inj h1; cases h1'; done)
@@ -153,7 +153,7 @@ theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   exact hne heq
 
 theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
-  let allocStep : Step := .alloc 0 7 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
+  let allocStep : Step := .alloc 0 7 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false 0
   let endStep : Step := .endCtx 0
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let cell : Cell :=
@@ -182,7 +182,7 @@ theorem refNoDownFlowViolated : ∃ init steps, ¬ NoDownFlow init steps := by
   rcases h with h | h <;> cases h
 
 theorem refCryptoHygienicViolated : ∃ init steps, ¬ CryptoHygienic init steps := by
-  let allocStep : Step := .alloc 0 7 1 1 .key 0 0 (fun off => if off < 1 then some (0, 1) else none) false
+  let allocStep : Step := .alloc 0 7 1 1 .key 0 0 (fun off => if off < 1 then some (0, 1) else none) false 0
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .read, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
   let accessStep : Step := .access 0 cap ev none 0
@@ -278,7 +278,7 @@ theorem refClausesHoldViolated : ∃ init steps, ¬ ClausesHold init steps := by
 
 theorem refBoundsMetViolated : ∃ decl init steps, ¬ BoundsMet decl init steps := by
   let decl : Decl := { trivialDecl with memLimit := fun _ => some 0 }
-  let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false
+  let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false 0
   refine ⟨decl, State.empty (fun _ => 0), [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h

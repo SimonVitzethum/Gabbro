@@ -19,7 +19,7 @@ open Gabbro.Core.Goal
 
 /-- The form properties the runtime of a list execution needs. -/
 def BFormProps (F : Ev → Prop) : Prop :=
-  (∀ e, F e → ∀ c b s g o l kk p du ly, e ≠ .alloc c b s g o l kk p du ly) ∧
+  (∀ e, F e → ∀ c b s g o l kk p du ly shp, e ≠ .alloc c b s g o l kk p du ly shp) ∧
   (∀ e, F e → ∀ hh ea a d, e ≠ .access hh ea a d) ∧
   (∀ e, F e → ∀ c l r, e ≠ .lockAcquire c l r) ∧
   ∀ e, F e → ∀ c l, e ≠ .lockWait c l
@@ -34,9 +34,9 @@ theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
         (Execution.ofList evs dom dur).event k ≠ some .crash) :
     Runtime (Execution.ofList evs dom dur) := by
   obtain ⟨hnoAlloc, hnoAcc, hnoAcq, hnoWait⟩ := hprops
-  have hna : ∀ {k : Nat} {c b s g o l kk p du ly},
-      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly) → False :=
-    fun hk => hnoAlloc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ _ _ _ _ _ _ rfl
+  have hna : ∀ {k : Nat} {c b s g o l kk p du ly shp},
+      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
+    fun hk => hnoAlloc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ _ _ _ _ _ _ _ rfl
   have hnc : ∀ {k : Nat} {hh : Handle} {ea : Event} {a : Option Nat} {d : Nat},
       (Execution.ofList evs dom dur).event k = some (.access hh ea a d) → False :=
     fun hk => hnoAcc _ (hforms _ (List.mem_of_getElem? hk)) _ _ _ _ rfl
@@ -48,11 +48,11 @@ theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
     fun hk => hnoWait _ (hforms _ (List.mem_of_getElem? hk)) _ _ rfl
   have hwf := ofList_wellFormed_any (evs := evs) (dom := dom) (dur := dur)
   refine ⟨⟨fun a b s g o l k p hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact (hna ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 => by
-      obtain ⟨c, du, ly, ha⟩ := hc1
+      obtain ⟨c, du, ly, _, ha⟩ := hc1
       exact (hna ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ _ ha _ =>
       (hna ha).elim,
     ?_, fun j hh ea a d w hj => (hnc hj).elim,
     fun i j c c' l r r' hi => (hnq hi).elim,

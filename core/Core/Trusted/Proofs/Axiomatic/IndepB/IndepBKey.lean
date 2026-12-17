@@ -25,16 +25,16 @@ def hK : Handle := ⟨0, 0, true⟩
 def eK : Event := ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)), .access hK eK none 0]
+def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)) 0, .access hK eK none 0]
 
 /-- The run for hygiene independence. -/
 def xKey : Execution := Execution.ofList evsK (fun _ => 0)
 
 /-- Every event of the key run is one of its two list entries. -/
 theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .access hK eK none 0) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .access hK eK none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)), .access hK eK none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)) 0, .access hK eK none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -44,7 +44,7 @@ theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
 
 /-- Membership in the key list is one of the two entries. -/
 theorem xKey_mem_cases : ∀ {e : Ev}, e ∈ evsK →
-    e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)) ∨ e = .access hK eK none 0 := by
+    e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hK eK none 0 := by
   intro e he
   simp only [evsK, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -66,7 +66,7 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
     · cases he
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       have hc := xKey_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -94,11 +94,11 @@ theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
   constructor
   · intro f base gen hE
     simp only [Execution.Ends] at hE
-    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
 
 /-- The key run is spatially safe. -/
@@ -114,7 +114,7 @@ theorem xKey_spatial : Spatial xKey := by
       cases hw
     · show (0 : Nat) < 2 ^ 64
       omega
-    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
@@ -129,9 +129,9 @@ theorem xKey_temporal : Temporal xKey := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, _, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, _, _, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
-      · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, rfl⟩, Hb.po xKey_po01, noCrashBetween_ofList rfl,
+      · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xKey_po01, noCrashBetween_ofList rfl,
           fun f hf => (xKey_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro i c key dest hev
     rcases xKey_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -140,8 +140,8 @@ theorem xKey_temporal : Temporal xKey := by
   · intro f g base gen hf hg
     exact (xKey_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, heq⟩ := hca
-    obtain ⟨c', dur', _, heq'⟩ := hcb
+    obtain ⟨c, dur, _, _, heq⟩ := hca
+    obtain ⟨c', dur', _, _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       have hc := xKey_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
@@ -159,7 +159,7 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
   have hsize : ∀ a b s g o l k p, xKey.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     have hc := xKey_cases a _ heq
     rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
@@ -168,8 +168,8 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
   refine ⟨?_, ?_⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, heq⟩ := ha
-    obtain ⟨c', dur', _, heq'⟩ := hb
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
     have ha0 : a = 0 := by
       have hc := xKey_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
@@ -276,7 +276,7 @@ theorem xKey_rest :
 /-- The key run violates cryptographic hygiene: it reads a key cell. -/
 theorem xKey_viol : ¬ CryptoHygiene xKey := by
   intro h
-  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 ⟨0, 0, _, rfl⟩
+  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 ⟨0, 0, _, _, rfl⟩
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent_core :

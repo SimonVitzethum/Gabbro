@@ -147,7 +147,7 @@ theorem mem_no_erase {base : Nat} {x : Execution}
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_free {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c hh d, x.event i ≠ some (.free c hh d) := by
+    ∀ i c hh d shp, x.event i ≠ some (.free c hh d shp) := by
     intro i c hh d hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |

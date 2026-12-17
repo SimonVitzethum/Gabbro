@@ -20,8 +20,8 @@ open Gabbro.Core.Ref
 theorem pBigD_length : pBigD.length = 4 := by
   simp only [pBigD, List.length_cons, List.length_nil]
 
-/-- The body of `p_big` has 110 forms. -/
-theorem pBigS_length : pBigS.length = 110 := by
+/-- The body of `p_big` has 148 forms. -/
+theorem pBigS_length : pBigS.length = 148 := by
   simp only [pBigS, pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAllocFailSeg,
     pBigAccessSeg, pBigSwapSeg, pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg,
     pBigProtectSeg, pBigRevokeSeg, pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigReleasedSeg,
@@ -60,9 +60,9 @@ theorem pBig_instr_header {M : CodeModel} (hM : M.elaborate = elaborateText) {j 
 
 /-- No address past the body of `p_big` holds an instruction. -/
 theorem pBig_instr_beyond {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
-    (hpc : pBigBase + 110 ≤ pc) : (M.code p_big).instr pc = none := by
+    (hpc : pBigBase + 148 ≤ pc) : (M.code p_big).instr pc = none := by
   rw [pBig_code_eq hM]
-  have hlen : (placed p_big).length = pBigBase + 110 := by
+  have hlen : (placed p_big).length = pBigBase + 148 := by
     simp only [p_big, placed_printTextOf pBig_textOk pBig_ne, List.length_map, List.length_range,
       pBigBase, pBigD_length, pBigS_length]
   simp only [elaborateText]
@@ -79,11 +79,11 @@ theorem pBig_instr_at {M : CodeModel} (hM : M.elaborate = elaborateText) {i : Na
 /-- An instruction of `p_big` stands at a body address. -/
 theorem pBig_instr_range {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
     {ins : Instr} (h : (M.code p_big).instr pc = some ins) :
-    pBigBase ≤ pc ∧ pc ≤ pBigBase + 109 := by
+    pBigBase ≤ pc ∧ pc ≤ pBigBase + 147 := by
   by_cases h3 : pc < pBigBase
   · rw [pBig_instr_header hM h3] at h
     cases h
-  · by_cases h113 : pBigBase + 110 ≤ pc
+  · by_cases h113 : pBigBase + 148 ≤ pc
     · rw [pBig_instr_beyond hM h113] at h
       cases h
     · omega

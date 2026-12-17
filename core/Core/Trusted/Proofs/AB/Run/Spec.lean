@@ -68,7 +68,7 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
   | false => exact ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg, hl⟩
   | true =>
     cases r with
-    | alloc c b size label kind purpose dur layout exec =>
+    | alloc c b size label kind purpose dur layout exec shp =>
       unfold Dead
       rw [apply_alloc_cells]
       split
@@ -79,7 +79,7 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
         show g ≤ cell.gen + 1
         omega
       · exact ⟨cell, hc, hg, hl⟩
-    | free c via dur =>
+    | free c via dur shp =>
       unfold Dead
       rw [apply_free_cells]
       split
@@ -125,16 +125,16 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
 /-- The step `r` ends the cell `(base, g)` in the reading. -/
 theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
     ∃ hf : f < run.length, ∃ c via, via.loc = base ∧ via.gen = g ∧
-      ((∃ d, run[f] = .free c via d) ∨ run[f] = .quarantine c via ∨ run[f] = .revoke c via) := by
-  rcases h with ⟨c, h, d, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩
+      ((∃ d shp, run[f] = .free c via d shp) ∨ run[f] = .quarantine c via ∨ run[f] = .revoke c via) := by
+  rcases h with ⟨c, h, d, shp, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
     refine ⟨hk, ?_⟩
     cases hr : run[f] with
-    | free c' via d' =>
+    | free c' via d' shp =>
       rw [hr] at hstep
       cases hstep
-      all_goals exact ⟨_, via, hb, hg, Or.inl ⟨_, rfl⟩⟩
+      all_goals exact ⟨_, via, hb, hg, Or.inl ⟨_, shp, rfl⟩⟩
     | quarantine c' via =>
       rw [hr] at hstep
       cases hstep
@@ -156,7 +156,7 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
   have hdead : Dead base g ((State.empty dom dR).after (run.take (f + 1))) := by
     rw [after_succ _ run hk]
     subst hb hgv
-    rcases hr with ⟨d, hr⟩ | hr | hr <;> rw [hr] at hsafe ⊢
+    rcases hr with ⟨d, shp, hr⟩ | hr | hr <;> rw [hr] at hsafe ⊢
     · obtain ⟨⟨_, cell', hc', hl', hg'⟩, _⟩ := hsafe
       exact ⟨{ cell' with state := .freed }, by rw [apply_free_cells, if_pos rfl, hc']; try rfl,
         Nat.le_of_eq hg', fun _ h => by cases h⟩

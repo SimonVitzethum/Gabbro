@@ -58,7 +58,7 @@ theorem execsB34_of {M : CodeModel} {h : Hw} {t : String} {b v : Nat}
     fun i l hi => (no34_writeBack hi).elim, ?_, rfl⟩,
     ?_, ?_, fun i hh e a d hi _ => (no34_access hi).elim,
     fun i l val hi => (no34_fault hi).elim,
-    fun i c bs sz g o l kk p du ly hi => (no34_alloc hi).elim⟩
+    fun i c bs sz g o l kk p du ly shp hi => (no34_alloc hi).elim⟩
   · funext c
     exact (hdom c).symm
   · intro c

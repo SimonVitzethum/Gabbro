@@ -20,7 +20,7 @@ theorem pBig_requiredAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   cases r with
   | require c p => exact hf.2.1
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
@@ -66,7 +66,7 @@ theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
     intro img _
     exact F.recoverAll img
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
@@ -139,7 +139,7 @@ theorem pBig_reachAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : S
     rw [F.reachNone c] at hr2
     cases hr2
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | quarantine x1 x2 => exact True.intro

@@ -22,14 +22,14 @@ open Gabbro.Core.Ref
 def hT : Handle := ⟨5, 0, true⟩
 
 /-- The event list for constant-time independence: a cell and one mistimed comparison of it. -/
-def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .ctEq 0 hT hT 1 none none]
+def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .ctEq 0 hT hT 1 none none]
 
 /-- The run for constant-time independence. -/
 def xTime : Execution := Execution.ofList evsT (fun _ => 0)
 
 /-- The events of the time run are its allocation and its comparison. -/
 theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
-    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1 none none) := by
+    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1 none none) := by
   intro i e h
   have h' : evsT[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
@@ -39,7 +39,7 @@ theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
 
 /-- Membership in the time list is the allocation or the comparison. -/
 theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT →
-    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .ctEq 0 hT hT 1 none none := by
+    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .ctEq 0 hT hT 1 none none := by
   intro e he
   simp only [evsT, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -56,7 +56,7 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -77,7 +77,7 @@ theorem xTime_hb01 : Hb xTime 0 1 := Hb.po (ofList_po_mk _ _ _ _ _ _ (by omega) 
 theorem xTime_noEnds : ∀ f base gen, ¬ xTime.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xTime_mem_cases (xTime_mem_of heq) with h | h <;> cases h
 
 /-- The comparison uses a held handle of a live cell. -/
@@ -110,8 +110,8 @@ theorem xTime_temporal : Temporal xTime := by
   · intro f g base gen hf hg
     exact (xTime_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, heq⟩ := hca
-    obtain ⟨c', dur', _, heq'⟩ := hcb
+    obtain ⟨c, dur, _, _, heq⟩ := hca
+    obtain ⟨c', dur', _, _, heq'⟩ := hcb
     rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
     · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
       · rfl
@@ -124,7 +124,7 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
   have hsize : ∀ a b s g o l k p, xTime.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     rcases xTime_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
@@ -136,11 +136,11 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
       · cases heq
       · cases heq
-        rcases hh with rfl | rfl <;> exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by omega, by omega⟩
+        rcases hh with rfl | rfl <;> exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by omega, by omega⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, heq⟩ := ha
-    obtain ⟨c', dur', _, heq'⟩ := hb
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
     rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
     · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
       · exact absurd rfl hne
@@ -176,7 +176,7 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
 theorem xTime_crypto : CryptoHygiene xTime := by
   refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, _, heq⟩ := hc
+    obtain ⟨c, dur, _, _, heq⟩ := hc
     rcases xTime_cases i _ hi with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro i c key nonce purpose algo d nf hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -187,14 +187,14 @@ theorem xTime_crypto : CryptoHygiene xTime := by
     · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · cases heq
-        obtain ⟨c, dur, _, ha⟩ := hc
+        obtain ⟨c, dur, _, _, ha⟩ := hc
         rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
         · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
         · cases heq2
     · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · cases heq
-        obtain ⟨c, dur, _, ha⟩ := hc
+        obtain ⟨c, dur, _, _, ha⟩ := hc
         rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
         · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
         · cases heq2

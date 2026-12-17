@@ -15,10 +15,11 @@ namespace Gabbro.Core.Ref
     covering a word that does not keep its contents discharges the secrets written there, as it zeroes
     the word, just as a fault writing zero to a word does. An erasure clears the durable contents too. -/
 def Step.apply (s : State) : Step → State
-  | .alloc c base size label kind purpose dur layout exec =>
+  | .alloc c base size label kind purpose dur layout exec shape =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
       let keep : Bool := s.keeps c base size label kind exec
       ({ s with
+        shapeLab := s.shapeLab ||| shape
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live, layout := layout, exec := exec })
@@ -32,8 +33,9 @@ def Step.apply (s : State) : Step → State
         secretWrites := s.secretWrites.filter fun p => keep || !decide (base ≤ p.2.1 ∧ p.2.1 < base + size)
         written := s.written.filter fun p => keep || !decide (base ≤ p.2 ∧ p.2 < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
-  | .free c via dur =>
+  | .free c via dur shape =>
       ({ s with
+        shapeLab := s.shapeLab ||| shape
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) })
   | .access c via ev _ dur =>

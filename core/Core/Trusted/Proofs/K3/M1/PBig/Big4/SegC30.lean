@@ -15,7 +15,7 @@ open Gabbro.Core.Goal
 theorem act_switch106 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 103)
+    (hpc : (u.ctl 0).pc = pBigBase + 141)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -24,10 +24,10 @@ theorem act_switch106 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[103]? = some (.switchDomain 1) := by
+  have hs : pBigS[141]? = some (.switchDomain 1) := by
     rw [pBigS_switch (show (0 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 103) = some (.switchDomain 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 141) = some (.switchDomain 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -41,7 +41,7 @@ theorem act_switch106 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     omega
   refine ⟨?_, ?_⟩
   · refine inv_switchStep hu rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := pBigBase + 104) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 142) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -104,12 +104,12 @@ theorem act_switch106 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    exact Or.inl ⟨rfl, by rw [hu.dom 0, if_pos rfl, if_pos (show (u.ctl 0).pc ≤ pBigBase + 103 by omega)]⟩
+    exact Or.inl ⟨rfl, by rw [hu.dom 0, if_pos rfl, if_pos (show (u.ctl 0).pc ≤ pBigBase + 141 by omega)]⟩
 /-- Act classification at program counter `107` of `p_big`: the switch back. -/
 theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 104)
+    (hpc : (u.ctl 0).pc = pBigBase + 142)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -118,10 +118,10 @@ theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[104]? = some (.switchDomain 0) := by
+  have hs : pBigS[142]? = some (.switchDomain 0) := by
     rw [pBigS_switch (show (1 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 104) = some (.switchDomain 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 142) = some (.switchDomain 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -135,7 +135,7 @@ theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     omega
   refine ⟨?_, ?_⟩
   · refine inv_switchStep hu rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := pBigBase + 105) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 143) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -200,12 +200,12 @@ theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     refine Or.inr ?_
     refine Or.inr ?_
     exact Or.inl ⟨rfl, by rw [hu.dom 0, if_pos rfl,
-      if_neg (show ¬(u.ctl 0).pc ≤ pBigBase + 103 by omega), if_pos (show (u.ctl 0).pc ≤ pBigBase + 104 by omega)]⟩
+      if_neg (show ¬(u.ctl 0).pc ≤ pBigBase + 141 by omega), if_pos (show (u.ctl 0).pc ≤ pBigBase + 142 by omega)]⟩
 /-- Act classification at the switch segment of `p_big`. -/
 theorem act_switch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 103 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 104)
+    (hpc : pBigBase + 141 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 142)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -227,7 +227,7 @@ theorem act_switch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
 theorem act_ask108 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 105)
+    (hpc : (u.ctl 0).pc = pBigBase + 143)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -236,10 +236,10 @@ theorem act_ask108 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[105]? = some (.ask (.num 0)) := by
+  have hs : pBigS[143]? = some (.ask (.num 0)) := by
     rw [pBigS_auth (show (0 : Nat) < 4 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 105) = some (.ask 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 143) = some (.ask 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -251,7 +251,7 @@ theorem act_ask108 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
   · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := pBigBase + 106) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 144) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -310,12 +310,12 @@ theorem act_ask108 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    exact Or.inl (by rw [congrFun atJoin_fields.2.1 0, hu.reg0.2.2 (show pBigBase + 104 ≤ (u.ctl 0).pc by omega)])
+    exact Or.inl (by rw [congrFun atJoin_fields.2.1 0, hu.reg0.2.2 (show pBigBase + 142 ≤ (u.ctl 0).pc by omega)])
 /-- Act classification at program counter `109` of `p_big`: the take. -/
 theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 106)
+    (hpc : (u.ctl 0).pc = pBigBase + 144)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -324,10 +324,10 @@ theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[106]? = some (.take (.num 1) (.num 0)) := by
+  have hs : pBigS[144]? = some (.take (.num 1) (.num 0)) := by
     rw [pBigS_auth (show (1 : Nat) < 4 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 106) = some (.take 1 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 144) = some (.take 1 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -346,9 +346,9 @@ theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     exact ⟨(hu.received _ hmem).2.1, (hu.received _ hmem).2.2⟩
   · show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1
     omega
-  · refine pBigPhase_intro (q := pBigBase + 107) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · show ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1) = pBigBase + 107
-      have haj : (((u.ctl 0).atJoin (elaborateText p_big))).pc = pBigBase + 106 := hpc
+  · refine pBigPhase_intro (q := pBigBase + 145) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · show ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1) = pBigBase + 145
+      have haj : (((u.ctl 0).atJoin (elaborateText p_big))).pc = pBigBase + 144 := hpc
       omega
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -379,7 +379,7 @@ theorem act_take109 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_ask {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 105 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 106)
+    (hpc : pBigBase + 143 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 144)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,

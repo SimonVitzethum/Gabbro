@@ -348,7 +348,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       hFaultZ, hCrashZ, fun _ => f1B_forms_mca hformsZ, hNoiseZ, hWbZ, ?_, rfl⟩, hDurZ, hRecvZ,
       fun i hh e a d hi _ => (f1B_not_access (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim,
       hFaultValZ,
-      fun i c base size gen owner label kind purpose du ly hi =>
+      fun i c base size gen owner label kind purpose du ly shp hi =>
         (f1B_not_alloc (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim⟩, hExtendsZ,
     hNoBadZ, hsizeZ⟩
   intro c

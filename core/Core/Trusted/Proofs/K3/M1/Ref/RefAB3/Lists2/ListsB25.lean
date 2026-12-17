@@ -215,7 +215,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro i l v hi
       have hce := (hcase hi).2
       simp only [reduceCtorEq] at hce
-    · intro i c base size gen owner label kind purpose du ly hi
+    · intro i c base size gen owner label kind purpose du ly shp hi
       have hce := (hcase hi).2
       simp only [reduceCtorEq] at hce
   refine ⟨r13, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],

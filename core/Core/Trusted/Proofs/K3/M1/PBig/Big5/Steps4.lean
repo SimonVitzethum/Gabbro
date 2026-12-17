@@ -53,7 +53,7 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
         heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
@@ -97,7 +97,7 @@ theorem pBig_lockDisciplineAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
   | lockWait c l =>
     exact hf.2.1
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
@@ -156,7 +156,7 @@ theorem pBig_askProvenanceAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFor
     subst halg
     exact True.intro
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
   | ctEq x1 x2 x3 x4 => exact True.intro

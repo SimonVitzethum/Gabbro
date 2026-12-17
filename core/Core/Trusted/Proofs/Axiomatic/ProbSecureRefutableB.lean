@@ -137,25 +137,25 @@ theorem pickMatchB_shiftedRf_erfuellbar :
     reads agrees); allocated in generation `99` the allocation is a different choice. -/
 theorem pickMatchB_mac_erfuellbar :
     PickMatchB (probDecl []) 0
-        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
-        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
-        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)))
-        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none))) ∧
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
+        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0))
+        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0)) ∧
       PickMatchB (probDecl []) 0
-        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
-        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
         (some (.crypto 0 ⟨100, 3, true⟩ none 0 none 0 none))
         (some (.crypto 0 ⟨100, 3, true⟩ none 0 none 0 none)) ∧
       (⟨100, 3, true⟩ : Handle).gen = 3 ∧
       ¬ PickMatchB (probDecl []) 0
-        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
-        (Execution.ofList [.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
-        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)))
-        (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none))) := by
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
+        (Execution.ofList [.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0] (fun _ => 0))
+        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0))
+        (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0)) := by
   refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl, rfl, ?_⟩,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_⟩, rfl, ?_⟩
   · intro hn _
-    have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none))).bind
+    have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0)).bind
         (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
   · intro hn _

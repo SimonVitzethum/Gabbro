@@ -74,7 +74,7 @@ def Temporal (x : Execution) : Prop :=
 
 /-- The cell `(base, gen)` is freed by event `f`. -/
 def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
-  ∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen
+  ∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen
 
 /-- Allocations do not overlap: every created cell has positive size within the address word, and of two
     cells with overlapping extents, one is freed before the other is created, or a crash, which ends every
@@ -134,7 +134,7 @@ def Current (x : Execution) : Prop :=
     outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
   (∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
-    (∀ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) →
+    (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
   (∀ i c l r, x.event i = some (.endCtx c) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →

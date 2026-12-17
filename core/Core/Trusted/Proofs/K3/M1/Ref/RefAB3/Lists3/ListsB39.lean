@@ -13,8 +13,8 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-!
   The `ErasesOrdered` refutation (index `32`) on `rB12`: context
-  `0`'s store through the allocated handle at `10` and context
-  `1`'s erasure of the empty handle at `13` are unordered.
+  `0`'s store through the allocated handle at `12` and context
+  `1`'s erasure of the empty handle at `15` are unordered.
 -/
 
 /-- No other context has events in the erasure-ordered execution. -/
@@ -25,7 +25,8 @@ theorem heventsEraseOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
     have hc := evsEraseB12_cases hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · simp only [tickEvN, Ev.ctx] at hctx
         exact absurd hctx.symm hc0
@@ -38,6 +39,14 @@ theorem heventsEraseOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
       · simp only [allocEv16, Ev.ctx] at hctx
         exact absurd hctx.symm hc0
       · simp only [allocEv16, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · simp only [tickEvN, Ev.ctx] at hctx
         exact absurd hctx.symm hc0
@@ -93,8 +102,8 @@ theorem heventsEraseOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
   · intro p hp
     exact (List.not_mem_nil hp).elim
 
-/-- NV:230 index `32` (`ErasesOrdered`): the store at `10` and the
-    erasure at `13` share the cell's base and generation but are
+/-- NV:230 index `32` (`ErasesOrdered`): the store at `12` and the
+    erasure at `15` share the cell's base and generation but are
     unordered. -/
 theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB12 = false) :
@@ -146,12 +155,12 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact ⟨h1, by omega, by omega⟩)
       (fun hi => ⟨(eraseB12_accessEv hi).1, (eraseB12_accessEv hi).2.1⟩)
   have hthread0 : Thread xEraseB12 (M.code rB12) h 0 (TCtl.init (M.code rB12) 0)
-      ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+      ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN]) ++
-        (idxFrom 10 [storeEvB12, tickEvN, touchEvN])) :=
+        (idxFrom 12 [storeEvB12, tickEvN, touchEvN])) :=
     threadEraseB12_0 hE hdur htouch tcell
   have hthread1 : Thread xEraseB12 (M.code rB12) h 1 (TCtl.init (M.code rB12) 1)
-      (idxFrom 13 [eraseEvB12, tickEvB11, touchEvB11]) :=
+      (idxFrom 15 [eraseEvB12, tickEvB11, touchEvB11]) :=
     threadEraseB12_1 hE hdur htouch tcell
   have hexecs : M.execsB rB12 h xEraseB12 := by
     refine ⟨⟨ofList_wellFormed_any, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
@@ -174,8 +183,8 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
       by_cases hc0 : c = 0
       · subst hc0
         refine ⟨(idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN,
-            touchEvN, spawnEvB11, tickEvN, touchEvN]) ++
-          (idxFrom 10 [storeEvB12, tickEvN, touchEvN]), heventsErase0, ?_, ?_⟩
+            touchEvN, tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN]) ++
+          (idxFrom 12 [storeEvB12, tickEvN, touchEvN]), heventsErase0, ?_, ?_⟩
         · intro _
           refine ⟨hthread0, fun hne => absurd rfl hne, ?_, ?_⟩
           · intro j c₀ hs hj
@@ -187,7 +196,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
           cases hout
       · by_cases hc1 : c = 1
         · subst hc1
-          refine ⟨idxFrom 13 [eraseEvB12, tickEvB11, touchEvB11], heventsErase1, ?_, ?_⟩
+          refine ⟨idxFrom 15 [eraseEvB12, tickEvB11, touchEvB11], heventsErase1, ?_, ?_⟩
           · intro _
             refine ⟨hthread1, ?_, ?_, ?_⟩
             · intro _ p hp _
@@ -197,7 +206,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
               · have he : e = eraseEvB12 := by
                   simpa only [List.getElem?_cons_zero, Option.some.injEq] using hj.symm
                 subst he
-                refine ⟨7, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
+                refine ⟨9, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
                   ⟨0, 1, 0, eraseEvB12, by omega, rfl, rfl, rfl, rfl⟩))), ?_⟩
                 rintro ⟨k, hk, -, -⟩
                 exact (eraseB12_no_crash hk).elim
@@ -205,7 +214,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   simpa only [List.getElem?_cons_succ, List.getElem?_cons_zero,
                     Option.some.injEq] using hj.symm
                 subst he
-                refine ⟨7, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
+                refine ⟨9, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
                   ⟨0, 1, 0, tickEvB11, by omega, rfl, rfl, rfl, rfl⟩))), ?_⟩
                 rintro ⟨k, hk, -, -⟩
                 exact (eraseB12_no_crash hk).elim
@@ -213,7 +222,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   simpa only [List.getElem?_cons_succ, List.getElem?_cons_zero,
                     Option.some.injEq] using hj.symm
                 subst he
-                refine ⟨7, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
+                refine ⟨9, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
                   ⟨0, 1, 0, touchEvB11, by omega, rfl, rfl, rfl, rfl⟩))), ?_⟩
                 rintro ⟨k, hk, -, -⟩
                 exact (eraseB12_no_crash hk).elim
@@ -244,17 +253,20 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
       cases hout
     · intro i l v hi
       exact (eraseB12_no_fault hi).elim
-    · intro i c base size gen owner label kind purpose du ly hi hout
+    · intro i c base size gen owner label kind purpose du ly shp hi hout
       have hc := evsEraseB12_cases hi
       rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
         ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+        ⟨-, hcase⟩
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [allocEv16, Ev.alloc.injEq] at hcase
         obtain ⟨rfl, -⟩ := hcase
         rw [houtall 0] at hout
         cases hout
+      · simp only [tickEvN, reduceCtorEq] at hcase
+      · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
@@ -272,7 +284,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rB12_wellFormed, hrowsH, xEraseB12, hexecs, ?_⟩
   intro hg
   have h32 : ErasesOrdered xEraseB12 := hg
-  have hcon := h32.1 10 13 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
+  have hcon := h32.1 12 15 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 1 <<< 64⟩ none 1
     1 noHandle rfl rfl rfl rfl
   rcases hcon with h | h
   · exact eraseB12_not_hb_10_13 h
