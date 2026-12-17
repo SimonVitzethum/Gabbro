@@ -100,205 +100,205 @@ theorem pBig_instr_class {M : CodeModel} (hM : M.elaborate = elaborateText) {pc 
       ∃ r tg, i = .branch r tg ∧ tg = pc + 2 ∧ (r = 5 ∨ r = 8 ∨ r = 9)) := by
     intro hpc
 
-  rcases hpc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · have hs : pBigS[1]? = some (.branch (.num 5) 7) := by
-      rw [pBigS_branch (show (1 : Nat) < 4 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨5, 7, hi2, by omega, Or.inl rfl⟩
-  · have hs : pBigS[6]? = some (.branch (.num 8) (pBigBase + 8)) := by
-      rw [pBigS_cryptoWrap (show (2 : Nat) < 18 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[9]? = some (.branch (.num 8) (pBigBase + 11)) := by
-      rw [pBigS_cryptoWrap (show (5 : Nat) < 18 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[12]? = some (.branch (.num 8) (pBigBase + 14)) := by
-      rw [pBigS_cryptoWrap (show (8 : Nat) < 18 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[24]? = some (.branch (.num 8) (pBigBase + 26)) := by
-      rw [pBigS_allocFree1 (show (2 : Nat) < 5 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[31]? = some (.branch (.num 8) (pBigBase + 33)) := by
-      rw [pBigS_access (show (2 : Nat) < 9 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[40]? = some (.branch (.num 8) (pBigBase + 42)) := by
-      rw [pBigS_swap (show (2 : Nat) < 9 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[49]? = some (.branch (.num 8) (pBigBase + 51)) := by
-      rw [pBigS_allocFree2 (show (2 : Nat) < 5 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[54]? = some (.branch (.num 8) (pBigBase + 56)) := by
-      rw [pBigS_quarantine (show (2 : Nat) < 8 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[62]? = some (.branch (.num 8) (pBigBase + 64)) := by
-      rw [pBigS_erase (show (2 : Nat) < 9 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[71]? = some (.branch (.num 8) (pBigBase + 73)) := by
-      rw [pBigS_persist (show (2 : Nat) < 9 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[80]? = some (.branch (.num 8) (pBigBase + 82)) := by
-      rw [pBigS_protect (show (2 : Nat) < 8 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[88]? = some (.branch (.num 8) (pBigBase + 90)) := by
-      rw [pBigS_revoke (show (2 : Nat) < 8 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[96]? = some (.branch (.num 9) (pBigBase + 98)) := by
-      rw [pBigS_grant (show (2 : Nat) < 6 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨9, _, hi2, by omega, Or.inr (Or.inr rfl)⟩
-  · have hs : pBigS[102]? = some (.branch (.num 9) (pBigBase + 104)) := by
-      rw [pBigS_share (show (2 : Nat) < 7 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨9, _, hi2, by omega, Or.inr (Or.inr rfl)⟩
-  · have hs : pBigS[109]? = some (.branch (.num 8) (pBigBase + 111)) := by
-      rw [pBigS_ctEq (show (2 : Nat) < 16 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[112]? = some (.branch (.num 8) (pBigBase + 114)) := by
-      rw [pBigS_ctEq (show (5 : Nat) < 16 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
-  · have hs : pBigS[129]? = some (.branch (.num 8) (pBigBase + 131)) := by
-      rw [pBigS_mac (show (2 : Nat) < 7 by omega)]
-      simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
-        pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
-        pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
-        List.getElem?_cons_succ, List.getElem?_cons_zero]
-    have hi2 := pBig_instr_at hM hs
-    simp only [elaborateStmt, elaborateOperand] at hi2
-    rw [hi] at hi2
-    simp only [Option.some.injEq] at hi2
-    exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    rcases hpc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    · have hs : pBigS[1]? = some (.branch (.num 5) 7) := by
+        rw [pBigS_branch (show (1 : Nat) < 4 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨5, 7, hi2, by omega, Or.inl rfl⟩
+    · have hs : pBigS[6]? = some (.branch (.num 8) (pBigBase + 8)) := by
+        rw [pBigS_cryptoWrap (show (2 : Nat) < 18 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[9]? = some (.branch (.num 8) (pBigBase + 11)) := by
+        rw [pBigS_cryptoWrap (show (5 : Nat) < 18 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[12]? = some (.branch (.num 8) (pBigBase + 14)) := by
+        rw [pBigS_cryptoWrap (show (8 : Nat) < 18 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[24]? = some (.branch (.num 8) (pBigBase + 26)) := by
+        rw [pBigS_allocFree1 (show (2 : Nat) < 5 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[31]? = some (.branch (.num 8) (pBigBase + 33)) := by
+        rw [pBigS_access (show (2 : Nat) < 9 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[40]? = some (.branch (.num 8) (pBigBase + 42)) := by
+        rw [pBigS_swap (show (2 : Nat) < 9 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[49]? = some (.branch (.num 8) (pBigBase + 51)) := by
+        rw [pBigS_allocFree2 (show (2 : Nat) < 5 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[54]? = some (.branch (.num 8) (pBigBase + 56)) := by
+        rw [pBigS_quarantine (show (2 : Nat) < 8 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[62]? = some (.branch (.num 8) (pBigBase + 64)) := by
+        rw [pBigS_erase (show (2 : Nat) < 9 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[71]? = some (.branch (.num 8) (pBigBase + 73)) := by
+        rw [pBigS_persist (show (2 : Nat) < 9 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[80]? = some (.branch (.num 8) (pBigBase + 82)) := by
+        rw [pBigS_protect (show (2 : Nat) < 8 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[88]? = some (.branch (.num 8) (pBigBase + 90)) := by
+        rw [pBigS_revoke (show (2 : Nat) < 8 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[96]? = some (.branch (.num 9) (pBigBase + 98)) := by
+        rw [pBigS_grant (show (2 : Nat) < 6 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨9, _, hi2, by omega, Or.inr (Or.inr rfl)⟩
+    · have hs : pBigS[102]? = some (.branch (.num 9) (pBigBase + 104)) := by
+        rw [pBigS_share (show (2 : Nat) < 7 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨9, _, hi2, by omega, Or.inr (Or.inr rfl)⟩
+    · have hs : pBigS[109]? = some (.branch (.num 8) (pBigBase + 111)) := by
+        rw [pBigS_ctEq (show (2 : Nat) < 16 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[112]? = some (.branch (.num 8) (pBigBase + 114)) := by
+        rw [pBigS_ctEq (show (5 : Nat) < 16 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
+    · have hs : pBigS[129]? = some (.branch (.num 8) (pBigBase + 131)) := by
+        rw [pBigS_mac (show (2 : Nat) < 7 by omega)]
+        simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
+          pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
+          pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigMacSeg, allocPairBody, allocOpBody,
+          List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have hi2 := pBig_instr_at hM hs
+      simp only [elaborateStmt, elaborateOperand] at hi2
+      rw [hi] at hi2
+      simp only [Option.some.injEq] at hi2
+      exact ⟨8, _, hi2, by omega, Or.inr (Or.inl rfl)⟩
 
 
   by_cases hlow : pc ≤ pBigBase + 93
