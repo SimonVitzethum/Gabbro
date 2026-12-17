@@ -217,6 +217,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
         · simp only [only, hkk, ↓reduceIte] at hcrash
           cases hcrash
       · rw [sessExtState_m1, sessExtState_le (Nat.le_refl _)] at herase
+        rw [sessExtState_le (Nat.le_refl _)] at hmem
         simp only [] at herase hmem
         have hlen := congrArg List.length herase
         rw [List.length_erase_of_mem hmem] at hlen
@@ -233,6 +234,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
         · simp only [only, hkk, ↓reduceIte] at hcrash
           cases hcrash
       · rw [sessExtState_m2, sessExtState_m1] at herase
+        rw [sessExtState_m1] at hmem
         simp only [] at herase hmem
         have hlen := congrArg List.length herase
         rw [List.length_erase_of_mem hmem] at hlen
