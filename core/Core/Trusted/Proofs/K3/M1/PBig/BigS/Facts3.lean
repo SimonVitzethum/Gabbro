@@ -24,7 +24,7 @@ theorem bigAllocFailSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   simp only [bigAllocFailSegT, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;>
     refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩ <;>
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
 
