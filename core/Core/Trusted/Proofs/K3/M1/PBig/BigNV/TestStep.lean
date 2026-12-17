@@ -39,10 +39,10 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     simp only [elaborateStmt, elaborateOperand] at hh
     exact hh
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
-      {u.ctl 0 with pc := (u.ctl 0).pc}
+      (u.ctl 0)
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step] :=
     ⟨_, _, Transient.step hinstr (by rfl) (by rfl) (by intro cr hc; cases hc)
-      (by sorry) Transient.stop⟩
+      (@Exec.const h u.ref 0 _ _ u.wallTimeline 5 1) Transient.stop⟩
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep := CStep.spec hfin hout0 hstarted0 hended0 rfl (by omega) htrans
   have hstepM : M.step p_big h u _ _ := hstep
