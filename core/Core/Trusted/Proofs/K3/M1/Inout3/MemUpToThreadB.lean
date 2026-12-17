@@ -39,21 +39,21 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       evs.Pairwise (fun p q => Hb x p.1 q.1) →
       (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
         (i, e) ∈ evs ∨ i ≤ memHeadIdx x evs) →
-      (∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+      (∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < memHeadIdx x evs →
         (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
         t.cap 1 = ⟨b, g, true⟩) →
-      (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+      (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
       ∀ q ∈ evs, q.1 ≤ K → AllowedBEvMem base c q.2 ∧
         (∀ b g, ((∃ rf v d, q.2 = .access ⟨b, g, true⟩ ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩
             none d) ∨
           (∃ d, q.2 = .access ⟨b, g, true⟩ ⟨c, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) →
-          ∃ a owner d, x.event a = some (.alloc c b 512 g owner 0 .data 0 d
-            (fun _ => some (0, 1))) ∧ a < q.1 ∧ b + 512 ≤ 2 ^ 64 ∧
+          ∃ a owner d shp, x.event a = some (.alloc c b 512 g owner 0 .data 0 d
+            (fun _ => some (0, 1)) shp) ∧ a < q.1 ∧ b + 512 ≤ 2 ^ 64 ∧
             ∀ k, x.event k = some .crash → k ≤ a ∨ q.1 ≤ k) := by
   intro t evs hth
   induction hth with
@@ -63,18 +63,18 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
   | @silent t t' ins evs dm w hown hins hs hdm htail ih =>
     intro ht ht2 hxev hpair hcomplete hpast hsince q hq hK
     obtain ⟨hsucc, hsucc2, hcapEq⟩ := thread_mem_silent F hown hins hs hdm ht ht2
-    have hpast' : ∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    have hpast' : ∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < memHeadIdx x evs →
         (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
         ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell dm, w, false⟩ }).cap 1 = ⟨b, g, true⟩ :=
-      fun a b g owner d ha halt hnc => hcapEq.trans (hpast a b g owner d ha halt hnc)
+      fun a b g owner d shp ha halt hnc => hcapEq.trans (hpast a b g owner d shp ha halt hnc)
     have hsince' : ∀ b g, ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
           hw.timingCell dm, w, false⟩ }).cap 1 = ⟨b, g, true⟩ →
         base + 2 ≤ ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-          hw.timingCell dm, w, false⟩ }).pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+          hw.timingCell dm, w, false⟩ }).pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k := by
       intro b g hcap hpc'
@@ -101,13 +101,13 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         omega
       · have h2 : i < q.1 := hbf (hheadPair q h1)
         omega
-    have hpastAt : ∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    have hpastAt : ∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
         t.cap 1 = ⟨b, g, true⟩ :=
-      fun a b g owner d ha halt hnc => hpast a b g owner d ha halt hnc
-    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+      fun a b g owner d shp ha halt hnc => hpast a b g owner d shp ha halt hnc
+    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < i ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
@@ -136,13 +136,13 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       fun p2 hp => hxev p2 (List.mem_cons_of_mem _ hp)
     obtain ⟨hheadPair, hpairTail⟩ := List.pairwise_cons.mp hpair
     have hcomplete' := mem_hcomplete_tail hbf hdom hxev hpair hcomplete
-    have hpastAt : ∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    have hpastAt : ∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
         t.cap 1 = ⟨b, g, true⟩ :=
-      fun a b g owner d ha halt hnc => hpast a b g owner d ha halt hnc
-    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+      fun a b g owner d shp ha halt hnc => hpast a b g owner d shp ha halt hnc
+    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < i ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
@@ -185,13 +185,13 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       fun p2 hp => hxev p2 (List.mem_cons_of_mem _ hp)
     obtain ⟨hheadPair, hpairTail⟩ := List.pairwise_cons.mp hpair
     have hcomplete' := mem_hcomplete_tail hbf hdom hxev hpair hcomplete
-    have hpastAt : ∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    have hpastAt : ∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
         t.cap 1 = ⟨b, g, true⟩ :=
-      fun a b g owner d ha halt hnc => hpast a b g owner d ha halt hnc
-    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+      fun a b g owner d shp ha halt hnc => hpast a b g owner d shp ha halt hnc
+    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < i ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
@@ -215,16 +215,16 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
     have hxevTail : ∀ p ∈ evs, x.event p.1 = some p.2 :=
       fun p hp => hxev p (List.mem_cons_of_mem _ hp)
     obtain ⟨hheadPair, hpairTail⟩ := List.pairwise_cons.mp hpair
-    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < i ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
-    have hpastAt : ∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    have hpastAt : ∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
         t.cap 1 = ⟨b, g, true⟩ :=
-      fun a b g owner d ha halt hnc => hpast a b g owner d ha halt hnc
+      fun a b g owner d shp ha halt hnc => hpast a b g owner d shp ha halt hnc
     have hcomplete' := mem_hcomplete_tail hbf hdom hxev hpair hcomplete
     have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
       (fun b g owner d heq => by cases heq) rfl
@@ -263,13 +263,13 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       fun p hp => hxev p (List.mem_cons_of_mem _ hp)
     obtain ⟨hheadPair, hpairTail⟩ := List.pairwise_cons.mp hpair
     have hcomplete' := mem_hcomplete_tail hbf hdom hxev hpair hcomplete
-    have hpastAt : ∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    have hpastAt : ∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
         t.cap 1 = ⟨b, g, true⟩ :=
-      fun a b g owner d ha halt hnc => hpast a b g owner d ha halt hnc
-    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+      fun a b g owner d shp ha halt hnc => hpast a b g owner d shp ha halt hnc
+    have hsinceAt : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < i ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
@@ -290,8 +290,8 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       fun p hp => hxev p (List.mem_cons_of_mem _ hp)
     obtain ⟨hheadPair, hpairTail⟩ := List.pairwise_cons.mp hpair
     have hcomplete' := mem_hcomplete_tail hbf hdom hxev hpair hcomplete
-    have hpast' : ∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    have hpast' : ∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < memHeadIdx x evs →
         (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
         (TCtl.init (M.code txt) c).cap 1 = ⟨b, g, true⟩ :=
@@ -335,13 +335,13 @@ theorem thread_mem_class_upto {M : CodeModel} {txt : String} {base : Nat}
       evs.Pairwise (fun p q => Hb x p.1 q.1) →
       (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) →
         (i, e) ∈ evs ∨ i ≤ memHeadIdx x evs) →
-      (∀ a b g owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+      (∀ a b g owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
         a < memHeadIdx x evs →
         (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
         t.cap 1 = ⟨b, g, true⟩) →
-      (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+      (∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
       ∀ q ∈ evs, q.1 ≤ K → AllowedBEvMem base c q.2 := by
