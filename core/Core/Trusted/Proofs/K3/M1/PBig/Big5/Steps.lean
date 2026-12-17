@@ -195,8 +195,7 @@ theorem pBig_persist_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
       ⟨cap', heq, -⟩ | ⟨cap', heq, hUs⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd', cell', heq, -⟩ |
       ⟨key', dest', dcell', dcap', heq, -⟩ | ⟨aa', bb', dd', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq |
-      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq |
-<;>
+      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
     cases heq
   exact ⟨rfl, hUs⟩
 
@@ -210,8 +209,7 @@ theorem pBig_revoke_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, hUs⟩ | ⟨cap', heq, -⟩ |
       ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd', cell', heq, -⟩ |
       ⟨key', dest', dcell', dcap', heq, -⟩ | ⟨aa', bb', dd', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq |
-      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq |
-<;>
+      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
     cases heq
   exact ⟨rfl, hUs⟩
 
@@ -226,8 +224,7 @@ theorem pBig_protect_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, hUs, hwrite⟩ |
       ⟨key', nloc', purpose', alg', dd', cell', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd', cell', heq, -⟩ |
       ⟨key', dest', dcell', dcap', heq, -⟩ | ⟨aa', bb', dd', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq |
-      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq |
-<;>
+      heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
     cases heq
   exact ⟨rfl, hUs, hwrite⟩
 
@@ -273,7 +270,7 @@ theorem pBig_send_formX {h : Hw} {s : State} {c : Ctx} {m : Msg} {ch : Nat} {rl 
       ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
       ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
       ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
-      ⟨m', ch', heq, hch, hqid, hlab⟩ | ⟨m', heq, hqid, hlab⟩ | heq <;>
+      ⟨m', ch', heq, hch, hqid, hlab⟩ | ⟨m', heq, hqid, hlab⟩ | ⟨m', heq, hqid, hlab⟩ | heq <;>
     cases heq <;>
     first
       | exact Or.inl ⟨rfl, hch, rfl, rfl, hqid, hlab⟩
@@ -291,7 +288,7 @@ theorem pBig_switch_formX {h : Hw} {s : State} {c : Ctx} {d : Domain}
       ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
       ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
       ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, hdom⟩ | ⟨heq, hdom⟩ |
-      heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+      heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
     cases heq <;>
     first
       | exact Or.inl ⟨rfl, rfl, hdom⟩
