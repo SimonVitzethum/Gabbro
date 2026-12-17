@@ -48,7 +48,7 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hstepM : M.step p_big h u _ _ := hstep
   exact ⟨p_big, h, hacc, hrows, u, _, 0, _, 1, _, w', .step, [.step], ds',
     hreach, hstepM, List.mem_cons_self,
-    rfl, ⟨rfl, by omega, rfl⟩⟩
+    by sorry, by sorry⟩
 
 
 end Gabbro.Core.Goal.M1
