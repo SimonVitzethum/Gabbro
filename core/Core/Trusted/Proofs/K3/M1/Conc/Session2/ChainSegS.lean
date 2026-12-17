@@ -99,7 +99,7 @@ theorem sstep_thread_some {code : Nat → Option S.SInstr} {os : S.Os} {hw : S.S
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
   · rename_i x1 x2 x3 x4 x5 x6 x7
-    exact ⟨x5, x4⟩
+    exact ⟨x3, x4⟩
 
 /-- The image code of `p_sessC` at all seventeen template addresses. -/
 theorem sessC_simage_code_all17 {M : CodeModel}
@@ -360,8 +360,8 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   have hreg := cSegThreadAt_regs (hw := hw) h0
   have hrax4 : (cSegT2w t0).reg .rax = 0 := (hreg 4 (by omega)).1
   have hrax11 : (cSegT9 hw t0).reg .rax = 1 := by
-    have h := (hreg 11 (by omega)).1
-    simpa [cSegThreadAt] using h
+    show (cSegThreadAt hw t0 11).reg .rax = 1
+    simpa using (hreg 11 (by omega)).1
   have hstopping : ∀ j, j < 13 → (cSegStateAt hw s0 t0 j).stopping = s0.stopping := by
     intro j hj
     interval_cases j <;>
