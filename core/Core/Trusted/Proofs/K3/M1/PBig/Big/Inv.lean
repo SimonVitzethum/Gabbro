@@ -448,11 +448,12 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     cases hm
   · unfold PBigFailAt
     rw [hpc3]
-    refine ⟨fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
+    refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h (by omega),
-      fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h.1 (by omega),
+      fun h => absurd h.1 (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega)⟩
 
 end Gabbro.Core.Goal.M1
