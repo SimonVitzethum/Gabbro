@@ -165,8 +165,7 @@ theorem r338_wellFormed : WellFormedText r338 := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact ⟨by simp only [r338D, r338S, List.length_cons, List.length_nil]; omega,
-            by simp only [r338D, r338S, List.length_cons, List.length_nil]; omega⟩
+        exact ⟨show (1 : Nat) ≤ 3 by omega, show (3 : Nat) < 1 + 2 by omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
@@ -256,8 +255,7 @@ theorem r340_wellFormed : WellFormedText r340 := by
       · simp only [Stmt.jump.injEq, reduceCtorEq, or_false] at h
       · simp only [Stmt.branch.injEq] at h
         obtain ⟨-, rfl⟩ := h
-        exact ⟨by simp only [r338D, r340S, List.length_cons, List.length_nil]; omega,
-            by simp only [r338D, r340S, List.length_cons, List.length_nil]; omega⟩
+        exact ⟨show (1 : Nat) ≤ 3 by omega, show (3 : Nat) < 1 + 2 by omega⟩
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
