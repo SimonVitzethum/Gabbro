@@ -44,6 +44,11 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+    rcases hpc' with hpre | ⟨k, hpre⟩
+    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
   all_goals have hpcpre := hpc'
   all_goals try unfold TCtl.branched at hpc'
@@ -159,6 +164,11 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+    rcases hpc' with hpre | ⟨k, hpre⟩
+    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
   all_goals have hpcpre := hpc'
   all_goals try unfold TCtl.branched at hpc'
@@ -274,6 +284,11 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+    rcases hpc' with hpre | ⟨k, hpre⟩
+    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
   all_goals have hpcpre := hpc'
   all_goals try unfold TCtl.branched at hpc'
@@ -389,6 +404,11 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
+    rcases hpc' with hpre | ⟨k, hpre⟩
+    · exact ⟨t.pc + 1 - pBigBase, by rw [hpre]; omega⟩
+    · exact ⟨k - pBigBase, by rw [hpre]; dsimp only at hpre; omega⟩
+  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals have hatjoin : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
   all_goals have hpcpre := hpc'
   all_goals try unfold TCtl.branched at hpc'
