@@ -23,12 +23,12 @@ variable {dR : Option (Nat × Nat)}
 theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen) :
     ∀ lb, (readX dom dR run).CellLabel (toHandle via) lb → lb = cell.label := by
-  obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
-  rcases hlb with ⟨a, size, owner, kind, purpose, c₁, d₁, y₁, ha⟩ | ⟨hnone, _⟩
+  rcases hlb with ⟨a, size, owner, kind, purpose, c₁, d₁, y₁, shp₁, ha⟩ | ⟨hnone, _⟩
   · have ha' : (readX dom dR run).event a =
-        some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp) := by
+        some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
       rw [← hgen]
       exact ha
     by_cases hna : a = n
@@ -37,7 +37,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       cases ha'
       rfl
     · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
-  · exact (hnone n cell.size o cell.label k p ⟨c', du, cell.layout, by rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩).elim
+  · exact (hnone n cell.size o cell.label k p ⟨c', du, cell.layout, shp, by rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩).elim
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
     cell. -/
@@ -64,12 +64,12 @@ theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ ru
     {a size owner l : Nat} {k : CellKind} {purpose : Nat}
     (hcr : (readX dom dR run).Created a via.loc size via.gen owner l k purpose) :
     size = cell.size := by
-  obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout) := by
+      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
     rw [hgen]
     exact hev
-  obtain ⟨c₁, d₁, y₁, ha⟩ := hcr
+  obtain ⟨c₁, d₁, y₁, shp₁, ha⟩ := hcr
   by_cases hna : a = n
   · subst hna
     rw [hn] at ha
@@ -81,12 +81,12 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     {a size owner l purpose : Nat} (hcr : (readX dom dR run).Created a via.loc size via.gen owner l .key purpose) :
     cell.kind = .key := by
-  obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout) := by
+      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
     rw [hgen]
     exact hev
-  obtain ⟨c₁, d₁, y₁, ha⟩ := hcr
+  obtain ⟨c₁, d₁, y₁, shp₁, ha⟩ := hcr
   by_cases hna : a = n
   · subst hna
     rw [hn] at ha
@@ -177,9 +177,9 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         fun a size owner l k purpose hcr => (by
           rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
-        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, hev⟩
+        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]
       exact hf
@@ -194,9 +194,9 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         fun a size owner l k purpose hcr => (by
           rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
-        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, hev⟩
+        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]
       exact hf
