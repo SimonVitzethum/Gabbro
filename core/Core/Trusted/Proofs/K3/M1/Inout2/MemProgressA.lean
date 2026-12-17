@@ -11,14 +11,14 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Progress over machine A for `p_mem` (assignment K3-W2b): on a fair infinite
-  run, context `0` synchronises (sends) within seven of its own acts after the
+  run, context `0` synchronises (sends) within nine of its own acts after the
   last fault, glitch and crash; between its acts only receives, transient runs
   and noise occur and none of them changes its address, and its acts advance the
-  address one body line on (the jump back to the send), so at most seven further
+  address one body line on (the jump back to the send), so at most nine further
   acts reach a send from any address.
 -/
 
-/-- An acting step from an invariant state of `p_mem` is the instruction at its
+"/-- An acting step from an invariant state of `p_mem` is the instruction at its
     address, with its visibility. -/
 theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -28,32 +28,36 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     (he : e = some (.act c r vv d cell w rd)) :
     c = 0 ∧ (((u.ctl 0).pc = base ∧ r = none ∧ vv = false) ∨
       ((u.ctl 0).pc = base + 1 ∧
-        (∃ b dd, r = some (.alloc 0 b 512 0 .data 0 dd (fun _ => some (0, 1)) false)) ∧
+        ((∃ b dd shp, r = some (.alloc 0 b 512 0 .data 0 dd (fun _ => some (0, 1))
+            false shp)) ∨
+          (∃ dd, r = some (.allocFail 0 512 0 .data 0 dd (fun _ => some (0, 1)) false))) ∧
         vv = false) ∨
       ((u.ctl 0).pc = base + 2 ∧ r = none ∧ vv = false) ∨
       ((u.ctl 0).pc = base + 3 ∧ r = none ∧ vv = false) ∨
-      ((u.ctl 0).pc = base + 4 ∧
+      ((u.ctl 0).pc = base + 4 ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = base + 5 ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = base + 6 ∧
         (∃ b g dd, r = some (.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩
           none dd)) ∧ vv = true) ∨
-      ((u.ctl 0).pc = base + 5 ∧
+      ((u.ctl 0).pc = base + 7 ∧
         (∃ b g dd rf, r = some (.access 0 ⟨b, g, true⟩
           ⟨0, .read, b, .sc, 7, rf, 1, 0, 0⟩ none dd)) ∧ vv = true) ∨
-      ((u.ctl 0).pc = base + 6 ∧ r = none ∧ vv = false) ∨
-      ((u.ctl 0).pc = base + 7 ∧ r = some (.send 0 ⟨512, 0, 512⟩ 0 false none) ∧
+      ((u.ctl 0).pc = base + 8 ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = base + 9 ∧ r = some (.send 0 ⟨512, 0, 512⟩ 0 false none) ∧
         vv = true) ∨
-      ((u.ctl 0).pc = base + 8 ∧ r = none ∧ vv = false)) := by
+      ((u.ctl 0).pc = base + 10 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_mem_class F hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-    hcase | hcase | hcase | hcase | hcase | hcase
+    hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
   · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inl ⟨hpc, hr, hvv⟩⟩
-  · obtain ⟨b, d', cell', w', h1, hpc, -⟩ := hcase
+  · obtain ⟨b, d', shp, cell', w', h1, hpc, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact ⟨hc0, Or.inr (Or.inl ⟨hpc, ⟨b, d', hr⟩, hvv⟩)⟩
+    exact ⟨hc0, Or.inr (Or.inl ⟨hpc, Or.inl ⟨b, d', shp, hr⟩, hvv⟩)⟩
   · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
@@ -65,26 +69,28 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
   · obtain ⟨b, g, d', cell', w', h1, hpc, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨b, g, d', hr⟩, hvv⟩))))⟩
+    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨hpc, ⟨b, g, d', hr⟩, hvv⟩))))))⟩
   · obtain ⟨b, g, d', cell', w', h1, hpc, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨hpc, ⟨b, g, d', readsFrom u.ref b, hr⟩, hvv⟩)))))⟩
-  · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
-    simp only [Option.some.injEq, CEv.act.injEq] at h1
-    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨hpc, hr, hvv⟩))))))⟩
-  · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
-    simp only [Option.some.injEq, CEv.act.injEq] at h1
-    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨hpc, hr, hvv⟩)))))))⟩
+      ⟨hpc, ⟨b, g, d', readsFrom u.ref b, hr⟩, hvv⟩)))))))⟩
   · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact ⟨hc0, (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩))))))))⟩
+    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨hpc, hr, hvv⟩))))))))⟩
+  · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨hpc, hr, hvv⟩))))))))⟩
+  · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨hpc, hr, hvv⟩)))))))))⟩
   · obtain ⟨m, h1, -, -⟩ := hcase
     simp only [Option.some.injEq, reduceCtorEq] at h1
   · simp only [Option.some.injEq, reduceCtorEq] at hcase
@@ -94,8 +100,20 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     simp only [Option.some.injEq, reduceCtorEq] at h1
   · obtain ⟨cell', w', h1⟩ := hcase
     simp only [Option.some.injEq, reduceCtorEq] at h1
+  · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact ⟨hc0, Or.inr (Or.inl ⟨hpc, Or.inr ⟨d', hr⟩, hvv⟩)⟩
+  · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩))))⟩
+  · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩)))))⟩
 
-/-- The address after an acting step of context `0` in `p_mem`. -/
+"""/-- The address after an acting step of context `0` in `p_mem`. -/
 theorem act_pc_next_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) {e : Option CEv} {v : CSys}
@@ -104,78 +122,96 @@ theorem act_pc_next_mem {M : CodeModel} {txt : String} {base : Nat}
     (he : e = some (.act 0 r vv d cell w rd)) :
     ((u.ctl 0).pc = base → (v.ctl 0).pc = base + 1) ∧
     ((u.ctl 0).pc = base + 1 → (v.ctl 0).pc = base + 2) ∧
-    ((u.ctl 0).pc = base + 2 → (v.ctl 0).pc = base + 3) ∧
-    ((u.ctl 0).pc = base + 3 → (v.ctl 0).pc = base + 4) ∧
+    ((u.ctl 0).pc = base + 2 → (v.ctl 0).pc = base + 4 ∨ (v.ctl 0).pc = base + 3) ∧
+    ((u.ctl 0).pc = base + 3 → (v.ctl 0).pc = base + 9) ∧
     ((u.ctl 0).pc = base + 4 → (v.ctl 0).pc = base + 5) ∧
     ((u.ctl 0).pc = base + 5 → (v.ctl 0).pc = base + 6) ∧
     ((u.ctl 0).pc = base + 6 → (v.ctl 0).pc = base + 7) ∧
     ((u.ctl 0).pc = base + 7 → (v.ctl 0).pc = base + 8) ∧
-    ((u.ctl 0).pc = base + 8 → (v.ctl 0).pc = base + 7) := by
-  have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.1 (M.code txt)
+    ((u.ctl 0).pc = base + 8 → (v.ctl 0).pc = base + 9) ∧
+    ((u.ctl 0).pc = base + 9 → (v.ctl 0).pc = base + 10) ∧
+    ((u.ctl 0).pc = base + 10 → (v.ctl 0).pc = base + 9) := by
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := mem_ctx_eq_zero hu hstarted
     subst hc0
     obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ |
-      ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
+      ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
       F.instrCases _ _ hinstr
     · cases hexec
-      refine ⟨fun _ => ?_, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
+      refine ⟨fun _ => ?_,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
       rw [haj.1, hpc]
     · cases hexec
-      · refine ⟨fun hbad => by omega, fun _ => ?_, fun hbad => by omega,
-          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
+      · refine ⟨fun hbad => by omega,
+          fun _ => ?_, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+          fun hbad => by omega⟩
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
         rw [haj.1, hpc]
-      · refine ⟨fun hbad => by omega, fun _ => ?_, fun hbad => by omega,
-          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
+      · refine ⟨fun hbad => by omega,
+          fun _ => ?_, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+          fun hbad => by omega⟩
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
         rw [haj.1, hpc]
     · cases hexec
-      refine ⟨fun hbad => by omega, fun hbad => by omega, fun _ => ?_,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
-      rw [haj.1, hpc]
+      · refine ⟨fun hbad => by omega,
+          fun hbad => by omega, fun _ => Or.inl rfl, fun hbad => by omega, fun hbad => by omega,
+          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+          fun hbad => by omega, fun hbad => by omega⟩
+      · refine ⟨fun hbad => by omega,
+          fun hbad => by omega,
+          fun _ => Or.inr (by show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3; rw [haj.1, hpc]),
+          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+          fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
     · cases hexec
-      refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun _ => ?_, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
-      rw [haj.1, hpc]
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun _ => rfl, fun hbad => by omega, fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
     · cases hexec
-      refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun _ => ?_, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun _ => ?_, fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5
       rw [haj.1, hpc]
     · cases hexec
-      refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun _ => ?_,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun _ => ?_,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 6
       rw [haj.1, hpc]
     · cases hexec
-      refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun _ => ?_, fun hbad => by omega, fun hbad => by omega⟩
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+        fun _ => ?_, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 7
       rw [haj.1, hpc]
     · cases hexec
-      refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun _ => ?_, fun hbad => by omega⟩
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+        fun hbad => by omega, fun _ => ?_, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega⟩
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 8
       rw [haj.1, hpc]
     · cases hexec
-      refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
-        fun hbad => by omega, fun hbad => by omega, fun _ => rfl⟩
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun _ => ?_, fun hbad => by omega, fun hbad => by omega⟩
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 9
+      rw [haj.1, hpc]
+    · cases hexec
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun _ => ?_, fun hbad => by omega⟩
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 10
+      rw [haj.1, hpc]
+    · cases hexec
+      refine ⟨fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
+        fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun _ => rfl⟩
   | env hfin houtStep =>
     simp only [Option.some.injEq, reduceCtorEq] at he
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
@@ -213,15 +249,20 @@ theorem pc_preserved_mem {M : CodeModel} {txt : String} {base : Nat}
     rw [hc] at hcpu
     cases hcpu
 
-/-- Context `0` is enabled in every invariant state of `p_mem`. -/
+"/-- Context `0` is enabled in every invariant state of `p_mem`. -/
 theorem enabled_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) : Enabled (M.code txt) (M.decl txt) h u 0 := by
-  obtain (hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc) := hu.2.1
+  obtain (hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc) := hu.2.1
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := const0_step_mem F hf hc hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := alloc_step_mem F hf hc hu hpc
     exact ⟨_, _, d, cell, w, false, v, hstep⟩
+  · rcases branch_step_mem F hf hc hu hpc with ⟨d, cell, w, v, hstep, -, -⟩ |
+      ⟨d, cell, w, v, hstep, -, -⟩ <;>
+      exact ⟨none, false, d, cell, w, false, v, hstep⟩
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jumpFail_step_mem F hf hc hu hpc
+    exact ⟨none, false, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := const2_step_mem F hf hc hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := const4_step_mem F hf hc hu hpc
@@ -277,7 +318,7 @@ theorem next_act_pc_mem {M : CodeModel} {txt : String} {base : Nat}
       exact ih (by omega)
   exact hpres m hle (Nat.le_refl m)
 
-/-- A send act of context `0` occurs on a fair infinite run of `p_mem` after
+"/-- A send act of context `0` occurs on a fair infinite run of `p_mem` after
     any index past the last crash, by induction on the distance of the address
     from the tail. -/
 theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
@@ -290,7 +331,7 @@ theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
     (hcrash : ∀ k, N ≤ k → label k ≠ some (.env .crash)) :
     ∀ a, N ≤ a → ∃ m d cell w rd, a ≤ m ∧
       label m = some (.act 0 (some (.send 0 ⟨512, 0, 512⟩ 0 false none)) true d cell w rd) := by
-  have key : ∀ k a, N ≤ a → base + 8 - ((state a).ctl 0).pc = k →
+  have key : ∀ k a, N ≤ a → base + 10 - ((state a).ctl 0).pc = k →
       ∃ m d cell w rd, a ≤ m ∧
         label m = some (.act 0 (some (.send 0 ⟨512, 0, 512⟩ 0 false none)) true d cell w rd) := by
     intro k
@@ -311,48 +352,46 @@ theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
       rw [hpc1] at hform1
       rcases hform1 with ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ |
         ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ |
-        ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩
-      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ :=
-          ih (base + 8 - ((state (m1 + 1)).ctl 0).pc)
-            (by have h1 : ((state m1).ctl 0).pc = base := by rw [hpc1]; exact hpcA
-                have h2 := hpcnext1.1 h1
-                omega) (m1 + 1) (by omega) rfl
+        ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.1 h1; omega) (m1 + 1) (by omega) rfl
         exact ⟨m, d, cell, w, rd, by omega, hlab⟩
-      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ :=
-          ih (base + 8 - ((state (m1 + 1)).ctl 0).pc)
-            (by have h1 : ((state m1).ctl 0).pc = base + 1 := by rw [hpc1]; exact hpcA
-                have h2 := hpcnext1.2.1 h1
-                omega) (m1 + 1) (by omega) rfl
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base + 1 := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.2.1 h1; omega) (m1 + 1) (by omega) rfl
         exact ⟨m, d, cell, w, rd, by omega, hlab⟩
-      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ :=
-          ih (base + 8 - ((state (m1 + 1)).ctl 0).pc)
-            (by have h1 : ((state m1).ctl 0).pc = base + 2 := by rw [hpc1]; exact hpcA
-                have h2 := hpcnext1.2.2.1 h1
-                omega) (m1 + 1) (by omega) rfl
+      · have h1 : ((state m1).ctl 0).pc = base + 2 := by rw [hpc1]; exact hpcA
+        rcases hpcnext1.2.2.1 h1 with h2 | h2
+        · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+            (by omega) (m1 + 1) (by omega) rfl
+          exact ⟨m, d, cell, w, rd, by omega, hlab⟩
+        · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+            (by omega) (m1 + 1) (by omega) rfl
+          exact ⟨m, d, cell, w, rd, by omega, hlab⟩
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base + 3 := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.2.2.2.1 h1; omega) (m1 + 1) (by omega) rfl
         exact ⟨m, d, cell, w, rd, by omega, hlab⟩
-      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ :=
-          ih (base + 8 - ((state (m1 + 1)).ctl 0).pc)
-            (by have h1 : ((state m1).ctl 0).pc = base + 3 := by rw [hpc1]; exact hpcA
-                have h2 := hpcnext1.2.2.2.1 h1
-                omega) (m1 + 1) (by omega) rfl
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base + 4 := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.2.2.2.2.1 h1; omega) (m1 + 1) (by omega) rfl
         exact ⟨m, d, cell, w, rd, by omega, hlab⟩
-      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ :=
-          ih (base + 8 - ((state (m1 + 1)).ctl 0).pc)
-            (by have h1 : ((state m1).ctl 0).pc = base + 4 := by rw [hpc1]; exact hpcA
-                have h2 := hpcnext1.2.2.2.2.1 h1
-                omega) (m1 + 1) (by omega) rfl
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base + 5 := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.2.2.2.2.2.1 h1; omega) (m1 + 1) (by omega) rfl
         exact ⟨m, d, cell, w, rd, by omega, hlab⟩
-      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ :=
-          ih (base + 8 - ((state (m1 + 1)).ctl 0).pc)
-            (by have h1 : ((state m1).ctl 0).pc = base + 5 := by rw [hpc1]; exact hpcA
-                have h2 := hpcnext1.2.2.2.2.2.1 h1
-                omega) (m1 + 1) (by omega) rfl
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base + 6 := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.2.2.2.2.2.2.1 h1; omega) (m1 + 1) (by omega) rfl
         exact ⟨m, d, cell, w, rd, by omega, hlab⟩
-      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ :=
-          ih (base + 8 - ((state (m1 + 1)).ctl 0).pc)
-            (by have h1 : ((state m1).ctl 0).pc = base + 6 := by rw [hpc1]; exact hpcA
-                have h2 := hpcnext1.2.2.2.2.2.2.1 h1
-                omega) (m1 + 1) (by omega) rfl
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base + 7 := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.2.2.2.2.2.2.2.1 h1; omega) (m1 + 1) (by omega) rfl
+        exact ⟨m, d, cell, w, rd, by omega, hlab⟩
+      · obtain ⟨m, d, cell, w, rd, ham, hlab⟩ := ih (base + 10 - ((state (m1 + 1)).ctl 0).pc)
+          (by have h1 : ((state m1).ctl 0).pc = base + 8 := by rw [hpc1]; exact hpcA
+              have h2 := hpcnext1.2.2.2.2.2.2.2.2.1 h1; omega) (m1 + 1) (by omega) rfl
         exact ⟨m, d, cell, w, rd, by omega, hlab⟩
       · subst hr1
         subst hvv1
@@ -366,16 +405,17 @@ theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
           · rwa [hlab2] at hstep
           · rw [hwait] at hlab2
             cases hlab2
-        have hpcnext2 := act_pc_next_mem F hf hc (hinv_all m2) hstep2 rfl
         obtain ⟨-, hform2⟩ := act_form_mem F hf hc (hinv_all m2) hstep2 rfl
-        have hpcA1 : ((state m1).ctl 0).pc = base + 8 := by rw [hpc1]; exact hpcA
-        have hpcB : ((state m2).ctl 0).pc = base + 7 := by
+        have hpcA1 : ((state m1).ctl 0).pc = base + 10 := by rw [hpc1]; exact hpcA
+        have hpcB : ((state m2).ctl 0).pc = base + 9 := by
           rw [hpc2]
-          exact hpcnext1.2.2.2.2.2.2.2.2 hpcA1
+          exact hpcnext1.2.2.2.2.2.2.2.2.2.2 hpcA1
         rw [hpcB] at hform2
         rcases hform2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
           ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
-          ⟨-, hr2, hvv2⟩ | ⟨hbad, -, -⟩
+          ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨-, hr2, hvv2⟩ | ⟨hbad, -, -⟩
+        · omega
+        · omega
         · omega
         · omega
         · omega
@@ -389,7 +429,7 @@ theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
   exact key _ a ha rfl
 
 /-- Progress over A for `p_mem`: on a fair infinite run, context `0` advances
-    within seven acts after the last fault, glitch and crash. -/
+    within nine acts after the last fault, glitch and crash. -/
 theorem k3m1_memFam_progresses {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h)
     (hcpu : h.cpuFaults = false) :
