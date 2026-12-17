@@ -51,7 +51,7 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
     · rw [hinv_threads k hk0] at hk
       cases hk
   cases hstep with
-  | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
+  | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
       rename_i k t t' i m'
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -61,7 +61,7 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       rfl
-  | call hk hdone hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
+  | call hk hdone hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans hstopn =>
       rename_i k r t ps
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -88,7 +88,7 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
         rw [hrax1]
         exact hspawn1 t.args
       simp only [S.callState, hstop, hrng, hspawn, ↓reduceIte, Option.isSome_some]
-  | flush hk hdone hblocked hcode henc =>
+  | flush hk hdone hblocked hcode henc hstopn =>
       rename_i k t o
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -97,16 +97,16 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
   | crash hcr =>
       rfl
   | fault hf hv => exact hex
-  | glitch hgl hv hk hd hb =>
+  | glitch hgl hv hk hd hb hstopn =>
       rename_i k t r v
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       rfl
-  | spec hk hd hb htrans => exact hex
+  | spec hk hd hb htrans hstopn => exact hex
   | outside hv => exact hex
   | outsideRead => exact hex
   | sampled h1 h2 h3 h4 => exact hex
-  | trap hk hd hb hcode hnd =>
+  | trap hk hd hb hcode hnd hstopn =>
       rename_i k t r
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -114,12 +114,12 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       rw [Option.isSome_map]
       exact hex
   | flushDone hmem => exact hex
-  | wait hk hd hcode hblocks hb =>
+  | wait hk hd hcode hblocks hb hstopn =>
       rename_i k t
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       rfl
-  | splitTrap hk hd hb henc hsd hcode hcross =>
+  | splitTrap hk hd hb henc hsd hcode hcross hstopn =>
       rename_i k t o r
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -127,13 +127,22 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       rw [Option.isSome_map]
       exact hex
   | outsideOffer hk hd hcode hblocks => exact hex
-  | udTrap hk hd hb hfetch =>
+  | udTrap hk hd hb hfetch hstopn =>
       rename_i k t
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       show ((s.threads 0).map _).isSome = true
       rw [Option.isSome_map]
       exact hex
+  | stopNow hk hdone hstopin hjk =>
+      rename_i k j u
+      by_cases hj0 : j = 0
+      · subst hj0
+        show (if (0 : Nat) = 0 then some (S.Thread.stopped u) else s.threads 0).isSome = true
+        rfl
+      · show (if (0 : Nat) = j then some (S.Thread.stopped u) else s.threads 0).isSome = true
+        rw [if_neg (by omega : ¬ ((0 : Nat) = j))]
+        exact hex
 
 /-- Thread `0` is present at the end state and at every pre-state of a run of the image of `p0`. -/
 theorem s_run_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
