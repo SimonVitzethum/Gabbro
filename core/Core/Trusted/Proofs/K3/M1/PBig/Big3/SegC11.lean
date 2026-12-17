@@ -330,6 +330,14 @@ theorem act_erase {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
+    exact act_eraseBranch hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_eraseJump hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
     exact act_erase46 hM hu rfl h hinstr' hexec
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
