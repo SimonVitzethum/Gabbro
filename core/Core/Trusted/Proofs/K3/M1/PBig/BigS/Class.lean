@@ -222,9 +222,9 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hexec : S.Exec hw s.starts s.mem t i t' m')
     (hjump : (∃ tg, i = S.SInstr.jmp tg) ∨ ∃ cc tg, i = S.SInstr.jcc cc tg)
     (hthreads : s'.threads = fun j => if j = k then some t' else s.threads j)
-    (hflushing : s'.flushing = s.flushing) :
+    (hflushing : s'.flushing = s.flushing) (hstopping : s'.stopping = s.stopping) :
     bigInv s' ∧ bigClass (.exec k t.rip) := by
-  obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
+  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩ := hinv
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -246,7 +246,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     have hk439 := bigTargets_facts hkT
     cases hexec with
     | jmp k =>
-        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
           change (if j = 0 then some { t with rip := tg } else s.threads j) = none
@@ -279,11 +279,13 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · intro x hx
           rw [hflushing] at hx
           exact hinv_flushing x hx
+        · rw [hstopping]
+          exact hinv_stopping
   · have hkT : tg ∈ bigJumpTargets := (bigTemplate_facts ho).2.2 cc tg rfl
     have hk439 := bigTargets_facts hkT
     cases hexec with
     | jccTaken cc' k _ =>
-        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
           change (if j = 0 then some { t with rip := tg } else s.threads j) = none
@@ -316,8 +318,10 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · intro x hx
           rw [hflushing] at hx
           exact hinv_flushing x hx
+        · rw [hstopping]
+          exact hinv_stopping
     | jccNext cc' k _ =>
-        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
           change (if j = 0 then some t.next else s.threads j) = none
@@ -355,5 +359,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · intro x hx
           rw [hflushing] at hx
           exact hinv_flushing x hx
+        · rw [hstopping]
+          exact hinv_stopping
 
 end Gabbro.Core.Goal.M1

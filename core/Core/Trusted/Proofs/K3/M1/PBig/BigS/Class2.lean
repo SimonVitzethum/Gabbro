@@ -243,17 +243,17 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           rw [hdone] at hd
           cases hd
     | jmp k =>
-        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩
+        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩
           hk hdone hblocked hcode
           (S.Exec.jmp k : S.Exec hw s.starts s.mem t (.jmp k) { t with rip := k } s.mem)
-          (Or.inl ⟨k, rfl⟩) hthreads hflushing
+          (Or.inl ⟨k, rfl⟩) hthreads hflushing rfl
         exact hcomp.2.1 _ (by simp only [hthreads, ↓reduceIte])
     | jccTaken cc k hholds =>
-        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩
+        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩
           hk hdone hblocked hcode
           (S.Exec.jccTaken cc k hholds :
             S.Exec hw s.starts s.mem t (.jcc cc k) { t with rip := k } s.mem) (Or.inr ⟨cc, k, rfl⟩)
-          hthreads hflushing
+          hthreads hflushing rfl
         exact hcomp.2.1 _ (by simp only [hthreads, ↓reduceIte])
     | jccNext cc k _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
