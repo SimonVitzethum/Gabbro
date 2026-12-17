@@ -345,8 +345,6 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
-    · simp only [tickEvN, reduceCtorEq] at hcase
-    · simp only [touchEvN, reduceCtorEq] at hcase
     · simp only [endEvB6, reduceCtorEq] at hcase
     · simp only [tickEvN, reduceCtorEq] at hcase
     · simp only [touchEvN, reduceCtorEq] at hcase
