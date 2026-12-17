@@ -117,13 +117,16 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           obtain ⟨hheld1, cellu1, hcellu1, hlive1, hgen1⟩ := husable1
           have hh1 : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).cells
               ((u.ctl 0).cap 1).loc = some cell1 := by
-            rw [hcellsF, updAtOther _ _ (show ((u.ctl 0).cap 1).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2).loc from hne12)]; exact hcell1
+            rw [hcellsF, updAtOther _ _ (show ((u.ctl 0).cap 1).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap
+                2).loc from hne12)]; exact hcell1
           have hhu1 : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).cells
               ((u.ctl 0).cap 1).loc = some cellu1 := by
-            rw [hcellsF, updAtOther _ _ (show ((u.ctl 0).cap 1).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2).loc from hne12)]; exact hcellu1
+            rw [hcellsF, updAtOther _ _ (show ((u.ctl 0).cap 1).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap
+                2).loc from hne12)]; exact hcellu1
           have hheldEq : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).held 0
               = (u.ref.held 0).filter (fun x => x ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2)) := rfl
-          have hheld1' : ((u.ctl 0).cap 1) ∈ (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).held 0 := by
+          have hheld1' : ((u.ctl 0).cap 1) ∈ (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap
+              2) d)).held 0 := by
             rw [hheldEq]
             refine List.mem_filter.mpr ⟨hheld1, ?_⟩
             simp only [decide_eq_true_eq]

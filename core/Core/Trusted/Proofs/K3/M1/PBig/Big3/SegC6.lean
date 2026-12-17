@@ -47,10 +47,14 @@ theorem act_swap32 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) = _
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
-  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 1 <<< 64 := (hu.labs 0 2).1
-  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 1 <<< 64 := (hu.labs 0 3).1
-  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 =
+      1 <<< 64 := (hu.labs 0 2).1
+  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 =
+      1 <<< 64 := (hu.labs 0 3).1
+  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.access 0 (((u.ctl 0).atJoin
@@ -147,9 +151,12 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) = _
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
-  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 1 <<< 64 := (hu.labs 0 3).1
-  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 =
+      1 <<< 64 := (hu.labs 0 3).1
+  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hcellLabel : cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1) = 0 := by
     have hcell' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = some cell := hcell
@@ -238,7 +245,8 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0 hsize.1
-    · have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 1 <<< 64 := (hu.labs 0 2).1
+    · have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab
+        2 = 1 <<< 64 := (hu.labs 0 2).1
       exact joinLabel_mem (joinLabel_mem hl2 hl3) (joinLabel_mem hcapLab1 hctlLab0)
     · intro h
       cases h

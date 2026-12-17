@@ -46,7 +46,8 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega), fun h => absurd h (by omega), fun _ => hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩), ?_⟩
+      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega), fun h => absurd h (by omega), fun _
+          => hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩), ?_⟩
         intro _
         rcases hu.failCase.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
         · exact (hregn h1).elim
@@ -91,9 +92,11 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   | branchNext r t hregn =>
-    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
+    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText
+        p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
     have hfailJ : PBigFailAt (pBigBase + 13)
-        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)),
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl
+            0).atJoin (elaborateText p_big))).pc + 1)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -137,15 +140,21 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.reg0.2.1 (by omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.capLive1.2.1 (Or.inl ⟨by rw [hpc]; omega, by rw [hpc]; omega⟩),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩),
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.capLive1.2.1 (Or.inl
+          ⟨by rw [hpc]; omega, by rw [hpc]; omega⟩),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.capLive1.2.2.2.1 (Or.inl
+              ⟨by omega, by omega⟩),
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun _ => hu.capDistinct.1 (by omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd (hregn.symm.trans h.2) (by decide)⟩
+      · exact ⟨fun _ => hu.capDistinct.1 (by omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd
+          (hregn.symm.trans h.2) (by decide)⟩
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
@@ -153,8 +162,10 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+              fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 /-- Act classification at program counter `13` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
@@ -184,7 +195,8 @@ theorem act_cryptoJump3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   cases hexec
   have hpcnew : ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 20}).pc = pBigBase + 20 := rfl
   have hfailJ : PBigFailAt (pBigBase + 20)
-      ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 20}),
+      ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase +
+          20}),
       upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     unfold PBigFailAt
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -199,7 +211,8 @@ theorem act_cryptoJump3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact hu.failCase.2.2.2.2.2.2.2.2.2.1 (by omega)
       · rcases hu.failCase.2.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
         · exact hcap
-        · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1 (by omega)
+        · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1
+            (by omega)
           have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
           exact absurd h01 (by decide)
     · intro h
