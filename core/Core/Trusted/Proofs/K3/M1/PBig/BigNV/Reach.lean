@@ -198,8 +198,8 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     by_cases hn135 : n = 135
     · subst hn135
       obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 134 (by omega) (by omega) (by omega)
-      obtain ⟨i, t, r, d, l', hi, hc8, hc9, -, -, -, hexec, hreach1, hinv, hb, hj, hp,
-        -, -, href⟩ :=
+      obtain ⟨i, t, r, d, l', hi, hc8, hc9, -, -, -, hexec, hreach1, hinv,
+        ⟨hb, hj, hp, -, -⟩, href⟩ :=
         pBig_step_from hM hpw hf hc hu (by omega) (by omega)
       have hpc' : (t.ctl 0).pc = pBigBase + 135 := by
         have hne1 : ∀ r tg, i ≠ .branch r tg := by
@@ -245,7 +245,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     · by_cases hn22 : n = 22
       · subst hn22
         obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 19 (by omega) (by omega) (by omega)
-        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, -, hj, -, -, -,
+        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, ⟨-, hj, -, -, -⟩,
           -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
         have hs19 : pBigS[19]? = some (.jump (pBigBase + 22)) := by
@@ -271,7 +271,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       by_cases hn123 : n = 123
       · subst hn123
         obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 121 (by omega) (by omega) (by omega)
-        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, -, hj, -, -, -,
+        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, ⟨-, hj, -, -, -⟩,
           -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
         have hs121 : pBigS[121]? = some (.jump (pBigBase + 123)) := by
@@ -296,8 +296,8 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           exact absurd hbad (by omega)
       · obtain ⟨u, hu, hreach, hpcu, hreg8u, hreg9u, -, -⟩ :=
           ih (n - 2) (by omega) (by omega) (by omega)
-        obtain ⟨i, t, r, d, l', hi, hc8, -, -, -, hc12, -, hreach1, hinv, hb, -, -, -,
-          -, -⟩ :=
+        obtain ⟨i, t, r, d, l', hi, hc8, -, -, -, hc12, -, hreach1, hinv,
+          ⟨hb, -, -, -, -⟩, -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
         obtain ⟨rb, tg, hi_eq, htg, -⟩ := hc12 (by omega)
         have hdis := hc8 rb tg hi_eq
@@ -325,8 +325,8 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · intro hbad
           exact absurd hbad (by omega)
     · obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih (n - 1) (by omega) (by omega) (by omega)
-      obtain ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, -, hexec, hreach1, hinv, -,
-        -, hp, hs8, hs9, href⟩ :=
+      obtain ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, -, hexec, hreach1, hinv,
+        ⟨-, -, hp, hs8, hs9⟩, href⟩ :=
         pBig_step_from hM hpw hf hc hu (by omega) (by omega)
       have hpc' : (t.ctl 0).pc = pBigBase + n := by
         have hne1 : ∀ r tg, i ≠ .branch r tg := by
