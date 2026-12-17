@@ -490,7 +490,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · obtain ⟨hz1, hzw, hzi⟩ := hz
       rcases hz1 with hz1 | hz1
       · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, hez, -, -, -⟩ := hz1
-        have hz1' : 10 < z := ofList_wellFormed_any.hbForward 10 z hzw
+        have hz1' : 10 < z := hzw
         have hc := evsEraseB13_cases hez
         rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
           ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
