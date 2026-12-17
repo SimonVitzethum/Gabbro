@@ -44,8 +44,8 @@ def SjLabelForm (l : Option (CEv × Bool)) : Prop :=
   (∃ c m, l = some (.env (.recv c m), false) ∧ (c = 0 ∨ c = 1)) ∨
   l = some (.env .crash, false) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
-    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨
-      pc = 9 ∨ pc = 10)) ∨ (c = 1 ∧ pc = 8))) ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨
+      pc = 12 ∨ pc = 13)) ∨ (c = 1 ∧ pc = 11))) ∨
   ∃ cell w, l = some (FamB.f1NoiseLabel cell w)
 
 theorem sj_actor_send {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
