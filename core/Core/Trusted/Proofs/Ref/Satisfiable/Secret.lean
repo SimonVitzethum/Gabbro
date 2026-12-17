@@ -97,7 +97,10 @@ theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
   · simp only [leakFreeAt]
     refine ⟨?_, ?_, ?_⟩
     · intro cap hc
-      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil] at hc
+      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
+        List.mem_singleton] at hc
+      obtain ⟨h1, h2⟩ := hc
+      exact (h2 h1).elim
     · intro l r hl
       cases hl
     · intro l
