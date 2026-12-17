@@ -19,7 +19,7 @@ theorem pBig_requiredAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
     requiredAt s r := by
   cases r with
   | require c p => exact hf.2.1
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
@@ -65,7 +65,7 @@ theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
   | crash =>
     intro img _
     exact F.recoverAll img
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
@@ -138,7 +138,7 @@ theorem pBig_reachAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : S
     have hr2 : (M.decl p_big).reach c = some rr := hr
     rw [F.reachNone c] at hr2
     cases hr2
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
@@ -241,7 +241,7 @@ theorem pBig_grantStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap 
   intro s c dst cap a hf _ _
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
     ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
-    ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
     ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
@@ -258,7 +258,7 @@ theorem pBig_shareStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap 
   intro s c dst cap hf _ _
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
     ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
-    ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
     ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
