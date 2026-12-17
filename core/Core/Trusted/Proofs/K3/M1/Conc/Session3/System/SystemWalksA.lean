@@ -81,15 +81,25 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
   have h1f := hforms t 1 (show (1 : Nat) < 2 by omega)
   rcases h0f with h0n | h0form <;> rcases h1f with h1n | h1form
   · left
-    simp only [linkStep, sessLink, h0n, h1n]
-  · left
-    simp only [linkStep, sessLink, h0n]
-  · left
-    simp only [linkStep, sessLink, h1n]
-    rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
+    simp only [linkStep, sessLink, h0n, h1n, List.nil_append]
+  · rcases h1form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
-      ⟨cell, w, hev⟩) <;> simp only [linkStep, sessLink, hev]
+      ⟨cell, w, hev⟩) <;>
+      simp only [linkStep, sessLink, h0n, hev, List.nil_append, List.append_nil] <;>
+      first
+        | exact Or.inl rfl
+        | exact Or.inr (Or.inl rfl)
+        | exact Or.inr (Or.inr rfl)
+  · rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
+      ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
+      ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
+      ⟨cell, w, hev⟩) <;>
+      simp only [linkStep, sessLink, h1n, hev, List.nil_append, List.append_nil] <;>
+      first
+        | exact Or.inl rfl
+        | exact Or.inr (Or.inl rfl)
+        | exact Or.inr (Or.inr rfl)
   · rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
@@ -98,12 +108,8 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨d', cell', w', hev', -⟩ | ⟨v', d', cell', w', hev', -, -⟩ |
         ⟨d', cell', w', hev', -⟩ | ⟨m', hev', -, -⟩ | hev' | ⟨l', hev'⟩ |
         ⟨pc', n', cell', w', sc', ds', hev', -⟩ | ⟨cell', w', hev'⟩) <;>
-      simp only [linkStep, sessLink, hev, hev'] <;>
+      simp only [linkStep, sessLink, hev, hev', List.nil_append, List.append_nil] <;>
       first
-        | exact True.intro
-        | exact Or.inl True.intro
-        | exact Or.inr (Or.inl True.intro)
-        | exact Or.inr (Or.inr True.intro)
         | exact Or.inl rfl
         | exact Or.inr (Or.inl rfl)
         | exact Or.inr (Or.inr rfl)
