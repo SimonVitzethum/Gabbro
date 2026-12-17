@@ -223,16 +223,10 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     omega
   · obtain ⟨i, hi, hi10⟩ := hcon
     rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
   · obtain ⟨i, hi, hi15⟩ := hcon
     rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
   · obtain ⟨i, hi, hi12⟩ := hcon
     rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
   · obtain ⟨i, hi, hi18⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -244,6 +238,6 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       obtain ⟨i, hi, hi0, -⟩ := hcon
       rw [hrows] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
+      omega
 
 end Gabbro.Core.Goal.M1
