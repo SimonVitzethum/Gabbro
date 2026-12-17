@@ -16,13 +16,14 @@ open Gabbro.Core.S
 /-- `equivS` is symmetric, componentwise. -/
 theorem equivS_symm {a b : SState} (h : equivS a b) : equivS b a :=
   ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.1.symm, h.2.2.2.2.1.symm, h.2.2.2.2.2.1.symm,
-    h.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.2.symm⟩
+    h.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.2.1.symm,
+    h.2.2.2.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.2.2.2.symm⟩
 
 /-- The renumbered index holds the same entry: `b.stale` agrees with `a.stale` as a multiset, so
     the entry at `i` occurs in `b.stale` (and both are `none` past their common length). -/
 theorem staleIdxS_spec {a b : SState} (h : equivS a b) (i : Nat) :
     b.stale[staleIdxS a b i]? = a.stale[i]? := by
-  have hstale := h.2.2.2.2.2.2.2.2
+  have hstale := h.2.2.2.2.2.2.2.2.2.2
   by_cases hex : ∃ j : Nat, b.stale[j]? = a.stale[i]?
   · simp only [staleIdxS, dif_pos hex]; exact Classical.choose_spec hex
   · simp only [staleIdxS, dif_neg hex]
@@ -201,14 +202,16 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
   have hflush := h.2.2.2.2.2.1
   have hmapped := h.2.2.2.2.2.2.1
   have hoffer := h.2.2.2.2.2.2.2.1
-  have hstale := h.2.2.2.2.2.2.2.2
+  have hhist := h.2.2.2.2.2.2.2.2.1
+  have hstopping := h.2.2.2.2.2.2.2.2.2.1
+  have hstale := h.2.2.2.2.2.2.2.2.2.2
   have hstop : a.stopped os k t = b.stopped os k t := by simp only [SState.stopped, hthr]
   cases hsa : a.stopped os k t with
   | none =>
       have hsb : b.stopped os k t = none := by rw [← hstop, hsa]
       cases hrng : os.maps (t.reg .rax) t.args r with
       | none =>
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · simp only [callState, hsa, hsb, hrng]; exact hmem
           · simp only [callState]; exact hdur
@@ -217,12 +220,14 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
           · simp only [callState, hsa, hsb, hrng, hoffer]
+          · simp only [callState, hsa, hsb, hrng, hhist]
+          · simp only [callState, hsa, hsb, hrng, hstopping]
           · simp only [callState, hsa, hsb, hrng]; exact hstale
       | some p =>
           obtain ⟨aa, len⟩ := p
           have hd1 := drainAll_congr k (bs := t.buf) hmem hstale
           have hd2 := drainAll_congr k (bs := ps) hd1.1 hd1.2
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · funext x
             by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false <;>
@@ -234,28 +239,31 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
           · simp only [callState, hoffer]
+                    · simp only [callState, hsa, hsb, hrng, hhist]
+          · simp only [callState, hsa, hsb, hrng, hstopping]
           · simp only [callState, hsa, hsb, hrng]; exact hd2.2
   | some ju =>
       obtain ⟨j, u⟩ := ju
       have hsb : b.stopped os k t = some (j, u) := by rw [← hstop, hsa]
-      have hd0 := drainAll_congr j (bs := u.buf) hmem hstale
       cases hrng : os.maps (t.reg .rax) t.args r with
       | none =>
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
-          · simp only [callState, hsa, hsb, hrng]; exact hd0.1
+          · simp only [callState, hsa, hsb, hrng]; exact hmem
           · simp only [callState]; exact hdur
           · simp only [callState]; exact hstart
           · simp only [callState]; exact hquot
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
           · simp only [callState, hoffer]
-          · simp only [callState, hsa, hsb, hrng]; exact hd0.2
+          · simp only [callState, hsa, hsb, hrng, hhist]
+          · simp only [callState, hsa, hsb, hrng, hstopping]
+          · simp only [callState, hsa, hsb, hrng]; exact hstale
       | some p =>
           obtain ⟨aa, len⟩ := p
-          have hd1 := drainAll_congr k (bs := t.buf) hd0.1 hd0.2
+          have hd1 := drainAll_congr k (bs := t.buf) hmem hstale
           have hd2 := drainAll_congr k (bs := ps) hd1.1 hd1.2
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · funext x
             by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false <;>
@@ -267,6 +275,8 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
           · simp only [callState, hoffer]
+                    · simp only [callState, hsa, hsb, hrng, hhist]
+          · simp only [callState, hsa, hsb, hrng, hstopping]
           · simp only [callState, hsa, hsb, hrng]; exact hd2.2
 
 end Gabbro.Core.IdealRun
