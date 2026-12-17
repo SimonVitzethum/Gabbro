@@ -37,11 +37,11 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
     fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hfree : ∀ k c hh d shp, (recvMap φ x).event k = some (.free c hh d shp) ↔
       x.event k = some (.free c hh d shp) :=
-    fun k c hh d => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+    fun k c hh d shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have halloc : ∀ k c b s g o l kk pp du ly shp,
       (recvMap φ x).event k = some (.alloc c b s g o l kk pp du ly shp) ↔
         x.event k = some (.alloc c b s g o l kk pp du ly shp) :=
-    fun k c b s g o l kk pp du ly =>
+    fun k c b s g o l kk pp du ly shp =>
       recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hask : ∀ k c q, (recvMap φ x).event k = some (.ask c q) ↔ x.event k = some (.ask c q) :=
     fun k c q => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
@@ -56,7 +56,7 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
     refine ⟨hij, ?_⟩
     rcases hcases with ⟨c, c', l, rank, hi1, hj1, hmid⟩ | ⟨c, c', pp, hi1, hj1⟩ |
       ⟨c, d, hh, a, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, e, hi1, hi2, hctx⟩ |
-      ⟨c, hh, d, sz, aidx, c2, b, s1, g, o, l, kk, pp, du, ly, hfree1, hlt, halloc1, hj1,
+      ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o, l, kk, pp, du, ly, hfree1, hlt, halloc1, sha, hj1,
         hov1, hov2⟩ | ⟨c, q, m, hi1, hi2, hqid⟩ | ⟨hi1, e, hi2⟩ | ⟨c, c', l, hi1, hi2⟩
     · refine Or.inl ⟨c, c', l, rank, (hrel i c l).mp hi1, (hacq j c' l rank).mp hj1, ?_⟩
       intro k hk1 hk2 c'' r
@@ -72,14 +72,13 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, e0, (hshare i c d hh).mp hi1, hj,
         ?_⟩))))
       rwa [recvOnly_ctx hφ] at hctx
-    · obtain ⟨c', o', l', k', pp', d', ly', ha1, hno⟩ := halloc1
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, aidx, c2, b, s1, g, o,
-        l, kk, pp, du, ly, (hfree i c hh d).mp hfree1, hlt, ⟨c', o', l', k', pp', d', ly',
-        (halloc aidx c' hh.base sz hh.gen o' l' k' pp' d' ly').mp ha1, ?_⟩,
-        (halloc j c2 b s1 g o l kk pp du ly).mp hj1, hov1, hov2⟩)))))
-      intro a' c'' sz'' o'' l'' k'' pp'' d'' ly'' ha1' ha2 hc
-      exact hno a' c'' sz'' o'' l'' k'' pp'' d'' ly'' ha1' ha2
-        ((halloc a' c'' hh.base sz'' hh.gen o'' l'' k'' pp'' d'' ly'').mpr hc)
+    · obtain ⟨c', o', l', k', pp', d', shp', ly', ha1, hno⟩ := halloc1
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o,
+        l, kk, pp, du, ly, (hfree i c hh d shf).mp hfree1, hlt, ⟨c', o', l', k', pp', d', shp', ly',        (halloc aidx c' hh.base sz hh.gen o' l' k' pp' d' ly' shp').mp ha1, ?_⟩,
+        (halloc j c2 b s1 g o l kk pp du ly sha).mp hj1, hov1, hov2⟩)))))
+      intro a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2 hc
+      exact hno a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2
+        ((halloc a' c'' hh.base sz'' hh.gen o'' l'' k'' pp'' d'' ly'' shp'').mpr hc)
     · obtain ⟨m0, hj0, hqid0, -⟩ := recvMap_event_recv_elim hφ hi2
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m0, (hask i c q).mp hi1,
         hj0, by rw [← hqid0]; exact hqid⟩))))))
@@ -92,7 +91,7 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
     refine ⟨hij, ?_⟩
     rcases hcases with ⟨c, c', l, rank, hi1, hj1, hmid⟩ | ⟨c, c', pp, hi1, hj1⟩ |
       ⟨c, d, hh, a, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, e, hi1, hi2, hctx⟩ |
-      ⟨c, hh, d, sz, aidx, c2, b, s1, g, o, l, kk, pp, du, ly, hfree1, hlt, halloc1, hj1,
+      ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o, l, kk, pp, du, ly, hfree1, hlt, halloc1, sha, hj1,
         hov1, hov2⟩ | ⟨c, q, m, hi1, hi2, hqid⟩ | ⟨hi1, e, hi2⟩ | ⟨c, c', l, hi1, hi2⟩
     · refine Or.inl ⟨c, c', l, rank, (hrel i c l).mpr hi1, (hacq j c' l rank).mpr hj1, ?_⟩
       intro k hk1 hk2 c'' r
@@ -114,14 +113,13 @@ theorem canonicalHandoff_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x
         rw [hi2]
         rfl
       · rwa [recvOnly_ctx hφ]
-    · obtain ⟨c', o', l', k', pp', d', ly', ha1, hno⟩ := halloc1
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, aidx, c2, b, s1, g, o,
-        l, kk, pp, du, ly, (hfree i c hh d).mpr hfree1, hlt, ⟨c', o', l', k', pp', d', ly',
-        (halloc aidx c' hh.base sz hh.gen o' l' k' pp' d' ly').mpr ha1, ?_⟩,
-        (halloc j c2 b s1 g o l kk pp du ly).mpr hj1, hov1, hov2⟩)))))
-      intro a' c'' sz'' o'' l'' k'' pp'' d'' ly'' ha1' ha2 hc
-      exact hno a' c'' sz'' o'' l'' k'' pp'' d'' ly'' ha1' ha2
-        ((halloc a' c'' hh.base sz'' hh.gen o'' l'' k'' pp'' d'' ly'').mp hc)
+    · obtain ⟨c', o', l', k', pp', d', shp', ly', ha1, hno⟩ := halloc1
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, hh, d, sz, aidx, shf, c2, b, s1, g, o,
+        l, kk, pp, du, ly, (hfree i c hh d shf).mpr hfree1, hlt, ⟨c', o', l', k', pp', d', shp', ly',        (halloc aidx c' hh.base sz hh.gen o' l' k' pp' d' ly' shp').mpr ha1, ?_⟩,
+        (halloc j c2 b s1 g o l kk pp du ly sha).mpr hj1, hov1, hov2⟩)))))
+      intro a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2 hc
+      exact hno a' c'' sz'' o'' l'' k'' pp'' d'' shp'' ly'' ha1' ha2
+        ((halloc a' c'' hh.base sz'' hh.gen o'' l'' k'' pp'' d'' ly'' shp'').mp hc)
     · obtain ⟨m', hj', hqid', -⟩ := recvMap_event_of_recv hφ hi2
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m', (hask i c q).mpr hi1,
         hj', by rw [hqid']; exact hqid⟩))))))
@@ -155,11 +153,11 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
     fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hfree : ∀ k c hh d shp, (recvMap φ x).event k = some (.free c hh d shp) ↔
       x.event k = some (.free c hh d shp) :=
-    fun k c hh d => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+    fun k c hh d shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have halloc : ∀ k c b s g o l kk pp du ly shp,
       (recvMap φ x).event k = some (.alloc c b s g o l kk pp du ly shp) ↔
         x.event k = some (.alloc c b s g o l kk pp du ly shp) :=
-    fun k c b s g o l kk pp du ly =>
+    fun k c b s g o l kk pp du ly shp =>
       recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hask : ∀ k c q, (recvMap φ x).event k = some (.ask c q) ↔ x.event k = some (.ask c q) :=
     fun k c q => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
@@ -208,7 +206,7 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
   · intro i j hho
     rcases hwf.handoffShape i j hho with ⟨c, c', l, rank, hi1, hj1⟩ | ⟨c, c', pp, hi1, hj1⟩ |
       ⟨c, d, hh, a, e, hi1, hi2, hctx⟩ | ⟨⟨e, hi1⟩, hj1⟩ | ⟨c, d, hh, e, hi1, hi2, hctx⟩ |
-      ⟨⟨c, hh, d, hi1⟩, c2, b, s1, g, o, l, kk, pp, du, ly, hj1⟩ | ⟨c, q, m, hi1, hi2, hqid⟩ |
+      ⟨⟨c, hh, d, shp, hi1⟩, c2, b, s1, g, o, l, kk, pp, du, ly, sha, hj1⟩ | ⟨c, q, m, hi1, hi2, hqid⟩ |
       ⟨hi1, e, hi2⟩ | ⟨c, c', l, hi1, hi2⟩
     · exact Or.inl ⟨c, c', l, rank, (hrel i c l).mpr hi1, (hacq j c' l rank).mpr hj1⟩
     · exact Or.inr (Or.inl ⟨c, c', pp, (hmark i c pp).mpr hi1, (hreq j c' pp).mpr hj1⟩)
@@ -228,8 +226,8 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
         rfl
       · rwa [recvOnly_ctx hφ]
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨⟨c, hh, d, (hfree i c hh d).mpr hi1⟩, c2, b, s1, g, o, l, kk, pp, du, ly,
-        (halloc j c2 b s1 g o l kk pp du ly).mpr hj1⟩)))))
+        ⟨⟨c, hh, d, shp, (hfree i c hh d shp).mpr hi1⟩, c2, b, s1, g, o, l, kk, pp, du, ly, sha,
+        (halloc j c2 b s1 g o l kk pp du ly sha).mpr hj1⟩)))))
     · obtain ⟨m', hj', hqid', -⟩ := recvMap_event_of_recv hφ hi2
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m',
         (hask i c q).mpr hi1, hj', by rw [hqid']; exact hqid⟩))))))
