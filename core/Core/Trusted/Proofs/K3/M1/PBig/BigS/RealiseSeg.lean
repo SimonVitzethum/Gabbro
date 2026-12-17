@@ -34,8 +34,8 @@ theorem bigAnns_guard (f : Nat) : bigAnns (bigGuard f) = [] := by
 theorem bigAnns_branch (off : Nat) : bigAnns (bigBranchSegT off) = [] := by
   simp only [bigAnns, bigBranchSegT, List.filterMap_cons, List.filterMap_nil]
 
-theorem bigAnns_allocOne (off : Nat) (h : S.GReg) (kind purpose : Nat) :
-    bigAnns (allocOneT off h kind purpose) =
+theorem bigAnns_allocOne (off err : Nat) (h : S.GReg) (kind purpose : Nat) :
+    bigAnns (allocOneT off err h kind purpose) =
       [S.SOp.alloc h .rdi 0 kind purpose] := by
   simp only [bigAnns, allocOneT, List.filterMap_append, List.filterMap_cons,
     List.filterMap_nil, bigAnns_guard]
@@ -48,37 +48,36 @@ theorem bigAnns_cryptoWrap (off : Nat) :
        S.SOp.alloc .r13 .rdi 0 0 0,
        S.SOp.crypto .rbp (some .r12) 3, S.SOp.wrap .rbp .r13,
        S.SOp.finishRegion .rbp true, S.SOp.finishRegion .r12 true,
-       S.SOp.finishRegion .r13 true] := by
+       S.SOp.finishRegion .r13 true, S.SOp.finishRegion .r12 true,
+       S.SOp.finishRegion .rbp true, S.SOp.finishRegion .rbp true] := by
   simp only [bigCryptoWrapSegT, bigAnns_append, bigAnns_allocOne, bigAnns,
     List.filterMap_cons, List.filterMap_nil]
   rfl
 
 theorem bigAnns_pair (off label kind purpose : Nat)
-    (memOps failOps tailOps : List (S.SInstr × Option S.SOp)) :
-    bigAnns (pairSegT off label kind purpose memOps failOps tailOps) =
+    (memOps tailOps : List (S.SInstr × Option S.SOp)) :
+    bigAnns (pairSegT off label kind purpose memOps tailOps) =
       [S.SOp.alloc .rbp .rdi label kind purpose] ++ bigAnns memOps ++
-      bigAnns failOps ++ bigAnns tailOps ++ [S.SOp.finishRegion .rbp true] := by
-  simp only [pairSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+      bigAnns tailOps ++ [S.SOp.finishRegion .rbp true] := by
+  simp only [pairSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
 theorem bigAnns_op (off label kind purpose : Nat)
-    (memOps failOps tailOps : List (S.SInstr × Option S.SOp)) :
-    bigAnns (opSegT off label kind purpose memOps failOps tailOps) =
+    (memOps tailOps : List (S.SInstr × Option S.SOp)) :
+    bigAnns (opSegT off label kind purpose memOps tailOps) =
       [S.SOp.alloc .rbp .rdi label kind purpose] ++ bigAnns memOps ++
-      bigAnns failOps ++ bigAnns tailOps := by
-  simp only [opSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
-    List.filterMap_cons, List.filterMap_nil, List.append_assoc]
-  rfl
+      bigAnns tailOps := by
+  simp only [opSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.nil_append, List.append_nil]
 
 theorem bigAnns_page (off label purpose : Nat)
-    (memOps failOps tailOps : List (S.SInstr × Option S.SOp)) :
-    bigAnns (pageSegT off label purpose memOps failOps tailOps) =
+    (memOps tailOps : List (S.SInstr × Option S.SOp)) :
+    bigAnns (pageSegT off label purpose memOps tailOps) =
       [S.SOp.alloc .rbp .rdi label 0 purpose] ++ bigAnns memOps ++
-      bigAnns failOps ++ bigAnns tailOps := by
-  simp only [pageSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
-    List.filterMap_cons, List.filterMap_nil, List.append_assoc]
-  rfl
+      bigAnns tailOps := by
+  simp only [pageSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.nil_append, List.append_nil]
 
 theorem bigAnns_allocFree (off : Nat) :
     bigAnns (bigAllocFreeSegT off) =
@@ -106,72 +105,73 @@ theorem bigAnns_share (off : Nat) :
 
 theorem bigAnns_revoke (off : Nat) :
     bigAnns (bigRevokeSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic, S.SOp.revoke .rbp] := by
-  simp only [bigRevokeSegT, bigAnns_op, bigPairStore, bigPairFail, bigAnns,
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.revoke .rbp] := by
+  simp only [bigRevokeSegT, bigAnns_op, bigPairStore, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
 theorem bigAnns_quarantine (off : Nat) :
     bigAnns (bigQuarantineSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic,
        S.SOp.finishRegion .rbp false] := by
-  simp only [bigQuarantineSegT, bigAnns_op, bigPairStore, bigPairFail, bigAnns,
+  simp only [bigQuarantineSegT, bigAnns_op, bigPairStore, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
 theorem bigAnns_protect (off : Nat) :
     bigAnns (bigProtectSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic,
        S.SOp.protect .rbp] := by
-  simp only [bigProtectSegT, bigAnns_op, bigPairStore, bigPairFail, bigAnns,
+  simp only [bigProtectSegT, bigAnns_op, bigPairStore, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
 theorem bigAnns_mac (off : Nat) :
     bigAnns (bigMacSegT off) =
       [S.SOp.alloc .rbp .rdi 0 1 3, S.SOp.crypto .rbp none 3,
-       S.SOp.crypto .rbp none 3, S.SOp.finishRegion .rbp true] := by
-  simp only [bigMacSegT, bigAnns_pair, bigMacMem, bigMacFail, bigAnns,
+       S.SOp.finishRegion .rbp true] := by
+  simp only [bigMacSegT, bigAnns_pair, bigMacMem, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
   rfl
 
 theorem bigAnns_access (off : Nat) :
     bigAnns (bigAccessSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic, S.SOp.atomic,
-       S.SOp.atomic, S.SOp.finishRegion .rbp true] := by
-  simp only [bigAccessSegT, bigAnns_pair, bigAccessMem, bigAccessFail, bigAnns,
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+       S.SOp.finishRegion .rbp true] := by
+  simp only [bigAccessSegT, bigAnns_pair, bigAccessMem, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
   rfl
 
 theorem bigAnns_swap (off : Nat) :
     bigAnns (bigSwapSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic, S.SOp.atomic,
-       S.SOp.atomic, S.SOp.finishRegion .rbp true] := by
-  simp only [bigSwapSegT, bigAnns_pair, bigSwapMem, bigSwapFail, bigAnns,
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+       S.SOp.finishRegion .rbp true] := by
+  simp only [bigSwapSegT, bigAnns_pair, bigSwapMem, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
   rfl
 
 theorem bigAnns_erase (off : Nat) :
     bigAnns (bigEraseSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic,
        S.SOp.finishRegion .rbp true] := by
-  simp only [bigEraseSegT, bigAnns_pair, bigPairStore, bigPairFail, bigAnns,
+  simp only [bigEraseSegT, bigAnns_pair, bigPairStore, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
   rfl
 
 theorem bigAnns_persist (off : Nat) :
     bigAnns (bigPersistSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic, S.SOp.atomic,
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.atomic,
        S.SOp.finishRegion .rbp true] := by
-  simp only [bigPersistSegT, bigAnns_pair, bigPairFail, bigAnns,
+  simp only [bigPersistSegT, bigAnns_pair, bigAnns,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc, List.append_nil]
   rfl
 
 theorem bigAnns_ctEq (off : Nat) :
     bigAnns (bigCtEqSegT off) =
       [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.alloc .r14 .rdi 0 0 0, S.SOp.atomic,
-       S.SOp.atomic, S.SOp.atomic, S.SOp.atomic, S.SOp.ctBegin, S.SOp.ctEnd,
-       S.SOp.finishRegion .rbp true, S.SOp.finishRegion .r14 true] := by
+       S.SOp.atomic, S.SOp.ctBegin, S.SOp.ctEnd,
+       S.SOp.finishRegion .rbp true, S.SOp.finishRegion .r14 true,
+       S.SOp.finishRegion .rbp true] := by
   simp only [bigCtEqSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
     List.filterMap_cons, List.filterMap_nil]
   rfl
@@ -212,15 +212,15 @@ theorem bigAnns_tail (off : Nat) : bigAnns (bigTailSegT off) = [] := by
   simp only [bigAnns, bigTailSegT, List.filterMap_cons, List.filterMap_nil]
 
 /-- The elaborated code of `p_big` is not `ScOnly`: the `Fence` segment's fence stands at
-    body index `95`. -/
+    body index `134`. -/
 theorem big_not_scOnly {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ¬ Code.ScOnly (M.code p_big) := by
   intro hsc
-  have h95 : pBigS[95]? = some (.fence .sc) := by
-    rw [show (95 : Nat) = 95 + 0 by omega, pBigS_fence (k := 0) (by omega)]
+  have h95 : pBigS[134]? = some (.fence .sc) := by
+    rw [show (134 : Nat) = 134 + 0 by omega, pBigS_fence (k := 0) (by omega)]
     rfl
   have hinstr := pBig_instr_at hM h95
-  have h := hsc (pBigBase + 95) _ hinstr
+  have h := hsc (pBigBase + 134) _ hinstr
   simp only [pBigFenceSeg, elaborateStmt, Instr.scOnly] at h
   cases h
 
