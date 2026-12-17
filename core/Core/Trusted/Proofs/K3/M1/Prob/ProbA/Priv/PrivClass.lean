@@ -58,9 +58,9 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       newestReceived v.ref 0 1 = newestReceived u.ref 0 1 ∧
       newestReceived v.ref 0 2 = newestReceived u.ref 0 2 ∧
       u.ref.ended 0 = false ∧
-      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 11 ∨
-        (u.ctl 0).pc = 14) ∧
-      ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 29 ∧ (v.ctl 0).pc = 29))) ∧
+      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 17 ∨
+        (u.ctl 0).pc = 20) ∧
+      ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 35 ∧ (v.ctl 0).pc = 35))) ∧
     (∀ m, e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       (∀ q, q = m.qid → newestReceived v.ref 0 q = some m) ∧
       (∀ q, q ≠ m.qid → newestReceived v.ref 0 q = newestReceived u.ref 0 q)) ∧
