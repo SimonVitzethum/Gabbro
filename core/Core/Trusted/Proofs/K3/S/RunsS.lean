@@ -227,7 +227,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
           ⟨h, hcontra⟩ | ⟨h, -⟩ | ⟨h, hcontra⟩) <;> first | exact h | cases hcontra
       have hrax1 : t.reg .rax = 1 := hrax hrip6
       rw [hrax1] at hans
-      have hps : ps = [] := p0_os_call1_ps_nil hos t.args (t.view s.mem) s.mapped r ps hans
+      have hps : ps = [] := p0_os_call1_ps_nil hos s.hist t.args (t.view s.mem) s.mapped r ps hans
       have hst1 : os.stops 1 t.args = none := by
         cases hst : os.stops 1 t.args with
         | none => rfl
