@@ -106,6 +106,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     intro stt hstt
     simp only [Option.some.injEq] at hstt
     subst hstt
+    have hsizeF : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))
     exact ⟨((((u.ctl 0).atJoin (elaborateText p_big)))).reg 0, 0, kindOf 1, 3, d, (fun _ => some (0, 1)), false, rfl, by omega,
       rfl, rfl, fun _ _ => rfl, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
