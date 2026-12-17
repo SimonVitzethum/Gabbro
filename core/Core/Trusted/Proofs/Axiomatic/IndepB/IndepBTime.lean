@@ -77,7 +77,7 @@ theorem xTime_hb01 : Hb xTime 0 1 := Hb.po (ofList_po_mk _ _ _ _ _ _ (by omega) 
 theorem xTime_noEnds : ∀ f base gen, ¬ xTime.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xTime_mem_cases (xTime_mem_of heq) with h | h <;> cases h
 
 /-- The comparison uses a held handle of a live cell. -/
