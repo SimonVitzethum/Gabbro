@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Advance
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.CondAll
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ReachShift
 
 @[expose] public section
 
@@ -115,56 +116,6 @@ theorem pBig_step_from {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   exact ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, hc12, hexec,
     Reaches.cons _ hstepM (Reaches.refl _), hinv, ⟨hb, hj, hp, hs8, hs9⟩, href⟩
 
-/-- Excluded offsets shifted down by one: with `n` neither zero, nor at an
-    excluded offset, nor at a branch-landing offset, `n - 1` is at no excluded
-    offset. Separate lemma so the main reachability proof stays within its
-    heartbeat budget. -/
-theorem pBig_ne_and_sub_one {n : Nat} (hn0 : n ≠ 0)
-    (hnE :
-      n ≠ 2 ∧ n ≠ 7 ∧ n ≠ 10 ∧ n ≠ 13 ∧ n ≠ 20 ∧ n ≠ 21 ∧ n ≠ 25 ∧ n ≠ 32 ∧
-      n ≠ 41 ∧ n ≠ 50 ∧ n ≠ 55 ∧ n ≠ 63 ∧ n ≠ 72 ∧ n ≠ 81 ∧ n ≠ 89 ∧ n ≠ 97 ∧
-      n ≠ 103 ∧ n ≠ 110 ∧ n ≠ 113 ∧ n ≠ 122 ∧ n ≠ 130)
-    (hnT : ¬(n = 3 ∨ n = 8 ∨ n = 11 ∨ n = 14 ∨ n = 22 ∨ n = 26 ∨ n = 33 ∨
-      n = 42 ∨ n = 51 ∨ n = 56 ∨ n = 64 ∨ n = 73 ∨ n = 82 ∨ n = 90 ∨ n = 98 ∨
-      n = 104 ∨ n = 111 ∨ n = 114 ∨ n = 123 ∨ n = 131)) :
-    ((n - 1) ≠ 2 ∧ (n - 1) ≠ 7 ∧ (n - 1) ≠ 10 ∧ (n - 1) ≠ 13 ∧ (n - 1) ≠ 20 ∧
-      (n - 1) ≠ 21 ∧ (n - 1) ≠ 25 ∧ (n - 1) ≠ 32 ∧ (n - 1) ≠ 41 ∧ (n - 1) ≠ 50 ∧ (n - 1) ≠ 55 ∧
-      (n - 1) ≠ 63 ∧ (n - 1) ≠ 72 ∧ (n - 1) ≠ 81 ∧ (n - 1) ≠ 89 ∧ (n - 1) ≠ 97 ∧
-      (n - 1) ≠ 103 ∧ (n - 1) ≠ 110 ∧ (n - 1) ≠ 113 ∧ (n - 1) ≠ 122 ∧ (n - 1) ≠ 130) := by
-  have key : ∀ k : Nat, n - 1 = k → n = k + 1 := by
-    intro k hk
-    have h1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn0
-    omega
-  obtain ⟨e2, e7, e10, e13, e20, e21, e25, e32, e41, e50, e55, e63, e72, e81,
-    e89, e97, e103, e110, e113, e122, e130⟩ := hnE
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_⟩ <;> intro h <;>
-    first
-      | exact e21 (key _ h)
-      | (apply hnT
-         repeat (first | exact Or.inl (key _ h) | exact key _ h |
-           apply Or.inr))
-
-/-- Excluded offsets shifted down by two at the branch-landing offsets (the
-    two landing offsets whose shift lands on an excluded offset are ruled
-    out separately). Separate lemma for the heartbeat budget. -/
-theorem pBig_ne_and_sub_two {n : Nat}
-    (hnT :
-      n = 3 ∨ n = 8 ∨ n = 11 ∨ n = 14 ∨ n = 22 ∨ n = 26 ∨ n = 33 ∨
-      n = 42 ∨ n = 51 ∨ n = 56 ∨ n = 64 ∨ n = 73 ∨ n = 82 ∨ n = 90 ∨ n = 98 ∨
-      n = 104 ∨ n = 111 ∨ n = 114 ∨ n = 123 ∨ n = 131)
-    (hn22 : n ≠ 22) (hn123 : n ≠ 123) :
-    ((n - 2) ≠ 2 ∧ (n - 2) ≠ 7 ∧ (n - 2) ≠ 10 ∧ (n - 2) ≠ 13 ∧ (n - 2) ≠ 20 ∧
-      (n - 2) ≠ 21 ∧ (n - 2) ≠ 25 ∧ (n - 2) ≠ 32 ∧ (n - 2) ≠ 41 ∧ (n - 2) ≠ 50 ∧ (n - 2) ≠ 55 ∧
-      (n - 2) ≠ 63 ∧ (n - 2) ≠ 72 ∧ (n - 2) ≠ 81 ∧ (n - 2) ≠ 89 ∧ (n - 2) ≠ 97 ∧
-      (n - 2) ≠ 103 ∧ (n - 2) ≠ 110 ∧ (n - 2) ≠ 113 ∧ (n - 2) ≠ 122 ∧ (n - 2) ≠ 130) := by
-  rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    first
-      | exact (hn22 rfl).elim
-      | exact (hn123 rfl).elim
-      | decide
-
 /-- One successor step in the reachability induction at an offset reached
     by a plain successor step (not a branch or jump landing): the step from
     `n - 1`. Separate lemma so this case has its own heartbeat budget. -/
@@ -209,29 +160,59 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hpc' : (t.ctl 0).pc = pBigBase + n := by
     have hne1 : ∀ r tg, i ≠ .branch r tg := by
       intro r tg he
+      clear_except hpcu hnE hn0 hc8 r tg he
       have hdis := hc8 r tg he
+      clear hc8
       rcases hdis with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
     have hne2 : ∀ tg, i ≠ .jump tg := by
       intro tg he
+      clear_except hpcu hnE hnT hc9 tg he
       have hdis := hc9 tg he
+      clear hc9
       rcases hdis with ⟨h1, -⟩ | ⟨h1, -⟩ | h1 <;> omega
     have hpp := hp hne1 hne2
+    clear_except hpp hpcu hn0
     omega
   refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
   · intro hB8
-    obtain ⟨k, st, sz, lb, kd, pu, ly, ex, hi_eq, rfl, rfl⟩ := hc10 (by omega)
+    have h10disj : (u.ctl 0).pc = pBigBase + 5 ∨ (u.ctl 0).pc = pBigBase + 8 ∨
+        (u.ctl 0).pc = pBigBase + 11 ∨ (u.ctl 0).pc = pBigBase + 23 ∨
+        (u.ctl 0).pc = pBigBase + 28 ∨ (u.ctl 0).pc = pBigBase + 30 ∨
+        (u.ctl 0).pc = pBigBase + 39 ∨ (u.ctl 0).pc = pBigBase + 48 ∨
+        (u.ctl 0).pc = pBigBase + 53 ∨ (u.ctl 0).pc = pBigBase + 61 ∨
+        (u.ctl 0).pc = pBigBase + 70 ∨ (u.ctl 0).pc = pBigBase + 79 ∨
+        (u.ctl 0).pc = pBigBase + 87 ∨ (u.ctl 0).pc = pBigBase + 108 ∨
+        (u.ctl 0).pc = pBigBase + 111 ∨ (u.ctl 0).pc = pBigBase + 128 := by
+      clear_except hpcu hB8
+      rcases hB8 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl | rfl | rfl | rfl | rfl <;> rw [hpcu] <;> omega
+    obtain ⟨k, st, sz, lb, kd, pu, ly, ex, hi_eq, rfl, rfl⟩ := hc10 h10disj
+    have h0prem : (pBigBase + 5 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 27) ∨
+        (pBigBase + 30 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 141) := by
+      clear_except hpcu h10disj
+      omega
+    have h0 := hu.reg0.2.1 h0prem
     exact hs8 k 8 0 lb kd pu ly ex hi_eq (by
-      show (u.ctl 0).reg 0 ≠ 0
-      have h0 := hu.reg0.2.1 (by omega)
-      omega)
+      rw [h0]
+      exact Nat.succ_ne_zero 511)
   · intro hB9
-    obtain ⟨k, st, pg, lb, pu, hi_eq, rfl, rfl⟩ := hc11 (by omega)
+    have h11disj : (u.ctl 0).pc = pBigBase + 95 ∨ (u.ctl 0).pc = pBigBase + 101 := by
+      clear_except hpcu hB9
+      rcases hB9 with rfl | rfl <;> rw [hpcu] <;> omega
+    obtain ⟨k, st, pg, lb, pu, hi_eq, rfl, rfl⟩ := hc11 h11disj
+    have h3prem : (u.ctl 0).pc = pBigBase + 95 ∨ (u.ctl 0).pc = pBigBase + 96 ∨
+        (u.ctl 0).pc = pBigBase + 97 ∨ (u.ctl 0).pc = pBigBase + 98 ∨
+        (u.ctl 0).pc = pBigBase + 99 ∨ (u.ctl 0).pc = pBigBase + 101 ∨
+        (u.ctl 0).pc = pBigBase + 102 ∨ (u.ctl 0).pc = pBigBase + 103 ∨
+        (u.ctl 0).pc = pBigBase + 104 ∨ (u.ctl 0).pc = pBigBase + 105 := by
+      clear_except hpcu h11disj
+      omega
+    have h3 := hu.regVals.2.2.1 h3prem
     exact hs9 k 9 3 lb pu hi_eq (by
-      show (u.ctl 0).reg 3 ≠ 0
-      have h3 := hu.regVals.2.2.1 (by omega)
-      omega)
+      rw [h3]
+      exact Nat.succ_ne_zero 0)
   · intro hbad
-    exact absurd hbad (by omega)
+    exact (hn135 hbad).elim
   · intro hn147
     subst hn147
     have hs146 : pBigS[146]? = some (.send (.num 0) (.num 2) 0 0 false none) := by
@@ -249,7 +230,10 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     rw [hi_eq] at hexec
     cases hexec
     rw [href]
-    exact hu.ended.2.1 (by omega)
+    have hne147 : (u.ctl 0).pc ≠ pBigBase + 147 := by
+      clear_except hpcu
+      omega
+    exact hu.ended.2.1 hne147
 
 
 /-- Along the success path, every body offset but the failure blocks and the
