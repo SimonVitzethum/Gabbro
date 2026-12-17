@@ -28,8 +28,9 @@ def BInv (code : Code) (F : Nat → TCtl → Prop) (t : TCtl) : Prop :=
 
 /-- The facts of a B invariant. -/
 theorem bInv_facts {code : Code} {F : Nat → TCtl → Prop} {t : TCtl}
-    (ht : BInv code F t) : F t.pc t :=
-  ht.2.2
+    (ht : BInv code F t) : F t.pc t := by
+  obtain ⟨_, _, hf⟩ := ht
+  exact hf
 
 /-- Closing the branches at a join address keeps a generic B invariant, given that
     the facts `F` are stable under closing. -/
