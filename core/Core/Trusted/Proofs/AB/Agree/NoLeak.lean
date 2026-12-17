@@ -279,7 +279,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
         have hcrs : (readX dom dR run).CrashBetween a s :=
           ⟨f, hfB, hb_to_crash h1 (hsome a (by omega)) hfB, hb_from_crash hfs hfB (hsome s (by omega))⟩
-        exact gives_noCrash hR ⟨c', du, ly, shp, hea⟩ s c h rfl rfl hg hcrs
+        exact gives_noCrash hR ⟨c', du, ly, shp', hea⟩ s c h rfl rfl hg hcrs
     · exfalso
       rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
       have hlk := allSteps_at hR.guar.leakFree hil
@@ -300,7 +300,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           rw [hgen] at hea
           exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hek
       rw [hcr]
-      rcases hprog a c' size o lb kd p du ly hea with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
+      rcases hprog a c' size o lb kd p du ly shp' hea with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
       · rw [h0]
         exact started_zero dom run i (by omega)
       · obtain ⟨hsl, hsr⟩ := reading_at (hs : (readRun (State.empty dom dR) [] run)[s]? = _)
