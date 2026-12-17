@@ -403,6 +403,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemCrashA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemGuaranteesA
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemBridgeB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemRunsB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemBranchSilentB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadSilentB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToHelpersB
