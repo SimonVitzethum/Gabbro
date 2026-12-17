@@ -57,7 +57,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
     ⟨hpc, -, -, hendPred, -⟩
   · -- ask `2 → 3`
-    have hpcSucc : (v.ctl 0).pc = 3 := (hfacts.2.1 hpc).1
+    have hpcSucc : (v.ctl 0).pc = 7 := (hfacts.2.1 hpc).1
     obtain ⟨q, hrq, hqeq⟩ := (hfacts.2.1 hpc).2
     have hq0 : q = 0 := by
       rw [hqeq]
@@ -104,7 +104,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · rw [hrecvsEq]
       exact hrecvsLe
   · -- take `3 → 4`
-    have hpcSucc : (v.ctl 0).pc = 4 := hfacts.2.2.1 hpc
+    have hpcSucc : (v.ctl 0).pc = 8 := hfacts.2.2.1 hpc
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
@@ -148,7 +148,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · rw [hrecvsEq]
       exact hrecvsLe
   · -- message payload `4 → 5`
-    have hpcSucc : (v.ctl 0).pc = 5 := hfacts.2.2.2.1 hpc
+    have hpcSucc : (v.ctl 0).pc = 9 := hfacts.2.2.2.1 hpc
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
@@ -201,7 +201,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
     by_cases hreg0 : ((lastState u0 h0).ctl 0).reg 2 = 0
-    · have hpcSucc : (v.ctl 0).pc = 6 := (hfacts.2.2.2.2.1 hpc).1 hreg0
+    · have hpcSucc : (v.ctl 0).pc = 10 := (hfacts.2.2.2.2.1 hpc).1 hreg0
       refine ⟨hclass.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro hpcNew
         exact absurd (hpcSucc.symm.trans hpcNew) (by omega)
@@ -239,7 +239,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         exact hasksLe
       · rw [hrecvsEq]
         exact hrecvsLe
-    · have hpcSucc : (v.ctl 0).pc = 7 := (hfacts.2.2.2.2.1 hpc).2 hreg0
+    · have hpcSucc : (v.ctl 0).pc = 11 := (hfacts.2.2.2.2.1 hpc).2 hreg0
       refine ⟨hclass.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro hpcNew
         exact absurd (hpcSucc.symm.trans hpcNew) (by omega)
@@ -273,7 +273,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       · rw [hrecvsEq]
         exact hrecvsLe
   · -- stop `6 → 6` ended
-    have hpcSucc : (v.ctl 0).pc = 6 := (hfacts.2.2.2.2.2.1 hpc).1
+    have hpcSucc : (v.ctl 0).pc = 10 := (hfacts.2.2.2.2.2.1 hpc).1
     have hr6 : r = some (.endCtx 0) := (hfacts.2.2.2.2.2.1 hpc).2
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
@@ -329,7 +329,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · rw [hrecvsEq]
       exact hrecvsLe
   · -- loop take `7 → 8`
-    have hpcSucc : (v.ctl 0).pc = 8 := hfacts.2.2.2.2.2.2.1 hpc
+    have hpcSucc : (v.ctl 0).pc = 12 := hfacts.2.2.2.2.2.2.1 hpc
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
@@ -371,7 +371,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · rw [hrecvsEq]
       exact hrecvsLe
   · -- send `8 → 9`
-    have hpcSucc : (v.ctl 0).pc = 9 := hfacts.2.2.2.2.2.2.2.1 hpc
+    have hpcSucc : (v.ctl 0).pc = 13 := hfacts.2.2.2.2.2.2.2.1 hpc
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
@@ -413,7 +413,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · rw [hrecvsEq]
       exact hrecvsLe
   · -- jump `9 → 7`
-    have hpcSucc : (v.ctl 0).pc = 7 := hfacts.2.2.2.2.2.2.2.2.1 hpc
+    have hpcSucc : (v.ctl 0).pc = 11 := hfacts.2.2.2.2.2.2.2.2.1 hpc
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
