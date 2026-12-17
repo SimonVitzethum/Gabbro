@@ -416,11 +416,11 @@ theorem inv_jumpStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {st
 /-- Preservation by a jump emitting no step: the control is the joined control with
     program counter `t`, and the reference state only ticks. -/
 theorem inv_jumpStep0 {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {d w : Nat}
-    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code) (Step.apply u.ref st).started = u.ref.started) (Step.apply u.ref st).durRegion = u.ref.durRegion) (Step.apply u.ref st).keysUsed = u.ref.keysUsed) (Step.apply u.ref st).received = u.ref.received)
+    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ t)
-    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
+    (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c { l0 with pc := t }, upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
-    PBigInv ⟨Step.apply (Step.apply u.ref st) (.tick c d rd), upd u.ctl c { l0 with pc := t },
+    PBigInv ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c { l0 with pc := t },
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
