@@ -241,17 +241,28 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
     · have hlen : (CEv.emit e).length ≤ k := Nat.le_of_not_lt hklen
       have hk' := hk
       rw [List.getElem?_append_right hlen] at hk'
-      have hinv := (hclass hs hstep').elim (fun h => h.1) (fun h => h.2.2.2)
-      rcases ih hinv hk' with hk0 | hk1 | hk2 | hk3
-      · exact Or.inl hk0
-      · exact Or.inr (Or.inl hk1)
-      · refine Or.inr (Or.inr (Or.inl ?_))
-        have hkk : k = (CEv.emit e).length + (k - (CEv.emit e).length) := by omega
-        rw [hkk, pBig_take_append_length_add, pBig_after_append, ← hafter]
-        exact hk2
-      · refine Or.inr (Or.inr (Or.inr ?_))
-        have hkk : k = (CEv.emit e).length + (k - (CEv.emit e).length) := by omega
-        rw [hkk, pBig_take_append_length_add, pBig_after_append, ← hafter]
-        exact hk3
+      rcases hclass hs hstep' with ⟨hinv, -⟩ | ⟨r, -, -, hinv⟩
+      · rcases ih hinv hk' with hk0 | hk1 | hk2 | hk3
+        · exact Or.inl hk0
+        · exact Or.inr (Or.inl hk1)
+        · refine Or.inr (Or.inr (Or.inl ?_))
+          have hkk : k = (CEv.emit e).length + (k - (CEv.emit e).length) := by omega
+          rw [hkk, pBig_take_append_length_add, pBig_after_append, ← hafter]
+          exact hk2
+        · refine Or.inr (Or.inr (Or.inr ?_))
+          have hkk : k = (CEv.emit e).length + (k - (CEv.emit e).length) := by omega
+          rw [hkk, pBig_take_append_length_add, pBig_after_append, ← hafter]
+          exact hk3
+      · rcases ih hinv hk' with hk0 | hk1 | hk2 | hk3
+        · exact Or.inl hk0
+        · exact Or.inr (Or.inl hk1)
+        · refine Or.inr (Or.inr (Or.inl ?_))
+          have hkk : k = (CEv.emit e).length + (k - (CEv.emit e).length) := by omega
+          rw [hkk, pBig_take_append_length_add, pBig_after_append, ← hafter]
+          exact hk2
+        · refine Or.inr (Or.inr (Or.inr ?_))
+          have hkk : k = (CEv.emit e).length + (k - (CEv.emit e).length) := by omega
+          rw [hkk, pBig_take_append_length_add, pBig_after_append, ← hafter]
+          exact hk3
 
 end Gabbro.Core.Goal.M1
