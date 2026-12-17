@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Inout.MemCode
 public import Core.Trusted.Proofs.K3.M1.Inout.RunsA
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.StepsA
 
 @[expose] public section
 
@@ -73,7 +74,7 @@ theorem memCtlLab_eq_zero {l : Ctl} (hl : ∀ e ∈ l.ctl, e.1 = 0) : l.ctlLab =
     | cons e xs ih =>
       intro a ha he
       subst ha
-      have he0 : e.1 = 0 := he e (List.mem_cons_self e xs)
+      have he0 : e.1 = 0 := he e List.mem_cons_self
       have hz : (0 : Nat) ||| 0 = 0 := joinLabel_zero_zero
       rw [List.foldl_cons, he0, hz]
       exact ih 0 rfl (fun f hf => he f (List.mem_cons_of_mem e hf))
@@ -152,7 +153,7 @@ theorem memInv_init {M : CodeModel} {txt : String} {base : Nat}
     show (Ctl.init (M.code txt) c).pc = base
     simp only [Ctl.init, F.entryEq c]
   · refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
-      fun _ he => by cases he, fun r _ => rfl, fun _ => rfl, rfl, rfl,
+      fun e he => (List.not_mem_nil e he).elim, fun r _ => rfl, fun _ => rfl, rfl, rfl,
       ⟨fun r _ _ _ _ _ _ => rfl, Or.inl rfl⟩⟩
   · intro _
     exact ⟨rfl, rfl, rfl, rfl⟩
