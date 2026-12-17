@@ -141,7 +141,7 @@ theorem sj_stop_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
 
 /-- The send step emitted at context `0` of `p_spawnjoin` in the form the execution rule
     produces. -/
-theorem sj_send_step_eq {u : CSys} (hu : SjInv u) (hpcne : (u.ctl 0).pc ≠ 1) :
+theorem sj_send_step_eq {u : CSys} (hu : SjInv u) (hpcne : (u.ctl 0).pc ≠ 4) :
     (some (.send 0 ⟨1, 0, 1⟩ 0 false none) : Option Step) =
       some (.send 0 ⟨((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0,
         joinLabel (joinLabel (joinLabel 0
@@ -228,7 +228,7 @@ theorem sj_act_spawn_pc_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       pSpawnJoin_instr_cases _ _ hinstr
     · cases hexec
     · cases hexec
-    · have hpcne : (u.ctl 0).pc ≠ 1 := by omega
+    · have hpcne : (u.ctl 0).pc ≠ 4 := by omega
       have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
         have hreg := sj_reg_zero hu
         rw [if_neg hpcne] at hreg

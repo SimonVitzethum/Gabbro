@@ -81,7 +81,7 @@ theorem send_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       SjInv v ∧ (v.ctl 0).pc = (u.ctl 0).pc + 1 ∧ v.ref.ended 1 = u.ref.ended 1 := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
-  have hpcne : (u.ctl 0).pc ≠ 1 := by
+  have hpcne : (u.ctl 0).pc ≠ 4 := by
     rcases hpcmem with h1 | h1 | h1 | h1 <;> omega
   have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
     have hreg := sj_reg_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
@@ -151,7 +151,7 @@ theorem spawn_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         v.ref.ended 1 = u.ref.ended 1 := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
-  have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+  have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
   have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
     have hreg := sj_reg_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
     rw [if_neg hpcne] at hreg
@@ -193,7 +193,7 @@ theorem join_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       SjInv v ∧ (v.ctl 0).pc = 9 := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
-  have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+  have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
   have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
     have hreg := sj_reg_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
     rw [if_neg hpcne] at hreg
