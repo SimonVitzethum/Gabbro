@@ -17,9 +17,22 @@ def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   match dur with
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
-/-- As A's `visibleTo` after `evs` (durable stores count); a tick is visible exactly when its instruction reads. -/
+/-- As A's `visibleTo` after `evs` (durable stores count): an access, or a creation, free, erasure,
+    quarantine, revoke or protection of a cell that was ever shared, a wrap into a shared cell, a constant-time
+    check on shared cells and a cryptographic step on shared cells are visible; those on cells only their
+    context holds are private, as on A; a tick is visible exactly when its instruction reads. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
+  | .alloc _ base _ _ _ _ _ _ _ _ _ => sharedIn evs base
+  | .free _ h _ _ => sharedIn evs h.base
+  | .erase _ h => sharedIn evs h.base
+  | .quarantine _ h => sharedIn evs h.base
+  | .revoke _ h => sharedIn evs h.base
+  | .protect _ h => sharedIn evs h.base
+  | .wrap _ _ dest => sharedIn evs dest
+  | .ctEq _ a b _ _ _ => sharedIn evs a.base || sharedIn evs b.base
+  | .crypto _ key nonce _ _ _ _ =>
+      sharedIn evs key.base || (match nonce with | some (l, _) => sharedIn evs l | none => false)
   | .tick _ _ rd => rd
   | .clause .. | .glitch .. | .touch .. | .spec .. => false
   | _ => true
@@ -33,6 +46,18 @@ def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev
   | .spec .. => false
   | e => e.ofEnv outside || visibleAfter dur evs e
 
+/-- An event reads an answer its context received, as A's instructions that read received answers:
+    an access, send or grant citing an answer, or a cryptographic step citing the answer that chose it. -/
+def Ev.readsAnswer : Ev → Bool
+  | .access _ _ (some _) _ => true
+  | .access _ _ none _ => false
+  | .send _ _ _ _ (some _) => true
+  | .send _ _ _ _ none => false
+  | .grant _ _ _ (some _) => true
+  | .grant _ _ _ none => false
+  | .crypto _ _ _ _ (some _) _ _ => true
+  | .crypto _ _ _ _ none _ _ => false
+  | _ => false
 /-- `c` has an instruction open in `evs` (effect/tick present); only a crash closes it, a touch does not. -/
 def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
   evs.foldl (fun st e => match e with
@@ -57,7 +82,7 @@ def ContinuesUntimed (E : Execution → Prop) (outside : Ctx → Bool) (dur : Op
 def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   match e with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ h _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
+  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
     | .grant _ _ h _ | .share _ _ h => h.base ≤ a
   | .access _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.base ≤ a ||
@@ -81,7 +106,9 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
     | _ => false
   | _ => false
 /-- Executions `E` as a machine: a step adds the next event; faults are errors, transient runs probes,
-a preempt forces its context out, a crash ends every context. -/
+a preempt forces its context out, a crash ends every context. An answer is mid-instruction only under the
+reachability condition of A's `midACan` in the form B's event list carries: the context has an instruction
+open and no event of it in `evs` reads an answer. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -97,7 +124,8 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   error l := match l with | some (.fault .., _) | some (.glitch .., _) => true | _ => false
   probe l := match l with | some (.spec c .., _) => some c | _ => none
   midCan evs l c := match l with
-    | some (.recv c' _, _) => c' == c && openInstr outside evs c
+    | some (.recv c' _, _) => c' == c && openInstr outside evs c &&
+        !(evs.any fun e => e.ctx == c && e.readsAnswer)
     | some (.noise _ _, _) => openInstr outside evs c
     | some (.writeBack _, _) => openInstr outside evs c
     | _ => false
