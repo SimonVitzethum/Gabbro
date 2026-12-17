@@ -23,6 +23,11 @@ def SState.start (os : Os) : SState :=
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
 
+/-- A thread after a stop takes effect on it: done, every register but `rsp` cleared, flags cleared,
+    its store buffer kept (it drains afterwards). -/
+def Thread.stopped (u : Thread) : Thread :=
+  { u with done := true, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }
+
 /-- The thread a call of thread `k` forces out, if it names a thread other than `k`, with that thread. -/
 def SState.stopped (os : Os) (s : SState) (k : Nat) (t : Thread) : Option (Nat × Thread) :=
   match os.stops (t.reg .rax) t.args with
@@ -285,9 +290,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | stopNow {s : SState} {k j : Nat} {u : Thread} :
       s.threads j = some u → u.done = false → j ∈ s.stopping → j ≠ k →
       SStep code os hw s (.stopNow j k)
-        { s with threads := (fun x => if x = j then some { u with done := true,
-            reg := (fun q => if q = .rsp then u.reg q else 0), flags := cmpFlags 0 0 }
-          else s.threads x),
+        { s with threads := (fun x => if x = j then some (Thread.stopped u) else s.threads x),
           stopping := s.stopping.erase j }
 
 end Gabbro.Core.S
