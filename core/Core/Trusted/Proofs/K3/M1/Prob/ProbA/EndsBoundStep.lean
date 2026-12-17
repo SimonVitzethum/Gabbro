@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 /-- A nondraw step of machine A does not increase the phase bound. -/
 theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u v : CSys} {e : Option CEv} (hu : InvEnds u)
-    (hpc2new : (u.ctl 0).pc = 2 → newestReceived u.ref 0 0 = none)
+    (hpc2new : (u.ctl 0).pc = 6 → newestReceived u.ref 0 0 = none)
     (hstep : CStepOrWait (elaborateText p_ends) (Decl.ofText p_ends) hw u e v)
     (hrnd : randomDraw (Decl.ofText p_ends) e = none)
     (hby : ¬ Choice.byHardware (e, v)) :
