@@ -124,8 +124,8 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ | ⟨d, he⟩ <;> rw [he] at hr
-  · exact Or.inr (Or.inl ⟨d, ev_of_run hr⟩)
+  rcases h with ⟨d, shp, he⟩ | ⟨d, a, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ | ⟨d, he⟩ <;> rw [he] at hr
+  · exact Or.inr (Or.inl ⟨d, shp, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))
@@ -165,7 +165,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hafter : ∀ k e', s < k → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
       Hb (readX dom dR run) s k := by
     intro k e' hsk hek hck hfk
-    rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩ | ⟨c3, hs3, hes, _⟩
+    rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩ | ⟨c3, hs3, hes, _⟩
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
     · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e', hes, hek, hck⟩))⟩))
     · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e', hes, hek, hck⟩))))⟩))
@@ -202,9 +202,9 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [show s + 1 + (i - (s + 1)) = i by omega] at this
     exact ⟨cap, this, hcap⟩
   rw [after_succ _ run hsl] at finish
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, hes, hw⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, hw⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
     ⟨c3, hs3, hes, hne, hm3⟩
-  · obtain ⟨kd', ex, hrs, hgen, _⟩ := run_alloc_of hes
+  · obtain ⟨kd', ex, shp, hrs, hgen, _⟩ := run_alloc_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish ⟨h.base, h.gen, true⟩ ?_ ?_
     · show (⟨h.base, h.gen, true⟩ : Handle) = h
