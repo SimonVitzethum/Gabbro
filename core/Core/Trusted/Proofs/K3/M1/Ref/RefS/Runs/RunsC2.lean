@@ -136,7 +136,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hargs5 : t5.args = [0, 0, 0, 0, 0, 0] := rfl
   have hstep5 := step_call (os := S.genericOs) (hw := hw) ht5 ht5facts.2.1 (by
     rw [ht5facts.1]
-    exact hcode5) (by decide)
+    exact hcode5) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
     (by
       intro h
       rw [hrax5] at h
@@ -157,7 +157,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax5]
-      exact generic_answer_output_zero (args := t5.args) rfl rfl rfl) (by decide)
+      exact generic_answer_output_zero (args := t5.args) rfl rfl rfl) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s6 := S.callState S.genericOs hw s5 0 t5 0 [] with hs6def
   have hrun : S.SRun (M.simage (rText [.switch 10021 10021])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),

@@ -140,7 +140,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
   have hstep2 := step_movRR (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode1) (by decide)
+    exact hcode1) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
     (fun n hn => by
       have hb : ((t2.set .rdx (t2.reg .rax)).next).buf = [] := rfl
       rw [hb]
@@ -272,7 +272,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
   have hstep7 := step_call (os := S.genericOs) (hw := hw) ht7 ht7facts.2.1 (by
     rw [ht7facts.1]
-    exact hcode6) (by decide)
+    exact hcode6) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
     (by
       intro h
       rw [hrax7] at h
@@ -293,7 +293,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax7]
-      exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8) (by decide)
+      exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s8 := S.callState S.genericOs hw s7 0 t7 0 [] with hs8def
   have hrun : S.SRun (M.simage (rText [.faults 1 none, .switch 10009 10009])) S.genericOs hw
       (S.SState.start S.genericOs)
