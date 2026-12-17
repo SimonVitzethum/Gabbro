@@ -262,9 +262,6 @@ theorem pBig_step_reg9 {M : CodeModel} {n : Nat} {u t : CSys} {i : Instr}
     rw [h3]
     exact Nat.succ_ne_zero 0)
 
-/-- One successor step in the reachability induction at an offset reached
-    by a plain successor step (not a branch or jump landing): the step from
-    `n - 1`. Separate lemma so this case has its own heartbeat budget. -/
 /-- The context is not ended at the stop address: the instruction there
     is a send, which does not end it. -/
 theorem pBig_step_ended {M : CodeModel} (hM : M.elaborate = elaborateText)
@@ -302,6 +299,9 @@ theorem pBig_step_ended {M : CodeModel} (hM : M.elaborate = elaborateText)
 end Gabbro.Core.Goal.M1
 
 
+/-- One successor step in the reachability induction at an offset reached
+    by a plain successor step (not a branch or jump landing): the step from
+    `n - 1`. Separate lemma so this case has its own heartbeat budget. -/
 theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     {h : Hw} (hpw : h.pageWords = 512) (hf : h.faults = false)
     (hc : h.cpuFaults = false) {n : Nat} (hn147 : n ≤ 147)
