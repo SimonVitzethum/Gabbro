@@ -135,7 +135,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, hcrash⟩ :=
         halloc_before i b g (Or.inr ⟨dd, hi⟩)
       have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
-          (fun _ => some (0, 1)) shp2) ∈ evs0 :=
+          (fun _ => some (0, 1))) ∈ evs0 :=
         hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
       have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩
           none dd) ∈ evs0 :=
@@ -143,7 +143,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
       have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
         ⟨0, dd2, fun _ => some (0, 1), shp2, ha⟩
-      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, rfl⟩, ?_⟩,
+      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
         a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
       · intro l hl1 hl2 hloses
         rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
@@ -180,7 +180,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, hcrash⟩ :=
         halloc_before i b g (Or.inl ⟨rf, v, dd, hi⟩)
       have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
-          (fun _ => some (0, 1)) shp2) ∈ evs0 :=
+          (fun _ => some (0, 1))) ∈ evs0 :=
         hevOf0.1 a2 _ ha (Or.inl ⟨rfl, rfl⟩)
       have hmem_i : (i, Ev.access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩
           none dd) ∈ evs0 :=
@@ -188,7 +188,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
       have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
         ⟨0, dd2, fun _ => some (0, 1), shp2, ha⟩
-      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, rfl⟩, ?_⟩,
+      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
         a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
       · intro l hl1 hl2 hloses
         rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
@@ -298,6 +298,9 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     · have h2 := congrArg (fun ev : Ev => match ev with
         | .access _ _ a _ => a | _ => none) heq
       cases h2
+    · have h2 := congrArg (fun ev : Ev => match ev with
+        | .access _ _ a _ => a | _ => none) heq
+      cases h2
     · cases heq
     · cases heq
     · cases heq
@@ -359,6 +362,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n2, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
+    · cases heq
     · cases heq
       rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
         ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
