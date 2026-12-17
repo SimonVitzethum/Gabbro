@@ -101,7 +101,7 @@ theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
                 exact h
               · by_cases h9 : pc = 13
                 · subst h9
-                  have hs : pEndsS[7]? = some (.jump 7) := by
+                  have hs : pEndsS[7]? = some (.jump 11) := by
                     simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                   have h := pEnds_code 7 _ hs
                   have hlen : pEndsD.length + 7 = 13 := rfl
@@ -109,15 +109,15 @@ theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
                   simp only [h2, h3, h4, h5, h6, h7, h8, ↓reduceIte]
                   exact h
                 · simp only [h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
-                  by_cases hlt : pc < 2
-                  · have hdlen : pEndsD.length = 2 := rfl
+                  by_cases hlt : pc < 6
+                  · have hdlen : pEndsD.length = 6 := rfl
                     have h := elaborateText_printTextOf_instr_header (ds := pEndsD)
                       (ss := pEndsS) pEnds_textOk pEnds_ne (j := pc) (by
                         rw [hdlen]; exact hlt)
                     exact h
-                  · have hge : 10 ≤ pc := by omega
-                    have hlen : (placed p_ends).length = 10 := by
-                      show (placed (printTextOf pEndsD pEndsS)).length = 10
+                  · have hge : 14 ≤ pc := by omega
+                    have hlen : (placed p_ends).length = 14 := by
+                      show (placed (printTextOf pEndsD pEndsS)).length = 14
                       rw [placed_printTextOf pEnds_textOk pEnds_ne]
                       simp only [List.length_map, List.length_range, pEndsD, pEndsS,
                         List.length_cons, List.length_nil]
@@ -127,11 +127,11 @@ theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
                     rw [hnone]
                     rfl
 
-/-- Every context enters `p_ends` at its first body address `2`. -/
-theorem ends_entry_elab : ∀ c, (elaborateText p_ends).entry c = 2 := by
+/-- Every context enters `p_ends` at its first body address `6`. -/
+theorem ends_entry_elab : ∀ c, (elaborateText p_ends).entry c = 6 := by
   intro c
   have h := entry_printTextOf_default pEnds_declPrintable pEnds_textOk pEnds_ne c (by rfl)
-  have hdlen : pEndsD.length = 2 := rfl
+  have hdlen : pEndsD.length = 6 := rfl
   rw [hdlen] at h
   exact h
 
