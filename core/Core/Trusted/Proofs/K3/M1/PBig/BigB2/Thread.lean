@@ -335,7 +335,7 @@ theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · obtain ⟨hlo, hhi⟩ := pBigBInv_pc_range F.elaborateEq ht
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
     ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
@@ -454,10 +454,10 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     intro _ _ q hq _
     cases hq
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
-    intro ht hincr q hq hqN
+    intro hincr ht q hq hqN
     exact thread_big_silent F hcell0 hrecv0 hpw0 hshape0 ht hins hs ih hincr q hq hqN
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
-    intro ht hincr q hq hqN
+    intro hincr ht q hq hqN
     have hiN : i < N := by
       rcases List.mem_cons.mp hq with rfl | hq'
       · exact hqN
@@ -471,13 +471,13 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     · exact ih (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl)
         (List.pairwise_cons.mp hincr).2 q hq hqN
   | @tick t pd i evs hown htk hu _ ih =>
-    intro ht hincr q hq hqN
+    intro hincr ht q hq hqN
     exact thread_big_tick (x := x) ht hown ih hincr q hq hqN
   | @touch t pd i evs hown htk _ ih =>
-    intro ht hincr q hq hqN
+    intro hincr ht q hq hqN
     exact thread_big_touch (x := x) ht hown ih hincr q hq hqN
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
-    intro ht hincr q hq hqN
+    intro hincr ht q hq hqN
     exact thread_big_spec (x := x) F ht hpcEq ih hincr q hq hqN
   | @stop t i evs dm hown hins hdom htail =>
     intro _ _ q hq hqN
@@ -486,7 +486,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     intro _ hincr q hq hqN
     exact thread_big_stopCrash F htail ih hincr q hq hqN
   | @answer t i m evs _ ih =>
-    intro ht hincr q hq hqN
+    intro hincr ht q hq hqN
     exact thread_big_answer (x := x) ht ih hincr q hq hqN
   | @crash t i evs _ ih =>
     intro _ hincr q hq hqN
