@@ -103,7 +103,9 @@ theorem envAlloc_cell {s : State} {size : Nat} :
 /-- The creator field records context `1` for a cell allocated over an empty base. -/
 theorem envAlloc_creator {s : State} (h0 : s.cells 0 = none) {size : Nat} :
     (Step.apply s (.alloc 1 0 size 0 .data 0 0 (rawLayout size) false)).creator 0 0 = 1 := by
-  have hg : (s.cells 0).elim 0 (fun cell : Cell => cell.gen + 1) = 0 := by rw [h0]
+  have hg : (s.cells 0).elim 0 (fun cell : Cell => cell.gen + 1) = 0 := by
+    rw [h0]
+    rfl
   show (if (0 : Nat) = 0 ∧ (0 : Nat) = (s.cells 0).elim 0 (fun cell : Cell => cell.gen + 1)
       then 1 else s.creator 0 0) = 1
   rw [hg]
@@ -183,7 +185,12 @@ theorem exec_allocFail_of_cover {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : N
   obtain ⟨base, _, hdisj, _, hfit, _⟩ := hbase
   have h := hdisj 0 cell hcell hlive
   rw [hsize] at h
-  rcases h with h | h <;> omega
+  rcases h with h | h
+  · have hle1 : base + l.reg 0 ≤ 2 ^ 64 := hfit
+    have hle2 : 2 ^ 64 ≤ base := h
+    omega
+  · have hle : base + l.reg 0 ≤ 0 := h
+    omega
 
 /-- The handle register `1` after that failed allocation holds `noCap`. -/
 theorem allocFail_cap1 {l : Ctl} {x : Nat} :
