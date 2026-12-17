@@ -205,20 +205,20 @@ def grantRunsAt (evs : List Ev) (i : Nat) (d : Ctx) : Bool :=
 /-- Every grant goes to a context that runs. -/
 def grantsRun (evs : List Ev) : Bool :=
   (List.range evs.length).all fun i => match evs[i]? with
-    | some (.grant _ d _ _) => grantRunsAt evs i d
+    | some (.grant _ d _ _ _) => grantRunsAt evs i d
     | _ => true
 
 /-- Every share goes to a context that runs, as every grant does. -/
 def sharesRun (evs : List Ev) : Bool :=
   (List.range evs.length).all fun i => match evs[i]? with
-    | some (.share _ d _) => grantRunsAt evs i d
+    | some (.share _ d _ _) => grantRunsAt evs i d
     | _ => true
 
 theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun evs = true) (cl : Ctx → Nat) :
     OutsideCleared (Execution.ofList evs dom) hw (fun _ => false) cl := by
-  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ _ => ?_,
-    fun i c d hh he _ _ => ?_, fun _ _ _ _ _ => rfl⟩
-  have he' : evs[i]? = some (.grant c d hh a) := he
+  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a shp he _ _ => ?_,
+    fun i c d hh shp he _ _ => ?_, fun _ _ _ _ _ => rfl⟩
+  have he' : evs[i]? = some (.grant c d hh a shp) := he
   have hi : i < evs.length := lt_of_event he
   have hg : grantRunsAt evs i d = true := by
     have hm := List.all_eq_true.mp h i (List.mem_range.mpr hi)
@@ -243,7 +243,7 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
     · have hee' : evs[e]? = some (.preempt c₀ d hs) := hee
       rw [hee'] at hc
       exact absurd rfl hc
-  have he' : evs[i]? = some (.share c d hh) := he
+  have he' : evs[i]? = some (.share c d hh shp) := he
   have hi : i < evs.length := lt_of_event he
   have hg : grantRunsAt evs i d = true := by
     have hm := List.all_eq_true.mp hs i (List.mem_range.mpr hi)
@@ -275,7 +275,7 @@ def noShare (evs : List Ev) : Bool := evs.all fun e => match e with
   | _ => true
 
 theorem sharesConfined_of (h : noShare evs = true) : SharesConfined (Execution.ofList evs dom) := by
-  intro i c d hh he
+  intro i c d hh shp he
   have := List.all_eq_true.mp h _ (mem_of_event he)
   cases this
 
