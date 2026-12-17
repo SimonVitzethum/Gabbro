@@ -230,7 +230,7 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 /-- When a context of the reading of a run of A ends, every cell whose handle it holds has ended before. -/
 theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     NoLeak (readX dom dR run) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro i c h he hh hprog
     have hri : run[i]? = some (.endCtx c) := by
       obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -400,10 +400,6 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
       · exact Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl),
           stepHb_read hR (StepHb.po hk2 hacq hri rfl rfl rfl)⟩
-  · intro i c d h he hh hprog
-    sorry
-  · intro i c d l r hev
-    sorry
   · intro i c₀ c hs l r hev
     have hri : run[i]? = some (.preempt c₀ c) := by
       obtain ⟨hk, hst⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
