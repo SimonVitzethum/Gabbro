@@ -327,14 +327,14 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · -- ask: fuel `0`, contradictory to `hfuelpos`
         simp only [endsFuel_pc2 hpc] at hfuelpos
         omega
-      · -- take `3 → 4`: fuel `4` to at most `3`
+      · -- take `7 → 8`: fuel `4` to at most `3`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, ends_instr_elab]
           simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 4 := by
+        have hpc1 : (u1.ctl 0).pc = 8 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 4
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
           rw [hpcA, hpc]
         simp only [endsFuel_pc4 hpc1, endsFuel_pc3 hpc]
         by_cases h0 : ((u1.ctl 0).msg 1).elim 0 Msg.payload = 0
@@ -348,9 +348,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
             ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 5 := by
+        have hpc1 : (u1.ctl 0).pc = 9 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 5
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 9
           rw [hpcA, hpc]
         have hreg1 : (u1.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload := by
           have hclass := ends_class hf hc hu' hstep
@@ -388,7 +388,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         have hregA : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 = (u.ctl 0).reg 2 := rfl
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
         by_cases h0 : (u.ctl 0).reg 2 = 0
-        · have hpc1 : (u1.ctl 0).pc = 6 := by
+        · have hpc1 : (u1.ctl 0).pc = 10 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           simp only [endsFuel_pc6 hpc1, endsFuel_pc5 hpc, h0, ↓reduceIte]
