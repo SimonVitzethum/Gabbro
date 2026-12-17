@@ -149,7 +149,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
                 (s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]) :=
               ⟨Ev.send 0 ⟨0, lbl, 0⟩ ch false none, x, ⟨w, hx⟩,
                 startsWithUntimed_of_map_eq hstart hmap, rfl,
-                by simp only [Ev.untimed, f1_shown_send]⟩
+                by rw [f1_shown_send]; exact rfl⟩
             have hup0 : UnitPath (f1MB M p h) 0 (unitPredB (f1MB M p h) 0) s
                 [some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)]
                 (s ++ [Ev.send 0 ⟨0, lbl, 0⟩ ch false none]) 1 :=
