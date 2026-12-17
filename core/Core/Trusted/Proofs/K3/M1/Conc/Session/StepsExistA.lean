@@ -265,7 +265,7 @@ theorem msgPayload_step_sess {M : CodeModel} {txt : String}
     exact F.instrMsg
   have hexec := @Exec.msgPayload h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
     (h.dur (.msgPayload 2 1) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.msgPayload 2 1))) u.wallTimeline 2 1
+      (ctlView (u.ctl 0) (.msgPayload 2 1))) u.wallTimeline 5 1
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
@@ -311,7 +311,7 @@ theorem jump_step_sess {M : CodeModel} {txt : String}
     exact F.instrJump
   have hexec := @Exec.jump h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
     (h.dur (.jump 5) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 5))) u.wallTimeline 2
+      (ctlView (u.ctl 0) (.jump 5))) u.wallTimeline 5
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   exact ⟨_, _, _, v, hstep, hinv, hpcv⟩
 
