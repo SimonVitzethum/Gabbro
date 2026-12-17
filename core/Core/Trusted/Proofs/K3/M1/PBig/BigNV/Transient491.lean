@@ -103,7 +103,7 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     simp only [elaborateStmt, elaborateOperand] at hh
     exact hh
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
-      {u.ctl 0 with pc := (u.ctl 0).pc}
+      (u.ctl 0)
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step] :=
     ⟨_, _, Transient.step hinstr (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr hc; cases hc)
       (@Exec.const h u.ref 0 _ _ u.wallTimeline 5 1) Transient.stop⟩
@@ -168,11 +168,12 @@ theorem k3m1_nv491_big_redirect {M : CodeModel} (hM : M.elaborate = elaborateTex
     simp only [elaborateStmt, elaborateOperand] at hh
     exact hh
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
-      {u.ctl 0 with pc := (u.ctl 0).pc}
+      (u.ctl 0)
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds'
       [.redirect ((u.ctl 0).pc + 1), .step] := by
-    have hinstr2' : (M.code p_big).instr ((u.ctl 0).pc + 1) =
+    have hinstr2' : (M.code p_big).instr ({u.ctl 0 with pc := (u.ctl 0).pc + 1}.pc) =
         some (.arith .div 6 5 5) := by
+      show (M.code p_big).instr ((u.ctl 0).pc + 1) = some (.arith .div 6 5 5)
       rw [hpcu]
       exact hinstr2
     exact ⟨_, _, Transient.redirect ((u.ctl 0).pc + 1)
@@ -224,7 +225,7 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
     simp only [elaborateStmt, elaborateOperand] at hh
     exact hh
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
-      {u.ctl 0 with pc := (u.ctl 0).pc}
+      (u.ctl 0)
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.alloc 0] :=
     ⟨_, _, Transient.alloc 0 hinstr Transient.stop⟩
   obtain ⟨w', ds', htrans⟩ := htrans
@@ -280,10 +281,11 @@ theorem k3m1_nv491_big_forward {M : CodeModel} (hM : M.elaborate = elaborateText
     simp only [elaborateStmt, elaborateOperand] at hh
     exact hh
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 2
-      {u.ctl 0 with pc := (u.ctl 0).pc}
+      (u.ctl 0)
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step, .forward 0] := by
-    have hinstr23' : (M.code p_big).instr ((u.ctl 0).pc + 1) =
+    have hinstr23' : (M.code p_big).instr ((u.ctl 0).next.pc) =
         some (.load 3 1 3 .sc 0 1) := by
+      show (M.code p_big).instr ((u.ctl 0).pc + 1) = some (.load 3 1 3 .sc 0 1)
       rw [hpcu]
       exact hinstr23
     exact ⟨_, _, Transient.step hinstr22 (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr hc; cases hc)
