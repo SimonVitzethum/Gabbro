@@ -81,43 +81,43 @@ theorem sjInstrTable_of_F {C : Code} (hF : SjInstrTableF C) : SjInstrTable C := 
     rw [sj_instr2 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inl ⟨rfl, rfl⟩))
+    exact Or.inr (Or.inl ⟨rfl, rfl⟩)
   by_cases h6 : pc = 6
   · subst h6
     rw [sj_instr3 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+    exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
   by_cases h7 : pc = 7
   · subst h7
     rw [sj_instr4 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
   by_cases h8 : pc = 8
   · subst h8
     rw [sj_instr5 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
   by_cases h9 : pc = 9
   · subst h9
     rw [sj_instr6 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
   by_cases h10 : pc = 10
   · subst h10
     rw [sj_instr7 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))
   by_cases h11 : pc = 11
   · subst h11
     rw [sj_instr8 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))
   by_cases h12 : pc = 12
   · subst h12
     rw [sj_instr9 hF] at hi
@@ -129,7 +129,7 @@ theorem sjInstrTable_of_F {C : Code} (hF : SjInstrTableF C) : SjInstrTable C := 
     rw [sj_instr10 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, rfl⟩))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))))))
   · have hh := hF pc
     simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte, ite_false] at hh
     rw [hh] at hi
@@ -185,7 +185,7 @@ theorem thread_append_finish_tick {C : Code} {hw : Hw} {c : Nat} {L : List Ev}
     · rfl
     · exact htk
     · exact hderTouch
-    exact Or.inr (⟨rfl, rfl⟩))
+  · exact Or.inr ⟨p, { p with w := cellFold p.cell L }, h0, rfl, rfl, rfl, rfl, rfl, rfl,
       rfl, fun ht' => by rw [htk] at ht'; cases ht'⟩
 
 /-- Finishing a ticked owed instruction: its touch extends the thread. -/
