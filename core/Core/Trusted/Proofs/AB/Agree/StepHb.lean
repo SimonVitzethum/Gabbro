@@ -364,7 +364,7 @@ theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h 
     intro hs
     cases st with
     | grant c' d' cap a' shp' => cases hs <;> exact ⟨cap, a', shp', Or.inl rfl⟩
-    | share c' d' cap shp' => cases hs <;> exact ⟨cap, none, 0, Or.inr ⟨shp', rfl⟩⟩
+    | share c' d' cap shp2 => cases hs <;> exact ⟨cap, none, 0, Or.inr ⟨shp2, rfl⟩⟩
     | _ => cases hs
 
 /-- A forced exit of the reading is one of the run, of the same context. -/
