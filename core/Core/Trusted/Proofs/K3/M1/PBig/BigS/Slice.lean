@@ -58,7 +58,8 @@ theorem big_slice_allocFree1 (k : Nat) (hk : k < 17) :
 /-- Slice of the `AllocFail` segment. -/
 theorem big_slice_allocFail (k : Nat) (hk : k < 5) :
     bigTemplate[bigOffAllocFail + k]? = (bigAllocFailSegT bigOffAllocFail)[k]? := by
-  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1].flatten).length =
+  have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap,
+      bigAllocFreeSegT bigOffAllocFree1].flatten).length =
       bigOffAllocFail := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
       bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigOffAllocFail] <;> omega
@@ -71,7 +72,8 @@ theorem big_slice_access (k : Nat) (hk : k < 22) :
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail].flatten).length = bigOffAccess := by
     simp only [List.length_flatten, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length, bigOffAccess] <;>
+      bigBranchSegT_length, bigCryptoWrapSegT_length, bigAllocFreeSegT_length,
+      bigAllocFailSegT_length, bigOffAccess] <;>
       omega
   simp only [bigTemplate]
   exact big_slice_flatten hpre (by rw [bigAccessSegT_length]; exact hk)
