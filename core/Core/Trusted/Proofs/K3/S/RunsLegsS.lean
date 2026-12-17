@@ -222,6 +222,7 @@ theorem tr_access_none {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       | flushDone k a => simp only [STrace.access, h]
       | wait k => simp only [STrace.access, h]
       | offer k n => simp only [STrace.access, h]
+      | stopNow j k => simp only [STrace.access, h]
 
 /-- No step of a trace allocates for the image of `p0`. -/
 theorem tr_alloc_false {tr : S.STrace} : ∀ {c base size label : Nat},

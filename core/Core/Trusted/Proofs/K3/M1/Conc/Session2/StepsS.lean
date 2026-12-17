@@ -56,7 +56,8 @@ theorem callState_threads0 {hw : S.SHw} {s : S.SState} {t : S.Thread} {r : Nat}
 theorem step_exec_movRI {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     {s : S.SState} {t : S.Thread} {d : S.GReg} {imm : Nat} (himm : imm < 2 ^ 64)
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
-    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRI d imm)) :
+    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRI d imm))
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip) (stepState s (t.set d imm).next) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem, s.durable,
@@ -71,14 +72,15 @@ theorem step_exec_movRI {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some
         show ((t.set d imm).next).buf.length ≤ 1
         simp only [S.Thread.next, S.Thread.set, hbufT]
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
-        rcases h with h | h <;> cases h)
+        rcases h with h | h <;> cases h) hstopn
   exact hstep
 
 /-- An exec step of the payload move `movRR rdx rax` of thread `0` on S. -/
 theorem step_exec_movRR {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     {s : S.SState} {t : S.Thread}
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
-    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRR .rdx .rax)) :
+    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRR .rdx .rax))
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       (stepState s (t.set .rdx (t.reg .rax)).next) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
@@ -92,16 +94,17 @@ theorem step_exec_movRR {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some
         show ((t.set .rdx (t.reg .rax)).next).buf.length ≤ 1
         simp only [S.Thread.next, S.Thread.set, hbufT]
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
-        rcases h with h | h <;> cases h)
+        rcases h with h | h <;> cases h) hstopn
   exact hstep
 
 /-- The wait step at the blocking input call `0` of thread `0` on S. -/
 theorem step_wait {img : S.SImage} {hw : S.SHw}
     {s : S.SState} {t : S.Thread}
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
-    (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0) :
+    (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0)
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.wait 0) (stepState s { t with blocked := true }) :=
-  S.SStep.wait hth hdone hcode (by rw [hrax]; rfl) hblocked
+  S.SStep.wait hth hdone hcode (by rw [hrax]; rfl) hblocked hstopn
 
 /-- The outside offer step at the blocking input call `0` of thread `0` on S. -/
 theorem step_offer {img : S.SImage} {hw : S.SHw}
