@@ -483,4 +483,114 @@ theorem sysStep_sendLive_erfuellbar :
     SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (by decide) hsender rfl,
     0, 1, 0, by decide, by decide, rfl, rfl⟩
 
+
+/-- Code: send question `0`, set register `0` to `1`, send again (now question `1`). -/
+def swapCode : Code :=
+  { instr := fun pc => if pc = 0 then some (.send 0 1 0 0 false none)
+      else if pc = 1 then some (.const 0 1)
+      else if pc = 2 then some (.send 0 1 0 0 false none) else none, entry := fun _ => 0 }
+
+/-- A start state of `swapCode` with context `0` running and none ended. -/
+def swapState : CSys :=
+  { ref := { State.empty (fun _ => 0) with started := fun _ => true },
+    ctl := fun c => Ctl.init swapCode c, uarch := fun _ => 0, timeline := [] }
+
+/-- Without the `authenticLink` row the wire may deliver linked messages out of order: the two
+    sends of the swap program (questions `0`, then `1`) are delivered `1` before `0`, so the
+    delivered sequence does not walk the session the sends were made in. -/
+theorem swapWire_refutable :
+    ∃ (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv),
+      state 0 = ((fun _ => swapState), []) ∧
+      (∀ t, SysStep (fun k => if k = 0 then swapCode else sendCode) (fun _ => probDecl [])
+        (fun _ => plainHw) 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] (state t) (label t) (state (t + 1))) ∧
+      label 3 1 = some (.env (.recv 0 ⟨1, 0, 0⟩)) ∧
+      label 4 1 = some (.env (.recv 0 ⟨0, 0, 0⟩)) ∧
+      walksSession [(0, false, 0, 1), (1, false, 1, 0)] 0 [(false, 1), (false, 0)] = false := by
+  have hfin0 : ¬ CodeFinal (probDecl []) swapState := by
+    intro hfin
+    exact Bool.false_ne_true (hfin 0 rfl rfl)
+  obtain ⟨v1, d0, c0, w0, hv1⟩ : ∃ v d cell w,
+      CStep swapCode (probDecl []) plainHw swapState
+        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v :=
+    ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
+      (u := swapState) (c := 0) (i := .send 0 1 0 0 false none) hfin0 rfl rfl rfl rfl
+      (Exec.send 0 1 0 0 false none)⟩
+  have hfin1 : ¬ CodeFinal (probDecl []) v1 := by
+    intro hfin
+    exact Bool.false_ne_true (hfin 0 (by cases hv1; rfl) (by cases hv1; rfl))
+  obtain ⟨v2, d1, c1, w1, hv2⟩ : ∃ v d cell w,
+      CStep swapCode (probDecl []) plainHw v1
+        (some (.act 0 none false d cell w true)) v :=
+    ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
+      (u := v1) (c := 0) (i := .const 0 1) hfin1 rfl rfl rfl rfl (Exec.const 0 1)⟩
+  have hfin2 : ¬ CodeFinal (probDecl []) v2 := by
+    intro hfin
+    exact Bool.false_ne_true (hfin 0 (by cases hv2; rfl) (by cases hv2; rfl))
+  obtain ⟨v3, d2, c2, w2, hv3⟩ : ∃ v d cell w,
+      CStep swapCode (probDecl []) plainHw v2
+        (some (.act 0 (some (.send 0 ⟨1, 0, 0⟩ 0 false none)) true d cell w false)) v :=
+    ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
+      (u := v2) (c := 0) (i := .send 0 1 0 0 false none) hfin2 rfl rfl rfl rfl
+      (Exec.send 0 1 0 0 false none)⟩
+  have hfinR : ¬ CodeFinal (probDecl []) swapState := hfin0
+  have houtside : ∀ (m : Msg) (u : CSys), u = swapState →
+      OutsideStep (probDecl []) plainHw plainHw.confined plainHw.faults plainHw.crashes
+        swapState.ref (.recv 0 m) := by
+    intro m u hu
+    subst hu
+    exact ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩
+  obtain ⟨r1, hr1⟩ : ∃ v, CStep sendCode (probDecl []) plainHw swapState
+      (some (.env (.recv 0 ⟨1, 0, 0⟩))) v :=
+    ⟨_, CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
+      (u := swapState) (r := .recv 0 ⟨1, 0, 0⟩) (Or.inl hfinR)
+      (houtside ⟨1, 0, 0⟩ swapState rfl)⟩
+  obtain ⟨r2, hr2⟩ : ∃ v, CStep sendCode (probDecl []) plainHw r1
+      (some (.env (.recv 0 ⟨0, 0, 0⟩))) v :=
+    ⟨_, CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
+      (u := r1) (r := .recv 0 ⟨0, 0, 0⟩) (Or.inl (by
+        intro hfin
+        exact Bool.false_ne_true (hfin 0 (by cases hr1; rfl) (by cases hr1; rfl))))
+      (by cases hr1; exact ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)⟩
+  refine ⟨fun t => if t = 0 then ((fun _ => swapState), [])
+      else if t = 1 then (upd (fun _ => swapState) 0 v1, [(1, 0, ⟨0, 0, 0⟩)])
+      else if t = 2 then (upd (upd (fun _ => swapState) 0 v1) 0 v2, [(1, 0, ⟨0, 0, 0⟩)])
+      else if t = 3 then (upd (upd (upd (fun _ => swapState) 0 v1) 0 v2) 0 v3,
+        [(1, 0, ⟨0, 0, 0⟩), (1, 0, ⟨1, 0, 0⟩)])
+      else if t = 4 then (upd (fun _ => swapState) 1 r1, [(1, 0, ⟨0, 0, 0⟩)])
+      else (upd (fun _ => swapState) 1 r2, []),
+    fun t => if t = 0 then only 0 (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d0 c0 w0 false))
+      else if t = 1 then only 0 (some (.act 0 none false d1 c1 w1 true))
+      else if t = 2 then only 0 (some (.act 0 (some (.send 0 ⟨1, 0, 0⟩ 0 false none)) true d2 c2 w2 false))
+      else if t = 3 then only 1 (some (.env (.recv 0 ⟨1, 0, 0⟩)))
+      else if t = 4 then only 1 (some (.env (.recv 0 ⟨0, 0, 0⟩)))
+      else fun _ => none,
+    rfl, ?_, rfl, rfl, rfl⟩
+  intro t
+  interval_cases t
+  · simp only []
+    refine SysStep.sendIns (by decide) hv1 ?_
+    exact rfl
+  · simp only []
+    refine SysStep.solo (by decide) hv2 ?_ ?_
+    · rfl
+    · intro h
+      cases h
+  · simp only []
+    refine SysStep.sendIns (by decide) hv3 ?_
+    exact rfl
+  · simp only []
+    refine SysStep.deliverBuf (by decide) (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ rfl hr1
+    intro h
+    cases h
+  · simp only []
+    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ ?_ hr2
+    · intro h
+      cases h
+    · cases hr1
+      rfl
+  · simp only [show ¬ ((t : Nat) = 0) by omega, show ¬ ((t : Nat) = 1) by omega,
+      show ¬ ((t : Nat) = 2) by omega, show ¬ ((t : Nat) = 3) by omega,
+      show ¬ ((t : Nat) = 4) by omega, ↓reduceIte]
+    exact SysStep.wait
+
 end Gabbro.Core.Ref
