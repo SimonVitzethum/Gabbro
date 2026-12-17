@@ -86,7 +86,7 @@ theorem occursTemporal : Temporal occursX := by
     | free cf hf df shp =>
       obtain ⟨h1, h2⟩ := huses
       rcases uniqFree i cf hf df shp hev with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
-        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
         ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
       · subst h1
         subst h2
@@ -105,9 +105,6 @@ theorem occursTemporal : Temporal occursX := by
         exact ⟨holdsH196free, liveH196at45⟩
       · subst h1
         subst h2
-        exact ⟨holdsHpRfree, liveHpAt46⟩
-      · subst h1
-        subst h2
         exact ⟨holdsHkeyFree, liveHkeyAt47⟩
       · subst h1
         subst h2
@@ -123,10 +120,13 @@ theorem occursTemporal : Temporal occursX := by
     | grant _ _ _ _ => cases huses
     | quarantine cq hq =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine i cq hq hev
-      subst h1
-      subst h2
-      exact ⟨holdsHqQuar, liveHqat19⟩
+      rcases uniqQuarantine i cq hq hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHqQuar, liveHqat19⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHpRquar, liveHpAt46⟩
     | endCtx _ => cases huses
     | spawn _ _ _ => cases huses
     | join _ _ => cases huses
