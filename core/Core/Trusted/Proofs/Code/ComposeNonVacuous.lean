@@ -480,7 +480,7 @@ theorem sysStep_sendLive_erfuellbar :
       sendState.ref (.recv 0 ⟨0, 0, 0⟩) from ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)
   exact ⟨fun _ => sendCode, fun _ => probDecl [], fun _ => plainHw, 2,
     [⟨0, 1, 0, 0, 0, 0, 0, 0⟩], (fun _ => sendState, []), _, _,
-    SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (1 : Nat) < 2 by decide) hsender rfl,
+    SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (0 : Nat) < 2 by decide) hsender rfl,
     0, 1, 0, by decide, by decide, rfl, rfl⟩
 
 
@@ -550,7 +550,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
   · simp only []
     refine SysStep.sendIns (by decide) hv4 ?_
     exact rfl
-  · simp only []
+  · simp only [↓reduceIte]
     refine SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 1⟩) (show (1 : Nat) < 2 by decide)
       (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ ?_ ?_
     · intro h
@@ -558,7 +558,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
     · exact hend0
     · rw [hqlab] at hr1 ⊢
       exact hr1
-  · simp only []
+  · simp only [↓reduceIte]
     refine SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (1 : Nat) < 2 by decide)
       (List.mem_singleton_self _) rfl ?_ hr1en ?_
     · intro h
