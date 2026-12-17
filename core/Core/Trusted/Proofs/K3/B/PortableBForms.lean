@@ -168,7 +168,7 @@ theorem ofList_wellFormed_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Optio
     simp only [ofList_event] at h ⊢
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ |
       ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
-      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩, hj, _, _⟩ |
+      ⟨c, h, d, sz, a, shf, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _, _⟩, sha, hj, _, _⟩ |
       ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
     · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
@@ -234,7 +234,7 @@ theorem forms_mca {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)
 theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     (hforms : ∀ e ∈ evs, YEvForm e) : Runtime (Execution.ofList evs dom dur) := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
-      {ly : Nat → Option (Nat × Nat)},
+      {ly : Nat → Option (Nat × Nat)} {shp : Nat},
       (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => forms_no_alloc hforms hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
@@ -251,10 +251,10 @@ theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
     fun hk => forms_no_lockAcquire hforms hk
   have hwf := ofList_wellFormed_forms (dom := dom) (dur := dur) hforms
   refine ⟨⟨fun a b s g o l k p hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-    by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
+    by obtain ⟨c, du, ly, _, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ _ ha _ =>
       (hnoAlloc ha).elim,
     ?_, fun j hh e a d w hj => (hnoAcc hj).elim,
     fun i j c c' l r r' hi => (hnoAcq hi).elim,
