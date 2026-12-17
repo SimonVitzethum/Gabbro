@@ -26,6 +26,10 @@ theorem genCapRangeB_ge {base pc K : Nat} (h : GenCapRangeB base pc K) :
   rcases h with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> omega
 theorem linkPairB_ge {base pc K st : Nat} (h : LinkPairB base pc K st) :
     base + 1 ≤ pc := by
+  unfold LinkPairB at h
+  rcases h with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+    | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+    | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
 theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
     GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) := by
   intro K hK lb _
@@ -61,7 +65,6 @@ theorem genCapRangeB_succ4 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 4) :
   unfold GenCapRangeB at h
   unfold GenCapRangeB
   omega
-
 theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
     (pc + 1 = base + 9 ∧ K = 2 ∧ st = 8) ∨ (pc + 1 = base + 12 ∧ K = 3 ∧ st = 8) ∨
     (pc + 1 = base + 24 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = base + 31 ∧ K = 1 ∧ st = 8) ∨
@@ -74,7 +77,6 @@ theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
   unfold LinkPairB at h
   unfold LinkPairB
   omega
-
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
     body address (a jump or a taken branch). -/
 theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
@@ -104,7 +106,6 @@ theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact Or.inl rfl
     | exact Or.inr ⟨_, rfl, Or.inl rfl⟩
     | exact Or.inr ⟨_, rfl, Or.inr ⟨_, rfl⟩⟩
-
 /-- A silent step of `p_big` keeps the generation facts (address quarter a$). -/
 theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -359,7 +360,6 @@ theorem genB_silent_c {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
              omega
              assumption)
       · exact absurd hpp (by unfold LinkPairB; omega)
-
 /-- A silent step of `p_big` keeps the generation facts (address quarter d$). -/
 theorem genB_silent_d {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
