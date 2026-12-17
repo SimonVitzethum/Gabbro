@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
   the ending bound of `k3m1_ends_probGuaranteesS` keeps that probability below `1`.
 -/
 
-/-- One S hardware choice admitted by the rows `[7, 7, 3]` of `p_ends`, with a
+/-- One S hardware choice admitted by the rows `[7, 3, 18]` of `p_ends`, with a
     one-store buffer bound and no faults, crashes or cpu faults. -/
 theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate) :
@@ -33,7 +33,7 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
     pageBytes := 4096, confined := fun _ => false } with hwdef
-  have hrows : M.rowsOfS p_ends = [7, 7, 3] := by
+  have hrows : M.rowsOfS p_ends = [7, 3, 18, 17] := by
     simp only [CodeModel.rowsOfS, ends_rowsOf hE]
   have hcode17 : ∀ a, 17 ≤ a → (M.simage p_ends).code a = none := by
     intro a ha
@@ -71,15 +71,15 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi10⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi15⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi12⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl <;> omega
   · constructor

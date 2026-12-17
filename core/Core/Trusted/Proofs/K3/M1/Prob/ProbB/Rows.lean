@@ -21,7 +21,7 @@ open Gabbro.Core.Goal.M1.FamB
 
 /-- The rows of `p_ends`: rows `7` and `3`. -/
 theorem pEnds_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_ends = [7, 3] := by
+    M.rowsOf p_ends = [7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_ends).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_ends).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_ends).instr pc = some (.wrap k d)) ∨
@@ -46,7 +46,7 @@ theorem pEnds_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_term`: rows `7` and `3`. -/
 theorem pTerm_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_term = [7, 3] := by
+    M.rowsOf p_term = [7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_term).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_term).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_term).instr pc = some (.wrap k d)) ∨
@@ -72,7 +72,7 @@ theorem pTerm_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_priv`: the blind rows `5` and `15`, then `7` and `3`. -/
 theorem pPriv_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_priv = [5, 15, 7, 3] := by
+    M.rowsOf p_priv = [5, 15, 7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_priv).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_priv).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_priv).instr pc = some (.wrap k d)) ∨
@@ -107,7 +107,7 @@ theorem pPriv_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_guess`: the blind rows `5` and `15`, then `7` and `3`. -/
 theorem pGuess_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_guess = [5, 15, 7, 3] := by
+    M.rowsOf p_guess = [5, 15, 7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_guess).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_guess).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_guess).instr pc = some (.wrap k d)) ∨

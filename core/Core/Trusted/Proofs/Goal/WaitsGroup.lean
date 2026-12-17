@@ -77,7 +77,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
   have hrows : waitModel.rowsOf p = [7, 3] := by
     simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
       List.append_nil, List.cons_append, List.nil_append]
-  have hrowsS : waitModel.rowsOfS p = [7, 7, 3] := by
+  have hrowsS : waitModel.rowsOfS p = [7, 3, 18] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hplat : h.PlatformOk := by
     refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩

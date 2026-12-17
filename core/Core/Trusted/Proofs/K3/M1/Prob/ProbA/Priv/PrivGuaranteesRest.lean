@@ -314,7 +314,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
 /-- The rows `p_priv` selects: the blind-host rows `5` and `15` (from
     `os 1`), and the forced rows `7` and `3`. -/
 theorem priv_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_priv = [5, 15, 7, 3] := by
+    M.rowsOf p_priv = [5, 15, 7, 3, 18, 17] := by
   have hcode : M.code p_priv = elaborateText p_priv := priv_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_priv).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_priv).instr pc = some (.crypto k n pu al)) ∨

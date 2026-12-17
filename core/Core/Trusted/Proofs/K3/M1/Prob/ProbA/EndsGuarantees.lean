@@ -87,7 +87,7 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
 
 /-- The rows `p_ends` selects: the forced rows `7` and `3` only. -/
 theorem ends_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_ends = [7, 3] := by
+    M.rowsOf p_ends = [7, 3, 18, 17] := by
   have hcode : M.code p_ends = elaborateText p_ends := ends_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_ends).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_ends).instr pc = some (.crypto k n pu al)) ∨

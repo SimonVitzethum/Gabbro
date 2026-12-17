@@ -252,7 +252,7 @@ theorem f1_blind_false_of_os_zero {p : String} (hos : osOfText p = 0) :
   rfl
 
 theorem pDet_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_det = [7, 3] := by
+    M.rowsOf p_det = [7, 3, 18] := by
   have hf : (Decl.ofText p_det).faults = none := by
     simp only [p_det, decl_faults_printTextOf pDet_declPrintable pDet_textOk pDet_ne]
     simp only [pDetD]
@@ -267,7 +267,7 @@ theorem pDet_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q
   rfl
 
 theorem pShare_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_share = [7, 3] := by
+    M.rowsOf p_share = [7, 3, 18] := by
   have hf : (Decl.ofText p_share).faults = none := by
     simp only [p_share, decl_faults_printTextOf pShare_declPrintable pShare_textOk pShare_ne]
     simp only [pShareD]
@@ -282,7 +282,7 @@ theorem pShare_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
   rfl
 
 theorem pSecret_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_secret = [7, 3] := by
+    M.rowsOf p_secret = [7, 3, 18] := by
   have hf : (Decl.ofText p_secret).faults = none := by
     simp only [p_secret, decl_faults_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne]
     simp only [pSecretD]
@@ -297,7 +297,7 @@ theorem pSecret_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
   rfl
 
 theorem pFault_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_fault = [7] := by
+    M.rowsOf p_fault = [7, 18] := by
   have hf : ¬ (Decl.ofText p_fault).faults = none := by
     rw [pFault_decl]
     exact Option.some_ne_none _
@@ -310,7 +310,7 @@ theorem pFault_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
     if_neg hfM, List.nil_append, List.append_nil]
 
 theorem pBlind_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_blind = [5, 15, 7, 3] := by
+    M.rowsOf p_blind = [5, 15, 7, 3, 18] := by
   have hf : (Decl.ofText p_blind).faults = none := by
     simp only [p_blind, decl_faults_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne]
     simp only [pBlindD]

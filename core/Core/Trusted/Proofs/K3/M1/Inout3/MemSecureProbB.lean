@@ -150,7 +150,7 @@ theorem k3m1_mem_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- The probabilistic guarantees over B for `p_mem` are vacuous. -/
 theorem k3m1_memFam_probGuaranteesB {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom txt) := by
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
@@ -214,7 +214,7 @@ theorem k3m1_memFam_faultsMaskedB {M : CodeModel} {txt : String} {base : Nat}
 theorem k3m1_mem_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_mem h → h.cpuFaults = false → ∀ ℓ,
     ProbGuaranteesB (M.execsB p_mem h) (M.decl p_mem) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom p_mem) :=
+      h.isolated h.freshRandom ℓ (M.initDom p_mem) :=
   fun h _ _ ℓ => k3m1_memFam_probGuaranteesB (memFacts_p_mem hE) ℓ
 
 end Gabbro.Core.Goal.M1.Inout

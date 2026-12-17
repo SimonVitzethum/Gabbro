@@ -24,9 +24,9 @@ theorem scontract_eq_generic {M : CodeModel} {p : String}
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some]
   rfl
 
-/-- A hardware admitting the rows `[7, 7, 3]` has no processor fault and no memory fault. -/
+/-- A hardware admitting the rows `[7, 3, 18]` has no processor fault and no memory fault. -/
 theorem hwOkS_facts {M : CodeModel} {p : String} {hw : S.SHw}
-    (hrows : M.rowsOfS p = [7, 7, 3]) (hhw : M.hwOkS p hw) :
+    (hrows : M.rowsOfS p = [7, 3, 18]) (hhw : M.hwOkS p hw) :
     hw.cpuFaults = false ∧ hw.faults = false ∧ (∃ n, hw.bufLimit = some n) := by
   obtain ⟨h, hrowsH, -, -, -, -, -, -, -, hfail1, -, -, -, -, -, -, -, hcpu, hbuf, -, -⟩ := hhw
   have h3 : h.faults = false :=

@@ -169,7 +169,7 @@ theorem r433Template_kind : ∀ i ∈ r433Template.map Prod.fst, RegInstr i := b
   · exact Or.inl ⟨.rax, 4, lt_two_pow64 4 (by omega), rfl⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
 
-/-- One S hardware choice admitted by the rows `[7, 7, 3]` of `r433`. -/
+/-- One S hardware choice admitted by the rows `[7, 3, 18]` of `r433`. -/
 theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms r433 = [r433]) (ht : M.srules.template r433 = r433Template) :
     ∃ hw, M.hwOkS r433 hw ∧ hw.cpuFaults = false ∧ hw.faults = false ∧
@@ -181,7 +181,7 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
     pageBytes := 4096, confined := fun _ => false } with hwdef
-  have hrows : M.rowsOfS r433 = [7, 7, 3] := by
+  have hrows : M.rowsOfS r433 = [7, 3, 18] := by
     simp only [CodeModel.rowsOfS, r433_rowsOf hE]
   have hcode5 : ∀ a, 5 ≤ a → (M.simage r433).code a = none := by
     intro a ha
@@ -221,15 +221,15 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi10⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi15⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi12⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl <;> omega
   · constructor

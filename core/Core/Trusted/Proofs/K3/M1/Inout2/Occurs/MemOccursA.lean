@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 
 /-- The selected rows of `p_mem` are `7` and `3`. -/
 theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_mem = [7, 3] := by
+    M.rowsOf p_mem = [7, 3, 18] := by
   have F := memFacts_p_mem hE
   have hno : ¬ ((∃ pc r k d pu, (M.code p_mem).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_mem).instr pc = some (.crypto k n pu al)) ∨
@@ -54,7 +54,7 @@ theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem rowsHold_mem_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_mem h := by
   obtain ⟨h0, hh0⟩ := p0_rowsHold_witness
-  have hrows : M.rowsOf p_mem = [7, 3] := rowsOf_mem hE
+  have hrows : M.rowsOf p_mem = [7, 3, 18] := rowsOf_mem hE
   have hblind : h0.blindHost =
       ((S.osCatalogue (osOfText p_mem)).map fun c => c.io.blind).getD false := by
     have h0b := hh0.2.2

@@ -359,7 +359,7 @@ theorem pSpawnJoin_code_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows `p_spawnjoin` selects under an elaboration pinning: the forced rows `7` and `3`. -/
 theorem pSpawnJoin_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_spawnjoin = [7, 3] := by
+    M.rowsOf p_spawnjoin = [7, 3, 18] := by
   have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_spawnjoin).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_spawnjoin).instr pc = some (.crypto k n pu al)) ∨

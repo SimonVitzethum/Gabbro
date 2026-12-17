@@ -279,7 +279,7 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
     ∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ Trace (M.step p h) (M.init p) tr ∧
       ¬ (M.readOf p tr).SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
       ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside
-        h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ := by
+        h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated h.freshRandom ℓ := by
   have hF : F1Facts (M.code p_secret) (M.decl p_secret) 1 0 0 :=
     f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1
   have hu0 : F1Inv (M.decl p_secret) 1 (M.init p_secret) :=

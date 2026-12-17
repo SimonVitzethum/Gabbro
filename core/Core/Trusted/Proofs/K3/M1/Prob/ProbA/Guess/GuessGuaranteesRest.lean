@@ -197,7 +197,7 @@ theorem guess_instr_cases : ∀ pc i, (elaborateText p_guess).instr pc = some i 
 /-- The rows `p_guess` selects: the blind-host rows `5` and `15` (from
     `os 1`), and the forced rows `7` and `3`. -/
 theorem guess_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_guess = [5, 15, 7, 3] := by
+    M.rowsOf p_guess = [5, 15, 7, 3, 18, 17] := by
   have hcode : M.code p_guess = elaborateText p_guess := guess_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_guess).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_guess).instr pc = some (.crypto k n pu al)) ∨
