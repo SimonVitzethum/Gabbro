@@ -205,7 +205,8 @@ theorem k3m1_nv228_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r0).ref.dom 0))) (ctlView ((M.init r0).ctl 0) (.const 1 99999))) false,
         .touch 0 cell1 w1]).cells noCap.loc = some cell ∧
       noCap.loc ≤ 99999 ∧
-      cell.layout (99999 - noCap.loc) = some (0, 1) ∧ (false = true → cell.exec = false) :=
+      cell.layout (99999 - noCap.loc) = some (0, 1) ∧ (false = true → cell.exec = false) ∧
+      0 < 1 ∧ 99999 - noCap.loc + 1 ≤ cell.size :=
     h21 2 (r0LoadStep d2) (by rfl)
   obtain ⟨cell, hcell, -, -, -⟩ := h0
   rw [hcells] at hcell
