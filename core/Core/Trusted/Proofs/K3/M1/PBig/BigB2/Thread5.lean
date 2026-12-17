@@ -18,9 +18,9 @@ open Gabbro.Core.Axiomatic
 end Gabbro.Core.Goal.M1.BigB
 theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
-    (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
+    (hgenB : GenB x n t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c n (t.atJoin (M.code p_big).joinAt) ins t') (h1 : pBigBase + 74 ≤ t.pc) (hpcr : t.pc < pBigBase + 93) :
-    GenB x t'.pc t' := by
+    GenB x n t'.pc t' := by
   rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -97,9 +97,9 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
 
 theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
-    (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
+    (hgenB : GenB x n t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c n (t.atJoin (M.code p_big).joinAt) ins t') (h1 : pBigBase + 93 ≤ t.pc) (hpcr : t.pc < pBigBase + 111) :
-    GenB x t'.pc t' := by
+    GenB x n t'.pc t' := by
   rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -176,9 +176,9 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
 
 theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
-    (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
+    (hgenB : GenB x n t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c n (t.atJoin (M.code p_big).joinAt) ins t') (h1 : pBigBase + 111 ≤ t.pc) (hpcr : t.pc < pBigBase + 130) :
-    GenB x t'.pc t' := by
+    GenB x n t'.pc t' := by
   rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -255,9 +255,9 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
 
 theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
-    (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
+    (hgenB : GenB x n t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c n (t.atJoin (M.code p_big).joinAt) ins t') (h1 : pBigBase + 130 ≤ t.pc) :
-    GenB x t'.pc t' := by
+    GenB x n t'.pc t' := by
   rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -334,9 +334,9 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
 
 theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
-    (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
+    (hgenB : GenB x n t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c n (t.atJoin (M.code p_big).joinAt) ins t') :
-    GenB x t'.pc t' := by
+    GenB x n t'.pc t' := by
   by_cases h1 : t.pc < pBigBase + 19
   · exact genB_silent_1 F hgenB hins hs h1
   · by_cases h2 : t.pc < pBigBase + 37
@@ -361,13 +361,13 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     (hpw0 : hw.pageWords ≠ 0) {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0)
     {c : Ctx} {t t' : TCtl} {ins : Instr}
     {evs : List (Nat × Ev)} {dm w : Nat}
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hgenB : GenB x t.pc t)
+    (ht : BInv (M.code p_big) PBigPcFacts t) (hgenB : GenB x (nextIndex x evs) t.pc t)
     (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c (nextIndex x evs) (t.atJoin (M.code p_big).joinAt) ins t')
     (ih : evs.Pairwise (fun p q => p.1 < q.1) →
       BInv (M.code p_big) PBigPcFacts
       { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } →
-      GenB x { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }.pc
+      GenB x (nextIndex x evs) { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }.pc
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2) :
     evs.Pairwise (fun p q => p.1 < q.1) →
@@ -385,7 +385,7 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
       · exact hqN
       · have hlt := (List.pairwise_cons.mp hincr).1 q hq'
         omega
-  have hgen' : GenB x t'.pc t' := genB_silent F hgenB hins hs
+  have hgen' : GenB x (nextIndex x evs) t'.pc t' := genB_silent F hgenB hins hs
   have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 hshape0 t ins
     (nextIndex x evs) (nextIndex x evs) c ht hgenB hins hnN).1
   exact ih hincr (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
