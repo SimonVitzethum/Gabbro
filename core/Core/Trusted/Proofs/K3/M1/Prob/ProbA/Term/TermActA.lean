@@ -9,7 +9,7 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 theorem term_act_ask {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 3)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 7)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
