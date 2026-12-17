@@ -1,10 +1,14 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Advance
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3b
 
 @[expose] public section
 
@@ -57,7 +61,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega)
       obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
       obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ :=
-        pBig_cond_0 hM hu (by omega)
+        pBig_cond_0a hM hu (by omega)
       have hstepM : ∀ {s t : CSys} {e : Option CEv},
           CStep (M.code p_big) (M.decl p_big) h s e t → M.step p_big h s e t :=
         fun hs => hs
@@ -106,13 +110,21 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       ((M.code p_big).instr (u.ctl 0).pc ≠ some .stop) ∧
       ((u.ctl 0).pc = pBigBase + 1 →
         ∃ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t)) := by
+      by_cases hr0 : (u.ctl 0).pc ≤ pBigBase + 3
+      · exact pBig_cond_0a hM hu hr0
       by_cases hr1 : (u.ctl 0).pc ≤ pBigBase + 6
-      · exact pBig_cond_0 hM hu hr1
-      by_cases hr2 : (u.ctl 0).pc ≤ pBigBase + 12
-      · exact pBig_cond_1 hM hu (by omega) hr2
-      by_cases hr3 : (u.ctl 0).pc ≤ pBigBase + 18
-      · exact pBig_cond_2 hM hu (by omega) hr3
-      · exact pBig_cond_3 hM hu (by omega) (by omega)
+      · exact pBig_cond_0b hM hu (by omega) hr1
+      by_cases hr2 : (u.ctl 0).pc ≤ pBigBase + 9
+      · exact pBig_cond_1a hM hu (by omega) hr2
+      by_cases hr3 : (u.ctl 0).pc ≤ pBigBase + 12
+      · exact pBig_cond_1b hM hu (by omega) hr3
+      by_cases hr4 : (u.ctl 0).pc ≤ pBigBase + 15
+      · exact pBig_cond_2a hM hu (by omega) hr4
+      by_cases hr5 : (u.ctl 0).pc ≤ pBigBase + 18
+      · exact pBig_cond_2b hM hu (by omega) hr5
+      by_cases hr6 : (u.ctl 0).pc ≤ pBigBase + 21
+      · exact pBig_cond_3a hM hu (by omega) hr6
+      · exact pBig_cond_3b hM hu (by omega) (by omega)
     obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ := hcond
     have hstepM : ∀ {s t : CSys} {e : Option CEv},
         CStep (M.code p_big) (M.decl p_big) h s e t → M.step p_big h s e t :=
