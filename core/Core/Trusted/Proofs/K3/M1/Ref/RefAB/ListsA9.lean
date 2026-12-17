@@ -156,8 +156,8 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [href2]
     show (Step.apply (Step.apply v1.ref
       (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-      joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0)
-        (((v1.ctl 0).atJoin (M.code r2)).ctlLab))) (.tick 0 _ _)).started 0 =
+      (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0)
+        (((v1.ctl 0).atJoin (M.code r2)).ctlLab)))) (.tick 0 _ _)).started 0 =
       true
     rw [(apply_tick_fields _ 0 _ _).2.2.1]
     exact hstart1
@@ -165,8 +165,8 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [href2]
     show (Step.apply (Step.apply v1.ref
       (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-      joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0)
-        (((v1.ctl 0).atJoin (M.code r2)).ctlLab))) (.tick 0 _ _)).ended 0 =
+      (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0)
+        (((v1.ctl 0).atJoin (M.code r2)).ctlLab)))) (.tick 0 _ _)).ended 0 =
       false
     rw [(apply_tick_fields _ 0 _ _).2.2.2.1]
     exact hend1
@@ -242,7 +242,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (ctlView ((M.init r2).ctl 0) (.const 0 512))) false,
         .touch 0 cell1 w1,
         .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-        joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab),
+        (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)),
         .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
         .touch 0 cell2 w2] = v2.ref := by
     show Step.apply (Step.apply (Step.apply (Step.apply (Step.apply (M.start r2)
@@ -250,7 +250,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (ctlView ((M.init r2).ctl 0) (.const 0 512))) false))
         (.touch 0 cell1 w1))
         (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-        joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)))
+        (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab))))
         (.tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival))
         (.touch 0 cell2 w2) = v2.ref
     repeat (rw [apply_touch])
@@ -260,7 +260,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (ctlView ((M.init r2).ctl 0) (.const 0 512))) false,
         .touch 0 cell1 w1,
         .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-        joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab),
+        (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)),
         .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
         .touch 0 cell2 w2, .tick 0 dB (Instr.branch 2 4).readsArrival,
         .touch 0 cellB wB] = vb.ref := by
@@ -269,7 +269,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (ctlView ((M.init r2).ctl 0) (.const 0 512))) false,
         .touch 0 cell1 w1,
         .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-        joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab),
+        (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)),
         .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
         .touch 0 cell2 w2]) (.tick 0 dB (Instr.branch 2 4).readsArrival))
       (.touch 0 cellB wB) = vb.ref
@@ -295,7 +295,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
             (ctlView ((M.init r2).ctl 0) (.const 0 512))) false,
           .touch 0 cell1 w1,
           .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-          joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab),
+          (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)),
           .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
           .touch 0 cell2 w2, .tick 0 dB (Instr.branch 2 4).readsArrival, .touch 0 cellB wB]).held 0, ∀ cell,
         ((M.start r2).after
@@ -303,7 +303,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
               (ctlView ((M.init r2).ctl 0) (.const 0 512))) false,
             .touch 0 cell1 w1,
             .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-            joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab),
+            (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)),
             .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
             .touch 0 cell2 w2, .tick 0 dB (Instr.branch 2 4).readsArrival,
             .touch 0 cellB wB]).cells cap.loc = some cell →
@@ -313,7 +313,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
               (ctlView ((M.init r2).ctl 0) (.const 0 512))) false,
             .touch 0 cell1 w1,
             .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-            joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab),
+            (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)),
             .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
             .touch 0 cell2 w2, .tick 0 dB (Instr.branch 2 4).readsArrival, .touch 0 cellB wB]).started
           (((M.start r2).after
@@ -321,7 +321,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
                 (ctlView ((M.init r2).ctl 0) (.const 0 512))) false,
               .touch 0 cell1 w1,
               .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-              joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab),
+              (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)),
               .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
               .touch 0 cell2 w2, .tick 0 dB (Instr.branch 2 4).readsArrival,
               .touch 0 cellB wB]).creator cap.loc cap.gen) = true →
@@ -333,7 +333,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have e1 : v2.ref.held 0 = (⟨0, 0, true⟩ : Cap) :: v1.ref.held 0 := by
       rw [href2, (apply_tick_fields _ 0 _ _).2.1,
         (apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-        joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)).2.1]
+        (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab))).2.1]
       show upd v1.ref.held 0 (⟨0, (v1.ref.cells 0).elim 0 fun c => c.gen + 1, true⟩ ::
         v1.ref.held 0) 0 = _
       rw [updAtSelf, hcells1]
@@ -345,7 +345,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun _ => some (0, 1)), false⟩ := by
     rw [href2, (apply_tick_fields _ 0 _ _).1,
       (apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-      joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)).1]
+      (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab))).1]
     exact updAtSelf _ _ _
   have hgen : (⟨0, 0, true⟩ : Cap).gen =
       (⟨512, v1.ref.dom 0, (v1.ref.cells 0).elim 0 (fun c => c.gen + 1), 0, .data, 0,
@@ -356,9 +356,9 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [href2]
     show (Step.apply v1.ref
       (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-      joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab))).creator 0 0 = 0
+      (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)))).creator 0 0 = 0
     rw [(apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
-    joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab)).2.2.2]
+    (joinLabel (((v1.ctl 0).atJoin (M.code r2)).lab 0) (((v1.ctl 0).atJoin (M.code r2)).ctlLab))).2.2.2]
     show (if (0 : Nat) = 0 ∧ (0 : Nat) = (v1.ref.cells 0).elim 0 (fun c => c.gen + 1)
       then 0 else v1.ref.creator 0 0) = 0
     rw [hcells1]

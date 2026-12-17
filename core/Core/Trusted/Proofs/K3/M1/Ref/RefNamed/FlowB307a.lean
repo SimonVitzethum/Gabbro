@@ -57,7 +57,7 @@ theorem no305_access {i : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Na
   rcases hc with hcase | hcase | hcase <;>
     simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
 
-theorem no305_alloc {i c b s g o l p du : Nat} {k : CellKind}
+theorem no305_alloc {i c b s g o l p du shp : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
     (hi : evs305[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evs305_cases hi
@@ -159,7 +159,7 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
       have hc := evs305_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
-    · obtain ⟨c, hh, d, sz, a, c2, b, s2, g, o, l, k, p2, du, ly, -, -, -, hj, -⟩ := h
+    · obtain ⟨c, hh, d, sz, a, shp, c2, b, s2, g, o, l, k, p2, du, ly, -, -, -, shp2, hj, -, -⟩ := h
       exact no305_alloc hj
     · obtain ⟨c, q, m, hi, -⟩ := h
       have hc := evs305_cases hi
@@ -184,7 +184,7 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
     so every runtime clause is vacuous, and the sequentially consistent order is the
     index order. -/
 theorem runtime305 : Runtime x305 := by
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       x305.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => no305_alloc hk
@@ -203,10 +203,10 @@ theorem runtime305 : Runtime x305 := by
       x305.event k = some (.lockAcquire c l r) → False :=
     fun hk => no305_lockAcquire hk
   refine ⟨⟨fun a b s g o l k p hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, shp, ha⟩ := hc
       exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-    by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
+    by obtain ⟨c, du, ly, shp, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ _ _ ha _ =>
       (hnoAlloc ha).elim,
     ?_, fun j hh e a d w hj => (hnoAcc hj).elim,
     fun i j c c' l r r' hi => (hnoAcq hi).elim,

@@ -190,7 +190,7 @@ theorem oneWordLayout_pos : ∀ off ty w, oneWordLayout off = some (ty, w) → 0
   · cases hl
 
 /-- Allocate one word of label `1` in context `0`: a nonempty run in which a cell really is created. -/
-def allocRun : Run := [.alloc 0 1 1 1 .data 0 0 oneWordLayout false]
+def allocRun : Run := [.alloc 0 1 1 1 .data 0 0 oneWordLayout false 0]
 
 theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
   unfold MemorySafe allocRun
@@ -208,7 +208,7 @@ theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
     cases i with
     | zero => cases hi
     | succ i =>
-      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false][i + 1]? = some _ at hi
+      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false 0][i + 1]? = some _ at hi
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
       cases hi
   · intro i j _ _ dest _ a b _ hi
@@ -216,7 +216,7 @@ theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
     cases i with
     | zero => cases hi
     | succ i =>
-      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false][i + 1]? = some _ at hi
+      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false 0][i + 1]? = some _ at hi
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
       cases hi
   · intro i j _ _ dest _ via hi
@@ -224,7 +224,7 @@ theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
     cases i with
     | zero => cases hi
     | succ i =>
-      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false][i + 1]? = some _ at hi
+      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false 0][i + 1]? = some _ at hi
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
       cases hi
 
@@ -242,7 +242,7 @@ theorem allocRun_crashScoped :
     CrashScoped none trivialDecl.outside (State.empty fun _ => 0) allocRun := by
   unfold CrashScoped allocRun
   refine allSteps_step ?_ (allSteps_done _)
-  refine ⟨fun _ cap hcap => ?_, fun c base size label kind purpose d ly ex b n _ hd _ _ => ?_⟩
+  refine ⟨fun _ cap hcap => ?_, fun c base size label kind purpose d ly ex _shp b n _ hd _ _ => ?_⟩
   · cases hcap
   · cases hd
 
