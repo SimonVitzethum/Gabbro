@@ -335,7 +335,8 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
         (AB.readRun (M.start p) [] (emitted CEv.emit (tb.map Prod.fst))) :=
       f1_readRun_corr hF hc (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m))
         (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m))
-        (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hp'
+        (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hp' (M.start p) (M.start p) [] []
+        F1EvCorrList.nil
     obtain ⟨hsz, -, -, -, hcorrEv⟩ := f1_ofList_corr hlist
     have hEq : (M.readOf p ta).allocRequests = (M.readOf p tb).allocRequests :=
       allocRequests_eq_of_corr hsz (fun i {a a'} ha ha' => by
@@ -386,14 +387,14 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
       (F1PairTraceProb.of_uniform_zeroMsg hF hc hp').append
         (F1PairTraceProb.symm hF hc (F1PairTraceProb.of_uniform_id hF hc hpsuf))
     have hObsZ := f1_pairTraceProb_lowObs hF hdom hdur hc hpzProb
-    have hSameProb : (M.readOf p (tr ++ suf'')).SameAllocatorChoices (M.readOf p (tr' ++ suf')) := by
+    have hSameProb : (M.readOf p (tr' ++ suf')).SameAllocatorChoices (M.readOf p (tr ++ suf'')) := by
       have hlistP : F1ProbEvCorrList ℓ
           (AB.readRun (M.start p) [] (emitted CEv.emit ((tr ++ suf'').map Prod.fst)))
           (AB.readRun (M.start p) [] (emitted CEv.emit ((tr' ++ suf').map Prod.fst))) :=
         f1_readRun_corrProb hF hc hpzProb (M.start p) (M.start p) [] []
           F1ProbEvCorrList.nil
-      have hEq : (M.readOf p (tr' ++ suf')).allocRequests =
-          (M.readOf p (tr ++ suf'')).allocRequests :=
+      have hEq : (M.readOf p (tr ++ suf'')).allocRequests =
+          (M.readOf p (tr' ++ suf')).allocRequests :=
         allocRequests_eq_of_corr (F1ProbEvCorrList.length_eq hlistP) (fun i {a a'} ha ha' => by
           obtain ⟨a'', ha'', hc⟩ := F1ProbEvCorrList.getElem_corr hlistP i ha
           have haa : a'' = a' := Option.some.inj (ha''.symm.trans ha')
