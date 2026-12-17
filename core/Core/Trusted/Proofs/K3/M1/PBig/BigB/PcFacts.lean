@@ -32,7 +32,7 @@ open Gabbro.Core.Axiomatic
 
 /-- The pc-indexed control facts of `p_big` over machine B. -/
 def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
-  (∀ r, r ≠ 9 → t.lab r = 0) ∧ (∀ r, t.capLab r = 0) ∧ (∀ r, t.msgLab r = 0) ∧
+  (∀ r, t.lab r = 0) ∧ (∀ r, t.capLab r = 0) ∧ (∀ r, t.msgLab r = 0) ∧
   (∀ e ∈ t.ctl, e.1 = 0) ∧
   (∀ r, r ≠ 6 → t.rel r = false) ∧
   (((pBigBase + 119 ≤ pc ∧ pc ≤ pBigBase + 121) → t.rel 6 = true ∧ t.reg 6 < 2 ^ 64) ∧
@@ -90,7 +90,7 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
     every range clause is vacuous or reads the empty registers of the start. -/
 theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
     PBigPcFacts pBigBase (TCtl.init (M.code p_big) c) := by
-  refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, ?_,
+  refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, ?_,
     fun _ _ => rfl, ⟨fun h => absurd h (by omega),
       fun _ => show (0 : Nat) < 2 ^ 64 from pow_pos (by omega) 64⟩,
     fun _ => rfl, fun h => absurd h (by omega), fun h => absurd h (by omega),

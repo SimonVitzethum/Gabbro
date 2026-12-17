@@ -54,7 +54,7 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
-        (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
+        (pcFacts_put_next (pc := t.pc) htA rfl hctlLabA
           (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (if (6 : Nat) = 5 then 1 % 2 ^ 64 else
@@ -101,7 +101,7 @@ theorem obl_b1 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by intro h; cases h)
+  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5
   have hreg5A : (t.atJoin (M.code p_big).joinAt).reg 5 = 1 := h5A (by omega)
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
@@ -153,7 +153,7 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by intro h; cases h)
+  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hlbA : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 5)
       ((t.atJoin (M.code p_big).joinAt).lab 5))
@@ -173,7 +173,7 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-          ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
+          ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl hlbA
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (ArithOp.eval .div ((t.atJoin (M.code p_big).joinAt).reg 5)
@@ -219,7 +219,7 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5 (by intro h; cases h)
+  have hlab5A : (t.atJoin (M.code p_big).joinAt).lab 5 = 0 := hlabA 5
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hlbA : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 5)
       ((t.atJoin (M.code p_big).joinAt).lab 5))
@@ -239,7 +239,7 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-          ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
+          ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl hlbA
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (ArithOp.eval .add ((t.atJoin (M.code p_big).joinAt).reg 5)
@@ -291,7 +291,7 @@ theorem obl_c4 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
-        (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
+        (pcFacts_put_next (pc := t.pc) htA rfl hctlLabA
           (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (if (6 : Nat) = 0 then 512 % 2 ^ 64 else
@@ -338,7 +338,7 @@ theorem obl_c5 {M : CodeModel} (hM : M.elaborate = elaborateText)
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
-  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0 (by intro h; cases h)
+  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0
   have hjoinA : joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
       ((t.atJoin (M.code p_big).joinAt).ctlLab)) (x.shapeAt i) = 0 := by
     simp only [hlab0A, hctlLabA, hshapei, joinLabel_zero_zero]
@@ -433,7 +433,7 @@ theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htA0 := htA
   obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
     h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hlab8A : (t.atJoin (M.code p_big).joinAt).lab 8 = 0 := hlabA 8 (by intro h; cases h)
+  have hlab8A : (t.atJoin (M.code p_big).joinAt).lab 8 = 0 := hlabA 8
   refine ⟨?_, ?_⟩
   · intro t' hs v tc cell w hv
     cases hs with

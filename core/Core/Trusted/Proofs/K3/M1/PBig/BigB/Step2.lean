@@ -189,14 +189,14 @@ theorem pcFacts_allocS_next {pc k st sz pv shp : Nat} {capv : Handle} {t : TCtl}
       rw [if_neg hRk]
   refine ⟨?_, ?_, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, ?_⟩
-  · intro q hq
+  · intro q
     show (if q = st then joinLabel (joinLabel (t.lab sz) t.ctlLab) shp else t.lab q) = 0
     by_cases hqs : q = st
     · subst hqs
       rw [if_pos rfl]
       exact hjoin
     · rw [if_neg hqs]
-      exact hlab q hq
+      exact hlab q
   · intro q
     show (if q = k then joinLabel (joinLabel (t.lab sz) t.ctlLab) shp else t.capLab q) = 0
     by_cases hqk : q = k
@@ -294,12 +294,14 @@ theorem pcFacts_allocP_next {pc k pg st pv shp : Nat} {capv : Handle} {t : TCtl}
       rw [if_neg hRk]
   refine ⟨?_, ?_, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, ?_⟩
-  · intro q hq
+  · intro q
     show (if q = st then joinLabel (joinLabel (t.lab pg) t.ctlLab) shp else t.lab q) = 0
     by_cases hqs : q = st
-    · exact (hq (hqs.trans hst)).elim
+    · subst hqs
+      rw [if_pos rfl]
+      exact hjoin
     · rw [if_neg hqs]
-      exact hlab q hq
+      exact hlab q
   · intro q
     show (if q = k then joinLabel (joinLabel (t.lab pg) t.ctlLab) shp else t.capLab q) = 0
     by_cases hqk : q = k
@@ -343,7 +345,7 @@ theorem pcFacts_cleared {pc : Nat} {t : TCtl} {pd : Pending}
       { t.cleared with owed := some pd } := by
   subst hpcEq
   have hsuccpc : ({ t.cleared with owed := some pd } : TCtl).pc = t.pc + 1 := rfl
-  refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, ?_, fun _ _ => rfl,
+  refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, ?_, fun _ _ => rfl,
     ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩,
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun _ => rfl, fun h => absurd h (by omega), fun h => absurd h (by omega),
