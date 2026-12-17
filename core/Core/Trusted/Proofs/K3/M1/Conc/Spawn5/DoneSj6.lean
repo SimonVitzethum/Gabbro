@@ -33,7 +33,7 @@ theorem sj1_thread_append_stop {C : Code} (hF : SjInstrTableF C)
     .touch 1 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) .stop
       (t.touchOf t .stop)), ?_, rfl, rfl⟩
   have hown : t.owed = none := ht.2.2.2.2.2.2.2.2.2
-  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  have hpc8 : t.pc = 11 := ht.2.2.2.2.2.2.2.2.1
   have hins : C.instr t.pc = some .stop := by
     rw [hpc8]
     exact sj_instr8 hF
@@ -131,7 +131,7 @@ theorem sj1_thread_append_stop1 {C : Code} (hF : SjInstrTableF C)
     Thread (Execution.ofList (L ++ [.endCtx 1]) dom0 dur) C hw 1 t
       (idxList L.length [.endCtx 1]) := by
   have hown : t.owed = none := ht.2.2.2.2.2.2.2.2.2
-  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  have hpc8 : t.pc = 11 := ht.2.2.2.2.2.2.2.2.1
   have hins : C.instr t.pc = some .stop := by
     rw [hpc8]
     exact sj_instr8 hF
