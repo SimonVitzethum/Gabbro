@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 /-- The instruction obligations at every address of `p_big`. -/
 theorem obl_all {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {dur : Instr → Nat}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0) :
     ∀ (t : TCtl) (ins : Instr) (n i : Nat) (c : Ctx),
@@ -226,7 +226,7 @@ theorem pcFacts_touch {t : TCtl} (hf : PBigPcFacts t.pc t) :
 /-- The silent step of the thread classification for `p_big`. -/
 theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0)
     {c : Ctx} {t t' : TCtl} {ins : Instr}
@@ -441,7 +441,7 @@ theorem thread_big_crash {M : CodeModel} (F : PBigFacts M)
     whose cells and answers have label `0` and whose memory shape is `0`. -/
 theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) (hpw0 : hw.pageWords ≠ 0)
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
+    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0) {c : Ctx} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code p_big) hw c t evs →
