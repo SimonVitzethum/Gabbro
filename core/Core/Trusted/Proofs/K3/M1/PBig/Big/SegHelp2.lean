@@ -145,24 +145,24 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
 /-- Preservation by a `free`: the cell at the handle becomes freed and the handle leaves
     the held list; every other cell, generation and list is unchanged, the control
     advances by one, and the phase bundle at the new state is supplied by the caller. -/
-theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
+theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w shp : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
-    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d)) (.tick c d rd),
+    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d shp)) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
-    PBigInv ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d)) (.tick c d rd),
+    PBigInv ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d shp)) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  have hcells : ∀ b, (Step.apply u.ref (.free 0 (l0.cap k) d)).cells b =
+  have hcells : ∀ b, (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b =
       upd u.ref.cells (l0.cap k).loc
         ((u.ref.cells (l0.cap k).loc).map fun cell => { cell with state := .freed }) b :=
     fun b => rfl
   have hweakN : ∀ x ∈ u.ref.noncesSeen, ∃ cell,
-      (Step.apply u.ref (.free 0 (l0.cap k) d)).cells x.1.1 = some cell ∧
+      (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells x.1.1 = some cell ∧
         x.1.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
@@ -175,7 +175,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
   have hweakKU : ∀ x ∈ u.ref.keysUsed, ∃ cell,
-      (Step.apply u.ref (.free 0 (l0.cap k) d)).cells x.1 = some cell ∧
+      (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells x.1 = some cell ∧
         x.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysUsedWeak x hx
@@ -188,7 +188,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
   have hweakKO : ∀ x ∈ u.ref.keysOnce, ∃ cell,
-      (Step.apply u.ref (.free 0 (l0.cap k) d)).cells x.1 = some cell ∧
+      (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells x.1 = some cell ∧
         x.2 ≤ cell.gen := by
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysOnceWeak x hx
@@ -207,7 +207,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
   · intro c'
     exact hu.started c'
   · intro b cell hb
-    have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d)).cells b = some cell := hb
+    have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b = some cell := hb
     rw [hcells] at hb'
     by_cases hb1 : b = (l0.cap k).loc
     · subst hb1
@@ -224,8 +224,8 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     · rw [updAtOther _ _ hb1] at hb'
       exact hu.cells b cell hb'
   · intro b b' cell cell' hb hb' hne hst hst'
-    have hb1' : (Step.apply u.ref (.free 0 (l0.cap k) d)).cells b = some cell := hb
-    have hb2' : (Step.apply u.ref (.free 0 (l0.cap k) d)).cells b' = some cell' := hb'
+    have hb1' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b = some cell := hb
+    have hb2' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b' = some cell' := hb'
     rw [hcells] at hb1' hb2'
     by_cases hb1 : b = (l0.cap k).loc
     · subst hb1
@@ -258,7 +258,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     · show hSuppL.length ≤ (l0.next).pc
       omega
     · intro b cell hb hst
-      have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d)).cells b = some cell := hb
+      have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d shp)).cells b = some cell := hb
       rw [hcells] at hb'
       by_cases hb1 : b = (l0.cap k).loc
       · subst hb1
