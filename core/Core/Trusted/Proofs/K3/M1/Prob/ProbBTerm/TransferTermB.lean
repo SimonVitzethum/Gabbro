@@ -30,7 +30,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     (hnotended : ∀ i, y.event i ≠ some (.endCtx 0)) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread y (M.code p_term) h 0 t evs → termInv t →
       (∀ p ∈ evs, y.event p.1 = some p.2) →
-      ((∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 3 ∧ t.owed = none)) →
+      ((∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 7 ∧ t.owed = none)) →
       ∃ (tu : TCtl) (tail : List Ev),
         CtrlRel t tu ∧
         Thread (Execution.ofList (evList y ++ tail) (M.initDom p_term) none) (M.code p_term) h
