@@ -183,7 +183,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
                     Msg.label)) ((u.ctl 0).atJoin (M.code txt)).ctlLab) 1 = 0
             rw [updAtSelf, hlabA0, hctlLabA]
             cases hnr : newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0) with
-            | none => simp only [hnr, joinLabel, Nat.zero_or, Nat.or_zero]
+            | none => rfl
             | some m =>
               simp only [hnr, joinLabel, Nat.zero_or, Nat.or_zero]
               exact (hnew m hnr).2.1

@@ -119,6 +119,7 @@ theorem implB_mid_grouping_erfuellbar :
     simp only [implB, Ev.untimed, Ev.ctx, Ev.ofEnv, Ev.shown, visibleAfter,
       openInstr, readsAnswerSinceCrash, Ev.readsAnswer, List.foldl_cons, List.foldl_nil,
       decide_eq_false hnr]
+    exact Nat.le_refl 1
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
   subst hy
