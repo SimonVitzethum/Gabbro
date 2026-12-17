@@ -303,9 +303,9 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
         (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=
     (cstep_f1_class hF.cases hF.entry hF.outside hc hu0 hstep1).1
   have hpc1 : ((afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩)
-      (M.init p_secret).ctl) 0).pc = 1 := by
-    show ((M.init p_secret).ctl 0).pc = 1
-    show (Ctl.init (M.code p_secret) 0).pc = 1
+      (M.init p_secret).ctl) 0).pc = 4 := by
+    show ((M.init p_secret).ctl 0).pc = 4
+    show (Ctl.init (M.code p_secret) 0).pc = 4
     simp only [Ctl.init, hF.entry]
   obtain ⟨d, cell, w, v2, hstep2, -, -⟩ := f1_send_step hF hc hinv1 hpc1
   refine ⟨p_secret, h, 0,
