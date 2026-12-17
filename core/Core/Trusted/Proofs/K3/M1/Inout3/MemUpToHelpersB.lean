@@ -62,9 +62,9 @@ theorem cellsAt_live {x : Execution} :
         have h2 := hstep
         rw [hev0, hstepEq] at h2
         exact h2
-      obtain ⟨a, c', owner, label, kind, purpose, dur, ly, ha, hai, hnc⟩ :=
+      obtain ⟨a, c', owner, label, kind, purpose, dur, ly, shp, ha, hai, hnc⟩ :=
         ih b sz gen st hstepi hst hrestr
-      refine ⟨a, c', owner, label, kind, purpose, dur, ly, ha,
+      refine ⟨a, c', owner, label, kind, purpose, dur, ly, shp, ha,
         lt_trans hai (Nat.lt_succ_self i), ?_⟩
       intro k hak hki hk
       rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hki) with h | h
@@ -75,9 +75,9 @@ theorem cellsAt_live {x : Execution} :
     cases hev : x.event i with
     | none =>
       simp only [Execution.cellsStep, hev] at hstep
-      obtain ⟨a, c', owner, label, kind, purpose, dur, ly, ha, hai, hnc⟩ :=
+      obtain ⟨a, c', owner, label, kind, purpose, dur, ly, shp, ha, hai, hnc⟩ :=
         ih b sz gen st hstep hst hrestr
-      refine ⟨a, c', owner, label, kind, purpose, dur, ly, ha, lt_trans hai (Nat.lt_succ_self i), ?_⟩
+      refine ⟨a, c', owner, label, kind, purpose, dur, ly, shp, ha, lt_trans hai (Nat.lt_succ_self i), ?_⟩
       intro k hak hki hk
       rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hki) with h | h
       · exact hnc k hak h hk
@@ -91,14 +91,14 @@ theorem cellsAt_live {x : Execution} :
         · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hstep
           simp only [Option.some.injEq, Prod.mk.injEq] at hstep
           obtain ⟨rfl, rfl, -⟩ := hstep
-          refine ⟨i, c', owner, label, kind, purpose, dur, ly, ?_, Nat.lt_succ_self i,
+          refine ⟨i, c', owner, label, kind, purpose, dur, ly, shp, ?_, Nat.lt_succ_self i,
             fun k hak hki _ => by omega⟩
           rw [hb]
           exact hev
         · exact ihStep hev (by intro hcr; cases hcr)
             (by simp only [Execution.cellsStep, hev, hb, ↓reduceIte])
       | free c h d shp =>
-        exact (hendsi.1 c h d hev).elim
+        exact (hendsi.1 c h d shp hev).elim
       | access h e a d =>
         exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])
       | quarantine c h =>
@@ -223,7 +223,7 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
           ⟨l, heq1⟩ <;> cases heq1
-    obtain ⟨a, c', owner, label, kind, purpose, dur, ly, ha, hai, hnc⟩ :=
+    obtain ⟨a, c', owner, label, kind, purpose, dur, ly, shp, ha, hai, hnc⟩ :=
       cellsAt_live i b sz gen st hcell hst hends
     rcases hup a _ hai ha with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
       ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
