@@ -342,7 +342,6 @@ theorem k3m1_nv485_share_out {M : CodeModel} (hE : M.elaborate = elaborateText)
     subst hb
     left
     rw [hsz]
-    exact Nat.le_refl _
   have hbase512 : v9.ref.cells 512 = none := by
     cases hc : v9.ref.cells 512 with
     | none => rfl
