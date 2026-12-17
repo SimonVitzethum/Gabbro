@@ -199,9 +199,9 @@ theorem obl_c9 {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hsuccpc : ({ (t.atJoin (M.code p_big).joinAt).next with
         owed := some ⟨.wrap 1 3, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).cap 1,
-          ((t.atJoin (M.code p_big).joinAt).cap 3).base, rfl⟩)))))))))))))), ?_⟩
+          ((t.atJoin (M.code p_big).joinAt).cap 3).base, rfl⟩))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
