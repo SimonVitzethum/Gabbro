@@ -204,8 +204,8 @@ theorem heventsRace0 : xRaceB14.EventsOf 0
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨2, allocEv16, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨3, tickEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨4, touchEvN, hi, rfl⟩)
-    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨3, tickEvN, hi, rfl⟩)
-    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨4, touchEvN, hi, rfl⟩)
+    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨5, tickEvN, hi, rfl⟩)
+    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨6, touchEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨7, tickEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨8, touchEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨9, spawnEvB11, hi, rfl⟩)
@@ -319,13 +319,13 @@ theorem heventsRace0 : xRaceB14.EventsOf 0
         have hb2 : 0 + j < 12 := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_left hb2]
         simpa only [Nat.zero_add] using hjp
-      have hevq : evsRaceB14[10 + j2]? = some eq := by
+      have hevq : evsRaceB14[12 + j2]? = some eq := by
         have hj2len : j2 < 3 := (List.getElem_of_getElem? hjq).1
         show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [storeEvB14C0, tickEvN, touchEvN] ++
-          [storeEvB14, tickEvB11, touchEvB11])[10 + j2]? = some eq
-        have hb1 : 10 + j2 < 13 := by omega
-        have hb2 : 10 ≤ 10 + j2 := by omega
+          [storeEvB14, tickEvB11, touchEvB11])[12 + j2]? = some eq
+        have hb1 : 12 + j2 < 15 := by omega
+        have hb2 : 12 ≤ 12 + j2 := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_right hb2]
         simpa only [List.length_append, List.length_cons, List.length_nil,
           Nat.add_sub_cancel_left] using hjq
