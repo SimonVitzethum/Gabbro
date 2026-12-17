@@ -138,7 +138,7 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     obtain ⟨st_m, e_m⟩ := x
     have htrm : tr'[m]? = some (st_m, e_m) := hx.symm
     obtain ⟨hPinv, hnotcall⟩ := jmp_inv hcode0 hcrashes hfaults hcpu hsamp hspec hrun'
-      hPstart m st_m e_m htrm
+      hPstart rfl m st_m e_m htrm
     have hx2 : (([] : S.STrace) ++ tr')[m]? = some (st_m, e_m) := by
       rw [List.nil_append]
       exact htrm
