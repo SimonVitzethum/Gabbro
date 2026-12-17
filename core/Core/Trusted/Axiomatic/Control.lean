@@ -45,7 +45,7 @@ def LockExclusive (x : Execution) : Prop :=
 def Ev.cites : Ev → Option Nat
   | .access _ _ a _ => a
   | .send _ _ _ _ a => a
-  | .grant _ _ _ a => a
+  | .grant _ _ _ a _ => a
   | .crypto _ _ _ _ a _ _ => a
   | _ => none
 

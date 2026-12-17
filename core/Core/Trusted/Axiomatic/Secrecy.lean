@@ -112,12 +112,14 @@ def Execution.ReadableLocLaterAt (x : Execution) (hw : Hw) (outside conf : Ctx �
     `CellLabel`). The cell is the one holding the location then, whatever handle an access names. -/
 def Execution.LocLabel (x : Execution) (i l lb : Nat) : Prop :=
   (∃ a base size gen owner kind purpose, x.Created a base size gen owner lb kind purpose ∧
-      base ≤ l ∧ l < base + size ∧ a < i ∧ (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) ∧
+      base ≤ l ∧ l < base + size ∧ a < i ∧ ¬ x.CrashBetween a i ∧
+      (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) ∧
       ∀ a' base' size' gen' owner' lb' kind' purpose',
         x.Created a' base' size' gen' owner' lb' kind' purpose' → base' ≤ l → l < base' + size' →
-        a' < i → (∀ f, x.Ends f base' gen' → ¬ (a' < f ∧ f < i)) → a' ≤ a) ∨
+        a' < i → ¬ x.CrashBetween a' i → (∀ f, x.Ends f base' gen' → ¬ (a' < f ∧ f < i)) → a' ≤ a) ∨
   ((∀ a base size gen owner lb kind purpose, x.Created a base size gen owner lb kind purpose →
-      base ≤ l → l < base + size → a < i → (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) → False) ∧
+      base ≤ l → l < base + size → a < i → ¬ x.CrashBetween a i →
+      (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) → False) ∧
     lb = 0)
 
 /-- The cell containing location `l` at event `i` has a label above `ℓ`. -/
@@ -189,9 +191,9 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
     else none
   | some (.wrap c _ dest) =>
     if outside c = false ∧ x.ReadableLoc hw outside conf clearance ℓ dest then some (.wrapped c dest) else none
-  | some (.grant c d h _) =>
+  | some (.grant c d h _ _) =>
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
-  | some (.share c d h) =>
+  | some (.share c d h _) =>
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
   | some (.endCtx c) => if outside c = false then some (.ctxEnded c) else none
   | some (.preempt _ c _) => if outside c = false then some (.ctxEnded c) else none
@@ -210,11 +212,11 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (cl
     else none
   | some (.alloc c base size gen _ _ _ _ _ _ _) =>
     if outside c = true ∧ Flows (clearance c) ℓ then some (.provided c base size gen (clearance c)) else none
-  | some (.grant c d h _) =>
+  | some (.grant c d h _ _) =>
     if outside c = true ∧ outside d = false ∧ Flows (clearance c) ℓ then
       some (.handed c d h.base h.gen (clearance c) true)
     else none
-  | some (.share c d h) =>
+  | some (.share c d h _) =>
     if outside c = true ∧ outside d = false ∧ Flows (clearance c) ℓ then
       some (.handed c d h.base h.gen (clearance c) false)
     else none
@@ -263,9 +265,9 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → outside c = true →
     ¬ Flows (clearance c) ℓ → base = 0 ∧ gen = 0) ∧
-  (∀ i c d h a, x.event i = some (.grant c d h a) → outside c = true → outside d = false →
+  (∀ i c d h a, x.event i = some (.grant c d h a _) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0) ∧
-  ∀ i c d h, x.event i = some (.share c d h) → outside c = true → outside d = false →
+  ∀ i c d h, x.event i = some (.share c d h _) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/

@@ -52,14 +52,14 @@ def Ev.synchronizes (outside : Ctx → Bool) : Ev → Bool
   | .endCtx .. => true
   | .send .. => true
   | .ask .. => true
-  | .grant _ d _ _ => outside d
-  | .share _ d _ => outside d
+  | .grant _ d _ _ _ => outside d
+  | .share _ d _ _ => outside d
   | _ => false
 
 /-- Context `c` advances in event `i`: a synchronising event of `c`. -/
 def Execution.AdvancesIn (x : Execution) (outside : Ctx → Bool) (c i : Nat) : Prop :=
   ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.synchronizes outside = true ∧
-    ∀ d h, ((∃ a, e = .grant c d h a) ∨ e = .share c d h) → ¬ x.Holds d h i
+    ∀ d h, ((∃ a, e = .grant c d h a _) ∨ e = .share c d h _) → ¬ x.Holds d h i
 
 /-- Context `c` is started in `x` since the last crash, as A's `started`: it is context `0`, which every start
     begins with, or a spawn of it comes after the last crash. A context started is owed progress whether or not

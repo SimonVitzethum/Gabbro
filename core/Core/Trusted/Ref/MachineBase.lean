@@ -72,7 +72,7 @@ inductive Step where
   | send (c : Ctx) (m : Msg) (channel : Label) (released : Bool) (authBy : Option Msg)
   | recv (c : Ctx) (m : Msg)
   /-- A grant moves the handle from `c` to `d`. -/
-  | grant (c d : Ctx) (cap : Cap) (authBy : Option Msg)
+  | grant (c d : Ctx) (cap : Cap) (authBy : Option Msg) (shape : Label)
   | quarantine (c : Ctx) (via : Cap)
   | endCtx (c : Ctx)
   | spawn (c c' : Ctx) (d : Domain)
@@ -124,7 +124,7 @@ inductive Step where
   | clause (c : Ctx) (holds : Bool)
     /-- `d` gets a copy of the handle; `c` keeps it, so both may use the cell (shared memory, a register window a device
     and its driver both see). -/
-  | share (c d : Ctx) (cap : Cap)
+  | share (c d : Ctx) (cap : Cap) (shape : Label)
     /-- A fault of the memory: the word `l` and its durable contents become `v` without any write (radiation, row
     hammering, wear). Only hardware without the row for
       reliable memory makes it. -/
@@ -275,6 +275,15 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   written := []
   startDom := dom
   durRegion := dur
+
+/-- The label of the cell a handle names: the cell's label when the cell exists, is not freed and its
+    generation is the handle's, and the top label (`1 <<< 64`) otherwise, as on B (`Execution.CellLabel`):
+    a stale, freed or empty handle names no current cell of its generation, so what it touches is labelled
+    as by nothing known, never by the label of a cell of another generation at the same base. -/
+def cellLabel (s : State) (cap : Cap) : Nat :=
+  match s.cells cap.loc with
+  | some cell => if cell.gen = cap.gen ∧ cell.state ≠ .freed then cell.label else 1 <<< 64
+  | none => 1 <<< 64
 
 /-- The word `l` lies in the declared durable region. -/
 def State.inDurable (s : State) (l : Loc) : Bool :=

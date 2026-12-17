@@ -106,15 +106,15 @@ def Step.synchronizes (outside : Ctx → Bool) : Step → Bool
   | .endCtx .. => true
   | .send .. => true
   | .ask .. => true
-  | .grant _ d _ _ => outside d
-  | .share _ d _ => outside d
+  | .grant _ d _ _ _ => outside d
+  | .share _ d _ _ => outside d
   | _ => false
 
 /-- A grant or share in state `s` passes a handle its receiver does not hold yet (passing one again is no
     progress). -/
 def Step.givesFresh (s : State) : Step → Prop
-  | .grant _ d cap _ => cap ∉ s.held d
-  | .share _ d cap => cap ∉ s.held d
+  | .grant _ d cap _ _ => cap ∉ s.held d
+  | .share _ d cap _ => cap ∉ s.held d
   | _ => True
 
 /-- Context `c` advances in step `n`: it takes a synchronising step, a grant or share passing a handle its
