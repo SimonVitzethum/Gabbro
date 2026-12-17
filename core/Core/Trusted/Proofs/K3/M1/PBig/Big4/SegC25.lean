@@ -93,10 +93,10 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         | true => exact (hrel6t' hrv).elim
       have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 ∨
           (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 1 <<< 64 := (hu.labs 0 6).1
-          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))))))))))))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))))))))))))))
         refine ⟨⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
           joinLabel (joinLabel (joinLabel 0 ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0))
           (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
@@ -269,7 +269,10 @@ theorem act_hash92 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 ∨
+    (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 5)
+      ((((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 1 <<< 64 := by
     exact joinLabel_mem (joinLabel_mem hl5 hl6) hctlLab0
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl hlb ?_ ?_
