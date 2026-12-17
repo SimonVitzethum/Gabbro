@@ -63,7 +63,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
   · have hdonex0 : t.done = false := by
       cases hstep with
       | exec hk hd hb hcode henc hexec' hbl hmf hsp _ =>
-          rename_i k tt t' i m'
+          rename_i k tt t' i m' _
           by_cases hk0 : k = 0
           · subst hk0
             rw [ht0] at hk
