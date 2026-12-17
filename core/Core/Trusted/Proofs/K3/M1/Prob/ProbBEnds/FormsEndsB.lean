@@ -33,8 +33,9 @@ theorem ends_not_access {e : Ev} (h : endsBEventForm e) {hh : Handle} {ea : Even
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no allocation. -/
-theorem ends_not_alloc {e : Ev} (h : endsBEventForm e) {c b s g o l p du : Nat} {k : CellKind}
-    {ly : Nat → Option (Nat × Nat)} : e ≠ .alloc c b s g o l k p du ly := by
+theorem ends_not_alloc {e : Ev} (h : endsBEventForm e) {c b s g o l p du shp : Nat}
+    {k : CellKind}
+    {ly : Nat → Option (Nat × Nat)} : e ≠ .alloc c b s g o l k p du ly shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
@@ -165,7 +166,7 @@ theorem endsForms_mca {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
     the crashes, which the canonical hand-off edges order. -/
 theorem endsForms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     (hforms : ∀ e ∈ evs, endsBEventForm e) : Runtime (Execution.ofList evs dom dur) := by
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => ends_not_alloc (hforms _ (List.mem_of_getElem? hk)) rfl
