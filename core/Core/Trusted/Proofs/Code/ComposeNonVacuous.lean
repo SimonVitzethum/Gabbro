@@ -550,7 +550,11 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
   · simp only []
     refine SysStep.sendIns (by decide) hv4 ?_
     exact rfl
-  · simp only [↓reduceIte]
+  · simp only [show ¬ ((4 : Nat) = 0) by decide, show ¬ ((4 : Nat) = 1) by decide,
+      show ¬ ((4 : Nat) = 2) by decide, show ¬ ((4 : Nat) = 3) by decide,
+      show ¬ ((4 + 1 : Nat) = 0) by decide, show ¬ ((4 + 1 : Nat) = 1) by decide,
+      show ¬ ((4 + 1 : Nat) = 2) by decide, show ¬ ((4 + 1 : Nat) = 3) by decide,
+      show ¬ ((4 + 1 : Nat) = 4) by decide, ↓reduceIte]
     refine SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 1⟩) (show (1 : Nat) < 2 by decide)
       (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ ?_ ?_
     · intro h
@@ -558,7 +562,12 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
     · exact hend0
     · rw [hqlab] at hr1 ⊢
       exact hr1
-  · simp only [↓reduceIte]
+  · simp only [show ¬ ((5 : Nat) = 0) by decide, show ¬ ((5 : Nat) = 1) by decide,
+      show ¬ ((5 : Nat) = 2) by decide, show ¬ ((5 : Nat) = 3) by decide,
+      show ¬ ((5 : Nat) = 4) by decide, show ¬ ((5 + 1 : Nat) = 0) by decide,
+      show ¬ ((5 + 1 : Nat) = 1) by decide, show ¬ ((5 + 1 : Nat) = 2) by decide,
+      show ¬ ((5 + 1 : Nat) = 3) by decide, show ¬ ((5 + 1 : Nat) = 4) by decide,
+      show ¬ ((5 + 1 : Nat) = 5) by decide, ↓reduceIte]
     refine SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (1 : Nat) < 2 by decide)
       (List.mem_singleton_self _) rfl ?_ hr1en ?_
     · intro h
