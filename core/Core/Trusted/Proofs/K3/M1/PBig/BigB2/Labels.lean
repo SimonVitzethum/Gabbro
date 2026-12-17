@@ -152,21 +152,22 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : Ctx} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code p_big) hw c t evs →
       pBigBase ≤ t.pc ∧ t.pc ≤ pBigBase + 109 →
-      ∀ {p : Nat × Ev} {base size gen owner label kind purpose d ly},
+      ∀ (p : Nat × Ev) (base size gen owner label purpose d : Nat) (kind : CellKind)
+        (ly : Nat → Option (Nat × Nat)),
         p ∈ evs → p.2 = .alloc c base size gen owner label kind purpose d ly →
         label = 0 := by
   intro t evs hth
   induction hth with
   | done t =>
-    intro _ p hp0 _
-    cases hp0
+    intro _ p base size gen owner label kind purpose d ly hp0 _
+    exact absurd hp0 (List.not_mem_nil p)
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
     have hpc109 : t.pc ≠ pBigBase + 109 := by
       intro h109
       have hstop : ins = .stop := pBig_stop_at F (h109 ▸ hins)
       rw [hstop] at hs
       cases hs
-    intro htpc p hp0 hp1
+    intro htpc p base size gen owner label kind purpose d ly hp0 hp1
     cases hs with
     | @const _ _ =>
       exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
@@ -177,7 +178,7 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
     | @jump k0 =>
       exact (pBig_no_jump F hins k0 rfl).elim
     | @branchTaken r0 k0 _ =>
-      obtain ⟨_, hk⟩ := pBig_branch_form F hins (rfl : (.branch r0 k0) = .branch r0 k0)
+      obtain ⟨_, hk⟩ := pBig_branch_form F hins rfl
       subst hk
       exact ih (show pBigBase ≤ pBigBase + 3 ∧ pBigBase + 3 ≤ pBigBase + 109 from
         ⟨by omega, by omega⟩) hp0 hp1
@@ -211,7 +212,7 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
       have hstop : ins = .stop := pBig_stop_at F (h109 ▸ hins)
       rw [hstop] at hem
       cases hem
-    intro htpc p hp0 hp1
+    intro htpc p base size gen owner label kind purpose d ly hp0 hp1
     cases hem with
     | @alloc _ _ _ _ _ _ _ ba gen owner _ _ _ _ _ _ =>
       rcases hp0 with rfl | hp0
@@ -391,27 +392,27 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
       · exact ih (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩) hp0 hp1
   | @tick t pd i evs hown htk hu _ ih =>
-    intro htpc p hp0 hp1
+    intro htpc p base size gen owner label kind purpose d ly hp0 hp1
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc hp0 hp1
   | @touch t pd i evs hown htk _ ih =>
-    intro htpc p hp0 hp1
+    intro htpc p base size gen owner label kind purpose d ly hp0 hp1
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc hp0 hp1
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
-    intro htpc p hp0 hp1
+    intro htpc p base size gen owner label kind purpose d ly hp0 hp1
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc hp0 hp1
   | @stop t i evs dm hown hins hdom htail =>
-    intro _ p hp0 hp1
+    intro _ p base size gen owner label kind purpose d ly hp0 hp1
     rcases hp0 with rfl | hp0
     · cases hp1
     · rcases htail.1 p hp0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ <;> rw [hm] at hp1 <;> cases hp1
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
-    intro _ p hp0 hp1
+    intro _ p base size gen owner label kind purpose d ly hp0 hp1
     rcases hp0 with rfl | hp0
     · cases hp1
     · rcases List.mem_append.mp hp0 with hp1' | hp1'
@@ -422,12 +423,12 @@ theorem pBig_thread_alloc_label {M : CodeModel} (F : PBigFacts M)
             (TCtl.init (M.code p_big) c).pc ≤ pBigBase + 109 from by
             rw [F.entryEq c]; omega) hp1 hp1
   | @answer t i m evs _ ih =>
-    intro htpc p hp0 hp1
+    intro htpc p base size gen owner label kind purpose d ly hp0 hp1
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih htpc hp0 hp1
   | @crash t i evs _ ih =>
-    intro _ p hp0 hp1
+    intro _ p base size gen owner label kind purpose d ly hp0 hp1
     rcases hp0 with rfl | hp0
     · cases hp1
     · exact ih (show pBigBase ≤ (TCtl.init (M.code p_big) c).pc ∧
