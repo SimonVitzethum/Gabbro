@@ -114,10 +114,10 @@ theorem pmRegs_next0 {u : CSys} (hu : PmInv u)
       rw [haj.2.2.1 r, holdr.2.1]
       by_cases hr0 : r = 0
       · subst hr0
-        have hnewne : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc ≠ 5 := by
+        have hnewne : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc ≠ 8 := by
           rw [hpcnext]
           rcases hpcmem with h1 | h1 | h1 <;> omega
-        have holdne : (u.ctl 0).pc ≠ 5 := by
+        have holdne : (u.ctl 0).pc ≠ 8 := by
           rcases hpcmem with h1 | h1 | h1 <;> omega
         rw [if_neg (by intro hh; exact holdne hh.2.2), if_neg (by intro hh; exact hnewne hh.2.2)]
       · have hcond1 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 8) :=
