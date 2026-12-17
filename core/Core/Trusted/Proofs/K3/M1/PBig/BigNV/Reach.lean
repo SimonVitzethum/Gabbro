@@ -24,6 +24,14 @@ open Gabbro.Core.Goal
   All addresses are relative to `pBigBase`.
 -/
 
+/-- Runs of a transition system compose: append one run to another. -/
+theorem pBig_reaches_trans {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop}
+    {a b c : Sys} (h1 : Reaches step a b) (h2 : Reaches step b c) :
+    Reaches step a c := by
+  induction h1 generalizing c with
+  | refl s => exact h2
+  | cons e hstep _ ih => exact Reaches.cons e hstep (ih h2)
+
 /-- Some instruction stands at the program counter of an invariant state at body
     offset at most `109` of `p_big`. -/
 theorem pBig_instr_some {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSys}
@@ -31,8 +39,10 @@ theorem pBig_instr_some {M : CodeModel} (hM : M.elaborate = elaborateText) {u : 
     ∃ i, (M.code p_big).instr (u.ctl 0).pc = some i := by
   have h1 := hu.pcRange.1
   have hm : (u.ctl 0).pc - pBigBase < 110 := by omega
-  have hne : pBigS[(u.ctl 0).pc - pBigBase]? ≠ none :=
-    List.getElem?_ne_none_iff.mpr (by rw [pBigS_length]; exact hm)
+  have hne : pBigS[(u.ctl 0).pc - pBigBase]? ≠ none := by
+    intro hh
+    rw [List.getElem?_eq_none_iff, pBigS_length] at hh
+    omega
   obtain ⟨s0, hs⟩ := Option.ne_none_iff_exists.mp hne
   have hi := pBig_instr_at hM hs
   rw [show pBigBase + ((u.ctl 0).pc - pBigBase) = (u.ctl 0).pc by omega] at hi
@@ -56,7 +66,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     by_cases hn0 : n = 0
     · subst hn0
       exact ⟨M.init p_big, pBigInv_init hM, Reaches.refl _, by
-        rw [pBig_init_pc hM]⟩
+        simp only [pBig_init_pc hM, Nat.add_zero]⟩
     by_cases hn3 : pBigBase + n = 9
     · obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega) (by omega)
       obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
@@ -82,7 +92,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           (fun h1c => by
             obtain ⟨r, t, ht⟩ := c10 h1c
             exact ⟨r, t, Option.some.inj (hinstr.symm.trans ht)⟩)
-      refine ⟨t, hinv, Reaches.cons _ (hstepM hstep) hreach, ?_⟩
+      refine ⟨t, hinv, pBig_reaches_trans hreach (Reaches.cons _ (hstepM hstep) (Reaches.refl _)), ?_⟩
       have h9 := hpc'.2 hpcu
       omega
     have hpre : ∃ u, PBigInv u ∧ Reaches (M.step p_big h) (M.init p_big) u ∧
@@ -102,7 +112,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         (((u.ctl 0).atJoin (M.code p_big)).reg pg = 0 ∨
           ((u.ctl 0).atJoin (M.code p_big)).reg pg = 1)) ∧
       (∀ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t) →
-        ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = (u.ctl 0).pc + 2 ∧
+        ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 9 ∧
           (u.ctl 0).pc = pBigBase + 1) ∧
       (∀ lk rk, (M.code p_big).instr (u.ctl 0).pc = some (.lock lk rk) →
         (u.ctl 0).pc = pBigBase + 96) ∧
@@ -148,7 +158,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         (fun h1c => by
           obtain ⟨r, t, ht⟩ := c10 h1c
           exact ⟨r, t, Option.some.inj (hinstr.symm.trans ht)⟩)
-    refine ⟨t, hinv, Reaches.cons _ (hstepM hstep) hreach, ?_⟩
+    refine ⟨t, hinv, pBig_reaches_trans hreach (Reaches.cons _ (hstepM hstep) (Reaches.refl _)), ?_⟩
     have hpc1 : (u.ctl 0).pc ≠ pBigBase + 1 := by omega
     have := hpc'.1 hpc1
     omega
