@@ -105,7 +105,7 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
       {u.ctl 0 with pc := (u.ctl 0).pc}
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step] :=
-    ⟨_, _, Transient.step hinstr (by rfl) (by rfl) (by intro cr hc; cases hc)
+    ⟨_, _, Transient.step hinstr (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr hc; cases hc)
       (@Exec.const h u.ref 0 _ _ u.wallTimeline 5 1) Transient.stop⟩
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
@@ -177,7 +177,7 @@ theorem k3m1_nv491_big_redirect {M : CodeModel} (hM : M.elaborate = elaborateTex
       exact hinstr2
     exact ⟨_, _, Transient.redirect ((u.ctl 0).pc + 1)
       (by intro _; exact Or.inl ⟨5, 9, hinstr1, Or.inr rfl⟩)
-      (Transient.step hinstr2' (by rfl) (by rfl) (by intro cr hc; cases hc)
+      (Transient.step hinstr2' (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr hc; cases hc)
         (@Exec.arith h u.ref 0 _ _ u.wallTimeline .div 6 5 5) Transient.stop)⟩
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
@@ -286,9 +286,9 @@ theorem k3m1_nv491_big_forward {M : CodeModel} (hM : M.elaborate = elaborateText
         some (.load 3 1 3 .sc 0 1) := by
       rw [hpcu]
       exact hinstr23
-    exact ⟨_, _, Transient.step hinstr22 (by rfl) (by rfl) (by intro cr hc; cases hc)
+    exact ⟨_, _, Transient.step hinstr22 (by simp only [Instr.transient]) (by simp only [Instr.passable]) (by intro cr hc; cases hc)
       (@Exec.store h u.ref 0 _ _ u.wallTimeline 1 3 2 .sc 0 1 none)
-      (Transient.forward 0 hinstr23' rfl (Or.inl rfl) Transient.stop)⟩
+      (Transient.forward (lb := 0) 0 hinstr23' rfl (Or.inl rfl) Transient.stop)⟩
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
       (some (.spec 0 (u.ctl 0).pc 2 (h.timingCell (u.ref.dom 0)) w'
