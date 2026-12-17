@@ -57,23 +57,23 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       (readX dom dR run).Covers (toHandle via) l := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu
-  obtain ⟨n', c', du', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
+  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
   have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-      cell.purpose du' cell.layout) := by
+      cell.purpose du' cell.layout shp') := by
     show (readRun (State.empty dom dR) [] run)[n']? = _
     rw [he', hgen]
   constructor
   · rintro ⟨cell', hc', h1, h2⟩
     rw [hcell] at hc'
     cases hc'
-    exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, ⟨c', du', cell.layout, hn'⟩, h1, h2⟩
-  · rintro ⟨n, size, o, lb, kd, p, ⟨c'', du, ly, hn⟩, h1, h2⟩
+    exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
+  · rintro ⟨n, size, o, lb, kd, p, ⟨c'', du, ly, shp2, hn⟩, h1, h2⟩
     have hsz : size = cell.size := by
       by_cases hnn : n = n'
       · subst hnn
         rw [hn'] at hn
         exact (Ev.alloc.inj (Option.some.inj hn)).2.2.1.symm
-      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
+      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
     exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩
 
 /-- An update B reads is an update of the same step of A. -/
