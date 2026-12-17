@@ -20,7 +20,7 @@ theorem pBigForm_tick_ctx {s : State} {c : Ctx} {d : Nat} {rd : Bool}
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq |
     ⟨l, heq⟩ | ⟨cap, ev, a, d', cell', heq, -⟩ |
     ⟨base, size, label, kind, purpose, d', layout, exec, shp, heq, -⟩ |
-    ⟨size, label, kind, purpose, d', layout, exec, heq, -⟩ | ⟨cap, d', heq, -⟩ | ⟨cap, heq, -⟩ |
+    ⟨size, label, kind, purpose, d', layout, exec, heq, -⟩ | ⟨cap, d', shp, heq, -⟩ | ⟨cap, heq, -⟩ |
     ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
     ⟨key, nloc, purpose, alg, d', cell', ncell, ncap, heq, -⟩ |
     ⟨key, purpose, d', cell', heq, -⟩ | ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨a, b, d', heq, -⟩ |
