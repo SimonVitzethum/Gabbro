@@ -136,7 +136,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hargs5 : t5.args = [0, 0, 0, 0, 0, 0] := rfl
   have hstep5 := step_call (os := S.genericOs) (hw := hw) ht5 ht5facts.2.1 (by
     rw [ht5facts.1]
-    exact hcode5) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode5)
     (by
       intro h
       rw [hrax5] at h

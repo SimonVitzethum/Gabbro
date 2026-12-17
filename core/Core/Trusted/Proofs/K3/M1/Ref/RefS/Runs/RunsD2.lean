@@ -140,7 +140,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
   have hstep2 := step_movRR (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode1) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode1)
     (fun n hn => by
       have hb : ((t2.set .rdx (t2.reg .rax)).next).buf = [] := rfl
       rw [hb]
@@ -272,7 +272,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
   have hstep7 := step_call (os := S.genericOs) (hw := hw) ht7 ht7facts.2.1 (by
     rw [ht7facts.1]
-    exact hcode6) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode6)
     (by
       intro h
       rw [hrax7] at h

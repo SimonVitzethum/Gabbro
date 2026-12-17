@@ -111,7 +111,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [ht3, Option.isSome_some]
   have hstep3 := step_call (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 (by
     rw [ht3facts.1]
-    exact hcode3) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode3)
     (by
       intro h
       rw [hrax3] at h
@@ -303,7 +303,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [ht3, Option.isSome_some]
   have hstep3 := step_call (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 (by
     rw [ht3facts.1]
-    exact hcode3) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode3)
     (by
       intro h
       rw [hrax3] at h

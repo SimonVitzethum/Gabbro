@@ -203,7 +203,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rfl
   have hstep5 := step_call (os := S.genericOs) (hw := hw) ht5 ht5facts.2.1 (by
     rw [ht5facts.1]
-    exact hcode5) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode5)
     (by
       intro h
       rw [hrax5] at h
@@ -273,7 +273,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
   have hstep7 := step_call (os := S.genericOs) (hw := hw) ht7 ht7facts.2.1 (by
     rw [ht7facts.1]
-    exact hcode7) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    exact hcode7)
     (by
       intro h
       rw [hrax7] at h
