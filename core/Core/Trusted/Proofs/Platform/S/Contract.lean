@@ -196,7 +196,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           rw [hr] at hcond
           exact he hcond
     · intro x; rfl
-    · intro n args args' view mapped r ps hblind _ hlen hagree hanswer
+    · intro hist n args args' view mapped r ps hblind _ hlen hagree hanswer
       cases hblind
     · intro hist n args view mapped r ps hrevoke hanswer
       have hn7 : n = 7 := by
@@ -287,7 +287,7 @@ theorem osOk_erfuellbar (c : OsContract)
       exact hg.readsOnly hist n args v v' mapped r ps hinput hsame' hanswer
     · intro hist n args view mapped r ps hanswer p hp
       rw [hio]
-      exact hg.stores n args view mapped r ps hanswer p hp
+      exact hg.stores hist n args view mapped r ps hanswer p hp
     · intro n args e sp h
       have h' := hg.spawns n args e sp h
       rw [h3₀] at h'
@@ -334,7 +334,7 @@ theorem osOk_erfuellbar (c : OsContract)
       show genericOs.blocks n args = c.io.blocks n args
       rw [hio]; exact hg.blocksAgree n args
     · intro hist n args view mapped r ps a len a' len' hanswer hmaps hmem
-      exact hg.disjointMaps n args view mapped r ps a len a' len' hanswer hmaps hmem
+      exact hg.disjointMaps hist n args view mapped r ps a len a' len' hanswer hmaps hmem
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl⟩
@@ -343,7 +343,7 @@ theorem osOk_erfuellbar (c : OsContract)
     the generic contract), waits. -/
 theorem wait_erfuellbar : ∃ s e s', SStep (fun a => if a = 0 then some SInstr.syscall else none)
     genericOs shwZero s e s' ∧ e = .wait 0 :=
-  ⟨SState.start genericOs, .wait 0, _, SStep.wait rfl rfl rfl rfl rfl, rfl⟩
+  ⟨SState.start genericOs, .wait 0, _, SStep.wait rfl rfl rfl rfl rfl (by decide), rfl⟩
 
 /-- Satisfiable: an outside act makes the blocking call `0` of the first thread ready (`SStep.outsideOffer`),
     with the offer outstanding in the state after it. -/
@@ -366,7 +366,7 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
       offer := [(0, 0)] }, _,
     @SStep.call _ genericOs shwZero _ 0 0
       { (Thread.start genericOs.startRegs genericOs.startFlags) with blocked := true } []
-      rfl rfl rfl ?_ ?_ ?_ ?_ hpos ?_ ?_, rfl, rfl⟩
+      rfl rfl rfl ?_ ?_ ?_ ?_ hpos ?_ ?_ (by decide), rfl, rfl⟩
   · show genericOs.stops 0 [0, 0, 0, 0, 0, 0] ≠ some 0
     change (if (0 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
     rw [if_neg (by decide : ¬ ((0 : Nat) = 8))]
@@ -385,7 +385,7 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
 /-- Satisfiable: the generic host answers a mapping call `2` successfully in a case that occurs — with no
     range mapped yet, the address `2 ^ 32` for `4096` bytes is aligned, disjoint from the (empty) mapped
     ranges, ends by `2 ^ 47`, and the contract maps it. -/
-theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer 2 args (fun _ => 0) [] r ps ∧
+theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer [] 2 args (fun _ => 0) [] r ps ∧
     r ≠ 0 ∧ ps = [] ∧ genericOs.maps 2 args r = some (r, args.getD 0 0) := by
   refine ⟨[2 ^ 32, 4096], 2 ^ 32, [], ?_, by omega, rfl, ?_⟩
   · refine ⟨rfl, ?_⟩
@@ -420,8 +420,8 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
     change decide ((2 : Nat) ^ 63 < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 31 ≤ 2 ^ 63 ∧ (2 : Nat) ^ 63 < 2 ^ 64)) = false
     rw [decide_eq_false_iff_not]
     omega
-  refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl), ?_,
-    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩), ?_⟩
+  refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl) (by decide), ?_,
+    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩) (by decide), ?_⟩
   · intro j t hj
     change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
@@ -457,8 +457,9 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
   constructor
   · intro i k base hends
-    rcases hends with (⟨_, _, _, _, _, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩) |
-      (⟨_, _, _, _, _, _, htr, -, -, -⟩ | ⟨_, _, htr, -, -, -⟩) <;> rw [List.getElem?_nil] at htr <;> cases htr
+    rcases hends with (⟨_, _, _, _, _, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩) |
+      (⟨_, _, _, _, _, _, htr, -, -, -⟩ | ⟨_, _, htr, -, -, -⟩ | ⟨_, _, htr, -, -, -⟩) <;>
+      rw [List.getElem?_nil] at htr <;> cases htr
   · constructor
     · intro i k kt st htr
       rw [List.getElem?_nil] at htr; cases htr
