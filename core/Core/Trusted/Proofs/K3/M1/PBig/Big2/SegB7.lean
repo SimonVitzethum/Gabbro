@@ -251,7 +251,12 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           have hhu1 : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).cells
               ((u.ctl 0).cap 1).loc = some cellu1 := by
             rw [hcellsF, updAtOther _ _ (show ((u.ctl 0).cap 1).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2).loc from hne12)]; exact hcellu1
-          exact ⟨⟨by show ((u.ctl 0).cap 1) ∈ u.ref.held 0; exact hheld1, cellu1, hhu1, hlive1, hgen1⟩, hwrite1, cell1, hh1, hkind1, hpurp1, hsize1⟩,
+          have hheldEq : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).held 0
+              = (u.ref.held 0).filter (fun x => x ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2)) := rfl
+          have hheld1' : ((u.ctl 0).cap 1) ∈ (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).held 0 := by
+            rw [hheldEq]
+            exact List.mem_filter.mpr ⟨hheld1, fun hcap => hne12 (congrArg Cap.loc hcap)⟩
+          exact ⟨⟨hheld1', cellu1, hhu1, hlive1, hgen1⟩, hwrite1, cell1, hh1, hkind1, hpurp1, hsize1⟩,
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
