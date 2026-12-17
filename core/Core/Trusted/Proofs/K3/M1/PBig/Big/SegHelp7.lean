@@ -294,9 +294,9 @@ theorem inv_crash {u : CSys}
     cases hm
   · unfold PBigFailAt
     rw [hentry 0]
-    refine ⟨fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
+    refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h.1 (by omega),
       fun h => absurd h.1 (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h (by omega),
