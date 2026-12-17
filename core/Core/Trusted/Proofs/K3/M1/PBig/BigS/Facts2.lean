@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigS.FactsB
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.FactsGen
 
 @[expose] public section
 
@@ -68,60 +68,6 @@ theorem bigGuard_jumps {f : Nat} {x : S.SInstr × Option S.SOp} (hx : x ∈ bigG
   · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
     injection ht with _ ht'
     exact ht'.symm
-
-/-- The facts supplied for each operation list of a pair segment. -/
-def PairListFacts (l : List (S.SInstr × Option S.SOp)) : Prop :=
-  ∀ y ∈ l, y.1.encodable = true ∧ (∀ t, y.1 ≠ S.SInstr.jmp t) ∧
-    ∀ cc t, y.1 ≠ S.SInstr.jcc cc t
-
-/-- Encodability and jump targets of a pair segment, from the facts of its operation lists: the
-    only unconditional jump is the segment's own (to its tail), the only conditional jumps are
-    the guard's (to its failure path). -/
-theorem pairSegT_facts {off label kind purpose : Nat}
-    {memOps failOps tailOps : List (S.SInstr × Option S.SOp)}
-    (hmem : PairListFacts memOps) (hfail : PairListFacts failOps)
-    (htail : PairListFacts tailOps) {x : S.SInstr × Option S.SOp}
-    (hx : x ∈ pairSegT off label kind purpose memOps failOps tailOps) :
-    x.1.encodable = true ∧
-    (∀ t, x.1 = S.SInstr.jmp t → t = off + 16 + memOps.length + failOps.length) ∧
-    (∀ cc t, x.1 = S.SInstr.jcc cc t → t = off + 16 + memOps.length) := by
-  have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
-  have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
-  simp only [pairSegT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-    or_false, or_assoc] at hx
-  rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | hxm | rfl | hxf | hxt | rfl
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable, decide_eq_true_eq]
-    omega
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable, decide_eq_true_eq]
-    omega
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable, decide_eq_true_eq]
-    omega
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable]
-  · refine ⟨bigGuard_encodable hxg, fun t ht => ?_, fun cc t ht => ?_⟩
-    · simp only [bigGuard, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hxg
-      rcases hxg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        (injection ht)
-    · exact (bigGuard_jumps hxg).2 cc t ht
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable]
-  · exact ⟨(hmem x hxm).1, fun t ht => ((hmem x hxm).2.1 t ht).elim,
-      fun cc t ht => ((hmem x hxm).2.2 cc t ht).elim⟩
-  · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
-    · simp only [S.SInstr.encodable]
-    · injection ht with ht'
-      exact ht'.symm
-  · exact ⟨(hfail x hxf).1, fun t ht => ((hfail x hxf).2.1 t ht).elim,
-      fun cc t ht => ((hfail x hxf).2.2 cc t ht).elim⟩
-  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
-      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable, decide_eq_true_eq]
-    omega
-
 /-- Facts of the `Access` memory operations. -/
 theorem bigAccessMem_facts : PairListFacts bigAccessMem := by
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
