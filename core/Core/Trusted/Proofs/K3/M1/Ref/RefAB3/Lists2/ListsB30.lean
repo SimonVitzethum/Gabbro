@@ -25,7 +25,7 @@ theorem evsCrashB11_mem {i : Nat} {e : Ev} (h : evsCrashB11[i]? = some e) :
   have hm := List.mem_of_getElem? h
   simp only [evsCrashB11, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
       eq_self_iff_true, true_or, or_true, false_or]
 
