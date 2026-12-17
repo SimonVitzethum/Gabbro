@@ -85,32 +85,37 @@ theorem pcFacts_branched {r k : Nat} {t : TCtl} {ins : Instr}
     subst hp2
     exact hvv
 
+
+/-- The successor control of a taken answer of `p_big`: message register `m`
+    receives the answer, its label joins the question register's label, and the
+    address advances. -/
+def takeSucc (t : TCtl) (m q j : Nat) (msg : Message) (pc : Nat) : TCtl :=
+  { t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
+    msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
+    pc := pc + 1 }
+
+/-- The successor control of an untaken answer of `p_big`. -/
+def takeNoneSucc (t : TCtl) (m q pc : Nat) : TCtl :=
+  { t with msg := fun q0 => if q0 = m then none else t.msg q0,
+    msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
+    pc := pc + 1 }
+
 /-- A taken answer and advance keep the pc-indexed facts at the successor. -/
 theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Instr}
     {vv : View} {tc : Touch} {cell w : Nat}
     (ht : PBigPcFacts pc t) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
     (hmsgv : msg.label = 0 ∧ msg.payload < 2 ^ 64) (hvv : vv.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).rel 6 = true ∧
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 6 < 2 ^ 64)
+      (takeSucc t m q j msg pc).rel 6 = true ∧
+      (takeSucc t m q j msg pc).reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
       pc + 1 = pBigBase + 18) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 0 = 0)
+      (takeSucc t m q j msg pc).reg 0 = 0)
     (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
       (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 0 = 512)
+      (takeSucc t m q j msg pc).reg 0 = 512)
     (h0t : (pBigBase + 104 ≤ pc + 1) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 0 = 0)
+      (takeSucc t m q j msg pc).reg 0 = 0)
     (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
       (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
       (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
@@ -120,9 +125,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
       (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
       (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
       (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 2 = 7)
+      (takeSucc t m q j msg pc).reg 2 = 7)
     (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
       (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
       pc + 1 = pBigBase + 39 ∨
@@ -130,23 +133,15 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
       (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 3 = 0)
+      (takeSucc t m q j msg pc).reg 3 = 0)
     (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 3 = 1)
+      (takeSucc t m q j msg pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 5 = 1) :
+      (takeSucc t m q j msg pc).reg 5 = 1) :
     PBigPcFacts (pc + 1)
-      { { t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-          msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-          pc := pc + 1 } with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+      { takeSucc t m q j msg pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
@@ -180,9 +175,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
       have h2 : mm = (j, msg) := Option.some.inj hmm.symm
       subst h2
       exact hmsgv
-    · have h1 : ({ t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).msg 1 = t.msg 1 := by
+    · have h1 : (takeSucc t m q j msg pc).msg 1 = t.msg 1 := by
         show (if (1 : Nat) = m then some (j, msg) else t.msg 1) = t.msg 1
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
@@ -197,26 +190,16 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
     (ht : PBigPcFacts pc t) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
     (hvv : vv.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).rel 6 = true ∧
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 6 < 2 ^ 64)
+      (takeNoneSucc t m q pc).rel 6 = true ∧
+      (takeNoneSucc t m q pc).reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
       pc + 1 = pBigBase + 18) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 0 = 0)
+      (takeNoneSucc t m q pc).reg 0 = 0)
     (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
       (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 0 = 512)
+      (takeNoneSucc t m q pc).reg 0 = 512)
     (h0t : (pBigBase + 104 ≤ pc + 1) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 0 = 0)
+      (takeNoneSucc t m q pc).reg 0 = 0)
     (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
       (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
       (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
@@ -226,9 +209,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
       (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
       (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
       (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 2 = 7)
+      (takeNoneSucc t m q pc).reg 2 = 7)
     (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
       (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
       pc + 1 = pBigBase + 39 ∨
@@ -236,23 +217,15 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
       (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
       pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
       (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 3 = 0)
+      (takeNoneSucc t m q pc).reg 3 = 0)
     (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
       pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
       pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 3 = 1)
+      (takeNoneSucc t m q pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).reg 5 = 1) :
+      (takeNoneSucc t m q pc).reg 5 = 1) :
     PBigPcFacts (pc + 1)
-      { { t with msg := fun q0 => if q0 = m then none else t.msg q0,
-          msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-          pc := pc + 1 } with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+      { takeNoneSucc t m q pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
@@ -284,9 +257,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
         rw [if_pos rfl]
       rw [h1] at hmm
       cases hmm
-    · have h1 : ({ t with msg := fun q0 => if q0 = m then none else t.msg q0,
-        msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
-        pc := pc + 1 }).msg 1 = t.msg 1 := by
+    · have h1 : (takeNoneSucc t m q pc).msg 1 = t.msg 1 := by
         show (if (1 : Nat) = m then (none : Option (Nat × Message)) else t.msg 1) = t.msg 1
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
