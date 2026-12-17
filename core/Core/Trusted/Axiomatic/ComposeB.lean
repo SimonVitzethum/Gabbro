@@ -6,11 +6,13 @@ public import Core.Trusted.Runs.Compose
 
 /-
   Programs running together over links, each as an execution of B, without machine A. The executions of the
-  programs are tied by a delivery: a send on a linked channel arrives, if at all, as an answer of the wire's
-  question at the wire's context that has not ended, with the message's label and payload, the sends of one
-  program over one wire in the order sent, each at most once; and every answer on a question a link feeds to
-  its very context is such an arrival, so a link is authentic there while every other message of the outside
-  stays free. Each end of a link sees the link as its sends on it and the arrivals over it, in the order of
+  programs are tied by deliveries through a buffer: a send on a linked channel arrives, if at all, as an
+  answer of the wire's question at the wire's context that has not ended, with the message's question and
+  the label the receiver declares (its payload may be corrupted in flight). Where the receiving program's
+  hardware chooses the catalogue row `authenticLink` (`auth`), the wire into it is restricted instead: the
+  sends of one program over one wire arrive in the order sent, each at most once and uncorrupted, and every
+  answer on a question a link feeds to its very context is such an arrival, so a link is authentic there
+  while every other message of the outside stays free. Each end of a link sees the link as its sends on it and the arrivals over it, in the order of
   its own events, in stretches that begin only when both ends have crashed since the stretch before: a send
   that has not arrived ends its stretch, steps after a crash of one end alone are no stretch's steps (the
     surviving end cannot see the crash), and the first step (send or arrival) after crashes of both ends
@@ -50,21 +52,23 @@ def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
     state that a program has at most one wire per channel or that linked sessions are dual (`wireOf` takes
     the first wire on a channel), nor that the receiving context started since the last crash, which comes
     from each execution being an execution of its program (`E k`). -/
-def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring) (xs : Nat → Execution)
-    (dlv : Nat → Nat → Option Nat) : Prop :=
+def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
+    (w : Wiring) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
   (∀ k i j, dlv k i = some j → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
     wireOf w k ch = some x ∧
     (∀ i', i' < j → ((xs x.prog).event i' = some (.endCtx x.dst) ∨
       ∃ c₀ hs, (xs x.prog).event i' = some (.preempt c₀ x.dst hs)) →
       ∃ k', i' < k' ∧ k' < j ∧ (xs x.prog).event k' = some .crash) ∧
-    (xs x.prog).event j = some (.recv x.dst { m with qid := x.qid, label := qlabel x.prog x.qid })) ∧
+    ∃ m'', (xs x.prog).event j = some (.recv x.dst m'') ∧ m''.qid = x.qid ∧
+      m''.label = qlabel x.prog x.qid ∧ (auth x.prog = true → m''.payload = m.payload)) ∧
   (∀ k i i' j j', dlv k i = some j → dlv k i' = some j' → sendWire w xs k i = sendWire w xs k i' → i < i' →
-    j < j') ∧
+    (sendWire w xs k i).map (fun x => auth x.prog) = some true → j < j') ∧
   (∀ k k' i i' j, dlv k i = some j → dlv k' i' = some j →
-    (sendWire w xs k i).map Wire.prog = (sendWire w xs k' i').map Wire.prog → k = k' ∧ i = i') ∧
+    (sendWire w xs k i).map Wire.prog = (sendWire w xs k' i').map Wire.prog →
+    (sendWire w xs k i).map (fun x => auth x.prog) = some true → k = k' ∧ i = i') ∧
   (∀ j idx c m, j < n → (xs j).event idx = some (.recv c m) → (∃ k' x, x ∈ w.out k' ∧ x.prog = j ∧ x.dst = c ∧ x.qid =
-    m.qid) →
+    m.qid) → auth j = true →
     ∃ k i, dlv k i = some idx ∧ (sendWire w xs k i).map Wire.prog = some j) ∧
   ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (xs k).size → rank k i < rank k j) ∧
     ∀ k i j x, dlv k i = some j → sendWire w xs k i = some x → rank k i < rank x.prog j
@@ -151,27 +155,28 @@ def SysIntactB (w : Wiring) (n : Nat) (xs : Nat → Execution) (dlv : Nat → Na
 
 /-- An infinite chain of system executions: each is a system execution, and from one to the next exactly one
     program's execution grows by one event while the others stay and every delivery stays. -/
-def SysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring) (xs : Nat → Nat →
-  Execution)
+def SysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
+    (w : Wiring) (xs : Nat → Nat → Execution)
     (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
-  ∀ t, SysExecB E qlabel n w (xs t) (dlvs t) ∧ (∀ k i j, dlvs t k i = some j → dlvs (t + 1) k i = some j) ∧
+  ∀ t, SysExecB E qlabel auth n w (xs t) (dlvs t) ∧ (∀ k i j, dlvs t k i = some j → dlvs (t + 1) k i = some j) ∧
     ∃ k, k < n ∧ (xs t k).Extends (xs (t + 1) k) ∧ (xs (t + 1) k).size = (xs t k).size + 1 ∧
       ∀ k', k' ≠ k → xs (t + 1) k' = xs t k'
 
 /-- Context `c` of program `k` can act next in the system: some system execution extends `xs` by one action of
     `c` in program `k` alone, keeping every delivery. -/
-def EnabledSysB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring) (xs : Nat → Execution)
+def EnabledSysB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
+    (w : Wiring) (xs : Nat → Execution)
     (dlv : Nat → Nat → Option Nat) (k : Nat) (c : Ctx) : Prop :=
-  ∃ ys dlv' e, SysExecB E qlabel n w ys dlv' ∧ (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
+  ∃ ys dlv' e, SysExecB E qlabel auth n w ys dlv' ∧ (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
     (xs k).Extends (ys k) ∧ (ys k).size = (xs k).size + 1 ∧ (∀ k', k' ≠ k → ys k' = xs k') ∧
     (ys k).event (xs k).size = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- A strongly fair chain of system executions: a context that can act again and again does act again and
     again. -/
-def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring) (xs : Nat → Nat →
-  Execution)
+def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
+    (w : Wiring) (xs : Nat → Nat → Execution)
     (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
-  ∀ k c, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel n w (xs t') (dlvs t') k c) →
+  ∀ k c, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel auth n w (xs t') (dlvs t') k c) →
     ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- A system of `n` programs over links whose sessions they declare, in B: in every system execution, each
@@ -190,23 +195,25 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
     sessions and each channel carries one wire. -/
 def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
     (n : Nat) (w : Wiring) : Prop :=
-  (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) n w xs dlv →
-    (∀ l ∈ w, ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
+  (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlv →
+    (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
+      ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
       walksSessionStarts ts 0 (endViewSeg l xs dlv l.a) = true ∧ walksSessionStarts ts 0 (endViewSeg l xs dlv l.b) =
         true) ∧
     (w.Ranked → ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
-      ∃ ys dlv', SysExecB E (fun k q => (decls k).qlabel q) n w ys dlv' ∧
+      ∃ ys dlv', SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w ys dlv' ∧
         (∀ k i, k < n → (xs k).size ≤ i → (ys k).event i ≠ some .crash ∧
           ((sendWire w ys k i).isSome → (dlv' k i).isSome)) ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
         (∀ k i, k < n → (xs k).size ≤ i → (∀ l v, (ys k).event i ≠ some (.fault l v)) ∧
           ∀ c pc r v h, (ys k).event i ≠ some (.glitch c pc r v h)) ∧
         ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn (decls p.1).outside p.2 i)) ∧
-  (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) n w xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
+  (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlv →
+    ∀ k i j c m ch r a x, dlv k i = some j →
     (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧
-  (w.Ranked → ∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) n w xs dlvs → FairSysChainB E (fun k q => (decls
-    k).qlabel q) n w xs dlvs →
+  (w.Ranked → ∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
+    FairSysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome) →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
       (∀ t, t₀ ≤ t → ∀ k i, k < n → (xs t₀ k).size ≤ i → (xs t k).event i ≠ some .crash) ∧ ∀ p ∈ g, p.1 < n ∧
