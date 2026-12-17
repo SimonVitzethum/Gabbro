@@ -293,7 +293,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                  ans := setA d (τ.flagAns k ++ τ.ans k d ++ ca) }
       | _ => match img.ann rip with
         | some (.finishRegion b _) =>
-            { τ with shape := τ.shape ||| τ.reg k b ||| c,
+            { τ with
+              shape := τ.shape ||| τ.reg k b ||| c
               shapeAns := τ.shapeAns ++ τ.ans k b ++ ca }
         | _ => τ
     | _, _ => τ

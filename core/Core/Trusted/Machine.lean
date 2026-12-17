@@ -145,8 +145,10 @@ def Step.apply (s : State) : Step → State
         sinceStart := [] }
   | .clause .. => s
   | .share _ d cap shape =>
-      { s with shapeLab := s.shapeLab ||| shape,
-        held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
+      { s with
+        shapeLab := s.shapeLab ||| shape
+        held := upd s.held d (cap :: s.held d)
+        sharedCells := cap.loc :: s.sharedCells }
   | .fault l v =>
       { s with
         word := upd s.word l v
