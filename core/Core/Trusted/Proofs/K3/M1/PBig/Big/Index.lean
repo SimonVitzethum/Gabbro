@@ -251,7 +251,8 @@ theorem pBigS_allocFail {k : Nat} (hk : k < 2) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := ((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27))) (seg := pBigAllocFailSeg) (a := 27)
+    ) (pre := ((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27))) (seg :=
+        pBigAllocFailSeg) (a := 27)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
@@ -283,7 +284,8 @@ theorem pBigS_access {k : Nat} (hk : k < 9) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := (((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg)) (seg :=
+    ) (pre := (((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
+        pBigAllocFailSeg)) (seg :=
       pBigAccessSeg) (a := 29)
     (by
       simp only [List.length_append,
@@ -316,7 +318,8 @@ theorem pBigS_swap {k : Nat} (hk : k < 9) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := ((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
+    ) (pre := ((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
+        pBigAllocFailSeg) ++
       pBigAccessSeg)) (seg := pBigSwapSeg) (a := 38)
     (by
       simp only [List.length_append,
@@ -349,7 +352,8 @@ theorem pBigS_allocFree2 {k : Nat} (hk : k < 5) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := (((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
+    ) (pre := (((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
+        pBigAllocFailSeg) ++
       pBigAccessSeg) ++ pBigSwapSeg)) (seg := pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) (a := 47)
     (by
       simp only [List.length_append,
@@ -382,8 +386,10 @@ theorem pBigS_quarantine {k : Nat} (hk : k < 8) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := ((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
-      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52))) (seg := pBigQuarantineSeg) (a := 52)
+    ) (pre := ((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
+        pBigAllocFailSeg) ++
+      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52))) (seg := pBigQuarantineSeg)
+          (a := 52)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
@@ -415,8 +421,10 @@ theorem pBigS_erase {k : Nat} (hk : k < 9) :
       pBigSwitchSeg,
       pBigAuthSeg,
       pBigTailSeg]
-    ) (pre := (((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++ pBigAllocFailSeg) ++
-      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg)) (seg := pBigEraseSeg) (a := 60)
+    ) (pre := (((((((pBigBranchSeg ++ pBigCryptoWrapSeg) ++ pBigAllocFreeSeg (pBigBase + 26) (pBigBase + 27)) ++
+        pBigAllocFailSeg) ++
+      pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg)) (seg
+          := pBigEraseSeg) (a := 60)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
