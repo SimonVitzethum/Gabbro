@@ -364,6 +364,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       ⟨l, heq⟩
     · cases heq
     · cases heq
+    · cases heq
       rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
         ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
         ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
