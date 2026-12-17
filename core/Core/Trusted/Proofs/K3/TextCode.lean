@@ -33,7 +33,7 @@ theorem stripText?_zero_isSome {cs : List Char}
 /-- The text of `p0` strips. -/
 theorem p0_stripSome : (stripText? 0 p0.toList).isSome = true := by
   apply stripText?_zero_isSome
-  have hchars := M1.no_bad_chars_joinLines_printTextOf p0Stmts_textOk
+  have hchars := M1.no_bad_chars_joinLines_printTextOf (ds := p0D) p0Stmts_textOk
   have hlist : p0.toList = joinLines ((p0D.map fun d => joinWords (printDeclWords d)) ++
       (p0Stmts.map fun s => joinWords (printStmt s))) :=
     String.toList_ofList
@@ -136,8 +136,10 @@ theorem p0_lineOfAddr : ∀ pc, lineOfAddr p0 pc =
           · rcases (show pc = 3 ∨ pc = 4 by omega) with rfl | rfl
             · exact absurd rfl h3
             · exact absurd rfl h4
-        · exact Or.inl (List.getElem?_eq_none_iff.mpr (by simp only [List.length_cons,
-            List.length_nil]; omega))
+        · apply Or.inl
+          apply List.getElem?_eq_none_iff.mpr
+          simp only [List.length_cons, List.length_nil]
+          omega
       rcases hnone with hnone | hnone <;>
         simp only [lineOfAddr, p0_placed, h3, h4, ↓reduceIte, hnone, Option.bind_some,
           Option.bind_none]
