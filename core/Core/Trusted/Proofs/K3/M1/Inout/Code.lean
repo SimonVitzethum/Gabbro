@@ -215,7 +215,7 @@ theorem devicesOfText_inout {ds : List DeclLine}
     contract at `os 0` is not blind, and no fault envelope is declared. -/
 theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
-    (hsess : ∀ d ∈ ds, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n) :
+    (hsess : ∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts) :
     M.rowsOf (printTextOf ds (inoutBody ds.length)) = [] := by
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
@@ -250,17 +250,21 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hcode]
     rintro ⟨pc, r, a, b, hi⟩
     rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
-  have hos : osOfText (printTextOf ds (inoutBody ds.length)) = 0 := by
-    rw [osOfText_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) 0
-  have hblind : ((S.osCatalogue (osOfText (printTextOf ds (inoutBody ds.length)))).map
-      fun c => c.io.blind).getD false = false := by
-    rw [hos]
-    rfl
-  have hfaults : (M.decl (printTextOf ds (inoutBody ds.length))).faults = none := by
-    show (Decl.ofText (printTextOf ds (inoutBody ds.length))).faults = none
-    rw [decl_faults_printTextOf hds hok hne]
-    exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
+  have hrowstext : rowsOfText (printTextOf ds (inoutBody ds.length)) = [] := by
+    rw [rowsOfText_printTextOf hds hok hne]
+    have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts) →
+        ds.filterMap (fun d => match d with
+          | .row i => some i
+          | .constTime n => some (32 * n + 6)
+          | _ => none) = [] := by
+      intro ds hd
+      induction ds with
+      | nil => rfl
+      | cons d ds ih =>
+        obtain ⟨ch, q, side, ts, rfl⟩ := hd d List.mem_cons_self
+        simp only [List.filterMap_cons, Option.toList_none, List.nil_append]
+        exact ih (fun d hd => hd d (List.mem_cons_of_mem _ hd))
+    exact key ds hsess
   simp only [CodeModel.rowsOf, hrowstext]
 
 /-- The facts of an ask-once text over a header of session lines only, under a model
