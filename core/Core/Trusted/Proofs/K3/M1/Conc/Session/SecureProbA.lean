@@ -173,7 +173,7 @@ theorem k3m1_sessFam_secureA {M : CodeModel} {txt : String}
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_sess F hf hc ℓ hz, rfl, rfl, rfl,
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_sess F hf hc ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl,
       rfl, rfl⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi

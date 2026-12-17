@@ -174,7 +174,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ih hup1 hφ0 hφ' hne' (openInstr_snoc_true hopen hcr')
             (readsAnswerSinceCrash_snoc hrc (Or.inl (by
-              cases e <;> simp only [implB, Ev.untimed, Ev.readsAnswer, ↓reduceCtorEq] at hmid ⊢)))
+              cases e <;> simp only [MB0, implB, Ev.untimed, Ev.readsAnswer, ↓reduceCtorEq] at hmid ⊢)))
             hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have append_ctx : ∀ {ev : Ev}, e.untimed = ev →
