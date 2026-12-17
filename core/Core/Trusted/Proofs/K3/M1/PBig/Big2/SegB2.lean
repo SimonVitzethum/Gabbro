@@ -322,9 +322,11 @@ theorem act_cryptoBranch1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro h
+        exact absurd h (by omega)
       · intro _
         refine Or.inl ⟨hregn, ?_⟩
-        rcases hu.failCase.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
+        rcases hu.failCase.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
         · exact hcap
         · have h01 : (0 : Nat) = 1 := hregn.symm.trans hreg1
           exact absurd h01 (by decide)
@@ -381,8 +383,6 @@ theorem act_cryptoBranch1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
-/-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
-    segment on allocation failure. -/
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
 theorem act_cryptoJump1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}

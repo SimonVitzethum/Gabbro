@@ -131,8 +131,6 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
 
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
-/-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
-    segment on allocation failure. -/
 theorem act_cryptoJump3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
