@@ -206,7 +206,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
-      have hle2 : 2 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : 5 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · show u.ref.received.length ≤ u.ref.received.length
@@ -309,7 +309,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
-      have hle2 : 2 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : 5 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · exact htakenLe
@@ -369,7 +369,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
-      have hle2 : 2 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : 5 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · exact htakenLe
@@ -410,7 +410,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       exact hpcOther c hcne
     · exact sessCtlInv_atJoin hctlInvFull (M.code txt)
     · intro hbad
-      change (2 : Nat) = 1 at hbad
+      change (5 : Nat) = 4 at hbad
       omega
     · intro hle
       exact haftInv (by omega)
@@ -418,9 +418,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · exact hmsgMem
     · intro hbad
       rcases hbad with hbad | hbad
-      · change (2 : Nat) = 4 at hbad
+      · change (5 : Nat) = 7 at hbad
         omega
-      · change (2 : Nat) = 5 at hbad
+      · change (5 : Nat) = 8 at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))
