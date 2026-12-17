@@ -92,7 +92,7 @@ theorem rB14_decls : DeclsWellFormed rB14 := by
 
 theorem rB14_wellFormed : WellFormedText rB14 := by
   refine Gabbro.Core.Goal.M1.RefNamed.wellFormedText_printTextOf
-    rB14_declPrintable rB14_textOk rB14_ne rB14_decls ?_ ?_
+    rB14_declPrintable rB14_textOk rB14_ne rB14_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs

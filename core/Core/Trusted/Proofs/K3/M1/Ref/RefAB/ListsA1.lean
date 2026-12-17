@@ -34,7 +34,7 @@ theorem r15_textOk : ∀ s ∈ r15S, StmtTextOk s := by
   exact stmtTextOk_assert
 
 theorem r15_wellFormed : WellFormedText r15 :=
-  wellFormed_printNil r15_textOk r15_ne (fun t ht => by
+  wellFormed_printNil r15_textOk r15_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r15S, List.mem_singleton] at hs
     subst hs
@@ -104,7 +104,7 @@ theorem r3_textOk : ∀ s ∈ r3S, StmtTextOk s := by
   exact stmtTextOk_send_none
 
 theorem r3_wellFormed : WellFormedText r3 :=
-  wellFormed_printNil r3_textOk r3_ne (fun t ht => by
+  wellFormed_printNil r3_textOk r3_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r3S, List.mem_singleton] at hs
     subst hs
@@ -179,7 +179,7 @@ theorem r12_textOk : ∀ s ∈ r12S, StmtTextOk s := by
   exact stmtTextOk_require
 
 theorem r12_wellFormed : WellFormedText r12 :=
-  wellFormed_printNil r12_textOk r12_ne (fun t ht => by
+  wellFormed_printNil r12_textOk r12_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r12S, List.mem_singleton] at hs
     subst hs
@@ -241,7 +241,7 @@ theorem r31_textOk : ∀ s ∈ r31S, StmtTextOk s := by
   exact stmtTextOk_switchDomain
 
 theorem r31_wellFormed : WellFormedText r31 :=
-  wellFormed_printNil r31_textOk r31_ne (fun t ht => by
+  wellFormed_printNil r31_textOk r31_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r31S, List.mem_singleton] at hs
     subst hs

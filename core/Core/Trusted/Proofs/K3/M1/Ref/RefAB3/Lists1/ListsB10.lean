@@ -33,7 +33,7 @@ theorem rB1_textOk : ∀ s ∈ rB1S, StmtTextOk s := by
   exact stmtTextOk_ctEq
 
 theorem rB1_wellFormed : WellFormedText rB1 :=
-  wellFormed_printNil rB1_textOk rB1_ne (fun t ht => by
+  wellFormed_printNil rB1_textOk rB1_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB1S, List.mem_singleton] at hs
     subst hs
@@ -141,7 +141,7 @@ theorem rB2_textOk : ∀ s ∈ rB2S, StmtTextOk s := by
   exact stmtTextOk_free
 
 theorem rB2_wellFormed : WellFormedText rB2 :=
-  wellFormed_printNil rB2_textOk rB2_ne (fun t ht => by
+  wellFormed_printNil rB2_textOk rB2_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB2S, List.mem_singleton] at hs
     subst hs

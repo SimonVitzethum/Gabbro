@@ -66,7 +66,7 @@ theorem r334_decls : DeclsWellFormed r334 := by
 
 /-- `r334` is a well-formed text. -/
 theorem r334_wellFormed : WellFormedText r334 := by
-  refine wellFormedText_printTextOf r334_declPrintable r334_textOk r334_ne r334_decls
+  refine wellFormedText_printTextOf r334_declPrintable r334_textOk r334_ne r334_decls rfl
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
@@ -155,7 +155,7 @@ theorem r335_decls : DeclsWellFormed r335 := by
 /-- `r335` is a well-formed text. -/
 theorem r335_wellFormed : WellFormedText r335 := by
   refine wellFormedText_printTextOf (ds := []) (fun d hd => by cases hd) r335_textOk
-    r335_ne r335_decls ?_ ?_
+    r335_ne r335_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r335S, List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -231,7 +231,7 @@ theorem r336_decls : DeclsWellFormed r336 := by
 /-- `r336` is a well-formed text. -/
 theorem r336_wellFormed : WellFormedText r336 := by
   refine wellFormedText_printTextOf (ds := []) (fun d hd => by cases hd) r336_textOk
-    r336_ne r336_decls ?_ ?_
+    r336_ne r336_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r336S, List.mem_cons, List.not_mem_nil, or_false] at hs

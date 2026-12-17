@@ -55,7 +55,7 @@ theorem r305_decls : DeclsWellFormed r305 := by
 /-- `r305` is a well-formed text. -/
 theorem r305_wellFormed : WellFormedText r305 := by
   refine wellFormedText_printTextOf (ds := []) (fun d hd => by cases hd) r305_textOk
-    r305_ne r305_decls ?_ ?_
+    r305_ne r305_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r305S, List.mem_cons, List.not_mem_nil, or_false] at hs

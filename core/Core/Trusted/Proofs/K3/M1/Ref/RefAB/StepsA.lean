@@ -285,7 +285,7 @@ theorem declsWellFormed_printNil {ss : List Stmt}
     land on body lines or at its end. -/
 theorem wellFormed_printNil {ss : List Stmt}
     (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ([] : List DeclLine).length + ss.length ≠ 0)
-    (hnoalloc : ss.all (fun s => match s with | .alloc .. => false | _ => true) = true := by rfl)
+    (hnoalloc : ss.all (fun s => match s with | .alloc .. => false | _ => true) = true)
     (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
       (t < ss.length) ∨ t = ss.length) :
     WellFormedText (printTextOf [] ss) := by
