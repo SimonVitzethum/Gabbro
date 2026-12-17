@@ -98,10 +98,10 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             obtain ⟨_, cell, hcell, _, hgen⟩ := hncU
             rw [hncl, hnc] at hcell
             cases hcell
-            obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
+            obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
             rw [hnk] at he'
             exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose,
-              ⟨c'', du', ncell.layout, by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩, hpos⟩
+              ⟨c', du', ncell.layout, shp', by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩, hpos⟩
           refine ⟨toHandle ncap, hholds, hncl, ?_, hcrN⟩
           obtain ⟨a0, size, o, lb, kd, p0, hcr, hb0⟩ := created_hb_holds hR hholds
           obtain ⟨_, cell, hcell, hlive, hgen⟩ := hncU
@@ -116,7 +116,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
             have hend : (run[f]?).bind Step.capEnded = some via := by
               rw [List.getElem?_eq_getElem hfl]
-              rcases hr' with ⟨d', hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+              rcases hr' with ⟨d', _, hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
             by_cases hkf : StepHb run i f
             · exact stepHb_read hR hkf
             · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
@@ -169,7 +169,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     · obtain ⟨n, size, owner, label, hc, hsz⟩ := key_created hR hr rfl hcell hkind hkpos
       rw [← hkey]
       exact ⟨n, size, owner, label, cell.purpose, hc, hsz⟩
-    · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) dest dcell hdc
+    · obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) dest dcell hdc
       -- the wrapping context holds a handle of the cell
       obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hil) c dcap hdU.1
         (notEnded_of_use hR hr (rfl : (Step.wrap c key' dest).capUsed = some key'))
@@ -179,7 +179,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rw [hdloc, hdc] at hc''
       cases hc''
       refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
-        ⟨c'', du', dcell.layout, he'⟩, rfl, hpos, ?_, ?_,
+        ⟨c', du', dcell.layout, shp', he'⟩, rfl, hpos, ?_, ?_,
         toHandle dcap, hholds, hdloc, hg'', hdw⟩
       rotate_left
       · have hk : dcell.kind = .data := by
@@ -200,7 +200,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
         have hend : (run[f]?).bind Step.capEnded = some via := by
           rw [List.getElem?_eq_getElem hfl]
-          rcases hrf with ⟨d, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
+          rcases hrf with ⟨d, _, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
         by_cases hif : StepHb run i f
         · exact stepHb_read hR hif
         · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
