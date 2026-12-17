@@ -97,8 +97,7 @@ theorem sstep_thread_some {code : Nat → Option S.SInstr} {os : S.Os} {hw : S.S
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
-  · refine ⟨?_, ?_⟩
-    assumption
+  · exact ⟨_, by simp_all⟩
 
 /-- The image code of `p_sessC` at all seventeen template addresses. -/
 theorem sessC_simage_code_all17 {M : CodeModel}
@@ -359,7 +358,9 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   have hreg := cSegThreadAt_regs (hw := hw) h0
   have hstopping : ∀ j, j < 13 → (cSegStateAt hw s0 t0 j).stopping = s0.stopping := by
     intro j hj
-    interval_cases j <;> simp [cSegStateAt, stepState, S.callState, S.SState.stopped, hreg]
+    interval_cases j <;>
+      simp [cSegStateAt, cSegS12, cSegS11, cSegS10, cSegS9, cSegS8, cSegS7, cSegS6, cSegS5,
+        cSegS4offer, stepState, S.callState, S.SState.stopped, hreg]
   interval_cases j
   · exact step_exec_movRI hbuf (by omega) (hthj 0 (by omega)) (hdonebuf 0 (by omega)).1
       (hblockedF 0 (by omega) (by omega) (by omega)) (hdonebuf 0 (by omega)).2
