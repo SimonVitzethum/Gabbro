@@ -277,7 +277,10 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       joinLabel_mem (Or.inr rfl) (ctlLab_mem_of_mem
         (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he)))
     have hfailF : PBigFailAt (pBigBase + 29)
-        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
+            noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText
+                    p_big))).ctlLab))),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -295,7 +298,9 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd h (by omega)
       · intro _
         refine ⟨?_, ?_⟩
-        · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (0 % 2 ^ 64) 8 = 0
+        · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl
+            0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (0 %
+                2 ^ 64) 8 = 0
           rw [updAtSelf]
         · show upd ((((u.ctl 0).atJoin (elaborateText p_big))).cap) 1 noCap 1 = noCap
           rw [updAtSelf]
@@ -351,7 +356,8 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       simp only [Option.some.injEq] at hst
       subst hst
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))
-      exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0, 0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, rfl, by omega,
+      exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0, 0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, rfl,
+          by omega,
         rfl, rfl, fun _ _ => rfl, Or.inl ⟨rfl, rfl⟩⟩
 /-- Act classification at the alloc-fail segment of `p_big`. -/
 theorem act_allocFailSeg {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}

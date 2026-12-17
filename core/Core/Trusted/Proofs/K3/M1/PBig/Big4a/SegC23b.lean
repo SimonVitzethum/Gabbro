@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC22b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC22b
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC23
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
@@ -92,7 +92,8 @@ theorem act_ctEqJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   cases hexec
   have hpcnew : ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 122}).pc = pBigBase + 122 := rfl
   have hfailJ : PBigFailAt (pBigBase + 122)
-      ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 122}),
+      ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase +
+          122}),
       upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     unfold PBigFailAt
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -109,7 +110,8 @@ theorem act_ctEqJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       · exact hu.failCase.2.2.2.2.2.2.2.2.2.1 (by omega)
       · rcases hu.failCase.2.2.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
         · exact hcap
-        · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1 (by omega)
+        · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1 (by
+            omega)
           have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
           exact absurd h01 (by decide)
     · intro h

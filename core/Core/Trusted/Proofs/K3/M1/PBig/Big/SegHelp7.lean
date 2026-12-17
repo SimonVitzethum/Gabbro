@@ -75,13 +75,15 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
         rw [hl0]
         exact (hu.labs 0 r).2.1
       · by_cases hr : r = m
-        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0 ∨ upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 1 <<< 64
+        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0 ∨ upd l0.msgLab m (joinLabel (l0.lab q)
+            l0.ctlLab) r = 1 <<< 64
           rw [hr, updAtSelf]
           have hlab0 : l0.lab q = 0 ∨ l0.lab q = 1 <<< 64 := by
             rw [hl0]
             exact (hu.labs 0 q).1
           exact joinLabel_mem hlab0 hctlLab
-        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0 ∨ upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 1 <<< 64
+        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0 ∨ upd l0.msgLab m (joinLabel (l0.lab q)
+            l0.ctlLab) r = 1 <<< 64
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.2.1
       · intro e he
