@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 
 /-- An execution stands for itself allocator-wise: equal requests at equal places get equal answers. -/
 theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x :=
-  fun i a b ha hb _ => congrArg Prod.snd (ha.symm.trans hb)
+  fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))
 
 /-- The execution with one answer of label `1` and payload `v` to context `0`. -/
 def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v⟩] (fun _ => 0)

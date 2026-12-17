@@ -136,15 +136,22 @@ def Execution.cellsAt (x : Execution) : Nat → Nat → Option (Nat × Nat × Ce
   | 0 => fun _ => none
   | i + 1 => fun b => Execution.cellsStep (x.event i) (x.cellsAt i) b
 
-/-- The label the youngest creation of the cell of handle `h` before index `n` gave it, or the top label
-    (`1 <<< 64`) when no creation names that base and generation: the label a handle was created with, as
-    `cellLabel` reads it on A while the cell lives. -/
-def Execution.createdLabelAt (x : Execution) (h : Handle) : Nat → Nat
-  | 0 => 1 <<< 64
+/-- The label of the youngest creation at `base` before index `n` (zero when there is none): the label the
+    cell recorded at `base` was created with. -/
+def Execution.youngestAllocLabel (x : Execution) (base : Nat) : Nat → Nat
+  | 0 => 0
   | n + 1 => match x.event n with
-      | some (.alloc _ base _ gen _ label _ _ _ _ _) =>
-          if base = h.base ∧ gen = h.gen then label else x.createdLabelAt h n
-      | _ => x.createdLabelAt h n
+      | some (.alloc _ b _ _ _ label _ _ _ _ _) =>
+          if b = base then label else x.youngestAllocLabel base n
+      | _ => x.youngestAllocLabel base n
+
+/-- The label of the cell of handle `h` before index `n`, as A's `cellLabel` reads it: the label of its
+    creation while the recorded cell at its base has its generation and is not freed, and the top label
+    (`1 <<< 64`) otherwise. -/
+def Execution.createdLabelAt (x : Execution) (h : Handle) (n : Nat) : Nat :=
+  match x.cellsAt n h.base with
+  | some (_, g, st) => if g = h.gen ∧ st ≠ .freed then x.youngestAllocLabel h.base n else 1 <<< 64
+  | none => 1 <<< 64
 
 /-- The label of the memory shape before event `i`: the union of the `shape` fields of the allocation, free,
     grant and share events with index below `i` (an outside party's allocation contributes the label of its
