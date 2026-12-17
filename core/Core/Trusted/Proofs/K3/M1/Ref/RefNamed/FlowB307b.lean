@@ -109,10 +109,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
       rw [r305_rowsOf hE] at hi
-      simp only [List.mem_singleton] at hi
-      subst hi
-      have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15, 18] := List.mem_cons_self
-      exact hholds 3 hmem3
+      exact (List.not_mem_nil i hi).elim
     · have hos : osOfText r305 = 0 := by
         show osOfText (printTextOf [] r305S) = 0
         rw [osOfText_printTextOf r305_declPrintable r305_textOk r305_ne]

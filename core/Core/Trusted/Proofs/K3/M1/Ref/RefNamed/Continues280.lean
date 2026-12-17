@@ -123,7 +123,7 @@ theorem r280_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- `r280` selects rows `7` and `3`. -/
 theorem r280_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r280 = [3] := by
+    M.rowsOf r280 = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r280).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r280).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r280).instr pc = some (.wrap k d)) ∨
@@ -167,10 +167,7 @@ theorem r280_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
   refine ⟨h, ⟨?_, hplat, ?_⟩, hcpu⟩
   · intro i hi
     rw [r280_rowsOf hE] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15, 18] := List.mem_cons_self
-    exact hholds 3 hmem3
+    exact (List.not_mem_nil i hi).elim
   · have hos : osOfText r280 = 0 := by
       show osOfText (printTextOf [] r280S) = 0
       rw [osOfText_printTextOf r280_declPrintable r280_textOk r280_ne]
