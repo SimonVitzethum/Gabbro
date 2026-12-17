@@ -24,7 +24,7 @@ open Gabbro.Core.Goal.M1.RefAB
     generation `0` before the crash. -/
 theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB11 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 33 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -99,8 +99,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
       else (t1.atJoin (M.code rB11).joinAt).cap r,
     capLab := fun r => if r = 1 then
-        joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
-          ((t1.atJoin (M.code rB11).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
+          ((t1.atJoin (M.code rB11).joinAt).ctlLab)) (xCrashB11.shapeAt 2)
       else (t1.atJoin (M.code rB11).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB11).joinAt).pc + 1 }).put 3 1
     (joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
@@ -167,8 +167,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cap := fun r => if r = 1 then (⟨0, 1, true⟩ : Handle)
       else (t1.atJoin (M.code rB11).joinAt).cap r,
     capLab := fun r => if r = 1 then
-        joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
-          ((t1.atJoin (M.code rB11).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
+          ((t1.atJoin (M.code rB11).joinAt).ctlLab)) (xCrashB11.shapeAt 15)
       else (t1.atJoin (M.code rB11).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB11).joinAt).pc + 1 }).put 3 1
     (joinLabel (joinLabel ((t1.atJoin (M.code rB11).joinAt).lab 0)
@@ -487,7 +487,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         · simp only [touchEvB11, reduceCtorEq] at hcase
       subst hc0; rw [houtall 0] at hout; cases hout
   refine ⟨rB11, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB11_wellFormed, hrowsH, xCrashB11, hexecs, ?_⟩
+    rB11_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xCrashB11, hexecs, ?_⟩
   intro hg
   have h33 : CrashScoped xCrashB11 (M.decl rB11).outside (durableOfText rB11) := hg
   have hcon := h33.1 25 freeEvB11 1 ⟨0, 0, false⟩ rfl (Or.inl ⟨rfl, rfl⟩) (houtall 1)

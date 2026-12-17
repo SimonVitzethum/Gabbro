@@ -87,8 +87,14 @@ def Ctl.branched (l : Ctl) (r : Reg) (t : Nat) : Ctl :=
   { l with pc := t, ctl := (l.lab r ||| ((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0, l.pc) ::
       l.ctl.filter fun e => e.2 != l.pc }
 
-/-- The label of the cell a handle names (zero when it names none). -/
-def cellLabel (s : State) (cap : Cap) : Nat := (s.cells cap.loc).elim 0 Cell.label
+/-- The label of the cell a handle names: the cell's label when the cell exists and its generation is the
+    handle's, and the top label (`1 <<< 64`) otherwise, as on B (`Execution.CellLabel`): a stale or empty
+    handle names no cell of its generation, so what it touches is labelled as by nothing known, never by
+    the label of a cell of another generation at the same base. -/
+def cellLabel (s : State) (cap : Cap) : Nat :=
+  match s.cells cap.loc with
+  | some cell => if cell.gen = cap.gen then cell.label else 1 <<< 64
+  | none => 1 <<< 64
 
 /-- Put a handle into a handle register and continue at the next address. -/
 def Ctl.withCap (l : Ctl) (k : Reg) (cap : Cap) : Ctl := { l with cap := upd l.cap k cap, pc := l.pc + 1 }

@@ -19,12 +19,13 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-/-- Every handle names a cell label in B: the label its creation gave it, or zero. -/
+/-- Every handle names a cell label in B: the label its creation gave it, or the top label when no
+    creation names its generation. -/
 theorem cellLabel_ex (x : Execution) (h : Handle) : ∃ lb, x.CellLabel h lb := by
   by_cases hc : ∃ a size owner lb kind purpose, x.Created a h.base size h.gen owner lb kind purpose
   · obtain ⟨a, size, owner, lb, kind, purpose, hcr⟩ := hc
     exact ⟨lb, Or.inl ⟨a, size, owner, kind, purpose, hcr⟩⟩
-  · exact ⟨0, Or.inr ⟨fun a size owner l kind purpose hcr => hc ⟨a, size, owner, l, kind, purpose, hcr⟩, rfl⟩⟩
+  · exact ⟨1 <<< 64, Or.inr ⟨fun a size owner l kind purpose hcr => hc ⟨a, size, owner, l, kind, purpose, hcr⟩, rfl⟩⟩
 
 theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {t : TCtl} {e₀ : Ev} (dur : Instr → Nat)

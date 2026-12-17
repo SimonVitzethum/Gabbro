@@ -17,7 +17,7 @@ theorem k3m1_nv228 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : ∀ p ∈ ([r0, r1, r2, r3, r4, r5, r6, r7, r8, r10, r11, r12, r13, r15, r16, r18,
       r24, r25, r27, r28, r29, r31] : List String), M.accepts p = false) :
     ∀ j, j < (M.AList "" hwZero []).length → j ∉ aBuiltIn →
-      ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+      ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
         ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
           ¬ (M.AList p h es).getD j True := by
   intro j hjlen hjbuilt

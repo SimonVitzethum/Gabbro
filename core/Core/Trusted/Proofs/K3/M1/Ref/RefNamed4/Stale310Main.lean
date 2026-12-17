@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 /-- NV:310: a refused well-formed text breaking current answers over B. -/
 theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r309stale = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside := by
   obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
     hholds⟩ := refHwExists
@@ -91,7 +91,7 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hctx, r309stale_outside (M := M) 0] at ho
       cases ho
   refine ⟨r309stale, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r309stale_wellFormed, hrows, ?_⟩
+    r309stale_wellFormed, hrows, (hholds 3 List.mem_cons_self), ?_⟩
   intro hcur
   have hinstr5 : (M.code r309stale).instr (tB5 (M := M)).pc =
       some (.store 0 5 4 .rlx 0 8 none) := by

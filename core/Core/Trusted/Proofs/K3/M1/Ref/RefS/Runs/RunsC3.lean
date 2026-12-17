@@ -31,6 +31,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) os ∧
       S.Runs (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) os hw tr ∧
       S.SRun (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) hw s).getD 20 True := by
   have hprint : ∀ d ∈ ([.sends 0 [], .asks 0 [], .switch 10020 10020] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -223,7 +224,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.sends 0 [], .asks 0 []]) (n := 10020) hprint hentry (by omega) declsWF_reach)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.ReachKept [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),

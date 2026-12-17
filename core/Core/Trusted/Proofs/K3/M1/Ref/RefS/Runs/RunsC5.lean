@@ -28,6 +28,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.outside 1 0, .switch 10028 10028])) os ∧
       S.Runs (M.simage (rText [.outside 1 0, .switch 10028 10028])) os hw tr ∧
       S.SRun (M.simage (rText [.outside 1 0, .switch 10028 10028])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.outside 1 0, .switch 10028 10028])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.outside 1 0, .switch 10028 10028])) hw s).getD 28 True := by
   have hprint : ∀ d ∈ ([.outside 1 0, .switch 10028 10028] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -174,7 +175,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.outside 1 0]) (n := 10028) hprint hentry (by omega) declsWF_outside)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.SharedMarked [(S.SState.start S.genericOs, .outsideRead 1 4096),
       (S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
@@ -218,6 +219,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.outside 1 0, .switch 10002 10002])) os ∧
       S.Runs (M.simage (rText [.outside 1 0, .switch 10002 10002])) os hw tr ∧
       S.SRun (M.simage (rText [.outside 1 0, .switch 10002 10002])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.outside 1 0, .switch 10002 10002])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.outside 1 0, .switch 10002 10002])) hw s).getD 2 True := by
   have hprint : ∀ d ∈ ([.outside 1 0, .switch 10002 10002] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -341,7 +343,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.outside 1 0]) (n := 10002) hprint hentry (by omega) declsWF_outside)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.RaceFree [(S.SState.start S.genericOs, .outside 1 0 7), (s1, .exec 0 0)]
     (M.simage (rText [.outside 1 0, .switch 10002 10002])) at hget

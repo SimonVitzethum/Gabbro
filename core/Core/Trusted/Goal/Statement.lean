@@ -91,6 +91,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
   ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ durableMappableS p ∧ (M.srules.code p).length ≤ 2 ^ 32 ∧
     M.SRealises p ∧ M.EntryBound p ∧ Code.Bounded (M.code p) ∧
     Code.Closed (M.elaborate p) ∧
+    (∀ pc k size label kind purpose layout exec, (M.code p).instr pc ≠
+      some (.alloc k size label kind purpose layout exec)) ∧
     (∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none) ∧
     (∀ pc t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.jump t) → t < deviceBaseOfText p) ∧
     (∀ pc r t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.branch r t) → t < deviceBaseOfText p) ∧

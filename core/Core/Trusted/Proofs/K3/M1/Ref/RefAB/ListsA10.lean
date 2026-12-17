@@ -142,7 +142,7 @@ theorem r18_wellFormed : WellFormedText r18 := by
     party of clearance `0`. -/
 theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r18 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 18 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
@@ -358,7 +358,7 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (r := some (.grant 0 1 ⟨0, 0, true⟩ none)) (l := l3)
     (not_codeFinal_of hstart3 hend3 hout0) hout0 hstart3 hend3 hinstr3 hexec3
   refine ⟨r18, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r18_wellFormed, hrowsH, _, v4,
+    r18_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), _, v4,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2
       (ReachesBy.cons _ hstepB (ReachesBy.cons _ hstep3
         (ReachesBy.cons _ hstep4 (ReachesBy.refl v4))))), ?_⟩

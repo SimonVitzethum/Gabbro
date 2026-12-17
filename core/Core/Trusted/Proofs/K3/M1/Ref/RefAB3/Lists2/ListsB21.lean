@@ -22,7 +22,7 @@ open Gabbro.Core.Goal.M1.RefAB
     and at rank `2` in `rB9`. -/
 theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB9 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 31 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -400,7 +400,7 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨rB9, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB9_wellFormed, hrowsH, xLockB9, hexecs, ?_⟩
+    rB9_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xLockB9, hexecs, ?_⟩
   intro hg
   have h31 : LockRanked xLockB9 := hg
   have h12 := h31 3 12 0 0 0 1 2 rfl rfl

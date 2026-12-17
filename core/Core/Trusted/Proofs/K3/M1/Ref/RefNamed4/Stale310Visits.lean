@@ -53,6 +53,7 @@ noncomputable def shB1 {M : CodeModel} : Shadow Nat :=
   ShadowVisits.clearFor x310 0 0
     ((Shadow.applyFaults x310 0 Shadow.empty).step (tB0 (M := M)).pc (.const 3 7)
       ((M.code r309stale).joinAt (tB0 (M := M)).pc) (tB1 (M := M)).lab
+      (tB1 (M := M)).capLab
       (fun m => (((tB0 (M := M)).msg m).map Prod.fst).toList) (tookB (tB0 (M := M)) (tB1 (M := M)) (.const 3 7))
       (Instr.memWords (.const 3 7) (fun r => ((tB0 (M := M)).cap r).base) (tB0 (M := M)).addr)
       (x310.size + 1) (2 ^ 64)) (.const 3 7) (tB0 (M := M)) (tB1 (M := M))
@@ -62,6 +63,7 @@ noncomputable def shB2 {M : CodeModel} : Shadow Nat :=
   ShadowVisits.clearForEv x310 2 0
     ((Shadow.applyFaults x310 2 (shB1 (M := M))).step (tB1 (M := M)).pc (.ask 3)
       ((M.code r309stale).joinAt (tB1 (M := M)).pc) (tB2 (M := M)).lab
+      (tB2 (M := M)).capLab
       (fun m => (((tB1 (M := M)).msg m).map Prod.fst).toList) (tookB (tB1 (M := M)) (tB2 (M := M)) (.ask 3))
       (Instr.memWords (.ask 3) (fun r => ((tB1 (M := M)).cap r).base) (tB1 (M := M)).addr)
       (x310.size + 1) (2 ^ 64)) (.ask 0 7) (.ask 3) (tB1 (M := M)) (tB2 (M := M))
@@ -71,6 +73,7 @@ noncomputable def shB3 {M : CodeModel} : Shadow Nat :=
   ShadowVisits.clearFor x310 6 0
     ((Shadow.applyFaults x310 6 (shB2 (M := M))).step (tB2 (M := M)).pc (.take 9 3)
       ((M.code r309stale).joinAt (tB2 (M := M)).pc) (tB3 (M := M)).lab
+      (tB3 (M := M)).capLab
       (fun m => (((tB2 (M := M)).msg m).map Prod.fst).toList) (tookB (tB2 (M := M)) (tB3 (M := M)) (.take 9 3))
       (Instr.memWords (.take 9 3) (fun r => ((tB2 (M := M)).cap r).base) (tB2 (M := M)).addr)
       (x310.size + 1) (2 ^ 64)) (.take 9 3) (tB2 (M := M)) (tB3 (M := M))
@@ -80,6 +83,7 @@ noncomputable def shB4 {M : CodeModel} : Shadow Nat :=
   ShadowVisits.clearFor x310 8 0
     ((Shadow.applyFaults x310 8 (shB3 (M := M))).step (tB3 (M := M)).pc (.msgPayload 4 9)
       ((M.code r309stale).joinAt (tB3 (M := M)).pc) (tB4 (M := M)).lab
+      (tB4 (M := M)).capLab
       (fun m => (((tB3 (M := M)).msg m).map Prod.fst).toList) (tookB (tB3 (M := M)) (tB4 (M := M)) (.msgPayload 4 9))
       (Instr.memWords (.msgPayload 4 9) (fun r => ((tB3 (M := M)).cap r).base) (tB3 (M := M)).addr)
       (x310.size + 1) (2 ^ 64)) (.msgPayload 4 9) (tB3 (M := M)) (tB4 (M := M))
@@ -90,6 +94,7 @@ noncomputable def shB5 {M : CodeModel} : Shadow Nat :=
   ShadowVisits.clearFor x310 11 0
     ((Shadow.applyFaults x310 11 (shB4 (M := M))).step (tB4 (M := M)).pc (.take 9 3)
       ((M.code r309stale).joinAt (tB4 (M := M)).pc) (tB5 (M := M)).lab
+      (tB5 (M := M)).capLab
       (fun m => (((tB4 (M := M)).msg m).map Prod.fst).toList) (tookB (tB4 (M := M)) (tB5 (M := M)) (.take 9 3))
       (Instr.memWords (.take 9 3) (fun r => ((tB4 (M := M)).cap r).base) (tB4 (M := M)).addr)
       (x310.size + 1) (2 ^ 64)) (.take 9 3) (tB4 (M := M)) (tB5 (M := M))
@@ -99,6 +104,7 @@ noncomputable def shB6 {M : CodeModel} : Shadow Nat :=
   ShadowVisits.clearForEv x310 13 0
     ((Shadow.applyFaults x310 13 (shB5 (M := M))).step (tB5 (M := M)).pc (.store 0 5 4 .rlx 0 8 none)
       ((M.code r309stale).joinAt (tB5 (M := M)).pc) (tB6 (M := M)).lab
+      (tB6 (M := M)).capLab
       (fun m => (((tB5 (M := M)).msg m).map Prod.fst).toList)
       (tookB (tB5 (M := M)) (tB6 (M := M)) (.store 0 5 4 .rlx 0 8 none))
       (Instr.memWords (.store 0 5 4 .rlx 0 8 none) (fun r => ((tB5 (M := M)).cap r).base) (tB5 (M := M)).addr)

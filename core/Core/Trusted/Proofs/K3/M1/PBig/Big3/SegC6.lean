@@ -153,7 +153,12 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hcellLabel : cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1) = 0 := by
     have hcell' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = some cell := hcell
-    simp only [cellLabel, hcell']
+    have hgen : cell.gen = ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1).gen := by
+      obtain ⟨-, cellu, hcellu, -, hgenu⟩ := husable
+      have hcc : cellu = cell := Option.some.inj (hcellu.symm.trans hcell)
+      rw [← hcc]
+      exact hgenu.symm
+    simp only [cellLabel, hcell', Option.elim_some, if_pos hgen]
     exact hlabel
   have hlb : (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
@@ -364,7 +369,9 @@ theorem act_swap34 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   refine ⟨?_, ?_⟩
-  · exact inv_freeStep hu rfl rfl hpcge hphase
+  exact inv_freeStep hu rfl rfl hpcge (by
+    obtain ⟨-, cell, hcellEq, -, hgenEq⟩ := husable1
+    exact ⟨cell, hcellEq, hgenEq.symm⟩) hphase
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst

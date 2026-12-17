@@ -32,6 +32,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.faults 1 none, .switch 10025 10025])) os ∧
       S.Runs (M.simage (rText [.faults 1 none, .switch 10025 10025])) os hw tr ∧
       S.SRun (M.simage (rText [.faults 1 none, .switch 10025 10025])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.faults 1 none, .switch 10025 10025])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.faults 1 none, .switch 10025 10025])) hw s).getD 25 True := by
   have hprint : ∀ d ∈ ([.faults 1 none, .switch 10025 10025] : List DeclLine), DeclPrintable d := by
     intro d hd
@@ -223,7 +224,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.faults 1 none]) (n := 10025) hprint hentry (by omega) declsWF_faults)
       (rText_entries hprint hentry), hhw,
-    rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, ?_⟩
+    rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.StoresWithinLabel [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]

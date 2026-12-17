@@ -23,7 +23,7 @@ theorem k3m1_nv230 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rB1, rB10, rB11, rB12, rB13, rB14, rB2, rB3, rB4, rB5, rB6, rB7, rB8, rB9] : List String), M.accepts p = false) :
     ∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length →
       j ∉ bBuiltIn →
-      ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+      ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
         ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True := by
   intro j hjlen hjbuilt
   have hj35 : j < 35 := hjlen

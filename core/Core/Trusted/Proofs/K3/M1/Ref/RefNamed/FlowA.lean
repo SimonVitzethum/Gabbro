@@ -193,11 +193,11 @@ theorem r305_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- NV:305: a refused well-formed text breaking the flow leg over A at its first step. -/
 theorem k3m1_nv305 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r305 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.init p) := by
   obtain ⟨h, hrows⟩ := r305_rowsHold hE
   refine ⟨r305, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r305_wellFormed, hrows, ?_⟩
+    r305_wellFormed, hrows, (hrows.1 3 (by rw [r305_rowsOf hE]; exact List.mem_cons_of_mem 7 (List.mem_singleton_self 3))), ?_⟩
   intro hfk
   have hpc : ((M.init r305).ctl 0).pc = 0 := by
     show (Ctl.init (M.code r305) 0).pc = 0

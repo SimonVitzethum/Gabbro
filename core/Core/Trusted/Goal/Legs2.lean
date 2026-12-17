@@ -75,7 +75,10 @@ def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Exec
 def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
   Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
     (durableOfText p)
-/-- Noninterference over A at `ℓ`, with secret-free matches for every extension, both ways. -/
+/-- Noninterference over A at `ℓ`: every extension of the given trace is matched by a secret-free
+    extension of the secret-free trace (the first direction below); in the converse direction an extension
+    of the secret-free trace is answered by an extension of the given trace, which need not itself be
+    secret-free, so that direction asks for no `SecretsZero` of the answering trace. -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧

@@ -154,9 +154,14 @@ def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : Lis
     | .msgPresent _ m => msgAns m
     | _ => []
 
-/-- The shadow after instruction `ins` at `pc`, with join, post labels, message answers, the answer a take
+/-- The shadow after instruction `ins` at `pc`, with join, post labels (`post` for number registers,
+    `postCap` for handle registers: the machine's own labels after the step, which for an allocation carry
+    the memory shape before it, so the shadow never labels a written handle below the machine does; for
+    `.pick` the machine label is already the index register's label joined with the open control, which
+    `lb` carries as well), message answers, the answer a take
     took, memory words, and the clock's timeline phantom `ph` under sentinel `phQ` (current itself). -/
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
+    (postCap : Reg → Nat)
     (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat) (ph : α) (phQ : Nat) : Shadow α :=
   let sh0 := sh0.at pc
   let as0 := sh0.inAns ins msgAns
@@ -189,7 +194,7 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     { sh with
       lab := fun q => if q ∈ ins.flow.1 then post q ||| lb else sh.lab q
       ans := fun q => if q ∈ ins.flow.1 then as else sh.ans q
-      capLab := fun q => if q ∈ ins.flow.2.2.1 then lb else sh.capLab q
+      capLab := fun q => if q ∈ ins.flow.2.2.1 then postCap q ||| lb else sh.capLab q
       capAns := fun q => if q ∈ ins.flow.2.2.1 then as else sh.capAns q }
 
 /-- The label a send carries to its channel, with its control: its declared label, its question and its
@@ -214,7 +219,8 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
         let l' := (preState u₀ tr (k + 1)).ctl c
         match code.instr l.pc with
         | some ins =>
-          let sh := (shadowOf code u₀ tr k c).step l.pc ins (code.joinAt l.pc) l'.lab (fun m => (l.msg m).toList)
+          let sh := (shadowOf code u₀ tr k c).step l.pc ins (code.joinAt l.pc) l'.lab l'.capLab
+            (fun m => (l.msg m).toList)
             (match ins with
               | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
               | _ => none)

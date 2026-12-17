@@ -67,7 +67,7 @@ def xSendB6 : Execution := Execution.ofList evsSendB6 (fun _ => 0) none
     marked, but no release line declares channel `0` for context `0`. -/
 theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB6 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 25 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -91,7 +91,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simpa only [rB6, elaborateStmt, elaborateOperand, List.length_nil] using h0
   set t1 : TCtl := ((((TCtl.init (M.code rB6) 0).atJoin (M.code rB6).joinAt).putRel 1
     (if 0 = 0 then 1 else 0)
-    (joinLabel (joinLabel (joinLabel 0 0)
+    (joinLabel (joinLabel (joinLabel (1 <<< 64) (1 <<< 64))
       (joinLabel (((TCtl.init (M.code rB6) 0).atJoin (M.code rB6).joinAt).capLab 0)
         (((TCtl.init (M.code rB6) 0).atJoin (M.code rB6).joinAt).capLab 0)))
       (((TCtl.init (M.code rB6) 0).atJoin (M.code rB6).joinAt).ctlLab))).next) with ht1def
@@ -125,7 +125,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu4 : xSendB6.uarchAt 4 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  have hcell : xSendB6.CellLabel noHandle 0 :=
+  have hcell : xSendB6.CellLabel noHandle (1 <<< 64) :=
     Or.inr ⟨fun a s o l kd pu hc => by
       obtain ⟨c, du, ly, _, ha⟩ := hc
       exact mem_no_alloc hclassAll ha, rfl⟩
@@ -139,7 +139,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     convert Emits.ctEq (x := xSendB6) (hw := h)
       (dur := fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB6) 0).view ins')) (c := 0) (i := 0)
       (t := ((TCtl.init (M.code rB6) 0).atJoin (M.code rB6).joinAt))
-      1 0 0 0 0 0 0 none none hcell hcell hreads hreads using 2
+      1 0 0 0 0 (1 <<< 64) (1 <<< 64) none none hcell hcell hreads hreads using 2
     simp only [ctEqEvB6, hdur, TCtl.atJoin, TCtl.init]
   have hemits1 : Emits xSendB6 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 3
       (t1.atJoin (M.code rB6).joinAt) (.send 0 1 0 0 true none) sendEvB6
@@ -151,7 +151,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [sendEvB6, joinLabel, TCtl.next, TCtl.atJoin, TCtl.putRel, TCtl.put, TCtl.init,
       ↓reduceIte,
-      TCtl.ctlLab, List.filter_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero, Bool.true_and,
+      TCtl.ctlLab, List.filter_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero, Nat.or_self, Bool.true_and,
       Bool.and_true, show (1 : Nat) % 2 ^ 64 = 1 from rfl, show ¬ (0 : Nat) = 1 by omega]
   have hthread : Thread xSendB6 (M.code rB6) h 0 (TCtl.init (M.code rB6) 0)
       (idxFrom 0 evsSendB6) :=
@@ -193,7 +193,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (mem_no_alloc hclassAll hi).elim)
   refine ⟨rB6, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB6_wellFormed, hrowsH, xSendB6, hexecs, ?_⟩
+    rB6_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xSendB6, hexecs, ?_⟩
   intro hg
   have h25 : Execution.ReleasesDeclared xSendB6 (M.decl rB6).release := hg
   have h0 : (M.decl rB6).release 0 0 = true := h25 3 0 ⟨0, 0, 1⟩ 0 none rfl
