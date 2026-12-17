@@ -222,7 +222,7 @@ theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
     · intro i c m ch r a hi
       have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -256,7 +256,7 @@ theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
       · intro w hw hwi
         have hc := xRf_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The reads-from run keeps locks, provenance, phases, time, barriers, jumps and flows. -/

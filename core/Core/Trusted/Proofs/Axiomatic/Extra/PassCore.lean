@@ -161,7 +161,7 @@ theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB := by
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c m ch r a hi
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
@@ -186,7 +186,7 @@ theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB := by
         rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The unheld share run keeps locks, provenance, time and flows. -/
 theorem xShB_controlFlow :

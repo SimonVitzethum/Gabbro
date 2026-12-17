@@ -248,7 +248,7 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
     · intro i c m ch r a hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -282,7 +282,7 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
       · intro w hw hwi
         have hc := xSpatial_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The spatial run keeps locks, provenance, phases, time, barriers, jumps and flows. -/

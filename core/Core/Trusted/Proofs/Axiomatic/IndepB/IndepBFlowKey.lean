@@ -172,7 +172,7 @@ theorem xFlow_memory :
         have hc := xFlow_cases i _ hi
         rcases hc with ⟨_, heq⟩
         cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -208,7 +208,7 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
       rcases hc with ⟨rfl, heq⟩
       rw [Ev.send.injEq] at heq
       cases heq.2.2.2.2
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xFlow_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq

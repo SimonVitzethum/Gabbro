@@ -188,7 +188,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     rcases xEr_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
     exact (hc rfl).elim
   · show Current xEr
-    refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a hi => ?_⟩ <;>
+    refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a shp hi => ?_⟩ <;>
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show NoLeak xEr
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -215,7 +215,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
       · intro w hw hwi
         rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show Confined xEr
-    intro i c d h a hi
+    intro i c d h a shp hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show LockDiscipline xEr
     refine ⟨fun i c l rank hi => ?_, fun i c l hi => ?_⟩ <;>

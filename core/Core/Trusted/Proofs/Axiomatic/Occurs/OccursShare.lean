@@ -166,7 +166,7 @@ theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xSha
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c m ch r a hi
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
@@ -191,7 +191,7 @@ theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xSha
         rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The share run keeps locks, provenance, time and flows. -/
 theorem xShare_controlFlow :

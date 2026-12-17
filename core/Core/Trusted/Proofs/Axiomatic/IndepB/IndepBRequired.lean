@@ -147,7 +147,7 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
       have hc := xReq_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xReq_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
@@ -190,7 +190,7 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
         have hc := xReq_cases i _ hi
         rcases hc with ⟨_, heq⟩
         cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
