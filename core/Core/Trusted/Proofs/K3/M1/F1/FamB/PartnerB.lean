@@ -176,13 +176,13 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
     · obtain ⟨e0, hj, rfl⟩ := recvMap_event_preimage hi2
       refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, e0,
         (hpre j c c' hs).mp hjpre, hj, ?_⟩⟩)))
-      rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, hge⟩ | ⟨c1, hh, hge⟩
+      rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, shp, hge⟩ | ⟨c1, hh, shp, hge⟩
       · refine Or.inl ⟨?_, ?_⟩
         · rw [recvOnly_ctx hφ] at hctx
           exact hctx
         · rw [recvOnly_ofHw hφ] at hof
           exact hof
-      · refine Or.inr (Or.inl ⟨c1, hh, a, ?_⟩)
+      · refine Or.inr (Or.inl ⟨c1, hh, a, shp, ?_⟩)
         have hfix : φ i e0 = e0 :=
           recvOnly_of_ne_recv hφ (fun c0 m hc => by
             rw [hc] at hge
@@ -191,7 +191,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
             · rw [h2] at hge; cases hge)
         rw [hfix] at hge
         exact hge
-      · refine Or.inr (Or.inr ⟨c1, hh, ?_⟩)
+      · refine Or.inr (Or.inr ⟨c1, hh, shp, ?_⟩)
         have hfix : φ i e0 = e0 :=
           recvOnly_of_ne_recv hφ (fun c0 m hc => by
             rw [hc] at hge
@@ -222,18 +222,18 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
       · show (x.event i).map (φ i) = some (φ i e)
         rw [hi2]
         rfl
-      · rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, hge⟩ | ⟨c1, hh, hge⟩
+      · rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, shp, hge⟩ | ⟨c1, hh, shp, hge⟩
         · refine Or.inl ⟨?_, ?_⟩
           · rw [recvOnly_ctx hφ]
             exact hctx
           · rw [recvOnly_ofHw hφ]
             exact hof
-        · refine Or.inr (Or.inl ⟨c1, hh, a, ?_⟩)
+        · refine Or.inr (Or.inl ⟨c1, hh, a, shp, ?_⟩)
           have hfix : φ i e = e :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
           rw [hfix]
           exact hge
-        · refine Or.inr (Or.inr ⟨c1, hh, ?_⟩)
+        · refine Or.inr (Or.inr ⟨c1, hh, shp, ?_⟩)
           have hfix : φ i e = e :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
           rw [hfix]
