@@ -238,7 +238,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
     rcases hq with rfl | hq
     · rcases howed with ⟨-, hpc⟩ | ⟨p0, h0, -⟩
       · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))))), ?_⟩
+          ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, ?_⟩)))))))), ?_⟩
         · rw [hpcEq]
           exact hpc
         · intro b g hform
