@@ -102,8 +102,6 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
         some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0))
           (visibleTo v1.ref (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
           d2 cell2 w2 false),
-        some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
         some (.act 0 none false d4 cell4 w4 false),
@@ -118,8 +116,6 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
@@ -137,8 +133,6 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
             some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
-            some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false)]))
         (AB.readRun (M.start p_mem) [] (emitted CEv.emit
@@ -147,8 +141,6 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
               (visibleTo v1.ref
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
-            some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false)]))
@@ -159,8 +151,6 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
@@ -173,8 +163,6 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
             some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
-            some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false),
             some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
@@ -185,8 +173,6 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
               (visibleTo v1.ref
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
-            some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false)] ++
@@ -227,8 +213,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
         some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0))
           (visibleTo v1.ref (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
           d2 cell2 w2 false),
-        some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
         some (.act 0 none false d4 cell4 w4 false),
@@ -246,8 +230,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
@@ -267,8 +249,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
             some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
-            some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false),
             some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
@@ -279,8 +259,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
               (visibleTo v1.ref
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
-            some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false),
@@ -293,8 +271,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
@@ -309,8 +285,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
             some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
-            some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false),
             some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
@@ -323,8 +297,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
               (visibleTo v1.ref
                 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
               d2 cell2 w2 false),
-            some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d25 cell25 w25 false),
             some (.act 0 none false d3 cell3 w3 false),
             some (.act 0 none false d4 cell4 w4 false),
