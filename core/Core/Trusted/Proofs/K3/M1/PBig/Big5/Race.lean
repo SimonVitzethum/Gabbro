@@ -246,7 +246,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         have hijne : i ≠ j := by
           intro heq
           subst heq
-          have hstep_eq : ri = .erase c' ee := Option.some.inj (hi.symm.trans hj)
+          have hstep_eq : ri = .erase 0 ee := Option.some.inj (hi.symm.trans hj)
           subst hstep_eq
           rcases hri with hrr | hrr <;> cases hrr
         rcases lt_trichotomy i j with hlt | heq | hgt
@@ -289,7 +289,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
           subst hc'
           exact pBig_hb_po hlt hz hi rfl rfl rfl
   · intro w z c v ev a d cz e hw _ hz hlt _ _ _
-    rcases hstep hw with ⟨d0, rd, rfl⟩ | ⟨cell0, w0, rfl⟩ | hfw
+    rcases hstep hw with ⟨d0, rd, heq⟩ | ⟨cell0, w0, heq⟩ | hfw
+    · cases heq
+    · cases heq
     · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX hfw
       subst hc
       rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
@@ -328,7 +330,6 @@ theorem pBig_requiredOrdered_of_reaches {M : CodeModel} {h : Hw}
     · cases heq
     · obtain ⟨hc', hp'⟩ := pBig_formX_mark_ctx hfm
       subst hc'
-      subst hp'
       exact ⟨j, 0, hjmark, pBig_hb_po hjlt hjmark hi rfl rfl rfl, hcrash⟩
 
 
