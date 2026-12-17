@@ -16,6 +16,23 @@ open Gabbro.Core.S
   lengths (`Template.lean`); `bigTemplate_length` checks the arithmetic.
 -/
 
+/-- The `CryptoWrap` segment template: a key cell (kind `1`, purpose `3`) in `.rbp`, a nonce
+    cell (kind `2`) in `.r12` and a data cell (kind `0`) in `.r13`, each by its own guarded
+    mapping call; then the crypto mark (key `.rbp`, nonce `.r12`, purpose `3`) on a move, the
+    wrap mark (key `.rbp` into `.r13`) on a move, and the three finish moves. -/
+def bigCryptoWrapSegT (off : Nat) : List (S.SInstr × Option S.SOp) :=
+  allocOneT off .rbp 1 3 ++ allocOneT (off + 17) .r12 2 0 ++
+  allocOneT (off + 34) .r13 0 0 ++
+  [(S.SInstr.movRI .r11 0, some (S.SOp.crypto .rbp (some .r12) 3)),
+   (S.SInstr.movRI .r11 0, some (S.SOp.wrap .rbp .r13)),
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .rbp true)),
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r12 true)),
+   (S.SInstr.movRI .r11 0, some (S.SOp.finishRegion .r13 true))]
+
+theorem bigCryptoWrapSegT_length (off : Nat) : (bigCryptoWrapSegT off).length = 56 := by
+  simp only [bigCryptoWrapSegT, allocOneT_length, List.length_append, List.length_cons,
+    List.length_nil]
+
 /-- The `CtEq` segment template: two allocations with independent guards, a guarded store into
     each, the constant-time comparison (`ctBegin` move, both loads, compare, `setcc`, `ctEnd`
     move), then both frees. -/
@@ -164,78 +181,82 @@ theorem bigTailSegT_length (off : Nat) : (bigTailSegT off).length = 2 := by
 /-- The start address of the `Branch` segment in `bigTemplate`. -/
 def bigOffBranch : Nat := 0
 
+/-- The start address of the `CryptoWrap` segment in `bigTemplate`. -/
+def bigOffCryptoWrap : Nat := 12
+
 /-- The start address of the first `AllocFree` segment in `bigTemplate`. -/
-def bigOffAllocFree1 : Nat := 12
+def bigOffAllocFree1 : Nat := 68
 
 /-- The start address of the `AllocFail` segment in `bigTemplate`. -/
-def bigOffAllocFail : Nat := 29
+def bigOffAllocFail : Nat := 85
 
 /-- The start address of the `Access` segment in `bigTemplate`. -/
-def bigOffAccess : Nat := 34
+def bigOffAccess : Nat := 90
 
 /-- The start address of the `Swap` segment in `bigTemplate`. -/
-def bigOffSwap : Nat := 56
+def bigOffSwap : Nat := 112
 
 /-- The start address of the second `AllocFree` segment in `bigTemplate`. -/
-def bigOffAllocFree2 : Nat := 81
+def bigOffAllocFree2 : Nat := 137
 
 /-- The start address of the `Quarantine` segment in `bigTemplate`. -/
-def bigOffQuarantine : Nat := 98
+def bigOffQuarantine : Nat := 154
 
 /-- The start address of the `Erase` segment in `bigTemplate`. -/
-def bigOffErase : Nat := 119
+def bigOffErase : Nat := 174
 
 /-- The start address of the `Persist` segment in `bigTemplate`. -/
-def bigOffPersist : Nat := 139
+def bigOffPersist : Nat := 194
 
 /-- The start address of the `Protect` segment in `bigTemplate`. -/
-def bigOffProtect : Nat := 160
+def bigOffProtect : Nat := 215
 
 /-- The start address of the `Revoke` segment in `bigTemplate`. -/
-def bigOffRevoke : Nat := 181
+def bigOffRevoke : Nat := 235
 
 /-- The start address of the `Grant` segment in `bigTemplate`. -/
-def bigOffGrant : Nat := 205
+def bigOffGrant : Nat := 258
 
 /-- The start address of the `Share` segment in `bigTemplate`. -/
-def bigOffShare : Nat := 229
+def bigOffShare : Nat := 280
 
 /-- The start address of the `CtEq` segment in `bigTemplate`. -/
-def bigOffCtEq : Nat := 248
+def bigOffCtEq : Nat := 304
 
 /-- The start address of the `Released` segment in `bigTemplate`. -/
-def bigOffReleased : Nat := 313
+def bigOffReleased : Nat := 369
 
 /-- The start address of the `Hash` segment in `bigTemplate`. -/
-def bigOffHash : Nat := 320
+def bigOffHash : Nat := 376
 
 /-- The start address of the `Mac` segment in `bigTemplate`. -/
-def bigOffMac : Nat := 323
+def bigOffMac : Nat := 379
 
 /-- The start address of the `Fence` segment in `bigTemplate`. -/
-def bigOffFence : Nat := 346
+def bigOffFence : Nat := 399
 
 /-- The start address of the `Lock` segment in `bigTemplate`. -/
-def bigOffLock : Nat := 347
+def bigOffLock : Nat := 400
 
 /-- The start address of the `Mark` segment in `bigTemplate`. -/
-def bigOffMark : Nat := 350
+def bigOffMark : Nat := 403
 
 /-- The start address of the `Assert` segment in `bigTemplate`. -/
-def bigOffAssert : Nat := 352
+def bigOffAssert : Nat := 405
 
 /-- The start address of the `Switch` segment in `bigTemplate`. -/
-def bigOffSwitch : Nat := 354
+def bigOffSwitch : Nat := 407
 
 /-- The start address of the `Auth` segment in `bigTemplate`. -/
-def bigOffAuth : Nat := 372
+def bigOffAuth : Nat := 425
 
 /-- The start address of the `Tail` segment in `bigTemplate`. -/
-def bigOffTail : Nat := 384
+def bigOffTail : Nat := 437
 
 /-- The segment templates of `p_big` in body order. -/
 def bigSegList : List (List (S.SInstr × Option S.SOp)) :=
-  [bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+  [bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap,
+   bigAllocFreeSegT bigOffAllocFree1,
    bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess, bigSwapSegT bigOffSwap,
    bigAllocFreeSegT bigOffAllocFree2, bigQuarantineSegT bigOffQuarantine,
    bigEraseSegT bigOffErase, bigPersistSegT bigOffPersist, bigProtectSegT bigOffProtect,
@@ -248,9 +269,10 @@ def bigSegList : List (List (S.SInstr × Option S.SOp)) :=
 /-- The template of `p_big`: its segments in body order, flattened. -/
 def bigTemplate : List (S.SInstr × Option S.SOp) := bigSegList.flatten
 
-theorem bigTemplate_length : bigTemplate.length = 386 := by
+theorem bigTemplate_length : bigTemplate.length = 439 := by
   simp only [bigTemplate, bigSegList, List.length_flatten, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, bigBranchSegT_length, bigAllocFreeSegT_length,
+    List.sum_cons, List.sum_nil, bigBranchSegT_length, bigCryptoWrapSegT_length,
+    bigAllocFreeSegT_length,
     bigAllocFailSegT_length, bigAccessSegT_length, bigSwapSegT_length,
     bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
     bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -307,15 +329,19 @@ theorem k3m1_big_image_ann {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   rw [k3m1_big_code_list hS hT]
 
 /-- The call sites of `bigTemplate` as (address, call number): every mapping call `2` at its
-    segment head (+3; the second `CtEq` call at +19), the grant call `6` and revoke call `7` in
-    their segment tails (+22), the output calls `1`, the input call `0` and the exit call `4`. -/
+    segment head (+3; the three `CryptoWrap` calls at +3, +20, +37 and the second `CtEq` call
+    at +19), the revoke call `7` at `+22` of `Revoke` and `+23` of `Share`, the grant calls `6`
+    at `+21` of `Grant` and `Share`, the output calls `1`, the input call `0` and the exit
+    call `4`. -/
 def bigCallTable : List (Nat × Nat) :=
-  [(bigOffAllocFree1 + 3, 2), (bigOffAllocFail + 3, 2), (bigOffAccess + 3, 2),
+  [(bigOffCryptoWrap + 3, 2), (bigOffCryptoWrap + 20, 2), (bigOffCryptoWrap + 37, 2),
+   (bigOffAllocFree1 + 3, 2), (bigOffAllocFail + 3, 2), (bigOffAccess + 3, 2),
    (bigOffSwap + 3, 2), (bigOffAllocFree2 + 3, 2), (bigOffQuarantine + 3, 2),
    (bigOffErase + 3, 2), (bigOffPersist + 3, 2), (bigOffProtect + 3, 2),
    (bigOffRevoke + 3, 2), (bigOffGrant + 3, 2), (bigOffShare + 3, 2),
-   (bigOffCtEq + 3, 2), (bigOffCtEq + 19, 2), (bigOffGrant + 22, 6),
-   (bigOffRevoke + 22, 7), (bigOffReleased + 6, 1), (bigOffMac + 3, 2),
+   (bigOffCtEq + 3, 2), (bigOffCtEq + 19, 2), (bigOffRevoke + 22, 7),
+   (bigOffGrant + 21, 6), (bigOffShare + 21, 6), (bigOffShare + 23, 7),
+   (bigOffReleased + 6, 1), (bigOffMac + 3, 2),
    (bigOffAuth + 2, 0), (bigOffAuth + 11, 1), (bigOffTail + 1, 4)]
 
 end Gabbro.Core.Goal.M1
