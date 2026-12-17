@@ -317,7 +317,7 @@ theorem obl_a22 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨b, g, wr, dur (.store 1 3 2 .sc 0 1 none), by
-          rw [hcap1, haddr, hreg2A, hlabEq, hai]⟩)))), ?_⟩
+          rw [hcap1, haddr, hreg2A, hlabEq, hai], hb⟩)))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
@@ -387,7 +387,7 @@ theorem obl_a23 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.load 3 1 3 .sc 0 1, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨b, g, wr, rf, vv, dur (.load 3 1 3 .sc 0 1), by rw [hcap1, haddr]⟩))))), ?_⟩
+        ⟨b, g, wr, rf, vv, dur (.load 3 1 3 .sc 0 1), by rw [hcap1, haddr], hb⟩))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
