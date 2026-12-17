@@ -173,7 +173,7 @@ theorem recv_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 theorem crash_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hcr : h.crashes = true) {u : CSys} (hu : P0Inv u) :
     ∃ v, CStep (M0.code p0) (M0.decl p0) h u (some (.env .crash)) v ∧
-      P0Inv v ∧ (v.ctl 0).pc = 0 := by
+      P0Inv v ∧ (v.ctl 0).pc = 3 := by
   have hout : OutsideStep (M0.decl p0) h h.confined h.faults h.crashes u.ref .crash :=
     hcr
   obtain ⟨v, hstep⟩ : ∃ v, CStep (M0.code p0) (M0.decl p0) h u
