@@ -189,9 +189,8 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨l, heq⟩ <;> rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
-      rcases hf with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
-      · obtain ⟨shp, heq, -, -⟩ := he
-        exact (hno_free f c hh d shp heq).elim
+      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
+      · exact (hno_free f c hh d shp he.1).elim
       · exact (hno_quarantine f c hh he.1).elim
       · exact (hno_revoke f c hh he.1).elim
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _

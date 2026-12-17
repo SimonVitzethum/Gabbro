@@ -125,12 +125,11 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | free k =>
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
-    have hcl : (Execution.ofList evs domB dR).CellLabel ((t.atJoin code.joinAt).cap k)
-        (cellLabel s ((l.atJoin code).cap k)) := hrel.cap k ▸ E.cl _ cell hcell hgen
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
+    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
     have hE := Emits.free (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t.atJoin code.joinAt) k (cellLabel s ((l.atJoin code).cap k)) hcl
+      (t := t.atJoin code.joinAt) k (cellLabel s (l.cap k)) hcl
     rw [← hrel.cap k, ← hrel.capLab, ← hrel.ctlLab] at hE
     exact hE
   | load r k off order ty width =>

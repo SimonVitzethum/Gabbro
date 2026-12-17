@@ -138,8 +138,8 @@ def capAt (n : Nat) : Cap := { loc := n, gen := 0, write := true }
 /-- A key cell for purpose `3`, a nonce cell, a cryptographic operation with both, a data cell, a wrap of the
     key into it, and a comparison of the data cell with itself. -/
 def cryptoRun : Run :=
-  [.alloc 0 1 1 0 .key 3 0 secretLayout false, .alloc 0 2 1 0 .nonce 0 0 secretLayout false,
-   .crypto 0 (capAt 1) (some 2) 3 none 0, .alloc 0 3 1 0 .data 0 0 secretLayout false, .wrap 0 (capAt 1) 3,
+  [.alloc 0 1 1 0 .key 3 0 secretLayout false 0, .alloc 0 2 1 0 .nonce 0 0 secretLayout false 0,
+   .crypto 0 (capAt 1) (some 2) 3 none 0, .alloc 0 3 1 0 .data 0 0 secretLayout false 0, .wrap 0 (capAt 1) 3,
    .ctEq 0 (capAt 3) (capAt 3) 7]
 
 theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := by
@@ -202,7 +202,7 @@ def wrapEraseEv : Event :=
 /-- A key cell, a data cell, a wrap into the data cell, an erasure of the data cell, and a read of it:
     the erasure settles the wrapped destination word, so the read back is hygienic. -/
 def wrapEraseRun : Run :=
-  [.alloc 0 1 1 0 .key 3 0 secretLayout false, .alloc 0 3 1 0 .data 0 0 secretLayout false,
+  [.alloc 0 1 1 0 .key 3 0 secretLayout false 0, .alloc 0 3 1 0 .data 0 0 secretLayout false 0,
    .wrap 0 (capAt 1) 3, .erase 0 (capAt 3), .access 0 (capAt 3) wrapEraseEv none 0]
 
 /-- The wrap-erase run is cryptographically hygienic: the intervening erasure, not a write, converges
@@ -254,10 +254,10 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
 /-- A cell whose rights are kept and which is then quarantined, a cell revoked, a context spawned and a cell
     shared with it, and a cell granted to context `0`, which runs. -/
 def cellRun : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .protect 0 (capAt 1), .quarantine 0 { capAt 1 with write := false },
-   .alloc 0 2 1 0 .data 0 0 secretLayout false, .revoke 0 (capAt 2),
-   .alloc 0 3 1 0 .data 0 0 secretLayout false, .spawn 0 1 0, .share 0 1 (capAt 3),
-   .alloc 0 4 1 0 .data 0 0 secretLayout false, .grant 0 0 (capAt 4) none]
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .protect 0 (capAt 1), .quarantine 0 { capAt 1 with write := false },
+   .alloc 0 2 1 0 .data 0 0 secretLayout false 0, .revoke 0 (capAt 2),
+   .alloc 0 3 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 3),
+   .alloc 0 4 1 0 .data 0 0 secretLayout false 0, .grant 0 0 (capAt 4) none]
 
 theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
   unfold MemorySafe
