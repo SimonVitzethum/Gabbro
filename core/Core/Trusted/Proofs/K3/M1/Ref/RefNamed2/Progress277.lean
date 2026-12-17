@@ -46,11 +46,11 @@ def r277Label : Nat → Option CEv := fun _ => some (.act 0 none false 1 0 0 fal
 /-- NV:277: a refused well-formed text breaking progress over A on its fair loop run. -/
 theorem k3m1_nv277 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r277 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
       ∃ state label, IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
         FairRun (M.code p) (M.decl p) h state label ∧
         ¬ M.Progresses p state label := by
-  obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
+  obtain ⟨h, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
     hholds⟩ := refHwExists
   have hrows : M.rowsHold r277 h := by
     refine ⟨?_, hplat, ?_⟩
@@ -230,7 +230,7 @@ theorem k3m1_nv277 {M : CodeModel} (hE : M.elaborate = elaborateText)
           simp only [r277Label, hpcne, ↓reduceIte]
           exact hstep0
   refine ⟨r277, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r277_wellFormed, hrows, r277State, r277Label, ⟨rfl, fun n => Or.inl (hstep n)⟩,
+    r277_wellFormed, hrows, hcpuF, r277State, r277Label, ⟨rfl, fun n => Or.inl (hstep n)⟩,
     ?_, ?_⟩
   · -- fairness: context `0` acts at every step; no other context is ever enabled
     intro c henabled n
