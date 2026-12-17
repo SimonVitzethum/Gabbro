@@ -101,7 +101,7 @@ theorem pBig_instr_class {M : CodeModel} (hM : M.elaborate = elaborateText) {pc 
     intro hpc
 
     rcases hpc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · have hs : pBigS[1]? = some (.branch (.num 5) 7) := by
+    · have hs : pBigS[1]? = some (.branch (.num 5) (pBigBase + 3)) := by
         rw [pBigS_branch (show (1 : Nat) < 4 by omega)]
         simp only [pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAccessSeg, pBigSwapSeg,
           pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg, pBigRevokeSeg,
