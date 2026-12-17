@@ -490,19 +490,20 @@ theorem sysStep_sendLive_erfuellbar :
     walk the session the sends were made in. -/
 theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : Nat → Hw}
     {u0 : Nat → CSys} (hauth : ∀ k, (hws k).authenticLink = false)
-    (hsend0 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (u0 0)
-      (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d c w false)) v)
-    (hconst0 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (Classical.choose hsend0)
-      (some (.act 0 none false d c w true)) v)
-    (hconst1 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (Classical.choose hconst0)
-      (some (.act 0 none false d c w true)) v)
-    (hsend1 : ∃ v d c w, CStep (codes 0) (decls 0) (hws 0) (Classical.choose hconst1)
-      (some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d c w false)) v)
-    (hrecv1 : ∃ v, CStep (codes 1) (decls 1) (hws 1) (u0 1)
-      (some (.env (.recv 0 ⟨0, 0, 1⟩))) v)
-    (hrecv0 : ∃ v, CStep (codes 1) (decls 1) (hws 1) (Classical.choose hrecv1)
-      (some (.env (.recv 0 ⟨0, 0, 0⟩))) v)
-    (hend0 : (u0 1).ref.ended 0 = false) (hend1 : (Classical.choose hrecv1).ref.ended 0 = false)
+    (hchain : ∃ v1 v2 v3 v4 d0 c0 w0 d1 c1 w1 d2 c2 w2 d3 c3 w3,
+      CStep (codes 0) (decls 0) (hws 0) (u0 0)
+        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d0 c0 w0 false)) v1 ∧
+      CStep (codes 0) (decls 0) (hws 0) v1
+        (some (.act 0 none false d1 c1 w1 true)) v2 ∧
+      CStep (codes 0) (decls 0) (hws 0) v2
+        (some (.act 0 none false d2 c2 w2 true)) v3 ∧
+      CStep (codes 0) (decls 0) (hws 0) v3
+        (some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d3 c3 w3 false)) v4)
+    (hrecv : ∃ r1 r2, CStep (codes 1) (decls 1) (hws 1) (u0 1)
+        (some (.env (.recv 0 ⟨0, 0, 1⟩))) r1 ∧
+      CStep (codes 1) (decls 1) (hws 1) r1
+        (some (.env (.recv 0 ⟨0, 0, 0⟩))) r2 ∧ r1.ref.ended 0 = false)
+    (hend0 : (u0 1).ref.ended 0 = false)
     (hqlab : (decls 1).qlabel 0 = 0) :
     ∃ (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv),
       (∀ t, SysStep codes decls hws 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] (state t) (label t)
@@ -510,12 +511,9 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
       label 4 1 = some (.env (.recv 0 ⟨0, 0, 1⟩)) ∧
       label 5 1 = some (.env (.recv 0 ⟨0, 0, 0⟩)) ∧
       walksSession [(0, false, 0, 1), (1, false, 1, 0)] 0 [(false, 1), (false, 0)] = false := by
-  obtain ⟨v1, d0, c0, w0, hv1⟩ := hsend0
-  obtain ⟨v2, d1, c1, w1, hv2⟩ := hconst0
-  obtain ⟨v3, d2, c2, w2, hv3⟩ := hconst1
-  obtain ⟨v4, d3, c3, w3, hv4⟩ := hsend1
-  obtain ⟨r1, hr1⟩ := hrecv1
-  obtain ⟨r2, hr2⟩ := hrecv0
+  obtain ⟨v1, v2, v3, v4, d0, c0, w0, d1, c1, w1, d2, c2, w2, d3, c3, w3,
+    hv1, hv2, hv3, hv4⟩ := hchain
+  obtain ⟨r1, r2, hr1, hr2, hr1en⟩ := hrecv
   refine ⟨fun t => if t = 0 then (u0, [])
       else if t = 1 then (upd u0 0 v1, [(1, 0, ⟨0, 0, 0⟩)])
       else if t = 2 then (upd (upd u0 0 v1) 0 v2, [(1, 0, ⟨0, 0, 0⟩)])
@@ -543,26 +541,26 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
     refine SysStep.solo (by decide) hv2 ?_ ?_
     · rfl
     · intro h
-      exact absurd h (by decide)
+      exact absurd h (by rw [hauth 0])
   · simp only []
     refine SysStep.solo (by decide) hv3 ?_ ?_
     · rfl
     · intro h
-      cases h
+      exact absurd h (by rw [hauth 0])
   · simp only []
     refine SysStep.sendIns (by decide) hv4 ?_
     exact rfl
   · simp only []
     refine SysStep.deliverBuf (by decide) (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ ?_ ?_
     · intro h
-      exact absurd h (by decide)
+      exact absurd h (by rw [hauth 1])
     · exact hend0
     · rw [hqlab] at hr1 ⊢
       exact hr1
   · simp only []
-    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ hend1 ?_
+    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ hr1en ?_
     · intro h
-      exact absurd h (by decide)
+      exact absurd h (by rw [hauth 1])
     · rw [hqlab] at hr2 ⊢
       exact hr2
   · simp only [show ¬ ((t : Nat) = 0) by omega, show ¬ ((t : Nat) = 1) by omega,
