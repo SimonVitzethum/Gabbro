@@ -262,69 +262,8 @@ theorem transient_det_mem_alloc {M : CodeModel} {txt : String} {base : Nat}
     cases h2 with
     | alloc base2 hinstr2 htail2 =>
         obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
-        · simp only [reduceCtorEq] at hi
-        · cases hi
-          have hinstrw : (M.code txt).instr l2.pc =
-              some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
-            rw [← hpc]
-            exact hinstr
-          cases Option.some.inj (hinstr2.symm.trans hinstrw)
-          have hcap' : ∀ r, ((l.withCap 1 ⟨base1, 0, true⟩).cap r) =
-              ((l2.withCap 1 ⟨base1, 0, true⟩).cap r) := fun r => by
-            by_cases hr : r = 1
-            · subst hr
-              simp only [Ctl.withCap, upd, ↓reduceIte]
-            · simp only [Ctl.withCap, upd, if_neg hr]
-              exact hcap r
-          have htouch : hw.touch w (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
-              (touchOf l (l.withCap 1 ⟨base1, 0, true⟩)
-                (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) =
-              hw.touch w (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
-              (touchOf l2 (l2.withCap 1 ⟨base1, 0, true⟩)
-                (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) :=
-            congrArg (hw.touch w (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) (by
-              have htaddr : touchAddr l (.alloc 1 0 0 0 0 (fun _ => some (0,
-                1)) false) = touchAddr l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
-              have hbases : cellBases l (.alloc 1 0 0 0 0 (fun _ => some (0,
-                1)) false) = cellBases l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
-              simp only [touchOf, Touch.mk.injEq]
-              exact ⟨hpc, congrArg (· + 1) hpc, htaddr, funext hreg, funext hreg, hbases, rfl⟩)
-          rw [← htouch] at htail2
-          obtain ⟨hn, hw2, hd⟩ := ih htail2 (congrArg (· + 1) hpc) hreg hcap' hctl hlab
-          exact ⟨by rw [hn], hw2, by
-            have hview : ctlView l (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) =
-                ctlView l2 (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
-              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
-                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
-            rw [hview, hd]⟩
-        · simp only [reduceCtorEq] at hi
-        · simp only [reduceCtorEq] at hi
-        · simp only [reduceCtorEq] at hi
-        · simp only [reduceCtorEq] at hi
-        · simp only [reduceCtorEq] at hi
-        · simp only [reduceCtorEq] at hi
-        · simp only [reduceCtorEq] at hi
-    | allocS base2 hinstr2 htail2 =>
-        have hinstrw : (M.code txt).instr l2.pc =
-            some (.alloc k size label kind purpose layout exec) := by
-          rw [← hpc]
-          exact hinstr
-        have hk : (1 : Nat) = 0 := congrArg (fun i : Instr => match i with
-          | .allocS _ _ _ _ _ _ _ _ => 1 | .alloc _ _ _ _ _ _ _ => 0 | _ => 0)
-          (Option.some.inj (hinstr2.symm.trans hinstrw))
-        cases hk
-    | allocP base2 hinstr2 htail2 =>
-        have hinstrw : (M.code txt).instr l2.pc =
-            some (.alloc k size label kind purpose layout exec) := by
-          rw [← hpc]
-          exact hinstr
-        have hk : (1 : Nat) = 0 := congrArg (fun i : Instr => match i with
-          | .allocP _ _ _ _ _ => 1 | .alloc _ _ _ _ _ _ _ => 0 | _ => 0)
-          (Option.some.inj (hinstr2.symm.trans hinstrw))
-        cases hk
-    | squash hnotfits2 =>
-        exact (hnotfits2 (Or.inl ⟨_, _, _, _, _, _, _, by rw [← hpc]; exact hinstr⟩)).elim
+          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
+          simp only [reduceCtorEq] at hi
 
 /-- Current case of transient determinacy for `p_mem`. -/
 theorem transient_det_mem_current {M : CodeModel} {txt : String} {base : Nat}
