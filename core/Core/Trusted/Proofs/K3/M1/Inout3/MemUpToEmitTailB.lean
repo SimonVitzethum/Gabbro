@@ -178,10 +178,7 @@ theorem thread_mem_emit_upto_tail {M : CodeModel} {txt : String} {base : Nat}
       · exact mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
           (fun b g owner d shp heq => by cases heq) (ht2 (by omega)).symm
       · intro b g hcap _
-        have hno : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-            hw.timingCell dm, w, false⟩ }).cap 1 = noHandle := rfl
-        rw [hno] at hcap
-        have h3 : (true : Bool) = false := congrArg Handle.write hcap
+        have h3 : (false : Bool) = true := congrArg Handle.write hcap
         cases h3
   · cases hem
   · cases hem
