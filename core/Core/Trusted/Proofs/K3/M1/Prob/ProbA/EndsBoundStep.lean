@@ -25,8 +25,8 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
       (∀ (r : Option Step) (vv : Bool) (d cell w : Nat) (rd : Bool),
         e = some (.act 0 r vv d cell w rd) →
           newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧ u.ref.ended 0 = false ∧
-            ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = 4) ∧
-            ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 7)) ∧
+            ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = 8) ∧
+            ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 11)) ∧
       (∀ (m : Msg), e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
           (m.qid = 0 → newestReceived v.ref 0 0 = some m) ∧
           (m.qid ≠ 0 → newestReceived v.ref 0 0 = newestReceived u.ref 0 0)) ∧
@@ -84,7 +84,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             hpc2new hpc
           have hBeq : endsB v = 1 / 2 := by
             simp only [endsB, hendSucc, hendPred, hpcSucc, hnsucc, hn0,
-              ↓reduceIte, Bool.false_eq_true, show ¬((3 : Nat) = 2) by omega]
+              ↓reduceIte, Bool.false_eq_true, show ¬((7 : Nat) = 6) by omega]
           have hBeqPred : endsB u = 1 / 2 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true]
           rw [hBeq, hBeqPred]
@@ -100,10 +100,10 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             have hBeq : endsB v = 0 := by
               simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
                 Option.elim_none, ↓reduceIte, Bool.false_eq_true,
-                show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
             have hBeqPred : endsB u = 1 / 2 := by
               simp only [endsB, hendPred, hpc, hnew, ↓reduceIte, Bool.false_eq_true,
-                show ¬((3 : Nat) = 2) by omega]
+                show ¬((7 : Nat) = 6) by omega]
             rw [hBeq, hBeqPred]
             norm_num
           | some m =>
@@ -111,18 +111,18 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             · have hBeq : endsB v = 0 := by
                 simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
                   Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true,
-                  show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+                  show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
               have hBeqPred : endsB u = 0 := by
                 simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                  Bool.false_eq_true, show ¬((3 : Nat) = 2) by omega]
+                  Bool.false_eq_true, show ¬((7 : Nat) = 6) by omega]
               rw [hBeq, hBeqPred]
             · have hBeq : endsB v = 1 := by
                 simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
                   Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true,
-                  show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+                  show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
               have hBeqPred : endsB u = 1 := by
                 simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                  Bool.false_eq_true, show ¬((3 : Nat) = 2) by omega]
+                  Bool.false_eq_true, show ¬((7 : Nat) = 6) by omega]
               rw [hBeq, hBeqPred]
         · -- message payload
           have hpcSucc := hfacts.2.2.2.1 hpc
@@ -157,7 +157,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ↓reduceIte, Bool.false_eq_true,
               show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
               show ¬((5 : Nat) = 4) by omega,
-              show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+              show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
             exact le_rfl
           | some m =>
             by_cases hp0 : m.payload = 0
@@ -165,13 +165,13 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 ↓reduceIte, Bool.false_eq_true,
                 show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
                 show ¬((5 : Nat) = 4) by omega,
-                show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
               exact le_rfl
             · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsgEq, hmsg1, hp0,
                 ↓reduceIte, Bool.false_eq_true,
                 show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
                 show ¬((5 : Nat) = 4) by omega,
-                show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
               exact le_rfl
         · -- branch
           have hendSucc :=
