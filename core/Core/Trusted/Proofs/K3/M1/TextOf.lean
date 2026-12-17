@@ -479,7 +479,7 @@ open Gabbro.Core.Ref
 def p0D : List DeclLine := [.row 7, .row 3, .row 18]
 
 /-- The program text of the model `M0`: the printed sending loop with its selecting header. -/
-def p0 : String := printTextOf p0D p0Stmts
+def p0 : String := M1.printTextOf p0D p0Stmts
 
 theorem p0_ne : p0D.length + p0Stmts.length ≠ 0 := by
   simp only [p0D, p0Stmts, p0Send, List.length_cons, List.length_nil]; omega
@@ -492,38 +492,38 @@ theorem p0_declPrintable : ∀ d ∈ p0D, DeclPrintable d := by
 /-- The raw lines of `p0`. -/
 theorem p0_rawLines : rawLines p0 =
     (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0SendLine, p0JumpLine] :=
-  rawLines_printTextOf p0Stmts_textOk p0_ne
+  M1.rawLines_printTextOf p0Stmts_textOk p0_ne
 
 /-- The line forms of `p0`: three bad header lines, then the two body atoms. -/
 theorem p0_lineForms : lineForms p0 =
     [.bad, .bad, .bad, .atom p0Send, .atom (.jump 3)] :=
-  lineForms_printTextOf p0Stmts_textOk p0_ne
+  M1.lineForms_printTextOf p0Stmts_textOk p0_ne
 
 /-- The header of `p0` has length `3`. -/
 theorem p0_headerLen : headerLen p0 = 3 :=
-  headerLen_printTextOf p0Stmts_textOk p0_ne
+  M1.headerLen_printTextOf p0Stmts_textOk p0_ne
 
 /-- The split lines of `p0` (empty pieces dropped) are its printed lines. -/
 theorem p0_splitLines : splitChars (· == '\n') (stripText 0 p0.toList) =
     (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0SendLine, p0JumpLine] :=
-  splitLines_printTextOf p0Stmts_textOk p0_ne
+  M1.splitLines_printTextOf p0Stmts_textOk p0_ne
 
 /-- The header lines of `p0` are its three declaration lines. -/
 theorem p0_headerOf : headerOf p0 = p0D.map fun d => joinWords (printDeclWords d) :=
-  headerOf_printTextOf p0Stmts_textOk p0_ne
+  M1.headerOf_printTextOf p0Stmts_textOk p0_ne
 
 /-- `p0` declares its three selected rows. -/
 theorem p0_declsOf : declsOf p0 = [some (DeclLine.row 7), some (DeclLine.row 3),
     some (DeclLine.row 18)] :=
-  declsOf_printTextOf p0_declPrintable p0Stmts_textOk p0_ne
+  M1.declsOf_printTextOf p0_declPrintable p0Stmts_textOk p0_ne
 
 /-- The declaration lines of `p0` are its header. -/
 theorem p0_declLines : declLines p0 = p0D :=
-  declLines_printTextOf p0_declPrintable p0Stmts_textOk p0_ne
+  M1.declLines_printTextOf p0_declPrintable p0Stmts_textOk p0_ne
 
 /-- The program lines of `p0` are its two printed body lines. -/
 theorem p0_progLinesOf : progLinesOf p0 = [p0SendLine, p0JumpLine] :=
-  progLinesOf_printTextOf p0Stmts_textOk p0_ne
+  M1.progLinesOf_printTextOf p0Stmts_textOk p0_ne
 
 /-- The text facts of `p0`: its raw lines, its line forms, its header length, its
     declarations and its program lines. -/
