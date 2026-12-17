@@ -20,6 +20,12 @@ open Gabbro.Core.Axiomatic
   all three.
 -/
 
+
+/-- Packaging a successor control with its instruction and facts as a B invariant. -/
+theorem bInv_succ {code : Code} {F : Nat → TCtl → Prop} {u : TCtl} {ins : Instr}
+    (hex : code.instr u.pc = some ins) (hf : F u.pc u) : BInv code F u :=
+  ⟨ins, hex, hf⟩
+
 /-- Obligation at `pBigBase + 0`: `const 5 1`. -/
 theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
@@ -44,8 +50,8 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @const r0 v0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA (Or.inr hctlLabA) (by omega) ?_ ?_ ?_ ?_
-        ?_ ?_ ?_ ?_⟩
+      refine bInv_succ hex2 (pcFacts_put_next (pc := t.pc) htA (Or.inr hctlLabA) (by omega) ?_ ?_ ?_ ?_
+        ?_ ?_ ?_ ?_)
       · intro h
         exact absurd h (by omega)
       · intro h
