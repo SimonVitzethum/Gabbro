@@ -153,8 +153,8 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       (mem_crash_tail_conv hbf hdom (by intro hcr; cases hcr) hxev hpair hcomplete)
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur p.ins p.w p.view,
-        p.ins.readsArrival, rfl⟩))), ?_⟩
+    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur p.ins p.w p.view,
+        p.ins.readsArrival, rfl⟩)))), ?_⟩
       intro b g hform
       rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
     · exact ih hsucc ht2 hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
@@ -206,7 +206,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
     · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p.cell,
-        hw.touch (x.uarchAt i p.cell) p.ins p.touch, rfl⟩)))), ?_⟩
+        hw.touch (x.uarchAt i p.cell) p.ins p.touch, rfl⟩)))))), ?_⟩
       intro b g hform
       rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
     · exact ih hsucc ht2 hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
