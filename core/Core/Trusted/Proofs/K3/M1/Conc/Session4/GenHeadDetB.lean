@@ -126,33 +126,33 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     simp only [pickB, hl', Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
+    rw [pickB_touch_sessGen hout] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
+    rw [pickB_touch_sessGen hout] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
+    rw [pickB_touch_sessGen hout] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
+    rw [pickB_touch_sessGen hout] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
+    rw [pickB_touch_sessGen hout] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_recv hout _)
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_recv hout _)
@@ -232,7 +232,8 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
         Ev.spec 0 pc n cell w sc ds = Ev.spec 0 pc' n' cell' w' sc ds' := by
       intro hpcEq
       obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
-        htr1 htr2 hpcEq (sessGenBInvD_reg_zero ht) (sessGenBInvD_reg_zero ht2)
+        htr1 htr2 hpcEq (fun r => sessGenBInvD_reg_zero ht r)
+        (fun r => sessGenBInvD_reg_zero ht2 r)
         ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
       rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
     rcases sessGenPhase_none_pre ht hown1 with ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ |
@@ -274,6 +275,7 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
     simp only [pickB, Ev.fault.injEq] at hpickeq
     obtain ⟨rfl, rfl⟩ := hpickeq
+    rfl
   · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
     simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -305,6 +307,7 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
     simp only [pickB, Ev.noise.injEq] at hpickeq
     obtain ⟨rfl, rfl⟩ := hpickeq
+    rfl
   · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
     simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -336,5 +339,6 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
     simp only [pickB, Ev.writeBack.injEq] at hpickeq
     obtain rfl := hpickeq
+    rfl
 
 end Gabbro.Core.Goal.M1.Session4
