@@ -47,10 +47,10 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
   have eAuth : bigOffAuth = 435 := rfl
   have eTail : bigOffTail = 447 := rfl
   have lAccessMem : bigAccessMem.length = 3 := rfl
-    have lSwapMem : bigSwapMem.length = 6 := rfl
-    have lPairStore : bigPairStore.length = 2 := rfl
-    have lMacMem : bigMacMem.length = 2 := rfl
-    have lNil : ([] : List (S.SInstr × Option S.SOp)).length = 0 := rfl
+  have lSwapMem : bigSwapMem.length = 6 := rfl
+  have lPairStore : bigPairStore.length = 2 := rfl
+  have lMacMem : bigMacMem.length = 2 := rfl
+  have lNil : ([] : List (S.SInstr × Option S.SOp)).length = 0 := rfl
   simp only [bigTemplate, bigSegList, List.flatten_cons, List.mem_append, or_assoc,
     List.flatten_nil, List.not_mem_nil, or_false] at hx
   rcases hx with hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx |
