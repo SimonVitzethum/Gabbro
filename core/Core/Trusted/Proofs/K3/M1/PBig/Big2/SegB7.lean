@@ -30,12 +30,16 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   subst hinstr
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
-  have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d))).cells
+  have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 3))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
       b = upd u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 3)).loc ((u.ref.cells (((((u.ctl
       0).atJoin (elaborateText p_big))).cap 3)).loc).map fun cell => { cell with state := .freed }) b := fun
       b => rfl
-  have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3)
-      d))).cells loc = some cell →
+  have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 3))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).atJoin
+     (elaborateText p_big))).ctlLab))).cells loc = some cell →
       ∃ c0, u.ref.cells loc = some c0 ∧ cell.gen = c0.gen ∧
         (loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 3)).loc → cell.state = .freed) ∧ (loc ≠
             (((((u.ctl 0).atJoin (elaborateText p_big))).cap 3)).loc → cell = c0) := by
@@ -56,8 +60,11 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hcapdata := hu.capLive1.2.2.2.2 ⟨by omega, by omega⟩
   obtain ⟨husable3, hwrite3, cell3, hcell3, hkind3, hpurp3, hsize3⟩ := hcapdata
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
-  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
-      p_big)).cap 3) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
+  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 3) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 3))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 3)) (((u.ctl 0).
+     tJoin (elaborateText p_big))).ctlLab)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+         (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     refine pBigPhase_intro (q := pBigBase + 19) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
