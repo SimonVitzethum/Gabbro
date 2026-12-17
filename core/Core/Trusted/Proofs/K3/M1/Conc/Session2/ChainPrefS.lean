@@ -408,6 +408,7 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         ↓reduceIte, List.not_mem_nil, not_false_eq_true,
         show ¬ ((1 : Nat) % S.wordMod = 8) from by
           rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega,
+        show ¬ ((1 : Nat) = 8) from by omega,
         show (1 : Nat) % S.wordMod = 1 from
           Nat.mod_eq_of_lt (by rw [S.wordMod]; omega)]
     | succ r ih =>
