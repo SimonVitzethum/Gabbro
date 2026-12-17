@@ -52,7 +52,8 @@ theorem pBig_alloc_formX {h : Hw} {s : State} {c : Ctx} {base size label : Nat} 
       (∀ off ty w, layout off = some (ty, w) → 0 < w) := by
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
       ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap, ev, aa, dd', cell', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd', layout', exec', heq, hsize, hlabel, hexec, hlayout, hfit, hkindord, hdisj, hfree, hdur⟩ |
+      ⟨base', size', label', kind', purpose', dd', layout', exec', heq, hsize, hlabel, hexec, hlayout, hfit, hkindord,
+        hdisj, hfree, hdur⟩ |
       ⟨label', kind', purpose', dd', layout', exec', heq⟩ | ⟨cap, dd', heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
       ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
       ⟨key, nloc, purpose', alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose', dd', cell', heq, -⟩ |
@@ -78,7 +79,8 @@ theorem pBig_crypto_formX {h : Hw} {s : State} {c : Ctx} {key : Cap} {nonce : Op
       ⟨base, size, label, kind, purpose', dd', layout, exec, heq, -⟩ |
       ⟨label, kind, purpose', dd', layout, exec, heq⟩ | ⟨cap, dd', heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
       ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
-      ⟨key', nloc, purpose', alg', dd', cell, ncell, ncap, heq, halg, hpurp, hUsK, hcellK, hkindK, hpurpK, hsizeK, hcellN, hkindN, hsizeN, hUsN, hlocN, hnonce, hkeysOnce⟩ |
+      ⟨key', nloc, purpose', alg', dd', cell, ncell, ncap, heq, halg, hpurp, hUsK, hcellK, hkindK, hpurpK, hsizeK,
+        hcellN, hkindN, hsizeN, hUsN, hlocN, hnonce, hkeysOnce⟩ |
       ⟨key', purpose', dd', cell, heq, hpurp, hcellK, hkindK, hpurpK, hsizeK, hkeysOnce, hkeysUsed⟩ |
       ⟨key', dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq |
       heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>

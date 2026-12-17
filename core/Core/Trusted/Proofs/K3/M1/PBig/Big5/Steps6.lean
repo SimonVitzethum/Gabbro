@@ -324,7 +324,8 @@ theorem pBig_readsFromRealRun_formX {M : CodeModel} {h : Hw} {s : State} {r : St
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
 /-- Declared releases at a classified step of `p_big`. -/
-theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
+theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
+    {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     releaseDeclaredAt (M.decl p_big) s r := by
   cases r with
   | send c m ch rl a =>
@@ -375,7 +376,8 @@ theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
 /-- Declared switches at a classified step of `p_big`. -/
-theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
+theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
+    {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     switchDeclaredAt (M.decl p_big) s r := by
   cases r with
   | switchDomain c d =>
