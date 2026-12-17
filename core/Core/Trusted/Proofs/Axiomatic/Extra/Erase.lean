@@ -63,12 +63,12 @@ theorem xEr_hb23 : Hb xEr 2 3 :=
 
 theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
   intro f base gen hE
-  rcases hE with ⟨_, _, _, heq, _⟩ | ⟨_, _, heq, _⟩ | ⟨_, _, heq, _⟩ <;>
+  rcases hE with ⟨_, _, _, _, heq, _⟩ | ⟨_, _, heq, _⟩ | ⟨_, _, heq, _⟩ <;>
     rcases xEr_cases f _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, heq⟩ | ⟨_, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 1 i) : xEr.LiveAt i 0 0 :=
@@ -109,7 +109,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
         cases hw
       · omega
     · rcases hh with ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, hx, hy⟩ | ⟨_, _, _, _, _, hx, hy, _⟩ | ⟨⟨_, hx⟩, hy⟩ |
-        ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, hy, _⟩ |
+        ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, hy, _⟩ |
         ⟨hx, _, hy⟩ | ⟨_, _, _, hx, hy⟩
       all_goals first
         | (rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
@@ -140,7 +140,7 @@ theorem xEr_temporal : Temporal xEr := by
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · obtain ⟨_, _, _, _, ha⟩ := ha
-    obtain ⟨_, _, _, hb⟩ := hb
+    obtain ⟨_, _, _, _, hb⟩ := hb
     rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
     · cases heq
     · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -174,7 +174,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
       · cases heq
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
       obtain ⟨_, _, _, _, ha⟩ := ha
-      obtain ⟨_, _, _, hb⟩ := hb
+      obtain ⟨_, _, _, _, hb⟩ := hb
       rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩

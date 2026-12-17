@@ -169,7 +169,7 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq
-      refine ⟨⟨0, Hb.po xGr_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
+      refine ⟨⟨0, Hb.po xGr_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
         ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xGr_po01, noCrashBetween_ofList rfl, fun f hf => (xGr_noEnds f 0 0 hf).elim⟩⟩
       have := xGr_hb _ _ h1
       have := xGr_hb _ _ h2
@@ -256,7 +256,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB P
   refine ⟨bFull_of (fun j hj _ => xShB_guarantees j hj) extraShareBad, fun h => ?_⟩
   have h' : SharesConfined xShB := h
   obtain ⟨⟨s, _, hg, _⟩, _⟩ := h' 1 1 0 hShB rfl
-  rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
+  rcases hg with ⟨_, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
     rcases xShB_cases s _ hes with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- A grant of a cell of label one to an outside party of clearance zero. -/
