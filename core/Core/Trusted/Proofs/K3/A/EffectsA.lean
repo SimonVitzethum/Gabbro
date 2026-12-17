@@ -89,14 +89,14 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     simp only [List.length_cons, List.length_nil] at hs
     have hs0 : s = 0 := by omega
     subst hs0
-    exact ⟨0, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
+    exact ⟨3, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
   · intro pc pc' s h1 h2
-    have hpc : pc = 0 := by
+    have hpc : pc = 3 := by
       by_contra hne
       rw [p0_siteOf] at h1
       simp only [hne, ↓reduceIte] at h1
       cases h1
-    have hpc' : pc' = 0 := by
+    have hpc' : pc' = 3 := by
       by_contra hne
       rw [p0_siteOf] at h2
       simp only [hne, ↓reduceIte] at h2
@@ -133,7 +133,7 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
         simp only [List.getElem?_cons_zero, Option.some.injEq] at hsitesat
         exact hsitesat.symm
       subst hes
-      have hpc : ((preState (M0.init p0) tr k).ctl 0).pc = 0 := by
+      have hpc : ((preState (M0.init p0) tr k).ctl 0).pc = 3 := by
         by_contra hne
         rw [p0_siteOf] at hsiteproof
         simp only [hne, ↓reduceIte] at hsiteproof
@@ -203,7 +203,7 @@ theorem k3_answersA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     simp only [Option.some.injEq] at hins
     subst hins
     have hdeps : ((shadowOf (M0.code p0) (M0.init p0) tr k 0).at
-        ((preState (M0.init p0) tr k).ctl 0).pc).deps (.jump 0)
+        ((preState (M0.init p0) tr k).ctl 0).pc).deps (.jump 3)
         (fun r => (((preState (M0.init p0) tr k).ctl 0).msg r).toList) = [] := by
       simp only [Shadow.deps, Instr.effect, Bool.false_eq_true, ↓reduceIte, ite_false]
     rw [hdeps] at hm
