@@ -223,11 +223,14 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ends_act_ended hu hCStep
                 (by rw [hpc]; omega)
             simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
-              Bool.false_eq_true, show ¬((8 : Nat) = 6) by omega,
-              show ¬((8 : Nat) = 7) by omega]
+              Bool.false_eq_true, show ¬((12 : Nat) = 6) by omega,
+              show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
+              show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega]
           have hBeqPred : endsB u = 1 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-              show ¬((7 : Nat) = 6) by omega]
+              show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
+              show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
+              show ¬((11 : Nat) = 10) by omega]
           rw [hBeqPred, hBeq]
         · -- send `8 → 9`
           have hBeq : endsB v = 1 := by
@@ -241,9 +244,11 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega]
           have hBeqPred : endsB u = 1 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-              show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+              show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
+              show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
+              show ¬((12 : Nat) = 10) by omega]
           rw [hBeqPred, hBeq]
-        · -- jump `9 → 7`
+        · -- jump `13 → 11`
           have hBeq : endsB v = 1 := by
             have hpcSucc := hfacts.2.2.2.2.2.2.2.2.1 hpc
             have hendSucc :=
