@@ -35,7 +35,7 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     rw [hu.started 0]
     rfl
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 hpc109
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1 0
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
     have hend := hfin 0 hstarted0 hout0
@@ -59,12 +59,8 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   have hpw' : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512 :=
     ⟨⟨9, by omega⟩, by omega⟩
   refine ⟨_, hstep, ?_, rfl⟩
-  rcases cstep_pBig_class hM hc hf hpw' hu hstep with (⟨hinv, -, -⟩ | h2 | h3)
-  · exact hinv
-  · obtain ⟨cap, ev, a, dur, heq, -⟩ := h2
-    simp only [Option.some.injEq, reduceCtorEq] at heq
-  · obtain ⟨base, size, labelS, kind, purpose, dur, layout, execb, heq, -⟩ := h3
-    simp only [Option.some.injEq, reduceCtorEq] at heq
+  obtain ⟨hinv, -, -⟩ := cstep_pBig_class hM hc hf hpw' hu hstep
+  exact hinv
 
 
 end Gabbro.Core.Goal.M1

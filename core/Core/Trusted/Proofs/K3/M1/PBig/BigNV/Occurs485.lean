@@ -382,7 +382,7 @@ theorem pBig_init_fields {M : CodeModel} (hM : M.elaborate = elaborateText) :
     rfl
   have hended0 : (M.init p_big).ref.ended 0 = false :=
     hu.ended.2.1 (by rw [pBig_init_pc hM]; omega)
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1 0
   refine ⟨?_, hstarted0, hended0, hout0⟩
   intro hfin
   have hend := hfin 0 hstarted0 hout0

@@ -50,7 +50,7 @@ theorem pBig_rows_fields {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     rw [hblindEq]
     exact Bool.false_ne_true
   have hfaults : (M.decl p_big).faults = none := pBig_declAt.2.2.2.2.2.2.2.2.2.1
-  have hrowsEq : M.rowsOf p_big = [32, 304] ++ [5, 10, 12, 15] ++ [5, 15] ++ [] ++
+  have hrowsEq : M.rowsOf p_big = [304] ++ [5, 10, 12, 15] ++ [5, 15] ++ [] ++
       [7] ++ [3] := by
     simp only [CodeModel.rowsOf, pBig_text.2.1, if_pos (Or.inl hmac), if_pos hct,
       hblind, if_pos hfaults, Bool.false_eq_true, ↓reduceIte, List.append_nil]
@@ -88,7 +88,7 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     rw [hu.started 0]
     rfl
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1 0
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
     have hend := hfin 0 hstarted0 hout0
@@ -149,7 +149,7 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
     rw [hu.started 0]
     rfl
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1 0
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
     have hend := hfin 0 hstarted0 hout0
