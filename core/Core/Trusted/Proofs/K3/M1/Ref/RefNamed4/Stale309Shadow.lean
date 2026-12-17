@@ -127,6 +127,7 @@ theorem r309stale_shadow_succ_const {M : CodeModel} {k : Nat} {r : Option Step}
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) k).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
           |>.toList)
         none
@@ -151,6 +152,7 @@ theorem r309stale_shadow_succ_ask {M : CodeModel} {k : Nat} {r : Option Step}
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) k).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
           |>.toList)
         none
@@ -175,6 +177,7 @@ theorem r309stale_shadow_succ_take {M : CodeModel} {k : Nat} {r : Option Step}
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) k).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
           |>.toList)
         (some (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).reg 3,
@@ -201,6 +204,7 @@ theorem r309stale_shadow_succ_payload {M : CodeModel} {k : Nat} {r : Option Step
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) k).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) (k + 1)).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).msg m
           |>.toList)
         none
@@ -227,6 +231,7 @@ theorem r309stale_shadow1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) 0).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 1).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 1).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 0).ctl 0).msg m
           |>.toList)
         none
@@ -264,6 +269,7 @@ theorem r309stale_shadow2 {M : CodeModel} (hE : M.elaborate = elaborateText) :
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) 1).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 2).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 2).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 1).ctl 0).msg m
           |>.toList)
         none
@@ -314,6 +320,7 @@ theorem r309stale_shadow4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) 3).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 4).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 4).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 3).ctl 0).msg m
           |>.toList)
         (some (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 3).ctl 0).reg 3,
@@ -350,6 +357,7 @@ theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) 4).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 5).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 5).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 4).ctl 0).msg m
           |>.toList)
         none
@@ -403,6 +411,7 @@ theorem r309stale_shadow7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
         ((M.code r309stale).joinAt ((preState (r309staleU0 (M := M))
           (r309staleTr (M := M)) 6).ctl 0).pc)
         ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 7).ctl 0).lab
+        ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 7).ctl 0).capLab
         (fun m => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 6).ctl 0).msg m
           |>.toList)
         (some (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 6).ctl 0).reg 3,
