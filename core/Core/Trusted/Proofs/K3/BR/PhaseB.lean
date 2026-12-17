@@ -28,7 +28,7 @@ def EB0 (h : Hw) : Execution → Prop :=
 
 /-- Machine B at `p0` under hardware `h`, outside `false` and no durable region: the conjunct's
     machine once `outside` and the durable region are rewritten at `p0`. -/
-def MB0 (h : Hw) : IdealRun.Impl := implB (M0.code p0) (EB0 h) (fun _ => false) none
+noncomputable def MB0 (h : Hw) : IdealRun.Impl := implB (M0.code p0) (EB0 h) (fun _ => false) none
 
 /-- A prefix list of machine B is valid under `h` when some execution of the set starts with it
     untimedly. -/
