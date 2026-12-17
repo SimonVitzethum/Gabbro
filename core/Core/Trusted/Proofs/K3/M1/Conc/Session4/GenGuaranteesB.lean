@@ -290,8 +290,8 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
     rcases hi with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
     · exact (hno_grant i c d hh a shp ha).elim
     · exact (hno_share i c d hh shp ha).elim
-  · intro i c d hh hi
-    exact (hno_share i c d hh hi).elim
+  · intro i c d hh shp hi
+    exact (hno_share i c d hh shp hi).elim
   · intro i c l rank lim hi
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
@@ -352,7 +352,7 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
       rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
-        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;> cases hu
+        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> first | cases hu | exact absurd hu (by decide)
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [F.durableF] at hdur
       cases hdur

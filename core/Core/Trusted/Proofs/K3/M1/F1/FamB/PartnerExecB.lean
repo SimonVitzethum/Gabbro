@@ -303,7 +303,11 @@ theorem execsB_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
   · intro i l v hi
     exact hfault i l v ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i c base size gen owner label kind purpose dur ly shp hi hout'
-    exact halloc i c base size gen owner label kind purpose dur ly shp
+    obtain ⟨hlab, hown, hgr, hsh⟩ := halloc i c base size gen owner label kind purpose dur ly shp
       ((hnr (fun c0 m hc => by cases hc)).mp hi) hout'
+    refine ⟨hlab, hown, fun i c d hh a shp hi hout' =>
+      hgr i c d hh a shp ((hnr (fun c0 m hc => by cases hc)).mp hi) hout',
+      fun i c d hh shp hi hout' =>
+        hsh i c d hh shp ((hnr (fun c0 m hc => by cases hc)).mp hi) hout'⟩
 
 end Gabbro.Core.Goal.M1.FamB
