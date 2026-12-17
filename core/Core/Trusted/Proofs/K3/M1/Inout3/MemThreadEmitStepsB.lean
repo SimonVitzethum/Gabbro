@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 
 /-- Successor invariant after the store step of `p_mem`. -/
 theorem thread_mem_emit_store_inv {M : CodeModel} {txt : String} {base : Nat}
-    {x : Execution} {hw : Hw} {t : TCtl} {dm w b g : Nat}
+    {hw : Hw} {t : TCtl} {dm w b g : Nat}
     (ht : MemBInv base t) (hpc : t.pc = base + 6)
     (hcap1 : t.cap 1 = ⟨b, g, true⟩) (hreg8eq1 : t.reg 8 = 1)
     (hbound : b + 512 ≤ 2 ^ 64) :
@@ -78,7 +78,7 @@ theorem thread_mem_emit_store_inv {M : CodeModel} {txt : String} {base : Nat}
 
 /-- Successor invariant after the load step of `p_mem`. -/
 theorem thread_mem_emit_load_inv {M : CodeModel} {txt : String} {base : Nat}
-    {x : Execution} {hw : Hw} {t : TCtl} {dm w v lb b g : Nat}
+    {hw : Hw} {t : TCtl} {dm w v lb b g : Nat}
     (ht : MemBInv base t) (hpc : t.pc = base + 7)
     (hcap1 : t.cap 1 = ⟨b, g, true⟩) (hreg8eq1 : t.reg 8 = 1)
     (hbound : b + 512 ≤ 2 ^ 64) :
@@ -171,7 +171,7 @@ theorem thread_mem_emit_load_inv {M : CodeModel} {txt : String} {base : Nat}
 
 /-- Successor invariant after the send step of `p_mem`. -/
 theorem thread_mem_emit_send_inv {M : CodeModel} {txt : String} {base : Nat}
-    {x : Execution} {hw : Hw} {t : TCtl} {dm w : Nat}
+    {hw : Hw} {t : TCtl} {dm w : Nat}
     (ht : MemBInv base t) (hpc : t.pc = base + 9) :
     MemBInv base
             { ((t.atJoin (M.code txt).joinAt).next) with
