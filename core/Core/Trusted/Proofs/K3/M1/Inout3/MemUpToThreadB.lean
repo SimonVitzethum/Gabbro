@@ -147,7 +147,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
     have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
-      (fun b g owner d heq => by cases heq) rfl
+      (fun b g owner d shp heq => by cases heq) rfl
     have hsince' := mem_hsince_tail hsinceAt rfl (fun h => h)
       (mem_head_le_tail hbf hdom hxev hpair)
       (mem_crash_tail_conv hbf hdom (by intro hcr; cases hcr) hxev hpair hcomplete)
@@ -171,16 +171,19 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         refine ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap,
           Or.inl ⟨rfl, ?_⟩, hregp⟩
         rcases hcorr with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ |
-          ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩
+          ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩
         · exact Or.inr (Or.inl hpc)
         · exact Or.inr (Or.inr (Or.inl hpc))
-        · exact Or.inr (Or.inr (Or.inr (Or.inl hpc)))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
+        · rcases hpc with hpc | hpc
+          · exact Or.inr (Or.inr (Or.inr (Or.inl hpc)))
+          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl hpc))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))))))
     have hxevTail : ∀ p2 ∈ evs, x.event p2.1 = some p2.2 :=
       fun p2 hp => hxev p2 (List.mem_cons_of_mem _ hp)
     obtain ⟨hheadPair, hpairTail⟩ := List.pairwise_cons.mp hpair
@@ -196,13 +199,13 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
     have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
-      (fun b g owner d heq => by cases heq) rfl
+      (fun b g owner d shp heq => by cases heq) rfl
     have hsince' := mem_hsince_tail hsinceAt rfl (fun h => h)
       (mem_head_le_tail hbf hdom hxev hpair)
       (mem_crash_tail_conv hbf hdom (by intro hcr; cases hcr) hxev hpair hcomplete)
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p.cell,
+    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p.cell,
         hw.touch (x.uarchAt i p.cell) p.ins p.touch, rfl⟩)))), ?_⟩
       intro b g hform
       rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
@@ -227,7 +230,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       fun a b g owner d shp ha halt hnc => hpast a b g owner d shp ha halt hnc
     have hcomplete' := mem_hcomplete_tail hbf hdom hxev hpair hcomplete
     have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
-      (fun b g owner d heq => by cases heq) rfl
+      (fun b g owner d shp heq => by cases heq) rfl
     have hsince' := mem_hsince_tail hsinceAt rfl (fun h => h)
       (mem_head_le_tail hbf hdom hxev hpair)
       (mem_crash_tail_conv hbf hdom (by intro hcr; cases hcr) hxev hpair hcomplete)
@@ -274,7 +277,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k :=
       fun b g hcap hpc' => hsince b g hcap hpc'
     have hpast' := mem_hpast_tail hbf hdom hxev hpair hcomplete hpastAt
-      (fun b g owner d heq => by cases heq) rfl
+      (fun b g owner d shp heq => by cases heq) rfl
     have hsince' := mem_hsince_tail hsinceAt rfl (fun h => h)
       (mem_head_le_tail hbf hdom hxev hpair)
       (mem_crash_tail_conv hbf hdom (by intro hcr; cases hcr) hxev hpair hcomplete)
