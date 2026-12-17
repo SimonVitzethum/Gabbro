@@ -95,7 +95,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
             exact Nat.le_add_right _ _
           · rw [hpcnewF, hpc]
             exact Nat.add_le_add_left (by decide) _
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+      · exact ⟨fun _ => hu.capDist.1 (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
