@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.Code
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.Inv
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.Index3
 import Mathlib.Tactic.IntervalCases
 
