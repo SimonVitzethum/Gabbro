@@ -82,7 +82,7 @@ theorem const0_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   rw [haj.1, hpc]
 
 /-- The allocation step of `p_mem`: the cell is created at base `0`. -/
@@ -102,7 +102,7 @@ theorem alloc_step_mem {M : CodeModel} {txt : String} {base : Nat}
     hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
   obtain ⟨hlab, hrel, hmsg, hmsgLab, htaken, hctlList, hcapO, hcapLab, hreg4, hreg1,
     hregO⟩ := hctlInv
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   have hreg0A : ((u.ctl 0).atJoin (M.code txt)).reg 0 = 512 := by
     rw [haj.2.1 0]
     exact hreg0 (by omega)
@@ -160,7 +160,7 @@ theorem const2_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   rw [haj.1, hpc]
 
 /-- The offset constant step of `p_mem`. -/
@@ -180,7 +180,7 @@ theorem const4_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 6
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   rw [haj.1, hpc]
 
 /-- The store step of `p_mem`. -/
@@ -201,7 +201,7 @@ theorem store_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, _, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 7
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   rw [haj.1, hpc]
 
 /-- The load step of `p_mem`. -/
@@ -222,7 +222,7 @@ theorem load_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, _, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 8
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   rw [haj.1, hpc]
 
 /-- The addition step of `p_mem`. -/
@@ -242,7 +242,7 @@ theorem arith_step_mem {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 9
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   rw [haj.1, hpc]
 
 /-- The send step of `p_mem`, carrying the size register at label `0`. -/
@@ -262,7 +262,7 @@ theorem send_step_mem {M : CodeModel} {txt : String} {base : Nat}
     hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
   obtain ⟨hlab, hrel, hmsg, hmsgLab, htaken, hctlList, hcapO, hcapLab, hreg4, hreg1,
     hregO⟩ := hctlInv
-  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt)
+  have haj := RefAB.ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   have hreg0A : ((u.ctl 0).atJoin (M.code txt)).reg 0 = 512 := by
     rw [haj.2.1 0]
     exact hreg0 (by omega)
