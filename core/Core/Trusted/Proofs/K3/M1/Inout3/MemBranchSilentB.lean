@@ -173,7 +173,7 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
         · intro _
           rcases hcapge (by omega) with hs | hf
           · exfalso
-            have h1 : t.reg 8 = 1 := hs.2.2.2.1
+            obtain ⟨-, -, -, hreg8eq1, -⟩ := hs
             have h2 : t.reg 8 = 0 := heq
             omega
           · exact Or.inr ⟨hf.1, hf.2.1, Or.inr (Or.inl (by
