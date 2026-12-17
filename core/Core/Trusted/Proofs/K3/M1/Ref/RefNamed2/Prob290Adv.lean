@@ -340,7 +340,7 @@ theorem k3m1_nv290_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨-, hpos⟩ := hPG
   obtain ⟨-, -, hexpB, -, -⟩ := hpos (actAdv290 (M := M) (t := r290x) h0 (M.init r290x))
     (actAdv290_valid (r290x_code hE) r290x_outside (inv290r_init (r290x_entry hE)))
-    actAdv290_once
+    (fun _ => actAdv290_once)
   have hb := hexpB 0 1 hx 3
   have hpcInit : ((M.init r290x).ctl 0).pc = 4 := by
     show (Ctl.init (M.code r290x) 0).pc = 4
