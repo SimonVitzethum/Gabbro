@@ -86,12 +86,21 @@ theorem branch_taken_mem {M : CodeModel} {txt : String} {base : Nat}
       generalize hev : (some (.act 0 none false d cell w false) : Option CEv) = e at hstep
       cases hstep with
       | @act c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
+        have hc0 : c₀ = 0 := by
+          simp only [Option.some.injEq, CEv.act.injEq] at hev
+          exact hev.1.symm
+        subst hc0
         have hi : i = .branch 8 (base + 4) := by
           rw [hpc] at hinstr
           exact Option.some.inj (hinstr.symm.trans F.instrBranch)
         subst hi
         cases hexec with
         | branchNext r t heq =>
+          obtain ⟨cellx, hcellx, hstatex⟩ := hlive
+          refine ⟨cellx, ?_, hstatex⟩
+          simp only [Step.apply, applyOpt, State.charge]
+          exact hcellx
+        | branchTaken r t heq =>
           obtain ⟨cellx, hcellx, hstatex⟩ := hlive
           refine ⟨cellx, ?_, hstatex⟩
           simp only [Step.apply, applyOpt, State.charge]
@@ -139,14 +148,22 @@ theorem alloc_live_mem {M : CodeModel} {txt : String} {base : Nat}
       d cell w false) : Option CEv) = e at hstep
   cases hstep with
   | @act c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
+    have hc0 : c₀ = 0 := by
+      simp only [Option.some.injEq, CEv.act.injEq, Step.alloc.injEq] at hev
+      exact hev.1.symm
+    subst hc0
     have hi : i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false := by
       rw [hpc] at hinstr
       exact Option.some.inj (hinstr.symm.trans F.instrAlloc)
     subst hi
     cases hexec with
     | allocS k st size label kind purpose layout exec base1 _ _ _ _ _ _ =>
-      refine ⟨_, ?_, rfl⟩
+      have hb1 : base1 = 0 := hev.2.2.1.symm
+      subst hb1
       simp only [Step.apply, applyOpt, State.charge, upd]
+      exact ⟨_, rfl, rfl⟩
+    | allocSFail k st size label kind purpose layout exec =>
+      simp only [Option.some.injEq, CEv.act.injEq, reduceCtorEq] at hev
   | env h1 h2 => cases hev
   | spec h1 h2 h3 h4 h5 h6 h7 => cases hev
   | noise h1 h2 => cases hev
