@@ -197,8 +197,8 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
       (∀ gen, ¬ x.BlockedAt b0 gen i) ∧
       (∀ b n, x.durRegion = some (b, n) → b0 + 512 ≤ b ∨ b + n ≤ b0 ∨ (b0 = b ∧ 512 = n)))
     (hup : ∀ j e, j < i → x.event j = some e → BEventFormMem base e)
-    (hcapContra : ∀ b g owner d a,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) → a < i →
+    (hcapContra : ∀ b g owner d shp a,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) → a < i →
       (∀ k, a < k → k < i → x.event k ≠ some .crash) → False) : False := by
   have hcontra : ∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) →
       st ≠ CellState.freed → b < 512 → False := by
@@ -209,23 +209,23 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
       intro j hj
       refine ⟨?_, ?_, ?_⟩
       · intro c2 h d heq
-        rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
+        rcases hup j _ hj heq with ⟨b1, g1, o1, d1, shp1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
           ⟨l, heq1⟩ <;> cases heq1
       · intro c2 h heq
-        rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
+        rcases hup j _ hj heq with ⟨b1, g1, o1, d1, shp1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
           ⟨l, heq1⟩ <;> cases heq1
       · intro c2 h heq
-        rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
+        rcases hup j _ hj heq with ⟨b1, g1, o1, d1, shp1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
           ⟨l, heq1⟩ <;> cases heq1
     obtain ⟨a, c', owner, label, kind, purpose, dur, ly, shp, ha, hai, hnc⟩ :=
       cellsAt_live i b sz gen st hcell hst hends
-    rcases hup a _ hai ha with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
+    rcases hup a _ hai ha with ⟨b1, g1, o1, d1, shp1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
       ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
       ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
       ⟨l, heq1⟩
@@ -361,30 +361,30 @@ theorem mem_hpast_tail {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j → i < 
     (hcomplete : ∀ j ev, x.event j = some ev →
       ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
       (j, ev) ∈ ((i, e0) :: evs) ∨ j ≤ memHeadIdx x ((i, e0) :: evs))
-    (hpast : ∀ a b g owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    (hpast : ∀ a b g owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
       a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
       t.cap 1 = ⟨b, g, true⟩)
-    (hheadNot : ∀ b g owner d, e0 ≠ .alloc c b 512 g owner 0 .data 0 d
-      (fun _ => some (0, 1)))
+    (hheadNot : ∀ b g owner d shp, e0 ≠ .alloc c b 512 g owner 0 .data 0 d
+      (fun _ => some (0, 1)) shp)
     (hcapEq : t'.cap 1 = t.cap 1) :
-    ∀ a b g owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    ∀ a b g owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
       a < memHeadIdx x evs →
       (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
       t'.cap 1 = ⟨b, g, true⟩ := by
-  intro a b g owner d ha halt hnc
+  intro a b g owner d shp ha halt hnc
   have hle : i ≤ memHeadIdx x evs := mem_head_le_tail hbf hdom hxev hpair
   rw [hcapEq]
   rcases lt_trichotomy a i with hlt | heq | hgt
-  · exact hpast a b g owner d ha hlt (fun k hk => by
+  · exact hpast a b g owner d shp ha hlt (fun k hk => by
       rcases hnc k hk with h1 | h1
       · exact Or.inl h1
       · exact Or.inr (le_trans hle h1))
   · exfalso
     have hx1 := hxev _ List.mem_cons_self
     rw [← heq] at hx1
-    exact hheadNot b g owner d (Option.some.inj (hx1.symm.trans ha))
+    exact hheadNot b g owner d shp (Option.some.inj (hx1.symm.trans ha))
   · exfalso
     have hmi : memHeadIdx x ((i, e0) :: evs) = i := rfl
     rcases hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩) with hmem | hle2
@@ -413,11 +413,11 @@ theorem mem_hpast_crash_absurd {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j 
     (hcomplete : ∀ j ev, x.event j = some ev →
       ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
       (j, ev) ∈ ((i, Ev.crash) :: evs) ∨ j ≤ memHeadIdx x ((i, Ev.crash) :: evs)) :
-    ∀ a b g owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    ∀ a b g owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
       a < memHeadIdx x evs →
       (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) → False := by
-  intro a b g owner d ha halt hnc
+  intro a b g owner d shp ha halt hnc
   have hle : i < memHeadIdx x evs := mem_head_lt_tail hbf hdom hxev hpair
   have hx1 := hxev _ List.mem_cons_self
   rcases lt_trichotomy a i with hlt | heq | hgt
@@ -451,11 +451,11 @@ theorem mem_hpast_init_absurd {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j �
       ((ev.ctx = c ∧ ev.ofHw = false) ∨ ev = .crash) →
       (j, ev) ∈ evs)
     (hpair : evs.Pairwise (fun p q => Hb x p.1 q.1)) :
-    ∀ a b g owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    ∀ a b g owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
       a < memHeadIdx x evs →
       (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) → False := by
-  intro a b g owner d ha halt _
+  intro a b g owner d shp ha halt _
   have hmem := hcomplete a _ ha (Or.inl ⟨rfl, rfl⟩)
   cases evs with
   | nil => cases hmem
@@ -471,21 +471,21 @@ theorem mem_hpast_init_absurd {x : Execution} (hbf : ∀ {i j : Nat}, Hb x i j �
 /-- The since-allocation fact at a successor keeping the handle register, with
     the head index only advanced. -/
 theorem mem_hsince_tail {x : Execution} {c : Ctx} {base n0 n1 : Nat} {t t' : TCtl}
-    (hsince : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+    (hsince : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
       a < n0 ∧ b + 512 ≤ 2 ^ 64 ∧
       ∀ k, x.event k = some .crash → k ≤ a ∨ n0 ≤ k)
     (hcapEq : t'.cap 1 = t.cap 1) (hpc2 : base + 2 ≤ t'.pc → base + 2 ≤ t.pc)
     (hn : n0 ≤ n1)
     (hconv : ∀ k a, x.event k = some .crash → (k ≤ a ∨ n0 ≤ k) →
       (k ≤ a ∨ n1 ≤ k)) :
-    ∀ b g, t'.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t'.pc → ∃ a owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+    ∀ b g, t'.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t'.pc → ∃ a owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
       a < n1 ∧ b + 512 ≤ 2 ^ 64 ∧
       ∀ k, x.event k = some .crash → k ≤ a ∨ n1 ≤ k := by
   intro b g hcap hpc'
-  obtain ⟨a, owner, d, ha, halt, hbound, hcrash⟩ := hsince b g (hcapEq ▸ hcap) (hpc2 hpc')
-  exact ⟨a, owner, d, ha, lt_of_lt_of_le halt hn, hbound,
+  obtain ⟨a, owner, d, shp, ha, halt, hbound, hcrash⟩ := hsince b g (hcapEq ▸ hcap) (hpc2 hpc')
+  exact ⟨a, owner, d, shp, ha, lt_of_lt_of_le halt hn, hbound,
     fun k hk => hconv k a hk (hcrash k hk)⟩
 
 end Gabbro.Core.Goal.M1.Inout
