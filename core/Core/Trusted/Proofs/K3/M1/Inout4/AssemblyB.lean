@@ -296,7 +296,7 @@ theorem inout_execsB_append {M : CodeModel} {txt : String} {base : Nat}
     · have hform := htail _ (htailmem hc)
       rcases hform with hcase | ⟨vv, hcase, -⟩ | ⟨dd, _rd, hcase⟩ |
         ⟨cell', w', hcase⟩ <;> cases hcase
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       (Execution.ofList (evList y ++ tail) (M.initDom txt) none).event k =
         some (.alloc c b s g o l kk p du ly shp) → False :=
@@ -322,10 +322,10 @@ theorem inout_execsB_append {M : CodeModel} {txt : String} {base : Nat}
   have hruntimeZ : Runtime (Execution.ofList (evList y ++ tail) (M.initDom txt)
       none) := by
     refine ⟨⟨fun a b s g o l k p hc => by
-        obtain ⟨c, du, ly, ha⟩ := hc
+        obtain ⟨c, du, ly, _, ha⟩ := hc
         exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-      by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-      fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
+      by obtain ⟨c, du, ly, _, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
+      fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ _ ha _ =>
         (hnoAlloc ha).elim,
       ?_, fun j hh e a d w hj => (hnoAcc hj).elim,
       fun i j c c' l r r' hi => (hnoAcq hi).elim,
@@ -373,7 +373,7 @@ theorem inout_execsB_append {M : CodeModel} {txt : String} {base : Nat}
       hWbZ, ?_, rfl⟩, hDurZ, hRecvZ,
       fun i hh e a d hi _ => (bformInout_not_access (hformsZ _ (List.mem_of_getElem?
         hi)) rfl).elim, hFaultValZ,
-      fun i c b s g o l kk p du ly hi =>
+      fun i c b s g o l kk p du ly shp hi =>
         (bformInout_not_alloc (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim⟩,
     hExtendsZ, hNoBadZ, hsizeZ⟩
   intro c
