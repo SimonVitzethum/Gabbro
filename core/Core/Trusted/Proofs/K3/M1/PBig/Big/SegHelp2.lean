@@ -212,10 +212,8 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     have hcell0 : cellLabel u.ref (l0.cap k) = 0 := by
       show (u.ref.cells (l0.cap k).loc).elim 0 Cell.label = 0
       cases hc : u.ref.cells (l0.cap k).loc with
-      | none => rw [hc]
-      | some c0 =>
-        rw [hc]
-        exact (hu.cells _ c0 hc).2.1
+      | none => rfl
+      | some c0 => exact (hu.cells _ c0 hc).2.1
     have hcap0 : l0.capLab k = 0 := by
       rw [hl0]
       exact (hu.labs 0 k).2.1
