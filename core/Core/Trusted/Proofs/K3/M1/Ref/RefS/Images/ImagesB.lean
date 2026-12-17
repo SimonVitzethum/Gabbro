@@ -258,7 +258,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   change S.ProbGuaranteesS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw at hget
-  obtain ⟨-, -, hexp, -, -⟩ := hget A hvalid
+  obtain ⟨-, -, hexp, -, -⟩ := hget rfl A hvalid
   have hle := hexp 0 0 hexpImg 1
   have hctx : (M.simage (rText [.expected 0 0, .switch 20003 20003])).decl.ctxOf 0 = some 0 := by
     rw [image_ctxOf_of hentries]
