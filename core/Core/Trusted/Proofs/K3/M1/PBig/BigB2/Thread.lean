@@ -280,7 +280,7 @@ theorem allowed_endCtx_tail {pw : Nat} {c : Ctx} :
 /-- Ending a context is allowed. -/
 theorem allowed_endCtx {pw : Nat} {c : Ctx} :
     AllowedBEvBig pw c (.endCtx c) :=
-  (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr allowed_endCtx_tail)))))))))))))))))
+  (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (allowed_endCtx_tail (pw := pw)))))))))))))))))))
 
 /-- The tick step of the thread classification for `p_big`. -/
 theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
