@@ -234,9 +234,9 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     (ht : BInv (M.code p_big) PBigPcFacts t)
     (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c (nextIndex x evs) (t.atJoin (M.code p_big).joinAt) ins t')
-    (ih : BInv (M.code p_big) PBigPcFacts
+    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
+      BInv (M.code p_big) PBigPcFacts
       { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } →
-      evs.Pairwise (fun p q => p.1 < q.1) →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2) :
     evs.Pairwise (fun p q => p.1 < q.1) →
     ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
@@ -255,8 +255,8 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
         omega
   have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 hshape0 t ins
     (nextIndex x evs) (nextIndex x evs) c ht hins hnN).1
-  exact ih (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
-    (hw.timingCell dm) w rfl) hincr q hq hqN
+  exact ih hincr (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
+    (hw.timingCell dm) w rfl) q hq hqN
 
 /-- A tick event is allowed. -/
 theorem allowed_tick {pw : Nat} {c : Ctx} {d : Nat} {rd : Bool} :
@@ -283,9 +283,9 @@ theorem allowed_endCtx {pw : Nat} {c : Ctx} :
 theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t) (hown : t.owed = some pd)
-    (ih : BInv (M.code p_big) PBigPcFacts
+    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
+      BInv (M.code p_big) PBigPcFacts
       { t with owed := some { pd with ticked := true } } →
-      evs.Pairwise (fun p q => p.1 < q.1) →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
     (hincr : ((i, .tick c (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) :: evs).Pairwise
       (fun p q => p.1 < q.1)) :
@@ -298,14 +298,14 @@ theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact allowed_tick
-  · exact ih htick (List.pairwise_cons.mp hincr).2 q hq hqN
+  · exact ih (List.pairwise_cons.mp hincr).2 htick q hq hqN
 
 /-- The touch step of the thread classification for `p_big`. -/
 theorem thread_big_touch {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t) (hown : t.owed = some pd)
-    (ih : BInv (M.code p_big) PBigPcFacts { t with owed := none } →
-      evs.Pairwise (fun p q => p.1 < q.1) →
+    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
+      BInv (M.code p_big) PBigPcFacts { t with owed := none } →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
     (hincr : ((i, .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: evs).Pairwise
       (fun p q => p.1 < q.1)) :
@@ -317,15 +317,15 @@ theorem thread_big_touch {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq
   · exact allowed_touch
-  · exact ih htoch (List.pairwise_cons.mp hincr).2 q hq hqN
+  · exact ih (List.pairwise_cons.mp hincr).2 htoch q hq hqN
 
 /-- The transient-run step of the thread classification for `p_big`. -/
 theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} {N dm : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpcEq : pc = t.pc)
-    (ih : BInv (M.code p_big) PBigPcFacts t →
-      evs.Pairwise (fun p q => p.1 < q.1) →
+    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
+      BInv (M.code p_big) PBigPcFacts t →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
     (hincr : ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs).Pairwise
       (fun p q => p.1 < q.1)) :
@@ -339,7 +339,7 @@ theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
     ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
-  · exact ih ht (List.pairwise_cons.mp hincr).2 q hq hqN
+  · exact ih (List.pairwise_cons.mp hincr).2 ht q hq hqN
 
 /-- The stop step of the thread classification for `p_big`. -/
 theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
@@ -368,8 +368,8 @@ theorem thread_big_stopCrash {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} {dm N : Nat}
     (htail : StopTail x hw c dm t evs)
-    (ih : BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
-      rest.Pairwise (fun p q => p.1 < q.1) →
+    (ih : rest.Pairwise (fun p q => p.1 < q.1) →
+      BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
       ∀ q ∈ rest, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
     (hincr : ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)).Pairwise
       (fun p q => p.1 < q.1)) :
@@ -400,14 +400,14 @@ theorem thread_big_stopCrash {M : CodeModel} (F : PBigFacts M)
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-      · exact ih (pBigBInv_init F.elaborateEq c) hrest q hq hqN
+      · exact ih hrest (pBigBInv_init F.elaborateEq c) q hq hqN
 
 /-- The answer step of the thread classification for `p_big`. -/
 theorem thread_big_answer {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} {N : Nat}
     (ht : BInv (M.code p_big) PBigPcFacts t)
-    (ih : BInv (M.code p_big) PBigPcFacts t →
-      evs.Pairwise (fun p q => p.1 < q.1) →
+    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
+      BInv (M.code p_big) PBigPcFacts t →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
     (hincr : ((i, .recv c m) :: evs).Pairwise (fun p q => p.1 < q.1)) :
     ∀ q ∈ (i, .recv c m) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
@@ -417,14 +417,14 @@ theorem thread_big_answer {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
-  · exact ih ht (List.pairwise_cons.mp hincr).2 q hq hqN
+  · exact ih (List.pairwise_cons.mp hincr).2 ht q hq hqN
 
 /-- The crash step of the thread classification for `p_big`. -/
 theorem thread_big_crash {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {c : Ctx}
     {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
-    (ih : BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
-      evs.Pairwise (fun p q => p.1 < q.1) →
+    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
+      BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
     (hincr : ((i, .crash) :: evs).Pairwise (fun p q => p.1 < q.1)) :
     ∀ q ∈ (i, .crash) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
@@ -434,7 +434,7 @@ theorem thread_big_crash {M : CodeModel} (F : PBigFacts M)
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-  · exact ih (pBigBInv_init F.elaborateEq c) (List.pairwise_cons.mp hincr).2 q hq hqN
+  · exact ih (List.pairwise_cons.mp hincr).2 (pBigBInv_init F.elaborateEq c) q hq hqN
 
 /-- Thread classification for `p_big` over machine B: every event below `N`
     of a thread starting from an invariant control is allowed, in an execution
@@ -468,8 +468,8 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     have hstep := bInv_emit_step hem hobl
     rcases List.mem_cons.mp hq with rfl | hq
     · exact hstep.1
-    · exact ih (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl)
-        (List.pairwise_cons.mp hincr).2 q hq hqN
+    · exact ih (List.pairwise_cons.mp hincr).2
+        (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) q hq hqN
   | @tick t pd i evs hown htk hu _ ih =>
     intro hincr ht q hq hqN
     exact thread_big_tick (x := x) ht hown ih hincr q hq hqN
