@@ -38,12 +38,12 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     intro i c base size gen owner label kind purpose dur ly shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_grant : ∀ i c d hh a, x.event i ≠ some (.grant c d hh a) := by
-    intro i c d hh a hi
+  have hno_grant : ∀ i c d hh a shp, x.event i ≠ some (.grant c d hh a shp) := by
+    intro i c d hh a shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_share : ∀ i c d hh, x.event i ≠ some (.share c d hh) := by
-    intro i c d hh hi
+  have hno_share : ∀ i c d hh shp, x.event i ≠ some (.share c d hh shp) := by
+    intro i c d hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_spawn : ∀ i c c' d, x.event i ≠ some (.spawn c c' d) := by
