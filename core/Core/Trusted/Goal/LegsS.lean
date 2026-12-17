@@ -122,7 +122,7 @@ def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysExecB (fun k => M.execsB (ps.getD k "") (hs k))
-      (fun k => (M.decl (ps.getD k "")).qlabel) ps.length w xs dlv ∧
+      (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
     (∀ k i, k < ps.length → (xs k).event i ≠ some .crash) ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
       WaitsOnB w (M.code (ps.getD p.1 "")) (hs p.1) p.1 p'.1 (xs p.1) p.2
