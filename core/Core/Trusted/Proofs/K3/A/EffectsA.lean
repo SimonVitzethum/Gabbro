@@ -27,7 +27,7 @@ theorem p0_not_device : ∀ c, deviceCtx p0 c = false := by
   simp only [deviceCtx, p0_selections.2.2.2.1, List.any_nil]
 
 /-- The site map of `M0` at `p0`: address `0` alone, site `0`. -/
-theorem p0_siteOf : ∀ pc, M0.siteOf p0 pc = if pc = 0 then some 0 else none :=
+theorem p0_siteOf : ∀ pc, M0.siteOf p0 pc = if pc = 3 then some 0 else none :=
   fun pc => p0_siteOfAddr pc
 
 /-- An acting step at index `k` of a trace of `p0`: the state before it keeps the invariant,
@@ -40,14 +40,14 @@ theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     P0Inv (preState (M0.init p0) tr k) ∧
       (∀ c', ShadowInv (shadowOf (M0.code p0) (M0.init p0) tr k c')) ∧
       c = 0 ∧
-      ((((preState (M0.init p0) tr k).ctl 0).pc = 0 ∧
+      ((((preState (M0.init p0) tr k).ctl 0).pc = 3 ∧
           r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true ∧
           (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
             some (.send 0 0 0 0 false none)) ∨
-        (((preState (M0.init p0) tr k).ctl 0).pc = 1 ∧
+        (((preState (M0.init p0) tr k).ctl 0).pc = 4 ∧
           r = none ∧ vv = false ∧
           (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
-            some (.jump 0))) := by
+            some (.jump 3))) := by
   have hklen : k < tr.length := by
     by_contra hlt
     have hnone : tr[k]? = none := List.getElem?_eq_none_iff.mpr (by omega)
@@ -75,7 +75,7 @@ theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     simp only [↓reduceIte]
   · refine Or.inr ⟨hpc, hr, hvv, ?_⟩
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
 
 /-- Effects over A for `p0` are faithful: the one site of the text is the send at address `0`,
     every address mapped to it is `0`, the send step has exactly the effect its site names,
@@ -222,8 +222,8 @@ theorem k3_siteReached : ∀ s, s < (sitesOf p0).length →
   subst hs0
   obtain ⟨h, hrows⟩ := p0_rowsHold_witness
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpcinit : ((M0.init p0).ctl 0).pc = 0 := by
-    show (Ctl.init (M0.code p0) 0).pc = 0
+  have hpcinit : ((M0.init p0).ctl 0).pc = 3 := by
+    show (Ctl.init (M0.code p0) 0).pc = 3
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc p0Inv_init hpcinit
   refine ⟨h, hrows, [(some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v)],
