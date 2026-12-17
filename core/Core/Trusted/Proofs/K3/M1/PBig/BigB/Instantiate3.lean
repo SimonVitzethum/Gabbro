@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Instantiate2
+public import Mathlib.Tactic.Tauto
 
 @[expose] public section
 
@@ -126,31 +127,31 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
     | ⟨hlo, hhi⟩
   · obtain h := pBig_instrCases_branch hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_cryptoWrap hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (?_))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_allocFree1 hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (?_))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_allocFail hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (?_)))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_access hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (?_)))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_swap hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -158,7 +159,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (?_))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_allocFree2 hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -166,7 +167,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (?_)))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_quarantine hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩
@@ -175,7 +176,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (?_))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_erase hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -185,7 +186,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (?_))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_persist hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -196,7 +197,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (?_)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_protect hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩
@@ -208,7 +209,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (?_))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_revoke hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩
@@ -220,7 +221,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (?_))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_grant hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -232,7 +233,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (?_))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_share hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -245,7 +246,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (
         Or.inr (?_))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_ctEq hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -261,7 +262,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (?_))))))))))))
           )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_released hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -278,7 +279,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
         Or.inr (?_))))))))))))
           ))))))))))))
             )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_hash hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -295,7 +296,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
         Or.inr (?_))))))))))))
           ))))))))))))
             ))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_mac hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -312,7 +313,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
         Or.inr (?_))))))))))))
           ))))))))))))
             )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_fence hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -330,7 +331,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
         ))))))))))))
           ))))))))))))
             ))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_lock hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -349,7 +350,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
           ))))))))))))
             ))))))))))))
               )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_mark hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -368,7 +369,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
           ))))))))))))
             ))))))))))))
               )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_assert hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -387,7 +388,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
           ))))))))))))
             ))))))))))))
               )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_switch hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -407,7 +408,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
             ))))))))))))
               ))))))))))))
                 )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_auth hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -427,7 +428,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
             ))))))))))))
               ))))))))))))
                 )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
   · obtain h := pBig_instrCases_tail hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -448,7 +449,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
             ))))))))))))
               ))))))))))))
                 )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals tauto
 
 /-- The facts bundle at `p_big` for a code model whose elaboration is the
     reference elaboration. -/
