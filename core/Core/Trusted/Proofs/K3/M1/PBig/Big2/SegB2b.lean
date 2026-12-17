@@ -98,7 +98,9 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro h
         simp only [CSys.ctl, Ctl.set, updAtSelf, Nat.zero_mod] at h
         exact absurd h.2 (by decide)
-      · exact fun h => absurd h (by omega)
+      · intro h
+        have h1 : pBigBase + 138 ≤ pBigBase + 9 := ha9 ▸ h
+        omega
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
