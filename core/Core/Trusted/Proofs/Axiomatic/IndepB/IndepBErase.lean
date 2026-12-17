@@ -25,17 +25,17 @@ def hE : Handle := ⟨0, 0, true⟩
 def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
 
 /-- The event list for erasure independence: secret allocation, write, domain switch. -/
-def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)), .access hE eWrE none 0, .switchDomain 0 5]
+def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0, .switchDomain 0 5]
 
 /-- The run for erasure independence. -/
 def xErase : Execution := Execution.ofList evsE (fun _ => 0)
 
 /-- Every event of the erasure run is one of its three list entries. -/
 theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1))) ∨
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 1 ∧ e = .access hE eWrE none 0) ∨ (i = 2 ∧ e = .switchDomain 0 5) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)), .access hE eWrE none 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
   have hlt : i < 3 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -47,7 +47,7 @@ theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
 
 /-- Membership in the erasure list is one of the three entries. -/
 theorem xErase_mem_cases : ∀ {e : Ev}, e ∈ evsE →
-    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) ∨ e = .access hE eWrE none 0 ∨ e = .switchDomain 0 5 := by
+    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hE eWrE none 0 ∨ e = .switchDomain 0 5 := by
   intro e he
   simp only [evsE, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -96,14 +96,14 @@ theorem xErase_po12 : xErase.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rf
 theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
 
 /-- The erasure run gives away no handle except by allocation. -/
 theorem xErase_noLoses : ∀ c h l, l ≠ 2 → ¬ xErase.Loses c h l := by
   intro c h l hl2 hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
@@ -133,7 +133,7 @@ theorem xErase_spatial : Spatial xErase := by
       rfl
     · show (0 : Nat) < 2 ^ 64
       omega
-    · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · cases heq
 
 /-- The erasure run is temporally safe. -/
@@ -149,12 +149,12 @@ theorem xErase_temporal : Temporal xErase := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, _, rfl, rfl⟩,
           fun l h1 h2 => xErase_noLoses _ _ _ (by
             have a1 := xErase_hb 0 l h1
             have a2 := xErase_hb l 1 h2
             omega)⟩
-      · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
+      · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
           fun f hf => (xErase_noEnds f 0 0 hf).elim⟩
     · exact (hu : False).elim
   · intro i c key dest hev
@@ -164,8 +164,8 @@ theorem xErase_temporal : Temporal xErase := by
   · intro f g base gen hf hg
     exact (xErase_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, heq⟩ := hca
-    obtain ⟨c', dur', _, heq'⟩ := hcb
+    obtain ⟨c, dur, _, _, heq⟩ := hca
+    obtain ⟨c', dur', _, _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       have hc := xErase_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
@@ -185,7 +185,7 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
   have hsize : ∀ a b s g o l k p, xErase.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     have hc := xErase_cases a _ heq
     rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
@@ -195,8 +195,8 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
   refine ⟨?_, ?_⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, heq⟩ := ha
-    obtain ⟨c', dur', _, heq'⟩ := hb
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
     have ha0 : a = 0 := by
       have hc := xErase_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
@@ -297,7 +297,7 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
   refine ⟨?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
     · intro i h e a d hi n size owner label purpose hc
-      obtain ⟨c, dur, _, heq⟩ := hc
+      obtain ⟨c, dur, _, _, heq⟩ := hc
       have hcases := xErase_cases n _ heq
       rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
