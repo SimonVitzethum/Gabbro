@@ -369,7 +369,7 @@ theorem pBigForm_no_grant {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg}
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
     ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
-    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
 
 /-- No share step is in classified form at `p_big`. -/
@@ -384,7 +384,7 @@ theorem pBigForm_no_share {s : State} {c dst : Ctx} {cap : Cap} :
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
     ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
-    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
 
 /-- The extra fact of a grant step holds vacuously at `p_big`. -/
@@ -398,7 +398,8 @@ theorem pBigExtra_share_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
   (pBigForm_no_share hf).elim
 
 /-- A classified crypto step with a nonce uses a usable key handle. -/
-theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose alg d : Nat}
+theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose d : Nat}
+    {alg : Option Msg}
     (hf : PBigForm s (.crypto c key (some nloc) purpose alg d)) : Usable s c key := by
   rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
@@ -409,7 +410,7 @@ theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose 
     ⟨key', nloc', purpose', alg', dd', cell', ncell, ncap, heq, -, -, hUs, -⟩ |
     ⟨key', purpose', dd', cell', heq, -⟩ |
     ⟨key', dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
-    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
   exact hUs
 
@@ -423,7 +424,7 @@ theorem pBigForm_ctx_ne_one {s : State} {r : Step} (hf : PBigForm s r) : r.ctx �
     ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ |
     ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, rfl, -⟩ | ⟨key, purpose, d, cell, rfl, -⟩ |
     ⟨key, dest, dcell, dcap, rfl, -⟩ | ⟨a, b, d, rfl, -⟩ | ⟨o, rfl, -⟩ | rfl | rfl | rfl | rfl |
-    rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m, ch, rfl, -⟩ | ⟨m, rfl, -⟩ | ⟨m, rfl, -⟩ | rfl <;>
+    rfl | rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m, ch, rfl, -⟩ | ⟨m, rfl, -⟩ | ⟨m, rfl, -⟩ | rfl <;>
     subst_vars <;> show (0 : Nat) ≠ 1 <;> omega
 
 /-- The step classification at `p_big` from the classification of K3-BA1 and the
