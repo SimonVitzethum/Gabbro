@@ -310,12 +310,15 @@ theorem endsHistInv_preserved_call_nodraw
       have hch : (∀ j k n args r ps,
             (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
             os.stops n args ≠ some j) ∧
-          ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) := by
-        refine ⟨fun j k n args r ps hh hst => ?_, fun k hh => ?_⟩
+          ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+        refine ⟨fun j k n args r ps hh hst => ?_, fun k hh => ?_, fun j k hh => ?_⟩
         · rw [he1] at hh
           simp only [Option.some.injEq, S.SEv.call.injEq] at hh
           obtain ⟨-, hn0c2, -, -, -⟩ := hh
           exact hstops_ne (n := n) (by omega) _ _ hst
+        · rw [he1] at hh
+          simp only [Option.some.injEq] at hh
+          cases hh
         · rw [he1] at hh
           simp only [Option.some.injEq] at hh
           cases hh

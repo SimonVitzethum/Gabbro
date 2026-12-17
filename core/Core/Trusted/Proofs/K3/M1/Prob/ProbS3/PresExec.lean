@@ -137,8 +137,8 @@ theorem endsHistInv_preserved_exec
     have hch : (∀ j k n args r ps,
           (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
           os.stops n args ≠ some j) ∧
-        ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) := by
-      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_⟩ <;>
+        ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
         rw [he1] at hh <;> simp only [Option.some.injEq] at hh <;> cases hh
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
