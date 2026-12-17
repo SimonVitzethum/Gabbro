@@ -407,8 +407,8 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
           (i, Ev.spawn 0 1 d) ∈ evs0 := by
         intro i d hi2
         exact hevOf.1 i _ hi2 (Or.inl ⟨rfl, rfl⟩)
-      have hentryPre0 : (M.code p).entry 0 = 1 ∨ (M.code p).entry 0 = 2 ∨
-          (M.code p).entry 0 = 3 := by
+      have hentryPre0 : (M.code p).entry 0 = 4 ∨ (M.code p).entry 0 = 5 ∨
+          (M.code p).entry 0 = 6 := by
         rw [hentry0 0 (fun h => by cases h)]
         exact Or.inl rfl
       exact spawnOnce_execution (sj_table_spawn hInstr) (sj_table_step hInstr)
