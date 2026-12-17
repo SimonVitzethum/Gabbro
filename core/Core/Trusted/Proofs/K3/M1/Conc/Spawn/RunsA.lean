@@ -130,9 +130,9 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
   · intro c r
     have hreg : (Ctl.init (elaborateText p_spawnjoin) c).reg r = 0 := rfl
     refine ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    show (0 : Nat) = (if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 1
+    show (0 : Nat) = (if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 4
       then 1 else 0)
-    by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 1
+    by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 4
     · exact (hcond.2.2 hpc0).elim
     · simp only [hcond, ↓reduceIte]
 
