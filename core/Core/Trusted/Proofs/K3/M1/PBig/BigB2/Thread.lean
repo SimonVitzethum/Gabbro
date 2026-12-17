@@ -243,7 +243,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     rcases hq with rfl | hq
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr Or.inl rfl)))))))))))))))))))))))))))))))
     · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
@@ -260,7 +260,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     rcases hq with rfl | hq
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr Or.inl rfl)))))))))))))))))))))))))))))))
     · rcases List.mem_append.mp hq with hq | hq
       · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
@@ -276,7 +276,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         rcases hq with rfl | hq
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))
+            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr Or.inl rfl)))))))))))))))))))))))))))))
         · exact ih (pBigBInv_init F.elaborateEq c) q hq
   | @answer t i m evs _ ih =>
     intro ht q hq
@@ -292,7 +292,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     rcases hq with rfl | hq
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr Or.inl rfl)))))))))))))))))))))))))))))
     · exact ih (pBigBInv_init F.elaborateEq c) q hq
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
