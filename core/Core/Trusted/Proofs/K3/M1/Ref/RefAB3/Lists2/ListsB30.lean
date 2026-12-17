@@ -25,7 +25,7 @@ theorem evsCrashB11_mem {i : Nat} {e : Ev} (h : evsCrashB11[i]? = some e) :
   have hm := List.mem_of_getElem? h
   simp only [evsCrashB11, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
       eq_self_iff_true, true_or, or_true, false_or]
 
@@ -102,21 +102,23 @@ theorem crashB11_no_switch {i c d : Nat} :
 
 /-- The allocations of the crash-scoped list: index `2` generation
     `0` and index `13` generation `1`, both `512` words at base `0`. -/
-theorem crashB11_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
+theorem crashB11_allocEv {i c b s g o l p du shp : Nat} {kd : CellKind}
     {ly : Nat → Option (Nat × Nat)}
     (hi : evsCrashB11[i]? = some (.alloc c b s g o l kd p du ly shp)) :
-    ((i = 2 ∧ g = 0) ∨ (i = 13 ∧ g = 1)) ∧ s = 512 ∧ b = 0 := by
+    ((i = 2 ∧ g = 0) ∨ (i = 15 ∧ g = 1)) ∧ s = 512 ∧ b = 0 := by
   have hc := evsCrashB11_cases hi
-  rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+  rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
     ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
     ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEv16, Ev.alloc.injEq] at hcase
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
     exact ⟨Or.inl ⟨rfl, rfl⟩, rfl, rfl⟩
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
@@ -134,6 +136,8 @@ theorem crashB11_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [spawnEvB11, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
@@ -145,16 +149,18 @@ theorem crashB11_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
     both of context `1` by context `0` into domain `0`. -/
 theorem crashB11_spawn {i c₀ c d : Nat}
     (hi : evsCrashB11[i]? = some (.spawn c₀ c d)) :
-    (i = 7 ∨ i = 18) ∧ c₀ = 0 ∧ c = 1 ∧ d = 0 := by
+    (i = 9 ∨ i = 22) ∧ c₀ = 0 ∧ c = 1 ∧ d = 0 := by
   have hc := evsCrashB11_cases hi
-  rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+  rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
     ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ |
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEv16, reduceCtorEq] at hcase
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
@@ -168,6 +174,8 @@ theorem crashB11_spawn {i c₀ c d : Nat}
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEvB11, reduceCtorEq] at hcase
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
@@ -190,23 +198,24 @@ theorem crashB11_dom (i : Nat) : xCrashB11.DomainAt 0 i 0 := by
 
 /-- Context `1` is in domain `0` at its free in the crash-scoped
     execution, by the second spawn. -/
-theorem crashB11_dom1_21 : xCrashB11.DomainAt 1 21 0 := by
-  refine Or.inr ⟨fun s d' _ hs => (crashB11_no_switch hs).elim, Or.inl ⟨18, 0, rfl, ?_, ?_⟩⟩
+theorem crashB11_dom1_21 : xCrashB11.DomainAt 1 25 0 := by
+  refine Or.inr ⟨fun s d' _ hs => (crashB11_no_switch hs).elim, Or.inl ⟨22, 0, rfl, ?_, ?_⟩⟩
   · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0, freeEvB11, by omega, rfl, rfl, rfl, rfl⟩)))
   · intro t c₁ d' ht h1 h2
     obtain ⟨ht18, -, -, -⟩ := crashB11_spawn ht
     rcases ht18 with rfl | rfl
-    · exact absurd (ofList_wellFormed_any.hbForward 18 7 h1) (by omega)
-    · exact absurd (ofList_wellFormed_any.hbForward 18 18 h1) (Nat.lt_irrefl 18)
+    · exact absurd (ofList_wellFormed_any.hbForward 22 9 h1) (by omega)
+    · exact absurd (ofList_wellFormed_any.hbForward 22 22 h1) (Nat.lt_irrefl 22)
 
 /-- The timing-cell state at the nine tick indices of the
     crash-scoped execution is `0` on hardware with a zero timing
     cell. -/
 theorem crashB11_uarch {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) {i : Nat}
-    (hi : i ∈ [1, 3, 6, 8, 12, 14, 17, 19, 22]) :
+    (hi : i ∈ [1, 3, 6, 8, 12, 14, 17, 19, 22, 10, 16, 21, 23, 26]) :
     xCrashB11.uarchAt i (hw.timingCell 0) = 0 := by
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rw [htc 0] <;> rfl
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl <;> rw [htc 0] <;> rfl
 
 /-- Timing-cell state at tick index `3`. -/
 theorem crashB11_uarch3 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
@@ -259,5 +268,47 @@ theorem crashB11_uarch22 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))))
+
+/-- Timing-cell state at tick index `10`. -/
+theorem crashB11_uarch10 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 10 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_self))))))))))
+
+/-- Timing-cell state at tick index `16`. -/
+theorem crashB11_uarch16 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 16 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))))))
+
+/-- Timing-cell state at tick index `21`. -/
+theorem crashB11_uarch21 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 21 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))))
+
+/-- Timing-cell state at tick index `23`. -/
+theorem crashB11_uarch23 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 23 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_self)))))))))))))
+
+/-- Timing-cell state at tick index `26`. -/
+theorem crashB11_uarch26 {hw : Hw} (htc : ∀ d, hw.timingCell d = 0) :
+    xCrashB11.uarchAt 26 (hw.timingCell 0) = 0 :=
+  crashB11_uarch htc (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))))))
 
 end Gabbro.Core.Goal.M1.RefAB3

@@ -43,7 +43,7 @@ theorem rB9_textOk : ∀ s ∈ rB9S, StmtTextOk s := by
       exact stmtTextOk_lock
 
 theorem rB9_wellFormed : WellFormedText rB9 :=
-  wellFormed_printNil rB9_textOk rB9_ne (fun t ht => by
+  wellFormed_printNil rB9_textOk rB9_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h

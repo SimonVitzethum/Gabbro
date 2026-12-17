@@ -94,7 +94,7 @@ theorem pBigInv_same_ref_ctl {u v : CSys} (hu : PBigInv u) (href : v.ref = u.ref
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts⟩
+      hu.msgFacts, hu.failCase⟩
 
 /-- Step classification at `p_big`: from an invariant state, a step under
     fault-free hardware keeps the invariant, with its event in classified form
@@ -117,101 +117,101 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           (rd := iS.readsArrival) hM hu rfl ⟨hpc3, h1⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h2 : (u.ctl 0).pc ≤ pBigBase + 12
+    by_cases h2 : (u.ctl 0).pc ≤ pBigBase + 21
     · obtain ⟨hinv, hform⟩ := act_cryptoWrap
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h2⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h3 : (u.ctl 0).pc ≤ pBigBase + 15
+    by_cases h3 : (u.ctl 0).pc ≤ pBigBase + 26
     · obtain ⟨hinv, hform⟩ := act_allocFree1
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h3⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h4 : (u.ctl 0).pc ≤ pBigBase + 17
+    by_cases h4 : (u.ctl 0).pc ≤ pBigBase + 28
     · obtain ⟨hinv, hform⟩ := act_allocFailSeg
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h4⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h5 : (u.ctl 0).pc ≤ pBigBase + 24
+    by_cases h5 : (u.ctl 0).pc ≤ pBigBase + 37
     · obtain ⟨hinv, hform⟩ := act_access
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h5⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h6 : (u.ctl 0).pc ≤ pBigBase + 31
+    by_cases h6 : (u.ctl 0).pc ≤ pBigBase + 46
     · obtain ⟨hinv, hform⟩ := act_swap
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h6⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h7 : (u.ctl 0).pc ≤ pBigBase + 34
+    by_cases h7 : (u.ctl 0).pc ≤ pBigBase + 51
     · obtain ⟨hinv, hform⟩ := act_allocFree2
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h7⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h8 : (u.ctl 0).pc ≤ pBigBase + 40
+    by_cases h8 : (u.ctl 0).pc ≤ pBigBase + 59
     · obtain ⟨hinv, hform⟩ := act_quarantine
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h8⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h9 : (u.ctl 0).pc ≤ pBigBase + 47
+    by_cases h9 : (u.ctl 0).pc ≤ pBigBase + 68
     · obtain ⟨hinv, hform⟩ := act_erase
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h9⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h10 : (u.ctl 0).pc ≤ pBigBase + 54
+    by_cases h10 : (u.ctl 0).pc ≤ pBigBase + 77
     · obtain ⟨hinv, hform⟩ := act_persist
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h10⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h11 : (u.ctl 0).pc ≤ pBigBase + 60
+    by_cases h11 : (u.ctl 0).pc ≤ pBigBase + 85
     · obtain ⟨hinv, hform⟩ := act_protect
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h11⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h12 : (u.ctl 0).pc ≤ pBigBase + 66
+    by_cases h12 : (u.ctl 0).pc ≤ pBigBase + 93
     · obtain ⟨hinv, hform⟩ := act_revoke
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h12⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h13 : (u.ctl 0).pc ≤ pBigBase + 70
+    by_cases h13 : (u.ctl 0).pc ≤ pBigBase + 99
     · obtain ⟨hinv, hform⟩ := act_grant
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h13⟩ hinstr hexec hpw
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h14 : (u.ctl 0).pc ≤ pBigBase + 75
+    by_cases h14 : (u.ctl 0).pc ≤ pBigBase + 106
     · obtain ⟨hinv, hform⟩ := act_share
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h14⟩ hinstr hexec hpw
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h15 : (u.ctl 0).pc ≤ pBigBase + 85
+    by_cases h15 : (u.ctl 0).pc ≤ pBigBase + 122
     · obtain ⟨hinv, hform⟩ := act_ctEq
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h15⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h16 : (u.ctl 0).pc ≤ pBigBase + 86
-    · have hpc89 : (u.ctl 0).pc = pBigBase + 86 := by omega
+    by_cases h16 : (u.ctl 0).pc ≤ pBigBase + 123
+    · have hpc89 : (u.ctl 0).pc = pBigBase + 123 := by omega
       have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some _ := hinstr
       obtain ⟨hinv, hform⟩ := act_released89
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl hpc89 hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h17 : (u.ctl 0).pc ≤ pBigBase + 89
-    · have h1 : pBigBase + 87 ≤ (u.ctl 0).pc := by omega
-      have h2 : (u.ctl 0).pc ≤ pBigBase + 89 := h17
+    by_cases h17 : (u.ctl 0).pc ≤ pBigBase + 126
+    · have h1 : pBigBase + 124 ≤ (u.ctl 0).pc := by omega
+      have h2 : (u.ctl 0).pc ≤ pBigBase + 126 := h17
       rw [pBigBase_eq] at h1 h2
       interval_cases hpcE : (u.ctl 0).pc
       · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some iS := by
@@ -235,56 +235,56 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           (rd := iS.readsArrival) hM hu rfl hpcE hinstr' hexec
         exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
           pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h18 : (u.ctl 0).pc ≤ pBigBase + 94
+    by_cases h18 : (u.ctl 0).pc ≤ pBigBase + 133
     · obtain ⟨hinv, hform⟩ := act_mac
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h18⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h19 : (u.ctl 0).pc ≤ pBigBase + 95
-    · have hpc98 : (u.ctl 0).pc = pBigBase + 95 := by omega
+    by_cases h19 : (u.ctl 0).pc ≤ pBigBase + 134
+    · have hpc98 : (u.ctl 0).pc = pBigBase + 134 := by omega
       obtain ⟨hinv, hform⟩ := act_fence98
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl hpc98 hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h20 : (u.ctl 0).pc ≤ pBigBase + 98
+    by_cases h20 : (u.ctl 0).pc ≤ pBigBase + 136
     · obtain ⟨hinv, hform⟩ := act_lock
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h20⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h21 : (u.ctl 0).pc ≤ pBigBase + 100
+    by_cases h21 : (u.ctl 0).pc ≤ pBigBase + 138
     · obtain ⟨hinv, hform⟩ := act_mark
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h21⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h22 : (u.ctl 0).pc ≤ pBigBase + 102
+    by_cases h22 : (u.ctl 0).pc ≤ pBigBase + 140
     · obtain ⟨hinv, hform⟩ := act_assert
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h22⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h23 : (u.ctl 0).pc ≤ pBigBase + 104
+    by_cases h23 : (u.ctl 0).pc ≤ pBigBase + 142
     · obtain ⟨hinv, hform⟩ := act_switch
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h23⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h24 : (u.ctl 0).pc ≤ pBigBase + 106
+    by_cases h24 : (u.ctl 0).pc ≤ pBigBase + 144
     · obtain ⟨hinv, hform⟩ := act_ask
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h24⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    by_cases h25 : (u.ctl 0).pc ≤ pBigBase + 108
+    by_cases h25 : (u.ctl 0).pc ≤ pBigBase + 146
     · obtain ⟨hinv, hform⟩ := act_msgSend
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl ⟨by omega, h25⟩ hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-    · have hpc112 : (u.ctl 0).pc = pBigBase + 109 := by omega
+    · have hpc112 : (u.ctl 0).pc = pBigBase + 147 := by omega
       obtain ⟨hinv, hform⟩ := act_stop112
           (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
           (rd := iS.readsArrival) hM hu rfl hpc112 hinstr hexec
@@ -307,7 +307,8 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       exact ⟨⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
-        hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hrecv, hu.msgFacts⟩,
+        hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hrecv,
+        hu.msgFacts, hu.failCase⟩,
         hev, pBig_allowed_emit hev⟩
     · have hentry : ∀ c, (Ctl.init (elaborateText p_big) c).pc = pBigBase := by
         intro c
@@ -323,7 +324,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
         hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-        hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
+        hu.msgFacts, hu.failCase⟩, hev, pBig_allowed_emit hev⟩
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
@@ -332,7 +333,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      hu.msgFacts, hu.failCase⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))),
       pBig_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))))⟩
@@ -344,7 +345,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts⟩, hev, pBig_allowed_emit hev⟩
+      hu.msgFacts, hu.failCase⟩, hev, pBig_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu

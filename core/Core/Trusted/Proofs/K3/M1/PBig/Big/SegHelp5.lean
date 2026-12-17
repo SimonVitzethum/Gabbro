@@ -71,7 +71,7 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   obtain ⟨cl0, hcl0, hlivest⟩ := hlive
   have hne0 : cl0.state ≠ .freed := by
@@ -132,7 +132,7 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, ?_, ?_⟩
+    ?_, hKeysOS, hTicket, ?_, ?_, hFail⟩
   · intro b cell hb
     have hb' : (Step.apply u.ref st).cells b = some cell := hb
     rw [hcells] at hb'
@@ -195,14 +195,13 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · try intro hr9
-        show (l0.next).lab r = 0
+      · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
         rw [hl0]
-        exact (hu.labs 0 r).1 hr9
-      · show (l0.next).capLab r = 0
+        exact (hu.labs 0 r).1
+      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0
+      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -259,12 +258,12 @@ theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w :
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -278,7 +277,7 @@ theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w :
     by_cases hc' : c' = 0
     · subst hc'
       simp only [updAtSelf]
-      refine ⟨fun _ => rfl, rfl, rfl, ?_⟩
+      refine ⟨Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_⟩
       intro e he
       cases he
     · simp only [updAtOther _ _ hc']

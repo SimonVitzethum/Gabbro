@@ -21,7 +21,7 @@ open Gabbro.Core.Goal
     the listed fields unchanged, and the stored label is `0`. -/
 theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     {rn val lb d w : Nat} {rd : Bool} (hu : PBigInv u) (hc0 : c = 0)
-    (hl0 : l0 = (u.ctl c).atJoin code) (hlb : lb = 0)
+    (hl0 : l0 = (u.ctl c).atJoin code) (hlb : lb = 0 ∨ lb = 1 <<< 64)
     (hfcells : (Step.apply u.ref st).cells = u.ref.cells)
     (hfstarted : (Step.apply u.ref st).started = u.ref.started)
     (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
@@ -40,7 +40,7 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hcellsT : ∀ b cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells b = some cell →
       u.ref.cells b = some cell := by
@@ -95,19 +95,18 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     show (Step.apply u.ref st).cells x.1 = some cell
     rw [hfcells]
     exact hc0
-  have hlab0 : ∀ r, r ≠ 9 → ((l0.set rn val lb).next).lab r = 0 := by
-    intro r hr9
+  have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 ∨
+      ((l0.set rn val lb).next).lab r = 1 <<< 64 := by
+    intro r
     by_cases hr : r = rn
-    · try intro hr9
-      show (l0.set rn val lb).lab r = 0
+    · show (l0.set rn val lb).lab r = 0 ∨ (l0.set rn val lb).lab r = 1 <<< 64
       simp only [Ctl.set]
       rw [hr, updAtSelf]
       exact hlb
-    · try intro hr9
-      show (l0.set rn val lb).lab r = 0
+    · show (l0.set rn val lb).lab r = 0 ∨ (l0.set rn val lb).lab r = 1 <<< 64
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
-      exact (hu.labs 0 r).1 hr9
+      exact (hu.labs 0 r).1
   have hrel0 : ∀ r, r ≠ 6 → ((l0.set rn val lb).next).rel r = false := by
     intro r hr6
     by_cases hr : r = rn
@@ -118,7 +117,7 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
       exact hu.rel.1 0 r hr6
-  have hctl0 : ∀ e ∈ ((l0.set rn val lb).next).ctl, e.1 = 0 := by
+  have hctl0 : ∀ e ∈ ((l0.set rn val lb).next).ctl, e.1 = 0 ∨ e.1 = 1 <<< 64 := by
     intro e he
     have he1 : e ∈ l0.ctl := he
     rw [hl0] at he1
@@ -126,7 +125,7 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -141,10 +140,10 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     · subst hc'
       simp only [updAtSelf]
       refine ⟨hlab0 r, ?_, ?_, hctl0⟩
-      · show ((l0.set rn val lb).next).capLab r = 0
+      · show ((l0.set rn val lb).next).capLab r = 0 ∨ ((l0.set rn val lb).next).capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show ((l0.set rn val lb).next).msgLab r = 0
+      · show ((l0.set rn val lb).next).msgLab r = 0 ∨ ((l0.set rn val lb).next).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
     · simp only [updAtOther _ _ hc']
@@ -172,7 +171,7 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     three weak list facts at the named step state are supplied by the caller. -/
 theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     {rn val lb d w : Nat} {rd : Bool} (hu : PBigInv u) (hc0 : c = 0)
-    (hl0 : l0 = (u.ctl c).atJoin code) (hlb : lb = 0) (hr6 : rn = 6)
+    (hl0 : l0 = (u.ctl c).atJoin code) (hlb : lb = 0 ∨ lb = 1 <<< 64) (hr6 : rn = 6)
     (hfcells : (Step.apply u.ref st).cells = u.ref.cells)
     (hfstarted : (Step.apply u.ref st).started = u.ref.started)
     (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
@@ -194,7 +193,7 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hcellsT : ∀ b cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells b = some cell →
       u.ref.cells b = some cell := by
@@ -234,19 +233,18 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     intro x hx
     have hx' : x ∈ (Step.apply u.ref st).keysOnce := hx
     exact hweakKO x hx'
-  have hlab0 : ∀ r, r ≠ 9 → ((l0.setRel rn val lb).next).lab r = 0 := by
-    intro r hr9
+  have hlab0 : ∀ r, ((l0.setRel rn val lb).next).lab r = 0 ∨
+      ((l0.setRel rn val lb).next).lab r = 1 <<< 64 := by
+    intro r
     by_cases hr : r = rn
-    · try intro hr9
-      show (l0.setRel rn val lb).lab r = 0
+    · show (l0.setRel rn val lb).lab r = 0 ∨ (l0.setRel rn val lb).lab r = 1 <<< 64
       simp only [Ctl.setRel, Ctl.set]
       rw [hr, updAtSelf]
       exact hlb
-    · try intro hr9
-      show (l0.setRel rn val lb).lab r = 0
+    · show (l0.setRel rn val lb).lab r = 0 ∨ (l0.setRel rn val lb).lab r = 1 <<< 64
       simp only [Ctl.setRel, Ctl.set]
       rw [updAtOther _ _ hr, hl0]
-      exact (hu.labs 0 r).1 hr9
+      exact (hu.labs 0 r).1
   have hrel0 : ∀ r, r ≠ 6 → ((l0.setRel rn val lb).next).rel r = false := by
     intro r hr6'
     by_cases hr : r = rn
@@ -255,7 +253,7 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
       simp only [Ctl.setRel, Ctl.set]
       rw [updAtOther _ _ hr, hl0]
       exact hu.rel.1 0 r hr6'
-  have hctl0 : ∀ e ∈ ((l0.setRel rn val lb).next).ctl, e.1 = 0 := by
+  have hctl0 : ∀ e ∈ ((l0.setRel rn val lb).next).ctl, e.1 = 0 ∨ e.1 = 1 <<< 64 := by
     intro e he
     have he1 : e ∈ l0.ctl := he
     rw [hl0] at he1
@@ -263,7 +261,7 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -278,10 +276,10 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     · subst hc'
       simp only [updAtSelf]
       refine ⟨hlab0 r, ?_, ?_, hctl0⟩
-      · show ((l0.setRel rn val lb).next).capLab r = 0
+      · show ((l0.setRel rn val lb).next).capLab r = 0 ∨ ((l0.setRel rn val lb).next).capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show ((l0.setRel rn val lb).next).msgLab r = 0
+      · show ((l0.setRel rn val lb).next).msgLab r = 0 ∨ ((l0.setRel rn val lb).next).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
     · simp only [updAtOther _ _ hc']
@@ -321,15 +319,15 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  have hctlLab : l0.ctlLab = 0 := by
+  have hctlLab : l0.ctlLab = 0 ∨ l0.ctlLab = 1 <<< 64 := by
     rw [hl0]
-    exact ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+    exact ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -345,23 +343,26 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · try intro hr9
-        show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 1 <<< 64
         rw [hl0]
-        exact (hu.labs 0 r).1 hr9
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0
+        exact (hu.labs 0 r).1
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
         by_cases hr : r = k
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [hr, updAtSelf]
-          have hlab0 : l0.lab sizeR = 0 := by
+          have hlab0 : l0.lab sizeR = 0 ∨ l0.lab sizeR = 1 <<< 64 := by
             rw [hl0]
-            exact (hu.labs 0 sizeR).1 hsz9
-          rw [hlab0, hctlLab]
-          exact joinLabel_zero_zero
-        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+            exact (hu.labs 0 sizeR).1
+          exact joinLabel_mem hlab0 hctlLab
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.1
-      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -381,6 +382,106 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
       show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).rel r = false
       rw [hl0]
       exact hu.rel.1 0 r hr6
+    · simp only [updAtOther _ _ hc']
+      exact hu.rel.1 c' r hr6
+  · intro m hm
+    apply hu.msgFacts m
+    rw [hl0] at hm
+    exact hm
+
+/-- Preservation by a failed `allocS`/`allocP`: the reference step is the identity, the
+    control gains the empty handle at `k`, advances by one, and sets status register
+    `st` to `0`; the phase bundle at the post-set state and the stored-label fact are
+    supplied by the caller. -/
+theorem inv_allocSFailStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Nat} {k sizeR label kind
+    purpose d w : Nat} {layout : Nat → Option (Nat × Nat)} {execFlag : Bool} {rd : Bool}
+    (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
+    (hpcge : (u.ctl 0).pc ≤ ((l0.withCap k noCap).withCapLab k
+      (joinLabel (l0.lab sizeR) l0.ctlLab)).pc)
+    (hlb : joinLabel (1 <<< 64) l0.ctlLab = 0 ∨
+      joinLabel (1 <<< 64) l0.ctlLab = 1 <<< 64)
+    (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
+      upd u.ctl c (((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).set st 0
+        (joinLabel (1 <<< 64) l0.ctlLab)),
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hsz9 : sizeR ≠ 9 := by decide) :
+    PBigInv ⟨Step.apply u.ref (.tick c d rd),
+      upd u.ctl c (((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).set st 0
+        (joinLabel (1 <<< 64) l0.ctlLab)),
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
+  subst hc0
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+    hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
+    hTicket, hFail⟩ := hphase
+  obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
+  have hctlLab : l0.ctlLab = 0 ∨ l0.ctlLab = 1 <<< 64 := by
+    rw [hl0]
+    exact ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
+    hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
+  · intro c'
+    exact hu.started c'
+  · intro b cell hb
+    exact hu.cells b cell hb
+  · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
+    · show hSuppL.length ≤ ((l0.withCap k noCap).withCapLab k
+        (joinLabel (l0.lab sizeR) l0.ctlLab)).pc
+      omega
+    · intro b cell hb hst
+      exact hSuppLive b cell hb hst
+  · intro c' r
+    by_cases hc' : c' = 0
+    · subst hc'
+      simp only [updAtSelf]
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · show upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64)
+          l0.ctlLab) r = 0 ∨
+          upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab st (joinLabel (1 <<< 64)
+              l0.ctlLab) r = 1 <<< 64
+        by_cases hr : r = st
+        · rw [hr, updAtSelf]
+          exact hlb
+        · rw [updAtOther _ _ hr, hl0]
+          exact (hu.labs 0 r).1
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
+        by_cases hr : r = k
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+          rw [hr, updAtSelf]
+          have hlab0 : l0.lab sizeR = 0 ∨ l0.lab sizeR = 1 <<< 64 := by
+            rw [hl0]
+            exact (hu.labs 0 sizeR).1
+          exact joinLabel_mem hlab0 hctlLab
+        · show upd ((l0.withCap k noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k
+            noCap).capLab) k (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
+          rw [updAtOther _ _ hr, hl0]
+          exact (hu.labs 0 r).2.1
+      · show ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k
+          noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
+        rw [hl0]
+        exact (hu.labs 0 r).2.2.1
+      · intro e he
+        have he' : e ∈ (u.ctl 0).ctl := by
+          have hmem : e ∈ ((l0.withCap k noCap).withCapLab k
+              (joinLabel (l0.lab sizeR) l0.ctlLab)).ctl := he
+          rw [hl0] at hmem
+          exact atJoin_ctl_subset hmem
+        exact (hu.labs 0 0).2.2.2 e he'
+    · simp only [updAtOther _ _ hc']
+      exact hu.labs c' r
+  · refine ⟨?_, hRel6⟩
+    intro c' r hr6
+    by_cases hc' : c' = 0
+    · subst hc'
+      simp only [updAtSelf]
+      show upd ((l0.withCap k noCap).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).rel st false r = false
+      by_cases hr : r = st
+      · rw [hr, updAtSelf]
+      · rw [updAtOther _ _ hr, hl0]
+        exact hu.rel.1 0 r hr6
     · simp only [updAtOther _ _ hc']
       exact hu.rel.1 c' r hr6
   · intro m hm
