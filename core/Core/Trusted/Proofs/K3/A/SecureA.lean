@@ -120,22 +120,22 @@ theorem readOf_secretsZero_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
     exact ((hform _ hmem).2 hh e a d rfl).elim
   · intro i c b sz g o l k pu du ly shp hev hout _
     have h0 : (M0.decl p0).outside c = false := by
-      show (Decl.ofText (printTextOf [] p0Stmts)).outside c = false
-      rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
+      show (Decl.ofText (M1.printTextOf [] p0Stmts)).outside c = false
+      rw [M1.decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
       rfl
     rw [h0] at hout
     cases hout
   · intro i c d hh a hev hout _ _
     have h0 : (M0.decl p0).outside c = false := by
-      show (Decl.ofText (printTextOf [] p0Stmts)).outside c = false
-      rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
+      show (Decl.ofText (M1.printTextOf [] p0Stmts)).outside c = false
+      rw [M1.decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
       rfl
     rw [h0] at hout
     cases hout
   · intro i c d hh hev hout _
     have h0 : (M0.decl p0).outside c = false := by
-      show (Decl.ofText (printTextOf [] p0Stmts)).outside c = false
-      rw [decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
+      show (Decl.ofText (M1.printTextOf [] p0Stmts)).outside c = false
+      rw [M1.decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
       rfl
     rw [h0] at hout
     cases hout
