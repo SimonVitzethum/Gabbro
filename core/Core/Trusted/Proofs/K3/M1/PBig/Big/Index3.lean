@@ -221,8 +221,7 @@ theorem pBigS_auth {k : Nat} (hk : k < 4) :
       pBigAllocFailSeg) ++ pBigAccessSeg) ++ pBigSwapSeg) ++ pBigAllocFreeSeg (pBigBase + 51) (pBigBase + 52)) ++ pBigQuarantineSeg) ++
         pBigEraseSeg) ++ pBigPersistSeg) ++ pBigProtectSeg) ++ pBigRevokeSeg) ++ pBigGrantSeg) ++
           pBigShareSeg) ++ pBigCtEqSeg) ++ pBigReleasedSeg) ++ pBigHashSeg) ++ pBigMacSeg) ++ pBigFenceSeg)
-            ++ pBigLockSeg) ++ pBigMarkSeg) ++ pBigAssertSeg) ++ pBigSwitchSeg)) (seg := pBigAuthSeg) (a :=
-              105)
+            ++ pBigLockSeg) ++ pBigMarkSeg) ++ pBigAssertSeg) ++ pBigSwitchSeg)) (seg := pBigAuthSeg) (a := 143)
     (by
       simp only [List.length_append,
         pBigBranchSeg_length,
