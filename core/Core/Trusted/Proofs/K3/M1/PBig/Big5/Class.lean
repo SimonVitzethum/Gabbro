@@ -300,4 +300,143 @@ theorem pBig_after_append {s : State} {l1 l2 : Run} :
   simp only [State.after, List.foldl_append]
 
 
+
+/-- The residual per-step facts of `PBigStepClass` that the step classification
+    `cstep_pBig_class` and the invariant do not supply: for every step from an
+    invariant state, every emitted step is in `PBigExtra` form and satisfies
+    `PBigExtraCap` at the state before the step. The components of `PBigExtra`
+    that no per-step form or invariant fact discharges are: the layout tail of
+    an allocation (slots at or beyond the size), an access write right, its
+    context field and both reads-from clauses (the cell bound is discharged by
+    `pBigInv_cell_bound`), leak freedom at an end, secret erasure at a domain
+    switch (the invariant records no secret writes), the wrap key usability and
+    destination liveness, lock discipline (all three lock steps), the ask count
+    (needs the ask program counter), comparison usability, the requirement mark
+    (needs the requirement program counter), usability of a nonce-less crypto
+    step (the with-nonce case is `pBigExtra_crypto_usable`, and the grant and
+    share cases are vacuous since `PBigForm` has no grant or share case), and
+    `PBigExtraCap`'s since-start origin. -/
+def PBigExtraOk {M : CodeModel} (h : Hw) : Prop :=
+  ∀ {s : CSys} {e : Option CEv} {v : CSys}, PBigInv s →
+    CStep (M.code p_big) (M.decl p_big) h s e v →
+    ∀ st ∈ CEv.emit e, PBigExtra h s.ref st ∧ PBigExtraCap s.ref st
+
+/-- The run-global conditions of `PBigRunOk` beyond the context-`1` race clause:
+    the three wrap-convergence conditions (a later read, comparison or persist
+    of a wrapped destination is preceded by a converging step; these need the
+    wrapped cell's identity across segments, including base reuse), the
+    mark-before-requirement order with no crash between, and the
+    release-or-crash order between two acquisitions of one lock. -/
+def PBigRunOkResid (init : State) (run : Run) : Prop :=
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
+      (authBy₀ : Option Msg) (dur₀ : Nat),
+    run[i]? = some (Step.wrap c₀ key₀ dest) → run[j]? = some (Step.access c₁ via₀ ev authBy₀ dur₀) →
+    i < j → ev.loc = dest → ev.kind ≠ .write →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ run[k]? = some r ∧
+      r.writeConverges (init.after (run.take k)) dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat),
+    run[i]? = some (Step.wrap c₀ key₀ dest) → run[j]? = some (Step.ctEq c₂ a b dur₁) →
+    i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ run[k]? = some r ∧
+      r.writeConverges (init.after (run.take k)) dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (via : Cap),
+    run[i]? = some (Step.wrap c₀ key₀ dest) → run[j]? = some (Step.persist c₂ via) →
+    i < j → via.loc = dest →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ run[k]? = some r ∧
+      r.writeConverges (init.after (run.take k)) dest) ∧
+  (∀ (i : Nat) (c : Ctx) (p : Nat), run[i]? = some (Step.require c p) →
+    ∃ (j : Nat) (c' : Ctx), run[j]? = some (Step.mark c' p) ∧ j < i ∧
+    ∀ k : Nat, j < k → k < i → run[k]? ≠ some Step.crash) ∧
+  (∀ (i j : Nat) (c c' : Ctx) (l r r' : Nat), i < j → run[i]? = some (Step.lockAcquire c l r) →
+    run[j]? = some (Step.lockAcquire c' l r') →
+    (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨
+    ∃ k : Nat, i < k ∧ k < j ∧ run[k]? = some Step.crash)
+
+/-- A cell of an invariant state ends inside the address word. -/
+theorem pBigInv_cell_bound {u : CSys} (hu : PBigInv u) {via : Cap} {cell : Cell}
+    (hcell : u.ref.cells via.loc = some cell) : via.loc + cell.size ≤ 2 ^ 64 :=
+  (hu.cells via.loc cell hcell).2.2.2.2.1
+
+/-- No grant step is in classified form at `p_big`. -/
+theorem pBigForm_no_grant {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg} :
+    ¬ PBigForm s (.grant c dst cap a) := by
+  intro hf
+  rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
+    ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
+    ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
+    ⟨size, label, kind, purpose, dd', layout, exec, heq, -⟩ | ⟨cap', dd', shp, heq, -⟩ |
+    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+    ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
+    ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
+    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    cases heq
+
+/-- No share step is in classified form at `p_big`. -/
+theorem pBigForm_no_share {s : State} {c dst : Ctx} {cap : Cap} :
+    ¬ PBigForm s (.share c dst cap) := by
+  intro hf
+  rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
+    ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
+    ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
+    ⟨size, label, kind, purpose, dd', layout, exec, heq, -⟩ | ⟨cap', dd', shp, heq, -⟩ |
+    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+    ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
+    ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
+    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    cases heq
+
+/-- The extra fact of a grant step holds vacuously at `p_big`. -/
+theorem pBigExtra_grant_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg}
+    (hf : PBigForm s (.grant c dst cap a)) : PBigExtra h s (.grant c dst cap a) :=
+  (pBigForm_no_grant hf).elim
+
+/-- The extra fact of a share step holds vacuously at `p_big`. -/
+theorem pBigExtra_share_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
+    (hf : PBigForm s (.share c dst cap)) : PBigExtra h s (.share c dst cap) :=
+  (pBigForm_no_share hf).elim
+
+/-- A classified crypto step with a nonce uses a usable key handle. -/
+theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose alg d : Nat}
+    (hf : PBigForm s (.crypto c key (some nloc) purpose alg d)) : Usable s c key := by
+  rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
+    ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
+    ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
+    ⟨size, label, kind, purpose, dd', layout, exec, heq, -⟩ | ⟨cap', dd', shp, heq, -⟩ |
+    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+    ⟨key', nloc', purpose', alg', dd', cell', ncell, ncap, heq, -, -, hUs, -⟩ |
+    ⟨key', purpose', dd', cell', heq, -⟩ |
+    ⟨key', dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
+    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    cases heq
+  exact hUs
+
+/-- Every step in classified form at `p_big` is a step of context `0`. -/
+theorem pBigForm_ctx_ne_one {s : State} {r : Step} (hf : PBigForm s r) : r.ctx ≠ 1 := by
+  rcases hf with ⟨c, d, rd, rfl, hc⟩ | ⟨c, cell, w, rfl, hc⟩ |
+    ⟨c, pc, n, cell, w, sc, ds, rfl, hc⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨cap, ev, a, d, cell, rfl, -⟩ |
+    ⟨base, size, label, kind, purpose, d, layout, exec, shp, rfl, -⟩ |
+    ⟨size, label, kind, purpose, d, layout, exec, rfl, -⟩ | ⟨cap, d, shp, rfl, -⟩ |
+    ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ | ⟨cap, rfl, -⟩ |
+    ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, rfl, -⟩ | ⟨key, purpose, d, cell, rfl, -⟩ |
+    ⟨key, dest, dcell, dcap, rfl, -⟩ | ⟨a, b, d, rfl, -⟩ | ⟨o, rfl, -⟩ | rfl | rfl | rfl | rfl |
+    rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m, ch, rfl, -⟩ | ⟨m, rfl, -⟩ | ⟨m, rfl, -⟩ | rfl <;>
+    subst_vars <;> show (0 : Nat) ≠ 1 <;> omega
+
+/-- The step classification at `p_big` from the classification of K3-BA1 and the
+    residual extra facts: the invariant is kept and every emitted step is in
+    extended classified form. -/
+theorem pBigStepClass_of_core_extra {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512)
+    (hextra : PBigExtraOk (M := M) h) : PBigStepClass (M := M) h := by
+  intro s e v hu hstep
+  obtain ⟨hinv, -, hform⟩ := cstep_pBig_class hM hc hf hpw hu hstep
+  refine ⟨hinv, fun st hst => ⟨hform st hst, ?_, ?_⟩⟩
+  · exact (hextra hu hstep st hst).1
+  · exact (hextra hu hstep st hst).2
+
 end Gabbro.Core.Goal.M1
