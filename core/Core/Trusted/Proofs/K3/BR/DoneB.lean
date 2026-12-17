@@ -178,7 +178,7 @@ theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {s : List Ev} (hphase : phaseOf s = .p0) : Done (MB0 h) 0 s := by
   intro l u hstep hactor
   obtain ⟨e, x, w, -, rfl, -, -, -, hor⟩ := mb0_step_cases hf hc hstep
-  have hactor' : (implB (EB0 h) (fun _ => false) none).actor s
+  have hactor' : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
       (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := hactor
   rw [actor_label] at hactor'
   have hofEv : e.untimed.ofEnv (fun _ => false) = false := by
@@ -306,8 +306,9 @@ theorem probe_label_spec {h : Hw} (pc n cell w : Nat) (sc : List TChoice) (ds : 
 /-- Mid-step tests on the classified labels at context `0`. -/
 theorem midCan_label_recv {h : Hw} (s : List Ev) (m : Message) (v : Bool) :
     (MB0 h).midCan s (some (.recv 0 m, v)) 0 =
-      (openInstr (fun _ => false) s 0 &&
-        !(s.any fun e => e.ctx == 0 && e.readsAnswer)) := rfl
+      (0 == 0 && openInstr (fun _ => false) s 0 && !readsAnswerSinceCrash s 0 &&
+        !@decide (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
+          (Classical.propDecidable _)) := rfl
 
 theorem midCan_label_noise {h : Hw} (s : List Ev) (cell w : Nat) (v : Bool) :
     (MB0 h).midCan s (some (.noise cell w, v)) 0 = openInstr (fun _ => false) s 0 := rfl
