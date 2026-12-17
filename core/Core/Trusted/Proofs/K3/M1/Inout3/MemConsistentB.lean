@@ -128,9 +128,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       ⟨l, heq⟩
     · rw [heq] at huses
       cases huses
-    · rw [heq] at hi huses
-      obtain ⟨rfl, rfl⟩ := huses
-      obtain ⟨a2, owner, dd2, ha, halt, hbound, hcrash⟩ :=
+test
         halloc_before i b g (Or.inr ⟨dd, hi⟩)
       have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
           (fun _ => some (0, 1))) ∈ evs0 :=
@@ -171,9 +169,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
         · exact (hno_free f c2 hh2 d2 he.1).elim
         · exact (hno_quarantine f c2 hh2 he.1).elim
         · exact (hno_revoke f c2 hh2 he.1).elim
-    · rw [heq] at hi huses
-      obtain ⟨rfl, rfl⟩ := huses
-      obtain ⟨a2, owner, dd2, ha, halt, hbound, hcrash⟩ :=
+test
         halloc_before i b g (Or.inl ⟨rf, v, dd, hi⟩)
       have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
           (fun _ => some (0, 1))) ∈ evs0 :=
@@ -352,7 +348,6 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n2, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
-    · cases heq
     · cases heq
     · cases heq
       rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
