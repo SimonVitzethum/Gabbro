@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.DeclFacts
+public import Core.Trusted.Proofs.Platform.S.Contract
 
 @[expose] public section
 
@@ -37,13 +38,58 @@ theorem scontract_eq_generic {M : CodeModel} {p : String}
 theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
     (hos0 : osOfText p = 0) (hdur0 : durableOfText p = none)
     (hos : S.OsOk (M.scontract p) os) : S.OsOk S.genericContract os := by
-  refine ⟨hos.total, hos.answerWord, hos.inputsFree, hos.readsOnly, hos.stores, hos.spawns,
-    hos.exits, hos.stops, hos.spawnAnswers, hos.spawnFails, hos.stopAnswer, hos.mapsFixed, ?_,
-    hos.blindAnswers, hos.revokeAnswer, hos.keepsRegs, hos.keepsFlags, hos.mapsAgree,
-    hos.fixedAgree, hos.blocksAgree, hos.disjointMaps, ?_, ?_⟩
+  obtain ⟨hio, hsp, hex, hpers⟩ := scontract_generic (M := M) hos0 hdur0
+  refine ⟨hos.total, hos.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hos.spawnAnswers, hos.spawnFails, ?_,
+    ?_, ?_, ?_, ?_, hos.keepsRegs, hos.keepsFlags, ?_, ?_, ?_, hos.disjointMaps, ?_, ?_⟩
+  · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+    exact hos.inputsFree n args view view' mapped r r' ps ps' (by rw [hio]; exact hinput)
+      hanswer hr' hps'
+  · intro n args v v' mapped r ps hinput hsame hanswer
+    have hsame' : S.SameReads (M.scontract p) n args v v' := by
+      intro a b len hr hab hlt
+      exact hsame a b len (by rw [hio]; exact hr) hab hlt
+    exact hos.readsOnly n args v v' mapped r ps (by rw [hio]; exact hinput) hsame' hanswer
+  · intro n args view mapped r ps hanswer pp hp
+    obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
+      hos.stores n args view mapped r ps hanswer pp hp
+    exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
+  · intro n args e sp h
+    have h' := hos.spawns n args e sp h
+    rw [hsp] at h'
+    exact h'
+  · intro n
+    have h' := hos.exits n
+    rw [hex] at h'
+    exact h'
+  · intro n args k
+    have h' := hos.stops n args k
+    rwa [hio] at h'
+  · intro n args view mapped r ps h1 hanswer
+    exact hos.stopAnswer n args view mapped r ps (by rw [hio]; exact h1) hanswer
+  · intro n args view mapped r ps h1 hanswer hr
+    have h' := hos.mapsFixed n args view mapped r ps (by rw [hio]; exact h1) hanswer hr
+    rwa [hio] at h'
   · intro x
     rw [hos.persists x]
-    simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some]
+    exact hpers x
+  · intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
+    have hagree' : ∀ j, (M.scontract p).io.payloadArg n ≠ some j →
+        args[j]? = args'[j]? := by
+      intro j hj
+      exact hagree j (by rw [← hio]; exact hj)
+    exact hos.blindAnswers n args args' view mapped r ps (by rw [hio]; exact hblind)
+      (by rw [hio]; exact houtput) hlen hagree' hanswer
+  · intro n args view mapped r ps h1 hanswer
+    exact hos.revokeAnswer n args view mapped r ps (by rw [hio]; exact h1) hanswer
+  · intro n args r
+    rw [← hio]
+    exact hos.mapsAgree n args r
+  · intro n
+    rw [← hio]
+    exact hos.fixedAgree n
+  · intro n args
+    rw [← hio]
+    exact hos.blocksAgree n args
   · intro hf
     cases hf
   · intro hf
