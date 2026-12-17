@@ -181,9 +181,9 @@ theorem schedPick_call_input {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hcode : img.code t.rip = some .syscall) (hrax0 : t.reg .rax = 0)
     (hblockedf : ¬ t.blocked = false) (hoffer : (0, t.reg .rax) ∈ (S.lastS os h).offer) :
     schedPick img os hw hos privQ privA h =
-      (some (.call 0 0 t.args (answerOf hos privQ privA 0 t.args (t.view (S.lastS os h).mem)
+      (some (.call 0 0 t.args (answerOf hos (S.lastS os h).hist privQ privA 0 t.args (t.view (S.lastS os h).mem)
         (S.lastS os h).mapped) []), S.callState os hw (S.lastS os h) 0 t
-        (answerOf hos privQ privA 0 t.args (t.view (S.lastS os h).mem)
+        (answerOf hos (S.lastS os h).hist privQ privA 0 t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) []) := by
   have hoffer0 : (0, 0) ∈ (S.lastS os h).offer := by
     rw [hrax0] at hoffer
@@ -198,10 +198,10 @@ theorem schedPick_call_other {img : S.SImage} {os : S.Os} {hw : S.SHw}
     {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
     (hcode : img.code t.rip = some .syscall) (hrax0 : ¬ t.reg .rax = 0) :
     schedPick img os hw hos privQ privA h =
-      (some (.call 0 (t.reg .rax) t.args (answerOf hos privQ privA (t.reg .rax) t.args
+      (some (.call 0 (t.reg .rax) t.args (answerOf hos (S.lastS os h).hist privQ privA (t.reg .rax) t.args
         (t.view (S.lastS os h).mem) (S.lastS os h).mapped) []),
         S.callState os hw (S.lastS os h) 0 t
-        (answerOf hos privQ privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+        (answerOf hos (S.lastS os h).hist privQ privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) []) := by
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, ↓reduceIte]
 

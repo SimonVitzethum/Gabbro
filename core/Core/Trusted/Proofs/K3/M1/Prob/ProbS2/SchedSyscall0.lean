@@ -188,12 +188,12 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · omega
         · intro p hp
           cases hp
-        · obtain ⟨r0, ps0, hans0⟩ := hos.total 0 t.args (t.view (S.lastS os h).mem)
+        · obtain ⟨r0, ps0, hans0⟩ := hos.total (S.lastS os h).hist 0 t.args (t.view (S.lastS os h).mem)
             (S.lastS os h).mapped
-          have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ hans0
+          have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ _ hans0
           subst hps0
           rw [hrax0]
-          exact hos.inputsFree 0 t.args _ _ _ r0 d [] []
+          exact hos.inputsFree (S.lastS os h).hist 0 t.args _ _ _ r0 d [] []
             (by simp only [hinput0, Option.isSome_some]) hans0
             (by omega) (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
       · have hpick : schedPick (M.simage p_ends) os hw hos 999 privA h =
