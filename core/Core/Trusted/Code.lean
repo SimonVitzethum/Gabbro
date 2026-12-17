@@ -92,7 +92,9 @@ def Ctl.branched (l : Ctl) (r : Reg) (t : Nat) : Ctl :=
     handle names no cell of its generation, so what it touches is labelled as by nothing known, never by
     the label of a cell of another generation at the same base. -/
 def cellLabel (s : State) (cap : Cap) : Nat :=
-  (s.cells cap.loc).elim (1 <<< 64) (fun cell => if cell.gen = cap.gen then cell.label else 1 <<< 64)
+  match s.cells cap.loc with
+  | some cell => if cell.gen = cap.gen then cell.label else 1 <<< 64
+  | none => 1 <<< 64
 
 /-- Put a handle into a handle register and continue at the next address. -/
 def Ctl.withCap (l : Ctl) (k : Reg) (cap : Cap) : Ctl := { l with cap := upd l.cap k cap, pc := l.pc + 1 }

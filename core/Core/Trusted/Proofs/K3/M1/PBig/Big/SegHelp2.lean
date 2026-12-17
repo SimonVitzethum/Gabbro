@@ -212,9 +212,11 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
   have hshp0 : joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab = 0 := by
     have hcell0 : cellLabel u.ref (l0.cap k) = 0 := by
       obtain ⟨cell, hcellEq, hgenEq⟩ := hcell
-      unfold cellLabel
+      show (match u.ref.cells (l0.cap k).loc with
+        | some cell => if cell.gen = (l0.cap k).gen then cell.label else 1 <<< 64
+        | none => 1 <<< 64) = 0
       rw [hcellEq]
-      simp only [Option.elim_some]
+      dsimp only
       rw [if_pos hgenEq]
       exact (hu.cells _ cell hcellEq).2.1
     have hcap0 : l0.capLab k = 0 := by
