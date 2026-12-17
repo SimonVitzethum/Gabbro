@@ -39,7 +39,7 @@ theorem evsUnlock7_cases {i : Nat} {e : Ev} (h : evsUnlock7[i]? = some e) :
 /-- No allocation stands in the unlock list. -/
 theorem evsUnlock7_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsUnlock7[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsUnlock7[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsUnlock7_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [unlockEv7, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -197,7 +197,7 @@ theorem k3m1_nv230_j8 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsUnlock7_no_preempt hi)
       (fun i c m hi => (evsUnlock7_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsUnlock7_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsUnlock7_no_alloc hi).elim)
   refine ⟨r7, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r7_wellFormed, hrowsH, xUnlock7, hexecs, ?_⟩
@@ -229,7 +229,7 @@ theorem evsSend3_cases {i : Nat} {e : Ev} (h : evsSend3[i]? = some e) :
 /-- No allocation stands in the send list. -/
 theorem evsSend3_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsSend3[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsSend3[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsSend3_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [sendEv3, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -393,7 +393,7 @@ theorem k3m1_nv230_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsSend3_no_preempt hi)
       (fun i c m hi => (evsSend3_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsSend3_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsSend3_no_alloc hi).elim)
   refine ⟨r3, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r3_wellFormed, hrowsH, xSend3, hexecs, ?_⟩

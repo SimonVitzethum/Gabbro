@@ -51,10 +51,12 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
-          (dur (.alloc k size label kind purpose layout exec)) layout)
+          (dur (.alloc k size label kind purpose layout exec)) layout
+          (joinLabel (t.lab size) t.ctlLab))
         { t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then
           joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }
-  | free (k : Reg) : Emits x hw dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
+  | free (k : Reg) : Emits x hw dur c i t (.free k)
+      (.free c (t.cap k) (dur (.free k)) (joinLabel (t.capLab k) t.ctlLab)) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
       ReadValue x rf v → (∀ w, rf = some w → w < i) → x.CellLabel (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
@@ -149,7 +151,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r,
           pc := t.pc + 1 }
-  /-- An allocation a base admits, reporting success in register `st`. -/
+  /-- An allocation a base admits, reporting success in register `st`. The status carries the label of the size, of
+    the open control and of the memory shape before it (`x.shapeAt i`); the allocation's own contribution to the
+    memory shape is the label of its size joined with the open control. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
       x.DomainAt c i owner → 0 < t.reg size →
@@ -159,13 +163,15 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
-          (dur (.allocS k st size label kind purpose layout exec)) layout)
+          (dur (.allocS k st size label kind purpose layout exec)) layout
+          (joinLabel (t.lab size) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r,
-          pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab))
+          pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i)))
   /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
-      admits or of size zero always fails. -/
+      admits or of size zero always fails. The status carries the label of the size, of the open control and of the
+      memory shape before it (`x.shapeAt i`). -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
@@ -173,9 +179,11 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (({ t with
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r,
-          pc := t.pc + 1 }).put st 0 (joinLabel (1 <<< 64) t.ctlLab))
+          pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i)))
   /-- An allocation of `pages` whole pages at a page-aligned base, reporting success in register `st`: a data cell of
-  `pages` times the page size words with a raw layout, not executable. -/
+  `pages` times the page size words with a raw layout, not executable. The status carries the label of the page
+  count, of the open control and of the memory shape before it (`x.shapeAt i`); the allocation's own contribution
+  to the memory shape is the label of its page count. -/
   | allocP (k st pages : Reg) (label purpose : Nat) (base gen owner : Nat) :
       x.DomainAt c i owner → 0 < t.reg pages → base % hw.pageWords = 0 →
       base + t.reg pages * hw.pageWords ≤ 2 ^ 64 →
@@ -184,13 +192,14 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)))
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) (t.lab pages))
         (({ t with
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab pages) t.ctlLab else t.capLab r,
-          pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab))
+          pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
   /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
-      page-aligned base admits or of zero pages always fails. -/
+      page-aligned base admits or of zero pages always fails. The status carries the label of the page count, of the
+      open control and of the memory shape before it (`x.shapeAt i`). -/
   | allocPFail (k st pages : Reg) (label purpose : Nat) :
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
@@ -198,7 +207,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (({ t with
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab pages) t.ctlLab else t.capLab r,
-          pc := t.pc + 1 }).put st 0 (joinLabel (1 <<< 64) t.ctlLab))
+          pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
 
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
     List (Ctx × Nat) → List (Nat × Nat) → Nat → TCtl → Nat → Nat → Nat → List TChoice → Prop where
@@ -438,11 +447,11 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         (∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∧
-        ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
+        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
           (h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
-      (∃ base size gen owner label purpose, p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) ∧
+      (∃ base size gen owner label purpose, p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) 0 ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨

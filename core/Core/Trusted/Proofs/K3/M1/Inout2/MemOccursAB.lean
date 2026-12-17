@@ -143,7 +143,7 @@ theorem k3m1_nv485_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ h, M.accepts p_mem ∧ M.rowsHold p_mem h ∧ ∃ s e t r',
       Reaches (M.step p_mem h) (M.init p_mem) s ∧ M.step p_mem h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
-        (Step.alloc 0 0 512 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
+        (Step.alloc 0 0 512 0 .data 0 0 (fun _ => some (0, 1)) false 0).ctorIdx := by
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
@@ -225,7 +225,7 @@ theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_mem) :
     ∃ h, M.accepts p_mem ∧ M.rowsHold p_mem h ∧ ∃ x i e',
       M.execsB p_mem h x ∧ x.event i = some e' ∧
-      e'.ctorIdx = (Ev.alloc 0 0 512 0 0 0 .data 0 0 (fun _ => some (0, 1))).ctorIdx := by
+      e'.ctorIdx = (Ev.alloc 0 0 512 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0).ctorIdx := by
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows

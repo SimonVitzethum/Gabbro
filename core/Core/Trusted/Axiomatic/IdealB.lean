@@ -57,7 +57,7 @@ def ContinuesUntimed (E : Execution → Prop) (outside : Ctx → Bool) (dur : Op
 def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   match e with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ h _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
+  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
     | .grant _ _ h _ | .share _ _ h => h.base ≤ a
   | .access _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.base ≤ a ||

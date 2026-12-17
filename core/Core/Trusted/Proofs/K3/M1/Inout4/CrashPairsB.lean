@@ -20,8 +20,8 @@ open Gabbro.Core.Axiomatic
 
 /-- A classified event of the family is no allocation. -/
 theorem bformInout_not_alloc {base : Nat} {e : Ev} (h : BEventFormInout base e)
-    {c b s g o l : Nat} {kk : CellKind} {p du : Nat} {ly : Nat → Option (Nat × Nat)}
-    (heq : e = .alloc c b s g o l kk p du ly) : False := by
+    {c b s g o l : Nat} {kk : CellKind} {p du shp : Nat} {ly : Nat → Option (Nat × Nat)}
+    (heq : e = .alloc c b s g o l kk p du ly shp) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
     ⟨l, rfl⟩ <;> cases heq

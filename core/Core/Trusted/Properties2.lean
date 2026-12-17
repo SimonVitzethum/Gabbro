@@ -285,6 +285,6 @@ crash, only the cell of the handle's generation
 def CrashScoped (dur : Option (Nat × Nat)) (outside : Ctx → Bool) (init : State) (steps : Run) : Prop :=
   AllSteps init steps fun s st => (outside st.ctx = false → ∀ cap, st.capUsed = some cap →
     cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
-    ∀ c base size label kind purpose d ly ex b n, st = .alloc c base size label kind purpose d ly ex →
+    ∀ c base size label kind purpose d ly ex shp b n, st = .alloc c base size label kind purpose d ly ex shp →
       dur = some (b, n) → base < b + n → b < base + size → base = b ∧ size = n
 end Gabbro.Core.Ref

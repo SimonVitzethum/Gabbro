@@ -326,7 +326,7 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
         ⟨cell, w, rfl⟩ <;>
         exact ⟨fun _ cap hcap => (by cases hcap),
-          fun _ _ _ _ _ _ _ _ _ _ _ hst _ => (by cases hst)⟩)
+          fun _ _ _ _ _ _ _ _ _ _ _ _ hst _ => (by cases hst)⟩)
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |

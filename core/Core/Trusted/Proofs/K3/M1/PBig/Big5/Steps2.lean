@@ -13,7 +13,7 @@ open Gabbro.Core.Goal
 theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     memorySafeAt s r := by
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     obtain ⟨hc, hlabel, hexec, hsize, hlayout, hfit, hkindord, hdisj, hfree, hdur, hwidth⟩ :=
       pBig_alloc_formX hf
     subst hc
@@ -24,7 +24,7 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     · intro b n hdn
       rw [hdur] at hdn
       cases hdn
-  | free c cap dur =>
+  | free c cap dur shp =>
     obtain ⟨hc, hUs, hwrite⟩ := pBig_free_formX hf
     subst hc
     exact ⟨hUs, hwrite⟩

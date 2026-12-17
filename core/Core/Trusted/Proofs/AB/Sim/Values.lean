@@ -45,6 +45,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   endedB : ∀ c', s.ended c' = false → ∀ e, e < τ →
       (evs[e]? = some (.endCtx c') ∨ ∃ c0 hs, evs[e]? = some (.preempt c0 c' hs)) →
         ∃ k, e ≤ k ∧ k < τ ∧ evs[k]? = some .crash
+  shapeEq : s.shapeLab = (Execution.ofList evs domB dR).shapeAt τ
 
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/
@@ -53,8 +54,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
     (hv : visibleUpdate s.durRegion pre addr = some i) :
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
-      (((∃ c base size gen owner label kind purpose dur ly,
-          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly)) ∨
+      (((∃ c base size gen owner label kind purpose dur ly shp,
+          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
@@ -83,8 +84,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       have hU : (e.kind.writes && decide (e.loc = addr)) = true := hP.1
       rw [Bool.and_eq_true, decide_eq_true_eq] at hU
       exact Or.inl ⟨h, e, a, d, hx.symm, hU.1, hU.2, by simp only [valueIn, hev]⟩
-    | alloc c base size gen owner label kind purpose dur ly =>
-      exact Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, hx.symm⟩,
+    | alloc c base size gen owner label kind purpose dur ly shp =>
+      exact Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, hx.symm⟩,
         by simp only [valueIn, hev]⟩)
     | erase c h => exact Or.inr (Or.inl ⟨Or.inr ⟨c, h, hx.symm⟩, by simp only [valueIn, hev]⟩)
     | fault l v =>
@@ -121,8 +122,8 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
     (E : EmitCtx s c evs pre domB dR τ) {addr : Loc} {i : Nat} (hv : visibleUpdate s.durRegion pre addr = some i) :
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
-      (((∃ c base size gen owner label kind purpose dur ly,
-          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly)) ∨
+      (((∃ c base size gen owner label kind purpose dur ly shp,
+          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) :=
   shownUpdate_vis E.vis E.hpre E.hlen hv

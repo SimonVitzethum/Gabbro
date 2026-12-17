@@ -179,7 +179,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | crash => exact absurd rfl hr
     | fault l v => exact absurd rfl hf
     | writeBack l => exact absurd rfl hf
-    | alloc c base size label kind purpose dur layout exec => exact Or.inr ho.1
+    | alloc c base size label kind purpose dur layout exec shp => exact Or.inr ho.1
     | grant c d cap a => exact Or.inr ho.1
     | share c d cap => exact Or.inr ho.1
     | _ => exact (ho : False).elim

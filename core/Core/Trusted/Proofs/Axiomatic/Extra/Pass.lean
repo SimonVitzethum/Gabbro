@@ -21,9 +21,9 @@ def xGr : Execution := Execution.ofList evsGr (fun _ => 0)
 
 /-- Every event of the grant run is one of its two list entries. -/
 theorem xGr_cases : ∀ i (e : Ev), xGr.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .grant 0 3 hGr none) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .grant 0 3 hGr none) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)), .grant 0 3 hGr none] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .grant 0 3 hGr none] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -33,7 +33,7 @@ theorem xGr_cases : ∀ i (e : Ev), xGr.event i = some e →
 
 /-- Membership in the share list is one of the two entries. -/
 theorem xGr_mem_cases : ∀ {e : Ev}, e ∈ evsGr →
-    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) ∨ e = .grant 0 3 hGr none := by
+    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .grant 0 3 hGr none := by
   intro e he
   simp only [evsGr, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -51,7 +51,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, hj⟩ | ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
-      ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
+      ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
       ⟨hi, _, hj⟩ | ⟨_, _, _, hi, hj⟩
     all_goals first
       | (rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq; done)
@@ -78,7 +78,7 @@ theorem xGr_po01 : xGr.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 theorem xGr_noEnds : ∀ f base gen, ¬ xGr.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xGr_mem_cases (xGr_mem_of heq) with h | h <;> cases h
 
 /-- The grant run is spatially safe: it has no access. -/
@@ -101,8 +101,8 @@ theorem xGr_temporal : Temporal xGr := by
   · intro f g base gen hf _
     exact (xGr_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, heq⟩ := hca
-    obtain ⟨c', dur', _, heq'⟩ := hcb
+    obtain ⟨c, dur, _, _, heq⟩ := hca
+    obtain ⟨c', dur', _, _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       rcases xGr_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
       · exact h
@@ -118,7 +118,7 @@ theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
   have hsize : ∀ a b s g o l k p, xGr.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c, dur, _, _, heq⟩ := ha
     rcases xGr_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
@@ -126,8 +126,8 @@ theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
   refine ⟨?_, ?_⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, heq⟩ := ha
-    obtain ⟨c', dur', _, heq'⟩ := hb
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
     have ha0 : a = 0 := by
       rcases xGr_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
       · exact h
@@ -169,8 +169,8 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq
-      refine ⟨⟨0, Hb.po xGr_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
-        ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xGr_po01, noCrashBetween_ofList rfl, fun f hf => (xGr_noEnds f 0 0 hf).elim⟩⟩
+      refine ⟨⟨0, Hb.po xGr_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
+        ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xGr_po01, noCrashBetween_ofList rfl, fun f hf => (xGr_noEnds f 0 0 hf).elim⟩⟩
       have := xGr_hb _ _ h1
       have := xGr_hb _ _ h2
       omega
@@ -256,7 +256,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB P
   refine ⟨bFull_of (fun j hj _ => xShB_guarantees j hj) extraShareBad, fun h => ?_⟩
   have h' : SharesConfined xShB := h
   obtain ⟨⟨s, _, hg, _⟩, _⟩ := h' 1 1 0 hShB rfl
-  rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
+  rcases hg with ⟨_, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
     rcases xShB_cases s _ hes with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- A grant of a cell of label one to an outside party of clearance zero. -/
@@ -276,7 +276,7 @@ theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGran
     ¬ (bFullList xGr PGrant).getD 22 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h
-  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
+  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, _, rfl⟩⟩)
   exact absurd this (by decide)
 
 end Gabbro.Core.Axiomatic

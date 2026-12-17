@@ -52,13 +52,13 @@ theorem map_protect (l : List Cap) (via : Cap) :
 theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
     heldStep c ((s.held c).map toHandle) (readStep s evs r) = ((Step.apply s r).held c).map toHandle := by
   cases r with
-  | alloc c' base size label kind purpose dur layout exec =>
+  | alloc c' base size label kind purpose dur layout exec shp =>
     by_cases h : c' = c
     · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, List.map_cons]
       rfl
     · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
-  | free c' via dur =>
+  | free c' via dur shp =>
     by_cases h : c' = c
     · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, map_filter_ne]

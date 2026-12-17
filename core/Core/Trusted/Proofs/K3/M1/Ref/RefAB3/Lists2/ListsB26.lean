@@ -97,7 +97,7 @@ theorem rB11_wellFormed : WellFormedText rB11 := by
 
 /-- The free event of the crash-scoped refuter: context `1` frees the
     empty handle after the crash. -/
-def freeEvB11 : Ev := .free 1 noHandle 1
+def freeEvB11 : Ev := .free 1 noHandle 1 0
 
 /-- The tick event of context `1` after its free. -/
 def tickEvB11 : Ev := .tick 1 1 false
@@ -106,7 +106,7 @@ def tickEvB11 : Ev := .tick 1 1 false
 def touchEvB11 : Ev := .touch 1 0 0
 
 /-- The post-crash allocation event: base `0`, generation `1`. -/
-def allocEvB11 : Ev := .alloc 0 0 512 1 0 0 .data 0 1 (fun _ => some (0, 1))
+def allocEvB11 : Ev := .alloc 0 0 512 1 0 0 .data 0 1 (fun _ => some (0, 1)) 0
 
 /-- The spawn event of the crash-scoped refuter: context `0` spawns
     context `1` in domain `0`. -/

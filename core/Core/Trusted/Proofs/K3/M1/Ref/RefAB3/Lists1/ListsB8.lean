@@ -39,7 +39,7 @@ theorem evsRequire12_cases {i : Nat} {e : Ev} (h : evsRequire12[i]? = some e) :
 /-- No allocation stands in the require list. -/
 theorem evsRequire12_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsRequire12[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsRequire12[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsRequire12_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [requireEv12, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -197,7 +197,7 @@ theorem k3m1_nv230_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsRequire12_no_preempt hi)
       (fun i c m hi => (evsRequire12_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsRequire12_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsRequire12_no_alloc hi).elim)
   refine ⟨r12, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r12_wellFormed, hrowsH, xRequire12, hexecs, ?_⟩
@@ -230,7 +230,7 @@ theorem evsClause15_cases {i : Nat} {e : Ev} (h : evsClause15[i]? = some e) :
 /-- No allocation stands in the clause list. -/
 theorem evsClause15_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsClause15[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsClause15[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsClause15_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [clauseEv15, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -388,7 +388,7 @@ theorem k3m1_nv230_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsClause15_no_preempt hi)
       (fun i c m hi => (evsClause15_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsClause15_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsClause15_no_alloc hi).elim)
   refine ⟨r15, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r15_wellFormed, hrowsH, xClause15, hexecs, ?_⟩

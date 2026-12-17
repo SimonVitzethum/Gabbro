@@ -66,12 +66,12 @@ theorem pEnds_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     intro i l v hi
     rw [hevnone i] at hi
     cases hi
-  have hAlloc : ∀ i c base size gen owner label kind purpose du ly,
+  have hAlloc : ∀ i c base size gen owner label kind purpose du ly shp,
       (Execution.ofList ([] : List Ev) (M.initDom p_ends) none).event i =
-        some (.alloc c base size gen owner label kind purpose du ly) →
+        some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p_ends).outside c = true → label = (M.decl p_ends).clearance c ∧
         owner = M.initDom p_ends c := by
-    intro i c base size gen owner label kind purpose du ly hi _
+    intro i c base size gen owner label kind purpose du ly shp hi _
     rw [hevnone i] at hi
     cases hi
   refine ⟨⟨ofList_wellFormed_any, rfl, endsForms_runtime (fun e he => by cases he),

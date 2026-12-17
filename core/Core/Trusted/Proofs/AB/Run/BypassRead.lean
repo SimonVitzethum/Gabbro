@@ -115,14 +115,14 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         rw [if_pos hw, if_pos hw, List.map_cons, ← hih, hc]
       · show (if ev.kind.writes then _ else _) = List.map _ (if ev.kind.writes then _ else _)
         rw [if_neg hw, if_neg hw, hih]
-    | alloc c base size label kind purpose dur layout exec =>
+    | alloc c base size label kind purpose dur layout exec shp =>
       have hk : keepsIn (readX dom dR run).durRegion ((readX dom dR run).upTo (n + 1)) n =
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
         have hd : (readX dom dR run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
           (empty_after_durRegion dom dR (run.take n)).symm
         rw [hd]
-        have := keepsIn_alloc hvis.labels c base size label kind purpose dur layout exec
+        have := keepsIn_alloc hvis.labels c base size label kind purpose dur layout exec shp
         rw [hlen] at this
         exact this
       show (if ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec then _ else _) =

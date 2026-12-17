@@ -137,7 +137,7 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx (1000 +
     (match e.kind with
       | .read => 1 | .write => 2 | .rmw => 3))
-  | .alloc c base _ _ _ _ kind _ _ _ => .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)
+  | .alloc c base _ _ _ _ kind _ _ _ _ => .alloc c base 0 0 0 0 kind 0 0 (fun _ => none) 0
   | .crash => .crash
   | .fault l v => .fault l v
   | .noise cell w => .noise cell w
@@ -181,9 +181,9 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
     if decl.outside e.ctx = true then
       (if ¬ x.LocAbove x.size e.loc ℓ then .access h e a d else .access h { e with value := 0 } a d)
     else .access ⟨0, 0, false⟩ ⟨e.ctx, e.kind, 0, e.order, 0, e.rf, 0, 0, 0⟩ none 0
-  | .alloc c base size gen owner label kind purpose dur ly =>
-    if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly
-    else .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)
+  | .alloc c base size gen owner label kind purpose dur ly shp =>
+    if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly shp
+    else .alloc c base 0 0 0 0 kind 0 0 (fun _ => none) 0
   | .spec c _ _ _ _ sc _ => .spec c 0 0 0 0 sc 0
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockWait c l => .lockWait c l

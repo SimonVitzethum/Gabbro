@@ -27,7 +27,7 @@ theorem pBig_toctouFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     rcases pBig_grant_formX hf with ⟨hc, -, ha, -⟩ | ⟨hc, -, ha, -⟩ <;>
       subst hc <;> subst ha <;> exact True.intro
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -80,7 +80,7 @@ theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
         heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
@@ -132,7 +132,7 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     rw [hevlab, hcell]
     simp only [Flows, Nat.zero_and]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
@@ -210,7 +210,7 @@ theorem pBig_cryptoHygienicAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
       intro hh
       cases hh
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | protect x1 x2 => exact True.intro
@@ -251,7 +251,7 @@ theorem pBig_erasureAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s
   | switchDomain c d =>
     exact hf.2.1
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | free x1 x2 x3 => exact True.intro
+  | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro

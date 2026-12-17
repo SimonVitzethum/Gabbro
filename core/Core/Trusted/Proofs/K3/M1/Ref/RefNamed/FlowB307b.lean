@@ -151,7 +151,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ?_, fun i c m hi => (no305_recv hi).elim,
       fun i hh e a d hi => (no305_access hi).elim,
       fun i l v hi => (no305_fault hi).elim,
-      fun i c base size gen owner label kind purpose du ly hi =>
+      fun i c base size gen owner label kind purpose du ly shp hi =>
         (no305_alloc hi).elim⟩
     · funext c
       show (fun _ => 0) c = domainsOfText r305 c

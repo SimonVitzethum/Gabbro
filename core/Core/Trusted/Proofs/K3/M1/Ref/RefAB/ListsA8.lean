@@ -38,12 +38,14 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
             (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
               (u.uarch (h.timingCell (u.ref.dom 0)))
               (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-            (fun _ => some (0, 1)) false))
+            (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+              (((u.ctl 0).atJoin (M.code p)).ctlLab))))
           (visibleTo u.ref (some (.alloc 0 0 512 label .data 0
             (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
               (u.uarch (h.timingCell (u.ref.dom 0)))
               (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-            (fun _ => some (0, 1)) false)))
+            (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+              (((u.ctl 0).atJoin (M.code p)).ctlLab)))))
           (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
@@ -52,7 +54,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
       (∀ r, (v.ctl 0).reg r =
         if r = st then 1 % 2 ^ 64 else ((u.ctl 0).atJoin (M.code p)).reg r) ∧
       (∀ r, (v.ctl 0).lab r =
-        if r = st then joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)
+        if r = st then joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab
         else ((u.ctl 0).atJoin (M.code p)).lab r) ∧
       (v.ctl 0).capLab 1 = joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
         (((u.ctl 0).atJoin (M.code p)).ctlLab) ∧
@@ -61,7 +64,8 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
           (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-          (fun _ => some (0, 1)) false))
+          (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+            (((u.ctl 0).atJoin (M.code p)).ctlLab))))
         (.tick 0 (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
@@ -75,12 +79,14 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
         (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
           (u.uarch (h.timingCell (u.ref.dom 0)))
           (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-        (fun _ => some (0, 1)) false))
+        (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab))))
       ((((((u.ctl 0).atJoin (M.code p)).withCap 1
         ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
         (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
           (((u.ctl 0).atJoin (M.code p)).ctlLab))).set st 1
-        (joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)))) := by
+        (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))) := by
     have hsize : 0 < ((u.ctl 0).atJoin (M.code p)).reg 0 := by rw [hreg0]; omega
     have hover : ∀ b cell, u.ref.cells b = some cell → cell.state ≠ .freed →
         b + cell.size ≤ 0 ∨ 0 + ((u.ctl 0).atJoin (M.code p)).reg 0 ≤ b := by
@@ -109,12 +115,14 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
       (h.dur (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)
         (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.allocS 1 st 0 label 0 0 (fun _ => some (0, 1)) false)))
-      (fun _ => some (0, 1)) false))
+      (fun _ => some (0, 1)) false (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab))))
     (l := ((((((u.ctl 0).atJoin (M.code p)).withCap 1
       ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
       (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
         (((u.ctl 0).atJoin (M.code p)).ctlLab))).set st 1
-      (joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)))))
+      (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))))
     hfin hout0 hstart hend (by rw [hpc]; exact hinstr) hexec
   refine ⟨v, _, _, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hvctl]
@@ -140,8 +148,10 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
   · intro r
     rw [hvctl]
     show upd ((u.ctl 0).atJoin (M.code p)).lab st
-        (joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)) r =
-      if r = st then joinLabel (1 <<< 64) (((u.ctl 0).atJoin (M.code p)).ctlLab)
+        (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab) r =
+      if r = st then joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab
       else ((u.ctl 0).atJoin (M.code p)).lab r
     by_cases hr : r = st
     · subst hr
@@ -376,8 +386,10 @@ theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 0 (h.dur (.const 0 512) ((M.init r16).uarch (h.timingCell ((M.init r16).ref.dom 0)))
             (ctlView ((M.init r16).ctl 0) (.const 0 512))) false,
           .touch 0 cell1 w1])
-        (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)) d lim :=
-    (h16 2 (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false) (by rfl)).1
+        (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+          (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0) (((v1.ctl 0).atJoin (M.code r16)).ctlLab)))) d lim :=
+    (h16 2 (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+      (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0) (((v1.ctl 0).atJoin (M.code r16)).ctlLab))) (by rfl)).1
   rw [hstate1] at h0
   have hLive := h0 0 1 hmem
   have hdom0 : v1.ref.dom 0 = 0 := by
@@ -389,24 +401,32 @@ theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact h1
   have hmemAll : ∀ b ∈ ([0] : List Nat),
       b ∈ (Step.apply v1.ref
-        (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)).sinceStart ∧
+        (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+          (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0) (((v1.ctl 0).atJoin (M.code r16)).ctlLab)))).sinceStart ∧
       ∃ cell, (Step.apply v1.ref
-        (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)).cells b = some cell ∧
+        (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+          (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0)
+            (((v1.ctl 0).atJoin (M.code r16)).ctlLab)))).cells b = some cell ∧
         cell.state = .live ∧ cell.owner = 0 := by
     intro b hb
     simp only [List.mem_singleton] at hb
     subst hb
     refine ⟨?_, ⟨512, v1.ref.dom 0, (v1.ref.cells 0).elim 0 (fun c => c.gen + 1), 0, .data,
       0, .live, (fun _ => some (0, 1)), false⟩, ?_, rfl, hdom0⟩
-    · rw [(apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false).2.2.1]
+    · rw [(apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+      (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0) (((v1.ctl 0).atJoin (M.code r16)).ctlLab))).2.2.1]
       exact List.mem_cons_self
-    · rw [(apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false).1]
+    · rw [(apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+      (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0) (((v1.ctl 0).atJoin (M.code r16)).ctlLab))).1]
       exact updAtSelf _ _ _
   have hle := hLive [0] (List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) hmemAll
   have hsum : ([0].map fun b => ((Step.apply v1.ref
-      (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false)).cells b).elim 0 Cell.size).sum =
+      (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+        (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0)
+          (((v1.ctl 0).atJoin (M.code r16)).ctlLab)))).cells b).elim 0 Cell.size).sum =
       512 := by
-    rw [(apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false).1]
+    rw [(apply_alloc_fields v1.ref 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false
+      (joinLabel (((v1.ctl 0).atJoin (M.code r16)).lab 0) (((v1.ctl 0).atJoin (M.code r16)).ctlLab))).1]
     rfl
   rw [hsum] at hle
   exact absurd hle (show ¬ ((512 : Nat) ≤ 1) from by omega)

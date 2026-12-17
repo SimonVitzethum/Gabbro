@@ -120,7 +120,7 @@ theorem k3m1_nv230_j27 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inl rfl)
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsProto28[i]? = some (.alloc c b s g o l kd p du ly) → False := by
+      evsProto28[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
     intro i c b s g o l p du kd ly hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase <;>
@@ -255,7 +255,7 @@ theorem k3m1_nv230_j27 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => hnoPreempt hi)
       (fun i c m hi => (hnoRecv hi).elim)
       (fun i hh e a d hi _ => (hnoAccess hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨r28, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r28_wellFormed, hrowsH, xProto28, hexecs, ?_⟩
