@@ -142,6 +142,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             exact hreg2le (Or.inr (Or.inl hpc))
           · intro hle
             obtain ⟨hle1, -⟩ := hle
+            have h1 : base + 5 ≤ t.pc + 1 := hle1
             omega
           · intro _
             exact hreg3le (by omega)
@@ -153,16 +154,17 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             · show (if 8 = 8 then (1 : Nat) % 2 ^ 64
                 else (t.atJoin (M.code txt).joinAt).reg 8) = 1
               rw [if_pos rfl]
+              exact Nat.mod_eq_of_lt (by omega)
           · intro hbad
             exfalso
             rcases hbad with hbad | hbad | hbad
-            · have h1 : t.pc + 1 = base + 6 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 7 := hbad
-              rw [hpc] at h1
-              omega
             · have h1 : t.pc + 1 = base + 8 := hbad
+              rw [hpc] at h1
+              omega
+            · have h1 : t.pc + 1 = base + 9 := hbad
+              rw [hpc] at h1
+              omega
+            · have h1 : t.pc + 1 = base + 10 := hbad
               rw [hpc] at h1
               omega
         refine ⟨hsucc, ?_, ?_, ?_⟩
@@ -252,6 +254,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             exact hreg2le (Or.inr (Or.inl hpc))
           · intro hle
             obtain ⟨hle1, -⟩ := hle
+            have h1 : base + 5 ≤ t.pc + 1 := hle1
             omega
           · intro _
             exact hreg3le (by omega)
