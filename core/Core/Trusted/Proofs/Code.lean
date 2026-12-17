@@ -132,5 +132,6 @@ theorem Exec.allocS_lab_status_zero {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl}
     l'.lab st = 0 := by
   cases h
   simp only [Ctl.set, upd, hctl, hlab, hshape, joinLabel, if_true]
+  rfl
 
 end Gabbro.Core.Ref
