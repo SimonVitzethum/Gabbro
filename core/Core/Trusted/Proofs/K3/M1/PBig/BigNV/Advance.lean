@@ -304,42 +304,15 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
         fun _ _ => hpcv.trans rfl,
         fun k st sz lb kd pu ly ex he => by cases he,
         fun k st pg lb pu he => by cases he, hrefv⟩
-  | clock r =>
-    by_cases hiso : h.isolated (u.ref.dom 0) = true
-    · have hprem : (h.isolated (u.ref.dom 0) = true →
-          u.ref.elapsed (u.ref.dom 0) = u.ref.elapsed (u.ref.dom 0)) ∧
-          (h.isolated (u.ref.dom 0) = false →
-            u.ref.elapsed (u.ref.dom 0) = h.wall u.wallTimeline) := by
-        refine ⟨fun _ => rfl, fun hh => ?_⟩
-        rw [hiso] at hh
-        cases hh
-      have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
-        (h.dur (.clock r) (u.uarch (h.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.clock r))) u.wallTimeline r
-        (u.ref.elapsed (u.ref.dom 0)) hprem
-      obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
-        pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
-      exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun r tg he => by cases he, fun tg he => by cases he,
-        fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
-    · have hprem : (h.isolated (u.ref.dom 0) = true →
-          h.wall u.wallTimeline = u.ref.elapsed (u.ref.dom 0)) ∧
-          (h.isolated (u.ref.dom 0) = false →
-            h.wall u.wallTimeline = h.wall u.wallTimeline) := by
-        exact ⟨fun hh => (hiso hh).elim, fun _ => rfl⟩
-      have hexec := @Exec.clock h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
-        (h.dur (.clock r) (u.uarch (h.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.clock r))) u.wallTimeline r
-        (h.wall u.wallTimeline) hprem
-      obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
-        pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
-      exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
-        fun r tg he => by cases he, fun tg he => by cases he,
-        fun _ _ => hpcv.trans rfl,
-        fun k st sz lb kd pu ly ex he => by cases he,
-        fun k st pg lb pu he => by cases he, hrefv⟩
+  | clock cr =>
+    obtain ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec, hpc', href⟩ :=
+      pBig_act_clock hM hpw hf hc hu hended0 hinstr
+    exact ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec,
+      fun r tg he => by cases he,
+      fun tg he => by cases he,
+      fun _ _ => hpc',
+      fun k st sz lb kd pu ly ex he => by cases he,
+      fun k st pg lb pu he => by cases he, href⟩
   | hash r a b =>
     have hexec := @Exec.hash h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.hash r a b) (u.uarch (h.timingCell (u.ref.dom 0)))
