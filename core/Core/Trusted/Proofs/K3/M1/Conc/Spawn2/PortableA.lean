@@ -149,7 +149,7 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
 theorem pm_started2_eq_of_pc_eq {s s' : CSys} (hs : PmInv s) (hs' : PmInv s')
     (hpc : (s.ctl 0).pc = (s'.ctl 0).pc) :
     s.ref.started 2 = s'.ref.started 2 := by
-  by_cases hsmall : (s.ctl 0).pc = 7 ∨ (s.ctl 0).pc = 8 ∨ (s.ctl 0).pc = 6
+  by_cases hsmall : (s.ctl 0).pc = 4 ∨ (s.ctl 0).pc = 5 ∨ (s.ctl 0).pc = 6
   · rw [hs.2.2.1 hsmall, hs'.2.2.1 (by rw [← hpc]; exact hsmall)]
   · have hmem := hs.2.1
     rw [hs.2.2.2.2.2.1 (by omega), hs'.2.2.2.2.2.1 (by omega)]
@@ -159,13 +159,13 @@ theorem pm_started2_eq_of_pc_eq {s s' : CSys} (hs : PmInv s) (hs' : PmInv s')
 theorem pm_ended2_eq_of_pc_eq {s s' : CSys} (hs : PmInv s) (hs' : PmInv s')
     (hpc : (s.ctl 0).pc = (s'.ctl 0).pc) :
     s.ref.ended 2 = s'.ref.ended 2 := by
-  by_cases hsmall : (s.ctl 0).pc = 7 ∨ (s.ctl 0).pc = 8 ∨ (s.ctl 0).pc = 9 ∨ (s.ctl 0).pc = 7
+  by_cases hsmall : (s.ctl 0).pc = 4 ∨ (s.ctl 0).pc = 5 ∨ (s.ctl 0).pc = 6 ∨ (s.ctl 0).pc = 7
   · rw [hs.2.2.2.2.1 hsmall, hs'.2.2.2.2.1 (by rw [← hpc]; exact hsmall)]
   · have hmem := hs.2.1
     rw [hs.2.2.2.1 (by omega), hs'.2.2.2.1 (by omega)]
 
-/-- Context `0` has not ended at an address other than `7`. -/
-theorem pm_ended0_of_pc_ne {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc ≠ 7) :
+/-- Context `0` has not ended at an address other than `10`. -/
+theorem pm_ended0_of_pc_ne {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc ≠ 10) :
     u.ref.ended 0 = false := by
   rcases hu.2.2.2.2.2.2.1 with h | h
   · exact h
@@ -204,7 +204,7 @@ theorem pm_stop0_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool
 
 /-- The spawner of context `2` is context `0` at addresses `4` and later. -/
 theorem pm_spawner_of_pc_ge4 {u : CSys} (hu : PmInv u)
-    (hpc : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 10) :
+    (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10) :
     u.ref.spawner 2 = some 0 :=
   hu.2.2.2.2.2.2.2.2.2.2 hpc
 
