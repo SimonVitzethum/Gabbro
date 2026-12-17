@@ -36,25 +36,25 @@ theorem instr0_printTextOf_nil {ss : List Stmt}
   have h := elaborateText_printTextOf_instr hss hne hs
   simpa only [List.length_nil, Nat.zero_add] using h
 
-/-- The line count of `p_inout` is five. -/
-theorem rawLines_length_p_inout : (rawLines p_inout).length = 5 := by
-  show (rawLines (printTextOf pInoutD pInoutS)).length = 5
+/-- The line count of `p_inout` is eight. -/
+theorem rawLines_length_p_inout : (rawLines p_inout).length = 8 := by
+  show (rawLines (printTextOf pInoutD pInoutS)).length = 8
   rw [rawLines_length_printTextOf pInout_textOk pInout_ne]
   simp only [pInoutD, pInoutS, inoutBody, List.length_cons, List.length_nil]
 
-/-- The line count of `p_mem` is eleven. -/
-theorem rawLines_length_p_mem : (rawLines p_mem).length = 11 := by
-  show (rawLines (printTextOf pMemD pMemS)).length = 11
+/-- The line count of `p_mem` is fourteen. -/
+theorem rawLines_length_p_mem : (rawLines p_mem).length = 14 := by
+  show (rawLines (printTextOf pMemD pMemS)).length = 14
   rw [rawLines_length_printTextOf pMem_textOk pMem_ne]
   simp only [pMemD, pMemS, List.length_cons, List.length_nil]
 
-/-- The line count of `p0` is two. -/
-theorem rawLines_length_p0 : (rawLines p0).length = 2 := by
+/-- The line count of `p0` is five. -/
+theorem rawLines_length_p0 : (rawLines p0).length = 5 := by
   rw [p0_rawLines]
-  simp only [List.length_cons, List.length_nil]
+  simp only [p0D, List.length_append, List.length_map, List.length_cons, List.length_nil]
 
 /-- The first instruction of `p0` is its sending form. -/
-theorem p0_instr0 : (elaborateText p0).instr 0 = some (.send 0 0 0 0 false none) := by
+theorem p0_instr0 : (elaborateText p0).instr 3 = some (.send 0 0 0 0 false none) := by
   have h0 := p0_code 0 p0Send (by simp only [p0Stmts, List.getElem?_cons_zero])
   simp only [p0Send, elaborateStmt, elaborateOperand, Option.map_none] at h0
   exact h0
