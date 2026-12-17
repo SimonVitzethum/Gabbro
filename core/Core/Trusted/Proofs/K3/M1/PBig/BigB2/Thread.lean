@@ -158,6 +158,30 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_t108 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
   · exact obl_t109 F.elaborateEq hcell0 hrecv0 hpw0 ht hpc hins
 
+
+/-- Ticking the owed instruction keeps the pc-indexed facts. -/
+theorem pcFacts_tick {t : TCtl} {pd : Pending} (hf : PBigPcFacts t.pc t)
+    (hown : t.owed = some pd) :
+    PBigPcFacts t.pc { t with owed := some { pd with ticked := true } } := by
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := hf
+  refine ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, ?_, hcapallA⟩
+  intro q hq
+  have hq2 : q = { pd with ticked := true } := (Option.some.inj hq).symm
+  subst hq2
+  exact howedA pd hown
+
+/-- Touching the owed instruction keeps the pc-indexed facts. -/
+theorem pcFacts_touch {t : TCtl} (hf : PBigPcFacts t.pc t) :
+    PBigPcFacts t.pc { t with owed := none } := by
+  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := hf
+  refine ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
+    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, ?_, hcapallA⟩
+  intro q hq
+  cases hq
+
 /-- Thread classification for `p_big` over machine B: every event of a thread
     starting from an invariant control is allowed, under hardware whose
     registers do not fault, whose page size is nonzero, and in an execution
@@ -183,7 +207,8 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
       (hw.timingCell dm) w rfl) q hq
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
     intro ht q hq
-    have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F hcell0 hrecv0 hpw0 t ins (nextIndex x evs) i c ht hins).2
+    have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F hcell0 hrecv0 hpw0 t ins (nextIndex x
+    evs) i c ht hins).2
     have hstep := bInv_emit_step hem hobl
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
@@ -193,15 +218,8 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     intro ht q hq
     obtain ⟨ins0, hins0, hf⟩ := ht
     have htick : BInv (M.code p_big) PBigPcFacts
-        { t with owed := some { pd with ticked := true } } := by
-      obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-        h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := hf
-      refine ⟨ins0, hins0, hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA,
-        h2A, h30A, h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, ?_, hcapallA⟩
-      intro q hq
-      have hq2 : q = { pd with ticked := true } := (Option.some.inj hq).symm
-      subst hq2
-      exact howedA pd hown
+        { t with owed := some { pd with ticked := true } } :=
+      ⟨ins0, hins0, pcFacts_tick hf hown⟩
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
@@ -212,13 +230,8 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
   | @touch t pd i evs hown htk _ ih =>
     intro ht q hq
     obtain ⟨ins0, hins0, hf⟩ := ht
-    have htoch : BInv (M.code p_big) PBigPcFacts { t with owed := none } := by
-      obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-        h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := hf
-      refine ⟨ins0, hins0, hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA,
-        h2A, h30A, h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, ?_, hcapallA⟩
-      intro q hq
-      cases hq
+    have htoch : BInv (M.code p_big) PBigPcFacts { t with owed := none } :=
+      ⟨ins0, hins0, pcFacts_touch hf⟩
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr 
