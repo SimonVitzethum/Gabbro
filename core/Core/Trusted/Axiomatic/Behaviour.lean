@@ -17,9 +17,9 @@ open Gabbro.Core.Ref
 
 /-- An event without the indices of other events it names and without its duration. -/
 def Ev.untimed : Ev → Ev
-  | .alloc c b s g o l k p _ ly => .alloc c b s g o l k p 0 ly
+  | .alloc c b s g o l k p _ ly shp => .alloc c b s g o l k p 0 ly shp
   | .allocFail c s l k p _ ly ex => .allocFail c s l k p 0 ly ex
-  | .free c h _ => .free c h 0
+  | .free c h _ shp => .free c h 0 shp
   | .access h e _ _ => .access h { e with rf := none } none 0
   | .send c m ch r _ => .send c m ch r none
   | .grant c d h _ => .grant c d h none
@@ -116,7 +116,7 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
     value is an input). A program allocation is course as well. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
-  (∃ c base size gen o l k p d ly, x.event i = some (.alloc c base size gen o l k p d ly)) ∨
+  (∃ c base size gen o l k p d ly shp, x.event i = some (.alloc c base size gen o l k p d ly shp)) ∨
   (∃ c size l k p d ly ex, x.event i = some (.allocFail c size l k p d ly ex)) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
     ∃ e j, x.event i = some e ∧ e.ReadsFrom j ∧
@@ -184,8 +184,8 @@ def addrRenamed (θ : Nat → Nat) (a : Nat) : Nat := instBase θ a 0
     `InputAt`: two runs receiving different ones do not meet `InputsAgree` at all. Depending on a
     numeric base the program allocated itself does break the leg, by the renaming in the course). -/
 def Ev.renamed (θ : Nat → Nat) : Ev → Ev
-  | .alloc c b s g o l k p d ly => .alloc c (instBase θ b g) s (instGen θ b g) o l k p d ly
-  | .free c h d => .free c (h.renamed θ) d
+  | .alloc c b s g o l k p d ly shp => .alloc c (instBase θ b g) s (instGen θ b g) o l k p d ly shp
+  | .free c h d shp => .free c (h.renamed θ) d shp
   | .access h e a d => .access (h.renamed θ)
       { e with loc := if h.base ≤ e.loc then instBase θ h.base h.gen + (e.loc - h.base)
         else addrRenamed θ e.loc } a d

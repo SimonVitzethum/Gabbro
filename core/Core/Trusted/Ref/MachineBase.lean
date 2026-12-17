@@ -64,8 +64,8 @@ structure Msg where
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
 inductive Step where
   | alloc (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose : Nat) (dur : Nat)
-      (layout : Nat → Option (Nat × Nat)) (exec : Bool)
-  | free (c : Ctx) (via : Cap) (dur : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shape : Label)
+  | free (c : Ctx) (via : Cap) (dur : Nat) (shape : Label)
   /-- An access through the handle `via`. -/
   | access (c : Ctx) (via : Cap) (ev : Event) (authBy : Option Msg) (dur : Nat)
   /-- A send to a party that may read data up to `channel`; `released` marks a declared release. -/
@@ -245,6 +245,10 @@ structure State where
     address with its extent is the durable cell;
       creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
+    /-- The label of the memory shape so far: the union of the decision labels of every allocation and free so far
+    (the `shape` fields of their steps; outside parties and hardware contribute 0). Whether a further allocation
+    fits depends on the memory shape, so an allocation's status register carries this label. -/
+  shapeLab : Label := 0
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0

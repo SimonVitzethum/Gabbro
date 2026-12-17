@@ -185,10 +185,12 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
+        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec
+          (joinLabel (l.lab size) l.ctlLab)))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab size)
           l.ctlLab))
-  | free (k : Reg) : Exec hw s c l d tl (.free k) (some (.free c (l.cap k) d)) l.next
+  | free (k : Reg) : Exec hw s c l d tl (.free k)
+      (some (.free c (l.cap k) d (joinLabel (l.capLab k) l.ctlLab))) l.next
   | load (r : Reg) (k : Reg) (off : Reg) (order : Order) (ty : Nat) (width : Nat) :
       Exec hw s c l d tl (.load r k off order ty width)
         (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
@@ -282,7 +284,10 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab))
-  /-- An allocation that a base admits, reporting success in register `st`. -/
+  /-- An allocation that a base admits, reporting success in register `st`. The status carries the label of the
+    size, of the open control and of the memory shape before it (`s.shapeLab`): whether an allocation fits depends
+    on all three, and the refusal itself is an input of the environment. The allocation's own contribution to the
+    memory shape is the label of its size joined with the open control. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
       0 < l.reg size →
       (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
@@ -290,17 +295,22 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
-        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
+        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec
+          (joinLabel (l.lab size) l.ctlLab)))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab
-          size) l.ctlLab)).set st 1 (joinLabel (1 <<< 64) l.ctlLab))
+          size) l.ctlLab)).set st 1 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
-      admits or of size zero always fails. -/
+      admits or of size zero always fails. The status carries the label of the size, of the open control and of the
+      memory shape before it (`s.shapeLab`). -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
-        (((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)).set st 0 (joinLabel (1 <<< 64) l.ctlLab))
+        (((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)).set st 0
+          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- An allocation of `pages` whole pages at a page-aligned base, reporting success in register `st`: the cell has
-  `pages` times the page size words, kind `data`, a raw layout and is not executable. -/
+  `pages` times the page size words, kind `data`, a raw layout and is not executable. The status carries the label
+  of the page count, of the open control and of the memory shape before it (`s.shapeLab`); the allocation's own
+  contribution to the memory shape is the label of its page count. -/
   | allocP (k st pages : Reg) (label purpose : Nat) (base : Nat) :
       0 < l.reg pages → base % hw.pageWords = 0 →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
@@ -310,16 +320,18 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (base = b ∧ l.reg pages * hw.pageWords = n)) →
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.alloc c base (l.reg pages * hw.pageWords) label .data purpose d (rawLayout (l.reg pages * hw.pageWords))
-          false))
+          false (l.lab pages)))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab
-          pages) l.ctlLab)).set st 1 (joinLabel (1 <<< 64) l.ctlLab))
+          pages) l.ctlLab)).set st 1 (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
   /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
-      page-aligned base admits or of zero pages always fails. -/
+      page-aligned base admits or of zero pages always fails. The status carries the label of the page count, of the
+      open control and of the memory shape before it (`s.shapeLab`). -/
   | allocPFail (k st pages : Reg) (label purpose : Nat) :
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
           (rawLayout (l.reg pages * hw.pageWords)) false))
-        (((l.withCap k noCap).withCapLab k (joinLabel (l.lab pages) l.ctlLab)).set st 0 (joinLabel (1 <<< 64) l.ctlLab))
+        (((l.withCap k noCap).withCapLab k (joinLabel (l.lab pages) l.ctlLab)).set st 0
+          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is a word
 (asked or not) and the label the text declares
@@ -361,7 +373,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .crash => crashes = true
   | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true
-  | .alloc c base size label kind _ dur layout exec => decl.outside c = true ∧ dur = 0 ∧ kind = .data ∧ 0 < size ∧
+  | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = 0 ∧ kind = .data ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
@@ -402,7 +414,7 @@ def visibleTo (s : State) : Option Step → Bool
       ev.order.atomic || s.sharedCells.contains cap.loc || (ev.kind.writes && s.inDurable ev.loc)
   | some (.alloc _ base ..) => s.sharedCells.contains base
   | some (.allocFail ..) => false
-  | some (.free _ via _) => s.sharedCells.contains via.loc
+  | some (.free _ via _ _) => s.sharedCells.contains via.loc
   | some (.erase _ via) => s.sharedCells.contains via.loc
   | some (.quarantine _ via) => s.sharedCells.contains via.loc
   | some (.revoke _ via) => s.sharedCells.contains via.loc

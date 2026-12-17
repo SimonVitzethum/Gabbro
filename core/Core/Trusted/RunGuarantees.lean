@@ -22,7 +22,7 @@ def Step.writesWord (l : Loc) : Step → Prop
 cell covering it that does not keep its
     contents (`State.keeps`), an erasure of a cell covering it, or a fault of it. -/
 def Step.setsWord (s : State) (l : Loc) : Step → Prop
-  | .alloc c base size label kind _ _ _ exec => s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
+  | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
   | _ => False
@@ -144,7 +144,7 @@ write goes to executable memory; a free and
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false)
-  | .free _ via _ => via.write = true
+  | .free _ via _ _ => via.write = true
   | .erase _ via => via.write = true
   | _ => True
 

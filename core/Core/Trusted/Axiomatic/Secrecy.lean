@@ -150,7 +150,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
         x.ReadableLocLaterAt hw outside conf clearance ℓ i e.loc) then
       some (.touched e.ctx e.loc)
     else none
-  | some (.alloc c base size gen _ _ _ _ _ _) =>
+  | some (.alloc c base size gen _ _ _ _ _ _ _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ base gen ∨
         ∃ l, base ≤ l ∧ l < base + size ∧
           x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
@@ -161,7 +161,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.erased c h.base h.gen)
     else none
-  | some (.free c h _) =>
+  | some (.free c h _ _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
