@@ -121,8 +121,11 @@ def Shadow.clearMem (sh : Shadow α) (b sz : Nat) : Shadow α :=
 /-- The shadow a crash leaves: nothing but the answers of the words of durable memory (`inDur`), which keep
     their contents across it. -/
 def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) : Shadow α :=
-  { Shadow.empty with memAns := fun x => if inDur x then sh.memAns x else [], faultsTo := sh.faultsTo,
-      shape := sh.shape, shapeAns := sh.shapeAns }
+  { Shadow.empty with
+    memAns := fun x => if inDur x then sh.memAns x else []
+    faultsTo := sh.faultsTo
+    shape := sh.shape
+    shapeAns := sh.shapeAns }
 
 /-- The registers of the address a load, a store or a swap accesses: handle and offset. -/
 def Instr.memAddr : Instr → Option (Reg × Reg)
@@ -191,8 +194,14 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     { sh with ctl := (sh.lab r ||| old, sh.ans r, join, pc) :: sh.ctl.filter fun e => e.2.2.2 != pc
               course := sh.course ||| lb }
   | .switchDomain _ =>
-    { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course, memAns := sh.memAns, faultsTo :=
-      sh.faultsTo, shape := sh.shape, shapeAns := sh.shapeAns }
+    { Shadow.empty with
+      ctl := sh.ctl
+      taken := sh.taken
+      course := sh.course
+      memAns := sh.memAns
+      faultsTo := sh.faultsTo
+      shape := sh.shape
+      shapeAns := sh.shapeAns }
   | .take m _ =>
     let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course ||| tookLab else sh.msgLab x }
     match took with
