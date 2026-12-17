@@ -145,9 +145,9 @@ def r286raceActEsA : List Ev :=
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
     .tick 1 0 false,
     .spawn 1 1 0, .tick 1 0 false,
-    .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
+    .access ⟨0, 0, false⟩ ⟨1, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 0, .tick 1 0 false,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
-    .send 1 ⟨0, 0, 1⟩ 0 false none, .tick 1 0 false, .endCtx 1]
+    .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 0 false, .endCtx 1]
 
 /-- The course of context `1` in trace A. -/
 theorem r286raceActA_course {M : CodeModel} :
