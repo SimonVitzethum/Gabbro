@@ -33,7 +33,7 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     rw [hl0]
     exact congrFun atJoin_fields.2.2.2.2.1 r
   have hcapkey := hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩)
-  have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+  have hcapnonce := hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
   obtain ⟨⟨-, cellk, hcellk, hlivek, hgenk⟩, -, cellk2, hcellk2, hkindk, hpurpk, hsizek⟩ := hcapkey
   obtain ⟨husableN, -, celln, hcelln, hkindn, -, hsizen⟩ := hcapnonce
   have hcellkk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
