@@ -196,8 +196,8 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
         have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
         have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 1 := by
-          show t.pc + 1 = 1
+        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 4 := by
+          show t.pc + 1 = 4
           rw [hpc]
         have he : e = .send 0 ⟨0, 0, 0⟩ 0 false none := by
           rw [rins] at hem
