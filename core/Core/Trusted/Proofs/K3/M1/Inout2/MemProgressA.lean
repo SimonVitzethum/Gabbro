@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
   acts reach a send from any address.
 -/
 
-"/-- An acting step from an invariant state of `p_mem` is the instruction at its
+/-- An acting step from an invariant state of `p_mem` is the instruction at its
     address, with its visibility. -/
 theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -113,7 +113,7 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩)))))⟩
 
-"""/-- The address after an acting step of context `0` in `p_mem`. -/
+/-- The address after an acting step of context `0` in `p_mem`. -/
 theorem act_pc_next_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) {e : Option CEv} {v : CSys}
@@ -249,7 +249,7 @@ theorem pc_preserved_mem {M : CodeModel} {txt : String} {base : Nat}
     rw [hc] at hcpu
     cases hcpu
 
-"/-- Context `0` is enabled in every invariant state of `p_mem`. -/
+/-- Context `0` is enabled in every invariant state of `p_mem`. -/
 theorem enabled_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : MemInv base u) : Enabled (M.code txt) (M.decl txt) h u 0 := by
@@ -318,7 +318,7 @@ theorem next_act_pc_mem {M : CodeModel} {txt : String} {base : Nat}
       exact ih (by omega)
   exact hpres m hle (Nat.le_refl m)
 
-"/-- A send act of context `0` occurs on a fair infinite run of `p_mem` after
+/-- A send act of context `0` occurs on a fair infinite run of `p_mem` after
     any index past the last crash, by induction on the distance of the address
     from the tail. -/
 theorem send_act_mem {M : CodeModel} {txt : String} {base : Nat}
