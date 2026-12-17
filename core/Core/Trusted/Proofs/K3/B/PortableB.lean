@@ -238,7 +238,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
       (p0_selections.2.2.1).symm, ?_,
       fun i hh e a d hi _ => (forms_no_access hforms' hi).elim,
       fun i l v hi => (forms_no_fault hforms' hi).elim,
-      fun i c base size gen owner label kind purpose du ly hi =>
+      fun i c base size gen owner label kind purpose du ly shp hi =>
         (forms_no_alloc hforms' hi).elim⟩
     · intro i hi
       have hi' : tail[i]? = some .crash := hi
