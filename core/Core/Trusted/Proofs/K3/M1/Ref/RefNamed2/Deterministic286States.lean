@@ -305,7 +305,7 @@ def r286EvsX : List Ev :=
     .tick 0 1 false, .touch 0 0 0, .fault 0 9,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 9, some 5, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
-    .send 0 ⟨1, 0, 9⟩ 0 false none,
+    .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none,
     .tick 0 1 false, .touch 0 0 0, .endCtx 0, .tick 0 1 false, .touch 0 0 0]
 
 /-- The starting state of `r286`, read concretely. -/
