@@ -152,7 +152,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
               (t.view (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)),
             joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
               ((t.atJoin (M.code txt).joinAt).ctlLab),
-            by rw [hreg0A], hbound512⟩
+            by simp only [hreg0A, cellKindOf, CellKind.withExec], hbound512⟩
       | @allocFail _ _ _ _ _ _ _ hfail =>
         exfalso
         have hreg0A : (t.atJoin (M.code txt).joinAt).reg 0 = 512 := hreg0ge (by omega)
