@@ -118,10 +118,11 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
           · show BShadowInv ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc (.jump 0)
                 ((M0.code p0).joinAt t.pc) ({ t.atJoin (M0.code p0).joinAt with pc := 0 }).lab
+                ({ t.atJoin (M0.code p0).joinAt with pc := 0 }).capLab
                 (fun m => ((t.msg m).map Prod.fst).toList)
                 (tookB t { t.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0))
                 ((Instr.jump 0).memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64))
-            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _ _
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -147,11 +148,12 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
               Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩
           · show BShadowInv ((Shadow.applyFaults x i sh).step t.pc (.send 0 0 0 0 false none)
                 ((M0.code p0).joinAt t.pc) ((t.atJoin (M0.code p0).joinAt).next).lab
+                ((t.atJoin (M0.code p0).joinAt).next).capLab
                 (fun m => ((t.msg m).map Prod.fst).toList)
                 (tookB t ((t.atJoin (M0.code p0).joinAt).next) (.send 0 0 0 0 false none))
                 ((Instr.send 0 0 0 0 false none).memWords (fun r => (t.cap r).base) t.addr)
                 (x.size + 1) (2 ^ 64))
-            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _ _
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
