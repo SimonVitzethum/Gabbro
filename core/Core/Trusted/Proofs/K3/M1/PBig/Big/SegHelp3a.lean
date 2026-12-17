@@ -259,7 +259,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
         by_cases hr : r = k
         · show upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).capLab) k
-            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+            (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab) u.ref.shapeLab) r = 0
           rw [hr, updAtSelf]
           have hlab0 : l0.lab sizeR = 0 := by
             rw [hl0]
@@ -267,7 +267,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
           exact joinLabel_eq_zero (joinLabel_eq_zero hlab0 hctlLab) hu.shapeLab
         · show upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).capLab) k
-            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+            (joinLabel (joinLabel (l0.lab sizeR) l0.ctlLab) u.ref.shapeLab) r = 0
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.1
       · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
