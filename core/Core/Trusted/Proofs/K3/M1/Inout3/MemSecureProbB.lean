@@ -76,9 +76,6 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
       rw [F.outsideF 0] at hout
       cases hout
     · cases heq
-      rw [F.outsideF 0] at hout
-      cases hout
-    · cases heq
     · cases heq
     · cases heq
     · cases heq
