@@ -39,9 +39,9 @@ theorem pm_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv
 theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
     (hpcnew : (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next.pc =
       (u.ctl 0).pc + 1)
-    (hregv : (if ((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨ ((u.ctl 0).pc + 1) = 4
+    (hregv : (if ((u.ctl 0).pc + 1) = 5 ∨ ((u.ctl 0).pc + 1) = 6 ∨ ((u.ctl 0).pc + 1) = 7
         then 2 else 0) = v % 2 ^ 64)
-    (hlabv : (if ((u.ctl 0).pc + 1) = 5 then 1 <<< 64 else 0) = l) :
+    (hlabv : (if ((u.ctl 0).pc + 1) = 8 then 1 <<< 64 else 0) = l) :
     ∀ c r, ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).reg r =
       (if c = 0 ∧ r = 0 ∧
         (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
@@ -216,11 +216,11 @@ theorem pmInv_after_crash {u : CSys} (hu : PmInv u) :
     simp only [Ctl.init, pPreempt_entry_all, hc.2, ↓reduceIte]
   · intro c r
     refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 8 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 9 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 5 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 6 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
         then 2 else 0
-      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 8 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 9 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
+      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 5 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 6 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
       · exfalso
         have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
           simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
