@@ -345,7 +345,7 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
           have hceq : cell1 = cell2 := Option.some.inj (hcell1.symm.trans hcell2)
           rw [hceq] at hkind1
           exact absurd (hkind1.symm.trans hkind2) (by decide)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun _ => hu.content.2 (by omega)⟩
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
