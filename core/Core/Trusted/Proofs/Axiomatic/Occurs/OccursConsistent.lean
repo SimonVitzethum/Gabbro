@@ -94,7 +94,7 @@ theorem occursTemporal : Temporal occursX := by
       obtain ⟨h1, h2⟩ := huses
       rcases uniqFree i cf hf df shp hev with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
         ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
-        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
+        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
         subst h1 <;> subst h2 <;>
         first
           | exact ⟨holdsHfFree, liveHfAt20⟩
@@ -102,7 +102,6 @@ theorem occursTemporal : Temporal occursX := by
           | exact ⟨holdsH1at43, liveH1at43⟩
           | exact ⟨holdsHeAt44, liveHeAt44⟩
           | exact ⟨holds196At45, live196At45⟩
-          | exact ⟨holdsHpAt46, liveHpAt46⟩
           | exact ⟨holdsHkeyAt47, liveHkeyAt47⟩
           | exact ⟨holds500At48, live500At48⟩
     | access hh ee aa dd =>
@@ -120,7 +119,6 @@ theorem occursTemporal : Temporal occursX := by
         subst h1 <;> subst h2 <;>
         first
           | exact ⟨holdsHqQuar, liveHqat19⟩
-          | exact ⟨holdsHpAt46, liveHpAt46⟩
     | endCtx _ => cases huses
     | spawn _ _ _ => cases huses
     | join _ _ => cases huses
