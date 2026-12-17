@@ -96,14 +96,15 @@ def LosesAt (k base l : Nat) : Prop :=
   tr.op img l = some (.revoke base) ∨ tr.ends l k ∨ ∃ d, tr.thread l = some k ∧ tr.op img l = some (.switchDomain d)
 
 /-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
-    it otherwise): a step before `i` in the same start gave it the region, or `k` stopped there a thread that
-    held it (the regions of a thread forced out pass to the thread that stopped it, as A's handles pass to the
-    context that forces another out), and `k` has not lost it since. -/
+    it otherwise): a step before `i` in the same start gave it the region, or `k`'s stop of a thread took
+    effect there (`stopEnds`: the regions of a thread forced out pass to the thread that stopped it, as A's
+    handles pass to the context that forces another out, and only once it really stands still), and `k` has not lost it since. -/
 inductive HoldsWith : Nat → Nat → Nat → Bool → Prop where
   | given {k base i g : Nat} {w w' : Bool} : SHb tr img g i → ¬ CrashBetween tr g i → GivesWith tr img k base g w' →
       (w = true → w' = true) → (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) →
       HoldsWith k base i w
-  | stopped {k base i g j : Nat} {w : Bool} : SHb tr img g i → ¬ CrashBetween tr g i → tr.stops img g j →
+  | stopped {k base i g j : Nat} {w : Bool} {u : Thread} : SHb tr img g i → ¬ CrashBetween tr g i →
+      tr.stopEnds img g j k u →
       tr.thread g = some k → HoldsWith j base g w →
       (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) → HoldsWith k base i w
 
