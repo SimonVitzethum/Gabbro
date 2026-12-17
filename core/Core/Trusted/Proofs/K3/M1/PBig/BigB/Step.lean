@@ -34,37 +34,38 @@ theorem ctlLab_zero {t : TCtl} (h : ∀ e ∈ t.ctl, e.1 = 0) : t.ctlLab = 0 :=
 /-- A register write and advance keep the pc-indexed facts at the successor address. -/
 theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : r = 9 ∨ lb = 0) (hp : pd.view.pc ≤ pc + 1)
-    (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      (t.put r v lb).next.rel 6 = true ∧ (t.put r v lb).next.reg 6 < 2 ^ 64)
-    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
-      pc + 1 = pBigBase + 18) → (t.put r v lb).next.reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
+      (t.put r v lb).next.rel 6 = true ∧ (t.put r v lb).next.reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → (t.put r v lb).next.reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) → (t.put r v lb).next.reg 0 = 0)
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
       (t.put r v lb).next.reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ pc + 1) → (t.put r v lb).next.reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
+    (h0t : (pBigBase + 142 ≤ pc + 1) → (t.put r v lb).next.reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
       (t.put r v lb).next.reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
-      pc + 1 = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
-      pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
       (t.put r v lb).next.reg 3 = 0)
-    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
-      pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
-      pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
       (t.put r v lb).next.reg 3 = 1)
-    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
       (t.put r v lb).next.reg 5 = 1) :
     PBigPcFacts ({ (t.put r v lb).next with owed := some pd } : TCtl).pc
       { (t.put r v lb).next with owed := some pd } := by
@@ -107,37 +108,38 @@ theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
 /-- A release-flag write and advance keep the pc-indexed facts at the successor. -/
 theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : r = 9 ∨ lb = 0) (hr6 : r = 6) (hp : pd.view.pc ≤ pc + 1)
-    (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      (t.putRel r v lb).next.rel 6 = true ∧ (t.putRel r v lb).next.reg 6 < 2 ^ 64)
-    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
-      pc + 1 = pBigBase + 18) → (t.putRel r v lb).next.reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
+      (t.putRel r v lb).next.rel 6 = true ∧ (t.putRel r v lb).next.reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → (t.putRel r v lb).next.reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) → (t.putRel r v lb).next.reg 0 = 0)
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
       (t.putRel r v lb).next.reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ pc + 1) → (t.putRel r v lb).next.reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
+    (h0t : (pBigBase + 142 ≤ pc + 1) → (t.putRel r v lb).next.reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
       (t.putRel r v lb).next.reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
-      pc + 1 = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
-      pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
       (t.putRel r v lb).next.reg 3 = 0)
-    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
-      pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
-      pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
       (t.putRel r v lb).next.reg 3 = 1)
-    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
       (t.putRel r v lb).next.reg 5 = 1) :
     PBigPcFacts ({ (t.putRel r v lb).next with owed := some pd } : TCtl).pc
       { (t.putRel r v lb).next with owed := some pd } := by
@@ -179,42 +181,96 @@ theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
 /-- Advance alone keeps the pc-indexed facts at the successor address. -/
 theorem pcFacts_next {pc : Nat} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hp : pd.view.pc ≤ pc + 1)
-    (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      t.next.rel 6 = true ∧ t.next.reg 6 < 2 ^ 64)
-    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
-      pc + 1 = pBigBase + 18) → t.next.reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
+      t.next.rel 6 = true ∧ t.next.reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → t.next.reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) → t.next.reg 0 = 0)
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
       t.next.reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ pc + 1) → t.next.reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
+    (h0t : (pBigBase + 142 ≤ pc + 1) → t.next.reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
       t.next.reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
-      pc + 1 = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
-      pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
       t.next.reg 3 = 0)
-    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
-      pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
-      pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
       t.next.reg 3 = 1)
-    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
       t.next.reg 5 = 1) :
     PBigPcFacts ({ t.next with owed := some pd } : TCtl).pc
       { t.next with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   subst hpcEq
+  refine ⟨hlab, hcapLab, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
+    ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
+  · intro _
+    exact ⟨(t.cap 1).base, (t.cap 1).gen, (t.cap 1).write, handle_eta _, hcapall 1⟩
+  · intro _
+    exact ⟨(t.cap 1).base, (t.cap 1).gen, (t.cap 1).write, handle_eta _, hcapall 1⟩
+  · intro _
+    exact ⟨(t.cap 4).base, (t.cap 4).gen, (t.cap 4).write, handle_eta _, hcapall 4⟩
+  · intro _
+    exact ⟨(t.cap 2).base, (t.cap 2).gen, (t.cap 2).write, handle_eta _, hcapall 2⟩
+  · intro _
+    exact ⟨(t.cap 3).base, (t.cap 3).gen, (t.cap 3).write, handle_eta _, hcapall 3⟩
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
+
+/-- A jump keeps the pc-indexed facts at the jump target: only the address changes. -/
+theorem pcFacts_jump_next {k : Nat} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts t.pc t) (hp : pd.view.pc ≤ k)
+    (hrel6 : ((pBigBase + 119 ≤ k ∧ k ≤ pBigBase + 121) →
+      ({ t with pc := k } : TCtl).rel 6 = true ∧ ({ t with pc := k } : TCtl).reg 6 < 2 ^ 64) ∧
+      (k ≤ pBigBase + 123 → ({ t with pc := k } : TCtl).reg 6 < 2 ^ 64))
+    (h0z : (k ≤ pBigBase + 4 ∨ k = pBigBase + 28 ∨ k = pBigBase + 29) →
+      ({ t with pc := k } : TCtl).reg 0 = 0)
+    (h0s : ((pBigBase + 5 ≤ k ∧ k ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ k ∧ k ≤ pBigBase + 141)) → ({ t with pc := k } : TCtl).reg 0 = 512)
+    (h0t : (pBigBase + 142 ≤ k) → ({ t with pc := k } : TCtl).reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ k ∧ k ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ k ∧ k ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ k ∧ k ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ k ∧ k ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ k ∧ k ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ k ∧ k ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ k ∧ k ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ k ∧ k ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ k ∧ k ≤ pBigBase + 133))) →
+      ({ t with pc := k } : TCtl).reg 2 = 7)
+    (h30 : (((pBigBase + 35 ≤ k ∧ k ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ k ∧ k ≤ pBigBase + 45) ∨
+      k = pBigBase + 58 ∨ (pBigBase + 66 ≤ k ∧ k ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ k ∧ k ≤ pBigBase + 76) ∨ k = pBigBase + 84 ∨
+      k = pBigBase + 92 ∨ (pBigBase + 116 ≤ k ∧ k ≤ pBigBase + 118))) →
+      ({ t with pc := k } : TCtl).reg 3 = 0)
+    (h31 : (k = pBigBase + 95 ∨ k = pBigBase + 96 ∨ k = pBigBase + 97 ∨
+      k = pBigBase + 98 ∨ k = pBigBase + 99 ∨ k = pBigBase + 101 ∨
+      k = pBigBase + 102 ∨ k = pBigBase + 103 ∨ k = pBigBase + 104 ∨
+      k = pBigBase + 105) → ({ t with pc := k } : TCtl).reg 3 = 1)
+    (h5 : (k = pBigBase + 1 ∨ k = pBigBase + 2 ∨ k = pBigBase + 3 ∨
+      k = pBigBase + 140) → ({ t with pc := k } : TCtl).reg 5 = 1) :
+    PBigPcFacts ({ { t with pc := k } with owed := some pd } : TCtl).pc
+      { { t with pc := k } with owed := some pd } := by
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro _
