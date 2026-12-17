@@ -11,14 +11,16 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The facts about a code model at `p_big` that the B legs read (assignment
-  K3-BB1, as `MemFacts` at `p_mem`): the body elaborates at the 110 body
+  K3-BB1, as `MemFacts` at `p_mem`): the body elaborates at the 148 body
   addresses from `pBigBase` to the forms listed in `instrCases` — the branch
-  segment, the cryptographic segment, the allocation pairs and the remaining
-  one-form segments, ending in `stop` — every context enters at the base, no
-  context is an outside party and none is a device, and the declarations are
-  those of the header (`row 304` only, with the rows the code itself selects).
-  The classification theorems are stated over these facts alone, so they stand
-  when the text of `p_big` changes its header or its grant and share lines.
+  segment, the cryptographic segment with its failure blocks, the allocation
+  pairs each guarded by a status branch and a jump to the next segment, the
+  allocation that always fails, and the remaining segments, ending in `stop`
+  — every context enters at the base, no context is an outside party and none
+  is a device, and the declarations are those of the header (`row 304` only,
+  with the rows the code itself selects). The classification theorems are
+  stated over these facts alone, so they stand when the text of `p_big`
+  changes its header or its grant and share lines.
 -/
 
 /-- The facts about a code model at `p_big` that the B legs read. -/
@@ -32,111 +34,149 @@ structure PBigFacts (M : CodeModel) : Prop where
     (pc = pBigBase + 2 ∧ i = .arith .div 6 5 5) ∨
     (pc = pBigBase + 3 ∧ i = .arith .add 6 5 5) ∨
     (pc = pBigBase + 4 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 5 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 6 ∧ i = .alloc 2 0 0 2 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 7 ∧ i = .alloc 3 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 8 ∧ i = .crypto 1 (some 2) 3 none) ∨
-    (pc = pBigBase + 9 ∧ i = .wrap 1 3) ∨
-    (pc = pBigBase + 10 ∧ i = .free 1) ∨
-    (pc = pBigBase + 11 ∧ i = .free 2) ∨
-    (pc = pBigBase + 12 ∧ i = .free 3) ∨
-    (pc = pBigBase + 13 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 14 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 15 ∧ i = .free 1) ∨
-    (pc = pBigBase + 16 ∧ i = .const 0 0) ∨
-    (pc = pBigBase + 17 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 18 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 19 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 20 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 21 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 22 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 23 ∧ i = .load 3 1 3 .sc 0 1) ∨
-    (pc = pBigBase + 24 ∧ i = .free 1) ∨
-    (pc = pBigBase + 25 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 26 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 27 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 28 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 29 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 30 ∧ i = .swap 4 1 3 2 .sc 0 1) ∨
-    (pc = pBigBase + 31 ∧ i = .free 1) ∨
-    (pc = pBigBase + 32 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 33 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 34 ∧ i = .free 1) ∨
-    (pc = pBigBase + 35 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 36 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 37 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 38 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 39 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 40 ∧ i = .quarantine 1) ∨
-    (pc = pBigBase + 41 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 42 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 43 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 44 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 45 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 46 ∧ i = .erase 1) ∨
-    (pc = pBigBase + 47 ∧ i = .free 1) ∨
-    (pc = pBigBase + 48 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 49 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 50 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 51 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 52 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 53 ∧ i = .persist 1) ∨
-    (pc = pBigBase + 54 ∧ i = .free 1) ∨
-    (pc = pBigBase + 55 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 56 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 57 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 58 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 59 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 60 ∧ i = .protect 1) ∨
-    (pc = pBigBase + 61 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 62 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 63 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 64 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 65 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 66 ∧ i = .revoke 1) ∨
-    (pc = pBigBase + 67 ∧ i = .const 3 1) ∨
-    (pc = pBigBase + 68 ∧ i = .allocP 1 9 3 0 0) ∨
-    (pc = pBigBase + 69 ∧ i = .const 3 1) ∨
-    (pc = pBigBase + 70 ∧ i = .const 3 1) ∨
-    (pc = pBigBase + 71 ∧ i = .const 3 1) ∨
-    (pc = pBigBase + 72 ∧ i = .allocP 1 9 3 0 0) ∨
-    (pc = pBigBase + 73 ∧ i = .const 3 1) ∨
-    (pc = pBigBase + 74 ∧ i = .const 3 1) ∨
-    (pc = pBigBase + 75 ∧ i = .revoke 1) ∨
-    (pc = pBigBase + 76 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 77 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 78 ∧ i = .alloc 4 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 79 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 80 ∧ i = .const 3 0) ∨
-    (pc = pBigBase + 81 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 82 ∧ i = .store 4 3 2 .sc 0 1 none) ∨
-    (pc = pBigBase + 83 ∧ i = .ctEq 6 1 4) ∨
-    (pc = pBigBase + 84 ∧ i = .free 1) ∨
-    (pc = pBigBase + 85 ∧ i = .free 4) ∨
-    (pc = pBigBase + 86 ∧ i = .send 0 6 0 0 true none) ∨
-    (pc = pBigBase + 87 ∧ i = .const 5 7) ∨
-    (pc = pBigBase + 88 ∧ i = .const 6 0) ∨
-    (pc = pBigBase + 89 ∧ i = .hash 7 5 6) ∨
-    (pc = pBigBase + 90 ∧ i = .const 0 512) ∨
-    (pc = pBigBase + 91 ∧ i = .alloc 1 0 0 1 3 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 92 ∧ i = .const 2 7) ∨
-    (pc = pBigBase + 93 ∧ i = .mac 6 1 2 3) ∨
-    (pc = pBigBase + 94 ∧ i = .free 1) ∨
-    (pc = pBigBase + 95 ∧ i = .fence .sc) ∨
-    (pc = pBigBase + 96 ∧ i = .lock 0 0) ∨
-    (pc = pBigBase + 97 ∧ i = .lock 0 0) ∨
-    (pc = pBigBase + 98 ∧ i = .unlock 0) ∨
-    (pc = pBigBase + 99 ∧ i = .mark 0) ∨
-    (pc = pBigBase + 100 ∧ i = .require 0) ∨
-    (pc = pBigBase + 101 ∧ i = .const 5 1) ∨
-    (pc = pBigBase + 102 ∧ i = .assert 5) ∨
-    (pc = pBigBase + 103 ∧ i = .switchDomain 1) ∨
-    (pc = pBigBase + 104 ∧ i = .switchDomain 0) ∨
-    (pc = pBigBase + 105 ∧ i = .ask 0) ∨
-    (pc = pBigBase + 106 ∧ i = .take 1 0) ∨
-    (pc = pBigBase + 107 ∧ i = .msgPayload 2 1) ∨
-    (pc = pBigBase + 108 ∧ i = .send 0 2 0 0 false none) ∨
-    (pc = pBigBase + 109 ∧ i = .stop)
+    (pc = pBigBase + 5 ∧ i = .allocS 1 8 0 0 1 3 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 6 ∧ i = .branch 8 (pBigBase + 8)) ∨
+    (pc = pBigBase + 7 ∧ i = .jump (pBigBase + 22)) ∨
+    (pc = pBigBase + 8 ∧ i = .allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 9 ∧ i = .branch 8 (pBigBase + 11)) ∨
+    (pc = pBigBase + 10 ∧ i = .jump (pBigBase + 21)) ∨
+    (pc = pBigBase + 11 ∧ i = .allocS 3 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 12 ∧ i = .branch 8 (pBigBase + 14)) ∨
+    (pc = pBigBase + 13 ∧ i = .jump (pBigBase + 20)) ∨
+    (pc = pBigBase + 14 ∧ i = .crypto 1 (some 2) 3 none) ∨
+    (pc = pBigBase + 15 ∧ i = .wrap 1 3) ∨
+    (pc = pBigBase + 16 ∧ i = .free 1) ∨
+    (pc = pBigBase + 17 ∧ i = .free 2) ∨
+    (pc = pBigBase + 18 ∧ i = .free 3) ∨
+    (pc = pBigBase + 19 ∧ i = .jump (pBigBase + 22)) ∨
+    (pc = pBigBase + 20 ∧ i = .free 2) ∨
+    (pc = pBigBase + 21 ∧ i = .free 1) ∨
+    (pc = pBigBase + 22 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 23 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 24 ∧ i = .branch 8 (pBigBase + 26)) ∨
+    (pc = pBigBase + 25 ∧ i = .jump (pBigBase + 27)) ∨
+    (pc = pBigBase + 26 ∧ i = .free 1) ∨
+    (pc = pBigBase + 27 ∧ i = .const 0 0) ∨
+    (pc = pBigBase + 28 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 29 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 30 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 31 ∧ i = .branch 8 (pBigBase + 33)) ∨
+    (pc = pBigBase + 32 ∧ i = .jump (pBigBase + 38)) ∨
+    (pc = pBigBase + 33 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 34 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 35 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 36 ∧ i = .load 3 1 3 .sc 0 1) ∨
+    (pc = pBigBase + 37 ∧ i = .free 1) ∨
+    (pc = pBigBase + 38 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 39 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 40 ∧ i = .branch 8 (pBigBase + 42)) ∨
+    (pc = pBigBase + 41 ∧ i = .jump (pBigBase + 47)) ∨
+    (pc = pBigBase + 42 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 43 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 44 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 45 ∧ i = .swap 4 1 3 2 .sc 0 1) ∨
+    (pc = pBigBase + 46 ∧ i = .free 1) ∨
+    (pc = pBigBase + 47 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 48 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 49 ∧ i = .branch 8 (pBigBase + 51)) ∨
+    (pc = pBigBase + 50 ∧ i = .jump (pBigBase + 52)) ∨
+    (pc = pBigBase + 51 ∧ i = .free 1) ∨
+    (pc = pBigBase + 52 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 53 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 54 ∧ i = .branch 8 (pBigBase + 56)) ∨
+    (pc = pBigBase + 55 ∧ i = .jump (pBigBase + 60)) ∨
+    (pc = pBigBase + 56 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 57 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 58 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 59 ∧ i = .quarantine 1) ∨
+    (pc = pBigBase + 60 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 61 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 62 ∧ i = .branch 8 (pBigBase + 64)) ∨
+    (pc = pBigBase + 63 ∧ i = .jump (pBigBase + 69)) ∨
+    (pc = pBigBase + 64 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 65 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 66 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 67 ∧ i = .erase 1) ∨
+    (pc = pBigBase + 68 ∧ i = .free 1) ∨
+    (pc = pBigBase + 69 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 70 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 71 ∧ i = .branch 8 (pBigBase + 73)) ∨
+    (pc = pBigBase + 72 ∧ i = .jump (pBigBase + 78)) ∨
+    (pc = pBigBase + 73 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 74 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 75 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 76 ∧ i = .persist 1) ∨
+    (pc = pBigBase + 77 ∧ i = .free 1) ∨
+    (pc = pBigBase + 78 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 79 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 80 ∧ i = .branch 8 (pBigBase + 82)) ∨
+    (pc = pBigBase + 81 ∧ i = .jump (pBigBase + 86)) ∨
+    (pc = pBigBase + 82 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 83 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 84 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 85 ∧ i = .protect 1) ∨
+    (pc = pBigBase + 86 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 87 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 88 ∧ i = .branch 8 (pBigBase + 90)) ∨
+    (pc = pBigBase + 89 ∧ i = .jump (pBigBase + 94)) ∨
+    (pc = pBigBase + 90 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 91 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 92 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 93 ∧ i = .revoke 1) ∨
+    (pc = pBigBase + 94 ∧ i = .const 3 1) ∨
+    (pc = pBigBase + 95 ∧ i = .allocP 1 9 3 0 0) ∨
+    (pc = pBigBase + 96 ∧ i = .branch 9 (pBigBase + 98)) ∨
+    (pc = pBigBase + 97 ∧ i = .jump (pBigBase + 100)) ∨
+    (pc = pBigBase + 98 ∧ i = .const 3 1) ∨
+    (pc = pBigBase + 99 ∧ i = .const 3 1) ∨
+    (pc = pBigBase + 100 ∧ i = .const 3 1) ∨
+    (pc = pBigBase + 101 ∧ i = .allocP 1 9 3 0 0) ∨
+    (pc = pBigBase + 102 ∧ i = .branch 9 (pBigBase + 104)) ∨
+    (pc = pBigBase + 103 ∧ i = .jump (pBigBase + 107)) ∨
+    (pc = pBigBase + 104 ∧ i = .const 3 1) ∨
+    (pc = pBigBase + 105 ∧ i = .const 3 1) ∨
+    (pc = pBigBase + 106 ∧ i = .revoke 1) ∨
+    (pc = pBigBase + 107 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 108 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 109 ∧ i = .branch 8 (pBigBase + 111)) ∨
+    (pc = pBigBase + 110 ∧ i = .jump (pBigBase + 123)) ∨
+    (pc = pBigBase + 111 ∧ i = .allocS 4 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 112 ∧ i = .branch 8 (pBigBase + 114)) ∨
+    (pc = pBigBase + 113 ∧ i = .jump (pBigBase + 122)) ∨
+    (pc = pBigBase + 114 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 115 ∧ i = .const 3 0) ∨
+    (pc = pBigBase + 116 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 117 ∧ i = .store 4 3 2 .sc 0 1 none) ∨
+    (pc = pBigBase + 118 ∧ i = .ctEq 6 1 4) ∨
+    (pc = pBigBase + 119 ∧ i = .free 1) ∨
+    (pc = pBigBase + 120 ∧ i = .free 4) ∨
+    (pc = pBigBase + 121 ∧ i = .jump (pBigBase + 123)) ∨
+    (pc = pBigBase + 122 ∧ i = .free 1) ∨
+    (pc = pBigBase + 123 ∧ i = .send 0 6 0 0 true none) ∨
+    (pc = pBigBase + 124 ∧ i = .const 5 7) ∨
+    (pc = pBigBase + 125 ∧ i = .const 6 0) ∨
+    (pc = pBigBase + 126 ∧ i = .hash 7 5 6) ∨
+    (pc = pBigBase + 127 ∧ i = .const 0 512) ∨
+    (pc = pBigBase + 128 ∧ i = .allocS 1 8 0 0 1 3 (fun _ => some (0, 1)) false) ∨
+    (pc = pBigBase + 129 ∧ i = .branch 8 (pBigBase + 131)) ∨
+    (pc = pBigBase + 130 ∧ i = .jump (pBigBase + 134)) ∨
+    (pc = pBigBase + 131 ∧ i = .const 2 7) ∨
+    (pc = pBigBase + 132 ∧ i = .mac 6 1 2 3) ∨
+    (pc = pBigBase + 133 ∧ i = .free 1) ∨
+    (pc = pBigBase + 134 ∧ i = .fence .sc) ∨
+    (pc = pBigBase + 135 ∧ i = .lock 0 0) ∨
+    (pc = pBigBase + 136 ∧ i = .unlock 0) ∨
+    (pc = pBigBase + 137 ∧ i = .mark 0) ∨
+    (pc = pBigBase + 138 ∧ i = .require 0) ∨
+    (pc = pBigBase + 139 ∧ i = .const 5 1) ∨
+    (pc = pBigBase + 140 ∧ i = .assert 5) ∨
+    (pc = pBigBase + 141 ∧ i = .switchDomain 1) ∨
+    (pc = pBigBase + 142 ∧ i = .switchDomain 0) ∨
+    (pc = pBigBase + 143 ∧ i = .ask 0) ∨
+    (pc = pBigBase + 144 ∧ i = .take 1 0) ∨
+    (pc = pBigBase + 145 ∧ i = .msgPayload 2 1) ∨
+    (pc = pBigBase + 146 ∧ i = .send 0 2 0 0 false none) ∨
+    (pc = pBigBase + 147 ∧ i = .stop)
   outsideF : ∀ c, (M.decl p_big).outside c = false
   qlabelF : ∀ q, (M.decl p_big).qlabel q = 0
   protocolF : ∀ ch, (M.decl p_big).protocol ch = none

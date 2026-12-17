@@ -11,74 +11,83 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The remaining successor shapes of `p_big` over machine B (assignment K3-BB1,
-  step 1): an allocation (and its failure) with the written handle as a parameter,
-  a page allocation with its status write `(1 <<< 64)`-labelled at the exempt
-  register `9`, a domain switch clearing the control, a branch, a taken or untaken
-  answer, and a waiting lock that stays at its address. The register-range
-  hypotheses are discharged per segment as in `Step.lean`.
+  step 1): a reporting allocation (and its failure) with the written handle and
+  status value as parameters and the memory shape `shp` (`x.shapeAt i` at the
+  allocation) joined into the handle and status labels, a page allocation with
+  its status write at register `9`, a jump-shaped advance, a domain switch
+  clearing the control, a waiting lock that stays at its address. The
+  register-range hypotheses are discharged per segment as in `Step.lean`.
 -/
 
-
 /-- The successor control of an allocation of `p_big`: the handle register `k`
-    receives `capv`, the other registers stand, and the address advances. -/
-def allocSucc (t : TCtl) (k sz : Nat) (capv : Handle) (pc : Nat) : TCtl :=
+    receives `capv` at the label of the size joined with the open control and
+    the memory shape, the other registers stand, and the address advances. -/
+def allocSucc (t : TCtl) (k sz : Nat) (capv : Handle) (pc shp : Nat) : TCtl :=
   { t with
       cap := fun q => if q = k then capv else t.cap q,
-      capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
+      capLab := fun q => if q = k then joinLabel (joinLabel (t.lab sz) t.ctlLab) shp
+        else t.capLab q,
       pc := pc + 1 }
 
+/-- The successor control of a reporting allocation of `p_big`: `allocSucc` with
+    the status write `pv` to register `st` at the joined label. -/
+def allocSSucc (t : TCtl) (k st sz pv : Nat) (capv : Handle) (pc shp : Nat) : TCtl :=
+  (allocSucc t k sz capv pc shp).put st pv (joinLabel (joinLabel (t.lab sz) t.ctlLab) shp)
+
 /-- The successor control of a page allocation of `p_big`: `allocSucc` with the
-    status write to register `st` at label `1 <<< 64` joined with the open label. -/
-def allocPSucc (t : TCtl) (k pg st pv : Nat) (capv : Handle) (pc : Nat) : TCtl :=
-  (allocSucc t k pg capv pc).put st pv (joinLabel (1 <<< 64) t.ctlLab)
+    status write to register `st` at the joined label. -/
+def allocPSucc (t : TCtl) (k pg st pv : Nat) (capv : Handle) (pc shp : Nat) : TCtl :=
+  (allocSucc t k pg capv pc shp).put st pv (joinLabel (joinLabel (t.lab pg) t.ctlLab) shp)
 
 /-- An allocation and advance keep the pc-indexed facts at the successor address,
     for the handle `capv` the allocation writes (the created handle, or the empty
     handle when it fails). -/
-theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {pd : Pending}
-    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab sz) t.ctlLab = 0)
+theorem pcFacts_alloc_next {pc k sz shp : Nat} {capv : Handle} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc)
+    (hjoin : joinLabel (joinLabel (t.lab sz) t.ctlLab) shp = 0)
     (hcapv : capv.base < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
-    (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      (allocSucc t k sz capv t.pc).rel 6 = true ∧
-      (allocSucc t k sz capv t.pc).reg 6 < 2 ^ 64)
-    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
-      pc + 1 = pBigBase + 18) →
-      (allocSucc t k sz capv t.pc).reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      (allocSucc t k sz capv t.pc).reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ pc + 1) →
-      (allocSucc t k sz capv t.pc).reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      (allocSucc t k sz capv t.pc).reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
-      pc + 1 = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
-      pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      (allocSucc t k sz capv t.pc).reg 3 = 0)
-    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
-      pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
-      pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      (allocSucc t k sz capv t.pc).reg 3 = 1)
-    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      (allocSucc t k sz capv t.pc).reg 5 = 1) :
-    PBigPcFacts ({ allocSucc t k sz capv t.pc with owed := some pd } : TCtl).pc
-      { allocSucc t k sz capv t.pc with owed := some pd } := by
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
+      (allocSucc t k sz capv t.pc shp).rel 6 = true ∧
+      (allocSucc t k sz capv t.pc shp).reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → (allocSucc t k sz capv t.pc shp).reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) →
+      (allocSucc t k sz capv t.pc shp).reg 0 = 0)
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
+      (allocSucc t k sz capv t.pc shp).reg 0 = 512)
+    (h0t : (pBigBase + 142 ≤ pc + 1) →
+      (allocSucc t k sz capv t.pc shp).reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
+      (allocSucc t k sz capv t.pc shp).reg 2 = 7)
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
+      (allocSucc t k sz capv t.pc shp).reg 3 = 0)
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
+      (allocSucc t k sz capv t.pc shp).reg 3 = 1)
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
+      (allocSucc t k sz capv t.pc shp).reg 5 = 1) :
+    PBigPcFacts ({ allocSucc t k sz capv t.pc shp with owed := some pd } : TCtl).pc
+      { allocSucc t k sz capv t.pc shp with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   subst hpcEq
   have hcapR : ∀ R : Nat, ∃ b g w,
-      (allocSucc t k sz capv t.pc).cap R = ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
+      (allocSucc t k sz capv t.pc shp).cap R = ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
     intro R
     by_cases hRk : R = k
     · subst hRk
@@ -92,7 +101,7 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {pd : Pend
   refine ⟨hlab, ?_, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, ?_⟩
   · intro q
-    show (if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q) = 0
+    show (if q = k then joinLabel (joinLabel (t.lab sz) t.ctlLab) shp else t.capLab q) = 0
     by_cases hqk : q = k
     · subst hqk
       rw [if_pos rfl]
@@ -115,58 +124,58 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {pd : Pend
     exact hp
   · intro q
     obtain ⟨b, g, w, hcap, hb⟩ := hcapR q
-    show ((allocSucc t k sz capv t.pc).cap q).base < 2 ^ 64
+    show ((allocSucc t k sz capv t.pc shp).cap q).base < 2 ^ 64
     rw [hcap]
     exact hb
 
-/-- A page allocation and advance keep the pc-indexed facts at the successor:
-    the status write goes to the exempt register `9` with its `1 <<< 64` label. -/
-theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {pd : Pending}
-    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hst : st = 9)
-    (hjoin : joinLabel (t.lab pg) t.ctlLab = 0)
+/-- A reporting allocation and advance keep the pc-indexed facts at the successor:
+    the status write goes to register `st` at the joined label. -/
+theorem pcFacts_allocS_next {pc k st sz pv shp : Nat} {capv : Handle} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc)
+    (hjoin : joinLabel (joinLabel (t.lab sz) t.ctlLab) shp = 0)
     (hcapv : capv.base < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
-    (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
-      (allocPSucc t k pg st pv capv t.pc).rel 6 = true ∧
-      (allocPSucc t k pg st pv capv t.pc).reg 6 < 2 ^ 64)
-    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
-      pc + 1 = pBigBase + 18) →
-      (allocPSucc t k pg st pv capv t.pc).reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
-      (allocPSucc t k pg st pv capv t.pc).reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ pc + 1) →
-      (allocPSucc t k pg st pv capv t.pc).reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
-      (allocPSucc t k pg st pv capv t.pc).reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
-      pc + 1 = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
-      pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
-      (allocPSucc t k pg st pv capv t.pc).reg 3 = 0)
-    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
-      pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
-      pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
-      (allocPSucc t k pg st pv capv t.pc).reg 3 = 1)
-    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
-      (allocPSucc t k pg st pv capv t.pc).reg 5 = 1) :
-    PBigPcFacts ({ allocPSucc t k pg st pv capv t.pc with owed := some pd } : TCtl).pc
-      { allocPSucc t k pg st pv capv t.pc with
-        owed := some pd } := by
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
+      (allocSSucc t k st sz pv capv t.pc shp).rel 6 = true ∧
+      (allocSSucc t k st sz pv capv t.pc shp).reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → (allocSSucc t k st sz pv capv t.pc shp).reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) →
+      (allocSSucc t k st sz pv capv t.pc shp).reg 0 = 0)
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
+      (allocSSucc t k st sz pv capv t.pc shp).reg 0 = 512)
+    (h0t : (pBigBase + 142 ≤ pc + 1) →
+      (allocSSucc t k st sz pv capv t.pc shp).reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
+      (allocSSucc t k st sz pv capv t.pc shp).reg 2 = 7)
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
+      (allocSSucc t k st sz pv capv t.pc shp).reg 3 = 0)
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
+      (allocSSucc t k st sz pv capv t.pc shp).reg 3 = 1)
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
+      (allocSSucc t k st sz pv capv t.pc shp).reg 5 = 1) :
+    PBigPcFacts ({ allocSSucc t k st sz pv capv t.pc shp with owed := some pd } : TCtl).pc
+      { allocSSucc t k st sz pv capv t.pc shp with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   subst hpcEq
   have hcapR : ∀ R : Nat, ∃ b g w,
-      (allocPSucc t k pg st pv capv t.pc).cap R =
+      (allocSSucc t k st sz pv capv t.pc shp).cap R =
         ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
     intro R
     by_cases hRk : R = k
@@ -181,13 +190,15 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {pd
   refine ⟨?_, ?_, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, ?_⟩
   · intro q hq
-    show (if q = st then joinLabel (1 <<< 64) t.ctlLab else t.lab q) = 0
+    show (if q = st then joinLabel (joinLabel (t.lab sz) t.ctlLab) shp else t.lab q) = 0
     by_cases hqs : q = st
-    · exact (hq (hqs.trans hst)).elim
+    · subst hqs
+      rw [if_pos rfl]
+      exact hjoin
     · rw [if_neg hqs]
       exact hlab q hq
   · intro q
-    show (if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q) = 0
+    show (if q = k then joinLabel (joinLabel (t.lab sz) t.ctlLab) shp else t.capLab q) = 0
     by_cases hqk : q = k
     · subst hqk
       rw [if_pos rfl]
@@ -217,20 +228,124 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {pd
     exact hp
   · intro q
     obtain ⟨b, g, w, hcap, hb⟩ := hcapR q
-    show ((allocPSucc t k pg st pv capv t.pc).cap q).base < 2 ^ 64
+    show ((allocSSucc t k st sz pv capv t.pc shp).cap q).base < 2 ^ 64
     rw [hcap]
     exact hb
 
-/-- A domain switch past address `103` and advance keeps the pc-indexed facts:
+/-- A page allocation and advance keep the pc-indexed facts at the successor:
+    the status write goes to the exempt register `9`. -/
+theorem pcFacts_allocP_next {pc k pg st pv shp : Nat} {capv : Handle} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hst : st = 9)
+    (hjoin : joinLabel (joinLabel (t.lab pg) t.ctlLab) shp = 0)
+    (hcapv : capv.base < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
+      (allocPSucc t k pg st pv capv t.pc shp).rel 6 = true ∧
+      (allocPSucc t k pg st pv capv t.pc shp).reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → (allocPSucc t k pg st pv capv t.pc shp).reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) →
+      (allocPSucc t k pg st pv capv t.pc shp).reg 0 = 0)
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
+      (allocPSucc t k pg st pv capv t.pc shp).reg 0 = 512)
+    (h0t : (pBigBase + 142 ≤ pc + 1) →
+      (allocPSucc t k pg st pv capv t.pc shp).reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
+      (allocPSucc t k pg st pv capv t.pc shp).reg 2 = 7)
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
+      (allocPSucc t k pg st pv capv t.pc shp).reg 3 = 0)
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
+      (allocPSucc t k pg st pv capv t.pc shp).reg 3 = 1)
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
+      (allocPSucc t k pg st pv capv t.pc shp).reg 5 = 1) :
+    PBigPcFacts ({ allocPSucc t k pg st pv capv t.pc shp with owed := some pd } : TCtl).pc
+      { allocPSucc t k pg st pv capv t.pc shp with
+        owed := some pd } := by
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  subst hpcEq
+  have hcapR : ∀ R : Nat, ∃ b g w,
+      (allocPSucc t k pg st pv capv t.pc shp).cap R =
+        ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
+    intro R
+    by_cases hRk : R = k
+    · subst hRk
+      refine ⟨capv.base, capv.gen, capv.write, ?_, hcapv⟩
+      show (if R = R then capv else t.cap R) = ⟨capv.base, capv.gen, capv.write⟩
+      rw [if_pos rfl]
+    · refine ⟨(t.cap R).base, (t.cap R).gen, (t.cap R).write, ?_, hcapall R⟩
+      show (if R = k then capv else t.cap R) =
+        ⟨(t.cap R).base, (t.cap R).gen, (t.cap R).write⟩
+      rw [if_neg hRk]
+  refine ⟨?_, ?_, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
+    ?_, ?_, ?_, ?_, ?_, hmsg, ?_, ?_⟩
+  · intro q hq
+    show (if q = st then joinLabel (joinLabel (t.lab pg) t.ctlLab) shp else t.lab q) = 0
+    by_cases hqs : q = st
+    · exact (hq (hqs.trans hst)).elim
+    · rw [if_neg hqs]
+      exact hlab q hq
+  · intro q
+    show (if q = k then joinLabel (joinLabel (t.lab pg) t.ctlLab) shp else t.capLab q) = 0
+    by_cases hqk : q = k
+    · subst hqk
+      rw [if_pos rfl]
+      exact hjoin
+    · rw [if_neg hqk]
+      exact hcapLab q
+  · intro q hq
+    show (if q = st then false else t.rel q) = false
+    by_cases hqs : q = st
+    · subst hqs
+      rw [if_pos rfl]
+    · rw [if_neg hqs]
+      exact hrel q hq
+  · intro _
+    exact hcapR 1
+  · intro _
+    exact hcapR 1
+  · intro _
+    exact hcapR 4
+  · intro _
+    exact hcapR 2
+  · intro _
+    exact hcapR 3
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
+  · intro q
+    obtain ⟨b, g, w, hcap, hb⟩ := hcapR q
+    show ((allocPSucc t k pg st pv capv t.pc shp).cap q).base < 2 ^ 64
+    rw [hcap]
+    exact hb
+
+/-- A domain switch past address `141` and advance keeps the pc-indexed facts:
     the cleared control is empty and every range clause is vacuous or reads `0`. -/
 theorem pcFacts_cleared {pc : Nat} {t : TCtl} {pd : Pending}
-    (hpc : pBigBase + 103 ≤ pc) (hpcEq : pc = t.pc) (hp : pd.view.pc ≤ pc + 1) :
+    (hpc : pBigBase + 141 ≤ pc) (hpcEq : pc = t.pc) (hp : pd.view.pc ≤ pc + 1) :
     PBigPcFacts ({ t.cleared with owed := some pd } : TCtl).pc
       { t.cleared with owed := some pd } := by
   subst hpcEq
   have hsuccpc : ({ t.cleared with owed := some pd } : TCtl).pc = t.pc + 1 := rfl
   refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, ?_, fun _ _ => rfl,
-    fun h => absurd h (by omega), fun _ => rfl, fun h => absurd h (by omega),
+    ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩,
+    fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun _ => rfl, fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
