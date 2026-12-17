@@ -169,7 +169,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
 theorem indep_erasure : IndependentLeg 5 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact (h 2 _ rfl).2 _ (List.Mem.head _) rfl
+    exact (h 4 _ rfl).2 _ (List.Mem.head _) rfl
   · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
