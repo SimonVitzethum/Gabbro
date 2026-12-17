@@ -43,30 +43,30 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     refine inv_branch hu rfl rfl ?_ ?_
     · show (u.ctl 0).pc ≤ pBigBase + 3
       omega
-    · refine pBigPhase_intro (q := pBigBase + 3) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · exact hpcnew
-      · exact ended_convert hu.ended (by omega) (by omega)
-      · refine ⟨by omega, by omega, ?_⟩
-        intro c' hc'
-        exact pcRange_other hu hc'
-      · exact dom_convert hu.dom (by omega) (by omega)
-      · ⟨fun _ => hu.reg0.1 (by omega), fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
-      · fun h => absurd h (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
-      · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by omega)
-      · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
-      · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
-      · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
-      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+  · refine pBigPhase_intro (q := pBigBase + 3) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · hpcnew
+    · exact ended_convert hu.ended (by omega) (by omega)
+    · refine ⟨by omega, by omega, ?_⟩
+      intro c' hc'
+      exact pcRange_other hu hc'
+    · exact dom_convert hu.dom (by omega) (by omega)
+    · exact ⟨fun _ => hu.reg0.1 (by omega), fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega)⟩
+    · exact fun h => absurd h (by omega)
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+    · exact fun h => absurd h (by omega)
+    · exact fun _ => hu.askedCount (by omega)
+    · exact fun h => absurd h (by omega)
+    · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
+    · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
+    · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
+    · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 end Gabbro.Core.Goal.M1
