@@ -55,11 +55,11 @@ theorem filter_eq_self_of_all {α : Type} {p : α → Bool} {l : List α}
     the jump outstanding after the send's touch, also a transient run at `1`. -/
 def NextForm : BPhaseL → Ev → Prop
   | .p0 => fun e => e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ m, e = .recv 0 m) ∨
-      (∃ n cell w sc ds, e = .spec 0 0 n cell w sc ds) ∨ e = .crash
+      (∃ n cell w sc ds, e = .spec 0 3 n cell w sc ds) ∨ e = .crash
   | .ps1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
   | .ps2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
   | .pj1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨
-      (∃ n cell w sc ds, e = .spec 0 1 n cell w sc ds) ∨ e = .crash
+      (∃ n cell w sc ds, e = .spec 0 4 n cell w sc ds) ∨ e = .crash
   | .pj2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
 
 /-- One event step of a trim: with the successor in phase `φ₁` after the head event, the split at
