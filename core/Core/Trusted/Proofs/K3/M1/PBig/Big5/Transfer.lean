@@ -164,9 +164,9 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
               have hc0 : c = 0 := pBigForm_tick_ctx htick.1
               subst hc0
               rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl
-              cases hk
+              · cases hk
                 exact Or.inl ⟨d, rd, rfl⟩
-                  cases hk
+              · cases hk
                 exact Or.inr (Or.inl ⟨cell, w, rfl⟩)
             | some st0 =>
               have hemit : CEv.emit (some (.act c (some st0) vis d cell w rd)) =
@@ -179,14 +179,14 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
               have hc0 : c = 0 := pBigForm_tick_ctx htick.1
               subst hc0
               rcases (show k = 0 ∨ k = 1 ∨ k = 2 by omega) with rfl | rfl | rfl
-              cases hk
+              · cases hk
                 refine Or.inr (Or.inr (Or.inl ?_))
                 show PBigFormX h s.ref st0
                 exact hform _ (show st0 ∈ CEv.emit (some (.act 0 (some st0) vis d cell w rd)) by
                   rw [hemit]; exact List.mem_cons_self)
-                  cases hk
+              · cases hk
                 exact Or.inl ⟨d, rd, rfl⟩
-                  cases hk
+              · cases hk
                 exact Or.inr (Or.inl ⟨cell, w, rfl⟩)
           | env r =>
             have hemit : CEv.emit (some (.env r)) = [r] := rfl
