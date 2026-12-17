@@ -42,4 +42,15 @@ theorem test_jump_comp {b pc : Nat} (hkpc : pc = b + (94 + 3)) :
   intro tg he
   cases he
   exact Or.inr (Or.inr (by omega))
+theorem test_lock_alt {b pc : Nat} (hkpc : pc = b + (94 + 2)) :
+    (∀ r tg, Instr.branch 9 (b + 98) = .branch r tg →
+      (pc = b + 1 ∧ r = 5 ∧ tg = pc + 2) ∨
+      ((pc = b + 6 ∨ pc = b + 9 ∨ pc = b + 12 ∨ pc = b + 24 ∨ pc = b + 31 ∨
+        pc = b + 40 ∨ pc = b + 49 ∨ pc = b + 54 ∨ pc = b + 62 ∨ pc = b + 71 ∨
+        pc = b + 80 ∨ pc = b + 88 ∨ pc = b + 109 ∨ pc = b + 112 ∨ pc = b + 129) ∧
+        r = 8 ∧ tg = pc + 2) ∨
+      ((pc = b + 96 ∨ pc = b + 102) ∧ r = 9 ∧ tg = pc + 2)) := by
+  intro lk rk he
+  cases he
+  omega
 end Gabbro.Core.Goal.M1
