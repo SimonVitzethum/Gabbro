@@ -442,12 +442,12 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, Bool.false_eq_true,
         authMsg, ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
   · cases hexec
-    set d := h.dur (.jump 2) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 2)) with hd
+    set d := h.dur (.jump 5) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 5)) with hd
     set cell := h.timingCell (u.ref.dom 0) with hcell
-    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 2)
-      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := 2 })
-        (.jump 2)) with hw
+    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 5)
+      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := 5 })
+        (.jump 5)) with hw
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))),
       allowed_emit_sessGen (outFirst := outFirst) (u := u) ?_⟩
