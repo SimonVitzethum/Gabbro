@@ -240,6 +240,10 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
     | outsideOffer _ _ _ _ =>
         simp only [S.SEv.thread] at h2
         cases h2
+    | stopNow hk _ _ _ =>
+        simp only [S.SEv.thread, Option.some.injEq] at h2
+        rw [h2, hnone] at hk
+        cases hk
   · rcases h2 with herr | hprobe | hpeek | hmid
     · rcases error10_cases (s := s) herr with ⟨a, v, rfl⟩ | ⟨k, r, v, rfl⟩
       · cases hss with
