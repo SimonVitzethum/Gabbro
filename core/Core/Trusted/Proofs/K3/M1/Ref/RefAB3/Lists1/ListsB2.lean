@@ -389,6 +389,7 @@ theorem recvCount3_of {x : Execution}
 theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r8 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 29 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -417,7 +418,9 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rowsHold_printHeader hE (fun d hd => absurd hd List.not_mem_nil) r8_textOk r8_ne hplat
       hblind hholds hrow hos
   refine ⟨r8, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], r8_wellFormed,
-    hrowsH, (hholds 3 List.mem_cons_self), xAsk8, execsB_ask8 hE hdur htouch tcell hmcaE houtall, ?_⟩
+    hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xAsk8,
+    execsB_ask8 hE hdur htouch tcell hmcaE houtall, ?_⟩
   intro hg
   have h29 : AskOnce xAsk8 := hg
   have hle := h29 3 0 0 rfl
@@ -437,6 +440,7 @@ theorem k3m1_nv230_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem k3m1_nv230_j30 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r6 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 30 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -465,7 +469,9 @@ theorem k3m1_nv230_j30 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rowsHold_printHeader hE (fun d hd => absurd hd List.not_mem_nil) r6_textOk r6_ne hplat
       hblind hholds hrow hos
   refine ⟨r6, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], r6_wellFormed,
-    hrowsH, (hholds 3 List.mem_cons_self), xSpawn6, execsB_spawn6 hE hdur htouch tcell hmcaE houtall, ?_⟩
+    hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xSpawn6,
+    execsB_spawn6 hE hdur htouch tcell hmcaE houtall, ?_⟩
   intro hg
   have h30 : SpawnsConfined xSpawn6 (M.decl r6).device := hg
   obtain ⟨hsp, -, -⟩ := h30

@@ -22,6 +22,7 @@ open Gabbro.Core.Goal.M1.RefAB
 theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB7 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 20 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, hwallE, htcellE,
       _, hmcaE, hholds⟩ :=
@@ -409,7 +410,8 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi hout =>
         absurd hout (by rw [houtall c]; exact Bool.false_ne_true))
   refine ⟨rB7, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB7_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xClkB7, hexecs, ?_⟩
+    rB7_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xClkB7, hexecs, ?_⟩
   intro hg
   have h20 : StoresWithinLabel xClkB7 := hg
   have hcell : xClkB7.CellLabel ⟨0, 0, true⟩ 0 :=

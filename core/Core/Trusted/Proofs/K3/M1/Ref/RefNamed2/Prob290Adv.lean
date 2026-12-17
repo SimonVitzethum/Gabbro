@@ -304,8 +304,9 @@ theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
 theorem k3m1_nv290_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290x = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 2 ∧
+      h.cpuFaults = false ∧
       ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 := by
-  obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
+  obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
   have hrows : M.rowsHold r290x h0 :=
     rowsHold_r290 (r290x_rowsOf hE) (r290x_os (M := M)) hplat hholds hblindH
   have hends : (M.decl r290x).ends = [] := by
@@ -334,7 +335,7 @@ theorem k3m1_nv290_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have honly : ProbOnly (M.decl r290x) 2 :=
     ⟨fun _ => hends, fun _ => ht, fun hk => (hk rfl).elim, fun _ => hpv, fun _ => hg⟩
   refine ⟨r290x, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r290x_wellFormed, hrows, honly, ?_⟩
+    r290x_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   obtain ⟨-, hpos⟩ := hPG
   obtain ⟨-, -, hexpB, -, -⟩ := hpos (actAdv290 (M := M) (t := r290x) h0 (M.init r290x))
