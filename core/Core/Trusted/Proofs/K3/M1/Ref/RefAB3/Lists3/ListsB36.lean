@@ -490,18 +490,35 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · obtain ⟨hz1, hzw, hzi⟩ := hz
       rcases hz1 with hz1 | hz1
       · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, hez, -, -, -⟩ := hz1
-        interval_cases z <;>
-          first
-            | (rw [show xEraseB13.event 11 = some tickEvN from rfl] at hez
-               simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hez)
-            | (rw [show xEraseB13.event 12 = some touchEvN from rfl] at hez
-               simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
+        have hz1' : 10 < z := ofList_wellFormed_any.hbForward 10 z hzw
+        have hc := evsEraseB13_cases hez
+        rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+        · simp only [tickEvN, reduceCtorEq] at hcase
+        · simp only [touchEvN, reduceCtorEq] at hcase
+        · omega
+        · simp only [tickEvN, reduceCtorEq] at hcase
+        · simp only [touchEvN, reduceCtorEq] at hcase
+        · simp only [tickEvN, reduceCtorEq] at hcase
+        · simp only [touchEvN, reduceCtorEq] at hcase
+        · simp only [clockEvB13, reduceCtorEq] at hcase
+        · simp only [tickEvN, reduceCtorEq] at hcase
+        · simp only [touchEvN, reduceCtorEq] at hcase
+        · simp only [storeEvB13, reduceCtorEq] at hcase
+        · simp only [tickEvN, reduceCtorEq] at hcase
+        · simp only [touchEvN, reduceCtorEq] at hcase
+        · simp only [switchEvB13, reduceCtorEq] at hcase
+        · simp only [tickEvN, reduceCtorEq] at hcase
+        · simp only [touchEvN, reduceCtorEq] at hcase
       · obtain ⟨v, hfault, -⟩ := hz1
         have hfev : xEraseB13.event z = some (.fault 512 v) := hfault
-        interval_cases z <;>
-          simp only [show xEraseB13.event 11 = some tickEvN from rfl,
-            show xEraseB13.event 12 = some touchEvN from rfl, tickEvN, touchEvN,
-            Option.some.injEq, reduceCtorEq] at hfev
+        have hc := evsEraseB13_cases hfev
+        rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+          simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
+            reduceCtorEq] at hcase
   · obtain ⟨hcrash, -⟩ := hright
     obtain ⟨k, hkcrash, -, -⟩ := hcrash
     exact hnoCrash hkcrash

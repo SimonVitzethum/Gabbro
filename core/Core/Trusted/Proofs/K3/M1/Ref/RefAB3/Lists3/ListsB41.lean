@@ -107,7 +107,7 @@ theorem raceB14_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEv16, Ev.alloc.injEq] at hcase
-    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
     exact ⟨rfl, rfl, rfl⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
