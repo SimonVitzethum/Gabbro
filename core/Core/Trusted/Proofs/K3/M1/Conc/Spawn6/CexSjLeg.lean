@@ -126,7 +126,7 @@ theorem sjCex_witness :
       M.execsB p_spawnjoin { h with isolated := fun _ => false, wall := h.wall } xSjCex ∧
       h.faults = false ∧ h.cpuFaults = false := by
   obtain ⟨h, hplat, hfault, hcpu, -, hblind, -, -, -, -, -, -, hdur, htouch, -, htcell,
-    -, hmca, -⟩ := refHwExists
+    -, hmca, hholds⟩ := refHwExists
   have hE0 : M0.elaborate = elaborateText := rfl
   have hrows : M0.rowsHold p_spawnjoin h := by
     apply rowsHold_of _ hplat
@@ -135,9 +135,13 @@ theorem sjCex_witness :
     · intro i hi
       rw [pSpawnJoin_rowsOf hE0] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hcpu
       · exact hfault
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))))))
   refine ⟨M0, h, hE0, hrows, ?_, hfault, hcpu⟩
   apply sjCex_execsB hE0
   · intro ins w v

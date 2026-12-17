@@ -46,7 +46,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) ∧
     h.wall = (fun tl => tl.foldl (fun acc p => acc + p.2) 0) ∧
     h.timingCell = (fun _ => 0) ∧ h.confined = (fun _ => true) ∧ h.mca = false ∧
-    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h := by
+    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
@@ -55,7 +55,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
       cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
       iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
       specWindow := 0, timingCell := fun _ => 0, confined := fun _ => true,
-      mca := false } with hhdef
+      mca := false, imageIntact := true } with hhdef
   refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, ?_⟩
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
@@ -65,7 +65,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     exact Nat.le_refl _
   · intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rfl
     · refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
         fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
@@ -74,6 +74,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     · exact rfl
     · exact rfl
     · exact ⟨rfl, by show (512 : Nat) ≠ 0; omega, rfl⟩
+    · exact rfl
 
 /-- Overwriting the fault, crash, atomicity, confinement and blind-host fields of a
     hardware choice keeps its platform duties. -/
