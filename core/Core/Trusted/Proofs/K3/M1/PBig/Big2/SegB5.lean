@@ -203,7 +203,9 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   refine ⟨?_, ?_⟩
-  · exact inv_freeStep hu rfl rfl hpcge hphase
+  exact inv_freeStep hu rfl rfl hpcge (by
+    obtain ⟨-, cell, hcellEq, -, hgenEq⟩ := husablek
+    exact ⟨cell, hcellEq, hgenEq.symm⟩) hphase
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
