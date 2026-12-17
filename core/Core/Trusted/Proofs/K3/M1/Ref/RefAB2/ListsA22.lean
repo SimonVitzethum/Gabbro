@@ -62,7 +62,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hem1 : emitted CEv.emit es1 =
       [(.tick 0 dC false),
           (.touch 0 cellC wC),
-          (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false),
+          (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false 0),
           (.tick 0 dA (Instr.allocS 1 7 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival),
           (.touch 0 cellA wA),
           (.tick 0 dBr (Instr.branch 7 5).readsArrival),
@@ -90,7 +90,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (.touch 1 cellS1 wS1),
           (.tick 0 dJ (Instr.jump 14).readsArrival),
           (.touch 0 cellJ wJ),
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0),
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0),
           (.tick 0 dS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival),
           (.touch 0 cellS0 wS0)] := rfl
   have hlen2 : (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
@@ -177,7 +177,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have h24 : (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
         wJ visS0 dS0 cellS0 wS0)))[26]? =
-      some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩ none dS0) := by
+      some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0) := by
     rw [hrun, hem1, hem2]
     rfl
   have stepHb_lt' : ∀ i j, StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
@@ -208,7 +208,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rcases hs with
         ⟨c, c', l, r, hi, hj, -⟩ | ⟨c, c', d, s, hi, hj, -⟩ | ⟨c, c', hi, hj, -⟩ |
         ⟨⟨s, hi⟩, hj⟩ | ⟨hi, s, hj⟩ | ⟨c, q, m, hi, hj, -⟩ |
-        ⟨c, cap, d, b, s, a, asz, hi, -, -, -, -, -, -⟩ | ⟨c, c', l, hi, hj⟩ |
+        ⟨c, cap, d, shp, b, s, a, asz, hi, -, -, -, -, -, -⟩ | ⟨c, c', l, hi, hj⟩ |
         ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hrel, -, -, -, -, -⟩ |
         ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ <;>
         first
@@ -234,7 +234,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hlt := stepHb_lt' _ _ hhb
     omega
   exact h10.1 21 26 (Or.inl ⟨1, ⟨0, 0, true⟩, ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩, none, dS1,
-    0, ⟨0, 0, true⟩, ⟨0, .write, 0, .na, 1, none, 1, 0, 1 <<< 64⟩, none, dS0,
+    0, ⟨0, 0, true⟩, ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩, none, dS0,
     h19, h24, ⟨rfl, show (1 : Nat) ≠ 0 by omega, Or.inl rfl⟩, Or.inl rfl, hno19, hno24⟩)
 
 end Gabbro.Core.Goal.M1.RefAB2
