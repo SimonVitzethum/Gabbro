@@ -170,7 +170,7 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     have hpcgeF : (u.ctl 0).pc ≤ ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc := by omega
-    refine ⟨inv_allocSFailStepGen hu rfl rfl hpcgeF hlbF hphaseF, ?_⟩
+    refine ⟨inv_allocSFailStepGen (label := 0) (kind := 0) (purpose := 0) (layout := fun _ => some (0, 1)) (execFlag := false) hu rfl rfl hpcgeF hlbF hphaseF, ?_⟩
     intro stt hstt
     simp only [Option.some.injEq] at hstt
     subst hstt
