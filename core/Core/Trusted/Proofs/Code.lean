@@ -131,7 +131,6 @@ theorem Exec.allocS_lab_status_zero {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl}
         (joinLabel (l.lab size) l.ctlLab))) l') :
     l'.lab st = 0 := by
   cases h
-  unfold Ctl.set upd
-  rw [if_pos rfl, hctl, hlab, hshape]
+  simp only [Ctl.set, upd, hctl, hlab, hshape, joinLabel]
 
 end Gabbro.Core.Ref
