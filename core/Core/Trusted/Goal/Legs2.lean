@@ -81,8 +81,9 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
     secret-free, so that direction asks for no `SecretsZero` of the answering trace. -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
-    (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
-    (M.readOf p tr').lowInputs (M.decl p).outside h.wall h.isolated ℓ = (M.readOf p tr).lowInputs (M.decl p).outside
+    (M.readOf p tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+    (M.readOf p tr').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ = (M.readOf p t
+      r).lowInputs (M.decl p).outside (M.decl p).clearance
       h.wall h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
     (M.readOf p tr').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
@@ -93,8 +94,9 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
     enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr' = enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr ∧
     (∀ z, Trace (M.step p h) (M.init p) z → (∃ suf, tr ++ suf = z) → ∃ z', Trace (M.step p h) (M.init p) z' ∧ (∃ suf',
       tr' ++ suf' = z') ∧
-      (M.readOf p z').SecretsZero (M.decl p).outside ℓ ∧
-      (M.readOf p z').lowInputs (M.decl p).outside h.wall h.isolated ℓ = (M.readOf p z).lowInputs (M.decl p).outside
+      (M.readOf p z').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+      (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ = (M.readOf p z
+        ).lowInputs (M.decl p).outside (M.decl p).clearance
         h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
       (M.readOf p z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
@@ -104,7 +106,8 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
         p) (M.decl p) h (M.init p) ℓ z) ∧
     (∀ z', Trace (M.step p h) (M.init p) z' → (∃ suf', tr' ++ suf' = z') → ∃ z, Trace (M.step p h) (M.init p) z ∧ (∃
       suf, tr ++ suf = z) ∧
-      (M.readOf p z').lowInputs (M.decl p).outside h.wall h.isolated ℓ = (M.readOf p z).lowInputs (M.decl p).outside
+      (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ = (M.readOf p z
+        ).lowInputs (M.decl p).outside (M.decl p).clearance
         h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
       (M.readOf p z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
@@ -117,14 +120,14 @@ noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : 
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
   ((M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
     h.isolated ℓ, sharedSeen h tr, enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr, (M.readOf p tr).lowInputs
-    (M.decl p).outside h.wall h.isolated ℓ)
+    (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ)
 /-- What the observer at `ℓ` sees of a B chain: timed observations, shared timing cells, enabled changes, inputs. -/
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
   ((lastExec (M.initDom p) hs).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
     (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall, enabledChangesB
     (M.execsB p h) (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs, (lastExec (M.initDom p) hs).lowInputs (M.decl
-    p).outside h.wall h.isolated ℓ)
+    p).outside (M.decl p).clearance h.wall h.isolated ℓ)
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
 /-- The guarantees of the A run taking `es`. -/
@@ -169,17 +172,13 @@ def bBuiltIn : List Nat := [0, 3, 10, 17, 18]
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
   let d := M.decl p
-  [x.WellFormed, Spatial x, Temporal x, Gabbro.Core.Axiomatic.Disjoint x, Gabbro.Core.Axiomatic.RaceFree x,
-   Gabbro.Core.Axiomatic.Current x, NoLeak x, Confined x, Gabbro.Core.Axiomatic.LockDiscipline x,
-   Gabbro.Core.Axiomatic.AskProvenance x, Gabbro.Core.Axiomatic.ConstTime x d.constDuration,
-   Gabbro.Core.Axiomatic.NoDownFlow x, CryptoHygiene x, Gabbro.Core.Axiomatic.Erasure x d.outside,
-   Gabbro.Core.Axiomatic.BudgetsMet x d.budget, Gabbro.Core.Axiomatic.Required x,
-   Gabbro.Core.Axiomatic.CrashConsistent x d.recover, LockExclusive x, ReadsFromReal x, MemoryWithin x d.memLimit,
-   StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside d.clearance,
-   SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
-   x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x,
-     ErasesOrdered x,
-   Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
+  GuaranteeList x d.constDuration d.budget d.recover d.outside ++
+  [MemoryWithin x d.memLimit, StoresWithinLabel x, ClausesKept x,
+    Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside d.clearance, SharesConfined x,
+    HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
+    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device,
+    LockRanked x, ErasesOrdered x,
+    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 /-- Progress on an infinite run with finitely many faults and crashes. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
@@ -196,7 +195,7 @@ def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
       ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
       (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ M.step p h u' (some (.act c (some r) v d cell w rd)) t
         ∧
-      r.synchronizes (M.decl p).outside = true ∧ r.givesFresh u'.ref
+      r.synchronizes (fun d => (M.decl p).outside d && !deviceCtx p d) = true ∧ r.givesFresh u'.ref
 /-- A reference step without duration and the indices of other events it names (the ideal run reorders). -/
 def Step.untimed : Step → Step
   | .alloc c base size label kind purpose _ layout exec shp => .alloc c base size label kind purpose 0 layout exec shp

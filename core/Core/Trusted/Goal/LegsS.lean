@@ -107,7 +107,7 @@ def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
       ps.length w (state t) (label t) (state (t + 1))) ∧
     (∀ s, t0 ≤ s → s < m → ¬ Broken w ps.length label s) ∧
     (∀ s, s < m → Broken w ps.length label s → s < t0) ∧
-    (t0 = 0 ∨ Broken w ps.length label (t0 - 1)) ∧ g ≠ [] ∧
+    (t0 = 0 ∨ Broken w ps.length label (t0 - 1)) ∧ t0 ≤ m ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
       WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 (state m p.1) p.2
 

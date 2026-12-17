@@ -137,7 +137,8 @@ def Execution.cellsAt (x : Execution) : Nat → Nat → Option (Nat × Nat × Ce
   | i + 1 => fun b => Execution.cellsStep (x.event i) (x.cellsAt i) b
 
 /-- The label of the memory shape before event `i`: the union of the `shape` fields of the allocation and free
-    events with index below `i` (outside parties and hardware contribute 0, as their events carry 0). Whether a
+    events with index below `i` (an outside party's allocation contributes the label of its cell, which is its
+    clearance, as on A; hardware contributes 0). Whether a
     further allocation fits depends on the memory shape, so an allocation's status register carries this label. -/
 def Execution.shapeAt (x : Execution) : Nat → Nat
   | 0 => 0
@@ -145,12 +146,6 @@ def Execution.shapeAt (x : Execution) : Nat → Nat
       | some (.alloc _ _ _ _ _ _ _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.free _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | _ => x.shapeAt i
-
-/-- The cell `(base, gen)` blocks a new allocation at event `i`: it is recorded there and not freed (quarantined and
-revoked cells block, as in A, where only a free
-    or a crash releases a base). -/
-def Execution.BlockedAt (x : Execution) (base gen i : Nat) : Prop :=
-  ∃ sz st, x.cellsAt i base = some (sz, gen, st) ∧ st ≠ CellState.freed
 
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended, revoked, protected, the context
 ends or is forced out, or the machine crashes

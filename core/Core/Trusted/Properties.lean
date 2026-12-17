@@ -338,14 +338,19 @@ def toctouFreeAt (s : State) : Step → Prop
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 
-/-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation a
-    context of the program created (one that is started: an outside party is never started; memory
+/-- Leak freedom of linear resources: when a context ends or changes its domain it holds no handle to a live
+    allocation a context of the program created (one that is started: an outside party is never started; memory
     the outside provided is the outside's to take back), no lock and no outstanding ticket, so every
     such allocation was freed, quarantined or granted away and no successor waits on the dead
     context. When a context is forced out, its handles pass to the context forcing it out; the
-    clause checks only that it holds no lock and no outstanding ticket. -/
+    clause checks only that it holds no lock and no outstanding ticket. A domain change loses the
+    context's handles as an end does, so it owes the same clause. -/
 def leakFreeAt (s : State) : Step → Prop
   | .endCtx c =>
+      (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
+      (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
+  | .switchDomain c _ =>
       (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)

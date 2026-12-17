@@ -33,17 +33,20 @@ def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
         (x.LiveAt i base gen ∨ a = i) ∧ ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
-/-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or the top label
-    (`1 <<< 64`) when no event created a cell of its generation at its base, as on A (`cellLabel`): a
-    stale or empty handle names no cell of its generation, so what it touches is labelled as by nothing
-    known, never by zero. -/
-def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
-  (∃ a size owner kind purpose, x.Created a h.base size h.gen owner lb kind purpose) ∨
-  ((∀ a size owner l kind purpose, ¬ x.Created a h.base size h.gen owner l kind purpose) ∧ lb = 1 <<< 64)
+/-- `lb` is the label of the cell of handle `h` at index `i`: the label its creation gave it when that
+    creation is the current cell version at `i` (the recorded cell at its base then has its generation and
+    is not freed), or the top label (`1 <<< 64`) otherwise, as on A (`cellLabel`): a stale, freed or empty
+    handle names no current cell of its generation, so what it touches is labelled as by nothing known,
+    never by the label of a cell of another generation at the same base. -/
+def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop :=
+  (∃ a size owner kind purpose st, x.Created a h.base size h.gen owner lb kind purpose ∧
+    x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed) ∨
+  ((∀ a size owner l kind purpose st, ¬ (x.Created a h.base size h.gen owner l kind purpose ∧
+    x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed) ∧ lb = 1 <<< 64)
 
 /-- No write stores data of a higher label than the label of its cell. -/
 def StoresWithinLabel (x : Execution) : Prop :=
-  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → Flows e.label lb
+  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
 key leaves only by wrap), and every cell that
@@ -55,7 +58,7 @@ key leaves only by wrap), and every cell that
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
     outside d = true → (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
-      (∀ lb, x.CellLabel h lb → Flows lb (clearance d)) ∧
+      (∀ lb, x.CellLabel i h lb → Flows lb (clearance d)) ∧
       (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
         h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧
