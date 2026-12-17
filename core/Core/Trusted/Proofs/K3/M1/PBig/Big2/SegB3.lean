@@ -87,7 +87,9 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       · exact fun h => absurd h (by omega)
       · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega),
           fun h => absurd h (by omega), ?_, fun h => absurd h (by omega)⟩
-        have h2 : (pBigBase + 11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17) := by omega
+        have h2 : (pBigBase + 11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17) := by
+          rw [hpc]
+          exact ⟨Nat.le_refl _, Nat.add_le_add_left (by decide) _⟩
         exact fun _ => hu.capLive1.2.2.2.1 (Or.inl h2)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
