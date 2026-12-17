@@ -260,8 +260,8 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         rw [hpc'] at hbad
         rcases hbad with hbad | hbad | hbad | hbad <;> omega
       · intro hle
-        obtain ⟨hle1, -⟩ := hle
-        rw [hpc'] at hle1
+        obtain ⟨-, hle2⟩ := hle
+        rw [hpc'] at hle2
         omega
       · intro hle
         rw [hpc'] at hle
@@ -406,7 +406,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_,
-          hpc⟩))))))))))))))), ?_⟩
+          hpc⟩)))))))))))))))), ?_⟩
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
         exact hpcOther c hc
