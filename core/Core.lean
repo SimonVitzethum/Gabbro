@@ -123,6 +123,7 @@ public import Core.Trusted.Proofs.AB.Agree.Life
 public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Memory
 public import Core.Trusted.Proofs.AB.Agree.Held
+public import Core.Trusted.Proofs.AB.NoLeakCells
 public import Core.Trusted.Proofs.AB.Agree.NoLeak
 public import Core.Trusted.Proofs.AB.Agree.CryptoFacts
 public import Core.Trusted.Proofs.AB.Agree.Crypto
