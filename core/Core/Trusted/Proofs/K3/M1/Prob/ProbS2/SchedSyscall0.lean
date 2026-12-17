@@ -195,7 +195,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hrax0]
           exact hos.inputsFree 0 t.args _ _ _ r0 d [] []
             (by simp only [hinput0, Option.isSome_some]) hans0
-            (by omega) (Or.inr rfl)
+            (by omega) (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
       · have hpick : schedPick (M.simage p_ends) os hw hos 999 privA h =
             (some (.offer 0 (t.reg .rax)),
               { S.lastS os h with offer := (0, t.reg .rax) :: (S.lastS os h).offer }) := by
