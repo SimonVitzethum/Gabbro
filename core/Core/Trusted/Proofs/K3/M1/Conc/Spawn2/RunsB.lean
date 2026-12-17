@@ -20,25 +20,25 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The control invariant of a context-`0`-shaped thread of `p_spawnjoin`: register `0` holds
-    `1` exactly away from address `1`, every other register, label, flag, handle and message
+    `1` exactly away from address `4`, every other register, label, flag, handle and message
     register is empty and zero, no open branch, and the program counter and the owed tick and
     touch are those of the instructions of the program. -/
 def SjBInv0 (t : TCtl) : Prop :=
-  (∀ r, t.reg r = if r = 0 ∧ (t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨
-      t.pc = 13 ∨ t.pc = 15 ∨ t.pc = 13) then 1 else 0) ∧
+  (∀ r, t.reg r = if r = 0 ∧ (t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨
+      t.pc = 10 ∨ t.pc = 12 ∨ t.pc = 13) then 1 else 0) ∧
   (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.owed = none ∧ (t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨
-      t.pc = 13 ∨ t.pc = 15 ∨ t.pc = 13)) ∨
+  ((t.owed = none ∧ (t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨
+      t.pc = 10 ∨ t.pc = 12 ∨ t.pc = 13)) ∨
    (∃ p, t.owed = some p ∧ p.ticked = false ∧
      ((p.ins = .const 0 1 ∧ t.pc = 5) ∨
-      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 9 ∨ t.pc = 11 ∨ t.pc = 13 ∨ t.pc = 13)) ∨
+      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 6 ∨ t.pc = 8 ∨ t.pc = 10 ∨ t.pc = 13)) ∨
       (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .join 0 ∧ t.pc = 9) ∨
       (p.ins = .jump 12 ∧ t.pc = 12))) ∨
    (∃ p, t.owed = some p ∧ p.ticked = true ∧
      ((p.ins = .const 0 1 ∧ t.pc = 5) ∨
-      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 9 ∨ t.pc = 11 ∨ t.pc = 13 ∨ t.pc = 13)) ∨
+      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 6 ∨ t.pc = 8 ∨ t.pc = 10 ∨ t.pc = 13)) ∨
       (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .join 0 ∧ t.pc = 9) ∨
       (p.ins = .jump 12 ∧ t.pc = 12))))
 
@@ -50,23 +50,23 @@ def SjAllowedB0Ev (c : Ctx) (e : Ev) : Prop :=
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
   ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
-    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 10)
+    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 13)
 
 /-- The starting control of a context-`0`-shaped thread of `p_spawnjoin` keeps the
-    invariant at address `1` under a model pinning (every context enters at `1` except
+    invariant at address `4` under a model pinning (every context enters at `4` except
     context `1`, whose entry is its stop). -/
 theorem sjBInv0_init {M : CodeModel} (hE : M.elaborate = elaborateText) {c : Ctx}
     (hc : c ≠ 1) : SjBInv0 (TCtl.init (M.code p_spawnjoin) c) := by
-  have hentry : (M.code p_spawnjoin).entry c = 1 := by
+  have hentry : (M.code p_spawnjoin).entry c = 4 := by
     rw [pSpawnJoin_code_of hE, pSpawnJoin_entry_all]
     simp only [hc, ↓reduceIte]
   refine ⟨?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, Or.inl ⟨rfl, Or.inl hentry⟩⟩
   intro r'
-  show (0 : Nat) = if r' = 0 ∧ ((TCtl.init (M.code p_spawnjoin) c).pc = 8 ∨
-      (TCtl.init (M.code p_spawnjoin) c).pc = 9 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 10 ∨
-      (TCtl.init (M.code p_spawnjoin) c).pc = 11 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 12 ∨
-      (TCtl.init (M.code p_spawnjoin) c).pc = 13 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 15 ∨
+  show (0 : Nat) = if r' = 0 ∧ ((TCtl.init (M.code p_spawnjoin) c).pc = 5 ∨
+      (TCtl.init (M.code p_spawnjoin) c).pc = 6 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 7 ∨
+      (TCtl.init (M.code p_spawnjoin) c).pc = 8 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 9 ∨
+      (TCtl.init (M.code p_spawnjoin) c).pc = 10 ∨ (TCtl.init (M.code p_spawnjoin) c).pc = 12 ∨
       (TCtl.init (M.code p_spawnjoin) c).pc = 13) then 1 else 0
   rw [if_neg (by intro hh; have hpc1 : (TCtl.init (M.code p_spawnjoin) c).pc = 4 := hentry; rw [hpc1] at hh; rcases hh.2 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega)]
 
