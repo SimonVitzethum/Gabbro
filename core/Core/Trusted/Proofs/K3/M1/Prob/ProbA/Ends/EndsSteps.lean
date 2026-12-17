@@ -95,43 +95,43 @@ theorem ends_actChoice_ne_endCtx {hw : Hw} {u : CSys} (hu : InvEnds u)
     ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩
   · rcases hpc with h1 | h1 | h1 | h1 | h1 | h1 <;> exact absurd (hpc0.symm.trans h1) (by omega)
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega,
+    simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
       ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
-      show ¬((5 : Nat) = 4) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
+      show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rcases hpc with h1 | h1 | h1 | h1 | h1 | h1 <;> exact absurd (hpc0.symm.trans h1) (by omega)
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
-      show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-      show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
+      show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
+      show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
-      show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
-      show ¬((8 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq,
-      show ¬((8 : Nat) = 7) by omega] at hi
+    simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
+      show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
+      show ¬((12 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq,
+      show ¬((12 : Nat) = 11) by omega] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
-      show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
-      show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-      show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
+      show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
+      show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
+      show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
