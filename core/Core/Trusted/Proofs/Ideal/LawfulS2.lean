@@ -27,14 +27,17 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   have hflush := h.2.2.2.2.2.1
   have hmapped := h.2.2.2.2.2.2.1
   have hoffer := h.2.2.2.2.2.2.2.1
-  have hstale := h.2.2.2.2.2.2.2.2
+  have hhist := h.2.2.2.2.2.2.2.2.1
+  have hstopping := h.2.2.2.2.2.2.2.2.2.1
+  have hstale := h.2.2.2.2.2.2.2.2.2.2
   cases hs with
-  | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
+  | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
       rename_i k t t' i m'
       refine ⟨_, _, rfl, SStep.exec (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc
         (by rwa [hstart, hmem] at hexec) hbuflim
-        (fun hcond aa haa => hflcond hcond aa (by rwa [← hflush] at haa)) hsplitcond, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        (fun hcond aa haa => hflcond hcond aa (by rwa [← hflush] at haa)) hsplitcond
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · funext j; rw [hthr]
         · rfl
         · exact hdur.symm
@@ -43,24 +46,20 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
         · exact hflush.symm
         · exact hmapped.symm
         · exact hoffer.symm
+        · exact hhist.symm
+        · exact hstopping.symm
         · cases i <;> simp only [hmem] <;> first
-            | exact hstale.symm
-            | exact hstale.symm.map _
+            | exact hstale.symm | exact hstale.symm.map _
             | exact List.Perm.append (List.Perm.refl _) hstale.symm
   | drain hk hbuf =>
       refine ⟨_, _, rfl, SStep.drain (by rw [← congrFun hthr _]; exact hk) hbuf, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -72,31 +71,27 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | call hk hdone hcode hstops hspawn hbuflim hblocks hrbound hbytes hanswer =>
+  | call hk hdone hcode hstops hspawn hbuflim hblocks hrbound hbytes hanswer hstopn =>
       refine ⟨_, _, rfl, SStep.call (by rw [← congrFun hthr _]; exact hk) hdone hcode hstops
         (fun hs => ⟨(hspawn hs).1, fun j hj1 hj2 => (hspawn hs).2 j
           (by rwa [← congrFun hthr j] at hj1)
           (fun j' hjlt => by have h2 := hj2 j' hjlt; rwa [← congrFun hthr j'] at h2)⟩)
         hbuflim (fun hb => ⟨(hblocks hb).1, by have h2 := (hblocks hb).2; rwa [hoffer] at h2⟩) hrbound hbytes
-        (by rw [hmapped] at hanswer; rwa [hmem] at hanswer), equivS_symm (callState_equiv h)⟩
-  | flush hk hdone hblocked hcode henc =>
-      refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        (by rw [hmapped, hhist] at hanswer; rwa [hmem] at hanswer)
+        (by rwa [hstopping] at hstopn), equivS_symm (callState_equiv h)⟩
+  | flush hk hdone hblocked hcode henc hstopn =>
+      refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -108,24 +103,18 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
   | evict =>
       refine ⟨_, _, rfl, SStep.evict, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -137,24 +126,18 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
   | crash hcrashes =>
       refine ⟨_, _, rfl, SStep.crash hcrashes, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -166,24 +149,18 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
   | fault hfaults hv =>
       refine ⟨_, _, rfl, SStep.fault hfaults hv, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -195,24 +172,19 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | glitch hgl hv hk hdone hblocked =>
-      refine ⟨_, _, rfl, SStep.glitch hgl hv (by rw [← congrFun hthr _]; exact hk) hdone hblocked, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  | glitch hgl hv hk hdone hblocked hstopn =>
+      refine ⟨_, _, rfl, SStep.glitch hgl hv (by rw [← congrFun hthr _]; exact hk) hdone hblocked
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -224,25 +196,20 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | spec hk hdone hblocked htrans =>
+  | spec hk hdone hblocked htrans hstopn =>
       refine ⟨_, _, rfl, SStep.spec (by rw [← congrFun hthr _]; exact hk) hdone hblocked
-        (by rw [hmem] at htrans; exact transient_transportS h htrans), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        (by rw [hmem] at htrans; exact transient_transportS h htrans)
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -254,24 +221,18 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
   | outside hv =>
       refine ⟨_, _, rfl, SStep.outside hv, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -283,8 +244,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
   | outsideRead =>
@@ -315,20 +275,16 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
             obtain ⟨t, ht, hd⟩ := hcond2.2 j hf
             exact ⟨t, by rw [← congrFun hthr j]; exact ht, hd⟩
         · rw [sampleOf_congr h]; exact hsamp
-  | trap hk hdone hblocked hcode hnotdiv =>
-      refine ⟨_, _, rfl, SStep.trap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode hnotdiv, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  | trap hk hdone hblocked hcode hnotdiv hstopn =>
+      refine ⟨_, _, rfl, SStep.trap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode hnotdiv
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -340,24 +296,19 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | udTrap hk hdone hblocked hfetch =>
-      refine ⟨_, _, rfl, SStep.udTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hfetch, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  | udTrap hk hdone hblocked hfetch hstopn =>
+      refine ⟨_, _, rfl, SStep.udTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hfetch
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -369,24 +320,18 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
   | flushDone hmem2 =>
       refine ⟨_, _, rfl, SStep.flushDone (by rwa [hflush] at hmem2), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -398,24 +343,19 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | wait hk hdone hcode hblocks hblocked =>
-      refine ⟨_, _, rfl, SStep.wait (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks hblocked, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  | wait hk hdone hcode hblocks hblocked hstopn =>
+      refine ⟨_, _, rfl, SStep.wait (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks hblocked
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -427,25 +367,19 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | splitTrap hk hdone hblocked henc hdet hcodeor hgt =>
+  | splitTrap hk hdone hblocked henc hdet hcodeor hgt hstopn =>
       refine ⟨_, _, rfl, SStep.splitTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked henc
-        hdet hcodeor hgt, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        hdet hcodeor hgt (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -457,25 +391,19 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
 
   | outsideOffer hk hdone hcode hblocks =>
       refine ⟨_, _, rfl, SStep.outsideOffer (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl
-          | exact hthr.symm
-          | exact hmem.symm
-          | exact hdur.symm
-          | exact hstart.symm
-          | exact hquot.symm
-          | exact hflush.symm
-          | exact hmapped.symm
-          | exact hoffer.symm
-          | exact hstale.symm
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
@@ -487,10 +415,20 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
-          | exact (drainAll_congr _ hmem.symm hstale.symm).1
-          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
           | (rw [hoffer])
+
+  | stopNow hk hdone hstopin hjk =>
+      refine ⟨_, _, rfl, SStep.stopNow (by rw [← congrFun hthr _]; exact hk) hdone
+        (by rwa [hstopping] at hstopin) hjk, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        first
+          | rfl | exact hthr.symm | exact hmem.symm | exact hdur.symm | exact hstart.symm
+          | exact hquot.symm | exact hflush.symm | exact hmapped.symm | exact hoffer.symm
+          | exact hhist.symm | exact hstopping.symm | exact hstale.symm
+          | (funext j; rw [hthr] <;> rfl)
+          | (rw [hstopping])
 
 end Gabbro.Core.IdealRun
