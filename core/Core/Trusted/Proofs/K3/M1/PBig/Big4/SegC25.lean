@@ -308,3 +308,4 @@ theorem act_hash92 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 end Gabbro.Core.Goal.M1
+
