@@ -365,7 +365,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     DeterministicRuns (M.execsA p_det h) (M.decl p_det).outside := by
   have h3mem : 3 ∈ M.rowsOf p_det := by
     rw [pDet_rowsOf hE]
-    exact List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl)
+    exact List.mem_cons_of_mem _ List.mem_cons_self
   have h7mem : 7 ∈ M.rowsOf p_det := by
     rw [pDet_rowsOf hE]
     exact List.mem_cons_self
