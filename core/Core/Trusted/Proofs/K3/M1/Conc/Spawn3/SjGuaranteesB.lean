@@ -37,7 +37,7 @@ theorem sj_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
     sj_b_class hInstr hentry0 hentry1 hout hlabel hcpu hx
   intro hholds
   obtain ⟨s, -, hgives, -⟩ := hholds
-  rcases hgives with ⟨size', owner', label', kind', purpose', dur', ly', hev, -⟩ |
+  rcases hgives with ⟨size', owner', label', kind', purpose', dur', ly', shp', hev, -⟩ |
     ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, hev, -, -⟩
   · rcases hform s _ hev with heq | heq | heq | heq | ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
