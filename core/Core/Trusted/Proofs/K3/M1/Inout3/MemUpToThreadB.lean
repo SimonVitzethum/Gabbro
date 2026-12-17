@@ -237,8 +237,8 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
     · rcases howed with ⟨-, hpc⟩ | ⟨p0, h0, -⟩
-      · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))), ?_⟩
+      · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))))), ?_⟩
         · rw [hpcEq]
           exact hpc
         · intro b g hform
@@ -253,12 +253,12 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
   | @stop t i evs dm hown hins hdom2 htail =>
     intro _ _ _ _ _ _ _ _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ |
-      ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := F.instrCases _ _ hins <;>
+      ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := F.instrCases _ _ hins <;>
       simp only [reduceCtorEq] at heq
   | @stopCrash t i k evs rest dm hown hins hdom2 htail _ ih =>
     intro _ _ _ _ _ _ _ _ _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ |
-      ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := F.instrCases _ _ hins <;>
+      ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := F.instrCases _ _ hins <;>
       simp only [reduceCtorEq] at heq
   | @answer t i m evs _ ih =>
     intro ht ht2 hxev hpair hcomplete hpast hsince q hq hK
@@ -283,7 +283,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
       (mem_crash_tail_conv hbf hdom (by intro hcr; cases hcr) hxev hpair hcomplete)
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩)))))), ?_⟩
+    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))), ?_⟩
       intro b g hform
       rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
     · exact ih ht ht2 hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
@@ -298,11 +298,11 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         a < memHeadIdx x evs →
         (∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k) →
         (TCtl.init (M.code txt) c).cap 1 = ⟨b, g, true⟩ :=
-      fun a b g owner d ha halt hnc =>
-        (mem_hpast_crash_absurd hbf hdom hxev hpair hcomplete a b g owner d ha halt hnc).elim
+      fun a b g owner d shp ha halt hnc =>
+        (mem_hpast_crash_absurd hbf hdom hxev hpair hcomplete a b g owner d shp ha halt hnc).elim
     have hsince' : ∀ b g, (TCtl.init (M.code txt) c).cap 1 = ⟨b, g, true⟩ →
-        base + 2 ≤ (TCtl.init (M.code txt) c).pc → ∃ a owner d,
-        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+        base + 2 ≤ (TCtl.init (M.code txt) c).pc → ∃ a owner d shp,
+        x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
         a < memHeadIdx x evs ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ memHeadIdx x evs ≤ k := by
       intro b g hcap _
@@ -314,7 +314,7 @@ theorem thread_mem_upto {M : CodeModel} {txt : String} {base : Nat}
         (TCtl.init (M.code txt) c).cap 1 = noHandle := fun _ => rfl
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))), ?_⟩
+    · refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))), ?_⟩
       intro b g hform
       rcases hform with ⟨rf, v, d, heq⟩ | ⟨d, heq⟩ <;> cases heq
     · exact ih (bInv_init_mem F c) ht2init hxevTail hpairTail hcomplete' hpast' hsince' q hq hK
