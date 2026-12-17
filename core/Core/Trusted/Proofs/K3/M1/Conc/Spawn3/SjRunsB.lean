@@ -174,7 +174,7 @@ theorem sjInstrTable_spawnjoin {M : CodeModel} (hE : M.elaborate = elaborateText
 
 /-- The entries of `p_spawnjoin` under an elaboration pinning. -/
 theorem sjEntry_spawnjoin {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (∀ c, c ≠ 1 → (M.code p_spawnjoin).entry c = 1) ∧ (M.code p_spawnjoin).entry 1 = 8 := by
+    (∀ c, c ≠ 1 → (M.code p_spawnjoin).entry c = 4) ∧ (M.code p_spawnjoin).entry 1 = 11 := by
   constructor
   · intro c hc
     rw [pSpawnJoin_code_of hE, pSpawnJoin_entry_all]
