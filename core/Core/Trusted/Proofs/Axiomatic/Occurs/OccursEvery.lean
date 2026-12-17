@@ -102,8 +102,8 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
     ⟨c, c', hi, hj⟩ |
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -304,13 +304,13 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | endCtx _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 27, _, occursAtEndCtx, rfl⟩
   | fault _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 41, _, occursAtFault, rfl⟩
   | lockWait _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 30, _, occursAtLockWait, rfl⟩
-  | touch _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 43, _, occursAtTouch, rfl⟩
-  | spec _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 44, _, occursAtSpec, rfl⟩
-  | noise _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 45, _, occursAtNoise, rfl⟩
-  | writeBack _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 46, _, occursAtWriteBack, rfl⟩
+  | touch _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 50, _, occursAtTouch, rfl⟩
+  | spec _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 51, _, occursAtSpec, rfl⟩
+  | noise _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 52, _, occursAtNoise, rfl⟩
+  | writeBack _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 53, _, occursAtWriteBack, rfl⟩
   | spawn _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 25, _, occursAtSpawn, rfl⟩
   | join _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 28, _, occursAtJoin, rfl⟩
-  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 42, _, occursAtSwitchDomain, rfl⟩
+  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 49, _, occursAtSwitchDomain, rfl⟩
   | clockRead _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 31, _, occursAtClockRead, rfl⟩
   | crypto _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 16, _, occursAtCrypto, rfl⟩
   | wrap _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 15, _, occursAtWrap, rfl⟩
@@ -329,8 +329,8 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | clause _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 37, _, occursAtClause, rfl⟩
   | share _ _ _ => exact ⟨xShare, 0, _, _, _, xShare_consistent, 1, _, rfl, rfl⟩
   | tick _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 38, _, occursAtTick, rfl⟩
-  | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 47, _, occursAtGlitch, rfl⟩
-  | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 48, _, occursAtPreempt, rfl⟩
+  | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 54, _, occursAtGlitch, rfl⟩
+  | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 55, _, occursAtPreempt, rfl⟩
 
 /-- Well-formedness with a crash is satisfiable: the occurrence witness is well formed and its first event is a crash. -/
 theorem wellFormed_erfuellbar : ∃ x : Execution, x.WellFormed ∧ ∃ k, x.event k = some .crash :=
