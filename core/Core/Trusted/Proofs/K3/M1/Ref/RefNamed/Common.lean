@@ -358,7 +358,7 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     (hdecls : DeclsWellFormed (printTextOf ds ss))
     (hnoalloc : ss.all (fun s => match s with | .alloc .. => false | _ => true) = true)
     (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
-      (ds.length ≤ t ∧ t < ds.length + ss.length) ∨ t = ds.length + ss.length)
+      ds.length ≤ t ∧ t < ds.length + ss.length)
     (hentries : ∀ c l, DeclLine.entry c l ∈ ds →
       ds.length ≤ l ∧ l < ds.length + ss.length) :
     WellFormedText (printTextOf ds ss) := by
@@ -387,29 +387,25 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     | jump t =>
       have htgt := htargets t ⟨_, hs, Or.inl rfl⟩
       simp only [lineReads, hadrin, decide_eq_true_eq]
-      rcases htgt with ⟨hlo, hhi⟩ | hend
-      · refine Or.inl ?_
-        have hj : t - ds.length < ss.length := by omega
-        obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
-          ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
-        have hinstr := elaborateText_printTextOf_instr hss hne hs'
-        rw [show ds.length + (t - ds.length) = t by omega] at hinstr
-        simp only [elaborateText] at hinstr
-        simp only [hinstr, Option.isSome_some]
-      · exact Or.inr (by rw [hend, hplacedlen])
+      obtain ⟨hlo, hhi⟩ := htgt
+      have hj : t - ds.length < ss.length := by omega
+      obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
+        ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
+      have hinstr := elaborateText_printTextOf_instr hss hne hs'
+      rw [show ds.length + (t - ds.length) = t by omega] at hinstr
+      simp only [elaborateText] at hinstr
+      simp only [hinstr, Option.isSome_some]
     | branch r t =>
       have htgt := htargets t ⟨_, hs, Or.inr ⟨r, rfl⟩⟩
       simp only [lineReads, hadrin, decide_eq_true_eq]
-      rcases htgt with ⟨hlo, hhi⟩ | hend
-      · refine Or.inl ?_
-        have hj : t - ds.length < ss.length := by omega
-        obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
-          ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
-        have hinstr := elaborateText_printTextOf_instr hss hne hs'
-        rw [show ds.length + (t - ds.length) = t by omega] at hinstr
-        simp only [elaborateText] at hinstr
-        simp only [hinstr, Option.isSome_some]
-      · exact Or.inr (by rw [hend, hplacedlen])
+      obtain ⟨hlo, hhi⟩ := htgt
+      have hj : t - ds.length < ss.length := by omega
+      obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
+        ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
+      have hinstr := elaborateText_printTextOf_instr hss hne hs'
+      rw [show ds.length + (t - ds.length) = t by omega] at hinstr
+      simp only [elaborateText] at hinstr
+      simp only [hinstr, Option.isSome_some]
     | alloc k sz lb kd pu ex =>
       have hall := List.all_eq_true.mp hnoalloc _ hs
       exact Bool.noConfusion hall
@@ -464,7 +460,6 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
   have hinstr := elaborateText_printTextOf_instr hss hne hs'
   rw [show ds.length + (l - ds.length) = l by omega] at hinstr
   simp only [elaborateText] at hinstr
-  refine Or.inl ?_
   simp only [haddr, hinstr, Option.isSome_some]
 
 end Gabbro.Core.Goal.M1.RefNamed
