@@ -15,7 +15,7 @@ open Gabbro.Core.Axiomatic
   domain switch is taken without erasing it.
 -/
 
-/-- NV:228 index `5` (`Erasure`): the domain switch at step `16` of the emitted
+/-- NV:228 index `5` (`Erasure`): the domain switch at step `18` of the emitted
     run finds the secret write `(0, 7, 0, 0)` of its own domain unerased. -/
 theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r5 = false) :
@@ -39,7 +39,7 @@ theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hrowsH : M.rowsHold r5 h :=
     rowsHold_printHeader hE r5_declPrintable r5_textOk r5_ne hplat hblind
       hholds hrow hos
-  obtain ⟨dC, cell1, w1, visA, dA, cell2, w2, visAsk, dAsk, cellAsk, wAsk, visTake,
+  obtain ⟨dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk, cellAsk, wAsk, visTake,
     dTake, cellTake, wTake, visMsg, dMsg, cellMsg, wMsg, visStore, dStore, cellStore,
     wStore, visSw, dSw, cellSw, wSw, u, hreach, hidx, hsw, hdom, -, -, -⟩ :=
     r5_run hE hpage
@@ -47,17 +47,17 @@ theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r5_wellFormed, hrowsH, _, u, hreach, ?_⟩
   intro hg
   have h5 : Erasure (M.decl r5).outside (M.start r5) (emitted CEv.emit _) := hg
-  have h0 := h5 16 (.switchDomain 0 1) hidx
-  have h02 : ∀ w ∈ ((M.start r5).after (List.take 16 (emitted CEv.emit
-      (r5Evs dC cell1 w1 visA dA cell2 w2 visAsk dAsk cellAsk wAsk visTake dTake
+  have h0 := h5 18 (.switchDomain 0 1) hidx
+  have h02 : ∀ w ∈ ((M.start r5).after (List.take 18 (emitted CEv.emit
+      (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
         cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
         visSw dSw cellSw wSw)))).secretWrites,
-      w.1 ≠ ((M.start r5).after (List.take 16 (emitted CEv.emit
-        (r5Evs dC cell1 w1 visA dA cell2 w2 visAsk dAsk cellAsk wAsk visTake dTake
+      w.1 ≠ ((M.start r5).after (List.take 18 (emitted CEv.emit
+        (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
           cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
           visSw dSw cellSw wSw)))).dom 0 := h0.2
-  have hmem : (0, 7, 0, 0) ∈ ((M.start r5).after (List.take 16 (emitted CEv.emit
-      (r5Evs dC cell1 w1 visA dA cell2 w2 visAsk dAsk cellAsk wAsk visTake dTake
+  have hmem : (0, 7, 0, 0) ∈ ((M.start r5).after (List.take 18 (emitted CEv.emit
+      (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
         cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
         visSw dSw cellSw wSw)))).secretWrites := by
     rw [hsw]
