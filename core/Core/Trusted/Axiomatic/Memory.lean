@@ -142,6 +142,14 @@ def NoLeak (x : Execution) : Prop :=
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
+  (∀ i c d h, x.event i = some (.switchDomain c d) → x.Holds c h i →
+    (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
+      c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
+    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
+  (∀ i c d l r, x.event i = some (.switchDomain c d) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+        x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
+      ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
+        x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
   ∀ i c₀ c hs l r, x.event i = some (.preempt c₀ c hs) →
       (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
