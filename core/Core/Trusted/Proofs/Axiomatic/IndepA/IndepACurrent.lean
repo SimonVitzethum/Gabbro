@@ -27,7 +27,7 @@ def runCurrent : Execution :=
 
 /-- Every event of the run is one of the five listed events. -/
 theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
-    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) ∨
+    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 1 ∧ v = Ev.ask 0 0) ∨
     (i = 2 ∧ v = Ev.recv 0 ⟨0, 0, 0⟩) ∨
     (i = 3 ∧ v = Ev.recv 0 ⟨0, 9, 0⟩) ∨
@@ -43,7 +43,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
   by_cases h0 : i = 0
   · subst h0
     have e0 : runCurrent.event 0 =
-        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
+        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [e0] at h
     cases h
     exact Or.inl (And.intro rfl rfl)
@@ -197,7 +197,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
       subst hctx
       refine ⟨?_, ?_⟩
       · have eAlloc : runCurrent.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
         have hg : Execution.Gives runCurrent 0 ⟨0, 0, true⟩ 0 :=
           gives_alloc_of eAlloc rfl
         refine ⟨0, runCurrent_hb04, hg, ?_⟩
@@ -216,7 +216,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
         · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 | hev3 | hev3 | hev3 | ⟨_, _, hev3⟩ | ⟨d, hev3⟩ <;>
             (rw [e3eq] at hev3; cases hev3)
       · have eAlloc : runCurrent.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
         have hc : Execution.Created runCurrent 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runCurrent_hb04, noCrashBetween_ofList rfl, ?_⟩
