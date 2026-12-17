@@ -162,6 +162,14 @@ theorem act_allocFree1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
+    exact act_allocFreeBranch hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_allocFreeJump hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
     exact act_allocFree18 hM hu rfl h hinstr' hexec
 /-- Act classification at program counter `19` of `p_big`: the zero size constant. -/
 theorem act_allocFail19 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
