@@ -390,7 +390,7 @@ theorem transient_det_mem_allocS {M : CodeModel} {txt : String} {base : Nat}
             some (.allocS k st size label kind purpose layout exec) := by
           rw [← hpc]
           exact hinstr
-        have hk : (0 : Nat) = 1 := congrArg (fun i : Instr => match i with
+        have hk : (1 : Nat) = 0 := congrArg (fun i : Instr => match i with
           | .allocP _ _ _ _ _ => 1 | .allocS _ _ _ _ _ _ _ _ => 0 | _ => 0)
           (Option.some.inj (hinstr2.symm.trans hinstrw))
         cases hk
