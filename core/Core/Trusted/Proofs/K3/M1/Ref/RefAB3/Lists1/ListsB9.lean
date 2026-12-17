@@ -378,6 +378,7 @@ def xShare25 : Execution := Execution.ofList [shareEv25, tickEvN, touchEvN] (fun
 theorem k3m1_nv230_j23 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r25 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 23 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -430,7 +431,8 @@ theorem k3m1_nv230_j23 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB r25 h xShare25 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨r25, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r25_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xShare25, hexecs, ?_⟩
+    r25_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xShare25, hexecs, ?_⟩
   intro hg
   have h23 : SharesConfined xShare25 := hg
   exact not_holds_three_zero (h23 0 0 0 noHandle rfl).1

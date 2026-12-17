@@ -1,9 +1,7 @@
 module
-
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists2.ListsB28
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists2.ListsB30
 import Mathlib.Tactic.IntervalCases
-
 @[expose] public section
 
 namespace Gabbro.Core.Goal.M1.RefAB3
@@ -24,7 +22,7 @@ open Gabbro.Core.Goal.M1.RefAB
     generation `0` before the crash. -/
 theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB11 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 33 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -222,13 +220,10 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) 1 25
       ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt) (.free 1) freeEvB11
       (((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt).next) := by
-    have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) := by
-      refine Or.inr ⟨?_, rfl⟩
-      intro a s o l kd pu st hc
-      have hAt : xCrashB11.cellsAt 25 noHandle.base = some (512, 1, CellState.live) := rfl
-      rw [hAt] at hc
-      simp only [Option.some.injEq, Prod.mk.injEq] at hc
-      exact absurd hc.2.1.2.1 (by decide)
+    have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) := Or.inr ⟨fun a size owner l kind purpose st hc => by
+        have hc25 : xCrashB11.cellsAt 25 noHandle.base = some (512, 1, CellState.live) := by rfl
+        obtain ⟨-, hcells, -⟩ := hc; rw [hc25] at hcells
+        simp only [Option.some.injEq, Prod.mk.injEq] at hcells; exact absurd hcells.2.1 (by decide), rfl⟩
     convert Emits.free (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) (c := 1) (i := 25)
       (t := ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt)) 1 (1 <<< 64) hcell using 2
@@ -492,7 +487,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
         · simp only [touchEvB11, reduceCtorEq] at hcase
       subst hc0; rw [houtall 0] at hout; cases hout
   refine ⟨rB11, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB11_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xCrashB11, hexecs, ?_⟩
+    rB11_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xCrashB11, hexecs, ?_⟩
   intro hg
   have h33 : CrashScoped xCrashB11 (M.decl rB11).outside (durableOfText rB11) := hg
   have hcon := h33.1 25 freeEvB11 1 ⟨0, 0, false⟩ rfl (Or.inl ⟨rfl, rfl⟩) (houtall 1)

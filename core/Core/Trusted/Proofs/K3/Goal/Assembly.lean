@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.K3.Goal.LegsGoal
+public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
@@ -91,8 +91,7 @@ theorem k3_goal_legs_of
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact p0_wellformed.2.2
-  · intro p _
-    exact admissibleStart_empty _ _
+  · exact fun p _ => admissibleStart_codeModel_start M0 p
   · exact m0_elaborate_pin
   · exact k3_aGuarantees
   · exact k3_bGuarantees

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
+public import Core.Trusted.Proofs.Ref.Independent.RunsErasure
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 
 /-
@@ -163,86 +164,6 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | (refine ⟨?_, ?_, ?_⟩ <;> first
-          | (intro cap hc cell hcell hgen hstart
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
-               List.mem_filter, List.mem_singleton] at hc
-             obtain ⟨rfl, hne⟩ := hc
-             cases hne)
-          | (intro cap hc
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
-          | (intro l r hl; cases hl)
-          | (intro l; rfl))
-      | (refine ⟨?_, rfl⟩
-         exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩)
-      | exact List.Mem.head _
-
-/-- Leaving a domain with a secret not erased breaks only erasure. -/
-theorem indep_erasure : IndependentLeg 5 := by
-  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
-  · intro h
-    exact (h 3 _ rfl).2 _ (List.Mem.head _) rfl
-  · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
-    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
-    all_goals first | exact absurd rfl hne | omega | skip
-    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
-    all_goals first
-      | exact raceFree_of_oneCtx hctx
-      | (intro d b hb; cases hb)
-      | exact budgetsMet_none
-      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
-      | exact crashImages_of_noCrash (noCrash_of_all rfl)
-      | exact protocolsKept_none
-      | skip
-    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
-    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
-    all_goals first
-      | exact True.intro
-      | rfl
-      | (intro _ h; cases h; done)
-      | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
-      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
-          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1⟩
-      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
-      | (intro cell h; cases h; intro hk; cases hk; done)
-      | exact ⟨fun cell h => by
-          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
-              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
-          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
-          rw [h3] at h
-          injection h with h'
-          subst h'
-          decide, fun cell h => by
-          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
-              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
-          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
-          rw [h3] at h
-          injection h with h'
-          subst h'
-          decide⟩
-      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
-      | exact fun _ => rfl
-      | exact Or.inr rfl
-      | exact Or.inl rfl
-      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | (refine ⟨?_, ?_, ?_⟩ <;> first
-          | (intro cap hc cell hcell hgen hstart
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
-               List.mem_filter, List.mem_singleton] at hc
-             obtain ⟨rfl, hne⟩ := hc
-             cases hne)
-          | (intro cap hc
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
-          | (intro l r hl; cases hl)
-          | (intro l; rfl))
-      | (refine ⟨?_, rfl⟩
-         exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩)
       | exact List.Mem.head _
 
 /-- Spawning a running context again breaks only confinement. -/
@@ -300,18 +221,6 @@ theorem indep_confinement : IndependentLeg 6 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | (refine ⟨?_, ?_, ?_⟩ <;> first
-          | (intro cap hc cell hcell hgen hstart
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
-               List.mem_filter, List.mem_singleton] at hc
-             obtain ⟨rfl, hne⟩ := hc
-             cases hne)
-          | (intro cap hc
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
-          | (intro l r hl; cases hl)
-          | (intro l; rfl))
-      | (refine ⟨?_, rfl⟩
-         exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩)
       | exact List.Mem.head _
 
 /-- Releasing a lock not held breaks only lock discipline. -/
@@ -369,18 +278,6 @@ theorem indep_lock : IndependentLeg 7 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | (refine ⟨?_, ?_, ?_⟩ <;> first
-          | (intro cap hc cell hcell hgen hstart
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
-               List.mem_filter, List.mem_singleton] at hc
-             obtain ⟨rfl, hne⟩ := hc
-             cases hne)
-          | (intro cap hc
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
-          | (intro l r hl; cases hl)
-          | (intro l; rfl))
-      | (refine ⟨?_, rfl⟩
-         exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩)
       | exact List.Mem.head _
 
 /-- Asking a question while one is still unanswered breaks only answer provenance. -/
@@ -438,18 +335,6 @@ theorem indep_ask : IndependentLeg 8 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | (refine ⟨?_, ?_, ?_⟩ <;> first
-          | (intro cap hc cell hcell hgen hstart
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
-               List.mem_filter, List.mem_singleton] at hc
-             obtain ⟨rfl, hne⟩ := hc
-             cases hne)
-          | (intro cap hc
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
-          | (intro l r hl; cases hl)
-          | (intro l; rfl))
-      | (refine ⟨?_, rfl⟩
-         exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩)
       | exact List.Mem.head _
 
 /-- A comparison off the declared duration breaks only constant time. -/
@@ -507,18 +392,6 @@ theorem indep_constTime : IndependentLeg 9 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | (refine ⟨?_, ?_, ?_⟩ <;> first
-          | (intro cap hc cell hcell hgen hstart
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil,
-               List.mem_filter, List.mem_singleton] at hc
-             obtain ⟨rfl, hne⟩ := hc
-             cases hne)
-          | (intro cap hc
-             simp only [Step.apply, State.empty, upd, ↓reduceIte, List.not_mem_nil] at hc)
-          | (intro l r hl; cases hl)
-          | (intro l; rfl))
-      | (refine ⟨?_, rfl⟩
-         exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩)
       | exact List.Mem.head _
 
 /-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not: in a

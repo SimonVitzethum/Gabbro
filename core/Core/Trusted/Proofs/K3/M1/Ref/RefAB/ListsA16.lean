@@ -20,6 +20,7 @@ open Gabbro.Core.Axiomatic
 theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r5 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 5 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
@@ -44,7 +45,8 @@ theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     wStore, visSw, dSw, cellSw, wSw, u, hreach, hidx, hsw, hdom, -, -, -⟩ :=
     r5_run hE hpage
   refine ⟨r5, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r5_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), _, u, hreach, ?_⟩
+    r5_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), _, u, hreach, ?_⟩
   intro hg
   have h5 : Erasure (M.decl r5).outside (M.start r5) (emitted CEv.emit _) := hg
   have h0 := h5 18 (.switchDomain 0 1) hidx

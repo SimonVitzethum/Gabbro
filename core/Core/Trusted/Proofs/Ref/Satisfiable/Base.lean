@@ -4,6 +4,8 @@ public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Axiomatic.Reach
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.Satisfiable.BaseCore
+public import Core.Trusted.Proofs.AB.Inv.Cells
+public import Core.Trusted.Proofs.AB.Read.Forward
 
 /-
   Tools for the satisfiability of the guarantees of A on concrete runs: a run is checked step by step from the
@@ -120,109 +122,31 @@ theorem durRegion_after (s : State) (run : Run) : (s.after run).durRegion = s.du
     rw [ih]
     cases r <;> rfl
 
-/-- In a memory-safe run whose initial cells have positive layout widths, every cell present after
-    `k` steps has positive layout widths: an allocation creates its cell with the layout the
-    `memorySafeAt` clause of the allocation bounds below, and the steps that change a cell's state
-    keep its layout. -/
-theorem layout_pos_after {init : State} {run : Run} (h : MemorySafe init run)
-    (hinit : ∀ b cell off ty w, init.cells b = some cell → cell.layout off = some (ty, w) → 0 < w) :
-    ∀ k b cell, (init.after (run.take k)).cells b = some cell →
-      ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
-  intro k
-  induction k with
-  | zero =>
-    intro b cell hc off ty w hl
-    simp only [List.take_zero, State.after, List.foldl_nil] at hc
-    exact hinit b cell off ty w hc hl
-  | succ k ih =>
-    intro b cell hc off ty w hl
-    cases hk : run[k]? with
-    | none =>
-      rw [List.take_succ, hk] at hc
-      simp only [Option.toList_none, List.append_nil, State.after] at hc
-      exact ih b cell hc off ty w hl
-    | some st =>
-      rw [← after_take_succ hk] at hc
-      have hm := h k st hk
-      cases st with
-      | alloc c base size label kind purpose dur layout exec shp =>
-        simp only [Step.apply, upd] at hc
-        by_cases hb : b = base
-        · subst hb
-          rw [if_pos rfl] at hc
-          simp only [Option.some.injEq] at hc
-          subst hc
-          exact hm.2.2.2.2.2.1 off ty w hl
-        · rw [if_neg hb] at hc
-          exact ih b cell hc off ty w hl
-      | free c via dur shp =>
-        simp only [Step.apply, upd] at hc
-        by_cases hb : b = via.loc
-        · subst hb
-          rw [if_pos rfl] at hc
-          cases hold : (init.after (run.take k)).cells via.loc with
-          | none => simp only [hold, Option.map_none] at hc; cases hc
-          | some old =>
-            simp only [hold, Option.map_some, Option.some.injEq] at hc
-            subst hc
-            exact ih via.loc old hold off ty w hl
-        · rw [if_neg hb] at hc
-          exact ih b cell hc off ty w hl
-      | quarantine c via =>
-        simp only [Step.apply, upd] at hc
-        by_cases hb : b = via.loc
-        · subst hb
-          rw [if_pos rfl] at hc
-          cases hold : (init.after (run.take k)).cells via.loc with
-          | none => simp only [hold, Option.map_none] at hc; cases hc
-          | some old =>
-            simp only [hold, Option.map_some, Option.some.injEq] at hc
-            subst hc
-            exact ih via.loc old hold off ty w hl
-        · rw [if_neg hb] at hc
-          exact ih b cell hc off ty w hl
-      | revoke c via =>
-        simp only [Step.apply, upd] at hc
-        by_cases hb : b = via.loc
-        · subst hb
-          rw [if_pos rfl] at hc
-          cases hold : (init.after (run.take k)).cells via.loc with
-          | none => simp only [hold, Option.map_none] at hc; cases hc
-          | some old =>
-            simp only [hold, Option.map_some, Option.some.injEq] at hc
-            subst hc
-            exact ih via.loc old hold off ty w hl
-        · rw [if_neg hb] at hc
-          exact ih b cell hc off ty w hl
-      | crash =>
-        simp only [Step.apply] at hc
-        cases hold : (init.after (run.take k)).cells b with
-        | none => simp only [hold, Option.map_none] at hc; cases hc
-        | some old =>
-          simp only [hold, Option.map_some, Option.some.injEq] at hc
-          subst hc
-          exact ih b old hold off ty w hl
-      | _ =>
-        simp only [Step.apply] at hc
-        exact ih b cell hc off ty w hl
-
-/-- The empty start has no cell whose layout width could fail to be positive. -/
-theorem layout_pos_empty (dom : Ctx → Domain) :
-    ∀ b cell off ty w, (State.empty dom).cells b = some cell → cell.layout off = some (ty, w) → 0 < w := by
-  intro b cell off ty w hc
-  cases hc
-
-/-- A memory-safe run is typed, from an initial state whose cells have positive layout widths
-    (the empty start in particular). -/
-theorem typedRun_of_memorySafe {init : State} {run : Run} (h : MemorySafe init run)
-    (hinit : ∀ b cell off ty w, init.cells b = some cell → cell.layout off = some (ty, w) → 0 < w) :
-    TypedRun init run := by
+/-- A memory-safe run from the empty start state is typed: every cell in it was allocated by the
+    run, so its layout widths are positive by the allocation clause of memory safety. -/
+theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
+    (h : MemorySafe (State.empty dom) run) : TypedRun (State.empty dom) run := by
   intro k st hk
   have hm := h k st hk
   cases st with
   | access c via ev a d =>
-    obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6, hle⟩ := hm
-    exact ⟨cell, h1, hlo, h5, h6, layout_pos_after h hinit k via.loc cell h1 _ _ _ h5, hle⟩
+    obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6, h7⟩ := hm
+    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
+      Gabbro.Core.AB.cells_created_kind dom run k (Nat.le_of_lt hklt) via.loc cell h1
+    have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
+      obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
+      have hmsn := Gabbro.Core.AB.allSteps_at h hnl
+      revert hsn hmsn
+      generalize run[n] = rn
+      intro hsn hmsn
+      cases rn with
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+        rw [hly0]
+        exact hmsn.2.2.2.2.2.1
+      | _ => cases hsn
+    exact ⟨cell, h1, hlo, h5, h6, hposw _ _ _ h5, h7⟩
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
   | _ => exact True.intro
@@ -356,7 +280,7 @@ theorem allocRun_form :
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, allocRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
-      typedRun_of_memorySafe allocRun_memorySafe (layout_pos_empty _), ?_, ?_,
+      typedRun_of_memorySafe allocRun_memorySafe, ?_, ?_,
       allSteps_step True.intro (allSteps_done _), ?_, allocRun_reads⟩, ?_, protocolsKept_none, ?_,
     allocRun_crashScoped, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))

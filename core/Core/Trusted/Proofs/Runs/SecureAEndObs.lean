@@ -406,5 +406,4 @@ theorem secretsZero_ofList_append_recv {E E' : List Ev}
   · intro i c d hh hi hout _
     cases hout
 
-
 end Gabbro.Core.Ref

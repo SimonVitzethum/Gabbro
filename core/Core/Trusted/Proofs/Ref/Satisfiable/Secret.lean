@@ -96,11 +96,11 @@ theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
     (allSteps_step ?_ (allSteps_step ?_ (allSteps_done _))))))
   · simp only [leakFreeAt]
     refine ⟨?_, ?_, ?_⟩
-    · intro cap hc cell hcell hgen hstart
-      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil,
-        List.mem_filter, List.mem_singleton] at hc
-      obtain ⟨rfl, hne⟩ := hc
-      cases hne
+    · intro cap hc
+      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
+        List.mem_singleton] at hc
+      obtain ⟨h1, h2⟩ := hc
+      exact ((of_decide_eq_true h2) h1).elim
     · intro l r hl
       cases hl
     · intro l
@@ -121,7 +121,7 @@ theorem secretRun_faithful : Faithful (State.empty fun _ => 0) secretRun := by
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
 
 theorem secretRun_typed : TypedRun (State.empty fun _ => 0) secretRun :=
-  typedRun_of_memorySafe secretRun_memorySafe (layout_pos_empty _)
+  typedRun_of_memorySafe secretRun_memorySafe
 
 theorem secretRun_reads : ReadsFromRealRun (State.empty fun _ => 0) secretRun := by
   unfold ReadsFromRealRun secretRun

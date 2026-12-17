@@ -271,7 +271,7 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
     · exact absurd hcrash (hnotBroken s hs k hk2).1
     · rw [(hnotBroken s hs k hk2).2] at hdel
       cases hdel
-  · omega
+  · exact Nat.zero_le 2
   · intro hh
     cases hh
   · intro p hp
