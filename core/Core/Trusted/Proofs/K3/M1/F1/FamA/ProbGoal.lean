@@ -285,12 +285,12 @@ theorem k3m1_p_fault_faultsMasked {M : CodeModel}
   simp only [Option.some.injEq, Prod.mk.injEq] at hfdecl
   obtain ⟨rfl, rfl⟩ := hfdecl
   have hc : h.cpuFaults = false :=
-    hrows.1 7 (by rw [pFault_rowsOf hE]; exact List.mem_singleton.mpr rfl)
+    hrows.1 7 (by rw [pFault_rowsOf hE]; exact List.mem_cons_self)
   have hF : F1Facts (M.code p_fault) (M.decl p_fault) 3 0 0 :=
     f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1
   have hu0 : F1Inv (M.decl p_fault) 3 (M.init p_fault) :=
     f1Inv_init hF.entry pFault_domains pFault_text.2.2.2.2
-  have hpair0 : F1FaultPair (M.decl p_fault) 1 (M.init p_fault) (M.init p_fault) :=
+  have hpair0 : F1FaultPair (M.decl p_fault) 3 (M.init p_fault) (M.init p_fault) :=
     ⟨hu0, hu0, rfl, rfl, rfl,
       ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
         rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
@@ -375,8 +375,8 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
   have hu0 : F1Inv (M.decl p_det) 4 (M.init p_det) :=
     f1Inv_init hF.entry pDet_domains pDet_text.2.2.2.2
   have hout : ∀ c, (M.decl p_det).outside c = false := pDet_declFacts.1
-  have hpcinit : ((M.init p_det).ctl 0).pc = 1 := by
-    show (Ctl.init (M.code p_det) 0).pc = 1
+  have hpcinit : ((M.init p_det).ctl 0).pc = 4 := by
+    show (Ctl.init (M.code p_det) 0).pc = 4
     simp only [Ctl.init, hF.entry]
   have hnoend_of_forms : ∀ {evs : List Ev}, (∀ e ∈ evs, F1EvForm2' (M.decl p_det) 0 0 e) →
       ∀ e ∈ evs, ∀ c, e ≠ .endCtx c := by
