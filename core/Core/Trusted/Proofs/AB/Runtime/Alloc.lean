@@ -295,9 +295,9 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       exact hea'
     · intro a' c'' sz'' o'' l'' k'' p'' d'' q'' ly'' haa' _ heq'
       have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
-          some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' q'' ly'') := heq'
+          some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' q'') := heq'
       rw [hloc, hgen] at heq''
-      exact reading_freshGen s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
+      exact reading_freshGen s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
     · show b2 < via.loc + s1
       rw [hloc]
       exact h2
@@ -449,7 +449,7 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
         rw [apply_alloc_cells]
         by_cases hb : base = b
         · subst hb
-          exact absurd hget (hno (m + d) (by omega) (by omega) c size lb kd p du ly ex)
+          exact absurd hget (hno (m + d) (by omega) (by omega) c size lb kd p du ly ex shp)
         · rw [if_neg hb]
           exact ⟨c1, h1, ho, hl, hs⟩
       | free c via dur shp =>

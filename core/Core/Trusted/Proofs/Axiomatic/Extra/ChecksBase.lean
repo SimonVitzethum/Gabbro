@@ -58,7 +58,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
     rw [h0, Nat.zero_and]
   · rw [Bool.and_eq_true] at h1
     obtain ⟨hany, hall⟩ := h1
-    rcases hcl with ⟨n, size, owner, kind, purpose, c, dur, ly, hn⟩ | ⟨hnone, hlb⟩
+    rcases hcl with ⟨n, size, owner, kind, purpose, c, dur, ly, _, hn⟩ | ⟨hnone, hlb⟩
     · have := List.all_eq_true.mp hall _ (mem_of_event hn)
       simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
         decide_eq_true_eq] at this
@@ -72,7 +72,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
         obtain ⟨hb, hg⟩ := hfa
         subst hb
         subst hg
-        exact hnone n size owner l kind purpose ⟨c, dur, ly, hn⟩
+        exact hnone n size owner l kind purpose ⟨c, dur, ly, shp, hn⟩
       | _ => cases hfa
 
 /-- The context a spawn starts, the context an end ends, whether an event is a crash. -/
