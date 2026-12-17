@@ -50,7 +50,9 @@ theorem transient_det_mem_stale {M : CodeModel} {txt : String} {base : Nat}
     | stale idx2 hinstr2 hcond2 hbypass2 htail2 =>
         rename_i _n _ds r2 k2 off2 order2 ty2 width2 v2 lb2 f2 c'2 a'2
         obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
@@ -152,7 +154,9 @@ theorem transient_det_mem_forward {M : CodeModel} {txt : String} {base : Nat}
     | forward idx2 hinstr2 hfw2 hcond2 htail2 =>
         rename_i _n _ds r2 k2 off2 order2 ty2 width2 v2 lb2 a'2
         obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
@@ -258,7 +262,7 @@ theorem transient_det_mem_alloc {M : CodeModel} {txt : String} {base : Nat}
     cases h2 with
     | alloc base2 hinstr2 htail2 =>
         obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
         · simp only [reduceCtorEq] at hi
         · cases hi
           have hinstrw : (M.code txt).instr l2.pc =
@@ -355,7 +359,9 @@ theorem transient_det_mem_current {M : CodeModel} {txt : String} {base : Nat}
     | current a2 hinstr2 hcond2 htail2 =>
         rename_i _n _ds r2 k2 off2 order2 ty2 width2 lb2
         obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
-          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
         · simp only [reduceCtorEq] at hi
