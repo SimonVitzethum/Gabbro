@@ -144,9 +144,9 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     · subst rins
       cases hs with
       | branchTaken _ _ hr =>
-        exact hre (fun z n => Silent.branchTaken 2 7 hr) hAskOfPc
+        exact hre (fun z n => Silent.branchTaken 2 11 hr) hAskOfPc
       | branchNext _ _ hr =>
-        exact hre (fun z n => Silent.branchNext 2 7 hr) hAskOfPc
+        exact hre (fun z n => Silent.branchNext 2 11 hr) hAskOfPc
     · rw [rins] at hs
       cases hs
     · subst rins

@@ -25,7 +25,7 @@ open Gabbro.Core.Goal.M1.FamB3
 -/
 
 /-- The phase of a generalised session thread control: owing nothing at an
-    address `1 .. 5` (the address itself), or owing the head instruction,
+    address `4 .. 8` (the address itself), or owing the head instruction,
     the take, the payload read, the loop send or the jump, unticked or ticked
     (phases `10 .. 19`). -/
 def sessGenPhase (t : TCtl) : Nat :=
@@ -33,32 +33,32 @@ def sessGenPhase (t : TCtl) : Nat :=
   | none => t.pc
   | some p =>
       match t.pc, p.ins, p.ticked with
-      | 2, .ask 0, false => 10
-      | 2, .ask 0, true => 11
-      | 2, .send 0 2 0 0 false none, false => 10
-      | 2, .send 0 2 0 0 false none, true => 11
-      | 3, .take 1 0, false => 12
-      | 3, .take 1 0, true => 13
-      | 4, .msgPayload 2 1, false => 14
-      | 4, .msgPayload 2 1, true => 15
-      | 5, .send 0 2 0 0 false none, false => 16
-      | 5, .send 0 2 0 0 false none, true => 17
-      | 2, .jump 2, false => 18
-      | 2, .jump 2, true => 19
+      | 5, .ask 0, false => 10
+      | 5, .ask 0, true => 11
+      | 5, .send 0 2 0 0 false none, false => 10
+      | 5, .send 0 2 0 0 false none, true => 11
+      | 6, .take 1 0, false => 12
+      | 6, .take 1 0, true => 13
+      | 7, .msgPayload 2 1, false => 14
+      | 7, .msgPayload 2 1, true => 15
+      | 8, .send 0 2 0 0 false none, false => 16
+      | 8, .send 0 2 0 0 false none, true => 17
+      | 5, .jump 5, false => 18
+      | 5, .jump 5, true => 19
       | _, _, _ => 20
 
 /-- Two controls are phase-related when they stand in the same phase, or one
-    stands owing nothing at `2`, `3` or `5` and the other has already taken
+    stands owing nothing at `5`, `6` or `8` and the other has already taken
     the silent take, payload read or jump step: a silent step has no event,
     so a derivation may take it before or after an answer in its list. -/
 def SessGenBRel (t t2 : TCtl) : Prop :=
   sessGenPhase t = sessGenPhase t2 ∨
-  (sessGenPhase t = 2 ∧ sessGenPhase t2 = 12) ∨
-  (sessGenPhase t = 12 ∧ sessGenPhase t2 = 2) ∨
-  (sessGenPhase t = 3 ∧ sessGenPhase t2 = 14) ∨
-  (sessGenPhase t = 14 ∧ sessGenPhase t2 = 3) ∨
-  (sessGenPhase t = 5 ∧ sessGenPhase t2 = 18) ∨
-  (sessGenPhase t = 18 ∧ sessGenPhase t2 = 5)
+  (sessGenPhase t = 5 ∧ sessGenPhase t2 = 12) ∨
+  (sessGenPhase t = 12 ∧ sessGenPhase t2 = 5) ∨
+  (sessGenPhase t = 6 ∧ sessGenPhase t2 = 14) ∨
+  (sessGenPhase t = 14 ∧ sessGenPhase t2 = 6) ∨
+  (sessGenPhase t = 8 ∧ sessGenPhase t2 = 18) ∨
+  (sessGenPhase t = 18 ∧ sessGenPhase t2 = 8)
 
 /-- The strengthened invariant of a coupled session thread: beyond
     `SessGenBInv`, register `2` is `0`, no message is held, and an owed
@@ -68,19 +68,19 @@ def SessGenBInvD (outFirst : Bool) (hw : Hw) (t : TCtl) : Prop :=
   SessGenBInv outFirst t ∧ t.reg 2 = 0 ∧ (∀ r, t.msg r = none) ∧
   ∀ p, t.owed = some p →
     p.cell = hw.timingCell 0 ∧
-    (p.ins = .ask 0 → p.view = ⟨1, fun _ => 0, 0, [0]⟩ ∧
-      p.touch = ⟨1, 2, 0, fun _ => 0, fun _ => 0, [0], 0⟩) ∧
-    (p.ins = .take 1 0 → p.view = ⟨2, fun _ => 0, 0, [0]⟩ ∧
-      p.touch = ⟨2, 3, 0, fun _ => 0, fun _ => 0, [0], 0⟩) ∧
-    (p.ins = .msgPayload 2 1 → p.view = ⟨3, fun _ => 0, 0, []⟩ ∧
-      p.touch = ⟨3, 4, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
+    (p.ins = .ask 0 → p.view = ⟨4, fun _ => 0, 0, [0]⟩ ∧
+      p.touch = ⟨4, 5, 0, fun _ => 0, fun _ => 0, [0], 0⟩) ∧
+    (p.ins = .take 1 0 → p.view = ⟨5, fun _ => 0, 0, [0]⟩ ∧
+      p.touch = ⟨5, 6, 0, fun _ => 0, fun _ => 0, [0], 0⟩) ∧
+    (p.ins = .msgPayload 2 1 → p.view = ⟨6, fun _ => 0, 0, []⟩ ∧
+      p.touch = ⟨6, 7, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
     (p.ins = .send 0 2 0 0 false none →
-      (t.pc = 2 → p.view = ⟨1, fun _ => 0, 0, []⟩ ∧
-        p.touch = ⟨1, 2, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
       (t.pc = 5 → p.view = ⟨4, fun _ => 0, 0, []⟩ ∧
-        p.touch = ⟨4, 5, 0, fun _ => 0, fun _ => 0, [], 0⟩)) ∧
-    (p.ins = .jump 2 → p.view = ⟨5, fun _ => 0, 0, []⟩ ∧
-      p.touch = ⟨5, 2, 0, fun _ => 0, fun _ => 0, [], 0⟩)
+        p.touch = ⟨4, 5, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
+      (t.pc = 8 → p.view = ⟨7, fun _ => 0, 0, []⟩ ∧
+        p.touch = ⟨7, 8, 0, fun _ => 0, fun _ => 0, [], 0⟩)) ∧
+    (p.ins = .jump 5 → p.view = ⟨8, fun _ => 0, 0, []⟩ ∧
+      p.touch = ⟨8, 5, 0, fun _ => 0, fun _ => 0, [], 0⟩)
 
 /-- Every register of a strengthened-invariant control is `0`. -/
 theorem sessGenBInvD_reg_zero {outFirst : Bool} {hw : Hw} {t : TCtl}
@@ -95,32 +95,32 @@ theorem sessGenBInvD_reg_zero {outFirst : Bool} {hw : Hw} {t : TCtl}
     and owed shapes. -/
 theorem sessGenBInvD_phase {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) :
-    (sessGenPhase t = 1 ∧ t.pc = 1 ∧ t.owed = none) ∨
-    (sessGenPhase t = 2 ∧ t.pc = 2 ∧ t.owed = none) ∨
-    (sessGenPhase t = 3 ∧ t.pc = 3 ∧ t.owed = none) ∨
     (sessGenPhase t = 4 ∧ t.pc = 4 ∧ t.owed = none) ∨
     (sessGenPhase t = 5 ∧ t.pc = 5 ∧ t.owed = none) ∨
+    (sessGenPhase t = 6 ∧ t.pc = 6 ∧ t.owed = none) ∨
+    (sessGenPhase t = 7 ∧ t.pc = 7 ∧ t.owed = none) ∨
+    (sessGenPhase t = 8 ∧ t.pc = 8 ∧ t.owed = none) ∨
     (∃ p, t.owed = some p ∧
       p.ins = (if outFirst then .send 0 2 0 0 false none else .ask 0) ∧
-      p.ticked = false ∧ t.pc = 2 ∧ sessGenPhase t = 10) ∨
+      p.ticked = false ∧ t.pc = 5 ∧ sessGenPhase t = 10) ∨
     (∃ p, t.owed = some p ∧
       p.ins = (if outFirst then .send 0 2 0 0 false none else .ask 0) ∧
-      p.ticked = true ∧ t.pc = 2 ∧ sessGenPhase t = 11) ∨
-    (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = false ∧ t.pc = 3 ∧
+      p.ticked = true ∧ t.pc = 5 ∧ sessGenPhase t = 11) ∨
+    (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = false ∧ t.pc = 6 ∧
       sessGenPhase t = 12) ∨
-    (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = true ∧ t.pc = 3 ∧
+    (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = true ∧ t.pc = 6 ∧
       sessGenPhase t = 13) ∨
-    (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = false ∧ t.pc = 4 ∧
+    (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = false ∧ t.pc = 7 ∧
       sessGenPhase t = 14) ∨
-    (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = true ∧ t.pc = 4 ∧
+    (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = true ∧ t.pc = 7 ∧
       sessGenPhase t = 15) ∨
     (∃ p, t.owed = some p ∧ p.ins = .send 0 2 0 0 false none ∧ p.ticked = false ∧
-      t.pc = 5 ∧ sessGenPhase t = 16) ∨
+      t.pc = 8 ∧ sessGenPhase t = 16) ∨
     (∃ p, t.owed = some p ∧ p.ins = .send 0 2 0 0 false none ∧ p.ticked = true ∧
-      t.pc = 5 ∧ sessGenPhase t = 17) ∨
-    (∃ p, t.owed = some p ∧ p.ins = .jump 2 ∧ p.ticked = false ∧ t.pc = 2 ∧
+      t.pc = 8 ∧ sessGenPhase t = 17) ∨
+    (∃ p, t.owed = some p ∧ p.ins = .jump 5 ∧ p.ticked = false ∧ t.pc = 5 ∧
       sessGenPhase t = 18) ∨
-    ∃ p, t.owed = some p ∧ p.ins = .jump 2 ∧ p.ticked = true ∧ t.pc = 2 ∧
+    ∃ p, t.owed = some p ∧ p.ins = .jump 5 ∧ p.ticked = true ∧ t.pc = 5 ∧
       sessGenPhase t = 19 := by
   obtain ⟨h1, -, -, -, -, -, -, howed⟩ := ht.1
   rcases howed with ⟨h0, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ |
@@ -282,9 +282,9 @@ theorem sessGenBInvD_phase {outFirst : Bool} {hw : Hw} {t : TCtl}
     unticked owed phases, at the post-instruction address. -/
 theorem sessGenPhase_tick_pre {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pending}
     (ht : SessGenBInvD outFirst hw t) (h0 : t.owed = some p) (htk : p.ticked = false) :
-    (sessGenPhase t = 10 ∧ t.pc = 2) ∨ (sessGenPhase t = 12 ∧ t.pc = 3) ∨
-    (sessGenPhase t = 14 ∧ t.pc = 4) ∨ (sessGenPhase t = 16 ∧ t.pc = 5) ∨
-    (sessGenPhase t = 18 ∧ t.pc = 2) := by
+    (sessGenPhase t = 10 ∧ t.pc = 5) ∨ (sessGenPhase t = 12 ∧ t.pc = 6) ∨
+    (sessGenPhase t = 14 ∧ t.pc = 7) ∨ (sessGenPhase t = 16 ∧ t.pc = 8) ∨
+    (sessGenPhase t = 18 ∧ t.pc = 5) := by
   rcases sessGenBInvD_phase ht with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨-, -, hn⟩ := h
     rw [h0] at hn
@@ -336,9 +336,9 @@ theorem sessGenPhase_tick_pre {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pendin
     ticked owed phases, at the post-instruction address. -/
 theorem sessGenPhase_touch_pre {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pending}
     (ht : SessGenBInvD outFirst hw t) (h0 : t.owed = some p) (htk : p.ticked = true) :
-    (sessGenPhase t = 11 ∧ t.pc = 2) ∨ (sessGenPhase t = 13 ∧ t.pc = 3) ∨
-    (sessGenPhase t = 15 ∧ t.pc = 4) ∨ (sessGenPhase t = 17 ∧ t.pc = 5) ∨
-    (sessGenPhase t = 19 ∧ t.pc = 2) := by
+    (sessGenPhase t = 11 ∧ t.pc = 5) ∨ (sessGenPhase t = 13 ∧ t.pc = 6) ∨
+    (sessGenPhase t = 15 ∧ t.pc = 7) ∨ (sessGenPhase t = 17 ∧ t.pc = 8) ∨
+    (sessGenPhase t = 19 ∧ t.pc = 5) := by
   rcases sessGenBInvD_phase ht with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨-, -, hn⟩ := h
     rw [h0] at hn
@@ -386,12 +386,12 @@ theorem sessGenPhase_touch_pre {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pendi
   · obtain ⟨-, -, -, -, hpc, hph⟩ := h
     exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hph, hpc⟩)))
 
-/-- The phase of a control owing nothing is its address, one of `1 .. 5`. -/
+/-- The phase of a control owing nothing is its address, one of `4 .. 8`. -/
 theorem sessGenPhase_none_pre {outFirst : Bool} {hw : Hw} {t : TCtl}
     (ht : SessGenBInvD outFirst hw t) (h0 : t.owed = none) :
-    (sessGenPhase t = 1 ∧ t.pc = 1) ∨ (sessGenPhase t = 2 ∧ t.pc = 2) ∨
-    (sessGenPhase t = 3 ∧ t.pc = 3) ∨ (sessGenPhase t = 4 ∧ t.pc = 4) ∨
-    (sessGenPhase t = 5 ∧ t.pc = 5) := by
+    (sessGenPhase t = 4 ∧ t.pc = 4) ∨ (sessGenPhase t = 5 ∧ t.pc = 5) ∨
+    (sessGenPhase t = 6 ∧ t.pc = 6) ∨ (sessGenPhase t = 7 ∧ t.pc = 7) ∨
+    (sessGenPhase t = 8 ∧ t.pc = 8) := by
   rcases sessGenBInvD_phase ht with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · exact Or.inl ⟨h.1, h.2.1⟩
   · exact Or.inr (Or.inl ⟨h.1, h.2.1⟩)
