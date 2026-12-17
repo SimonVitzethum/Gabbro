@@ -118,7 +118,6 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
   · exact pBig_instrCases_hi4 hM pc i (by omega) (by omega) hins
 
 /-- The facts bundle at `p_big` for a code model whose elaboration is the
-/-- The facts bundle at `p_big` for a code model whose elaboration is the
     reference elaboration. -/
 theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText) :
     PBigFacts M := by
