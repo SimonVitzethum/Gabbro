@@ -149,13 +149,13 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
       have hc := evs305_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
-    · obtain ⟨c, d, hh, a, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, a, shp, e, hi, -⟩ := h
       have hc := evs305_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
     · obtain ⟨⟨e, hi⟩, hj⟩ := h
       exact hnoC hj
-    · obtain ⟨c, d, hh, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, shp, e, hi, -⟩ := h
       have hc := evs305_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
