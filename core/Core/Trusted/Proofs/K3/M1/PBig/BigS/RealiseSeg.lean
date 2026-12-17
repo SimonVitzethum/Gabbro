@@ -59,7 +59,7 @@ theorem bigAnns_pair (off label kind purpose : Nat)
     bigAnns (pairSegT off label kind purpose memOps tailOps) =
       [S.SOp.alloc .rbp .rdi label kind purpose] ++ bigAnns memOps ++
       bigAnns tailOps ++ [S.SOp.finishRegion .rbp true] := by
-  simp only [pairSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+  simp only [pairSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
@@ -68,7 +68,7 @@ theorem bigAnns_op (off label kind purpose : Nat)
     bigAnns (opSegT off label kind purpose memOps tailOps) =
       [S.SOp.alloc .rbp .rdi label kind purpose] ++ bigAnns memOps ++
       bigAnns tailOps := by
-  simp only [opSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+  simp only [opSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
@@ -77,7 +77,7 @@ theorem bigAnns_page (off label purpose : Nat)
     bigAnns (pageSegT off label purpose memOps tailOps) =
       [S.SOp.alloc .rbp .rdi label 0 purpose] ++ bigAnns memOps ++
       bigAnns tailOps := by
-  simp only [pageSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+  simp only [pageSegT, bigAnns_append, bigAnns_guard, bigGuard, bigAnns, List.filterMap_append,
     List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
