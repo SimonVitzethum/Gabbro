@@ -23,7 +23,7 @@ def NoSyncForm (e : Ev) : Prop :=
   (∀ h ev a d, e ≠ .access h ev a d) ∧ (∀ c l r, e ≠ .lockAcquire c l r) ∧
   (∀ c l, e ≠ .lockRelease c l) ∧ (∀ c l, e ≠ .lockWait c l) ∧
   (∀ c p, e ≠ .mark c p) ∧ (∀ c p, e ≠ .require c p) ∧
-  (∀ c d h a, e ≠ .grant c d h a) ∧ (∀ c d h, e ≠ .share c d h) ∧
+  (∀ c d h a shp, e ≠ .grant c d h a shp) ∧ (∀ c d h shp, e ≠ .share c d h shp) ∧
   (∀ c h d shp, e ≠ .free c h d shp) ∧
   (∀ c b s g o l k p du ly shp, e ≠ .alloc c b s g o l k p du ly shp) ∧
   ∀ c q, e ≠ .ask c q
