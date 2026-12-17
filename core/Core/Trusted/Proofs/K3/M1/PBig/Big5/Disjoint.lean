@@ -59,7 +59,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
         rw [updAtSelf] at hb
         cases hb
         have hb'2 : s.cells b' = some cell' := by
-          rw [updAtOther _ _ (show b' ≠ base from fun hh => hne hh.symm)] at hb'
+          rw [updAtOther _ _ (show b' ≠ b from fun hh => hne hh.symm)] at hb'
           exact hb'
         rcases hdisj b' cell' hb'2 hst' with h1 | h1
         · exact Or.inr h1
@@ -207,18 +207,22 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
   | crash =>
     refine ⟨?_, ?_⟩
     · intro b cell hb
+      have hb2 : (s.cells b).map (fun cell => { cell with state := CellState.freed }) =
+          some cell := hb
       cases hbcell : s.cells b with
-      | none => rw [hbcell] at hb; cases hb
+      | none => rw [hbcell] at hb2; cases hb2
       | some old =>
-        rw [hbcell] at hb
-        cases hb
+        rw [hbcell] at hb2
+        cases hb2
         exact hok.1 b old hbcell
     · intro b b' cell cell' hb hb' hne hst hst'
+      have hb2 : (s.cells b).map (fun cell => { cell with state := CellState.freed }) =
+          some cell := hb
       cases hbcell : s.cells b with
-      | none => rw [hbcell] at hb; cases hb
+      | none => rw [hbcell] at hb2; cases hb2
       | some old =>
-        rw [hbcell] at hb
-        cases hb
+        rw [hbcell] at hb2
+        cases hb2
         exact absurd rfl hst
   | tick c d rd =>
     refine ⟨?_, ?_⟩
@@ -277,7 +281,9 @@ theorem pBigCellsOk_after_take {init : State} {run : Run}
   induction run generalizing init with
   | nil =>
     intro n hn
-    have hn0 : n = 0 := by omega
+    have hn0 : n = 0 := by
+      simp only [List.length_nil] at hn
+      omega
     subst hn0
     exact hinit
   | cons r rs ih =>
@@ -288,7 +294,7 @@ theorem pBigCellsOk_after_take {init : State} {run : Run}
       have hlen : k ≤ rs.length := by
         simp only [List.length_cons] at hn
         omega
-      exact ih (hall 0 r rfl hinit) (fun j st hj => hall (j + 1) st hj) k hlen
+      exact ih (fun j st hj => hall (j + 1) st hj) (hall 0 r rfl hinit) k hlen
 
 /-- Disjointness of a `p_big` run. -/
 theorem pBig_disjointRun_of_reaches {M : CodeModel} {h : Hw}
