@@ -282,7 +282,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
       obtain ⟨s, hs, rfl⟩ := hst
       exact f1_allowed_zeroStep (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp)
         (hp'.emitted_allowed hF hc s hs)
-    refine f1_secretsZero_corr hcorrEvList ?_ hF.outside _ _
+    refine f1_secretsZero_corr hcorrEvList ?_ (M.decl p).outside hF.outside _
     intro i hh e aa d hev
     have hmem : (.access hh e aa d) ∈ AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst)) :=
       List.mem_of_getElem? hev
