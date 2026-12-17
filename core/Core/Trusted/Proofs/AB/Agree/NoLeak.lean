@@ -253,7 +253,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       · cases hT
     obtain ⟨cap, hcap, hch⟩ := holds_to_held hR he rfl rfl hh hnend
     obtain ⟨a, size, o, lb, kd, p, ⟨c', du, ly, shp', hea⟩, hai⟩ := created_of_holds hR hh
-    obtain ⟨kd', ex, shp', hra, hgen, _⟩ := run_alloc_of hea
+    obtain ⟨kd', ex, shp₂, hra, hgen, _⟩ := run_alloc_of hea
     have hloc : cap.loc = h.base := congrArg Handle.base hch
     have hgn : cap.gen = h.gen := congrArg Handle.gen hch
     rcases alloc_fate hR hra (i - (a + 1)) (by omega) with ⟨cell, hcell, hcg, hlive⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ |
