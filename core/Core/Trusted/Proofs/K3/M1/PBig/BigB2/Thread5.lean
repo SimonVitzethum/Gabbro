@@ -42,10 +42,6 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
-    cases hs
-    all_goals exact ⟨_, rfl⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try unfold TCtl.branched at hpc'
@@ -163,10 +159,6 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
-    cases hs
-    all_goals exact ⟨_, rfl⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try unfold TCtl.branched at hpc'
@@ -284,10 +276,6 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
-    cases hs
-    all_goals exact ⟨_, rfl⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try unfold TCtl.branched at hpc'
@@ -405,10 +393,6 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | exact absurd hpc (by omega)
     | skip
   all_goals have hpc' := silent_pc_big F hins hs
-  all_goals have hpcv : ∃ n, t'.pc = pBigBase + n := by
-    cases hs
-    all_goals exact ⟨_, rfl⟩
-  all_goals obtain ⟨nv, hpcv⟩ := hpcv
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try unfold TCtl.branched at hpc'
