@@ -33,14 +33,15 @@ theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, hi⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩) <;>
       rcases F.instrCases pc _ hi with ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ |
-        ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;>
-      simp only [Instr.alloc.injEq, reduceCtorEq] at h
-    obtain ⟨-,-,-,h01,-,-,-⟩ := h
+        ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;>
+      simp only [Instr.alloc.injEq, Instr.allocS.injEq, reduceCtorEq] at h
+    obtain ⟨-,-,-,-,h01,-,-,-⟩ := h
     omega
   have hnoct : ¬ ∃ pc r a b, (M.code p_mem).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hi⟩
     rcases F.instrCases pc _ hi with ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ |
-      ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;> simp only [reduceCtorEq] at h
+      ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ | ⟨_hpc, h⟩ <;>
+      simp only [reduceCtorEq] at h
   have hblind : ((S.osCatalogue (osOfText p_mem)).map
       fun c => c.io.blind).getD false = false := by
     rw [pMem_text.2.2.1]
@@ -191,7 +192,7 @@ theorem k3m1_nv485_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
     some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0))
       (visibleTo v1.ref (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
       d2 cell2 w2 false), v2,
-    .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false,
+    .alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0,
     Reaches.cons _ hstep1 (Reaches.refl _), hstep2, List.mem_cons_self,
     by simp only [Step.ctorIdx]⟩
 
