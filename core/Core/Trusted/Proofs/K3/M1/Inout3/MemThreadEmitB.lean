@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToHelpersB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitAllocB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitStepsB
 
 @[expose] public section
 
@@ -94,79 +96,8 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                 (joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
                   ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i))))
                   (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false),
-                hw.timingCell dm, w, false⟩ } := by
-          refine ⟨?_, ?_, ?_, hmsgLab, hmsg, hctlA, ?_,
-            Or.inr ⟨_, rfl, Or.inr (Or.inl ⟨rfl, by
-              show t.pc + 1 = base + 2
-              omega⟩)⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
-          · intro r hr
-            show (if r = 8 then joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
-                ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i)
-              else (t.atJoin (M.code txt).joinAt).lab r) = 0
-            by_cases hr8 : r = 8
-            · subst hr8
-              rw [if_pos rfl]
-              simp only [hlabA0, hctlLabA, hshape, joinLabel_zero_zero]
-            · rw [if_neg hr8]
-              exact hlab r hr
-          · intro r
-            show (if r = 8 then false else (t.atJoin (M.code txt).joinAt).rel r) = false
-            by_cases hr8 : r = 8
-            · subst hr8
-              rw [if_pos rfl]
-            · rw [if_neg hr8]
-              exact hrel r
-          · intro r
-            show (if r = 1 then joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
-                ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i)
-              else (t.atJoin (M.code txt).joinAt).capLab r) = 0
-            by_cases hr1 : r = 1
-            · subst hr1
-              rw [if_pos rfl]
-              simp only [hlabA0, hctlLabA, hshape, joinLabel_zero_zero]
-            · rw [if_neg hr1]
-              exact hcapLab r
-          · intro r hr
-            show (if r = 1 then ⟨ba, gen, true⟩
-              else (t.atJoin (M.code txt).joinAt).cap r) = noHandle
-            rw [if_neg hr]
-            exact hcap r hr
-          · intro hbad
-            exfalso
-            have h1 : t.pc + 1 = base := hbad
-            rw [hpc] at h1
-            omega
-          · intro _
-            exact hreg0A
-          · intro _
-            exact hreg2le (Or.inr (Or.inl hpc))
-          · intro hle
-            obtain ⟨hle1, -⟩ := hle
-            have h1 : base + 5 ≤ t.pc + 1 := hle1
-            omega
-          · intro _
-            exact hreg3le (by omega)
-          · intro _
-            refine Or.inl ⟨ba, gen, ?_, ?_, hbound512⟩
-            · show (if 1 = 1 then ⟨ba, gen, true⟩
-                else (t.atJoin (M.code txt).joinAt).cap 1) = ⟨ba, gen, true⟩
-              rw [if_pos rfl]
-            · show (if 8 = 8 then (1 : Nat) % 2 ^ 64
-                else (t.atJoin (M.code txt).joinAt).reg 8) = 1
-              rw [if_pos rfl]
-              exact Nat.mod_eq_of_lt (by omega)
-          · intro hbad
-            exfalso
-            rcases hbad with hbad | hbad | hbad
-            · have h1 : t.pc + 1 = base + 8 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 9 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 10 := hbad
-              rw [hpc] at h1
-              omega
+                hw.timingCell dm, w, false⟩ } :=
+          thread_mem_emit_allocS_inv hup ht hpc hbound
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -206,81 +137,8 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                 (joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
                   ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i))))
                   (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false),
-                hw.timingCell dm, w, false⟩ } := by
-          refine ⟨?_, ?_, ?_, hmsgLab, hmsg, hctlA, ?_,
-            Or.inr ⟨_, rfl, Or.inr (Or.inl ⟨rfl, by
-              show t.pc + 1 = base + 2
-              omega⟩)⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
-          · intro r hr
-            show (if r = 8 then joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
-                ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i)
-              else (t.atJoin (M.code txt).joinAt).lab r) = 0
-            by_cases hr8 : r = 8
-            · subst hr8
-              rw [if_pos rfl]
-              simp only [hlabA0, hctlLabA, hshape, joinLabel_zero_zero]
-            · rw [if_neg hr8]
-              exact hlab r hr
-          · intro r
-            show (if r = 8 then false else (t.atJoin (M.code txt).joinAt).rel r) = false
-            by_cases hr8 : r = 8
-            · subst hr8
-              rw [if_pos rfl]
-            · rw [if_neg hr8]
-              exact hrel r
-          · intro r
-            show (if r = 1 then joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
-                ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i)
-              else (t.atJoin (M.code txt).joinAt).capLab r) = 0
-            by_cases hr1 : r = 1
-            · subst hr1
-              rw [if_pos rfl]
-              simp only [hlabA0, hctlLabA, hshape, joinLabel_zero_zero]
-            · rw [if_neg hr1]
-              exact hcapLab r
-          · intro r hr
-            show (if r = 1 then noHandle
-              else (t.atJoin (M.code txt).joinAt).cap r) = noHandle
-            rw [if_neg hr]
-            exact hcap r hr
-          · intro hbad
-            exfalso
-            have h1 : t.pc + 1 = base := hbad
-            rw [hpc] at h1
-            omega
-          · intro _
-            exact hreg0A
-          · intro _
-            exact hreg2le (Or.inr (Or.inl hpc))
-          · intro hle
-            obtain ⟨hle1, -⟩ := hle
-            have h1 : base + 5 ≤ t.pc + 1 := hle1
-            omega
-          · intro _
-            exact hreg3le (by omega)
-          · intro _
-            refine Or.inr ⟨?_, ?_, Or.inl ?_⟩
-            · show (if 1 = 1 then noHandle
-                else (t.atJoin (M.code txt).joinAt).cap 1) = noHandle
-              rw [if_pos rfl]
-            · show (if 8 = 8 then (0 : Nat) % 2 ^ 64
-                else (t.atJoin (M.code txt).joinAt).reg 8) = 0
-              rw [if_pos rfl]
-              exact Nat.zero_mod _
-            · show t.pc + 1 = base + 2
-              omega
-          · intro hbad
-            exfalso
-            rcases hbad with hbad | hbad | hbad
-            · have h1 : t.pc + 1 = base + 8 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 9 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 10 := hbad
-              rw [hpc] at h1
-              omega
+                hw.timingCell dm, w, false⟩ } :=
+          thread_mem_emit_allocSFail_inv hup ht hpc
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -330,51 +188,8 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
             { ((t.atJoin (M.code txt).joinAt).next) with
               owed := some ⟨.store 1 4 2 .sc 0 1 none, t.view (.store 1 4 2 .sc 0 1 none),
                 t.touchOf ((t.atJoin (M.code txt).joinAt).next)
-                  (.store 1 4 2 .sc 0 1 none), hw.timingCell dm, w, false⟩ } := by
-          refine ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctlA, hcap,
-            Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by
-              show t.pc + 1 = base + 7
-              omega⟩))))))⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
-          · intro hbad
-            exfalso
-            have h1 : t.pc + 1 = base := hbad
-            rw [hpc] at h1
-            omega
-          · intro _
-            exact hreg0ge (by omega)
-          · intro hbad
-            exfalso
-            rcases hbad with hbad | hbad | hbad | hbad
-            · have h1 : t.pc + 1 = base := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 1 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 2 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 3 := hbad
-              rw [hpc] at h1
-              omega
-          · intro _
-            exact hreg2A
-          · intro _
-            exact hreg3le (by omega)
-          · intro _
-            exact Or.inl ⟨b, g, hcap1, hreg8eq1, hbound⟩
-          · intro hbad
-            exfalso
-            rcases hbad with hbad | hbad | hbad
-            · have h1 : t.pc + 1 = base + 8 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 9 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 10 := hbad
-              rw [hpc] at h1
-              omega
+                  (.store 1 4 2 .sc 0 1 none), hw.timingCell dm, w, false⟩ } :=
+          thread_mem_emit_store_inv ht hpc hcap1 hreg8eq1 hbound
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -425,77 +240,8 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                   (joinLabel (joinLabel lb ((t.atJoin (M.code txt).joinAt).lab 4))
                     (joinLabel ((t.atJoin (M.code txt).joinAt).capLab 1)
                       ((t.atJoin (M.code txt).joinAt).ctlLab)))).next)
-                  (.load 3 1 4 .sc 0 1), hw.timingCell dm, w, false⟩ } := by
-          refine ⟨?_, ?_, hcapLab, hmsgLab, hmsg, hctlA, hcap,
-            Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by
-              show t.pc + 1 = base + 8
-              omega⟩)))))))⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · intro r hr
-            show (if r = 3 then joinLabel (joinLabel lb
-                ((t.atJoin (M.code txt).joinAt).lab 4))
-                (joinLabel ((t.atJoin (M.code txt).joinAt).capLab 1)
-                  ((t.atJoin (M.code txt).joinAt).ctlLab))
-              else (t.atJoin (M.code txt).joinAt).lab r) = 0
-            rw [if_neg hr]
-            exact hlab r hr
-          · intro r
-            show (if r = 3 then false
-              else (t.atJoin (M.code txt).joinAt).rel r) = false
-            by_cases hr3 : r = 3
-            · subst hr3
-              rw [if_pos rfl]
-            · rw [if_neg hr3]
-              exact hrel r
-          · intro hbad
-            exfalso
-            have h1 : t.pc + 1 = base := hbad
-            rw [hpc] at h1
-            omega
-          · intro _
-            show (if 0 = 3 then v % 2 ^ 64
-              else (t.atJoin (M.code txt).joinAt).reg 0) = 512
-            rw [if_neg (by omega)]
-            exact hreg0ge (by omega)
-          · intro hbad
-            exfalso
-            rcases hbad with hbad | hbad | hbad | hbad
-            · have h1 : t.pc + 1 = base := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 1 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 2 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 3 := hbad
-              rw [hpc] at h1
-              omega
-          · intro _
-            show (if 2 = 3 then v % 2 ^ 64
-              else (t.atJoin (M.code txt).joinAt).reg 2) = 7
-            rw [if_neg (by omega)]
-            exact hreg2ge ⟨by omega, by omega⟩
-          · intro hle
-            exfalso
-            have h1 : t.pc + 1 ≤ base + 7 := hle
-            omega
-          · show (if 4 = 3 then v % 2 ^ 64
-              else (t.atJoin (M.code txt).joinAt).reg 4) = 0
-            rw [if_neg (by omega)]
-            exact hreg4
-          · intro _
-            refine Or.inl ⟨b, g, ?_, ?_, hbound⟩
-            · exact hcap1A
-            · show (if 8 = 3 then v % 2 ^ 64
-                else (t.atJoin (M.code txt).joinAt).reg 8) = 1
-              rw [if_neg (by omega)]
-              exact hreg8eq1
-          · intro _
-            show (if 3 = 3 then v % 2 ^ 64
-              else (t.atJoin (M.code txt).joinAt).reg 3) < 2 ^ 64
-            rw [if_pos rfl]
-            exact Nat.mod_lt _ (pow_pos (show (0 : Nat) < 2 by omega) 64)
+                  (.load 3 1 4 .sc 0 1), hw.timingCell dm, w, false⟩ } :=
+          thread_mem_emit_load_inv ht hpc hcap1 hreg8eq1 hbound
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -528,50 +274,8 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
               owed := some ⟨.send 0 0 0 0 false none,
                 t.view (.send 0 0 0 0 false none),
                 t.touchOf ((t.atJoin (M.code txt).joinAt).next)
-                  (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ } := by
-          refine ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctlA, hcap,
-            Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              (Or.inr ⟨rfl, by
-                show t.pc + 1 = base + 10
-                omega⟩))))))))⟩, ?_, ?_, ?_, ?_, ?_, hreg4, ?_, ?_⟩
-          · intro hbad
-            exfalso
-            have h1 : t.pc + 1 = base := hbad
-            rw [hpc] at h1
-            omega
-          · intro _
-            exact hreg0A
-          · intro hbad
-            exfalso
-            rcases hbad with hbad | hbad | hbad | hbad
-            · have h1 : t.pc + 1 = base := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 1 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 2 := hbad
-              rw [hpc] at h1
-              omega
-            · have h1 : t.pc + 1 = base + 3 := hbad
-              rw [hpc] at h1
-              omega
-          · intro hle
-            obtain ⟨-, hle2⟩ := hle
-            have h1 : t.pc + 1 ≤ base + 8 := hle2
-            omega
-          · intro hle
-            exfalso
-            have h1 : t.pc + 1 ≤ base + 7 := hle
-            omega
-          · intro _
-            rcases hcapge (by omega) with hs | hf
-            · exact Or.inl hs
-            · refine Or.inr ⟨hf.1, hf.2.1, Or.inr (Or.inr (Or.inr ?_))⟩
-              show t.pc + 1 = base + 10
-              omega
-          · intro _
-            exact hreg3lt (Or.inr (Or.inl (by omega)))
+                  (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ } :=
+          thread_mem_emit_send_inv ht hpc
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
