@@ -19,7 +19,7 @@ open Gabbro.Core.Ref
 /-- The size of the cell created by event `a`, or zero when `a` creates none. -/
 def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
   match x.event a with
-  | some (.alloc _ _ size _ _ _ _ _ _ _) => size
+  | some (.alloc _ _ size _ _ _ _ _ _ _ _) => size
   | _ => 0
 
 /-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells owned by a
@@ -28,8 +28,8 @@ def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
     summing to at most that limit (a crash restarts the machine, so each start has the whole limit). -/
 def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
   ∀ i d lim, limit d = some lim → ∀ cs : List Nat, cs.Nodup →
-    (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly,
-      x.event a = some (.alloc c base size gen d label kind purpose dur ly) ∧ x.DomainAt c a d ∧
+    (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly shp,
+      x.event a = some (.alloc c base size gen d label kind purpose dur ly shp) ∧ x.DomainAt c a d ∧
         (x.LiveAt i base gen ∨ a = i) ∧ ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
@@ -100,14 +100,14 @@ def ClausesKept (x : Execution) : Prop :=
     an allocation lies apart from the durable region or is exactly it, as in A. -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
-    ∃ n c size owner label kind purpose dur ly,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧ n < i ∧ h.base ≤ e.loc ∧
+    ∃ n c size owner label kind purpose dur ly shp,
+      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
-  (∀ i c h d, x.event i = some (.free c h d) → h.write = true) ∧
+  (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
-  ∀ i c base size gen owner label kind purpose dur ly,
-    x.event i = some (.alloc c base size gen owner label kind purpose dur ly) → ∀ b n, x.durRegion = some (b, n) →
+  ∀ i c base size gen owner label kind purpose dur ly shp,
+    x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →
       base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
 
 end Gabbro.Core.Axiomatic

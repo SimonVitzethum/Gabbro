@@ -36,15 +36,15 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
     (∃ c d h a e, event i = some (.grant c d h a) ∧ event j = some e ∧ e.ctx = d) ∨
     ((∃ e, event i = some e) ∧ event j = some .crash) ∨
     (∃ c d h e, event i = some (.share c d h) ∧ event j = some e ∧ e.ctx = d) ∨
-    (∃ (c : Ctx) (h : Handle) (d sz a : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat →
+    (∃ (c : Ctx) (h : Handle) (d sz a shp : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat →
       Option (Nat × Nat))),
-      event i = some (.free c h d) ∧ a < i ∧
-      (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' : Nat) (ly' : (Nat → Option (Nat × Nat))),
-        event a = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly') ∧
-        ∀ (a' : Nat) (c'' : Ctx) (sz'' o'' l'' : Nat) (k'' : CellKind) (p'' d'' : Nat)
+      event i = some (.free c h d shp) ∧ a < i ∧
+      (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' shp' : Nat) (ly' : (Nat → Option (Nat × Nat))),
+        event a = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly' shp') ∧
+        ∀ (a' : Nat) (c'' : Ctx) (sz'' o'' l'' : Nat) (k'' : CellKind) (p'' d'' shp'' : Nat)
           (ly'' : (Nat → Option (Nat × Nat))),
-          a < a' → a' < i → event a' ≠ some (.alloc c'' h.base sz'' h.gen o'' l'' k'' p'' d'' ly'')) ∧
-      event j = some (.alloc c2 b s g o l k p du ly) ∧ b < h.base + sz ∧ h.base < b + s) ∨
+          a < a' → a' < i → event a' ≠ some (.alloc c'' h.base sz'' h.gen o'' l'' k'' p'' d'' ly'' shp'')) ∧
+      ∃ shp2, event j = some (.alloc c2 b s g o l k p du ly shp2) ∧ b < h.base + sz ∧ h.base < b + s) ∨
     (∃ c q m, event i = some (.ask c q) ∧ event j = some (.recv c m) ∧ m.qid = q) ∨
     (event i = some .crash ∧ ∃ e, event j = some e) ∨
     (∃ c c' l, event i = some (.lockWait c l) ∧ event j = some (.lockWait c' l)))

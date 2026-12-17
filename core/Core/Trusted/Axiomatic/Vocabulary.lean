@@ -52,9 +52,9 @@ inductive Ev where
       (for keys) a purpose and the layout of its slots (for an offset, the type and width of the slot
       there). The acting context receives the full handle. -/
   | alloc (c : Ctx) (base size gen owner label : Nat) (kind : CellKind) (purpose dur : Nat)
-      (layout : Nat → Option (Nat × Nat))
+      (layout : Nat → Option (Nat × Nat)) (shape : Nat)
   /-- The cell of the handle ends its life. -/
-  | free (c : Ctx) (h : Handle) (dur : Nat)
+  | free (c : Ctx) (h : Handle) (dur : Nat) (shape : Nat)
   /-- A memory access through a handle. -/
   | access (h : Handle) (e : Event) (auth : Option Nat) (dur : Nat)
   /-- A send to a party that may read data up to `channel`; `released` marks a declared release. -/
