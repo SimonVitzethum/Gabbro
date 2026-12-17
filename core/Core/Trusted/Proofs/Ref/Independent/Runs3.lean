@@ -169,14 +169,10 @@ theorem indep_crashImages : IndependentLeg 14 := by
 theorem indep_erasure : IndependentLeg 5 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact Bool.false_ne_true ((h 4 _ rfl).1 1
-      { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0,
-        state := .freed, layout := secretLayout, exec := false }
-      (by simp only [runErasure, State.after, List.take, List.foldl_cons, List.foldl_nil,
-        Step.apply, State.empty, upd, decide_true, ↓reduceIte]) rfl (by decide) 0 1
-      (by simp only [runErasure, State.after, List.take, List.foldl_cons, List.foldl_nil,
-        Step.apply, State.empty, upd, decide_true, ↓reduceIte]; exact List.Mem.head _)
-      (Nat.le_refl 1) (by decide))
+    exact (h 3 _ rfl).2 (0, 1) (by
+      simp only [runErasure, State.after, List.take, List.foldl_cons, List.foldl_nil,
+        Step.apply, State.empty, upd, decide_true, ↓reduceIte, secretCap, secretEv]
+      exact List.Mem.head _) rfl
   · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
