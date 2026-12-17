@@ -66,8 +66,9 @@ theorem rB13_wellFormed : WellFormedText rB13 :=
 
 /-- The instruction at a body address of the erasure text. -/
 theorem rB13_instrE {i : Nat} {s : Stmt} (hs : rB13S[i]? = some s) :
-    (elaborateText rB13).instr i = some (elaborateStmt (namedRegs rB13) s) :=
-  elaborateText_printTextOf_instr rB13_textOk rB13_ne (by simpa only [List.length_nil, Nat.zero_add] using hs)
+    (elaborateText rB13).instr i = some (elaborateStmt (namedRegs rB13) s) := by
+  have h := elaborateText_printTextOf_instr rB13_textOk rB13_ne hs
+  simpa only [List.length_nil, Nat.zero_add] using h
 
 /-- The branch at address `2` of the erasure text joins at the stop address
     `7`: the taken body runs through the clock, store and switch to the stop,
