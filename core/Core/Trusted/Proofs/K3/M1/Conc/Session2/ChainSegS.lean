@@ -97,7 +97,8 @@ theorem sstep_thread_some {code : Nat → Option S.SInstr} {os : S.Os} {hw : S.S
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
   · exact ⟨_, ‹_›⟩
-  · exact ⟨_, by simp_all⟩
+  · rename_i x1 x2 x3 x4 x5 x6 x7
+    exact ⟨x5, x4⟩
 
 /-- The image code of `p_sessC` at all seventeen template addresses. -/
 theorem sessC_simage_code_all17 {M : CodeModel}
@@ -356,12 +357,16 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   have hdonebuf := cSegThreadAt_done_buf (hw := hw) h0
   have hblockedF := cSegThreadAt_blocked_false (hw := hw) h0
   have hreg := cSegThreadAt_regs (hw := hw) h0
+  have hrax4 : (cSegT2w t0).reg .rax = 0 := (hreg 4 (by omega)).1
+  have hrax11 : (cSegT9 hw t0).reg .rax = 1 := by
+    have h := (hreg 11 (by omega)).1
+    simpa using h
   have hstopping : ∀ j, j < 13 → (cSegStateAt hw s0 t0 j).stopping = s0.stopping := by
     intro j hj
     interval_cases j <;>
       simp only [cSegStateAt, cSegS12, cSegS11, cSegS10, cSegS9, cSegS8, cSegS7, cSegS6, cSegS5,
         cSegS4offer, cSegT9, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next,
-        S.Thread.set, S.word, ↓reduceIte, reduceCtorEq]
+        S.Thread.set, S.word, ↓reduceIte, reduceCtorEq, hrax4, hrax11]
   interval_cases j
   · exact step_exec_movRI hbuf (by omega) (hthj 0 (by omega)) (hdonebuf 0 (by omega)).1
       (hblockedF 0 (by omega) (by omega) (by omega)) (hdonebuf 0 (by omega)).2
