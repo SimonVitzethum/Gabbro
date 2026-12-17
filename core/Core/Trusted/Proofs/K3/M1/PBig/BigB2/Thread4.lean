@@ -104,7 +104,8 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega))
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -133,7 +134,8 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj <;> omega)))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega)))
 
 theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -224,7 +226,8 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj <;> omega))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega))
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -253,7 +256,8 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj <;> omega)))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega)))
 
 theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -344,7 +348,8 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj <;> omega))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega))
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -373,7 +378,8 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj <;> omega)))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega)))
 
 theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -464,7 +470,8 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj <;> omega))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega))
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -493,6 +500,7 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
              rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;> injection hj <;> omega)))
+               | (rcases hj with hj | ⟨r, hj⟩ <;>
+                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega)))
 
 end Gabbro.Core.Goal.M1.BigB
