@@ -24,12 +24,12 @@ open Gabbro.Core.Goal
     the bound in the first. -/
 theorem transientB_transfer_term {x z : Execution} {code : Code}
     (hInstr : ∀ pc i, code.instr pc = some i →
-      (pc = 3 ∧ i = .ask 0) ∨ (pc = 4 ∧ i = .const 3 0) ∨
-      (pc = 5 ∧ i = .const 4 10) ∨ (pc = 6 ∧ i = .const 5 1) ∨
-      (pc = 7 ∧ i = .take 1 0) ∨ (pc = 8 ∧ i = .msgPayload 2 1) ∨
-      (pc = 9 ∧ i = .branch 2 13) ∨ (pc = 10 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 11 ∧ i = .arith .sub 6 4 3) ∨ (pc = 12 ∧ i = .branch 6 7) ∨
-      (pc = 13 ∧ i = .stop))
+      (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
+      (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
+      (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
+      (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
+      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
+      (pc = 17 ∧ i = .stop))
     {hw : Hw} {c i bound : Nat}
     (hi : i < bound)
     (hEvEq : ∀ j, j < bound → z.event j = x.event j)
