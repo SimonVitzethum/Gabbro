@@ -24,10 +24,8 @@ theorem genCapRangeB_ge {base pc K : Nat} (h : GenCapRangeB base pc K) :
     base + 1 ≤ pc := by
   unfold GenCapRangeB at h
   rcases h with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> omega
-
 theorem linkPairB_ge {base pc K st : Nat} (h : LinkPairB base pc K st) :
     base + 1 ≤ pc := by
-
 theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
     GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) := by
   intro K hK lb _
@@ -38,7 +36,6 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
     · exact linkPairB_ge hp
   rw [tcInit_pc, pBig_entry F.elaborateEq c] at hge
   exact Nat.not_succ_le_self _ hge
-
 theorem genCapRangeB_succ1 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 1) :
     GenCapRangeB base pc 1 ∨ (pc + 1 = base + 8) ∨ (pc + 1 = base + 20) ∨
     (pc + 1 = base + 26) ∨ (pc + 1 = base + 33) ∨ (pc + 1 = base + 42) ∨
@@ -49,19 +46,16 @@ theorem genCapRangeB_succ1 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 1) :
   unfold GenCapRangeB at h
   unfold GenCapRangeB
   omega
-
 theorem genCapRangeB_succ2 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 2) :
     GenCapRangeB base pc 2 ∨ (pc + 1 = base + 11) ∨ (pc + 1 = base + 20) := by
   unfold GenCapRangeB at h
   unfold GenCapRangeB
   omega
-
 theorem genCapRangeB_succ3 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 3) :
     GenCapRangeB base pc 3 ∨ (pc + 1 = base + 14) := by
   unfold GenCapRangeB at h
   unfold GenCapRangeB
   omega
-
 theorem genCapRangeB_succ4 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 4) :
     GenCapRangeB base pc 4 ∨ (pc + 1 = base + 114) := by
   unfold GenCapRangeB at h
@@ -69,7 +63,6 @@ theorem genCapRangeB_succ4 {base pc : Nat} (h : GenCapRangeB base (pc + 1) 4) :
   omega
 
 theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
-    LinkPairB base pc K st ∨ (pc + 1 = base + 6 ∧ K = 1 ∧ st = 8) ∨
     (pc + 1 = base + 9 ∧ K = 2 ∧ st = 8) ∨ (pc + 1 = base + 12 ∧ K = 3 ∧ st = 8) ∨
     (pc + 1 = base + 24 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = base + 31 ∧ K = 1 ∧ st = 8) ∨
     (pc + 1 = base + 40 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = base + 49 ∧ K = 1 ∧ st = 8) ∨
