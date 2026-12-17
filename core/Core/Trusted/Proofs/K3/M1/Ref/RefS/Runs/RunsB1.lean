@@ -96,12 +96,12 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hword16 : S.word 16 = 16 :=
     Nat.mod_eq_of_lt (show (16 : Nat) < 2 ^ 64 by omega)
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
-    thread_start_facts.2.2.1 hcode0 (by omega) (by decide)
+    thread_start_facts.2.2.1 hcode0 (by omega)
     (fun n hn => by
       have hb : ((t0.set .rcx 16).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t1 : S.Thread := (t0.set .rcx 16).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -118,12 +118,12 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hstep1 := step_movRI (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1
     ht1facts.2.2.1 (by
     rw [ht1facts.1]
-    exact hcode1) (by omega) (by decide)
+    exact hcode1) (by omega)
     (fun n hn => by
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread := (t1.set .rax 0).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -135,12 +135,12 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hstep2 := step_movRI (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1
     ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode2) (by omega) (by decide)
+    exact hcode2) (by omega)
     (fun n hn => by
       have hb : ((t2.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s3 := execSucc s2 0 ((t2.set .rax 0).next) s2.mem with hs3def
   have hrun : S.SRun (M.simage (rText [.memLimit 0 1, .switch 10008 10008])) S.genericOs hw
       (S.SState.start S.genericOs)
@@ -321,12 +321,12 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
-    thread_start_facts.2.2.1 hcode0 (by omega) (by decide)
+    thread_start_facts.2.2.1 hcode0 (by omega)
     (fun n hn => by
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -340,12 +340,12 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hstep1 := step_movRI (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1
     ht1facts.2.2.1 (by
     rw [ht1facts.1]
-    exact hcode1) (by omega) (by decide)
+    exact hcode1) (by omega)
     (fun n hn => by
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s2 := execSucc s1 0 ((t1.set .rax 0).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.budget 0 1, .switch 10016 10016])) S.genericOs hw
       (S.SState.start S.genericOs)

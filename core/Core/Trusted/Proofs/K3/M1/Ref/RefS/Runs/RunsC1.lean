@@ -181,12 +181,12 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hreg0 : ∀ q, t0.reg q = 0 := fun q => start_reg q
   have hstep := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
-    thread_start_facts.2.2.1 hcode0 (by omega) (by decide)
+    thread_start_facts.2.2.1 hcode0 (by omega)
     (fun n hn => by
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10005 10005])) S.genericOs hw
