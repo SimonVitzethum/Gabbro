@@ -32,22 +32,22 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
     (hth : Thread z (M.code txt) hw 0 t eh) (ht : SessGenBInvD outFirst hw t)
     (hpair : eh.Pairwise (fun p q => p.1 < q.1)) (hmin : ∀ p ∈ eh, N ≤ p.1)
     (hmem : (N, .tick 0 d rd) ∈ eh) :
-    (d = hw.dur (.ask 0) (z.uarchAt N (hw.timingCell 0)) ⟨1, fun _ => 0, 0, [0]⟩ ∧
+    (d = hw.dur (.ask 0) (z.uarchAt N (hw.timingCell 0)) ⟨4, fun _ => 0, 0, [0]⟩ ∧
       rd = false ∧ sessGenPhase t = 10 ∧ outFirst = false) ∨
     (d = hw.dur (.send 0 2 0 0 false none) (z.uarchAt N (hw.timingCell 0))
-      ⟨1, fun _ => 0, 0, []⟩ ∧ rd = false ∧ sessGenPhase t = 10 ∧ outFirst = true) ∨
-    (d = hw.dur (.take 1 0) (z.uarchAt N (hw.timingCell 0)) ⟨2, fun _ => 0, 0, [0]⟩ ∧
+      ⟨4, fun _ => 0, 0, []⟩ ∧ rd = false ∧ sessGenPhase t = 10 ∧ outFirst = true) ∨
+    (d = hw.dur (.take 1 0) (z.uarchAt N (hw.timingCell 0)) ⟨5, fun _ => 0, 0, [0]⟩ ∧
       rd = true ∧ (sessGenPhase t = 12 ∨ sessGenPhase t = 2)) ∨
-    (d = hw.dur (.msgPayload 2 1) (z.uarchAt N (hw.timingCell 0)) ⟨3, fun _ => 0, 0, []⟩ ∧
+    (d = hw.dur (.msgPayload 2 1) (z.uarchAt N (hw.timingCell 0)) ⟨6, fun _ => 0, 0, []⟩ ∧
       rd = false ∧ (sessGenPhase t = 14 ∨ sessGenPhase t = 3)) ∨
     (d = hw.dur (.send 0 2 0 0 false none) (z.uarchAt N (hw.timingCell 0))
-      ⟨4, fun _ => 0, 0, []⟩ ∧ rd = false ∧ sessGenPhase t = 16) ∨
-    (d = hw.dur (.jump 2) (z.uarchAt N (hw.timingCell 0)) ⟨5, fun _ => 0, 0, []⟩ ∧
+      ⟨7, fun _ => 0, 0, []⟩ ∧ rd = false ∧ sessGenPhase t = 16) ∨
+    (d = hw.dur (.jump 5) (z.uarchAt N (hw.timingCell 0)) ⟨8, fun _ => 0, 0, []⟩ ∧
       rd = false ∧ (sessGenPhase t = 18 ∨ sessGenPhase t = 5)) := by
   have hInstr6 : ∀ pc i, (M.code txt).instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six F.instrCases h
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
@@ -68,7 +68,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         | takeNone m q _ =>
             have hph1 : sessGenPhase t = 2 := by simp only [sessGenPhase, hown, hpc1]
             have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 2 := hpc1
+            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 5 := hpc1
             have htpost : SessGenBInvD outFirst hw
                 { sessPostTake (t.atJoin (M.code txt).joinAt) with
                   owed := some (⟨.take 1 0, (t.atJoin (M.code txt).joinAt).view (.take 1 0),
@@ -100,7 +100,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 · rw [hcell1, hdm0, hw1] at hu1
                   rw [hins1, hw1, hview1, ← hu1]
                   have hview : (t.atJoin (M.code txt).joinAt).view (.take 1 0) =
-                      ⟨2, fun _ => 0, 0, [0]⟩ := by
+                      ⟨5, fun _ => 0, 0, [0]⟩ := by
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
                 · simp only [hins1, Instr.readsArrival]
@@ -109,7 +109,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         | msgPayload r m =>
             have hph1 : sessGenPhase t = 3 := by simp only [sessGenPhase, hown, hpc1]
             have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 3 := hpc1
+            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 6 := hpc1
             have htpost : SessGenBInvD outFirst hw
                 { sessPostMsgPayload (t.atJoin (M.code txt).joinAt) with
                   owed := some (⟨.msgPayload 2 1,
@@ -142,7 +142,7 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
                 · rw [hcell1, hdm0, hw1] at hu1
                   rw [hins1, hw1, hview1, ← hu1]
                   have hview : (t.atJoin (M.code txt).joinAt).view (.msgPayload 2 1) =
-                      ⟨3, fun _ => 0, 0, []⟩ := by
+                      ⟨6, fun _ => 0, 0, []⟩ := by
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
                 · simp only [hins1, Instr.readsArrival]
@@ -153,12 +153,12 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
         | jump k =>
             have hph1 : sessGenPhase t = 5 := by simp only [sessGenPhase, hown, hpc1]
             have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 5 := hpc1
+            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 8 := hpc1
             have htpost : SessGenBInvD outFirst hw
-                { { (t.atJoin (M.code txt).joinAt) with pc := 2 } with
-                  owed := some (⟨.jump 2, (t.atJoin (M.code txt).joinAt).view (.jump 2),
+                { { (t.atJoin (M.code txt).joinAt) with pc := 5 } with
+                  owed := some (⟨.jump 5, (t.atJoin (M.code txt).joinAt).view (.jump 5),
                     (t.atJoin (M.code txt).joinAt).touchOf
-                      { (t.atJoin (M.code txt).joinAt) with pc := 2 } (.jump 2),
+                      { (t.atJoin (M.code txt).joinAt) with pc := 5 } (.jump 5),
                     hw.timingCell dm, w, false⟩ : Pending) } :=
               sessGenBInvD_silent_jump htj hpcj (hDom _ dm hdm)
             cases htail with
@@ -167,25 +167,25 @@ theorem thread_head_tick_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
             | @tick t1 p1 i1 evs1 hown1 htk1 hu1 _ =>
-                have hins1 : p1.ins = .jump 2 :=
+                have hins1 : p1.ins = .jump 5 :=
                   congrArg Pending.ins (Option.some.inj hown1.symm)
                 have hw1 : p1.w = w := congrArg Pending.w (Option.some.inj hown1.symm)
                 have hcell1 : p1.cell = hw.timingCell dm :=
                   congrArg Pending.cell (Option.some.inj hown1.symm)
-                have hview1 : p1.view = (t.atJoin (M.code txt).joinAt).view (.jump 2) :=
+                have hview1 : p1.view = (t.atJoin (M.code txt).joinAt).view (.jump 5) :=
                   congrArg Pending.view (Option.some.inj hown1.symm)
                 have hdm0 : dm = 0 := hDom _ dm hdm
-                have htaddr : (t.atJoin (M.code txt).joinAt).touchAddr (.jump 2) = 0 :=
+                have htaddr : (t.atJoin (M.code txt).joinAt).touchAddr (.jump 5) = 0 :=
                   touchAddr_sessGen (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
-                have hcell : (t.atJoin (M.code txt).joinAt).cellBases (.jump 2) = [] :=
+                have hcell : (t.atJoin (M.code txt).joinAt).cellBases (.jump 5) = [] :=
                   cellBases_sessGen_other (Or.inr (Or.inr rfl))
                 have hfregj : (t.atJoin (M.code txt).joinAt).reg = fun _ => 0 :=
                   funext (sessGenBInvD_reg_zero htj)
                 refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨?_, ?_, Or.inr hph1⟩))))
                 · rw [hcell1, hdm0, hw1] at hu1
                   rw [hins1, hw1, hview1, ← hu1]
-                  have hview : (t.atJoin (M.code txt).joinAt).view (.jump 2) =
-                      ⟨5, fun _ => 0, 0, []⟩ := by
+                  have hview : (t.atJoin (M.code txt).joinAt).view (.jump 5) =
+                      ⟨8, fun _ => 0, 0, []⟩ := by
                     simp only [TCtl.view, hpcj, hfregj, htaddr, hcell]
                   rw [hview]
                 · simp only [hins1, Instr.readsArrival]
@@ -289,12 +289,12 @@ theorem thread_head_touch_sessGen {M : CodeModel} {txt : String} {outFirst : Boo
       w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.send 0 2 0 0 false none)
         ⟨4, 5, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ sessGenPhase t = 17) ∨
     (cell = hw.timingCell 0 ∧
-      w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.jump 2)
+      w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.jump 5)
         ⟨5, 2, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ sessGenPhase t = 19) := by
   have hInstr6 : ∀ pc i, (M.code txt).instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six F.instrCases h
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
