@@ -74,7 +74,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           have hctlTu : (tu.atJoin (M0.code p0).joinAt).ctl = [] := by
             simp only [TCtl.atJoin, hu.2.2.2.2.2.2.2.1, List.filter_nil]
           have hsuccInv : BInv { { tu.atJoin (M0.code p0).joinAt with pc := 3 } with
-              owed := some ⟨.jump 0, tu.view (.jump 3),
+              owed := some ⟨.jump 3, tu.view (.jump 3),
                 tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 3 } (.jump 3),
                 h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
             ⟨hu.1, hu.2.1, hu.2.2.1, hu.2.2.2.1, hu.2.2.2.2.1, hu.2.2.2.2.2.1,
@@ -82,11 +82,11 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
           have hpend' : PendCorr (h'.timingCell 0)
               { { t.atJoin (M0.code p0).joinAt with pc := 3 } with
-                owed := some ⟨.jump 0, t.view (.jump 3),
+                owed := some ⟨.jump 3, t.view (.jump 3),
                   t.touchOf { t.atJoin (M0.code p0).joinAt with pc := 3 } (.jump 3),
                   h.timingCell dm, w, false⟩ }
               { { tu.atJoin (M0.code p0).joinAt with pc := 3 } with
-                owed := some ⟨.jump 0, tu.view (.jump 3),
+                owed := some ⟨.jump 3, tu.view (.jump 3),
                   tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 3 } (.jump 3),
                   h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } lst :=
             Or.inr ⟨_, _, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -104,7 +104,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
                 (idxList lst.length tail')) 0 :=
             domainAt_ofForms hforms _
           refine Thread.silent 0 (cellFold (h'.timingCell 0) lst) hownTu hinstrTu ?_ hdom hth'
-          exact Silent.jump 0
+          exact Silent.jump 3
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -147,7 +147,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
                 tu.touchOf (tu.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
                 h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
           ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu,
-            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 1; rw [hpc, hpcx]⟩)⟩
+            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 4; rw [hpc, hpcx]⟩)⟩
         have hpend' : PendCorr (h'.timingCell 0)
             { t' with owed := some ⟨.send 0 0 0 0 false none,
                 t.view (.send 0 0 0 0 false none),
