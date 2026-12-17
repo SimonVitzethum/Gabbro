@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemOccursAB
+public import Core.Trusted.Proofs.K3.M1.Inout2.Occurs.MemOccursA
+public import Core.Trusted.Proofs.K3.HardwareChoice
 
 @[expose] public section
 
@@ -11,7 +12,7 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Occurrences over machine B for `p_mem` (assignment K3-W2b), continued from
-  `MemOccursAB`: the allocation, store and load events occur in the B execution
+  `MemOccursA`: the allocation, store and load events occur in the B execution
   read from the same A trace.
 -/
 
@@ -308,5 +309,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact mem_readRun_cons_mem
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
   exact ⟨h, hacc, hrows, _, i, _, hxB, hi, by simp only [AB.readStep, Ev.ctorIdx]⟩
+
 
 end Gabbro.Core.Goal.M1.Inout

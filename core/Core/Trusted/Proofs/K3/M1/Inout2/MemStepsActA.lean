@@ -1,9 +1,9 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemAuxA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActPrologA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActBranchA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActTailA
+public import Core.Trusted.Proofs.K3.M1.Inout2.Act.MemActPrologA
+public import Core.Trusted.Proofs.K3.M1.Inout2.Act.MemActBranchA
+public import Core.Trusted.Proofs.K3.M1.Inout2.Act.MemActTailA
 
 @[expose] public section
 

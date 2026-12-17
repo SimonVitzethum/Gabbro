@@ -164,9 +164,9 @@ theorem blind_allocator_erfuellbar :
       rw [hact] at hn
       cases hn
     · intro x y hx hy
-      have hx' : (true : Bool) = x := Option.some.inj hx
-      have hy' : (true : Bool) = y := Option.some.inj hy
-      rw [← hx', ← hy']
+      have hx' : x = true := (Option.some.inj hx).symm
+      have hy' : y = true := (Option.some.inj hy).symm
+      rw [hx', hy']
   · exact ReachedG.step 0 (by intro ws hw; cases hw) ReachedG.nil
   · intro heq
     have hb := congrArg allocBase heq

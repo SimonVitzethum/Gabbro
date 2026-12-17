@@ -54,8 +54,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.offer k n) => if low then some (i, .offer k n) else none
     | _ => none
 
-/-- The step shows only observations of the microarchitecture: a transient run or a sample of a party sharing the
-    core. -/
+/-- The step shows only microarchitectural observations: a transient run or a sample of a party sharing the core. -/
 def SEv.isMicro : SEv → Bool
   | .spec .. => true
   | .sampled .. => true
@@ -410,10 +409,9 @@ noncomputable def behaviourIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
     else none
 
 open Classical in
-/-- What context `c` is told in the start `n` under `θ`: call answers and the operating system's stores
-    (addresses renamed), and words loaded with a byte from outside the start (address renamed, word as
-    read). A mapping call that brings no input tells whether it succeeded (`1`) or failed (`0`): the host chooses
-    that, so it is input; its base is no input. -/
+/-- What context `c` is told in start `n` under `θ`: call answers and the operating system's stores (addresses
+    renamed), and words loaded with a byte from outside the start (address renamed, word as read). A mapping call
+    that brings no input tells whether it succeeded (`1`) or failed (`0`), which the host chooses; not its base. -/
 noncomputable def toldIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
     List (Nat × List Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with

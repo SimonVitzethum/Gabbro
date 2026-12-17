@@ -23,33 +23,36 @@ open Gabbro.Core.Axiomatic
     `0` here. -/
 theorem pcFacts_branched {r k : Nat} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts t.pc t) (hlabr : t.lab r = 0) (hp : pd.view.pc ≤ k)
-    (hrel6 : (pBigBase + 84 ≤ k ∧ k ≤ pBigBase + 86) →
-      (t.branched r k).rel 6 = true ∧ (t.branched r k).reg 6 < 2 ^ 64)
-    (h0z : (k ≤ pBigBase + 4 ∨ k = pBigBase + 17 ∨ k = pBigBase + 18) →
+    (hrel6 : ((pBigBase + 119 ≤ k ∧ k ≤ pBigBase + 121) →
+      (t.branched r k).rel 6 = true ∧ (t.branched r k).reg 6 < 2 ^ 64) ∧
+      (k ≤ pBigBase + 123 → (t.branched r k).reg 6 < 2 ^ 64))
+    (h0z : (k ≤ pBigBase + 4 ∨ k = pBigBase + 28 ∨ k = pBigBase + 29) →
       (t.branched r k).reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ k ∧ k ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ k ∧ k ≤ pBigBase + 103)) → (t.branched r k).reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ k) → (t.branched r k).reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ k ∧ k ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ k ∧ k ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ k ∧ k ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ k ∧ k ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ k ∧ k ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ k ∧ k ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ k ∧ k ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ k ∧ k ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ k ∧ k ≤ pBigBase + 94))) → (t.branched r k).reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ k ∧ k ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ k ∧ k ≤ pBigBase + 30) ∨
-      k = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ k ∧ k ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ k ∧ k ≤ pBigBase + 53) ∨
-      k = pBigBase + 59 ∨ k = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ k ∧ k ≤ pBigBase + 83))) → (t.branched r k).reg 3 = 0)
-    (h31 : (k = pBigBase + 68 ∨ k = pBigBase + 69 ∨ k = pBigBase + 70 ∨
-      k = pBigBase + 72 ∨ k = pBigBase + 73 ∨ k = pBigBase + 74) →
+    (h0s : ((pBigBase + 5 ≤ k ∧ k ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ k ∧ k ≤ pBigBase + 141)) → (t.branched r k).reg 0 = 512)
+    (h0t : (pBigBase + 142 ≤ k) → (t.branched r k).reg 0 = 0)
+    (h2 : (((pBigBase + 34 ≤ k ∧ k ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ k ∧ k ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ k ∧ k ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ k ∧ k ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ k ∧ k ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ k ∧ k ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ k ∧ k ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ k ∧ k ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ k ∧ k ≤ pBigBase + 133))) → (t.branched r k).reg 2 = 7)
+    (h30 : (((pBigBase + 35 ≤ k ∧ k ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ k ∧ k ≤ pBigBase + 45) ∨
+      k = pBigBase + 58 ∨ (pBigBase + 66 ≤ k ∧ k ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ k ∧ k ≤ pBigBase + 76) ∨ k = pBigBase + 84 ∨
+      k = pBigBase + 92 ∨ (pBigBase + 116 ≤ k ∧ k ≤ pBigBase + 118))) →
+      (t.branched r k).reg 3 = 0)
+    (h31 : (k = pBigBase + 95 ∨ k = pBigBase + 96 ∨ k = pBigBase + 97 ∨
+      k = pBigBase + 98 ∨ k = pBigBase + 99 ∨ k = pBigBase + 101 ∨
+      k = pBigBase + 102 ∨ k = pBigBase + 103 ∨ k = pBigBase + 104 ∨
+      k = pBigBase + 105) →
       (t.branched r k).reg 3 = 1)
-    (h5 : (k = pBigBase + 1 ∨ k = pBigBase + 102) → (t.branched r k).reg 5 = 1) :
+    (h5 : (k = pBigBase + 1 ∨ k = pBigBase + 2 ∨ k = pBigBase + 3 ∨
+      k = pBigBase + 140) → (t.branched r k).reg 5 = 1) :
     PBigPcFacts ({ t.branched r k with owed := some pd } : TCtl).pc
       { t.branched r k with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
@@ -105,40 +108,41 @@ def takeNoneSucc (t : TCtl) (m q pc : Nat) : TCtl :=
 theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
     (hmsgv : msg.label = 0 ∧ msg.payload < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
-    (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
       (takeSucc t m q j msg t.pc).rel 6 = true ∧
-      (takeSucc t m q j msg t.pc).reg 6 < 2 ^ 64)
-    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
-      pc + 1 = pBigBase + 18) →
+      (takeSucc t m q j msg t.pc).reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → (takeSucc t m q j msg t.pc).reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) →
       (takeSucc t m q j msg t.pc).reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
       (takeSucc t m q j msg t.pc).reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ pc + 1) →
+    (h0t : (pBigBase + 142 ≤ pc + 1) →
       (takeSucc t m q j msg t.pc).reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
       (takeSucc t m q j msg t.pc).reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
-      pc + 1 = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
-      pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
       (takeSucc t m q j msg t.pc).reg 3 = 0)
-    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
-      pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
-      pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
       (takeSucc t m q j msg t.pc).reg 3 = 1)
-    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
       (takeSucc t m q j msg t.pc).reg 5 = 1) :
     PBigPcFacts ({ takeSucc t m q j msg t.pc with owed := some pd } : TCtl).pc
       { takeSucc t m q j msg t.pc with owed := some pd } := by
@@ -187,40 +191,41 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pend
 theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
     (hp : pd.view.pc ≤ pc + 1)
-    (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
+    (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
       (takeNoneSucc t m q t.pc).rel 6 = true ∧
-      (takeNoneSucc t m q t.pc).reg 6 < 2 ^ 64)
-    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
-      pc + 1 = pBigBase + 18) →
+      (takeNoneSucc t m q t.pc).reg 6 < 2 ^ 64) ∧
+      (pc + 1 ≤ pBigBase + 123 → (takeNoneSucc t m q t.pc).reg 6 < 2 ^ 64))
+    (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 28 ∨
+      pc + 1 = pBigBase + 29) →
       (takeNoneSucc t m q t.pc).reg 0 = 0)
-    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 16) ∨
-      (pBigBase + 19 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 103)) →
+    (h0s : ((pBigBase + 5 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 27) ∨
+      (pBigBase + 30 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 141)) →
       (takeNoneSucc t m q t.pc).reg 0 = 512)
-    (h0t : (pBigBase + 104 ≤ pc + 1) →
+    (h0t : (pBigBase + 142 ≤ pc + 1) →
       (takeNoneSucc t m q t.pc).reg 0 = 0)
-    (h2 : (((pBigBase + 21 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 24) ∨
-      (pBigBase + 28 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 31) ∨
-      (pBigBase + 38 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 40) ∨
-      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 47) ∨
-      (pBigBase + 51 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 54) ∨
-      (pBigBase + 58 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 60) ∨
-      (pBigBase + 64 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 66) ∨
-      (pBigBase + 80 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
-      (pBigBase + 93 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 94))) →
+    (h2 : (((pBigBase + 34 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 37) ∨
+      (pBigBase + 43 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
+      (pBigBase + 57 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 59) ∨
+      (pBigBase + 65 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 68) ∨
+      (pBigBase + 74 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 77) ∨
+      (pBigBase + 83 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 85) ∨
+      (pBigBase + 91 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 93) ∨
+      (pBigBase + 115 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 120) ∨
+      (pBigBase + 132 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 133))) →
       (takeNoneSucc t m q t.pc).reg 2 = 7)
-    (h30 : (((pBigBase + 22 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 23) ∨
-      (pBigBase + 29 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 30) ∨
-      pc + 1 = pBigBase + 39 ∨
-      (pBigBase + 45 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 46) ∨
-      (pBigBase + 52 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 53) ∨
-      pc + 1 = pBigBase + 59 ∨ pc + 1 = pBigBase + 65 ∨
-      (pBigBase + 81 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 83))) →
+    (h30 : (((pBigBase + 35 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 36) ∨
+      (pBigBase + 44 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 45) ∨
+      pc + 1 = pBigBase + 58 ∨ (pBigBase + 66 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 67) ∨
+      (pBigBase + 75 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 76) ∨ pc + 1 = pBigBase + 84 ∨
+      pc + 1 = pBigBase + 92 ∨ (pBigBase + 116 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 118))) →
       (takeNoneSucc t m q t.pc).reg 3 = 0)
-    (h31 : (pc + 1 = pBigBase + 68 ∨ pc + 1 = pBigBase + 69 ∨
-      pc + 1 = pBigBase + 70 ∨ pc + 1 = pBigBase + 72 ∨
-      pc + 1 = pBigBase + 73 ∨ pc + 1 = pBigBase + 74) →
+    (h31 : (pc + 1 = pBigBase + 95 ∨ pc + 1 = pBigBase + 96 ∨
+      pc + 1 = pBigBase + 97 ∨ pc + 1 = pBigBase + 98 ∨ pc + 1 = pBigBase + 99 ∨
+      pc + 1 = pBigBase + 101 ∨ pc + 1 = pBigBase + 102 ∨ pc + 1 = pBigBase + 103 ∨
+      pc + 1 = pBigBase + 104 ∨ pc + 1 = pBigBase + 105) →
       (takeNoneSucc t m q t.pc).reg 3 = 1)
-    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
+    (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
+      pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
       (takeNoneSucc t m q t.pc).reg 5 = 1) :
     PBigPcFacts ({ takeNoneSucc t m q t.pc with owed := some pd } : TCtl).pc
       { takeNoneSucc t m q t.pc with owed := some pd } := by

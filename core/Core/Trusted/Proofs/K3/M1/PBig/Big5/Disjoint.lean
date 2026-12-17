@@ -36,7 +36,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
     obtain ⟨hc, hlabel, hexec, hsize, hlayout, hfit, hkindord, hdisj, hfree, hdur, hwidth⟩ :=
       pBig_alloc_formX hf
     subst hc
-    have hcells : (Step.apply s (.alloc 0 base size label kind purpose dur layout exec 0)).cells =
+    have hcells : (Step.apply s (.alloc 0 base size label kind purpose dur layout exec shp)).cells =
         upd s.cells base (some
           { size := size, owner := s.dom 0,
             gen := (s.cells base).elim 0 fun cell => cell.gen + 1, label := label,
@@ -80,7 +80,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
   | free c via dur shp =>
     obtain ⟨hc, hUs, hwrite⟩ := pBig_free_formX hf
     subst hc
-    have hcells : (Step.apply s (.free 0 via dur 0)).cells =
+    have hcells : (Step.apply s (.free 0 via dur shp)).cells =
         upd s.cells via.loc
           ((s.cells via.loc).map fun cell => { cell with state := CellState.freed }) := rfl
     refine ⟨?_, ?_⟩

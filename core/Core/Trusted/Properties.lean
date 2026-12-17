@@ -170,7 +170,8 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     ((∃ s, run[i]? = some s) ∧ run[j]? = some .crash) ∨
     (run[i]? = some .crash ∧ ∃ s, run[j]? = some s) ∨
     (∃ c q m, run[i]? = some (.ask c q) ∧ run[j]? = some (.recv c m) ∧ m.qid = q) ∨
-    (∃ c cap d shp b s a asz, run[i]? = some (.free c cap d shp) ∧ (run[j]?).bind Step.allocExtent = some (b, s) ∧ a < i ∧
+    (∃ c cap d shp b s a asz, run[i]? = some (.free c cap d shp) ∧
+      (run[j]?).bind Step.allocExtent = some (b, s) ∧ a < i ∧
       (run[a]?).bind Step.allocExtent = some (cap.loc, asz) ∧
       (∀ k, a < k → k < i → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (cap.loc, sz)) ∧
       b < cap.loc + asz ∧ cap.loc < b + s) ∨
@@ -393,7 +394,8 @@ allocation covering `l` that does not keep its
     contents, an erasure of a cell covering it, or a fault of `l`. -/
 def Step.writeConverges (s : State) (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
-  | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
+  | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧
+    base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
   | _ => False

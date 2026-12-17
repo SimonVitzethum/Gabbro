@@ -72,7 +72,11 @@ theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
     rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
         ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
         ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', heq, -⟩ |
+<<<<<<< HEAD
         ⟨size', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨cap', dd'', shp', heq, -⟩ | ⟨cap', heq, -⟩ |
+=======
+        ⟨size'', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨cap', dd'', shp', heq, -⟩ | ⟨cap', heq, -⟩ |
+>>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
         ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
         ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
         ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
@@ -123,8 +127,12 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | send c m ch rl a =>
     rcases pBig_send_formX hf with ⟨hc, hch, -, -, -, hlab⟩ | ⟨hc, hch, -, -, -, hlab⟩ |
       ⟨hc, hch, -, -, -, hlab⟩ <;>
+<<<<<<< HEAD
       simp only [noDownFlowAt, hc, hch] <;> rcases hlab with hlab | hlab <;> rw [hlab] <;>
       simp only [Flows, Nat.zero_and]
+=======
+      subst hc <;> subst hch <;> show Flows m.label 0 <;> rw [hlab] <;> simp only [Flows, Nat.zero_and]
+>>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   | access c via ev a d =>
     obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
     obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,

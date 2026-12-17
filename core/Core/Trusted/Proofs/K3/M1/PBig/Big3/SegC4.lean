@@ -108,7 +108,7 @@ theorem act_access25 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0 hsize.1
-    · exact Or.inl (joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab1 hctlLab0))
+    · exact joinLabel_eq_zero (joinLabel_eq_zero hl2 hl3) (joinLabel_eq_zero hcapLab1 hctlLab0)
     · intro _
       exact hreg2
 /-- Act classification at program counter `26` of `p_big`: the load. -/
@@ -227,7 +227,7 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3),
       readsFrom u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3), 1, 0, 0⟩, none, d,
       cell, rfl, rfl, husable, hcell, hkind, hsize, hlabel, hexecf, ?_, haddr, rfl, rfl, rfl,
-      Or.inl rfl, ?_, hu.durRegion⟩
+      rfl, ?_, hu.durRegion⟩
     · rw [haddr]
       show cell.layout ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc -
         (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)

@@ -145,6 +145,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
+<<<<<<< HEAD
   have hlab0 : (t1.atJoin (M.code rB11).joinAt).lab 0 = 0 := by
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte, TCtl.init, TCtl.ctlLab,
@@ -153,20 +154,30 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, TCtl.ctlLab, TCtl.init,
       List.filter_nil, List.foldl_nil]
+=======
+  have hlab0 : (t1.atJoin (M.code rB11).joinAt).lab 0 = 0 := rfl
+  have hctl0 : (t1.atJoin (M.code rB11).joinAt).ctlLab = 0 := rfl
+  have hshape2 : xCrashB11.shapeAt 2 = 0 := rfl; have hshape15 : xCrashB11.shapeAt 15 = 0 := rfl
+>>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   have hemits1 : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB11).joinAt) (.allocS 1 3 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16 t2 := by
     convert Emits.allocS (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
-      (t := (t1.atJoin (M.code rB11).joinAt))
-      1 3 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0 (crashB11_dom 2)
-      (by rw [hreg0]; omega) (fun _ _ => rfl)
+      (t := (t1.atJoin (M.code rB11).joinAt)) 1 3 0 0 0 0 (fun _ => some (0, 1)) false 0 0 0
+      (crashB11_dom 2) (by rw [hreg0]; omega) (fun _ _ => rfl)
       (by rw [hreg0]; have h512 := pow64_ge_512; omega)
+<<<<<<< HEAD
       (by
         intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc)
       rfl using 2
     simp only [allocEv16, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
       joinLabel_zero_right, joinLabel_zero_left, show xCrashB11.shapeAt 2 = 0 from rfl]
+=======
+      (by intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc) rfl using 2
+    all_goals simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0,
+      hctl0, hshape2, joinLabel, Nat.or_zero, Nat.zero_or]
+>>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   have hemitsSpawn : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t3.view ins')) 0 9
       (t3.atJoin (M.code rB11).joinAt) (.spawn 2 0) spawnEvB11
       ((t3.atJoin (M.code rB11).joinAt).next) :=
@@ -216,15 +227,20 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       allocEvB11 t2post := by
     convert Emits.allocS (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 (t1.view ins')) (c := 0) (i := 15)
-      (t := (t1.atJoin (M.code rB11).joinAt))
-      1 3 0 0 0 0 (fun _ => some (0, 1)) false 0 1 0 (crashB11_dom 15)
-      (by rw [hreg0]; omega) (fun _ _ => rfl)
+      (t := (t1.atJoin (M.code rB11).joinAt)) 1 3 0 0 0 0 (fun _ => some (0, 1)) false 0 1 0
+      (crashB11_dom 15) (by rw [hreg0]; omega) (fun _ _ => rfl)
       (by rw [hreg0]; have h512 := pow64_ge_512; omega)
+<<<<<<< HEAD
       (by
         intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc)
       rfl using 2
     simp only [allocEvB11, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
       joinLabel_zero_right, joinLabel_zero_left, show xCrashB11.shapeAt 15 = 0 from rfl]
+=======
+      (by intro b n hc; rw [show xCrashB11.durRegion = none from rfl] at hc; cases hc) rfl using 2
+    all_goals simp only [allocEvB11, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0,
+      hctl0, hshape15, joinLabel, Nat.or_zero, Nat.zero_or]
+>>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   have hemitsSpawnPost : Emits xCrashB11 h' (fun ins' => h'.dur ins' 0 (t3post.view ins')) 0 22
       (t3post.atJoin (M.code rB11).joinAt) (.spawn 2 0) spawnEvB11
       ((t3post.atJoin (M.code rB11).joinAt).next) :=
@@ -234,11 +250,18 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt) (.free 1) freeEvB11
       (((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt).next) := by
     have hcell : xCrashB11.CellLabel noHandle 0 :=
+<<<<<<< HEAD
       Or.inl ⟨2, 512, 0, .data, 0, ⟨0, 1, (fun _ => some (0, 1)), 0, rfl⟩⟩
     have h0 := Emits.free (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) (c := 1) (i := 25)
       (t := ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt)) 1 0 hcell
     convert h0 using 2
+=======
+      Or.inl ⟨2, 512, 0, .data, 0, ⟨0, 1, fun _ => some (0, 1), 0, rfl⟩⟩
+    convert Emits.free (x := xCrashB11) (hw := h')
+      (dur := fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) (c := 1) (i := 25)
+      (t := ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt)) 1 0 hcell using 2
+>>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
     simp only [freeEvB11, hdur, TCtl.atJoin, TCtl.init, TCtl.ctlLab, List.filter_nil,
       List.foldl_nil, joinLabel, Nat.or_zero, Nat.zero_or]
   have hthread0 : Thread xCrashB11 (M.code rB11) h' 0 (TCtl.init (M.code rB11) 0)
