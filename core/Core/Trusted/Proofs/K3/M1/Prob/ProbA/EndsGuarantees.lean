@@ -115,7 +115,10 @@ theorem ends_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [h0]
     exact Bool.false_ne_true
   have hf' : (M.decl p_ends).faults = none := ends_decl_rest.2.2.2.2.1
-  show (declLines p_ends).filterMap _ = [7, 3, 18, 17]
+  show (declLines p_ends).filterMap (fun d => match d with
+    | .row i => some i
+    | .constTime n => some (32 * n + 6)
+    | _ => none) = [7, 3, 18, 17]
   rw [pEnds_text.2.1]
   rfl
 
