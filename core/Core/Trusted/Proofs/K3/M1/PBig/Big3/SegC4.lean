@@ -158,7 +158,7 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       have hcc : cellu = cell := Option.some.inj (hcellu.symm.trans hcell)
       rw [← hcc]
       exact hgenu.symm
-    simp only [cellLabel, hcell', if_pos hgen]
+    simp only [cellLabel, hcell', Option.elim_some, if_pos hgen]
     exact hlabel
   have hlb : (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
