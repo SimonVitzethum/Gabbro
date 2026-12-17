@@ -14,7 +14,8 @@ open Gabbro.Core.S
 /-!
   Segmentwise annotation lists of `bigTemplate` and the `ScOnly` premise of the third
   conjunct of `SRealises` at `p_big` (assignment K3-W4): the marks of each segment template
-  in template order (both paths of a guard contribute their move), read off the templates.
+  in template order, read off the templates. The failure move of a guarded allocation carries
+  no allocation mark, matching A's `allocFail` (the success move alone contributes the mark).
   `p_big` contains a fence, so its elaborated code is not `ScOnly` and the third conjunct
   of `CodeModel.SRealises` is vacuous at `p_big` under the pinning
   `M.elaborate = elaborateText`.
@@ -35,16 +36,16 @@ theorem bigAnns_branch (off : Nat) : bigAnns (bigBranchSegT off) = [] := by
 
 theorem bigAnns_allocOne (off : Nat) (h : S.GReg) (kind purpose : Nat) :
     bigAnns (allocOneT off h kind purpose) =
-      [S.SOp.alloc h .rdi 0 kind purpose, S.SOp.alloc h .rdi 0 kind purpose] := by
+      [S.SOp.alloc h .rdi 0 kind purpose] := by
   simp only [bigAnns, allocOneT, List.filterMap_append, List.filterMap_cons,
     List.filterMap_nil, bigAnns_guard]
   rfl
 
 theorem bigAnns_cryptoWrap (off : Nat) :
     bigAnns (bigCryptoWrapSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 1 3, S.SOp.alloc .rbp .rdi 0 1 3,
-       S.SOp.alloc .r12 .rdi 0 2 0, S.SOp.alloc .r12 .rdi 0 2 0,
-       S.SOp.alloc .r13 .rdi 0 0 0, S.SOp.alloc .r13 .rdi 0 0 0,
+      [S.SOp.alloc .rbp .rdi 0 1 3,
+       S.SOp.alloc .r12 .rdi 0 2 0,
+       S.SOp.alloc .r13 .rdi 0 0 0,
        S.SOp.crypto .rbp (some .r12) 3, S.SOp.wrap .rbp .r13,
        S.SOp.finishRegion .rbp true, S.SOp.finishRegion .r12 true,
        S.SOp.finishRegion .r13 true] := by
@@ -91,15 +92,14 @@ theorem bigAnns_allocFail (off : Nat) : bigAnns (bigAllocFailSegT off) = [] := b
 
 theorem bigAnns_grant (off : Nat) :
     bigAnns (bigGrantSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.give 1 .rbp false true] := by
+      [S.SOp.alloc .rbp .rdi 0 0 0] := by
   simp only [bigGrantSegT, bigAnns_page, bigAnns, List.filterMap_cons, List.filterMap_nil,
     List.append_nil]
   rfl
 
 theorem bigAnns_share (off : Nat) :
     bigAnns (bigShareSegT off) =
-      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.give 1 .rbp true true,
-       S.SOp.revoke .rbp] := by
+      [S.SOp.alloc .rbp .rdi 0 0 0, S.SOp.revoke .rbp] := by
   simp only [bigShareSegT, bigAnns_page, bigAnns, List.filterMap_cons, List.filterMap_nil,
     List.append_nil]
   rfl
