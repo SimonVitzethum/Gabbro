@@ -20,8 +20,8 @@ theorem pTerm_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc
     (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
       (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
       (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
-      (pc = 13 ∧ i = .branch 2 20) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 14) ∨
+      (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
+      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
       (pc = 17 ∧ i = .stop) := by
   rw [pTerm_code_eq hE, p_term] at hi
   obtain ⟨k, s, hpc, hs, hi2⟩ :=
@@ -76,7 +76,7 @@ theorem pTerm_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc
     simp only [pTermD, List.length_cons, List.length_nil] at hpc
     simp only [elaborateStmt, elaborateOperand] at hi2
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hi2⟩)))))
-  · have hs6 : pTermS[6]? = some (.branch (.num 2) 13) := rfl
+  · have hs6 : pTermS[6]? = some (.branch (.num 2) 17) := rfl
     rw [hs6] at hs
     simp only [Option.some.injEq] at hs
     subst hs
@@ -98,7 +98,7 @@ theorem pTerm_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc
     simp only [elaborateStmt, elaborateOperand] at hi2
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc,
       hi2⟩))))))))
-  · have hs9 : pTermS[9]? = some (.branch (.num 6) 7) := rfl
+  · have hs9 : pTermS[9]? = some (.branch (.num 6) 11) := rfl
     rw [hs9] at hs
     simp only [Option.some.injEq] at hs
     subst hs

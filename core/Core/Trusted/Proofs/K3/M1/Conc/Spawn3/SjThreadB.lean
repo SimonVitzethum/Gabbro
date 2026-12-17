@@ -440,8 +440,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
       subst hpp
       have hsucc : SjBInv0 { t with owed := none } := by
         refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, Or.inl ⟨rfl, ?_⟩⟩
-        show t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨ t.pc = 13 ∨
-          t.pc = 15 ∨ t.pc = 13
+        show t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨
+          t.pc = 12 ∨ t.pc = 13
         rcases hdisj with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
