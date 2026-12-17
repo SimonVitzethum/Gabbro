@@ -36,14 +36,14 @@ theorem act_ctEq87 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
- (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).cells
       b = upd u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc ((u.ref.cells (((((u.ctl
       0).atJoin (elaborateText p_big))).cap 1)).loc).map fun cell => { cell with state := .freed }) b := fun
       b => rfl
   have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
  (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin
-     (elaborateText p_big))).ctlLab))).cells loc = some cell →
+     (elaborateText p_big))).ctlLab)))).cells loc = some cell →
       ∃ c0, u.ref.cells loc = some c0 ∧ cell.gen = c0.gen ∧
         (loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc → cell.state = .freed) ∧ (loc ≠
             (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc → cell = c0) := by
@@ -73,7 +73,7 @@ theorem act_ctEq87 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
  (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).
-     tJoin (elaborateText p_big))).ctlLab)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+     tJoin (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
          (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
@@ -107,14 +107,14 @@ theorem act_ctEq87 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         exact fun hcon => hdist (congrArg Cap.loc hcon).symm
       · have hb' : ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
- (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).cells
             (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc = some cell4u := by
           rw [hcellsF, updAtOther _ _ (Ne.symm hdist)]
           exact hcell4
         exact hb'
       · have hb' : ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
- (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).cells
             (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc = some cell4u := by
           rw [hcellsF, updAtOther _ _ (Ne.symm hdist)]
           exact hcell4
@@ -203,14 +203,14 @@ theorem act_ctEq88 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 4) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 4))
- (((u.ctl 0).atJoin (elaborateText p_big)).capLab 4)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 4)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).cells
       b = upd u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 4)).loc ((u.ref.cells (((((u.ctl
       0).atJoin (elaborateText p_big))).cap 4)).loc).map fun cell => { cell with state := .freed }) b := fun
       b => rfl
   have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 4) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 4))
  (((u.ctl 0).atJoin (elaborateText p_big)).capLab 4)) (((u.ctl 0).atJoin
-     (elaborateText p_big))).ctlLab))).cells loc = some cell →
+     (elaborateText p_big))).ctlLab)))).cells loc = some cell →
       ∃ c0, u.ref.cells loc = some c0 ∧ cell.gen = c0.gen ∧
         (loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 4)).loc → cell.state = .freed) ∧ (loc ≠
             (((((u.ctl 0).atJoin (elaborateText p_big))).cap 4)).loc → cell = c0) := by
@@ -234,7 +234,7 @@ theorem act_ctEq88 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 4) d
  (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 4))
  (((u.ctl 0).atJoin (elaborateText p_big)).capLab 4)) (((u.ctl 0).
-     tJoin (elaborateText p_big))).ctlLab)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+     tJoin (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
          (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
