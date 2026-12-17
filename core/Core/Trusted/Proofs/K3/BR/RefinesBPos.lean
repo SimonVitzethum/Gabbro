@@ -46,7 +46,7 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
     rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, ms, hls, -, -, -⟩
     · have hss' : s.map Ev.untimed = s'.map Ev.untimed := by assumption
       exact ⟨s', hss'.symm,
-        (Path.nil s' : Path (implB E outside dur) (fun _ _ => True) s' [] s')⟩
+        (Path.nil (M := implB E outside dur) (P := fun _ _ => True) s')⟩
     · cases hls
   | cons l ls ih =>
     intro t hp
@@ -636,7 +636,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (by intro hcontra; cases hcontra) hopen_u hnoans' hlen'' hpathrest'
             have hlabel : (some (e.untimed, e.shown (fun _ => false) none s) :
                 Option (MB0 h).Label) =
-                some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by rw [hsend, hv]
+                some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by simp only [hsend, hv]
             rw [hlabel]
             exact ⟨t', obs, hrun, equiv_of_map_untimed hequiv ht'', hhoist⟩
           · exact env_case hrecv rfl
