@@ -302,7 +302,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     · classical
       subst hr1
       subst hvv1
-      have hpc_next : ((state (m1 + 1)).ctl 0).pc = 1 :=
+      have hpc_next : ((state (m1 + 1)).ctl 0).pc = 4 :=
         f1_act_jump_pc hF hc (hinv_all m1) hstep1
       obtain ⟨mb, hmbge, hmble, hactb⟩ := hbounded hk (m1 + 1) 0 (fun m _ _ => hex0 m)
       have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := ⟨mb, hmbge, hactb⟩
@@ -317,7 +317,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
       have hb2lt : m2 < i + 3 * k :=
         Nat.lt_of_le_of_lt hm2le (Nat.lt_of_lt_of_le hmble hle2)
       have hpc_all : ∀ k1, m1 + 1 ≤ k1 → k1 ≤ m2 →
-          ((state k1).ctl 0).pc = 1 ∨
+          ((state k1).ctl 0).pc = 4 ∨
             ∃ t, m1 + 1 ≤ t ∧ t < k1 ∧ label t = some (.env .crash) := by
         intro k1 hk1 hk2
         induction k1, hk1 using Nat.le_induction with
@@ -351,7 +351,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         · subst hr2
           exact ⟨m2, hb2ge, hb2lt, Or.inl (Or.inl
             ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩)⟩
-        · have hcontra : (1 : Nat) = 1 + 1 := hpc2.symm.trans hpcj2
+        · have hcontra : (4 : Nat) = 4 + 1 := hpc2.symm.trans hpcj2
           omega
       · exact ⟨m2, hb2ge, hb2lt, Or.inr (Or.inr
           ⟨t, (hm1ge.trans (Nat.le_succ m1)).trans ht1, Nat.le_of_lt ht2, htcrash⟩)⟩
