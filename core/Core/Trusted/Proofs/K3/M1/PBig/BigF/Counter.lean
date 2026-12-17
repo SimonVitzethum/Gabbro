@@ -53,8 +53,7 @@ theorem envAccess_word {s : State} {cap : Cap} {ev : Event} {a : Option Msg}
     (Step.apply s (.access 1 cap ev a dur)).word ev.loc = ev.value := by
   simp only [Step.apply]
   rw [hk]
-  simp only [AccessKind.writes]
-  rw [if_pos rfl]
+  show (upd s.word ev.loc ev.value) ev.loc = ev.value
   exact updAtSelf _ _ _
 
 /-- An outside write to a handle word that held `7` destroys that word fact. -/
@@ -78,8 +77,7 @@ theorem pBigInv_envAccess {u : CSys} (hu : PBigInv u) {cap : Cap} {ev : Event}
     intro l hl
     simp only [Step.apply]
     rw [hk]
-    simp only [AccessKind.writes]
-    rw [if_pos rfl]
+    show (upd u.ref.word ev.loc ev.value) l = u.ref.word l
     exact updAtOther _ _ hl
   refine ⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
     hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1,
@@ -105,8 +103,11 @@ theorem envAlloc_cell {s : State} {size : Nat} :
 /-- The creator field records context `1` for a cell allocated over an empty base. -/
 theorem envAlloc_creator {s : State} (h0 : s.cells 0 = none) {size : Nat} :
     (Step.apply s (.alloc 1 0 size 0 .data 0 0 (rawLayout size) false)).creator 0 0 = 1 := by
-  simp only [Step.apply, h0]
-  exact if_pos trivial
+  have hg : (s.cells 0).elim 0 (fun cell : Cell => cell.gen + 1) = 0 := by rw [h0]
+  show (if (0 : Nat) = 0 ∧ (0 : Nat) = (s.cells 0).elim 0 (fun cell : Cell => cell.gen + 1)
+      then 1 else s.creator 0 0) = 1
+  rw [hg]
+  exact if_pos ⟨rfl, rfl⟩
 
 /-- After an outside allocation of more than `512` words at base `0`, the `cells` field
     of `PBigInv` (every cell at most `512` words) fails, whatever the rest of the state. -/
@@ -147,8 +148,8 @@ theorem envAlloc_huge_outsideStep {M : CodeModel} (hM : M.elaborate = elaborateT
     cases hb
   · simp only [Nat.zero_mod]
   · rw [hpw, show (2 ^ 64 : Nat) = 2 ^ 55 * 512 by
-      rw [show (64 : Nat) = 55 + 9 from rfl, pow_add]]
-    exact Nat.mul_mod_right _ _
+      rw [show (64 : Nat) = 55 + 9 from rfl, pow_add]; rfl]
+    omega
 
 /-- From the initial state of `p_big`, the legal whole-word outside allocation above
     leaves the invariant: the successor state does not keep `PBigInv`. -/
@@ -161,7 +162,7 @@ theorem pBigInv_init_envAlloc_huge {M : CodeModel} (hM : M.elaborate = elaborate
         (M.init p_big).uarch, (M.init p_big).timeline⟩ := by
   have h512 : 512 < 2 ^ 64 := by
     rw [show (2 ^ 64 : Nat) = 512 * 2 ^ 55 by
-      rw [show (64 : Nat) = 9 + 55 from rfl, pow_add]]
+      rw [show (64 : Nat) = 9 + 55 from rfl, pow_add]; rfl]
     have hpos : 0 < 2 ^ 55 := pow_pos (by omega) 55
     omega
   exact ⟨envAlloc_huge_outsideStep hM hpw, not_pBigInv_envAlloc h512⟩
@@ -179,10 +180,10 @@ theorem exec_allocFail_of_cover {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : N
       ((l.withCap 1 noCap).withCapLab 1 (joinLabel (l.lab 0) l.ctlLab)) := by
   apply Exec.allocFail
   refine Or.inr (fun hbase => ?_)
-  obtain ⟨_, _, hdisj, _, hfit, _⟩ := hbase
+  obtain ⟨base, _, hdisj, _, hfit, _⟩ := hbase
   have h := hdisj 0 cell hcell hlive
   rw [hsize] at h
-  omega
+  rcases h with h | h <;> omega
 
 /-- The handle register `1` after that failed allocation holds `noCap`. -/
 theorem allocFail_cap1 {l : Ctl} {x : Nat} :
