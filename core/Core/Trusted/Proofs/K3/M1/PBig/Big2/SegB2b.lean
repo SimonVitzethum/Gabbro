@@ -325,7 +325,7 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩), fun h => absurd h (by omega), ?_, fun h => absurd h (by omega)⟩
+      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega), fun h => absurd h (by omega), ?_, fun h => absurd h (by omega)⟩
         intro _
         rcases hu.failCase.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
         · exact (hregn h1).elim
@@ -435,6 +435,7 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hinstr
   cases hexec
   have hpcnew : ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21}).pc = pBigBase + 21 := rfl
+  refine ⟨?_, fun st hst => by cases hst⟩
     have hfailJ : PBigFailAt (pBigBase + 21)
         ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 21}),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
@@ -469,7 +470,6 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
-  refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
   · show (u.ctl 0).pc ≤ pBigBase + 21
     omega
