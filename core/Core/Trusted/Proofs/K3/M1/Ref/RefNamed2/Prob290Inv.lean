@@ -20,13 +20,13 @@ open Gabbro.Core.Axiomatic
 /-- The invariant of the loop texts: only context `0` runs, at the constant or the jump. -/
 def Inv290r (u : CSys) : Prop :=
   (∀ c, u.ref.started c = true → c = 0) ∧ u.ref.started 0 = true ∧
-    (∀ c, u.ref.ended c = false) ∧ ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2)
+    (∀ c, u.ref.ended c = false) ∧ ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5)
 
 /-- A step without crash, fault or register fault from an invariant state stays invariant. -/
 theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
     (hcode : ∀ pc, (M.code t).instr pc =
-      if pc = 1 then some (.const 0 7)
-      else if pc = 2 then some (.jump 1) else none)
+      if pc = 4 then some (.const 0 7)
+      else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hcrashes : h.crashes = false)
     {u u' : CSys} {e : Option CEv}
@@ -123,8 +123,8 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
 /-- An invariant-reaching derivation stays invariant under the label exclusions. -/
 theorem inv290r_reaches {M : CodeModel} {t : String} {h : Hw}
     (hcode : ∀ pc, (M.code t).instr pc =
-      if pc = 1 then some (.const 0 7)
-      else if pc = 2 then some (.jump 1) else none)
+      if pc = 4 then some (.const 0 7)
+      else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hcrashes : h.crashes = false)
     {u0 : CSys} {es : List (Option CEv)} {u' : CSys}
@@ -142,15 +142,15 @@ theorem inv290r_reaches {M : CodeModel} {t : String} {h : Hw}
 /-- The constant and jump executions take no reference step. -/
 theorem exec_r290_none {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat}
     {tl : List (Ctx × Nat)} {i : Instr} {step : Option Step} {l' : Ctl}
-    (hi : i = .const 0 7 ∨ i = .jump 1) (hexec : Exec hw s c l d tl i step l') :
+    (hi : i = .const 0 7 ∨ i = .jump 4) (hexec : Exec hw s c l d tl i step l') :
     step = none := by
   rcases hi with rfl | rfl <;> cases hexec <;> rfl
 
 /-- No acting step with a synchronising step from an invariant state exists. -/
 theorem inv290r_no_sync {M : CodeModel} {t : String} {h : Hw}
     (hcode : ∀ pc, (M.code t).instr pc =
-      if pc = 1 then some (.const 0 7)
-      else if pc = 2 then some (.jump 1) else none)
+      if pc = 4 then some (.const 0 7)
+      else if pc = 5 then some (.jump 4) else none)
     {u : CSys} (hu : Inv290r u) {c : Ctx} {st : Step} {v : Bool} {d cell w : Nat} {rd : Bool} {u' : CSys}
     (hstep : CStep (M.code t) (M.decl t) h u (some (.act c (some st) v d cell w rd)) u') :
     False := by
@@ -173,23 +173,23 @@ theorem inv290r_no_sync {M : CodeModel} {t : String} {h : Hw}
 
 /-- The start of a loop text satisfies the invariant. -/
 theorem inv290r_init {M : CodeModel} {t : String}
-    (hentry : (M.code t).entry 0 = 1) : Inv290r (M.init t) := by
+    (hentry : (M.code t).entry 0 = 4) : Inv290r (M.init t) := by
   refine ⟨?_, rfl, fun c => rfl, Or.inl ?_⟩
   · intro c hc
     have h2 : decide (c = 0) = true := hc
     simp only [decide_eq_true_eq] at h2
     exact h2
-  · show (Ctl.init (M.code t) 0).pc = 1
+  · show (Ctl.init (M.code t) 0).pc = 4
     simp only [Ctl.init, hentry]
 
 /-- The loop texts cannot progress at context `0`. -/
 theorem notProgressEnabled_r290 {M : CodeModel} {t : String} {h : Hw}
     (hcode : ∀ pc, (M.code t).instr pc =
-      if pc = 1 then some (.const 0 7)
-      else if pc = 2 then some (.jump 1) else none)
+      if pc = 4 then some (.const 0 7)
+      else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hcrashes : h.crashes = false)
-    (hentry : (M.code t).entry 0 = 1) :
+    (hentry : (M.code t).entry 0 = 4) :
     ¬ ProgressEnabled (M.code t) (M.decl t) h (M.init t) 0 := by
   rintro ⟨es, u', st, v, d, cell, w, rd, t', hreach, hlabels, hsyncStep, -, -⟩
   have hu' := inv290r_reaches hcode hout hcrashes hreach
