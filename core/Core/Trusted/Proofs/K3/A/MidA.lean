@@ -56,11 +56,13 @@ theorem impl_mid_writeBack_unit_erfuellbar :
     · intro i hi
       rw [p0_rowsOf] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · show h.cpuFaults = false
         exact hc
       · show h.faults = false
         exact hf
+      · show h.imageIntact = true
+        rfl
     · show h.blindHost = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
       exact (hrows.2.2)
   have hpc0 : ((M0.init p0).ctl 0).pc = 3 := by
