@@ -193,7 +193,7 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     obtain ⟨k, st, sz, lb, kd, pu, ly, ex, hi_eq, rfl, rfl⟩ := hc10 h10disj
     have h0prem : (pBigBase + 5 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 27) ∨
         (pBigBase + 30 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 141) := by
-      clear k sz lb kd pu ly ex hi_eq hpc' href hs8 hs9 hp hinv hreach1 hexec
+      clear k lb kd pu ly ex hi_eq hpc' href hs8 hs9 hp hinv hreach1 hexec
       clear hc11 hc10 hc9 hc8 hi hreach hu ih hn135 hn136 hn147 hnT hnE hn0
       clear hpw hf hc hM d l' i r t
       omega
@@ -213,7 +213,7 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
         (u.ctl 0).pc = pBigBase + 99 ∨ (u.ctl 0).pc = pBigBase + 101 ∨
         (u.ctl 0).pc = pBigBase + 102 ∨ (u.ctl 0).pc = pBigBase + 103 ∨
         (u.ctl 0).pc = pBigBase + 104 ∨ (u.ctl 0).pc = pBigBase + 105 := by
-      clear k pg lb pu hi_eq hpc' href hs8 hs9 hp hinv hreach1 hexec hc11 hc10
+      clear k lb pu hi_eq hpc' href hs8 hs9 hp hinv hreach1 hexec hc11 hc10
       clear hc9 hc8 hi hreach hu ih hn135 hn136 hn147 hnT hnE hn0 hpw hf hc
       clear hM d l' i r t
       omega
@@ -242,7 +242,7 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hexec
     rw [href]
     have hne147 : (u.ctl 0).pc ≠ pBigBase + 147 := by
-      clear hi_eq hi146 hs146 hexec hpc' href hs8 hs9 hp hinv hreach1 hc11 hc10
+      clear hi_eq hi146 hs146 hpc' href hs8 hs9 hp hinv hreach1 hc11 hc10
       clear hc9 hc8 hi hreach hu ih hn135 hn136 hnE hn0 hnT hpw hf hc hM d l'
       clear i r t
       omega
