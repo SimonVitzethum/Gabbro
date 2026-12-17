@@ -175,19 +175,23 @@ theorem indep_erasure : IndependentLeg 5 := by
       refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step ?_ (allSteps_done _))))
       simp only [leakFreeAt]
-      refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
-      intro cap hc
-      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
-        List.mem_singleton, secretCap] at hc
-      obtain ⟨h1, h2⟩ := hc
-      exact ((of_decide_eq_true h2) h1).elim
+      refine ⟨?_, ?_, ?_⟩
+      · intro cap hc
+        simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
+          List.mem_singleton, secretCap] at hc
+        obtain ⟨h1, h2⟩ := hc
+        exact ((of_decide_eq_true h2) h1).elim
+      · intro l r hl
+        cases hl
+      · intro l
+        rfl
     have hmem : MemorySafe (State.empty fun _ => 0) runErasure := by
       unfold MemorySafe runErasure
-      refine allSteps_step True.intro (allSteps_step ?_ (allSteps_step ?_
-        (allSteps_step True.intro (allSteps_done _))))
-      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
-          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
-      · exact ⟨List.Mem.head _, _, rfl, rfl, rfl, rfl⟩
+      refine allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)) (allSteps_step ?_
+        (allSteps_step ?_ (allSteps_step True.intro (allSteps_done _))))
+      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl,
+          Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl, fun _ => rfl, Nat.le_refl 1⟩
+      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
