@@ -50,6 +50,10 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @const r0 v0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
+      show BInv (M.code p_big) PBigPcFacts
+        { ((t.atJoin (M.code p_big).joinAt).put 5 1
+            ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+          owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ }
       refine bInv_succ hex2 (pcFacts_put_next (pc := t.pc) htA (Or.inr hctlLabA) (by omega) ?_ ?_ ?_ ?_
         ?_ ?_ ?_ ?_)
       · intro h
@@ -223,19 +227,5 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
         exact absurd h (by omega)
   · intro e t' hem
     cases hem
-
-/-- Test skeleton for the kernel recursion in successor packaging. -/
-theorem obl_test {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t : TCtl}
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 0) :
-    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.const 5 1) := by
-  obtain ⟨ins0, hins0, hf⟩ := ht
-  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
-  intro t' hs v tc cell w hv
-  cases hs with
-  | @const r0 v0 =>
-    obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-    exact ⟨ins2, hex2, htA⟩
 
 end Gabbro.Core.Goal.M1.BigB
