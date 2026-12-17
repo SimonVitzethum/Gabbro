@@ -208,7 +208,7 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
         (∀ c h, x.event j ≠ some (.revoke c h)) := by
       intro j hj
       refine ⟨?_, ?_, ?_⟩
-      · intro c2 h d heq
+      · intro c2 h d shp heq
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, shp1, heq1, -⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
@@ -230,7 +230,7 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
       ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
       ⟨l, heq1⟩
     · cases heq1
-      exact hcapContra _ _ _ _ a (by rw [hc0]; exact ha) hai hnc
+      exact hcapContra _ _ _ _ _ a (by rw [hc0]; exact ha) hai hnc
     · cases heq1
     · cases heq1
     · cases heq1
