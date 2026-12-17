@@ -119,6 +119,7 @@ theorem occursTemporal : Temporal occursX := by
         subst h1 <;> subst h2 <;>
         first
           | exact ⟨holdsHqQuar, liveHqat19⟩
+          | exact ⟨holdsHpAt46, liveHpAt46⟩
     | endCtx _ => cases huses
     | spawn _ _ _ => cases huses
     | join _ _ => cases huses

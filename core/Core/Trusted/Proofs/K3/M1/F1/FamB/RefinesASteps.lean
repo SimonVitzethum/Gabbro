@@ -407,7 +407,7 @@ theorem f1_impl_mid_recv_pc1 {M : CodeModel} {p : String} {head lbl ch : Nat} {q
       decide (0 = 0 ∧ openUnitA (M.code p) (M.decl p) h u 0 ∧
         ¬ InstrReachReads (M.code p) (u.ctl 0).pc ∧ (∀ r, (u.ctl 0).taken r = 0) ∧
         ((u.ref.received.filter fun p => decide (p.1 = 0)).length = 0 ∨
-          ∀ pc i, (M.code p).instr pc = some i → i.citesAnswer = false)) := rfl
+          ∀ pc i, (M.code p).instr pc = some i → instrCitesAnswer i = false)) := rfl
   rw [h1, decide_eq_true_eq]
   refine ⟨rfl, f1_openUnitA_pc1 hc hInstrF hInstr hentry hout hqlab hu hpc,
     fun hr => f1_not_reachReads hInstr hr, fun r => (hu.2.2.2 0 r).2.2.2.2.2.2.2.1, Or.inr ?_⟩
