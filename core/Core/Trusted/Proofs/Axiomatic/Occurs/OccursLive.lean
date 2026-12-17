@@ -35,8 +35,9 @@ theorem occursEndsCases : ∀ f base gen, occursX.Ends f base gen →
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hb.symm, rfl⟩))))))))
   · obtain ⟨c, h, hev, hb, _⟩ := hf
-    obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-    exact Or.inr (Or.inl ⟨hb.symm, rfl⟩)
+    rcases uniqQuarantine f c h hev with ⟨rfl, -, rfl⟩ | ⟨rfl, -, rfl⟩
+    · exact Or.inr (Or.inl ⟨hb.symm, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩)))))))
   · obtain ⟨c, h, hev, hb, _⟩ := hf
     obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
     exact Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))
@@ -335,7 +336,7 @@ theorem occursNoLeakSwitch :
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨45, Or.inl ⟨0, occursH196, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨46, Or.inl ⟨0, occursHpR, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
