@@ -66,22 +66,22 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_j13 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_c14 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_c15 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_c16 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_c16 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_c17 F.elaborateEq hcell0 (hgencap 2 (by unfold GenCapRange; omega))
+  · exact obl_c17 F.elaborateEq hcell0 (hgencap 2 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_c18 F.elaborateEq hcell0 (hgencap 3 (by unfold GenCapRange; omega))
+  · exact obl_c18 F.elaborateEq hcell0 (hgencap 3 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_j19 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_c20 F.elaborateEq hcell0 (hgencap 2 (by unfold GenCapRange; omega))
+  · exact obl_c20 F.elaborateEq hcell0 (hgencap 2 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_c21 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_c21 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a22 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a23 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a24 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_j25 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_a26 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_a26 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_f27 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_f28 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
@@ -92,9 +92,9 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_a33 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a34 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a35 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_a36 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_a36 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_a37 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_a37 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_s38 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_s39 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
@@ -103,15 +103,15 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_s42 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_s43 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_s44 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_s45 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_s45 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_s46 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_s46 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a47 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a48 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_a49 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_j50 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_a51 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_a51 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_q52 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_q53 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
@@ -129,7 +129,7 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_e65 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_e66 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_e67 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_e68 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_e68 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_p69 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_p70 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
@@ -139,7 +139,7 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_p74 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_p75 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_p76 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_p77 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_p77 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_o78 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_o79 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
@@ -181,16 +181,16 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_k115 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_k116 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_k117 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_k118 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
-      (hgencap 4 (by unfold GenCapRange; omega)) hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
+  · exact obl_k118 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
+      (hgencap 4 (by unfold GenCapRange GenCapRangeB; omega)) hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
 
-  · exact obl_k119 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_k119 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_k120 F.elaborateEq hcell0 (hgencap 4 (by unfold GenCapRange; omega))
+  · exact obl_k120 F.elaborateEq hcell0 (hgencap 4 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
 
   · exact obl_j121 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_k122 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_k122 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_d123 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_h124 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
@@ -202,7 +202,7 @@ theorem obl_all {M : CodeModel} (F : PBigFacts M)
   · exact obl_j130 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_m131 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_m132 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
-  · exact obl_m133 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange; omega))
+  · exact obl_m133 F.elaborateEq hcell0 (hgencap 1 (by unfold GenCapRange GenCapRangeB; omega))
       hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_f134 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
   · exact obl_l135 F.elaborateEq hcell0 hrecv0 hpw0 (hshape0 i hiN) ht hpc hins
