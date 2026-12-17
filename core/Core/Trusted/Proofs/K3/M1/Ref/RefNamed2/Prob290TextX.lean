@@ -35,7 +35,7 @@ theorem r290x_decls : DeclsWellFormed r290x := by
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
       (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
-    (try refine ⟨by omega, fun o h => h.elim⟩)
+    (try refine ⟨by omega, fun w hw => by rcases hw with rfl | rfl <;> omega⟩)
 
 theorem r290x_wellFormed : WellFormedText r290x := by
   refine wellFormedText_printTextOf r290x_declPrintable r290_textOk r290x_ne r290x_decls rfl ?_ ?_
