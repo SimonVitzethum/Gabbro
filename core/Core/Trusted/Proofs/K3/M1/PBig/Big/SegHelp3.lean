@@ -47,7 +47,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hcells : ∀ b, (Step.apply u.ref
       (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells b =
@@ -57,9 +57,9 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
             kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
             exec := execFlag }) b :=
     fun b => rfl
-  have hctlLab : l0.ctlLab = 0 := by
+  have hctlLab : l0.ctlLab = 0 ∨ l0.ctlLab = 1 <<< 64 := by
     rw [hl0]
-    exact ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+    exact ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hweakN : ∀ x ∈ u.ref.noncesSeen, ∃ cell,
       (Step.apply u.ref
         (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag)).cells
@@ -142,7 +142,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩,
     ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, hu.received, ?_⟩, ?_⟩
+    ?_, hKeysOS, hTicket, hu.received, ?_, hFail⟩, ?_⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -237,30 +237,35 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · intro hr9
-        show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
-          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0
-        rw [hl0]
-        exact (hu.labs 0 r).1 hr9
       · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
-          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0
+          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 0 ∨ ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).lab r = 1 <<< 64
+        rw [hl0]
+        exact (hu.labs 0 r).1
+      · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 0 ∨ ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).capLab r = 1 <<< 64
         by_cases hr : r = k
         · show upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).capLab) k
-            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
+            (fun cell0 => cell0.gen + 1), true⟩).capLab) k
+            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [hr, updAtSelf]
-          have hlab0 : l0.lab sizeR = 0 := by
+          have hlab0 : l0.lab sizeR = 0 ∨ l0.lab sizeR = 1 <<< 64 := by
             rw [hl0]
-            exact (hu.labs 0 sizeR).1 hsz9
-          rw [hlab0, hctlLab]
-          exact joinLabel_zero_zero
+            exact (hu.labs 0 sizeR).1
+          exact joinLabel_mem hlab0 hctlLab
         · show upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).capLab) k
-            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0
+            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 0 ∨ upd ((l0.withCap k ⟨base, (u.ref.cells base).elim 0
+            (fun cell0 => cell0.gen + 1), true⟩).capLab) k
+            (joinLabel (l0.lab sizeR) l0.ctlLab) r = 1 <<< 64
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.1
       · show ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
-          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0
+          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 0 ∨ ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+          true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
