@@ -65,7 +65,8 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
           ((t1.atJoin (M.code rB12).joinAt).ctlLab)
       else (t1.atJoin (M.code rB12).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB12).joinAt).pc + 1 }).put 3 1
-    (joinLabel (1 <<< 64) ((t1.atJoin (M.code rB12).joinAt).ctlLab)) with ht2def
+    (joinLabel (joinLabel ((t1.atJoin (M.code rB12).joinAt).lab 0)
+      ((t1.atJoin (M.code rB12).joinAt).ctlLab)) (xEraseB12.shapeAt 2)) with ht2def
   have hpc2 : t2.pc = 3 := by
     show (TCtl.init (M.code rB12) 0).pc + 1 + 1 = 3
     rw [hpc0]
@@ -141,6 +142,8 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
   have hu13 : xEraseB12.uarchAt 13 (hw.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
+  have hlab0 : (t1.atJoin (M.code rB12).joinAt).lab 0 = 0 := rfl
+  have hctl0 : (t1.atJoin (M.code rB12).joinAt).ctlLab = 0 := rfl; have hshape2 : xEraseB12.shapeAt 2 = 0 := rfl
   have hemits1 : Emits xEraseB12 hw (fun ins' => hw.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB12).joinAt) (.allocS 1 3 0 0 0 0 (fun _ => some (0, 1)) false)
       allocEv16 t2 := by
@@ -156,7 +159,8 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
         rw [show xEraseB12.durRegion = none from rfl] at hc
         cases hc)
       rfl using 2
-    simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec]
+    all_goals simp only [allocEv16, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0,
+      hctl0, hshape2, joinLabel, Nat.or_zero, Nat.zero_or]
   have hemitsSpawn : Emits xEraseB12 hw (fun ins' => hw.dur ins' 0 (t3.view ins')) 0 9
       (t3.atJoin (M.code rB12).joinAt) (.spawn 2 0) spawnEvB11
       ((t3.atJoin (M.code rB12).joinAt).next) :=
@@ -169,15 +173,15 @@ theorem threadEraseB12_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw 
       (t := (t4.atJoin (M.code rB12).joinAt))
       1 1 1 .na 0 1 none none rfl using 2
     have hj3 : (M.code rB12).joinAt 3 = some 9 := by rw [hcode]; exact rB12_joinAt3
-    have hl3t2 : t2.lab 3 = 1 <<< 64 := by
+    have hl3t2 : t2.lab 3 = 0 := by
       rw [ht2def]
       simp only [TCtl.put, ↓reduceIte, if_true, TCtl.atJoin, ht1def, TCtl.next, TCtl.put,
-        TCtl.init, TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right]
+        TCtl.init, TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right, hshape2]
     rw [ht4def, ht3def, ht2bdef, ht2def, ht1def]
     simp only [storeEvB12, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.branched, TCtl.put,
       TCtl.init, TCtl.addr, wrapLoc, ↓reduceIte, if_true, TCtl.ctlLab, List.filter_cons,
       List.filter_nil, List.foldl_cons, List.foldl_nil, List.find?_nil, Option.map_none,
-      Option.getD_none, hj3, hpc2b, hpc3, hpc4, hl3t2,
+      Option.getD_none, hj3, hpc2b, hpc3, hpc4, hl3t2, hshape2,
       show ((some (9 : Nat)) != some 5) = true from rfl,
       show ((some (9 : Nat)) != some 6) = true from rfl,
       show ((some (9 : Nat)) != some 7) = true from rfl,
