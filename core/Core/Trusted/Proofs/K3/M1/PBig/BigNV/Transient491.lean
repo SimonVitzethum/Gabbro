@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Occurs485
-public import Core.Trusted.Goal.StatementNonVacuous
+public import Core.Trusted.Goal.StatementBase
 
 @[expose] public section
 
