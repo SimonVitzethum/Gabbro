@@ -146,6 +146,14 @@ def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
     ∃ j c m, (j, c, m) ∈ (state t).2 ∧ (state (t + 1)).2 = (state t).2.erase (j, c, m) ∧
       (state (t + 1)).1 = (state t).1)
 
+/-- The buffer is fair: a message in flight at `t` in a run that is broken at no step from `t` on
+    arrives at some later step (as some message of its question; the environment's corruption may
+    have changed its payload meanwhile). -/
+def BufferFair (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
+    (label : Nat → Nat → Option CEv) : Prop :=
+  ∀ t j c m, (j, c, m) ∈ (state t).2 → (∀ s, t ≤ s → ¬ Broken w n state label s) →
+    ∃ t', t ≤ t' ∧ ∃ m', label t' j = some (.env (.recv c m')) ∧ m'.qid = m.qid
+
 /-- The session steps a system label makes on link `l`: a send of `a` on `ch₁` (direction `false`) or
     of `b` on `ch₂` (direction `true`), with the question its sender gave. Under an authentic buffer
     the deliveries walk the same steps in the same order. -/
@@ -221,7 +229,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
       (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crash)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
     (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => (state t).1 k)
-        (fun t => label t k)) →
+        (fun t => label t k)) → BufferFair w n state label →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ (∀ s, t₀ ≤ s → ¬ Broken w n state label s) ∧ ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧
