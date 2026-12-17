@@ -73,7 +73,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i f c' cap e hi _ he _ _ hfi => ?_, fun i c' d' z cz e hi hz hzi _ =>
     stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ hz hwz _ _ _ =>
-    stepHb_of_oneCtx h hwz hw hz rfl rfl⟩
+    stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e hi _ he _ _ hfi => ?_⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
       ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, hi', he, _, hij, hn⟩ |
       ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩ |
@@ -127,6 +127,9 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
         cases hj9
         rcases ht9 with ht | ht <;> cases ht
       · exact hn2 (stepHb_of_oneCtx h hgt hj9 hri9 rfl (ofHw_of_touchStep ht9))
+  · rcases some_of_bind_some he with ⟨b, hb⟩
+    rw [hb] at he
+    exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl

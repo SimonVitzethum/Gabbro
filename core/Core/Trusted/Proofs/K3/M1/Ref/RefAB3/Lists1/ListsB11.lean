@@ -53,6 +53,7 @@ def xGrantB3 : Execution :=
 theorem k3m1_nv230_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB3 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 7 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -107,7 +108,8 @@ theorem k3m1_nv230_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB3 h xGrantB3 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB3, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB3_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xGrantB3, hexecs, ?_⟩
+    rB3_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xGrantB3, hexecs, ?_⟩
   intro hg
   have h7 : Confined xGrantB3 := hg
   exact not_holds_three_zero ((h7 0 0 0 noHandle none rfl).1)
@@ -146,6 +148,7 @@ def xEraseB4 : Execution :=
 theorem k3m1_nv230_j26 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB4 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 26 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -198,7 +201,8 @@ theorem k3m1_nv230_j26 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB4 h xEraseB4 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB4, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB4_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xEraseB4, hexecs, ?_⟩
+    rB4_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xEraseB4, hexecs, ?_⟩
   intro hg
   have h26 : Typed xEraseB4 := hg
   exact Bool.false_ne_true (h26.2.2.1 0 0 noHandle rfl)

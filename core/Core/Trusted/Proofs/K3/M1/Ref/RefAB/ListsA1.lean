@@ -45,12 +45,14 @@ theorem r15_wellFormed : WellFormedText r15 :=
 theorem k3m1_nv228_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r15 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 15 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r15, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r15_wellFormed, rowsHold_printNil hE r15_textOk r15_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r15_wellFormed, rowsHold_printNil hE r15_textOk r15_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   have hcode : M.code r15 = elaborateText r15 :=
     code_eq_elaborate hE (devices_printNil r15_textOk r15_ne)
   have hpc0 : ((M.init r15).ctl 0).pc = 0 := by
@@ -114,12 +116,14 @@ theorem r3_wellFormed : WellFormedText r3 :=
 theorem k3m1_nv228_j3 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r3 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 3 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r3, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r3_wellFormed, rowsHold_printNil hE r3_textOk r3_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r3_wellFormed, rowsHold_printNil hE r3_textOk r3_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   have hcode : M.code r3 = elaborateText r3 :=
     code_eq_elaborate hE (devices_printNil r3_textOk r3_ne)
   have hpc0 : ((M.init r3).ctl 0).pc = 0 := by
@@ -189,12 +193,14 @@ theorem r12_wellFormed : WellFormedText r12 :=
 theorem k3m1_nv228_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r12 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 12 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r12, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r12_wellFormed, rowsHold_printNil hE r12_textOk r12_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r12_wellFormed, rowsHold_printNil hE r12_textOk r12_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   have hcode : M.code r12 = elaborateText r12 :=
     code_eq_elaborate hE (devices_printNil r12_textOk r12_ne)
   have hpc0 : ((M.init r12).ctl 0).pc = 0 := by
@@ -251,12 +257,14 @@ theorem r31_wellFormed : WellFormedText r31 :=
 theorem k3m1_nv228_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r31 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 31 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r31, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r31_wellFormed, rowsHold_printNil hE r31_textOk r31_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r31_wellFormed, rowsHold_printNil hE r31_textOk r31_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   have hcode : M.code r31 = elaborateText r31 :=
     code_eq_elaborate hE (devices_printNil r31_textOk r31_ne)
   have hpc0 : ((M.init r31).ctl 0).pc = 0 := by
