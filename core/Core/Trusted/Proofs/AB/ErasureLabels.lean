@@ -112,7 +112,7 @@ theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Lo
     rcases apply_secret_keep _ run[m + d] (ih (by omega) h (fun k h1 h2 => hno k h1 (by omega))
         (fun k h1 h2 => hnoa k h1 (by omega)) (fun k h1 h2 => hnof k h1 (by omega))
         (fun k h1 h2 => hnc k h1 (by omega))) with
-      h' | ⟨cz, e, he, h1, h2⟩ | ⟨c, b, sz, lb, kd, p, du, ly, ex, he, hkeep, h1, h2⟩ |
+      h' | ⟨cz, e, he, h1, h2⟩ | ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, he, hkeep, h1, h2⟩ |
       ⟨l, he, hl⟩ | ⟨he, hd'⟩
     · exact h'
     · exact (hno (m + d) (by omega) (by omega) cz e (by rw [List.getElem?_eq_getElem hk, he]) h1 h2).elim
@@ -149,13 +149,13 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   rw [List.getElem?_eq_getElem hzl'] at hrz
   rw [Option.some.inj hrz] at hmsz
   obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hmsz
-  obtain ⟨n, cn, du, _, hen⟩ := cells_created_kind dom run k (Nat.le_of_lt hzl') e'.loc cell hcell
+  obtain ⟨n, cn, du, shp', _, hen⟩ := cells_created_kind dom run k (Nat.le_of_lt hzl') e'.loc cell hcell
   have hsz : (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size = cell.size := by
     rw [hcell]
     rfl
   rw [hsz] at hzh
   refine ⟨n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-    ⟨cn, du, cell.layout, ?_⟩, hzl, hzh⟩
+    ⟨cn, du, cell.layout, shp', ?_⟩, hzl, hzh⟩
   show (readRun (State.empty dom dR) [] run)[n]? = _
   rw [hen]
   show some (Ev.alloc cn e'.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
@@ -188,7 +188,7 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     (hr : run[u]? = some (.alloc c base size lb kd p du ly ex shp)) :
     (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
   have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-  have hru : run[u] = .alloc c base size lb kd p du ly ex := by
+  have hru : run[u] = .alloc c base size lb kd p du ly ex shp := by
     rw [List.getElem?_eq_getElem hu] at hr
     exact Option.some.inj hr
   have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hu)
@@ -296,8 +296,8 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       apply hgone
       have := secret_stays (dR := dR) (dom := dom) (m := w + 1) (i - (w + 1)) (by omega) hrec
         (fun k h1 h2 cz e' hk hl hg => hne ⟨k, by omega, by omega, Or.inl ⟨cz, e', hk, hl, hg⟩⟩)
-        (fun k h1 h2 c b sz lb kd p du ly ex hk hkeep hb1 hb2 =>
-          hne ⟨k, by omega, by omega, Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, hk, hkeep, hb1, hb2⟩)⟩)
+        (fun k h1 h2 c b sz lb kd p du ly ex shp hk hkeep hb1 hb2 =>
+          hne ⟨k, by omega, by omega, Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, hk, hkeep, hb1, hb2⟩)⟩)
         (fun k h1 h2 l hk hl => hne ⟨k, by omega, by omega, Or.inr (Or.inr ⟨l, hk, hl⟩)⟩)
         (fun k h1 h2 hk hnd => hcr ⟨k, by omega, by omega, hk, hnd⟩)
       rwa [show w + 1 + (i - (w + 1)) = i by omega] at this
@@ -320,7 +320,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       have hzi' := (Nat.find_spec hex).2.1
       exact Nat.find_min hex hk2 ⟨hk1, by omega, hz2⟩
     rcases hzP with ⟨cz, e', hrz, hzl, hzh⟩ |
-      ⟨c, b, sz, lb, kd, p, du, ly, ex, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
+      ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
     · have hgetz : run[z]? = some run[z] := List.getElem?_eq_getElem (by omega)
       have hzw : Hb (readX dom dR run) w z := by
         by_cases hcrash : ∃ k, w < k ∧ k < z ∧ run[k]? = some .crash
@@ -336,9 +336,9 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           ((State.empty dom dR).after (run.take z)).secretWrites := by
         have hst := secret_stays (dR := dR) (dom := dom) (m := w + 1) (z - (w + 1)) (by omega) hrec
           (fun k hk1 hk2 cz' e' hk hl hg => hzmin k (by omega) (by omega) (Or.inl ⟨cz', e', hk, hl, hg⟩))
-          (fun k hk1 hk2 c' b' sz' lb' kd' p' du' ly' ex' hk hkeep hb1' hb2' =>
+          (fun k hk1 hk2 c' b' sz' lb' kd' p' du' ly' ex' shp' hk hkeep hb1' hb2' =>
             hzmin k (by omega) (by omega)
-              (Or.inr (Or.inl ⟨c', b', sz', lb', kd', p', du', ly', ex', hk, hkeep, hb1', hb2'⟩)))
+              (Or.inr (Or.inl ⟨c', b', sz', lb', kd', p', du', ly', ex', shp', hk, hkeep, hb1', hb2'⟩)))
           (fun k hk1 hk2 l hk hl => hzmin k (by omega) (by omega) (Or.inr (Or.inr ⟨l, hk, hl⟩)))
           (fun k hk1 hk2 hkcr hknd => hcr ⟨k, by omega, by omega, hkcr, hknd⟩)
         rwa [show w + 1 + (z - (w + 1)) = z by omega] at hst
