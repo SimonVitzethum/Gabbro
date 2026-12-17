@@ -239,7 +239,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (dur := fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) (c := 1) (i := 25)
       (t := ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt)) 1 0 hcell
     convert h0 using 2
-    simp only [freeEvB11, hdur, TCtl.atJoin, TCtl.init]
+    simp only [freeEvB11, hdur, TCtl.atJoin, TCtl.init, TCtl.ctlLab, List.filter_nil,
+      List.foldl_nil, joinLabel, Nat.or_zero, Nat.zero_or]
   have hthread0 : Thread xCrashB11 (M.code rB11) h' 0 (TCtl.init (M.code rB11) 0)
       ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN,
           touchEvN, spawnEvB11, tickEvN, touchEvN]) ++ [(12, Ev.crash)] ++
