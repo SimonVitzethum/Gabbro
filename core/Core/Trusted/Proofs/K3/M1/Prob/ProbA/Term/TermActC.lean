@@ -9,7 +9,7 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 11)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 15)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
@@ -50,12 +50,12 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- sub at `11` to `12`
+    · -- sub at `15` to `16`
       rw [hpc, term_instr_elab] at hinstr
-      simp only [show ¬((11 : Nat) = 3) by omega, show ¬((11 : Nat) = 4) by omega,
-        show ¬((11 : Nat) = 5) by omega, show ¬((11 : Nat) = 6) by omega,
-        show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
-        show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte,
+      simp only [show ¬((15 : Nat) = 7) by omega, show ¬((15 : Nat) = 8) by omega,
+        show ¬((15 : Nat) = 9) by omega, show ¬((15 : Nat) = 10) by omega,
+        show ¬((15 : Nat) = 11) by omega, show ¬((15 : Nat) = 12) by omega,
+        show ¬((15 : Nat) = 13) by omega, show ¬((15 : Nat) = 14) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -121,7 +121,7 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
 theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 12)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 16)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
@@ -163,13 +163,13 @@ theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- branch at `12` to `13`
+    · -- branch at `16` to `11`
       rw [hpc, term_instr_elab] at hinstr
-      simp only [show ¬((12 : Nat) = 3) by omega, show ¬((12 : Nat) = 4) by omega,
-        show ¬((12 : Nat) = 5) by omega, show ¬((12 : Nat) = 6) by omega,
-        show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
-        show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
-        show ¬((12 : Nat) = 11) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
+        show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
+        show ¬((16 : Nat) = 11) by omega, show ¬((16 : Nat) = 12) by omega,
+        show ¬((16 : Nat) = 13) by omega, show ¬((16 : Nat) = 14) by omega,
+        show ¬((16 : Nat) = 15) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
       | branchTaken _ _ hreg =>
@@ -209,7 +209,7 @@ theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
 theorem term_act_stop {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 13)
+    {d cell w : Nat} {rd : Bool} (hu : TermInv u) (hpcN : (u.ctl 0).pc = 17)
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
