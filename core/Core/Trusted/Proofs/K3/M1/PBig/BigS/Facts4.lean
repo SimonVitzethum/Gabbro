@@ -23,53 +23,29 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t ∈ bigJumpTargets) := by
   have eBranch : bigOffBranch = 0 := rfl
   have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eCryptoWrap : bigOffCryptoWrap = 12 := rfl
-  have eAllocFree1 : bigOffAllocFree1 = 12 := rfl
-  have eAllocFail : bigOffAllocFail = 29 := rfl
-  have eAccess : bigOffAccess = 34 := rfl
-  have eSwap : bigOffSwap = 56 := rfl
-  have eAllocFree2 : bigOffAllocFree2 = 81 := rfl
-  have eQuarantine : bigOffQuarantine = 98 := rfl
-  have eErase : bigOffErase = 119 := rfl
-  have ePersist : bigOffPersist = 139 := rfl
-  have eProtect : bigOffProtect = 160 := rfl
-  have eRevoke : bigOffRevoke = 181 := rfl
-  have eGrant : bigOffGrant = 205 := rfl
-  have eShare : bigOffShare = 229 := rfl
-  have eCtEq : bigOffCtEq = 248 := rfl
-  have eReleased : bigOffReleased = 313 := rfl
-  have eHash : bigOffHash = 320 := rfl
-  have eMac : bigOffMac = 323 := rfl
-  have eFence : bigOffFence = 346 := rfl
-  have eLock : bigOffLock = 347 := rfl
-  have eMark : bigOffMark = 350 := rfl
-  have eAssert : bigOffAssert = 352 := rfl
-  have eSwitch : bigOffSwitch = 354 := rfl
-  have eAuth : bigOffAuth = 372 := rfl
-  have eTail : bigOffTail = 384 := rfl
+  have eAllocFree1 : bigOffAllocFree1 = 68 := rfl
+  have eAllocFail : bigOffAllocFail = 85 := rfl
+  have eAccess : bigOffAccess = 90 := rfl
+  have eSwap : bigOffSwap = 112 := rfl
+  have eAllocFree2 : bigOffAllocFree2 = 137 := rfl
+  have eQuarantine : bigOffQuarantine = 154 := rfl
+  have eErase : bigOffErase = 174 := rfl
+  have ePersist : bigOffPersist = 194 := rfl
+  have eProtect : bigOffProtect = 215 := rfl
+  have eRevoke : bigOffRevoke = 235 := rfl
+  have eGrant : bigOffGrant = 258 := rfl
+  have eShare : bigOffShare = 280 := rfl
+  have eCtEq : bigOffCtEq = 304 := rfl
+  have eReleased : bigOffReleased = 369 := rfl
+  have eHash : bigOffHash = 376 := rfl
+  have eMac : bigOffMac = 379 := rfl
+  have eFence : bigOffFence = 399 := rfl
+  have eLock : bigOffLock = 400 := rfl
+  have eMark : bigOffMark = 403 := rfl
+  have eAssert : bigOffAssert = 405 := rfl
+  have eSwitch : bigOffSwitch = 407 := rfl
+  have eAuth : bigOffAuth = 425 := rfl
+  have eTail : bigOffTail = 437 := rfl
   have lAccessMem : bigAccessMem.length = 3 := rfl
   have lAccessFail : bigAccessFail.length = 2 := rfl
   have lSwapMem : bigSwapMem.length = 6 := rfl
