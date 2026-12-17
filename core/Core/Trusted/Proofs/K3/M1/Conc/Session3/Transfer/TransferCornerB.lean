@@ -51,7 +51,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
         (idxList (evList y).length tail) ∧
       (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧ P tail)
-    {t : TCtl} {evs : List (Nat × Ev)} {w : Nat} (ht : SessBInv t) (hpc1 : t.pc = 2)
+    {t : TCtl} {evs : List (Nat × Ev)} {w : Nat} (ht : SessBInv t) (hpc1 : t.pc = 5)
     (hown : t.owed = none) (hEvEmpty : evs = []) :
     ∃ tu tail, CtrlRel t tu ∧
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
@@ -137,7 +137,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
         simp only [Option.some.injEq, Prod.mk.injEq] at h2
         obtain ⟨rfl, rfl⟩ := h2
         exact ⟨hqid', hlabm, hpaym⟩
-      · show t.pc + 1 = 3
+      · show t.pc + 1 = 6
         rw [hpc1]
     obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := hdone hu1z
     obtain ⟨e0, tail0, rfl⟩ := List.exists_cons_of_ne_nil htailne
@@ -265,7 +265,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
       · intro pp mm hh
         have h2 : (none : Option (Nat × Message)) = some (pp, mm) := hh
         cases h2
-      · show t.pc + 1 = 3
+      · show t.pc + 1 = 6
         rw [hpc1]
     obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := hdone hu1none
     obtain ⟨e0, tail0, rfl⟩ := List.exists_cons_of_ne_nil htailne
