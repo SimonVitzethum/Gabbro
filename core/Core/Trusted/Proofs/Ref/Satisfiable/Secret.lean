@@ -93,15 +93,23 @@ theorem secretRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0)
 theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
   unfold LeakFree secretRun
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step True.intro (allSteps_step ?_ (allSteps_done _))))))
-  simp only [leakFreeAt]
-  refine ⟨?_, ?_, ?_⟩
-  · intro cap hc
-    simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil] at hc
-  · intro l r hl
-    cases hl
-  · intro l
-    rfl
+    (allSteps_step ?_ (allSteps_step ?_ (allSteps_done _))))))
+  · simp only [leakFreeAt]
+    refine ⟨?_, ?_, ?_⟩
+    · intro cap hc
+      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil] at hc
+    · intro l r hl
+      cases hl
+    · intro l
+      rfl
+  · simp only [leakFreeAt]
+    refine ⟨?_, ?_, ?_⟩
+    · intro cap hc
+      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil] at hc
+    · intro l r hl
+      cases hl
+    · intro l
+      rfl
 
 theorem secretRun_faithful : Faithful (State.empty fun _ => 0) secretRun := by
   unfold Faithful secretRun
