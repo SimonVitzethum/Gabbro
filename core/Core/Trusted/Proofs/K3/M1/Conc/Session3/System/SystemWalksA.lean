@@ -203,7 +203,7 @@ theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rw [hc0, hpc] at hinstr
         rw [FA.instrAsk] at hinstr
         cases hinstr
-      · have hinstr2 : (M.code (sessPair.getD 0 "")).instr 2 = some (.take mreg q) := by
+      · have hinstr2 : (M.code (sessPair.getD 0 "")).instr 5 = some (.take mreg q) := by
           rw [hc0, hpc] at hinstr
           exact hinstr
         rw [FA.instrTake] at hinstr2
@@ -223,7 +223,7 @@ theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rw [hc0, hpc] at hinstr
         rw [FB.instrAsk] at hinstr
         cases hinstr
-      · have hinstr2 : (M.code (sessPair.getD 1 "")).instr 2 = some (.take mreg q) := by
+      · have hinstr2 : (M.code (sessPair.getD 1 "")).instr 5 = some (.take mreg q) := by
           rw [hc0, hpc] at hinstr
           exact hinstr
         rw [FB.instrTake] at hinstr2
