@@ -80,7 +80,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
               (∀ r c' h', r < q.1 →
                 (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
                   some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∧
-              ∃ n c' size o lb k pu du ly,
+              ∃ n c' size o lb k pu du ly shp,
                 (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n =
                   some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
                 OnPages h hh.base size e.loc ∧
