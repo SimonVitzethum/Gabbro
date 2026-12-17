@@ -78,7 +78,7 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
     ∃ b g w, t.cap 2 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
   ((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 12) →
     ∃ b g w, t.cap 3 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
-  (∀ m, t.msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64) ∧
+  (∀ m, t.msg 1 = some m → m.2.label = 0 ∧ m.2.payload < 2 ^ 64) ∧
   (∀ p, t.owed = some p → p.view.pc ≤ pc)
 
 /-- The starting control of `p_big` keeps the pc-indexed B facts: at the base address
