@@ -82,7 +82,7 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
       · intro _
         exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · intro hle
-        change 2 ≤ (Ctl.init (M.code txt) 0).pc at hle
+        change 5 ≤ (Ctl.init (M.code txt) 0).pc at hle
         have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
           simp only [Ctl.init, F.entryEq 0]
         omega
