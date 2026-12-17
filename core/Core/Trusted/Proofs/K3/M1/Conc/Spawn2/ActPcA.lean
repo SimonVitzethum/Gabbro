@@ -99,12 +99,12 @@ theorem pm_send8_step_eq {u : CSys} (hu : PmInv u) :
   simp only [hregA, hlabA0, hrelA, hctlLabA0, authMsg, ↓reduceIte, Bool.false_and,
     Bool.false_eq_true, joinLabel_zero_zero]
 
-/-- After a send step of context `0` at address `2` the address is `3`. -/
+/-- After a send step of context `0` at address `5` the address is `6`. -/
 theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w rd)) v) :
-    (v.ctl 0).pc = 9 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
+    (v.ctl 0).pc = 6 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
       v.ref.ended 0 = u.ref.ended 0 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
