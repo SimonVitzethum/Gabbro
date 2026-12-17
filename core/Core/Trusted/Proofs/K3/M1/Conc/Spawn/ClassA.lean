@@ -117,8 +117,8 @@ theorem sjRegs_next {u : CSys} (hu : SjInv u) (hold : (u.ctl 0).pc ≠ 4) :
     rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 4) from fun hh => hc0 hh.1)] at hregold
     exact hregold
 
-/-- The register part of the invariant after a jump of context `0` to an address other than `1`. -/
-theorem sjRegs_jump {u : CSys} (hu : SjInv u) {t : Nat} (ht : t ≠ 1)
+/-- The register part of the invariant after a jump of context `0` to an address other than `4`. -/
+theorem sjRegs_jump {u : CSys} (hu : SjInv u) {t : Nat} (ht : t ≠ 4)
     (hold : (u.ctl 0).pc ≠ 4) :
     ∀ c r, (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).reg r =
       (if c = 0 ∧ r = 0 ∧
