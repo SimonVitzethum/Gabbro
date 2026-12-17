@@ -252,7 +252,8 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
             ((u.ctl 0).atJoin (M.code txt)).ctlLab, cell, w,
           by simp only [visibleTo, hr25, kindOf, List.contains, List.elem,
             Instr.readsArrival], hpc, hbound⟩)
-    · have hJ : joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+    · simp only [hreg0AJ]
+      have hJ : joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
           ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab = 0 := by
         have hshape0 : u.ref.shapeLab = 0 := hcellInv.1
         simp only [hlab0AJ, hctlLabAJ, hshape0, joinLabel_zero_zero]
@@ -325,7 +326,6 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
             rw [updAtSelf]
           · show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 8 = 0
             rw [updAtSelf]
-            exact Nat.zero_mod _
           · show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 2 = 0
             rw [updAtOther _ _ (by omega : (2 : Nat) ≠ 8), hregAJ 2]
             exact hreg2a (Or.inr (Or.inl hpc))
