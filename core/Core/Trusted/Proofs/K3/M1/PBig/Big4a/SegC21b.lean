@@ -36,10 +36,10 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))
             u.ref.shapeLab))).pc = (u.ctl
             0).pc + 1 := rfl
-    have hlbF : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
-        (elaborateText p_big))).ctlLab)) u.ref.shapeLab = 0 := by
-      have h1 : ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) = 0 := (hu.labs 0 0).1
-      have h2 : ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 :=
+    have hlbF : joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)) (((((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab))) u.ref.shapeLab = 0 := by
+      have h1 : (((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)) = 0 := (hu.labs 0 0).1
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 :=
         ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
       exact joinLabel_eq_zero (joinLabel_eq_zero h1 h2) hu.shapeLab
     have hfailF : PBigFailAt (pBigBase + 112)
@@ -47,9 +47,9 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
             noCap).withCapLab 4 (joinLabel (joinLabel ((((u.ctl 0).atJoin
                 (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
                 (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 0
-                    (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText
-                    p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-                    p_big))).ctlLab)) u.ref.shapeLab)),
+                    (joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText
+                    p_big))).lab 0)) (((((u.ctl 0).atJoin (elaborateText
+                    p_big))).ctlLab))) u.ref.shapeLab)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -95,9 +95,9 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         p_big))).withCap 4 noCap).withCapLab 4 (joinLabel (joinLabel ((((u.ctl 0).atJoin
             (elaborateText p_big))).lab 0) ((((u.ctl
             0).atJoin (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 0
-                (joinLabel (joinLabel ((((u.ctl 0).atJoin
-                (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
-                (elaborateText p_big))).ctlLab)) u.ref.shapeLab)),
+                (joinLabel (joinLabel (((((u.ctl 0).atJoin
+                (elaborateText p_big))).lab 0)) (((((u.ctl 0).atJoin
+                (elaborateText p_big))).ctlLab))) u.ref.shapeLab)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 112) (hfail := hfailF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnewF.trans (by omega)
@@ -169,10 +169,10 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       have hf : cell1u.state = .freed := hfreebase cell1u (heq.symm ▸ hcell1)
       rw [hstate1] at hf
       cases hf
-    have hlbS : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin
-        (elaborateText p_big))).ctlLab)) u.ref.shapeLab = 0 := by
-      have h1 : ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) = 0 := (hu.labs 0 0).1
-      have h2 : ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 :=
+    have hlbS : joinLabel (joinLabel (((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)) (((((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab))) u.ref.shapeLab = 0 := by
+      have h1 : (((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)) = 0 := (hu.labs 0 0).1
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 :=
         ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
       exact joinLabel_eq_zero (joinLabel_eq_zero h1 h2) hu.shapeLab
     have hfailS : PBigFailAt (pBigBase + 112)
@@ -183,9 +183,9 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
             ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 4 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
                 cell0.gen + 1), true⟩).withCapLab 4 (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText
                     p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 1
-                        (joinLabel (joinLabel ((((u.ctl
-                        0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-                        0).atJoin (elaborateText p_big))).ctlLab)) u.ref.shapeLab)),
+                        (joinLabel (joinLabel (((((u.ctl
+                        0).atJoin (elaborateText p_big))).lab 0)) (((((u.ctl
+                        0).atJoin (elaborateText p_big))).ctlLab))) u.ref.shapeLab)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -243,9 +243,9 @@ theorem act_ctEq81 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 4
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 4 (joinLabel (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))
-                u.ref.shapeLab)).set 8 1 (joinLabel (joinLabel ((((u.ctl 0).atJoin
-            (elaborateText p_big)))).lab 0 ((((u.ctl 0).atJoin
-            (elaborateText p_big)))).ctlLab) u.ref.shapeLab)), upd u.uarch 0 w,
+                u.ref.shapeLab)).set 8 1 (joinLabel (joinLabel (((((u.ctl 0).atJoin
+            (elaborateText p_big)))).lab 0) (((((u.ctl 0).atJoin
+            (elaborateText p_big)))).ctlLab)) u.ref.shapeLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 112) (hfail := hfailS) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
