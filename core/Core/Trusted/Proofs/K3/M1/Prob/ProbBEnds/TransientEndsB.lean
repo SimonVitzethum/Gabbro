@@ -90,9 +90,9 @@ theorem transientB_transfer_ends {x z : Execution} {code : Code}
     · subst rins
       cases hsil with
       | branchTaken _ _ hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 2 7 hr) ih
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchTaken 2 11 hr) ih
       | branchNext _ _ hr =>
-        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 2 7 hr) ih
+        exact TransientB.silent lab hinstr htrans hpass (Silent.branchNext 2 11 hr) ih
     · rw [rins] at hsil
       cases hsil
     · subst rins
