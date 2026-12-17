@@ -42,7 +42,8 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
       intro c' hc'
-      exact pcRange_other hu hc'
+      rw [updAtOther _ _ hc']
+      exact hu.pcRange.2.2 c' hc'
     · exact dom_convert hu.dom (by omega) (by omega)
     · exact ⟨fun h => absurd h (by omega), fun _ => by
         change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 0 (512 % 2 ^ 64) 0 = 512
