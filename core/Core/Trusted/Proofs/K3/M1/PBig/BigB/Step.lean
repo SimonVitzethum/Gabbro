@@ -156,10 +156,10 @@ theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
     · rw [if_neg hqr]
       exact hlab q hq
   · intro q hq
-    show (if q = r then true else (if q = r then false else t.rel q)) = false
+    show (if q = r then true else t.rel q) = false
     by_cases hqr : q = r
     · exact (hq (hqr.trans hr6)).elim
-    · rw [if_neg hqr, if_neg hqr]
+    · rw [if_neg hqr]
       exact hrel q hq
   · intro _
     exact ⟨(t.cap 1).base, (t.cap 1).gen, (t.cap 1).write, handle_eta _, hcapall 1⟩
