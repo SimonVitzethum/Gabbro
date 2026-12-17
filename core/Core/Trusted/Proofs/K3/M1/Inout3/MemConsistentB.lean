@@ -268,7 +268,6 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
-      · cases heq
     have hctx2 : e2.ctx = 0 := by
       rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
@@ -278,7 +277,6 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · exact congrArg Ev.ctx heq
       · exact congrArg Ev.ctx heq
       · exact congrArg Ev.ctx heq
-      · cases heq
       · cases heq
       · cases heq
       · cases heq
@@ -341,6 +339,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
+    · cases heq
     · cases heq
     · cases heq
     · cases heq
