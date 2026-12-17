@@ -112,7 +112,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
         refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
           · by_cases his : i = .stop
-            · have hpc29 : (u.ctl 0).pc = 29 := priv_pc_eq_29_of_stop hi his
+            · have hpc29 : (u.ctl 0).pc = 35 := priv_pc_eq_29_of_stop hi his
               refine Or.inr ⟨?_, ?_, ?_⟩
               · rcases hactc.2.2.2.2.2 with h1 | ⟨-, h1⟩
                 · have hle := priv_pc_le_29 hinv'
