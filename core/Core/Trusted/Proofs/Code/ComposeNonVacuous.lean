@@ -541,31 +541,36 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
     refine SysStep.solo (by decide) hv2 ?_ ?_
     · rfl
     · intro h
-      exact absurd h (by rw [hauth 0])
+      exact (Bool.false_ne_true ((hauth 0).symm.trans h)).elim
   · simp only []
     refine SysStep.solo (by decide) hv3 ?_ ?_
     · rfl
     · intro h
-      exact absurd h (by rw [hauth 0])
+      exact (Bool.false_ne_true ((hauth 0).symm.trans h)).elim
   · simp only []
     refine SysStep.sendIns (by decide) hv4 ?_
     exact rfl
   · simp only []
-    refine SysStep.deliverBuf (by decide) (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ ?_ ?_
+    refine SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 1⟩) (by decide)
+      (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ ?_ ?_
     · intro h
-      exact absurd h (by rw [hauth 1])
+      exact (Bool.false_ne_true ((hauth 1).symm.trans h)).elim
     · exact hend0
     · rw [hqlab] at hr1 ⊢
       exact hr1
   · simp only []
-    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ hr1en ?_
+    refine SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (by decide)
+      (List.mem_singleton_self _) rfl ?_ hr1en ?_
     · intro h
-      exact absurd h (by rw [hauth 1])
+      exact (Bool.false_ne_true ((hauth 1).symm.trans h)).elim
     · rw [hqlab] at hr2 ⊢
       exact hr2
   · simp only [show ¬ ((t : Nat) = 0) by omega, show ¬ ((t : Nat) = 1) by omega,
       show ¬ ((t : Nat) = 2) by omega, show ¬ ((t : Nat) = 3) by omega,
-      show ¬ ((t : Nat) = 4) by omega, show ¬ ((t : Nat) = 5) by omega, ↓reduceIte]
+      show ¬ ((t : Nat) = 4) by omega, show ¬ ((t : Nat) = 5) by omega,
+      show ¬ ((t + 1 : Nat) = 0) by omega, show ¬ ((t + 1 : Nat) = 1) by omega,
+      show ¬ ((t + 1 : Nat) = 2) by omega, show ¬ ((t + 1 : Nat) = 3) by omega,
+      show ¬ ((t + 1 : Nat) = 4) by omega, show ¬ ((t + 1 : Nat) = 5) by omega, ↓reduceIte]
     exact SysStep.wait
 
 end Gabbro.Core.Ref
