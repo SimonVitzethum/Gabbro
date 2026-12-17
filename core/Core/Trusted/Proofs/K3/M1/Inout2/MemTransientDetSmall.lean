@@ -264,6 +264,139 @@ theorem transient_det_mem_alloc {M : CodeModel} {txt : String} {base : Nat}
         obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
           ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr <;>
           simp only [reduceCtorEq] at hi
+    | allocS base2 hinstr2 htail2 =>
+        have hinstrw : (M.code txt).instr l2.pc =
+            some (.alloc k size label kind purpose layout exec) := by
+          rw [← hpc]
+          exact hinstr
+        cases Option.some.inj (hinstr2.symm.trans hinstrw)
+    | squash hnotfits2 =>
+        exact (hnotfits2 (Or.inl ⟨k, size, label, kind, purpose, layout, exec,
+          hinstr⟩)).elim
+    | allocP base2 hinstr2 htail2 =>
+        have hinstrw : (M.code txt).instr l2.pc =
+            some (.alloc k size label kind purpose layout exec) := by
+          rw [← hpc]
+          exact hinstr
+        cases Option.some.inj (hinstr2.symm.trans hinstrw)
+
+/-- Reporting-allocation case of transient determinacy for `p_mem`. -/
+theorem transient_det_mem_allocS {M : CodeModel} {txt : String} {base : Nat}
+    (F : MemFacts M txt base) {hw : Hw} {s : State} {c : Ctx}
+    {tl done : List (Ctx × Nat)} {fw : List (Loc × Nat)}
+    {l : Ctl} {w w' ds : Nat} {k st size : Reg}
+    {label kind purpose : Nat} {layout : Nat → Option (Nat × Nat)} {exec : Bool}
+    {nt : Nat} {base1 : Nat} {sc0 : List TChoice}
+    (hinstr : (M.code txt).instr l.pc =
+      some (.allocS k st size label kind purpose layout exec))
+    (htail : Transient (M.code txt) hw s c tl
+      (done ++ [(c, hw.dur (.allocS k st size label kind purpose layout exec) w
+        (ctlView l (.allocS k st size label kind purpose layout exec)))])
+      fw nt ((l.withCap k ⟨base1, 0, true⟩).set st 1 0)
+      (hw.touch w (.allocS k st size label kind purpose layout exec)
+        (touchOf l ((l.withCap k ⟨base1, 0, true⟩).set st 1 0)
+          (.allocS k st size label kind purpose layout exec))) w' ds sc0)
+    (ih : ∀ {done2 n2 l2 w2' ds2},
+      Transient (M.code txt) hw s c tl done2 fw n2 l2
+          (hw.touch w (.allocS k st size label kind purpose layout exec)
+            (touchOf l ((l.withCap k ⟨base1, 0, true⟩).set st 1 0)
+              (.allocS k st size label kind purpose layout exec))) w2' ds2 sc0 →
+      (((l.withCap k ⟨base1, 0, true⟩).set st 1 0)).pc = l2.pc →
+      (∀ r, (((l.withCap k ⟨base1, 0, true⟩).set st 1 0)).reg r = l2.reg r) →
+      (∀ r, (((l.withCap k ⟨base1, 0, true⟩).set st 1 0)).cap r = l2.cap r) →
+      (((l.withCap k ⟨base1, 0, true⟩).set st 1 0)).ctl = l2.ctl →
+      (∀ r, r ≠ 3 → (((l.withCap k ⟨base1, 0, true⟩).set st 1 0)).lab r = l2.lab r) →
+      nt = n2 ∧ w' = w2' ∧ ds = ds2)
+    {done2 : List (Ctx × Nat)} {n2 : Nat} {l2 : Ctl} {w2' ds2 : Nat}
+    (h2 : Transient (M.code txt) hw s c tl done2 fw n2 l2 w w2' ds2 (.alloc base1 :: sc0))
+    (hpc : l.pc = l2.pc) (hreg : ∀ r, l.reg r = l2.reg r) (hcap : ∀ r, l.cap r = l2.cap r)
+    (hctl : l.ctl = l2.ctl) (hlab : ∀ r, r ≠ 3 → l.lab r = l2.lab r) :
+    nt + 1 = n2 ∧ w' = w2' ∧
+      hw.dur (.allocS k st size label kind purpose layout exec) w
+        (ctlView l (.allocS k st size label kind purpose layout exec)) + ds = ds2 := by
+    cases h2 with
+    | allocS base2 hinstr2 htail2 =>
+        obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ |
+          ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := F.instrCases _ _ hinstr
+        · simp only [reduceCtorEq] at hi
+        · cases hi
+          have hinstrw : (M.code txt).instr l2.pc =
+              some (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := by
+            rw [← hpc]
+            exact hinstr
+          cases Option.some.inj (hinstr2.symm.trans hinstrw)
+          have hreg' : ∀ r, (((l.withCap 1 ⟨base1, 0, true⟩).set 8 1 0).reg r) =
+              (((l2.withCap 1 ⟨base1, 0, true⟩).set 8 1 0).reg r) := fun r => by
+            by_cases hr : r = 8
+            · subst hr
+              simp only [Ctl.set, upd, ↓reduceIte]
+            · simp only [Ctl.set, upd, if_neg hr, Ctl.withCap]
+              exact hreg r
+          have hcap' : ∀ r, (((l.withCap 1 ⟨base1, 0, true⟩).set 8 1 0).cap r) =
+              (((l2.withCap 1 ⟨base1, 0, true⟩).set 8 1 0).cap r) := fun r => by
+            by_cases hr : r = 1
+            · subst hr
+              simp only [Ctl.set, Ctl.withCap, upd, ↓reduceIte]
+            · simp only [Ctl.set, Ctl.withCap, upd, if_neg hr]
+              exact hcap r
+          have hlab' : ∀ r, r ≠ 3 → (((l.withCap 1 ⟨base1, 0, true⟩).set 8 1 0).lab r) =
+              (((l2.withCap 1 ⟨base1, 0, true⟩).set 8 1 0).lab r) := fun r hr => by
+            by_cases hr8 : r = 8
+            · subst hr8
+              simp only [Ctl.set, upd, ↓reduceIte]
+            · simp only [Ctl.set, upd, if_neg hr8, Ctl.withCap]
+              exact hlab r hr
+          have htouch : hw.touch w (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
+              (touchOf l ((l.withCap 1 ⟨base1, 0, true⟩).set 8 1 0)
+                (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)) =
+              hw.touch w (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
+              (touchOf l2 ((l2.withCap 1 ⟨base1, 0, true⟩).set 8 1 0)
+                (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)) :=
+            congrArg (hw.touch w (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)) (by
+              have htaddr : touchAddr l (.allocS 1 8 0 0 0 0 (fun _ => some (0,
+                1)) false) = touchAddr l2 (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
+              have hbases : cellBases l (.allocS 1 8 0 0 0 0 (fun _ => some (0,
+                1)) false) = cellBases l2 (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := rfl
+              simp only [touchOf, Touch.mk.injEq]
+              exact ⟨hpc, congrArg (· + 1) hpc, htaddr, funext hreg, funext hreg', hbases, rfl⟩)
+          rw [← htouch] at htail2
+          obtain ⟨hn, hw2, hd⟩ := ih htail2 (congrArg (· + 1) hpc) hreg' hcap' hctl hlab'
+          exact ⟨by rw [hn], hw2, by
+            have hview : ctlView l (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) =
+                ctlView l2 (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := by
+              simp only [ctlView, touchAddr, cellBases, Ctl.addr, hpc, hreg, hcap,
+                show l.reg = l2.reg from funext hreg, show l.cap = l2.cap from funext hcap]
+            rw [hview, hd]⟩
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+        · simp only [reduceCtorEq] at hi
+    | alloc base2 hinstr2 htail2 =>
+        have hinstrw : (M.code txt).instr l2.pc =
+            some (.allocS k st size label kind purpose layout exec) := by
+          rw [← hpc]
+          exact hinstr
+        have hk : (1 : Nat) = 0 := congrArg (fun i : Instr => match i with
+          | .allocS _ _ _ _ _ _ _ _ => 1 | .alloc _ _ _ _ _ _ _ => 0 | _ => 0)
+          (Option.some.inj (hinstr2.symm.trans hinstrw))
+        cases hk
+    | allocP base2 hinstr2 htail2 =>
+        have hinstrw : (M.code txt).instr l2.pc =
+            some (.allocS k st size label kind purpose layout exec) := by
+          rw [← hpc]
+          exact hinstr
+        have hk : (1 : Nat) = 0 := congrArg (fun i : Instr => match i with
+          | .allocP _ _ _ _ _ => 1 | .allocS _ _ _ _ _ _ _ _ => 0 | _ => 0)
+          (Option.some.inj (hinstr2.symm.trans hinstrw))
+        cases hk
+    | squash hnotfits2 =>
+        exact (hnotfits2 (Or.inr (Or.inl ⟨k, st, size, label, kind, purpose, layout,
+          exec, hinstr⟩))).elim
 
 /-- Current case of transient determinacy for `p_mem`. -/
 theorem transient_det_mem_current {M : CodeModel} {txt : String} {base : Nat}
