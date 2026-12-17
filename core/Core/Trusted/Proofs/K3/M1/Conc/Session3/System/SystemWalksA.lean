@@ -78,7 +78,27 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
       linkStep sessLink (label t) = [(true, 0)] := by
   obtain ⟨-, hforms⟩ := sessSysRun_inv hE hrows h0 hstep
   have hone : label t 0 = none ∨ label t 1 = none := by
-    cases hstep t <;> simp only [only] <;> split <;> simp_all
+    have hlabform : (∃ k e, label t = only k e) ∨ label t = (fun _ => none) := by
+      have hs := hstep t
+      generalize hst : state t = st at hs
+      generalize hst1 : state (t + 1) = st1 at hs
+      generalize hlab : label t = lb at hs
+      cases hs
+      · exact Or.inl ⟨_, _, hlab⟩
+      · exact Or.inl ⟨_, _, hlab⟩
+      · exact Or.inl ⟨_, _, hlab⟩
+      · exact Or.inr hlab
+      · exact Or.inr hlab
+      · exact Or.inr hlab
+      · exact Or.inr hlab
+    rcases hlabform with ⟨k, e, rfl⟩ | rfl
+    · by_cases hk : k = 0
+      · right
+        simp only [only, hk]
+        exact if_neg (by omega)
+      · left
+        simp only [only, hk]
+    · exact Or.inl rfl
   have h0f := hforms t 0 (show (0 : Nat) < 2 by omega)
   have h1f := hforms t 1 (show (1 : Nat) < 2 by omega)
   rcases h0f with h0n | h0form <;> rcases h1f with h1n | h1form
