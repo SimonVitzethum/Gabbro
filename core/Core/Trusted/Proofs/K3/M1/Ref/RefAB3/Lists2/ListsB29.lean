@@ -487,7 +487,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h33 : CrashScoped xCrashB11 (M.decl rB11).outside (durableOfText rB11) := hg
   have hcon := h33.1 25 freeEvB11 1 ⟨0, 0, false⟩ rfl (Or.inl ⟨rfl, rfl⟩) (houtall 1)
-    2 512 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), rfl⟩; exact hcon ⟨12, rfl,
+    2 512 0 0 .data 0 ⟨0, 1, fun _ => some (0, 1), 0, rfl⟩; exact hcon ⟨12, rfl,
     ofList_wellFormed_any.crashIn 12 2 rfl (by omega),
     ofList_wellFormed_any.crashOut 12 25 rfl ⟨freeEvB11, rfl⟩ (by omega)⟩
 
