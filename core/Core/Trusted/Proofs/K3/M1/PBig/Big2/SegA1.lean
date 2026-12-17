@@ -57,7 +57,6 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact fun _ => by
         change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 5 (1 % 2 ^ 64) 5 = 1
         rw [updAtSelf]
-        exact mod_two_pow64_of_lt512 (by decide)
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
