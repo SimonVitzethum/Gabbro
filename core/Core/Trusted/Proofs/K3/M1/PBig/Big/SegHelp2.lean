@@ -15,7 +15,7 @@ open Gabbro.Core.Goal
     Also returns the step form of the emitted crypto step. -/
 theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
-    (hpc11 : (u.ctl 0).pc = pBigBase + 8) (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
+    (hpc11 : (u.ctl 0).pc = pBigBase + 14) (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref
         (.crypto c (l0.cap 1) (some ((l0.cap 2).loc)) 3 none d)) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -26,14 +26,14 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hcapEq : ∀ r, (l0.cap r) = ((u.ctl 0).cap r) := by
     intro r
     rw [hl0]
     exact congrFun atJoin_fields.2.2.2.2.1 r
   have hcapkey := hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩)
-  have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+  have hcapnonce := hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
   obtain ⟨⟨-, cellk, hcellk, hlivek, hgenk⟩, -, cellk2, hcellk2, hkindk, hpurpk, hsizek⟩ := hcapkey
   obtain ⟨husableN, -, celln, hcelln, hkindn, -, hsizen⟩ := hcapnonce
   have hcellkk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
@@ -60,7 +60,7 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
   refine ⟨⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩, ?_⟩
+    hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩, ?_⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -75,14 +75,13 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · try intro hr9
-        show (l0.next).lab r = 0
+      · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
         rw [hl0]
-        exact (hu.labs 0 r).1 hr9
-      · show (l0.next).capLab r = 0
+        exact (hu.labs 0 r).1
+      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0
+      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -155,7 +154,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hcells : ∀ b, (Step.apply u.ref (.free 0 (l0.cap k) d)).cells b =
       upd u.ref.cells (l0.cap k).loc
@@ -203,7 +202,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, hu.received, ?_⟩
+    ?_, hKeysOS, hTicket, hu.received, ?_, hFail⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -279,14 +278,13 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · try intro hr9
-        show (l0.next).lab r = 0
+      · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
         rw [hl0]
-        exact (hu.labs 0 r).1 hr9
-      · show (l0.next).capLab r = 0
+        exact (hu.labs 0 r).1
+      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0
+      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
@@ -332,12 +330,12 @@ theorem inv_wrapStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : C
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
-    hTicket⟩ := hphase
+    hTicket, hFail⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -352,14 +350,13 @@ theorem inv_wrapStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : C
     · subst hc'
       simp only [updAtSelf]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · try intro hr9
-        show (l0.next).lab r = 0
+      · show (l0.next).lab r = 0 ∨ (l0.next).lab r = 1 <<< 64
         rw [hl0]
-        exact (hu.labs 0 r).1 hr9
-      · show (l0.next).capLab r = 0
+        exact (hu.labs 0 r).1
+      · show (l0.next).capLab r = 0 ∨ (l0.next).capLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.1
-      · show (l0.next).msgLab r = 0
+      · show (l0.next).msgLab r = 0 ∨ (l0.next).msgLab r = 1 <<< 64
         rw [hl0]
         exact (hu.labs 0 r).2.2.1
       · intro e he
