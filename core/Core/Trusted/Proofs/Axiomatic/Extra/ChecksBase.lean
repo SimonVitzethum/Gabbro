@@ -167,7 +167,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
           rw [hb] at hk
           simp only [Option.elim_some, hjk, decide_true, Bool.true_and] at hk
           cases hre : replacesAt hh.base b with
-          | false => exact hre
+          | false => rfl
           | true => rw [hre] at hk; cases hk
         obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
           (gen := hh.gen) hja hji hbad
@@ -178,7 +178,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
             decide_eq_true_eq] at hthis
           exact hthis
         · exfalso
-          exact hnone j size owner l kind purpose st ⟨c, dur, ly, shp, hja⟩ hcells hst
+          exact hnone j size owner l kind purpose st ⟨⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
       | _ => cases hallocOf
 /-- The context a spawn starts, the context an end ends, whether an event is a crash. -/
 def spawnedCtx : Option Ev → Option Ctx
