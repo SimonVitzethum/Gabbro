@@ -21,9 +21,9 @@ variable {dR : Option (Nat × Nat)}
     extent, label, kind and purpose. -/
 theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom dR).after (run.take n)).cells base = some cell →
-      ∃ a c' du, a < n ∧
+      ∃ a c' du shp, a < n ∧
         (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen cell.owner cell.label
-          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout) := by
+          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
   intro n
   induction n with
   | zero =>
@@ -36,13 +36,13 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
     have hold : ∀ cell', ((State.empty dom dR).after (run.take n)).cells base = some cell' → cell'.size = cell.size →
         cell'.gen = cell.gen → cell'.label = cell.label → cell'.layout = cell.layout → cell'.kind = cell.kind →
         cell'.purpose = cell.purpose → cell'.exec = cell.exec → cell'.owner = cell.owner →
-        ∃ a c' du, a < n + 1 ∧
+        ∃ a c' du shp, a < n + 1 ∧
           (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen cell.owner cell.label
-            (toCellKind cell.kind cell.exec) cell.purpose du cell.layout) := by
+            (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
       intro cell' hc hs hg hl hly hk hp hx ho
-      obtain ⟨a, c', du, ha, he⟩ := ih (by omega) base cell' hc
+      obtain ⟨a, c', du, shp, ha, he⟩ := ih (by omega) base cell' hc
       rw [hs, hg, hl, hly, hk, hp, hx, ho] at he
-      exact ⟨a, c', du, by omega, he⟩
+      exact ⟨a, c', du, shp, by omega, he⟩
     cases ht : touchesCells run[n] with
     | false =>
       rw [apply_cells_other _ _ ht] at h
@@ -55,7 +55,7 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
         · next hb =>
           subst hb
           cases h
-          refine ⟨n, c, dur, by omega, ?_⟩
+          refine ⟨n, c, dur, shp, by omega, ?_⟩
           rw [readRun_get _ run n hnl, hr]
           rfl
         · exact hold cell h rfl rfl rfl rfl rfl rfl rfl rfl
@@ -117,8 +117,8 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
       ∃ a c' o k p du shp, a < n ∧
         (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout shp) := by
   intro n hn base cell h
-  obtain ⟨a, c', du, ha, he⟩ := cells_created_kind dom run n hn base cell h
-  exact ⟨a, c', cell.owner, _, _, du, ha, he⟩
+  obtain ⟨a, c', du, shp, ha, he⟩ := cells_created_kind dom run n hn base cell h
+  exact ⟨a, c', cell.owner, _, _, du, shp, ha, he⟩
 
 /-- A step that touches no cell table reads to an event that records no cell change. -/
 theorem cellsStep_readStep_other {s : State} {pre : List Ev} {r : Step} (hr : touchesCells r = false)
