@@ -30,8 +30,8 @@ def PBigForm (s : State) (r : Step) : Prop :=
     cell.exec = false ∧ cell.layout (ev.loc - cap.loc) = some (0, 1) ∧ ev.loc = cap.loc ∧
     ev.ty = 0 ∧ ev.width = 1 ∧ ev.order = .sc ∧ ev.label = 0 ∧
     (ev.kind = .write → ev.value = 7) ∧ s.durRegion = none) ∨
-  (∃ base size label kind purpose d layout exec, r = .alloc 0 base size label kind purpose d
-      layout exec ∧ (0 < size ∧ size ≤ 512) ∧ label = 0 ∧ exec = false ∧
+  (∃ base size label kind purpose d layout exec shp, r = .alloc 0 base size label kind purpose d
+      layout exec shp ∧ (0 < size ∧ size ≤ 512) ∧ label = 0 ∧ exec = false ∧
       (∀ off, off < size → layout off = some (0, 1)) ∧ base + size ≤ 2 ^ 64 ∧
       ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
         (kind = .nonce ∧ purpose = 0)) ∧
@@ -39,7 +39,7 @@ def PBigForm (s : State) (r : Step) : Prop :=
         b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ s.durRegion = none) ∨
   (∃ label kind purpose d layout exec, r = .allocFail 0 0 label kind purpose d layout exec) ∨
-  (∃ cap d, r = .free 0 cap d ∧ Usable s 0 cap ∧ cap.write = true) ∨
+  (∃ cap d shp, r = .free 0 cap d shp ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ cap, r = .erase 0 cap ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ cap, r = .quarantine 0 cap ∧ Usable s 0 cap) ∨
   (∃ cap, r = .persist 0 cap ∧ Usable s 0 cap) ∨
