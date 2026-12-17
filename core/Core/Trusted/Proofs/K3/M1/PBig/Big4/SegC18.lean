@@ -15,7 +15,7 @@ open Gabbro.Core.Goal
 theorem act_grant70 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 67)
+    (hpc : (u.ctl 0).pc = pBigBase + 94)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -24,10 +24,10 @@ theorem act_grant70 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[67]? = some (.const (.num 3) 1) := by
-    rw [pBigS_grant (show (0 : Nat) < 4 by omega)]
+  have hs : pBigS[94]? = some (.const (.num 3) 1) := by
+    rw [pBigS_grant (show (0 : Nat) < 6 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 67) = some (.const 3 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 94) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -39,12 +39,12 @@ theorem act_grant70 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 68) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 95) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -81,7 +81,7 @@ theorem act_grant70 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 68)
+    (hpc : (u.ctl 0).pc = pBigBase + 95)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l)
     (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512) :
@@ -91,10 +91,10 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[68]? = some (.allocP (.num 1) (.num 9) (.num 3) 0 0) := by
-    rw [pBigS_grant (show (1 : Nat) < 4 by omega)]
+  have hs : pBigS[95]? = some (.allocP (.num 1) (.num 9) (.num 3) 0 0) := by
+    rw [pBigS_grant (show (1 : Nat) < 6 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 68) = some (.allocP 1 9 3 0 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 95) = some (.allocP 1 9 3 0 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -124,9 +124,9 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     exfalso
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen8 : hSuppL.length ≤ pBigBase + 68 := hSuppLen.trans_eq hpc
+      have hlen8 : hSuppL.length ≤ pBigBase + 95 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 150 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 68) + 2 :=
+        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 95) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
           _ ≤ 150 := by rw [pBigBase_eq]; try exact Nat.le_of_ble_eq_true rfl
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 150 * 512 :=
@@ -178,7 +178,7 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := pBigBase + 69) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine pBigPhase_intro (q := pBigBase + 98) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
@@ -214,7 +214,7 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (pBigBase + 69 = pBigBase + 9 ∨ pBigBase + 69 = pBigBase + 10))
+            (pBigBase + 98 = pBigBase + 15 ∨ pBigBase + 98 = pBigBase + 16))
           (fun b => hcells71 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by
             rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
@@ -222,7 +222,7 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (pBigBase + 69 = pBigBase + 9 ∨ pBigBase + 69 = pBigBase + 10 ∨ pBigBase + 69 = pBigBase + 94))
+            (pBigBase + 98 = pBigBase + 15 ∨ pBigBase + 98 = pBigBase + 16 ∨ pBigBase + 98 = pBigBase + 133))
           (fun b => hcells71 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by
             rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
@@ -230,7 +230,7 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            pBigBase + 69 = pBigBase + 94)
+            pBigBase + 98 = pBigBase + 133)
           (fun b => hcells71 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd (Nat.add_left_cancel hPx.2) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
@@ -250,7 +250,7 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_grant72 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 69)
+    (hpc : (u.ctl 0).pc = pBigBase + 98)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -259,10 +259,10 @@ theorem act_grant72 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[69]? = some (.const (.num 3) 1) := by
-    rw [pBigS_grant (show (2 : Nat) < 4 by omega)]
+  have hs : pBigS[98]? = some (.const (.num 3) 1) := by
+    rw [pBigS_grant (show (4 : Nat) < 6 by omega)]
     simp only [pBigGrantSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 69) = some (.const 3 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 98) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -274,12 +274,12 @@ theorem act_grant72 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 70) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 99) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -314,7 +314,7 @@ theorem act_grant72 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 70)
+    (hpc : (u.ctl 0).pc = pBigBase + 99)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -323,10 +323,10 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[70]? = some (.const (.num 3) 1) := by
-    rw [pBigS_grant (show (3 : Nat) < 4 by omega)]
+  have hs : pBigS[99]? = some (.const (.num 3) 1) := by
+    rw [pBigS_grant (show (5 : Nat) < 6 by omega)]
     simp only [pBigGrantSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 70) = some (.const 3 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 99) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -338,12 +338,12 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 71) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 100) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -374,7 +374,7 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_grant {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 67 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 70)
+    (hpc : pBigBase + 94 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 99)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l)
     (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512) :

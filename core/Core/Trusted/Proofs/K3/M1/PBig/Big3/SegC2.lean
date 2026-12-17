@@ -14,7 +14,7 @@ open Gabbro.Core.Goal
 theorem act_allocFree18 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 15)
+    (hpc : (u.ctl 0).pc = pBigBase + 26)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -23,10 +23,10 @@ theorem act_allocFree18 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[15]? = some (.free (.num 1)) := by
-    rw [pBigS_allocFree1 (show (2 : Nat) < 3 by omega)]
+  have hs : pBigS[26]? = some (.free (.num 1)) := by
+    rw [pBigS_allocFree1 (show (4 : Nat) < 5 by omega)]
     simp only [pBigAllocFreeSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 15) = some (.free 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 26) = some (.free 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -65,7 +65,7 @@ theorem act_allocFree18 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       p_big)).cap 1) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := pBigBase + 16) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 27) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -141,7 +141,7 @@ theorem act_allocFree18 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
 theorem act_allocFree1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 13 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 15)
+    (hpc : pBigBase + 22 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 26)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -167,7 +167,7 @@ theorem act_allocFree1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
 theorem act_allocFail19 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 16)
+    (hpc : (u.ctl 0).pc = pBigBase + 27)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -176,10 +176,10 @@ theorem act_allocFail19 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[16]? = some (.const (.num 0) 0) := by
+  have hs : pBigS[27]? = some (.const (.num 0) 0) := by
     rw [pBigS_allocFail (show (0 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 16) = some (.const 0 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 27) = some (.const 0 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -191,12 +191,12 @@ theorem act_allocFail19 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 0 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 17) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 28) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -231,7 +231,7 @@ theorem act_allocFail19 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
 theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 17)
+    (hpc : (u.ctl 0).pc = pBigBase + 28)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -240,10 +240,10 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[17]? = some (.alloc (.num 1) (.num 0) 0 0 0 false) := by
+  have hs : pBigS[28]? = some (.alloc (.num 1) (.num 0) 0 0 0 false) := by
     rw [pBigS_allocFail (show (1 : Nat) < 2 by omega)]
     simp only [pBigAllocFailSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 17) =
+  have hi : (elaborateText p_big).instr (pBigBase + 28) =
       some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
@@ -269,7 +269,7 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := pBigBase + 18) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine pBigPhase_intro (q := pBigBase + 29) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
@@ -311,7 +311,7 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
 theorem act_allocFailSeg {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 16 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 17)
+    (hpc : pBigBase + 27 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 28)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,

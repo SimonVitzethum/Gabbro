@@ -14,7 +14,7 @@ open Gabbro.Core.Goal
 theorem act_share74 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 71)
+    (hpc : (u.ctl 0).pc = pBigBase + 100)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -23,10 +23,10 @@ theorem act_share74 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[71]? = some (.const (.num 3) 1) := by
-    rw [pBigS_share (show (0 : Nat) < 5 by omega)]
+  have hs : pBigS[100]? = some (.const (.num 3) 1) := by
+    rw [pBigS_share (show (0 : Nat) < 7 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 71) = some (.const 3 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 100) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -38,12 +38,12 @@ theorem act_share74 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 72) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 101) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -80,7 +80,7 @@ theorem act_share74 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 72)
+    (hpc : (u.ctl 0).pc = pBigBase + 101)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l)
     (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512) :
@@ -90,10 +90,10 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[72]? = some (.allocP (.num 1) (.num 9) (.num 3) 0 0) := by
-    rw [pBigS_share (show (1 : Nat) < 5 by omega)]
+  have hs : pBigS[101]? = some (.allocP (.num 1) (.num 9) (.num 3) 0 0) := by
+    rw [pBigS_share (show (1 : Nat) < 7 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 72) = some (.allocP 1 9 3 0 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 101) = some (.allocP 1 9 3 0 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -124,9 +124,9 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     exfalso
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen8 : hSuppL.length ≤ pBigBase + 72 := hSuppLen.trans_eq hpc
+      have hlen8 : hSuppL.length ≤ pBigBase + 101 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 158 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 72) + 2 :=
+        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 101) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
           _ ≤ 158 := by rw [pBigBase_eq]; try exact Nat.le_of_ble_eq_true rfl
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 158 * 512 :=
@@ -178,7 +178,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := pBigBase + 73) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine pBigPhase_intro (q := pBigBase + 104) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
@@ -214,7 +214,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (pBigBase + 73 = pBigBase + 9 ∨ pBigBase + 73 = pBigBase + 10))
+            (pBigBase + 104 = pBigBase + 15 ∨ pBigBase + 104 = pBigBase + 16))
           (fun b => hcells75 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by
             rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
@@ -222,7 +222,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            (pBigBase + 73 = pBigBase + 9 ∨ pBigBase + 73 = pBigBase + 10 ∨ pBigBase + 73 = pBigBase + 94))
+            (pBigBase + 104 = pBigBase + 15 ∨ pBigBase + 104 = pBigBase + 16 ∨ pBigBase + 104 = pBigBase + 133))
           (fun b => hcells75 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by
             rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
@@ -230,7 +230,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
-            pBigBase + 73 = pBigBase + 94)
+            pBigBase + 104 = pBigBase + 133)
           (fun b => hcells75 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd (Nat.add_left_cancel hPx.2) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
@@ -250,7 +250,7 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_share76 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 73)
+    (hpc : (u.ctl 0).pc = pBigBase + 104)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -259,10 +259,10 @@ theorem act_share76 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[73]? = some (.const (.num 3) 1) := by
-    rw [pBigS_share (show (2 : Nat) < 5 by omega)]
+  have hs : pBigS[104]? = some (.const (.num 3) 1) := by
+    rw [pBigS_share (show (4 : Nat) < 7 by omega)]
     simp only [pBigShareSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 73) = some (.const 3 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 104) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -274,12 +274,12 @@ theorem act_share76 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 74) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 105) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
