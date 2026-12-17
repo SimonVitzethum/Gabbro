@@ -146,8 +146,8 @@ theorem prefixExec_handoff_false {N i j : Nat} : ¬ (prefixExec N).handoff i j :
   · obtain ⟨c, d, hh, e, hi, hj, hctx⟩ := h
     rcases prefixExec_event_cases hi with h1 | h1 <;>
       simp only [reduceCtorEq] at h1
-  · obtain ⟨c, hh, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hfree, -, -,
-      halloc, -, -⟩ := h
+  · obtain ⟨c, hh, d, sz, a, shf, c2, b, s, g, o, l, k, p, du, ly, hfree, -, -,
+      shp, halloc, -, -⟩ := h
     exact noLoop_alloc (show (loopEvs N)[j]? =
       some (.alloc c2 b s g o l k p du ly shp) from halloc)
   · obtain ⟨c, q, m, hi, hj, hqid⟩ := h

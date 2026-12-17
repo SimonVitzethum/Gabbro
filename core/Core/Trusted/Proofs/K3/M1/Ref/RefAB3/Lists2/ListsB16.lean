@@ -37,13 +37,13 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro a b s g o l kd p hc
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact ⟨(halloc ha).2.1, (halloc ha).2.2⟩
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 hc2 hne
-      obtain ⟨c, du, ly, ha1⟩ := hc1
-      obtain ⟨c', du', ly', ha2⟩ := hc2
+      obtain ⟨c, du, ly, _, ha1⟩ := hc1
+      obtain ⟨c', du', ly', _, ha2⟩ := hc2
       exact (hne ((halloc ha1).1.trans (halloc ha2).1.symm)).elim
-  · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ hne ha hb
+  · intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb
     exact hne ((halloc ha).1.trans (halloc hb).1.symm)
   · intro j hh e a d w hj
     exact (hnoAccess hj).elim
