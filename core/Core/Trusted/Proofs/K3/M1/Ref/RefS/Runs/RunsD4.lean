@@ -110,7 +110,7 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread := (t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def

@@ -135,7 +135,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread := (t0.set .rsi (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -146,12 +146,12 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
   have hstep2 := step_movRI (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode1) (by omega) (by decide)
+    exact hcode1) (by omega)
     (fun n hn => by
       have hb : ((t2.set .rbx 4096).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t3 : S.Thread := (t2.set .rbx 4096).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -161,12 +161,12 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht2facts.2.1, ht2facts.2.2.1, rfl, ht2facts.2.2.2.2⟩
   have hstep3 := step_movRI (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 ht3facts.2.2.1 (by
     rw [ht3facts.1]
-    exact hcode2) (by omega) (by decide)
+    exact hcode2) (by omega)
     (fun n hn => by
       have hb : ((t3.set .rcx 8).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t4 : S.Thread := (t3.set .rcx 8).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def
   have ht4 : s4.threads 0 = some t4 := by
@@ -176,12 +176,12 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht3facts.2.1, ht3facts.2.2.1, rfl, ht3facts.2.2.2.2⟩
   have hstep4 := step_movRI (os := S.genericOs) (hw := hw) ht4 ht4facts.2.1 ht4facts.2.2.1 (by
     rw [ht4facts.1]
-    exact hcode3) (by omega) (by decide)
+    exact hcode3) (by omega)
     (fun n hn => by
       have hb : ((t4.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t5 : S.Thread := (t4.set .rax 0).next with ht5def
   set s5 := execSucc s4 0 t5 s4.mem with hs5def
   have ht5 : s5.threads 0 = some t5 := by
@@ -198,7 +198,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [hb]
       show ([⟨t5.addr ⟨.rbx, 0⟩, S.bytesOf (t5.reg .rsi)⟩] : List S.Pending).length ≤ n + 1
       simp only [List.length_cons, List.length_nil]
-      omega) (by decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s6 := execSucc s5 0
     { t5.next with buf := t5.buf ++ [⟨t5.addr ⟨.rbx, 0⟩, S.bytesOf (t5.reg .rsi)⟩] } s5.mem
     with hs6def
