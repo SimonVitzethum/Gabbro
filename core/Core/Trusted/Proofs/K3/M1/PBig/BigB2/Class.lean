@@ -31,7 +31,7 @@ theorem allowed_ne_spawn {pw : Nat} {c : Ctx} {e : Ev}
   unfold AllowedBEvBig at hform
   rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, hh⟩ 
     | ⟨_, _, _, _,
-    hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+    hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩ | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
     | ⟨_, hh⟩ | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh | hh | hh |
     hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩
     | hh | ⟨_, hh, _⟩ <;> cases hh
@@ -196,7 +196,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     rw [hl, hlab]
     exact ⟨rfl, hp⟩
   obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
-  have hwf : x.WellFormed := hexec.1
+  have hwf : x.WellFormed := hx.1.1
   have hshape : ∀ i, (∀ j e, j < i → x.event j = some e →
       BEventFormBig h.pageWords e) → x.shapeAt i = 0 := by
     intro i
@@ -217,12 +217,12 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
         | alloc c1 base size gen owner lb kind purpose d ly shp =>
           have hstep : x.shapeAt (i + 1) = joinLabel (x.shapeAt i) shp := by
             simp only [Execution.shapeAt, hev]
-          rw [hstep, bevent_alloc_shape hform hev, hi0]
+          rw [hstep, bevent_alloc_shape hform rfl, hi0]
           exact joinLabel_zero_zero
         | free c1 h1 d shp =>
           have hstep : x.shapeAt (i + 1) = joinLabel (x.shapeAt i) shp := by
             simp only [Execution.shapeAt, hev]
-          rw [hstep, bevent_free_shape hform hev, hi0]
+          rw [hstep, bevent_free_shape hform rfl, hi0]
           exact joinLabel_zero_zero
         | _ =>
           have hstep : x.shapeAt (i + 1) = x.shapeAt i := by
@@ -230,9 +230,9 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
           rw [hstep]
           exact hi0
   intro i
-  induction i using Nat.strong_induction_on with
-  | _ i ih =>
-    intro e hi
+  induction i using Nat.strong_induction_on
+  rename_i i ih
+  intro e hi
     have hshape_lt : ∀ k, k < i + 1 → x.shapeAt k = 0 := by
       intro k hk
       by_cases hki : k = i
