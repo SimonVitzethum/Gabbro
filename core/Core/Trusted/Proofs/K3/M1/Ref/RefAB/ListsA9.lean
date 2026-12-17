@@ -265,7 +265,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
         .tick 0 d2 (Instr.allocS 1 2 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival,
         .touch 0 cell2 w2]) (.tick 0 dB (Instr.branch 2 4).readsArrival))
       (.touch 0 cellB wB) = vb.ref
-    rw [hstate2, apply_touch, hrefB, hdBdef]
+    rw [hstate2, apply_touch, hrefB, hdBdef, hcellBdef]
   have hheldB : vb.ref.held = v2.ref.held := by
     rw [hrefB]
     exact (apply_tick_fields _ 0 _ _).2.1
