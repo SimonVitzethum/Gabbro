@@ -22,7 +22,7 @@ open Gabbro.Core.Goal
 theorem sj0_thread_append_const {C : Code} (hF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : SjBInv0 t) (h0 : t.owed = none) (hpc : t.pc = 1) :
+    {hw : Hw} {t : TCtl} (ht : SjBInv0 t) (h0 : t.owed = none) (hpc : t.pc = 4) :
     ∃ tickEv touchEv tick2Ev touch2Ev,
       Thread (Execution.ofList (L ++ [tickEv, touchEv, .send 0 ⟨1, 0, 1⟩ 0 false none,
         tick2Ev, touch2Ev]) dom0 dur) C hw 0 t
@@ -87,7 +87,7 @@ theorem sj0_thread_append_const {C : Code} (hF : SjInstrTableF C)
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   obtain ⟨tick2, touch2, hH1, htick2, htouch2⟩ :=
-    sj0_thread_append_send hF hdom0 hL' ht2 (Or.inl (by show t.pc + 1 = 2; rw [hpc])) rfl
+    sj0_thread_append_send hF hdom0 hL' ht2 (Or.inl (by show t.pc + 1 = 5; rw [hpc])) rfl
   have hList : (L ++ [.tick 0 (hw.dur (.const 0 1) (cellFold (hw.timingCell 0) L)
         (t.view (.const 0 1))) (Instr.const 0 1).readsArrival,
       .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.const 0 1)
