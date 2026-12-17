@@ -297,8 +297,8 @@ theorem obl_d123 {M : CodeModel} (hM : M.elaborate = elaborateText)
         refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨
+          (t.atJoin (M.code p_big).joinAt).reg 6, by
             simp only [hreg0A, hlab0A, hlab6A, hctlLabA, hai, hrel6, Bool.true_and,
               Bool.false_and, Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero],
         hreg6A⟩)))))))))))))))))))))))))))))))))), hsucc⟩
