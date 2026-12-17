@@ -18,7 +18,7 @@ theorem pm_act_send6_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w rd)) v) :
-    (v.ctl 0).pc = 13 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
+    (v.ctl 0).pc = 10 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
       v.ref.ended 0 = u.ref.ended 0 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>

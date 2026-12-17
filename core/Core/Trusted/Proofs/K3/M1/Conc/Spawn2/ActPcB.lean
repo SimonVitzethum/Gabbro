@@ -19,7 +19,7 @@ theorem pm_act_spawn_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 0 (some (.spawn 0 2 0)) true d cell w rd)) v) :
-    (v.ctl 0).pc = 10 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = some 0 := by
+    (v.ctl 0).pc = 7 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = some 0 := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>
     have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
@@ -52,7 +52,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w rd)) v) :
-    (v.ctl 2).pc = 15 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
+    (v.ctl 2).pc = 12 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
       v.ref.ended 0 = u.ref.ended 0 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
