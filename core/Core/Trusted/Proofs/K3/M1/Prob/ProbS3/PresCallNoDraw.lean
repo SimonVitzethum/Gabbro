@@ -80,7 +80,7 @@ theorem endsHistInv_preserved_call_nodraw
     (hblocks : os.blocks (tt.reg .rax) tt.args = true →
       tt.blocked = true ∧ (k, tt.reg .rax) ∈ (S.lastS os h).offer)
     (hrbound : r < 2 ^ 64) (hbytes : ∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256)
-    (hans : os.answer (tt.reg .rax) tt.args (tt.view (S.lastS os h).mem)
+    (hans : os.answer (S.lastS os h).hist (tt.reg .rax) tt.args (tt.view (S.lastS os h).mem)
       (S.lastS os h).mapped r ps)
     (hdraw : ¬ S.drawS (M.simage p_ends) (A h) = some [1, 1])
     (hst' : st' = S.callState os hw (S.lastS os h) k tt r ps)
