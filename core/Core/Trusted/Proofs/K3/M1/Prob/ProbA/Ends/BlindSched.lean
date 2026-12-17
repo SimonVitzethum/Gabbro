@@ -223,6 +223,13 @@ theorem privPayload_recvChoice {decl : Decl} {u u' : CSys} {c : Ctx} {m : Msg} :
     privPayload decl (recvChoice u c m).1 = privPayload decl (recvChoice u' c m).1 := by
   simp only [privPayload, recvChoice]
 
+/-- An acting choice never allocates, so it shows no allocation outcome. -/
+theorem allocOutcome_actChoice {code : Code} {hw : Hw} {u : CSys} {c : Ctx} :
+    allocOutcome (actChoice code hw u c).1 = none := by
+  cases hi : code.instr (u.ctl c).pc with
+  | none => simp only [actChoice, hi, allocOutcome]
+  | some i => cases i <;> simp only [actChoice, hi, execStepOf, allocOutcome]
+
 /-- A schedule adversary is blind when the view determines, at any two
     reached histories with equal views and equal enabled changes, the current
     address of the scheduled context, its started and ended flags and the due
@@ -253,7 +260,7 @@ theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
         schedAdv_act (code := code) (hw := hw) hcond' hr2]
       have hih : code.instr ((lastState u0 h).ctl c).pc =
           code.instr ((lastState u0 h').ctl c).pc := by rw [hpc]
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
       · cases hi : code.instr ((lastState u0 h).ctl c).pc with
         | none =>
           have hi' : code.instr ((lastState u0 h').ctl c).pc = none := by rw [← hih, hi]
@@ -275,11 +282,14 @@ theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
           simp only [actChoice, hi, hi', actOf] at hact
           cases hact
       · rw [privPayload_actChoice, privPayload_actChoice]
+      · intro x y hx hy
+        rw [allocOutcome_actChoice] at hx
+        cases hx
     | some m =>
       have hr2 : recvAt (lastState u0 h') = some m := by rw [← hrecvAt, hr1]
       rw [schedAdv_recv (code := code) (hw := hw) (m := m) hcond hr1,
         schedAdv_recv (code := code) (hw := hw) (m := m) hcond' hr2]
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
       · simp only [recvChoice, actOf]
       · intro x y hx hy
         have h0 : allocBase (recvChoice (lastState u0 h) c m).1 = none := by
@@ -290,13 +300,18 @@ theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       · intro _ _
         exact viewOf_recvChoice
       · exact privPayload_recvChoice
+      · intro x y hx hy
+        have h0 : allocOutcome (recvChoice (lastState u0 h) c m).1 = none := by
+          simp only [recvChoice, allocOutcome]
+        rw [h0] at hx
+        cases hx
   · have hcond' : ¬ ((lastState u0 h').ref.started c = true ∧
         (lastState u0 h').ref.ended c = false) := by
       rw [← hst, ← hend]
       exact hcond
     rw [schedAdv_wait (c := c) (recvAt := recvAt) hcond,
       schedAdv_wait (c := c) (recvAt := recvAt) hcond']
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [actOf]
     · intro x y hx hy
       have h0 : allocBase ((none, lastState u0 h) : Choice).1 = none := rfl
@@ -306,6 +321,10 @@ theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
     · intro _ _
       simp only [viewOf]
     · simp only [privPayload]
+    · intro x y hx hy
+      have h0 : allocOutcome ((none, lastState u0 h) : Choice).1 = none := rfl
+      rw [h0] at hx
+      cases hx
 
 /-- A draw-free deterministic continuation of a reached history is reached. -/
 theorem reached_iterHist_of_noDraw {decl : Decl} {u0 : CSys} {A : Adversary}
