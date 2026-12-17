@@ -284,4 +284,42 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro e t' hem
     cases hem
 
+/-- Test: instruction existence at the successor address, syntactically. -/
+theorem test_b0_hex2 {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
+    {v : View} {tc : Touch} {cell w : Nat} (hpc : t.pc = pBigBase + 0) :
+    ∃ ins, (M.code p_big).instr ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = some ins := by
+  have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+  obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc) (by omega)
+  exact ⟨ins2, hex2⟩
+
+/-- Test: the silent cases skeleton with successor facts as a hypothesis. -/
+theorem test_b0_cases {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t : TCtl}
+    (hpc : t.pc = pBigBase + 0)
+    (hf2 : ∀ (v : View) (tc : Touch) (cell w : Nat),
+      PBigPcFacts ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc
+        { ((t.atJoin (M.code p_big).joinAt).put 5 1
+          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ }) :
+    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
+      t (.const 5 1) := by
+  intro t' hs v tc cell w hv
+  cases hs with
+  | @const r0 v0 =>
+    have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+    obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc) (by omega)
+    exact ⟨ins2, hex2, hf2 v tc cell w⟩
+
 end Gabbro.Core.Goal.M1.BigB
