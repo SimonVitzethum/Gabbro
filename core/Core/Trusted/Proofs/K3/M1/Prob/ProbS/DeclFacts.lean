@@ -51,8 +51,8 @@ theorem instr_cases_printTextOf {ds : List DeclLine} {ss : List Stmt}
     simp only [elaborateText, hget, Option.bind_some, Option.some.injEq] at hi
     exact ⟨s, hs, pc - ds.length, by omega, hi.symm⟩
 
-/-- The rows of a printed program with no declared rows, no keyed or comparison instruction,
-    a non-blind contract and no fault declaration: `7` and `3` are forced. -/
+/-- The rows of a printed program with no declared rows: none are selected, and none are
+    added for it. -/
 theorem rowsOf_printTextOf {M : CodeModel} {p : String} {ds : List DeclLine} {ss : List Stmt}
     (hE : M.elaborate = elaborateText) (hp : p = printTextOf ds ss)
     (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0)
@@ -63,40 +63,8 @@ theorem rowsOf_printTextOf {M : CodeModel} {p : String} {ds : List DeclLine} {ss
       (∀ k d, i ≠ .wrap k d) ∧ (∀ k sz lb pu ly ex, i ≠ .alloc k sz lb 1 pu ly ex) ∧
       (∀ k st sz lb pu ly ex, i ≠ .allocS k st sz lb 1 pu ly ex) ∧
       (∀ r a b, i ≠ .ctEq r a b)) :
-    M.rowsOf p = [7, 3] := by
-  have hcode : M.code p = elaborateText p := by
-    simp only [CodeModel.code, hE, hdev, LibAB.withDevices]
-  have hnotspec : ∀ pc i, (M.code p).instr pc = some i →
-      (∀ r k d pu, i ≠ .mac r k d pu) ∧ (∀ k n pu al, i ≠ .crypto k n pu al) ∧
-      (∀ k d, i ≠ .wrap k d) ∧ (∀ k sz lb pu ly ex, i ≠ .alloc k sz lb 1 pu ly ex) ∧
-      (∀ k st sz lb pu ly ex, i ≠ .allocS k st sz lb 1 pu ly ex) ∧
-      (∀ r a b, i ≠ .ctEq r a b) := by
-    intro pc i hi
-    rw [hcode, hp] at hi
-    obtain ⟨s, hs, j, -, hsi⟩ := instr_cases_printTextOf hss hne pc i hi
-    exact hspec s hs (namedRegs (printTextOf ds ss)) i hsi.symm
-  have hmac : ¬ ((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
-      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
-      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
-      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
-      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
-        some (.allocS k st sz lb 1 pu ly ex)) := by
-    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
-      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩)
-    · exact (hnotspec pc _ hpc).1 r k d pu rfl
-    · exact (hnotspec pc _ hpc).2.1 k n pu al rfl
-    · exact (hnotspec pc _ hpc).2.2.1 k d rfl
-    · exact (hnotspec pc _ hpc).2.2.2.1 k sz lb pu ly ex rfl
-    · exact (hnotspec pc _ hpc).2.2.2.2.1 k st sz lb pu ly ex rfl
-  have hct : ¬ ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) := by
-    rintro ⟨pc, r, a, b, hpc⟩
-    exact (hnotspec pc _ hpc).2.2.2.2.2 r a b rfl
-  have hblind' : ¬ ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true := by
-    rw [hblind]
-    exact Bool.false_ne_true
-  have hf2 : (M.decl p).faults = none := hfaults
-  simp only [CodeModel.rowsOf, hrows, if_neg hmac, if_neg hct, if_neg hblind', if_pos hf2,
-    List.append_nil, List.cons_append, List.nil_append]
+    M.rowsOf p = [] := by
+  simp only [CodeModel.rowsOf, hrows]
 
 /-- `p_ends` declares no device, whatever its model. -/
 theorem ends_devices : devicesOfText p_ends = [] := by

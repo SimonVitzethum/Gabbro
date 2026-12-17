@@ -60,10 +60,8 @@ theorem decl_faults_rText_nil : (Decl.ofText (rText [])).faults = none := by
 
 /-- The rows on S of the empty-header refuter text. -/
 theorem rowsOfS_rText_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p) :
-    M.rowsOfS (rText []) = [7, 3, 18] := by
+    M.rowsOfS (rText []) = [] := by
   rw [rText_rowsOfS hE print_nil no_device_nil no_os_nil, rowsOfText_rText_nil]
-  simp only [CodeModel.decl, decl_faults_rText_nil, List.nil_append, ↓reduceIte]
-  rfl
 
 /-- Membership in the declarations of a refuter text is membership in its header. -/
 theorem mem_declsOf_rText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d) {d : DeclLine} :
@@ -151,12 +149,10 @@ theorem hw_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   obtain ⟨hw, hhw, hcrash, hfault, hbuf, hcpu, hsamp, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_nil hE)
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT) hN (fun _ => rfl)
   exact ⟨hw, hhw, hbuf, hcrash, hfault, hcpu, hsamp⟩
 

@@ -57,9 +57,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hinv0 : r433Inv s := hinv
   obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
   obtain ⟨hentry, hbuf, hrip5, hblockedc, hdonec, hrip5donec, hrdi, hrax2c, hrax4c⟩ := hinvt t ht0
-  have hos : S.OsOk S.genericContract os := by
-    rw [scontract_eq_generic r433_text.2.2.1 r433_text.2.2.2.2] at hos0
-    exact hos0
+  have hos : S.OsOk S.genericContract os :=
+    osOk_generic_of_scontract r433_text.2.2.1 r433_text.2.2.2.2 hos0
   have hio : (M.simage r433).io = S.genericContract.io :=
     (scontract_generic (M := M) r433_text.2.2.1 r433_text.2.2.2.2).1
   have hcpu : hw.cpuFaults = false :=

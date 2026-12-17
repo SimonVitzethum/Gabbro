@@ -296,49 +296,20 @@ theorem rText_osOfText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d
   rw [osOfText_printTextOf hds rText_textOk (rText_ne ds)]
   exact key ds h
 
-/-- The rows a refuter text selects: its header rows, then `7`, then `3` exactly when it
-    declares no fault envelope. -/
+/-- The rows a refuter text selects: exactly the rows its header selects. -/
 theorem rText_rowsOf {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hdev : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps)
     (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n) :
-    M.rowsOf (rText ds) = rowsOfText (rText ds) ++ [7] ++
-      (if (M.decl (rText ds)).faults = none then [3] else []) := by
-  have hno : ¬ ((∃ pc r k d pu, (M.code (rText ds)).instr pc = some (.mac r k d pu)) ∨
-      (∃ pc k n pu al, (M.code (rText ds)).instr pc = some (.crypto k n pu al)) ∨
-      (∃ pc k d, (M.code (rText ds)).instr pc = some (.wrap k d)) ∨
-      (∃ pc k sz lb pu ly ex, (M.code (rText ds)).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
-      ∃ pc k st sz lb pu ly ex, (M.code (rText ds)).instr pc =
-        some (.allocS k st sz lb 1 pu ly ex)) := by
-    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
-      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
-      · rw [rText_code_instr hE hds hdev] at hpc
-        split at hpc
-        · cases hpc
-        · cases hpc
-  have hct : ¬ ∃ pc r a b, (M.code (rText ds)).instr pc = some (.ctEq r a b) := by
-    rintro ⟨pc, r, a, b, hpc⟩
-    rw [rText_code_instr hE hds hdev] at hpc
-    split at hpc
-    · cases hpc
-    · cases hpc
-  have hblind : ((S.osCatalogue (osOfText (rText ds))).map fun c => c.io.blind).getD false = false := by
-    rw [rText_osOfText hds hos]
-    rfl
-  have hblindne : ¬ (((S.osCatalogue (osOfText (rText ds))).map fun c => c.io.blind).getD
-      false = true) := by
-    rw [hblind]
-    exact Bool.false_ne_true
-  simp only [CodeModel.rowsOf, if_neg hno, if_neg hct, if_neg hblindne, List.append_nil]
+    M.rowsOf (rText ds) = rowsOfText (rText ds) := by
+  simp only [CodeModel.rowsOf]
 
-/-- The rows on S of a refuter text whose header rows are `rt` and whose fault envelope
-    is `ff`: row `7`, the header rows, row `7` again, and row `3` when `ff` is none. -/
+/-- The rows on S of a refuter text: exactly the rows its header selects. -/
 theorem rText_rowsOfS {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hdev : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps)
     (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n) :
-    M.rowsOfS (rText ds) = 7 :: (rowsOfText (rText ds) ++ [7] ++
-      (if (M.decl (rText ds)).faults = none then [3] else [])) := by
-  simp only [CodeModel.rowsOfS, rText_rowsOf hE hds hdev hos]
+    M.rowsOfS (rText ds) = rowsOfText (rText ds) := by
+  simp only [CodeModel.rowsOfS, CodeModel.rowsOf]
 
 end Gabbro.Core.Goal.M1.RefS

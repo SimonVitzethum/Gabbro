@@ -104,9 +104,9 @@ theorem r433_nospec : ∀ s ∈ r433S, ∀ names, ∀ i, elaborateStmt names s =
       | exact fun _ _ _ h => by cases h
       | exact fun _ _ h => by cases h
 
-/-- The rows `r433` selects, under (E). -/
+/-- The rows `r433` selects, under (E): none, since its text selects none. -/
 theorem r433_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r433 = [7, 3] :=
+    M.rowsOf r433 = [] :=
   rowsOf_printTextOf hE rfl r433_textOk r433_ne r433_devices r433_text.2.1 r433_faults
     r433_text.2.2.1 r433_nospec
 
@@ -169,7 +169,7 @@ theorem r433Template_kind : ∀ i ∈ r433Template.map Prod.fst, RegInstr i := b
   · exact Or.inl ⟨.rax, 4, lt_two_pow64 4 (by omega), rfl⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
 
-/-- One S hardware choice admitted by the rows `[7, 3, 18]` of `r433`. -/
+/-- One S hardware choice admitted by the rows of `r433` (none selected). -/
 theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms r433 = [r433]) (ht : M.srules.template r433 = r433Template) :
     ∃ hw, M.hwOkS r433 hw ∧ hw.cpuFaults = false ∧ hw.faults = false ∧
@@ -181,7 +181,7 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
     pageBytes := 4096, confined := fun _ => false } with hwdef
-  have hrows : M.rowsOfS r433 = [7, 3, 18] := by
+  have hrows : M.rowsOfS r433 = [] := by
     simp only [CodeModel.rowsOfS, r433_rowsOf hE]
   have hcode5 : ∀ a, 5 ≤ a → (M.simage r433).code a = none := by
     intro a ha
@@ -195,14 +195,11 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨hw, ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
     (fun hc => by cases hc), (fun hc => by cases hc),
     fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
-    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, rfl, ⟨0, rfl⟩,
+    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
+    fun hcon => ?_, ⟨0, rfl⟩,
     fun c => ?_, rfl⟩, rfl, rfl, ⟨0, rfl⟩⟩
   · rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
-    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    · exact hholds 3 List.mem_cons_self
+    simp only [List.not_mem_nil] at hi
   · show (4096 : Nat) = 8 * h.pageWords
     rw [hpage]
   · have hi5 : i < 5 := by
@@ -218,27 +215,25 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     omega
   · obtain ⟨i, hi, hi5⟩ := hcon
     rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl <;> omega
+    simp only [List.not_mem_nil] at hi
   · obtain ⟨i, hi, hi10⟩ := hcon
-    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
-    rcases hi' with rfl | rfl | rfl <;> omega
+    rw [hrows] at hi
+    simp only [List.not_mem_nil] at hi
   · obtain ⟨i, hi, hi15⟩ := hcon
-    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
-    rcases hi' with rfl | rfl | rfl <;> omega
+    rw [hrows] at hi
+    simp only [List.not_mem_nil] at hi
   · obtain ⟨i, hi, hi12⟩ := hcon
-    have hi' : i ∈ ([7, 3, 18] : List Nat) := hrows ▸ hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
-    rcases hi' with rfl | rfl | rfl <;> omega
+    rw [hrows] at hi
+    simp only [List.not_mem_nil] at hi
+  · obtain ⟨i, hi, -⟩ := hcon
+    rw [hrows] at hi
+    simp only [List.not_mem_nil] at hi
   · constructor
     · intro hc
       cases hc
     · intro hcon
       obtain ⟨i, hi, hi0, -⟩ := hcon
       rw [hrows] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega
+      simp only [List.not_mem_nil] at hi
 
 end Gabbro.Core.Goal.M1

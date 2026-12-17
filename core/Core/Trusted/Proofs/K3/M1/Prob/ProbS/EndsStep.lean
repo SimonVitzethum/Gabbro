@@ -28,15 +28,17 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
   obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
   obtain ⟨hentry, hbuf, hrip16, hblocked, hdone, hrdi, hrax2, hrax8, hrax15, hr12, hraxlt,
     hrbx, hflags6, hloop⟩ := hinvt t ht0
-  have hos : S.OsOk S.genericContract os := by
-    rw [scontract_eq_generic pEnds_text.2.2.1 pEnds_text.2.2.2.2] at hos0
-    exact hos0
+  have hos : S.OsOk S.genericContract os :=
+    osOk_generic_of_scontract pEnds_text.2.2.1 pEnds_text.2.2.2.2 hos0
   have hio : (M.simage p_ends).io = S.genericContract.io := by
     have h := (scontract_generic (M := M) pEnds_text.2.2.1 pEnds_text.2.2.2.2).1
     exact h
+  have hrowsS : M.rowsOfS p_ends = [7, 3, 18, 17] := by
+    simp only [CodeModel.rowsOfS, ends_rowsOf hE]
   have hcpu : hw.cpuFaults = false :=
     (hwOkS_facts (M := M) (p := p_ends)
-      (by simp only [CodeModel.rowsOfS, ends_rowsOf hE]) hhw).1
+      (by rw [hrowsS]; exact List.mem_cons_self)
+      (by rw [hrowsS]; exact List.mem_cons_of_mem _ List.mem_cons_self) hhw).1
   have hcoderip : ∃ i, (M.simage p_ends).code t.rip = some i := by
     have hlt : t.rip < endsTemplate.length := by
       rw [endsTemplate_length]
