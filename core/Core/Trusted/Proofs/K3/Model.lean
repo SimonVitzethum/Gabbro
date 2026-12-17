@@ -159,8 +159,10 @@ theorem p0_code_instr : ∀ pc, (M0.code p0).instr pc =
           · rcases (show pc = 3 ∨ pc = 4 by omega) with rfl | rfl
             · exact absurd rfl h3
             · exact absurd rfl h4
-        · exact Or.inl (List.getElem?_eq_none_iff.mpr (by simp only [List.length_cons,
-            List.length_nil]; omega))
+        · apply Or.inl
+          apply List.getElem?_eq_none_iff.mpr
+          simp only [List.length_cons, List.length_nil]
+          omega
       rcases hnone with hnone | hnone <;>
         simp only [elaborateText, p0_placed, h3, h4, ↓reduceIte, hnone, Option.bind_some,
           Option.bind_none]
