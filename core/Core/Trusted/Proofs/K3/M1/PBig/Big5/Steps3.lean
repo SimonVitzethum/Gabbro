@@ -96,7 +96,7 @@ theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   | recv x1 x2 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro
   | join x1 x2 => exact True.intro
-  | switchDomain x1 x2 => exact True.intro
+  | switchDomain x1 x2 => exact hf.2.1.1
   | clockRead x1 x2 => exact True.intro
   | lockAcquire x1 x2 x3 => exact True.intro
   | lockRelease x1 x2 => exact True.intro
@@ -249,7 +249,7 @@ theorem pBig_erasureAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s
     erasureAt (Decl.ofText p_big).outside s r := by
   cases r with
   | switchDomain c d =>
-    exact hf.2.1
+    exact hf.2.1.2
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
