@@ -75,7 +75,6 @@ theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
   unfold LinkPairB
   omega
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
-    body address (a jump or a taken branch). -/
 theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hins : (M.code p_big).instr t.pc = some ins)
@@ -125,7 +124,7 @@ theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try dsimp only at hpc'
-  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK
        rcases hK with h | ⟨st, hpp, hreg⟩
@@ -206,7 +205,7 @@ theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try dsimp only at hpc'
-  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK
        rcases hK with h | ⟨st, hpp, hreg⟩
@@ -287,7 +286,7 @@ theorem genB_silent_c {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try dsimp only at hpc'
-  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK
        rcases hK with h | ⟨st, hpp, hreg⟩
@@ -368,7 +367,7 @@ theorem genB_silent_d {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals try dsimp only at hpc'
-  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
     | (rw [hpc'] at hK
        rcases hK with h | ⟨st, hpp, hreg⟩
