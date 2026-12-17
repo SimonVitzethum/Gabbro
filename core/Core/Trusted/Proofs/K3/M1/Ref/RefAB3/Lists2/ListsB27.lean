@@ -331,7 +331,7 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
           show 13 + j < 25
           omega
         have hbound2 : ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN,
-            touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length ≤ 13 + j := by
+            touchEvN, tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length ≤ 13 + j := by
           show 13 ≤ 13 + j
           omega
         rw [List.getElem?_append_left hbound1, List.getElem?_append_right hbound2]
