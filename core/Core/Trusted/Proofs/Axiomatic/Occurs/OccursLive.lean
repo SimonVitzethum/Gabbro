@@ -364,8 +364,8 @@ theorem occursNoLeakSwitch :
     · intro w hw _
       have hwlt := occursEvLt w _ hw
       interval_cases w <;> cases hw
-      exact Or.inr ⟨32, Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩,
-        Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+      exact Or.inr ⟨32, 5, rfl, Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩,
+        Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- Each cell of the witness run is ended at most once. -/
 theorem occursEndsOnce : ∀ f g base gen, occursX.Ends f base gen → occursX.Ends g base gen → f = g := by
