@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 -/
 
 /-- Some hardware satisfies the rows of `p_spawnjoin` under an elaboration pinning: the `p0`
-    witness, whose rows are the same `[7, 3]` and whose blind host matches the generic contract
+    witness, whose rows are the same `[7, 3, 18]` and whose blind host matches the generic contract
     that both texts select. -/
 theorem sj_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_spawnjoin h ∧ h.faults = false ∧ h.cpuFaults = false := by
@@ -30,9 +30,10 @@ theorem sj_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     · intro i hi
       rw [pSpawnJoin_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hh.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
       · exact hh.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+      · exact hh.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     · rw [hh.2.2, hos, hos0]
   exact ⟨h, hrows, p0_rowsHold_faultfree hh⟩
 
