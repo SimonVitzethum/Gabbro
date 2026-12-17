@@ -116,7 +116,7 @@ theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Lo
       ⟨l, he, hl⟩ | ⟨he, hd'⟩
     · exact h'
     · exact (hno (m + d) (by omega) (by omega) cz e (by rw [List.getElem?_eq_getElem hk, he]) h1 h2).elim
-    · exact (hnoa (m + d) (by omega) (by omega) c b sz lb kd p du ly ex
+    · exact (hnoa (m + d) (by omega) (by omega) c b sz lb kd p du ly ex shp
         (by rw [List.getElem?_eq_getElem hk, he]) hkeep h1 h2).elim
     · exact (hnof (m + d) (by omega) (by omega) l (by rw [List.getElem?_eq_getElem hk, he]) hl).elim
     · exact (hnc (m + d) (by omega) (by omega) (by rw [List.getElem?_eq_getElem hk, he]) hd').elim
