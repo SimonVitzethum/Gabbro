@@ -65,15 +65,11 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             rw [actor_label, ← ofEnv_untimed, hform, hof]
             rfl
           exact hh
-        have hnoans_snoc : ∀ {ev : Ev}, e.untimed = ev → (ev.ctx == 0 && ev.readsAnswer) = false →
+        have hnoans_snoc : (e.ctx == 0 && e.readsAnswer) = false →
             ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false := by
-          intro ev hform hev
-          have hctx : (e.ctx == 0) = (ev.ctx == 0) := by rw [← ctx_untimed, hform]
-          have hra : e.readsAnswer = ev.readsAnswer := by
-            rw [← hform]
-            cases e <;> rfl
+          intro he
           rw [List.any_append, hnoans]
-          simp only [List.any_cons, List.any_nil, hctx, hra, hev, Bool.or_false, Bool.false_or]
+          simp only [List.any_cons, List.any_nil, he, Bool.or_false, Bool.false_or]
         have env_case : ∀ {ev : Ev}, e.untimed = ev →
             ev.ofEnv (fun _ => false) = true → phaseOf (s ++ [e]) = .p0 →
             ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false →
@@ -136,7 +132,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
               | _ => simp only [Ev.untimed, reduceCtorEq] at hsend
             rw [hsend, hv]
             refine f1_seg_auxB hInstr hentry hout hlabel hcpu ihmain ls' hup0 hphase hφu
-              (by intro hcontra; cases hcontra) hopen_u (hnoans_snoc hsend rfl) ?_ hpathrest
+              (by intro hcontra; cases hcontra) hopen_u (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hsend ⊢)) ?_ hpathrest
             have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :
                 Option (f1MB M p h).Label) :: ls').length =
                 ls'.length + 1 :=
@@ -145,22 +141,22 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             omega
           · exact env_case hrecv rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
-              (hnoans_snoc hrecv rfl)
+              (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢))
           · exact env_case hspec rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; rfl)
-              (hnoans_snoc hspec rfl)
+              (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hspec ⊢))
           · exact env_case hcrash rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact phaseStep_crash _)
-              (hnoans_snoc hcrash rfl)
+              (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hcrash ⊢))
         · exact env_case hfault rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hfault]; rfl)
-            (hnoans_snoc hfault rfl)
+            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hfault ⊢))
         · exact env_case hnoise rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hnoise]; rfl)
-            (hnoans_snoc hnoise rfl)
+            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hnoise ⊢))
         · exact env_case hwb rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hwb]; rfl)
-            (hnoans_snoc hwb rfl)
+            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢))
   intro ls s t hphase hnoans hpath
   exact key ls.length ls rfl hphase hnoans hpath
 
