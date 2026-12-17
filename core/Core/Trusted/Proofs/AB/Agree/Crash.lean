@@ -79,11 +79,11 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
-  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | (⟨c, base, size, gen, o, lb, kd, p, du, ly, he, h1, h2, hnk⟩ |
+  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | (⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
     ⟨c, hh, he, hcov⟩) | ⟨v, he⟩
   · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
     exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
-  · obtain ⟨kd', ex, hr, _, _⟩ := run_alloc_of he
+  · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
     exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩⟩
   · obtain ⟨via, hr, hv⟩ := run_erase_of he
     subst hv
@@ -101,7 +101,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
-      exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hs.2.1, hs.2.2,
+      exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
         fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
     | erase c via => exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
     | fault l' v =>
@@ -143,8 +143,8 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     (u l : Nat) : ((readX dom dR run).Zeroes u l ∨ ∃ v, (readX dom dR run).Faults u l v) ↔
       ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
   constructor
-  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) | ⟨v, he⟩)
-    · obtain ⟨kd', ex, hr, _, _⟩ := run_alloc_of he
+  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) | ⟨v, he⟩)
+    · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
       exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩
     · obtain ⟨via, hr, hv⟩ := run_erase_of he
       subst hv
@@ -188,7 +188,7 @@ theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 theorem value_BA {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr : run[u]? = some r)
     (h : (readX dom dR run).UpdateValue u v) : r.updateValue v := by
   have he := ev_of_run (dR := dR) (dom := dom) hr
-  rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, hu⟩ | ⟨c, hh, hu⟩, hv⟩ | ⟨l, hu⟩
+  rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ | ⟨l, hu⟩
   all_goals
     rw [hu] at he
     have he' := Option.some.inj he
@@ -226,7 +226,7 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
     intro r hr hhw hnc
     obtain ⟨hij, hd⟩ := hs
     rcases hd with ⟨c, c', l, rk, hI, hJ, _⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, _⟩ | ⟨_, hJ⟩ |
-      ⟨hI, _⟩ | ⟨c, q, m, hI, hJ, _⟩ | ⟨c, cap, d, b, sz, a, asz, hI, hJ, _⟩ | ⟨c, c', l, hI, hJ⟩ |
+      ⟨hI, _⟩ | ⟨c, q, m, hI, hJ, _⟩ | ⟨c, cap, d, shp, b, sz, a, asz, hI, hJ, _⟩ | ⟨c, c', l, hI, hJ⟩ |
       ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, _⟩ | ⟨c, c', s, hJ, _⟩ | ⟨c, c', c'', hI, hJ, _⟩
     · rw [hJ] at hr; cases hr; cases hhw
     · rw [hJ] at hr
