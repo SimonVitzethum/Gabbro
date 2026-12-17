@@ -243,20 +243,23 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   · intro t
     by_cases ht0 : t = 0
     · subst ht0
-      simp only [sessWaitState_zero, sessWaitState_one, sessWaitLabel_zero]
+      simp only []
+      rw [sessWaitState_zero, sessWaitState_one, sessWaitLabel_zero]
       refine SysStep.solo (show (0 : Nat) < 2 by omega) hstepA ?_ ?_
       · rfl
       · intro _ c m heq _ _ _ _
         cases heq
     · by_cases ht1 : t = 1
       · subst ht1
-        simp only [sessWaitState_zero, sessWaitState_one, sessWaitState_two, sessWaitLabel_one]
+        simp only []
+        rw [sessWaitState_zero, sessWaitState_one, sessWaitState_two, sessWaitLabel_one]
         refine SysStep.solo (show (1 : Nat) < 2 by omega) hstepB ?_ ?_
         · rfl
         · intro _ c m heq _ _ _ _
           cases heq
       · have ht2 : 2 ≤ t := by omega
-        simp only [sessWaitState_succ ht2, sessWaitLabel_ge ht2]
+        simp only []
+        rw [sessWaitState_succ ht2, sessWaitLabel_ge ht2]
         exact SysStep.wait
   · intro s _ hs hb
     obtain ⟨k, hk, hor⟩ := hb
