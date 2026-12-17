@@ -206,11 +206,11 @@ theorem pBig_instrCases_at {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hlo : pBigBase + off ≤ pc) (hhi : pc < pBigBase + (off + seg.length))
     (hins : (M.code p_big).instr pc = some i) :
     ∃ j, pc = pBigBase + (off + j) ∧ j < seg.length ∧
-      i = elaborateStmt (namedRegs p_big) ((seg)[j]?).getD .stop := by
+      i = elaborateStmt (namedRegs p_big) Option.getD ((seg)[j]?) .stop := by
   obtain ⟨j, hjpc, hjlen⟩ : ∃ j, pc = pBigBase + (off + j) ∧ j < seg.length :=
     ⟨pc - pBigBase - off, by omega, by omega⟩
   refine ⟨j, hjpc, hjlen, ?_⟩
-  have hs : pBigS[pc - pBigBase]? = some ((seg)[j]?).getD .stop := by
+  have hs : pBigS[pc - pBigBase]? = some Option.getD ((seg)[j]?) .stop := by
     have hidx : pc - pBigBase = off + j := by omega
     rw [hidx, hseg j hjlen]
     cases h2 : seg[j]? with
