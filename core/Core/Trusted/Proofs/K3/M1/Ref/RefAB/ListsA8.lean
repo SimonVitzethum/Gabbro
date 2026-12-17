@@ -84,7 +84,7 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
       ((((((u.ctl 0).atJoin (M.code p)).withCap 1
         ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab 1
         (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))).set st 1
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab)).set st 1
         (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
           (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))) := by
     have hsize : 0 < ((u.ctl 0).atJoin (M.code p)).reg 0 := by rw [hreg0]; omega
