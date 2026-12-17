@@ -89,7 +89,8 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         cases hrv : (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 with
         | false => rfl
         | true => exact (hrel6t' hrv).elim
-      obtain ⟨hreg6z, hlab6z⟩ := hu.failCase.2.2.2.2.2.2.2 ⟨hpc, hrel6f⟩
+      have hl6 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 0 ∨
+          (((u.ctl 0).atJoin (elaborateText p_big))).lab 6 = 1 <<< 64 := (hu.labs 0 6).1
           refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -99,13 +100,14 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
           (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
             else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6))
           ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab),
-          (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6f] <;> rfl, hreg0, ?_, ?_⟩
+          (((u.ctl 0).atJoin (elaborateText p_big))).reg 6⟩, by rw [hrel6f] <;> rfl, hreg0, ?_⟩
       · have hif : (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
-            else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 := by
+            else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 0 ∨
+            (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
+            else (((u.ctl 0).atJoin (elaborateText p_big))).lab 6) = 1 <<< 64 := by
           rw [hrel6f]
-          exact hlab6z
-        exact joinLabel_mem (joinLabel_mem (joinLabel_mem (Or.inl rfl) hl0) (Or.inl hif)) hctlLab0
-      · exact hreg6z
+          exact hl6
+        exact joinLabel_mem (joinLabel_mem (joinLabel_mem (Or.inl rfl) hl0) hif) hctlLab0
 /-- Act classification at program counter `90` of `p_big`: the first hash constant. -/
 theorem act_hash90 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
