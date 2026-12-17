@@ -459,7 +459,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       exact hpcOther c hcne
     · exact Session.sessCtlInv_atJoin hctlInvFull (M.code txt)
     · intro hbad
-      change (2 : Nat) = 1 at hbad
+      change (5 : Nat) = 4 at hbad
       omega
     · intro hle
       exact haftInv (by omega)
@@ -467,11 +467,11 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
     · exact hmsgMem
     · intro hbad
       rcases hbad with (hbad | hbad) | ⟨-, hbad⟩
-      · change (2 : Nat) = 4 at hbad
+      · change (5 : Nat) = 7 at hbad
         omega
-      · change (2 : Nat) = 5 at hbad
+      · change (5 : Nat) = 8 at hbad
         omega
-      · change (2 : Nat) = 1 at hbad
+      · change (5 : Nat) = 4 at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)))))
