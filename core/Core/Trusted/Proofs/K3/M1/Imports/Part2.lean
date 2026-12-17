@@ -305,3 +305,5 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.CondAll
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Occurs485b
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ActAlloc
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ActBranch
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ReachShift
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ReachStep

@@ -2,6 +2,8 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Advance
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.CondAll
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ReachShift
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ReachStep
 
 @[expose] public section
 
@@ -20,100 +22,10 @@ open Gabbro.Core.Goal
   not ended. All addresses are relative to `pBigBase`.
 -/
 
-/-- Runs of a transition system compose: append one run to another. -/
-theorem pBig_reaches_trans {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop}
-    {a b c : Sys} (h1 : Reaches step a b) (h2 : Reaches step b c) :
-    Reaches step a c := by
-  induction h1 generalizing c with
-  | refl s => exact h2
-  | cons e hstep _ ih => exact Reaches.cons e hstep (ih h2)
-
 /-- The start state of `p_big` stands at the base address. -/
 theorem pBig_init_pc {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ((M.init p_big).ctl 0).pc = pBigBase := by
   simp only [CodeModel.init, CodeModel.initDom, codeInit, Ctl.init, pBig_entry hM]
-
-/-- One acting step at `p_big` from an invariant state away from the lock
-    address, with the instruction classification at its counter: the step
-    exists with its execution, one run step is taken, the invariant is kept,
-    the counter lands where the instruction sends it, a successful checked
-    allocation sets its status register to `1`, and the reference state is
-    the step's application followed by its tick. -/
-theorem pBig_step_from {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
-    (hpw : h.pageWords = 512) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PBigInv u) (hpc146 : (u.ctl 0).pc ≤ pBigBase + 146)
-    (hpc135 : (u.ctl 0).pc ≠ pBigBase + 135) :
-    ∃ i t r d l', (M.code p_big).instr (u.ctl 0).pc = some i ∧
-      (∀ r tg, i = .branch r tg →
-        (((u.ctl 0).pc = pBigBase + 1 ∧ r = 5 ∧ tg = (u.ctl 0).pc + 2) ∨
-        (((u.ctl 0).pc = pBigBase + 6 ∨ (u.ctl 0).pc = pBigBase + 9 ∨
-          (u.ctl 0).pc = pBigBase + 12 ∨ (u.ctl 0).pc = pBigBase + 24 ∨
-          (u.ctl 0).pc = pBigBase + 31 ∨ (u.ctl 0).pc = pBigBase + 40 ∨
-          (u.ctl 0).pc = pBigBase + 49 ∨ (u.ctl 0).pc = pBigBase + 54 ∨
-          (u.ctl 0).pc = pBigBase + 62 ∨ (u.ctl 0).pc = pBigBase + 71 ∨
-          (u.ctl 0).pc = pBigBase + 80 ∨ (u.ctl 0).pc = pBigBase + 88 ∨
-          (u.ctl 0).pc = pBigBase + 109 ∨ (u.ctl 0).pc = pBigBase + 112 ∨
-          (u.ctl 0).pc = pBigBase + 129) ∧ r = 8 ∧ tg = (u.ctl 0).pc + 2) ∨
-        (((u.ctl 0).pc = pBigBase + 96 ∨ (u.ctl 0).pc = pBigBase + 102) ∧
-          r = 9 ∧ tg = (u.ctl 0).pc + 2))) ∧
-      (∀ tg, i = .jump tg →
-        (((u.ctl 0).pc = pBigBase + 19 ∧ tg = pBigBase + 22) ∨
-        ((u.ctl 0).pc = pBigBase + 121 ∧ tg = pBigBase + 123) ∨
-        ((u.ctl 0).pc = pBigBase + 7 ∨ (u.ctl 0).pc = pBigBase + 10 ∨
-          (u.ctl 0).pc = pBigBase + 13 ∨ (u.ctl 0).pc = pBigBase + 25 ∨
-          (u.ctl 0).pc = pBigBase + 32 ∨ (u.ctl 0).pc = pBigBase + 41 ∨
-          (u.ctl 0).pc = pBigBase + 50 ∨ (u.ctl 0).pc = pBigBase + 55 ∨
-          (u.ctl 0).pc = pBigBase + 63 ∨ (u.ctl 0).pc = pBigBase + 72 ∨
-          (u.ctl 0).pc = pBigBase + 81 ∨ (u.ctl 0).pc = pBigBase + 89 ∨
-          (u.ctl 0).pc = pBigBase + 97 ∨ (u.ctl 0).pc = pBigBase + 103 ∨
-          (u.ctl 0).pc = pBigBase + 110 ∨ (u.ctl 0).pc = pBigBase + 113 ∨
-          (u.ctl 0).pc = pBigBase + 130))) ∧
-      (((u.ctl 0).pc = pBigBase + 5 ∨ (u.ctl 0).pc = pBigBase + 8 ∨
-        (u.ctl 0).pc = pBigBase + 11 ∨ (u.ctl 0).pc = pBigBase + 23 ∨
-        (u.ctl 0).pc = pBigBase + 28 ∨ (u.ctl 0).pc = pBigBase + 30 ∨
-        (u.ctl 0).pc = pBigBase + 39 ∨ (u.ctl 0).pc = pBigBase + 48 ∨
-        (u.ctl 0).pc = pBigBase + 53 ∨ (u.ctl 0).pc = pBigBase + 61 ∨
-        (u.ctl 0).pc = pBigBase + 70 ∨ (u.ctl 0).pc = pBigBase + 79 ∨
-        (u.ctl 0).pc = pBigBase + 87 ∨ (u.ctl 0).pc = pBigBase + 108 ∨
-        (u.ctl 0).pc = pBigBase + 111 ∨ (u.ctl 0).pc = pBigBase + 128) →
-        ∃ k st sz lb kd pu ly ex, i = .allocS k st sz lb kd pu ly ex ∧
-          st = 8 ∧ sz = 0) ∧
-      (((u.ctl 0).pc = pBigBase + 95 ∨ (u.ctl 0).pc = pBigBase + 101) →
-        ∃ k st pg lb pu, i = .allocP k st pg lb pu ∧ st = 9 ∧ pg = 3) ∧
-      (((u.ctl 0).pc = pBigBase + 1 ∨ (u.ctl 0).pc = pBigBase + 6 ∨
-        (u.ctl 0).pc = pBigBase + 9 ∨ (u.ctl 0).pc = pBigBase + 12 ∨
-        (u.ctl 0).pc = pBigBase + 24 ∨ (u.ctl 0).pc = pBigBase + 31 ∨
-        (u.ctl 0).pc = pBigBase + 40 ∨ (u.ctl 0).pc = pBigBase + 49 ∨
-        (u.ctl 0).pc = pBigBase + 54 ∨ (u.ctl 0).pc = pBigBase + 62 ∨
-        (u.ctl 0).pc = pBigBase + 71 ∨ (u.ctl 0).pc = pBigBase + 80 ∨
-        (u.ctl 0).pc = pBigBase + 88 ∨ (u.ctl 0).pc = pBigBase + 96 ∨
-        (u.ctl 0).pc = pBigBase + 102 ∨ (u.ctl 0).pc = pBigBase + 109 ∨
-        (u.ctl 0).pc = pBigBase + 112 ∨ (u.ctl 0).pc = pBigBase + 129) →
-        ∃ r tg, i = .branch r tg ∧ tg = (u.ctl 0).pc + 2 ∧
-          (r = 5 ∨ r = 8 ∨ r = 9)) ∧
-      Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline i r l' ∧
-      Reaches (M.step p_big h) u t ∧ PBigInv t ∧
-      ((∀ r tg, i = .branch r tg →
-        (((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 → (t.ctl 0).pc = tg) ∧
-        (((u.ctl 0).atJoin (M.code p_big)).reg r = 0 →
-          (t.ctl 0).pc = (u.ctl 0).pc + 1)) ∧
-      (∀ tg, i = .jump tg → (t.ctl 0).pc = tg) ∧
-      ((∀ r tg, i ≠ .branch r tg) → (∀ tg, i ≠ .jump tg) →
-        (t.ctl 0).pc = (u.ctl 0).pc + 1) ∧
-      (∀ k st sz lb kd pu ly ex, i = .allocS k st sz lb kd pu ly ex →
-        ((u.ctl 0).atJoin (M.code p_big)).reg sz ≠ 0 → (t.ctl 0).reg st = 1) ∧
-      (∀ k st pg lb pu, i = .allocP k st pg lb pu →
-        ((u.ctl 0).atJoin (M.code p_big)).reg pg ≠ 0 → (t.ctl 0).reg st = 1)) ∧
-      t.ref = Step.apply (applyOpt u.ref r) (.tick 0 d i.readsArrival) := by
-  obtain ⟨i, hi⟩ := pBig_instr_some hM hu (by omega)
-  have hclass := pBig_instr_class hM hi ⟨hu.pcRange.1, by omega⟩
-  obtain ⟨-, -, -, -, -, -, -, hc8, hc9, hc10, hc11, hc12⟩ := hclass
-  obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := pBig_cond_all hM hu hpc146 hpc135 hi
-  obtain ⟨t, r, l', d, cell, w, hstep, hinv, hpcv, hexec, hb, hj, hp, hs8, hs9, href⟩ :=
-    pBig_act_next hM hpw hf hc hu hpc146 hi c1 c2 c3 c4 c5 c6 c7
-  have hstepM : M.step p_big h u _ t := hstep
-  exact ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, hc12, hexec,
-    Reaches.cons _ hstepM (Reaches.refl _), hinv, hb, hj, hp, hs8, hs9, href⟩
 
 /-- Along the success path, every body offset but the failure blocks and the
     skipped jump instructions is reached by an invariant state; at the
@@ -154,7 +66,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd hbad (by omega)
     by_cases hn136 : n = 136
     · subst hn136
-      obtain ⟨u, hu, hreach, hpcu, -, -, ht135, -⟩ := ih 135 (by omega) (by omega)
+      obtain ⟨u, hu, hreach, hpcu, -, -, ht135, -⟩ := ih 135 (by omega) (by omega) (by decide)
       obtain ⟨hticket, hlocks, hnext⟩ := ht135 rfl
       have hs : pBigS[135]? = some (.lock 0 0) := by
         rw [pBigS_lock (show (0 : Nat) < 2 by omega)]
@@ -197,9 +109,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd hbad (by omega)
     by_cases hn135 : n = 135
     · subst hn135
-      obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 134 (by omega) (by omega)
-      obtain ⟨i, t, r, d, l', hi, hc8, hc9, -, -, -, hexec, hreach1, hinv, hb, hj, hp,
-        -, -, href⟩ :=
+      obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 134 (by omega) (by omega) (by decide)
+      obtain ⟨i, t, r, d, l', hi, hc8, hc9, -, -, -, hexec, hreach1, hinv,
+        ⟨hb, hj, hp, -, -⟩, href⟩ :=
         pBig_step_from hM hpw hf hc hu (by omega) (by omega)
       have hpc' : (t.ctl 0).pc = pBigBase + 135 := by
         have hne1 : ∀ r tg, i ≠ .branch r tg := by
@@ -220,8 +132,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         simp only [elaborateStmt, elaborateOperand] at hh
         exact hh
       have hi_eq : i = .fence .sc := by
-        rw [← hi, hpcu]
-        exact hi134
+        rw [hpcu, hi134] at hi
+        simp only [Option.some.injEq] at hi
+        exact hi.symm
       rw [hi_eq] at hexec
       cases hexec
       refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
@@ -244,8 +157,8 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         n = 104 ∨ n = 111 ∨ n = 114 ∨ n = 123 ∨ n = 131
     · by_cases hn22 : n = 22
       · subst hn22
-        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 19 (by omega) (by omega)
-        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, -, hj, -, -, -,
+        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 19 (by omega) (by omega) (by decide)
+        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, ⟨-, hj, -, -, -⟩,
           -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
         have hs19 : pBigS[19]? = some (.jump (pBigBase + 22)) := by
@@ -257,8 +170,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           simp only [elaborateStmt, elaborateOperand] at hh
           exact hh
         have hi_eq : i = .jump (pBigBase + 22) := by
-          rw [← hi, hpcu]
-          exact hi19
+          rw [hpcu, hi19] at hi
+          simp only [Option.some.injEq] at hi
+          exact hi.symm
         refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hj _ hi_eq, ?_, ?_, ?_, ?_⟩
         · intro hbad
           exact absurd hbad (by omega)
@@ -270,8 +184,8 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           exact absurd hbad (by omega)
       by_cases hn123 : n = 123
       · subst hn123
-        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 121 (by omega) (by omega)
-        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, -, hj, -, -, -,
+        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 121 (by omega) (by omega) (by decide)
+        obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, ⟨-, hj, -, -, -⟩,
           -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
         have hs121 : pBigS[121]? = some (.jump (pBigBase + 123)) := by
@@ -283,8 +197,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           simp only [elaborateStmt, elaborateOperand] at hh
           exact hh
         have hi_eq : i = .jump (pBigBase + 123) := by
-          rw [← hi, hpcu]
-          exact hi121
+          rw [hpcu, hi121] at hi
+          simp only [Option.some.injEq] at hi
+          exact hi.symm
         refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hj _ hi_eq, ?_, ?_, ?_, ?_⟩
         · intro hbad
           exact absurd hbad (by omega)
@@ -295,11 +210,26 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · intro hbad
           exact absurd hbad (by omega)
       · obtain ⟨u, hu, hreach, hpcu, hreg8u, hreg9u, -, -⟩ :=
-          ih (n - 2) (by omega) (by omega)
-        obtain ⟨i, t, r, d, l', hi, hc8, -, -, -, hc12, -, hreach1, hinv, hb, -, -, -,
-          -, -⟩ :=
+          ih (n - 2) (by omega) (by omega) (pBig_ne_and_sub_two hnT hn22 hn123)
+        obtain ⟨i, t, r, d, l', hi, hc8, -, -, -, hc12, -, hreach1, hinv,
+          ⟨hb, -, -, -, -⟩, -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
-        obtain ⟨rb, tg, hi_eq, htg, -⟩ := hc12 (by omega)
+        have hdisj : (u.ctl 0).pc = pBigBase + 1 ∨ (u.ctl 0).pc = pBigBase + 6 ∨
+            (u.ctl 0).pc = pBigBase + 9 ∨ (u.ctl 0).pc = pBigBase + 12 ∨
+            (u.ctl 0).pc = pBigBase + 24 ∨ (u.ctl 0).pc = pBigBase + 31 ∨
+            (u.ctl 0).pc = pBigBase + 40 ∨ (u.ctl 0).pc = pBigBase + 49 ∨
+            (u.ctl 0).pc = pBigBase + 54 ∨ (u.ctl 0).pc = pBigBase + 62 ∨
+            (u.ctl 0).pc = pBigBase + 71 ∨ (u.ctl 0).pc = pBigBase + 80 ∨
+            (u.ctl 0).pc = pBigBase + 88 ∨ (u.ctl 0).pc = pBigBase + 96 ∨
+            (u.ctl 0).pc = pBigBase + 102 ∨ (u.ctl 0).pc = pBigBase + 109 ∨
+            (u.ctl 0).pc = pBigBase + 112 ∨ (u.ctl 0).pc = pBigBase + 129 := by
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            rw [hpcu] <;> first
+              | exact (hn22 rfl).elim
+              | exact (hn123 rfl).elim
+              | repeat (first | exact Or.inl rfl | exact rfl | apply Or.inr)
+        obtain ⟨rb, tg, hi_eq, htg, -⟩ := hc12 hdisj
         have hdis := hc8 rb tg hi_eq
         have hregne : ((u.ctl 0).atJoin (M.code p_big)).reg rb ≠ 0 := by
           rcases hdis with ⟨h1, rfl, -⟩ | ⟨h1, rfl, -⟩ | ⟨h1, rfl, -⟩
@@ -314,62 +244,26 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
             omega
         have hpc' : (t.ctl 0).pc = pBigBase + n := by
           have h1 := (hb rb tg hi_eq).1 hregne
-          omega
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            rw [h1, htg, hpcu]
         refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
         · intro hbad
-          exact absurd hbad (by omega)
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            rcases hbad with h | h | h | h | h | h | h | h | h | h | h | h | h |
+            h | h <;> cases h
         · intro hbad
-          exact absurd hbad (by omega)
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            rcases hbad with h | h <;> cases h
         · intro hbad
-          exact absurd hbad (by omega)
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            cases hbad
         · intro hbad
-          exact absurd hbad (by omega)
-    · obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih (n - 1) (by omega) (by omega)
-      obtain ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, -, hexec, hreach1, hinv, -,
-        -, hp, hs8, hs9, href⟩ :=
-        pBig_step_from hM hpw hf hc hu (by omega) (by omega)
-      have hpc' : (t.ctl 0).pc = pBigBase + n := by
-        have hne1 : ∀ r tg, i ≠ .branch r tg := by
-          intro r tg he
-          have hdis := hc8 r tg he
-          rcases hdis with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
-        have hne2 : ∀ tg, i ≠ .jump tg := by
-          intro tg he
-          have hdis := hc9 tg he
-          rcases hdis with ⟨h1, -⟩ | ⟨h1, -⟩ | h1 <;> omega
-        have hpp := hp hne1 hne2
-        omega
-      refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
-      · intro hB8
-        obtain ⟨k, st, sz, lb, kd, pu, ly, ex, hi_eq, rfl, rfl⟩ := hc10 (by omega)
-        exact hs8 k 8 0 lb kd pu ly ex hi_eq (by
-          show (u.ctl 0).reg 0 ≠ 0
-          have h0 := hu.reg0.2.1 (by omega)
-          omega)
-      · intro hB9
-        obtain ⟨k, st, pg, lb, pu, hi_eq, rfl, rfl⟩ := hc11 (by omega)
-        exact hs9 k 9 3 lb pu hi_eq (by
-          show (u.ctl 0).reg 3 ≠ 0
-          have h3 := hu.regVals.2.2.1 (by omega)
-          omega)
-      · intro hbad
-        exact absurd hbad (by omega)
-      · intro hn147
-        subst hn147
-        have hs146 : pBigS[146]? = some (.send (.num 0) (.num 2) 0 0 false none) := by
-          rw [pBigS_auth (show (3 : Nat) < 4 by omega)]
-          simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-        have hi146 : (M.code p_big).instr (pBigBase + 146) =
-            some (.send 0 2 0 0 false none) := by
-          have hh := pBig_instr_at hM hs146
-          simp only [elaborateStmt, elaborateOperand] at hh
-          exact hh
-        have hi_eq : i = .send 0 2 0 0 false none := by
-          rw [← hi, hpcu]
-          exact hi146
-        rw [hi_eq] at hexec
-        cases hexec
-        rw [href]
-        exact hu.ended.2.1 (by omega)
-
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            cases hbad
+    · exact pBig_reaches_pc_step hM hpw hf hc hn147 hnE hn0 hn136 hn135 hnT ih
 end Gabbro.Core.Goal.M1
