@@ -267,7 +267,8 @@ theorem foldl_or_mem {l : List (Nat × Nat)} :
     have ha' : (a ||| e.1) = 0 ∨ (a ||| e.1) = 1 <<< 64 := by
       rcases ha with rfl | rfl <;> rcases he with h | h <;> rw [h] <;>
         simp only [Nat.or_zero, Nat.zero_or, Nat.or_self] <;>
-        first | exact Or.inl rfl | exact Or.inr rfl | exact Or.inl True.intro | exact Or.inr True.intro | exact True.intro
+        first | exact Or.inl rfl | exact Or.inr rfl | exact Or.inl True.intro | exact Or.inr True.intro | exact
+            True.intro
     exact ih ha' (fun e' he' => hl e' (List.mem_cons_of_mem _ he'))
 
 /-- The open-control label of a control whose branch labels lie in `{0, 1 <<< 64}` lies

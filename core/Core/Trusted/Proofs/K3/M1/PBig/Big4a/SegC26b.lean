@@ -46,7 +46,7 @@ theorem act_macBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
+      · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
         rcases hu.failCase.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
@@ -65,20 +65,22 @@ theorem act_macBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   | branchNext r t hregn =>
-    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
+    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText
+        p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
     have hfailJ : PBigFailAt (pBigBase + 130)
-        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)),
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl
+            0).atJoin (elaborateText p_big))).pc + 1)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro h
+        exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
       · intro _
         refine Or.inl ⟨hregn, ?_⟩
         rcases hu.failCase.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
         · exact hcap
         · have h01 : (0 : Nat) = 1 := hregn.symm.trans hreg1
           exact absurd h01 (by decide)
-      · intro h
-        exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
       · intro h

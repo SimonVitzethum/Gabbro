@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC26b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC26b
 import Mathlib.Tactic.IntervalCases
 @[expose] public section
 namespace Gabbro.Core.Goal.M1
@@ -39,14 +39,20 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   have heqcellk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
   subst heqcellk
   have hgenk' : (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen = cellk2.gen := hgenk
-  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 1 <<< 64 := (hu.labs 0 2).1
-  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
-  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 1 <<< 64 :=
+  have hl2 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 = 0 ∨ (((u.ctl 0).atJoin (elaborateText p_big))).lab 2 =
+      1 <<< 64 := (hu.labs 0 2).1
+  have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).capLab 1 = 1 <<< 64 := (hu.labs 0 1).2.1
+  have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 ∨ (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab = 1 <<< 64 :=
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 2)
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
-    simp only [hl2, hcapLab1, hctlLab0, joinLabel_zero_zero]
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 ∨
+    (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 2)
+      ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1))
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 1 <<< 64 :=
+    joinLabel_mem (joinLabel_mem hl2 hcapLab1) hctlLab0
   have hnotOnce : ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) ∉ u.ref.keysOnce := by
     intro hmem
