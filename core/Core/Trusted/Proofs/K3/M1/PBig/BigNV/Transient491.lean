@@ -53,7 +53,7 @@ theorem pBig_rows_fields {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   have hrowsEq : M.rowsOf p_big = [32, 304] ++ [5, 10, 12, 15] ++ [5, 15] ++ [] ++
       [7] ++ [3] := by
     simp only [CodeModel.rowsOf, pBig_text.2.1, if_pos (Or.inl hmac), if_pos hct,
-      hblind, if_pos hfaults, ↓reduceIte, List.append_nil]
+      hblind, if_pos hfaults, Bool.false_eq_true, ↓reduceIte, List.append_nil]
   have h5m : 5 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
     exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
@@ -81,53 +81,60 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
       Reaches (M.step p h) (M.init p) s ∧
       M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
       ch'.ctorIdx = TChoice.step.ctorIdx ∧ TakenWhole n sc := by
-  obtain ⟨h, hrows, -, -, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
-  obtain ⟨hfin, hstarted0, hended0, hout0⟩ := pBig_init_fields hM
+  obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
+  obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 0 (by omega)
+    (by have hb := pBigBase_eq; omega)
+  have hstarted0 : u.ref.started 0 = true := by
+    rw [hu.started 0]
+    rfl
+  have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
+  have hfin : ¬ CodeFinal (M.decl p_big) u := by
+    intro hfin
+    have hend := hfin 0 hstarted0 hout0
+    rw [hended0] at hend
+    cases hend
   have hs : pBigS[0]? = some (.const (.num 5) 1) := by
     rw [pBigS_branch (show (0 : Nat) < 4 by omega)]
     simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hinstr : (M.code p_big).instr ((M.init p_big).ctl 0).pc = some (.const 5 1) := by
-    rw [pBig_init_pc hM]
+  have hinstr : (M.code p_big).instr (u.ctl 0).pc = some (.const 5 1) := by
+    rw [hpcu]
     have hh := pBig_instr_at hM hs
     simp only [elaborateStmt, elaborateOperand] at hh
     exact hh
-  have htrans : ∃ w' ds', Transient (M.code p_big) h (M.init p_big).ref 0
-      (M.init p_big).wallTimeline [] [] 1
-      {(M.init p_big).ctl 0 with pc := ((M.init p_big).ctl 0).pc}
-      ((M.init p_big).uarch (h.timingCell ((M.init p_big).ref.dom 0))) w' ds'
-      [.step] := by
+  have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
+      {u.ctl 0 with pc := (u.ctl 0).pc}
+      (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step] := by
     refine ⟨_, _, Transient.step hinstr ?_ ?_ ?_ ?_ Transient.stop⟩
     · rfl
     · rfl
     · intro hc
       cases hc
-    · exact @Exec.const h _ _ _ _ _ 5 1
+    · exact @Exec.const h u.ref 0 _ _ u.wallTimeline 5 1
   obtain ⟨w', ds', htrans⟩ := htrans
-  have hstep : CStep (M.code p_big) (M.decl p_big) h (M.init p_big)
-      (some (.spec 0 ((M.init p_big).ctl 0).pc 1
-        (h.timingCell ((M.init p_big).ref.dom 0)) w' [.step] ds'))
-      ⟨(Step.spec 0 ((M.init p_big).ctl 0).pc 1
-          (h.timingCell ((M.init p_big).ref.dom 0)) w' [.step] ds').apply
-          (M.init p_big).ref,
-        (M.init p_big).ctl,
-        upd (M.init p_big).uarch (h.timingCell ((M.init p_big).ref.dom 0)) w',
-        (M.init p_big).timeline ++ [(0, (M.init p_big).ref.dom 0, ds')]⟩ :=
+  have hstep : CStep (M.code p_big) (M.decl p_big) h u
+      (some (.spec 0 (u.ctl 0).pc 1 (h.timingCell (u.ref.dom 0)) w' [.step] ds'))
+      ⟨(Step.spec 0 (u.ctl 0).pc 1 (h.timingCell (u.ref.dom 0)) w' [.step]
+          ds').apply u.ref,
+        u.ctl,
+        upd u.uarch (h.timingCell (u.ref.dom 0)) w',
+        u.timeline ++ [(0, u.ref.dom 0, ds')]⟩ :=
     CStep.spec hfin hout0 hstarted0 hended0 rfl (by omega) htrans
-  have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
-  exact ⟨p_big, h, hacc, hrows, M.init p_big, _, 0, _, 1, _, w', .step, [.step],
-    ds', Reaches.refl _, hstepM, List.mem_cons_self,
+  have hstepM : M.step p_big h u _ _ := hstep
+  exact ⟨p_big, h, hacc, hrows, u, _, 0, _, 1, _, w', .step, [.step], ds',
+    hreach, hstepM, List.mem_cons_self,
     by simp only [TChoice.ctorIdx], ⟨rfl, by omega, rfl⟩⟩
 
 /-- NV:485 instance: a transient (`spec`) step occurs. -/
 theorem k3m1_nv485_big_spec {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hacc : M.accepts p_big) :
-    ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
-      Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
+    ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r',
+      Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧
       r' ∈ CEv.emit e ∧
       r'.ctorIdx = (Step.spec 0 0 0 0 0 [] 0).ctorIdx := by
   obtain ⟨p0, h, hacc0, hrows, s, t, c, pc, n, cell, w, -, sc, ds,
     hreach, hstep, -, -, -⟩ := k3m1_nv491_big_step hM hacc
-  exact ⟨h, hacc0, hrows, s, _, t, .spec c pc n cell w sc ds, hreach, hstep, by
+  exact ⟨p0, h, hacc0, hrows, s, _, t, .spec c pc n cell w sc ds, hreach, hstep, by
     simp only [CEv.emit, List.mem_singleton]
     exact rfl, by simp only [Step.ctorIdx]⟩
 
@@ -140,9 +147,11 @@ theorem k3m1_nv491_big_redirect {M : CodeModel} (hM : M.elaborate = elaborateTex
       ch'.ctorIdx = (TChoice.redirect 0).ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 1 (by omega) (by have hb := pBigBase_eq; omega)
-  have hstarted0 : u.ref.started 0 = true := by rw [hu.started 0]
+  have hstarted0 : u.ref.started 0 = true := by
+    rw [hu.started 0]
+    rfl
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
     have hend := hfin 0 hstarted0 hout0
@@ -179,7 +188,7 @@ theorem k3m1_nv491_big_redirect {M : CodeModel} (hM : M.elaborate = elaborateTex
       · rfl
       · intro hc
         cases hc
-      · exact @Exec.arith h _ _ _ _ _ .div 6 5 5
+      · exact @Exec.arith h u.ref 0 _ _ u.wallTimeline .div 6 5 5
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
       (some (.spec 0 (u.ctl 0).pc 1 (h.timingCell (u.ref.dom 0)) w'
@@ -205,9 +214,11 @@ theorem k3m1_nv491_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
       ch'.ctorIdx = (TChoice.alloc 0).ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by have hb := pBigBase_eq; omega)
-  have hstarted0 : u.ref.started 0 = true := by rw [hu.started 0]
+  have hstarted0 : u.ref.started 0 = true := by
+    rw [hu.started 0]
+    rfl
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
     have hend := hfin 0 hstarted0 hout0
@@ -249,9 +260,11 @@ theorem k3m1_nv491_big_forward {M : CodeModel} (hM : M.elaborate = elaborateText
       ch'.ctorIdx = (TChoice.forward 0).ctorIdx ∧ TakenWhole n sc := by
   obtain ⟨h, hrows, hf, hc, hpw, hspecw, -, -⟩ := pBig_hw_witness (M := M)
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 22 (by omega) (by have hb := pBigBase_eq; omega)
-  have hstarted0 : u.ref.started 0 = true := by rw [hu.started 0]
+  have hstarted0 : u.ref.started 0 = true := by
+    rw [hu.started 0]
+    rfl
   have hended0 : u.ref.ended 0 = false := hu.ended.2.1 (by omega)
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
     have hend := hfin 0 hstarted0 hout0
@@ -284,7 +297,7 @@ theorem k3m1_nv491_big_forward {M : CodeModel} (hM : M.elaborate = elaborateText
     · rfl
     · intro hc
       cases hc
-    · exact @Exec.store h _ _ _ _ _ 1 3 2 .sc 0 1 none
+    · exact @Exec.store h u.ref 0 _ _ u.wallTimeline 1 3 2 .sc 0 1 none
     · refine Transient.forward 0 ?_ ?_ ?_ Transient.stop
       · show (M.code p_big).instr ((u.ctl 0).pc + 1) = some (.load 3 1 3 .sc 0 1)
         rw [hpcu]
