@@ -148,7 +148,7 @@ theorem inv_allocSStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Na
       (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag
         (joinLabel (l0.lab sizeR) l0.ctlLab))) (.tick 0 d rd)).shapeLab = 0 := by
     show u.ref.shapeLab ||| joinLabel (l0.lab sizeR) l0.ctlLab = 0
-    rw [hu.shapeLab, hshp0]
+    rw [hu.shapeLab, hshp0, Nat.zero_or]
   refine ⟨⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩,
     ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,

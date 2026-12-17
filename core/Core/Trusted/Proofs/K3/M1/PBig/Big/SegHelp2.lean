@@ -223,7 +223,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
         l0.ctlLab))) (.tick 0 d rd)).shapeLab = 0 := by
     show u.ref.shapeLab ||| joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k))
         l0.ctlLab = 0
-    rw [hu.shapeLab, hshp0]
+    rw [hu.shapeLab, hshp0, Nat.zero_or]
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
