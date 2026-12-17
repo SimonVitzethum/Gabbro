@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.SegHelp2
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.SegHelp8
 
 @[expose] public section
 
@@ -304,5 +305,56 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
       hsz, hlabel, hexec, hlayout, ?_, hkind, hdisj, hfreebase,
       hu.durRegion⟩
     exact hfit
+
+/-- Preservation by a successful `allocS` into register `8`: the allocation of
+    `inv_allocStep`, then the status register is set to `1` with label
+    `joinLabel (1 <<< 64) ctlLab`. The phase bundle at the pre-set control, the stored
+    label fact, and the failure facts at the new state are supplied by the caller. -/
+theorem inv_allocSStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR label kind
+    purpose base d w : Nat} {layout : Nat → Option (Nat × Nat)} {execFlag : Bool}
+    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
+    {sz : Nat} (hsz : 0 < sz ∧ sz ≤ 512) (hlabel : label = 0)
+    (hkind : (kindOf kind = .data ∧ purpose = 0) ∨ (kindOf kind = .key ∧ purpose = 3) ∨
+      (kindOf kind = .nonce ∧ purpose = 0))
+    (hlayout : ∀ off, off < sz → layout off = some (0, 1)) (hexec : execFlag = false)
+    (hdisj : ∀ b cell0, u.ref.cells b = some cell0 → cell0.state ≠ .freed →
+      b + cell0.size ≤ base ∨ base + sz ≤ b)
+    (hfreebase : ∀ cell0, u.ref.cells base = some cell0 → cell0.state = .freed)
+    (hfit : base + sz ≤ 2 ^ 64)
+    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref
+        (.alloc c base sz label (kindOf kind) purpose d layout execFlag))
+        (.tick c d rd),
+      upd u.ctl c ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+        true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)), upd u.uarch c w,
+      u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hlb : joinLabel (1 <<< 64) l0.ctlLab = 0 ∨
+      joinLabel (1 <<< 64) l0.ctlLab = 1 <<< 64)
+    (hfail : PBigFailAt ((upd u.ctl c (((l0.withCap k ⟨base, (u.ref.cells base).elim 0
+        (fun cell0 => cell0.gen + 1), true⟩).withCapLab k
+        (joinLabel (l0.lab sizeR) l0.ctlLab)).set 8 1
+        (joinLabel (1 <<< 64) l0.ctlLab)) c).pc)
+      ⟨Step.apply (Step.apply u.ref
+        (.alloc c base sz label (kindOf kind) purpose d layout execFlag))
+        (.tick c d rd),
+      upd u.ctl c (((l0.withCap k ⟨base, (u.ref.cells base).elim 0
+        (fun cell0 => cell0.gen + 1), true⟩).withCapLab k
+        (joinLabel (l0.lab sizeR) l0.ctlLab)).set 8 1
+        (joinLabel (1 <<< 64) l0.ctlLab)), upd u.uarch c w,
+      u.timeline ++ [(c, u.ref.dom c, d)]⟩)
+    (hsz9 : sizeR ≠ 9 := by decide) :
+    PBigInv ⟨Step.apply (Step.apply u.ref
+        (.alloc c base sz label (kindOf kind) purpose d layout execFlag))
+        (.tick c d rd),
+      upd u.ctl c (((l0.withCap k ⟨base, (u.ref.cells base).elim 0
+        (fun cell0 => cell0.gen + 1), true⟩).withCapLab k
+        (joinLabel (l0.lab sizeR) l0.ctlLab)).set 8 1
+        (joinLabel (1 <<< 64) l0.ctlLab)), upd u.uarch c w,
+      u.timeline ++ [(c, u.ref.dom c, d)]⟩ ∧
+    PBigForm u.ref (.alloc c base sz label (kindOf kind) purpose d layout
+      execFlag) := by
+  subst hc0
+  obtain ⟨h1, h2⟩ := inv_allocStep hu rfl hl0 hsz hlabel hkind hlayout hexec hdisj hfreebase
+    hfit hphase hsz9
+  exact ⟨pBigInv_set8 h1 hlb hfail, h2⟩
 
 end Gabbro.Core.Goal.M1
