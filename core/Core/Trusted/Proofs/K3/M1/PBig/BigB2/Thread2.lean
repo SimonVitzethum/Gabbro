@@ -25,8 +25,13 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
   intro K hK lb _
   exfalso
   have hentry : (TCtl.init (M.code p_big) c).pc = pBigBase := pBig_entry F.elaborateEq c
-  unfold GenCapRange LinkPair at hK
-  omega
+  rcases hK with h | ⟨st, hp, -⟩
+  · unfold GenCapRange at h
+    rcases h with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> omega
+  · unfold LinkPair at hp
+    rcases hp with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+      | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+      | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
 
 /-- The silent step of the thread classification for `p_big`. -/
 theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
@@ -85,9 +90,17 @@ theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     all_goals first
       | exact absurd hr (by omega)
       | exact absurd hpp (by omega)
-      | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
-      | exact hgenB _ (Or.inr ⟨8, by unfold LinkPair; omega, by assumption⟩) lb hl
-      | exact hgenB _ (Or.inr ⟨9, by unfold LinkPair; omega, by assumption⟩) lb hl
+      | (refine hgenB _ (Or.inl ?_) lb hl
+         unfold GenCapRange
+         omega)
+      | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+         unfold LinkPair
+         omega
+         assumption)
+      | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+         unfold LinkPair
+         omega
+         assumption)
   have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 hshape0 t ins
     (nextIndex x evs) (nextIndex x evs) c ht hgenB hins hnN).1
   exact ih hincr (bInv_silent_step hs hobl (t.view ins) (t.touchOf t' ins)
@@ -333,17 +346,24 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
       all_goals first
         | exact absurd hr (by omega)
         | exact absurd hpp (by omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
-        | exact hgenB _ (Or.inr ⟨8, by unfold LinkPair; omega, by assumption⟩) lb hl
-        | exact hgenB _ (Or.inr ⟨9, by unfold LinkPair; omega, by assumption⟩) lb hl
-        | (have hcr : ∃ a size owner kind purpose, x.Created a _ size _ owner lb kind purpose := by
-             rcases hl with h | h
-             · exact h
-             · exfalso
-               exact h.1 i _ _ _ _ _ _ ⟨_, _, _, _, hev i _ (List.mem_cons_self _ _)⟩
-           obtain ⟨a, size, owner, kind, purpose, hcr'⟩ := hcr
-           exact hall0 a _ size _ owner lb kind purpose hcr')
-        | exact absurd hreg (by rfl)
+        | (refine hgenB _ (Or.inl ?_) lb hl
+           unfold GenCapRange
+           omega)
+        | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+           unfold LinkPair
+           omega
+           assumption)
+        | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+           unfold LinkPair
+           omega
+           assumption)
+        | (rcases hl with ⟨a, size, owner, kind, purpose, hcr⟩ | ⟨hnocr, -⟩
+           <;> first
+             | exact hall0 a _ size _ owner lb kind purpose hcr
+             | (exfalso
+                exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev i _ (List.mem_cons_self _ _)⟩))
+        | (exfalso
+           exact hreg rfl)
     rcases List.mem_cons.mp hq with rfl | hq
     · exact hstep.1
     · exact ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
