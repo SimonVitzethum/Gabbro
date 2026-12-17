@@ -95,6 +95,12 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     allocS_act (M := M) (p := r5) (h := h) (u := v1) (entry := 2) (label := 1) (st := 5)
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
       (by rw [← hpc1']; exact hinstr1) hreg01 hpage hcells1 hdurR1
+  have hshapeLab1 : v1.ref.shapeLab = 0 := by rw [href1]; rfl
+  have hshape0 : joinLabel (((v1.ctl 0).atJoin (M.code r5)).lab 0)
+      (((v1.ctl 0).atJoin (M.code r5)).ctlLab) = 0 := by
+    rw [(ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 0 |>.trans (hlab1 0),
+      (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2, joinLabel_zero_left]
+  rw [hshape0] at hstep2 href2
   have hpc2' : (v2.ctl 0).pc = 3 := by simpa only [show (2 : Nat) + 1 = 3 from rfl] using hpc2
   have hlab5v2 : (v2.ctl 0).lab 5 = 1 <<< 64 := by
     rw [hlab2all 5]
@@ -431,7 +437,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hstate : ∀ es : List (Option CEv), List.take 18 (emitted CEv.emit es) =
             [            (.tick 0 (h.dur (.const 0 512) ((M.init r5).uarch (h.timingCell ((M.init r5).ref.dom 0)))
               (ctlView ((M.init r5).ctl 0) (.const 0 512))) false),
-            (.touch 0 cell1 w1), (.alloc 0 0 512 1 .data 0 dA (fun _ => some (0, 1)) false),
+            (.touch 0 cell1 w1), (.alloc 0 0 512 1 .data 0 dA (fun _ => some (0, 1)) false 0),
             (.tick 0 dA (Instr.allocS 1 5 0 1 0 0 (fun _ => some (0, 1))
               false).readsArrival), (.touch 0 cell2 w2),
             (.tick 0 (h.dur (.branch 5 5) (v2.uarch (h.timingCell (v2.ref.dom 0)))
