@@ -24,7 +24,7 @@ def runNoLeak : Execution :=
 
 /-- Every event of the run is the allocation or the end of the context. -/
 theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
-    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) ∨
+    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0) ∨
     (i = 1 ∧ v = Ev.endCtx 0) := by
   intro i v h
   have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
@@ -33,7 +33,7 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
   by_cases h0 : i = 0
   · subst h0
     have e0 : runNoLeak.event 0 =
-        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
+        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0) := rfl
     rw [e0] at h
     cases h
     exact Or.inl (And.intro rfl rfl)
@@ -49,7 +49,7 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runNoLeak_noEnds : ∀ f base gen, ¬ runNoLeak.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -59,7 +59,7 @@ theorem runNoLeak_allocAt : ∀ a base size gen owner label kind purpose,
     runNoLeak.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, _, hev⟩ := hcr
+  obtain ⟨c, dur, _, _, hev⟩ := hcr
   rcases runNoLeak_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
     exact ⟨rfl, rfl, rfl⟩
@@ -126,7 +126,7 @@ theorem runNoLeak_disjoint : Disjoint runNoLeak := by
   have hsize : ∀ a b s g o l k p, runNoLeak.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, hev⟩ := ha
+    obtain ⟨c, dur, _, _, hev⟩ := ha
     rcases runNoLeak_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
       exact ⟨by omega, by omega⟩
@@ -153,7 +153,7 @@ theorem runNoLeak_current : Current runNoLeak := by
 theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
   have eAlloc : runNoLeak.event 0 =
-      some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
+      some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0) := rfl
   have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true⟩ 0 := gives_alloc_of eAlloc rfl
   have hholds : runNoLeak.Holds 0 ⟨0, 0, true⟩ 1 :=
     ⟨0, runNoLeak_hb01, hg, by
