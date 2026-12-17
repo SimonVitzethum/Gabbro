@@ -33,7 +33,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
     (hcpu : hw.cpuFaults = false) (hsamp : hw.sampling = false)
     (hspec : hw.specFollowsCode = true) :
     ∀ {s : S.SState} {e : S.SEv} {s' : S.SState} {seen : Option Nat},
-      S.SStep img.code S.genericOs hw s e s' → InOutState s seen →
+      S.SStep img.code S.genericOs hw s e s' → InOutState s seen → s.stopping = [] →
       ∃ seen', InOutState s' seen' ∧
         (∀ r args ps, e = S.SEv.call 0 0 args r ps →
           seen' = some r ∧ seen = none ∧ ps = [] ∧ args.getD 0 0 = 0) ∧
@@ -42,18 +42,41 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         (∀ k args r ps, e = S.SEv.call k 1 args r ps → k = 0) ∧
         (∀ r', seen' = some r' → seen = some r' ∨
           (seen = none ∧ ∃ args ps, e = S.SEv.call 0 0 args r' ps ∧ ps = [] ∧
-            args.getD 0 0 = 0)) := by
-  intro s e s' seen hstep hstate
+            args.getD 0 0 = 0)) ∧ s'.stopping = [] := by
+  intro s e s' seen hstep hstate hstop0
   obtain ⟨thr, hthreads, hphase⟩ := hstate
   cases hstep with
   | exec hk hdone hblocked hcode henc hexec hbuf _ _ _ =>
-      exact inOut_step_exec hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hk hcode hexec
-        (fun j => rfl) ⟨thr, hthreads, hphase⟩
+      exact ⟨inOut_step_exec hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hk hcode hexec
+        (fun j => rfl) ⟨thr, hthreads, hphase⟩, hstop0⟩
   | drain hk hbuf =>
-      exact inOut_step_drain hk hbuf (fun j => rfl) ⟨thr, hthreads, hphase⟩
+      exact ⟨inOut_step_drain hk hbuf (fun j => rfl) ⟨thr, hthreads, hphase⟩, hstop0⟩
   | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
-      exact inOut_step_call hcode0 hcode2 hcode3 hcode5 hk hcode hblocks hr hans
-        ⟨thr, hthreads, hphase⟩
+      obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
+      have hstoppednone : s.stopped S.genericOs 0 thr = none := by
+        show (match S.genericOs.stops (thr.reg .rax) thr.args with
+          | some j => if j = 0 then none else (s.threads j).map fun u => (j, u)
+          | none => none) = none
+        by_cases h8 : thr.reg .rax = 8
+        · have hst8 : S.genericOs.stops (thr.reg .rax) thr.args =
+            some (thr.args.getD 0 0) := by
+            show (if thr.reg .rax = 8 then some (thr.args.getD 0 0) else none) =
+              some (thr.args.getD 0 0)
+            rw [if_pos h8]
+          rw [hst8]
+          by_cases hj : thr.args.getD 0 0 = 0
+          · rw [if_pos hj]
+          · rw [if_neg hj, hthreads (thr.args.getD 0 0), if_neg hj]
+        · have hst8 : S.genericOs.stops (thr.reg .rax) thr.args = none := by
+            show (if thr.reg .rax = 8 then some (thr.args.getD 0 0) else none) = none
+            rw [if_neg h8]
+          rw [hst8]
+      have hcstop : (S.callState S.genericOs hw s 0 thr r ps).stopping = [] := by
+        show (match s.stopped S.genericOs 0 thr with
+          | some (j, _) => j :: s.stopping | none => s.stopping) = []
+        rw [hstoppednone, hstop0]
+      exact ⟨inOut_step_call hcode0 hcode2 hcode3 hcode5 hk hcode hblocks hr hans
+        ⟨thr, hthreads, hphase⟩, hcstop⟩
   | flush hk hdone hblocked hcode henc _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, -, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -, -⟩ |
@@ -75,7 +98,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         rw [hrip, h5] at hcode
         cases hcode
   | evict =>
-      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
       · intro r args ps heq
         cases heq
       · intro args r ps heq
@@ -84,6 +107,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases heq
       · intro r'' h
         exact Or.inl h
+      · exact hstop0
   | crash hcr =>
       rw [hcrashes] at hcr
       cases hcr
@@ -94,7 +118,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       rw [hcpu] at hcpu'
       cases hcpu'
   | spec hk hdone hblocked htrans _ =>
-      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
       · intro r args ps heq
         cases heq
       · intro args r ps heq
@@ -103,8 +127,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases heq
       · intro r'' h
         exact Or.inl h
+      · exact hstop0
   | outside hv =>
-      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
       · intro r args ps heq
         cases heq
       · intro args r ps heq
@@ -113,8 +138,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases heq
       · intro r'' h
         exact Or.inl h
+      · exact hstop0
   | outsideRead =>
-      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
       · intro r args ps heq
         cases heq
       · intro args r ps heq
@@ -123,6 +149,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases heq
       · intro r'' h
         exact Or.inl h
+      · exact hstop0
   | sampled hcond hrun' hv hcast =>
       exfalso
       rw [hsamp, hspec] at hcond
@@ -150,7 +177,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         rw [hrip, h5] at hcode
         cases hcode
   | flushDone hf =>
-      refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
       · intro r args ps heq
         cases heq
       · intro args r ps heq
@@ -159,6 +186,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases heq
       · intro r'' h
         exact Or.inl h
+      · exact hstop0
   | wait hk hdone hcode hblocks hblocked _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
@@ -170,8 +198,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases hcode
       · rw [hrip, hcode1] at hcode
         cases hcode
-        refine ⟨none, ⟨{ thr with blocked := true }, ?_,
-          Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))⟩, ?_, ?_, ?_, ?_⟩
+        refine ⟨⟨none, ⟨{ thr with blocked := true }, ?_,
+          Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
         · exact inOut_threads_succ (fun j => rfl) hthreads
         · exact hrip
         · exact hraxe
@@ -188,6 +216,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           cases heq
         · intro r'' h
           cases h
+        · exact hstop0
       · rw [hblocked_t] at hblocked
         cases hblocked
       · rw [hrip, hcode2] at hcode
@@ -231,8 +260,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         ⟨r', hrb, hrip, hraxe, -, -, -, -, hseen⟩ | ⟨r', hrb, hrip, hseen⟩
       · rw [hrip, hcode0] at hcode
         cases hcode
-      · refine ⟨none, ⟨thr, hthreads,
-          Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩)⟩, ?_, ?_, ?_, ?_⟩
+      · refine ⟨⟨none, ⟨thr, hthreads,
+          Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, rfl⟩)⟩, ?_, ?_, ?_, ?_⟩,
+        ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
@@ -241,8 +271,9 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           cases heq
         · intro r'' h
           cases h
-      · refine ⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t,
-        rfl⟩))⟩, ?_, ?_, ?_, ?_⟩
+        · exact hstop0
+      · refine ⟨⟨none, ⟨thr, hthreads, Or.inr (Or.inr (Or.inl ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t,
+        rfl⟩))⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
         · intro r args ps heq
           cases heq
         · intro args r ps heq
@@ -251,6 +282,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           cases heq
         · intro r'' h
           cases h
+        · exact hstop0
       · rw [hrip, hcode2] at hcode
         cases hcode
       · rw [hrip, hcode3] at hcode
@@ -335,5 +367,8 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro r'' h
           cases h
           exact Or.inl hseen
+  | stopNow _ _ hstopin _ =>
+      rw [hstop0] at hstopin
+      exact absurd hstopin List.not_mem_nil
 
 end Gabbro.Core.Goal.M1.RefS

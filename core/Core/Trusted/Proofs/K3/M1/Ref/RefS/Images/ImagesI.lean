@@ -236,7 +236,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
     intro b' t' ho'
     obtain ⟨i, st, k, args, r, ps, htr'i, hpay⟩ := observations_out hio hrel' ho'
     obtain ⟨-, -, hfactout, -⟩ := inOut_inv hcode0 hcode1 hcode2 hcode3 hcode4 hcode5
-      hcrashes hfaults hcpu hsamp hspec hrun's hinOut0
+      hcrashes hfaults hcpu hsamp hspec hrun's hinOut0 rfl
     obtain ⟨-, r', hgetD, hdisj⟩ := hfactout i st k args r ps htr'i
     rcases hdisj with hseen | ⟨i', st', args', -, hi'eq, hget0⟩
     · cases hseen
