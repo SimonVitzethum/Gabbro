@@ -226,7 +226,7 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact List.mem_append_left _ (List.mem_append_left _
         (mem_idxFrom.mpr ⟨0, tickEvN, hi, rfl⟩))
     · exact List.mem_append_left _ (List.mem_append_left _
@@ -287,17 +287,20 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
               spawnEvB11, tickEvN, touchEvN] ++ [freeEvB11, tickEvB11, touchEvB11])[0 + j]?
             = some e
           have hbound1 : 0 + j < (([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-              tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]) ++
+              tickEvN, touchEvN,
+              spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]) ++
               [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
                 spawnEvB11, tickEvN, touchEvN]).length := by
             show 0 + j < 25
             omega
           have hbound2 : 0 + j < ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-              tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length := by
+              tickEvN, touchEvN,
+              spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length := by
             show 0 + j < 13
             omega
           have hbound3 : 0 + j < [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-              tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN].length := by
+              tickEvN, touchEvN,
+              spawnEvB11, tickEvN, touchEvN].length := by
             show 0 + j < 12
             omega
           rw [List.getElem?_append_left hbound1, List.getElem?_append_left hbound2,
@@ -320,14 +323,15 @@ theorem heventsCrash0 : xCrashB11.EventsOf 0
           [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [freeEvB11, tickEvB11, touchEvB11])[13 + j]?
           = some e
-        have hbound1 : 11 + j < (([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
-            tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]) ++
+        have hbound1 : 13 + j < (([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN,
+            tickEvN, touchEvN,
+            spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]) ++
             [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
               spawnEvB11, tickEvN, touchEvN]).length := by
           show 13 + j < 25
           omega
         have hbound2 : ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN,
-            touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length ≤ 11 + j := by
+            touchEvN, spawnEvB11, tickEvN, touchEvN] ++ [Ev.crash]).length ≤ 13 + j := by
           show 13 ≤ 13 + j
           omega
         rw [List.getElem?_append_left hbound1, List.getElem?_append_right hbound2]
