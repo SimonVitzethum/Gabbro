@@ -163,6 +163,13 @@ def allocBase : Option CEv → Option Nat
   | some (.act _ (some (.alloc _ base ..)) ..) => some base
   | _ => none
 
+/-- Whether the allocation a step makes succeeds (`true`) or is refused (`false`), if the step allocates: the
+    provider decides it, so it is the adversary's choice. -/
+def allocOutcome : Option CEv → Option Bool
+  | some (.act _ (some (.alloc ..)) ..) => some true
+  | some (.act _ (some (.allocFail ..)) ..) => some false
+  | _ => none
+
 /-- The context an act of the program is of, if the choice is one. -/
 def actOf : Option CEv → Option Ctx
   | some (.act c ..) => some c
