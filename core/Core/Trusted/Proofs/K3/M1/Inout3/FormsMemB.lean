@@ -27,7 +27,7 @@ open Gabbro.Core.Goal.M1.FamB4
 
 /-- A built event of an appendage at `p_mem`. -/
 def YEvFormMem (e : Ev) : Prop :=
-  (∃ b gen owner d, e = .alloc 0 b 512 gen owner 0 .data 0 d (fun _ => some (0, 1)) ∧
+  (∃ b gen owner d, e = .alloc 0 b 512 gen owner 0 .data 0 d (fun _ => some (0, 1)) 0 ∧
     b + 512 ≤ 2 ^ 64) ∨
   (∃ b g d, e = .access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d) ∨
   (∃ b g rf v d, e = .access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩ none d) ∨
@@ -44,11 +44,11 @@ theorem yFormMem_to_bform {base : Nat} {e : Ev} (h : YEvFormMem e) :
   rcases h with ⟨b, gen, owner, d, rfl, hb⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rf, v, d, rfl⟩ |
     ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl
   · exact Or.inl ⟨b, gen, owner, d, rfl, hb⟩
-  · exact Or.inr (Or.inl ⟨b, g, d, rfl⟩)
-  · exact Or.inr (Or.inr (Or.inl ⟨b, g, rf, v, d, rfl⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _rd, rfl⟩)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+  · exact Or.inr (Or.inr (Or.inl ⟨b, g, d, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, rf, v, dd, rfl⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _rd, rfl⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
 
 /-- A classified event of `p_mem` is no spawn. -/
 theorem bformMem_not_spawn {base : Nat} {e : Ev} (h : BEventFormMem base e)
@@ -114,10 +114,10 @@ theorem ctx0_of_yFormMem_ne {e : Ev} (h : YEvFormMem e) (hne : e ≠ .crash) :
 
 /-- The fields of an allocation event of `p_mem` in classified form. -/
 theorem bformMem_alloc_fields {base : Nat} {e : Ev} (h : BEventFormMem base e)
-    {c b s g o l : Nat} {k : CellKind} {p du : Nat} {ly : Nat → Option (Nat × Nat)}
-    (heq : e = .alloc c b s g o l k p du ly) :
+    {c b s g o l : Nat} {k : CellKind} {p du shp : Nat} {ly : Nat → Option (Nat × Nat)}
+    (heq : e = .alloc c b s g o l k p du ly shp) :
     c = 0 ∧ s = 512 ∧ l = 0 ∧ k = .data ∧ p = 0 ∧ b + s ≤ 2 ^ 64 := by
-  rcases h with ⟨b2, gen2, owner2, dd, heq2, hb2⟩ | ⟨b2, g2, dd, heq2⟩ |
+  rcases h with ⟨b2, gen2, owner2, dd, heq2, hb2⟩ | ⟨dd, heq2⟩ | ⟨b2, g2, dd, heq2⟩ |
     ⟨b2, g2, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
     ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ |
     ⟨cell, w, heq2⟩ | ⟨l2, heq2⟩
@@ -127,6 +127,7 @@ theorem bformMem_alloc_fields {base : Nat} {e : Ev} (h : BEventFormMem base e)
     simp only [Ev.alloc.injEq] at h3
     obtain ⟨rfl, rfl, rfl, -, -, rfl, rfl, rfl, -, -⟩ := h3
     exact ⟨rfl, rfl, rfl, rfl, rfl, hb2⟩
+  · cases heq2.symm.trans heq
   · cases heq2.symm.trans heq
   · cases heq2.symm.trans heq
   · cases heq2.symm.trans heq
