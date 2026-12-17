@@ -242,7 +242,7 @@ public import Core.Trusted.Proofs.K3.M1.Model.OutShareRun
 public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Guarantees
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Advance
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Reach
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Witness
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.HwChoice
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Occurs485
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Transient491
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0a
