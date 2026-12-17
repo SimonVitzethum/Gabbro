@@ -193,6 +193,84 @@ theorem occursCurrent : Current occursX := by
     obtain ⟨_, _, _, _, ha, _⟩ := uniqGrant i c d h (some a) shp hev
     cases ha
 
+theorem occursNoLeak : NoLeak occursX := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro i c h hev hh
+    rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · obtain ⟨s, _, hg, _⟩ := hh
+      exact absurd hg (occursNoGives2 h s)
+    · obtain ⟨s, _, hg, _⟩ := hh
+      exact absurd hg (occursNoGives99 h s)
+  · intro i c l r hev
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      obtain ⟨ha32, -, -, -⟩ := uniqLockAcquire a c l r ha
+      have hf := occursHbForward _ _ hai
+      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> omega
+    · intro w hw hwi
+      have hf := occursHbForward _ _ hwi
+      have hwlt := occursEvLt w _ hw
+      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
+  · intro i c d h hev hh _
+    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
+    obtain ⟨s, _, hg, _⟩ := hh
+    rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev2, _⟩ |
+      ⟨d', a', _, hev2⟩ | ⟨d', _, hev2⟩ | ⟨h0, hev2, hb, hg2, _⟩ | ⟨c', hs, hev2, _, hh2⟩
+    · have hslt := occursEvLt s _ hev2
+      interval_cases s <;> cases hev2
+      all_goals first
+        | exact ⟨42, Or.inl ⟨0, occursH0, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, rfl, rfl, rfl⟩),
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, rfl, rfl⟩),
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨45, Or.inl ⟨0, ⟨196, 0, true⟩, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨46, Or.inl ⟨0, occursHp, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨48, Or.inl ⟨0, ⟨500, 0, true⟩, 0, 0, rfl, rfl, rfl⟩,
+            Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+    · obtain ⟨_, _, _, rfl, _, _⟩ := uniqGrant s d' 0 h a' _ hev2
+      exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
+        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+    · exact (occursNoShare s d' 0 _ h hev2).elim
+    · obtain ⟨_, _, rfl⟩ := uniqProtect s 0 h0 hev2
+      exact ⟨46, Or.inl ⟨0, occursHp, 0, 0, rfl, hb, hg2⟩,
+        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+    · obtain ⟨_, _, _, rfl⟩ := uniqPreempt s 0 c' hs hev2
+      cases hh2
+  · intro i c d l r hev
+    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
+    refine ⟨fun a ha _ => ?_, fun w hw hwi => ?_⟩
+    · obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqLockAcquire a 0 l r ha
+      exact Or.inr ⟨33, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩,
+        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+    · have hf := occursHbForward _ _ hwi
+      have hwlt := occursEvLt w _ hw
+      interval_cases w <;> cases hw
+      exact Or.inr ⟨32, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩,
+        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+  · intro i c₀ c hsx l r hev
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      obtain ⟨-, hac, -, -⟩ := uniqLockAcquire a c l r ha
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      rw [hac] at hpc
+      cases hpc
+    · intro w hw hwi
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      have hwlt := occursEvLt w _ hw
+      interval_cases w <;> cases hw <;> cases hpc
+
 theorem occursConfined : Confined occursX := by
   intro i c d h a shp hev
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a shp hev
