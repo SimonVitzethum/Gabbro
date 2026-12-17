@@ -158,7 +158,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     f1_b_class hInstr hentry hout hlabel hcpu hx
   refine ⟨recvMap (fun _ e => zeroEv ℓ e) x,
     execsB_recvMap (zeroEv_recvOnly ℓ) hInstr hentry hout hlabel hcpu hx,
-    secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hx ℓ, (by intro i a b ha hb _; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) x] at ha; exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+    secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hx ℓ, (by intro i a b ha hb _; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) x] at hb; exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
     lowInputs_recvMap hInstr hentry hout hlabel hcpu hx (zeroEv_recvOnly ℓ)
       (fun i c m _ hf => zeroEv_recv_of_flows hf),
     noiseList_recvMap hInstr hentry hout hlabel hcpu hx (zeroEv_recvOnly ℓ),
@@ -168,7 +168,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
   · intro z0 hz0 hext0
     refine ⟨recvMap (fun _ e => zeroEv ℓ e) z0,
       execsB_recvMap (zeroEv_recvOnly ℓ) hInstr hentry hout hlabel hcpu hz0, ?_,
-      secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hz0 ℓ, (by intro i a b ha hb _; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) z0] at ha; exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+      secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hz0 ℓ, (by intro i a b ha hb _; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) z0] at hb; exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
       lowInputs_recvMap hInstr hentry hout hlabel hcpu hz0 (zeroEv_recvOnly ℓ)
         (fun i c m _ hf => zeroEv_recv_of_flows hf),
       noiseList_recvMap hInstr hentry hout hlabel hcpu hz0 (zeroEv_recvOnly ℓ),
