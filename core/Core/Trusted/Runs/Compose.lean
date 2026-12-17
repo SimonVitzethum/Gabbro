@@ -99,8 +99,8 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
   | deliverBuf {u : Nat → CSys} {buf buf' : Buffer} {j : Nat} {c : Ctx} {m : Msg} {v : CSys} :
       j < n → (j, c, m) ∈ buf → buf' = buf.erase (j, c, m) →
       ((hws j).authenticLink = true →
-        ∀ y ∈ buf, buf.indexOf y < buf.indexOf (j, c, m) →
-          ¬ (y.1 = j ∧ y.2.1 = c ∧ y.2.2.qid = m.qid)) →
+        buf.findIdx (fun z => z.1 = j ∧ z.2.1 = c ∧ z.2.2.qid = m.qid) =
+          buf.findIdx (· = (j, c, m))) →
       (u j).ref.ended c = false →
       CStep (codes j) (decls j) (hws j) (u j)
         (some (.env (.recv c { m with label := (decls j).qlabel m.qid }))) v →
@@ -225,7 +225,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ (∀ s, t₀ ≤ s → ¬ Broken w n state label s) ∧ ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧
-          ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → (state t).1 p').ref.ended x.dst = true)) ∧
+          ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ((state t).1 p').ref.ended x.dst = true)) ∧
     (w.Ranked → ∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) →
       (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) → ∀ g : List (Nat × Ctx), g ≠ []
         →
