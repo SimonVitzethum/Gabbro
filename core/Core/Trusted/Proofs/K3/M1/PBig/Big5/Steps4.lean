@@ -5,7 +5,8 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-!
-  Per-step legs at `p_big` (assignment K3-BA2), second batch: confinement, lock discipline and answer provenance at classified
+  Per-step legs at `p_big` (assignment K3-BA2), second batch: confinement, lock discipline and answer provenance
+  at classified
   steps.
 -/
 
