@@ -219,11 +219,11 @@ theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => fals
       cases Option.some.inj hi
   · intro i h e a d _ hout
     exact (Bool.false_ne_true hout).elim
-  · intro i c _ _ _ _ _ _ _ _ _ _ _ hout
+  · intro i c _ _ _ _ _ _ _ _ _ _ _ _ hout
+    exact (Bool.false_ne_true hout).elim
+  · intro i c _ _ _ _ _ hout
     exact (Bool.false_ne_true hout).elim
   · intro i c _ _ _ _ hout
-    exact (Bool.false_ne_true hout).elim
-  · intro i c _ _ _ hout
     exact (Bool.false_ne_true hout).elim
 
 /-- Timed inputs agree over the ten prefixes (both empty). -/
