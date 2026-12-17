@@ -206,12 +206,12 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 · simp only [hgj, hgi, Option.some.injEq, ↓reduceCtorEq] at he2
                 · simp only [hgj, hgi] at he2
                   cases he2
-                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, a1, Ev.recv c m,
+                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, a1, shp1, Ev.recv c m,
                     hfi.symm.trans he1, hgi, hctx⟩))
                 · simp only [hgj, hgi, Option.some.injEq, ↓reduceCtorEq] at he2
                 · simp only [hgj, hgi] at he2
                   cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, Ev.recv c m,
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, shp1, Ev.recv c m,
                     hfi.symm.trans he1, hgi, hctx⟩))))
                 · simp only [hgj, hgi, Option.some.injEq, ↓reduceCtorEq] at he2
                 · simp only [hgj, hgi, Option.some.injEq] at he2
