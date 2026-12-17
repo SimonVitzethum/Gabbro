@@ -184,6 +184,14 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       exact ⟨cell, hcell, rfl, fun heq => (h1 heq).elim, fun _ => rfl⟩
   have hcapdata := hu.capLive1.2.2.2.1 (Or.inr (by omega))
   obtain ⟨husable3, hwrite3, cell3, hcell3, hkind3, hpurp3, hsize3⟩ := hcapdata
+  obtain ⟨husable1, hwrite1, cell1, hcell1, hkind1, hpurp1, hsize1⟩ :=
+    hu.capLive1.2.1 (Or.inr (Or.inl (by omega)))
+  have hne12 : ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 2).loc := by
+    intro heq
+    rw [heq] at hcell1
+    have hceq : cell1 = cell3 := Option.some.inj (hcell1.symm.trans hcell3)
+    rw [hceq] at hkind1
+    exact absurd (hkind1.symm.trans hkind3) (by decide)
   have hfailF2 : PBigFailAt (pBigBase + 21) ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
       p_big)).cap 2) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
@@ -235,7 +243,7 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
-    · exact ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (Or.inr (Or.inl (by omega))),
+    · exact ⟨fun h => absurd h (by omega), fun _ => ⟨husable1, hwrite1, cell1, by rw [hcellsF, updAtOther _ _ hne12]; exact hcell1, hkind1, hpurp1, hsize1⟩,
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
