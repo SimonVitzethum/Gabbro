@@ -22,11 +22,11 @@ open Gabbro.Core.Axiomatic
 
 /-- An event a thread of `p_big` can emit over machine B. -/
 def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
-  (∃ base gen owner d kind purpose, e = .alloc c base 512 gen owner 0 kind purpose d
-    (fun _ => some (0, 1)) ∧ base + 512 ≤ 2 ^ 64 ∧
+  (∃ base gen owner d kind purpose shp, e = .alloc c base 512 gen owner 0 kind purpose d
+    (fun _ => some (0, 1)) shp ∧ base + 512 ≤ 2 ^ 64 ∧
     ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
       (kind = .nonce ∧ purpose = 0))) ∨
-  (∃ base gen owner d, e = .alloc c base pw gen owner 0 .data 0 d (rawLayout pw) ∧
+  (∃ base gen owner d shp, e = .alloc c base pw gen owner 0 .data 0 d (rawLayout pw) shp ∧
     base + pw ≤ 2 ^ 64) ∨
   (∃ size kind purpose d, e = .allocFail c size 0 kind purpose d
     (fun _ => some (0, 1)) false ∧
@@ -40,7 +40,7 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
     b < 2 ^ 64) ∨
   (∃ b g w rf d, e = .access ⟨b, g, w⟩ ⟨c, .rmw, b, .sc, 7, rf, 1, 0, 0⟩ none d ∧
     b < 2 ^ 64) ∨
-  (∃ h d, e = .free c h d) ∨
+  (∃ h d shp, e = .free c h d shp) ∨
   (∃ h, e = .quarantine c h) ∨
   (∃ h, e = .erase c h) ∨
   (∃ h, e = .persist c h) ∨
@@ -73,11 +73,11 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
     `0` (an answer at label `0` with a word payload), a crash, a hardware
     noise or a write-back. -/
 def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
-  (∃ base gen owner d kind purpose, e = .alloc 0 base 512 gen owner 0 kind purpose d
-    (fun _ => some (0, 1)) ∧ base + 512 ≤ 2 ^ 64 ∧
+  (∃ base gen owner d kind purpose shp, e = .alloc 0 base 512 gen owner 0 kind purpose d
+    (fun _ => some (0, 1)) shp ∧ base + 512 ≤ 2 ^ 64 ∧
     ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
       (kind = .nonce ∧ purpose = 0))) ∨
-  (∃ base gen owner d, e = .alloc 0 base pw gen owner 0 .data 0 d (rawLayout pw) ∧
+  (∃ base gen owner d shp, e = .alloc 0 base pw gen owner 0 .data 0 d (rawLayout pw) shp ∧
     base + pw ≤ 2 ^ 64) ∨
   (∃ size kind purpose d, e = .allocFail 0 size 0 kind purpose d
     (fun _ => some (0, 1)) false ∧
@@ -91,7 +91,7 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
     b < 2 ^ 64) ∨
   (∃ b g w rf d, e = .access ⟨b, g, w⟩ ⟨0, .rmw, b, .sc, 7, rf, 1, 0, 0⟩ none d ∧
     b < 2 ^ 64) ∨
-  (∃ h d, e = .free 0 h d) ∨
+  (∃ h d shp, e = .free 0 h d shp) ∨
   (∃ h, e = .quarantine 0 h) ∨
   (∃ h, e = .erase 0 h) ∨
   (∃ h, e = .persist 0 h) ∨

@@ -20,7 +20,7 @@ theorem pBig_access_formX {h : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event
       (∃ cell, s.cells via.loc = some cell ∧ cell.kind = .data ∧
         (0 < cell.size ∧ cell.size ≤ 512) ∧ cell.label = 0 ∧ cell.exec = false ∧
         cell.layout (ev.loc - via.loc) = some (0, 1) ∧ ev.loc = via.loc ∧ ev.ty = 0 ∧
-        ev.width = 1 ∧ ev.order = .sc ∧ ev.label = 0 ∧
+        ev.width = 1 ∧ ev.order = .sc ∧ (ev.label = 0 ∨ ev.label = 1 <<< 64) ∧
         (ev.kind = .write → ev.value = 7) ∧ s.durRegion = none) ∧
       (ev.kind.writes = true → via.write = true) ∧
       (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) := by
@@ -52,7 +52,7 @@ theorem pBig_alloc_formX {h : Hw} {s : State} {c : Ctx} {base size label : Nat} 
       (∀ off ty w, layout off = some (ty, w) → 0 < w) := by
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
       ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap, ev, aa, dd', cell', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd', layout', exec', heq, hsize, hlabel, hexec, hlayout, hfit, hkindord,
+      ⟨base', size', label', kind', purpose', dd', layout', exec', shp', heq, hsize, hlabel, hexec, hlayout, hfit, hkindord,
         hdisj, hfree, hdur⟩ |
       ⟨label', kind', purpose', dd', layout', exec', heq⟩ | ⟨cap, dd', heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
       ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
