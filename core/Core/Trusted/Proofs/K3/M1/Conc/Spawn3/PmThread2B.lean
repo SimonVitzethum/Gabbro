@@ -38,10 +38,10 @@ def PmBInv2 (t : TCtl) : Prop :=
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
   ((t.owed = none ∧ (t.pc = 11 ∨ t.pc = 12)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 11) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 11) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = false ∧ t.pc = 12) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = true ∧ t.pc = 12)
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 12) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 12) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = false ∧ t.pc = 11) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = true ∧ t.pc = 11)
 
 /-- An event of a context-`2`-shaped thread of `p_preempt`: the send of its context,
     the tick and touch each instruction owes, an answer, a crash, or a transient run
