@@ -225,7 +225,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) := by
       refine Or.inr ⟨?_, rfl⟩
       intro a s o l kd pu st hc
-      have hAt : xCrashB11.cellsAt 25 0 = some (512, 1, CellState.live) := rfl
+      have hAt : xCrashB11.cellsAt 25 noHandle.base = some (512, 1, CellState.live) := rfl
       rw [hAt] at hc
       simp only [Option.some.injEq, Prod.mk.injEq] at hc
       exact absurd hc.2.1.2.1 (by decide)
