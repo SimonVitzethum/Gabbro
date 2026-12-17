@@ -115,8 +115,8 @@ theorem ends_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [h0]
     exact Bool.false_ne_true
   have hf' : (M.decl p_ends).faults = none := ends_decl_rest.2.2.2.2.1
-  show rowsOfText p_ends = [7, 3, 18, 17]
-  rw [pEnds_text.2.1, rowsOfText_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
+  show (declLines p_ends).filterMap _ = [7, 3, 18, 17]
+  rw [pEnds_text.2.1]
   rfl
 
 /-- Hardware satisfying the rows of `p_ends` has neither fault kind. -/
@@ -180,9 +180,9 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
       ends_progressEnabled hf hc _ _ hinv hnotended le_rfl
     rcases hW.1 with hacts | ⟨ch', hmem, c0, vv, d, cell, w, rd, hform⟩ | hnoProg
     · -- at least `100` acting steps: the long loop
-      have hpcases : ((lastState u0 (beforeHw h)).ctl 0).pc = 7 ∨
-          ((lastState u0 (beforeHw h)).ctl 0).pc = 8 ∨
-          ((lastState u0 (beforeHw h)).ctl 0).pc = 9 := by
+      have hpcases : ((lastState u0 (beforeHw h)).ctl 0).pc = 11 ∨
+          ((lastState u0 (beforeHw h)).ctl 0).pc = 12 ∨
+          ((lastState u0 (beforeHw h)).ctl 0).pc = 13 := by
         obtain ⟨-, -, -, -, -, hphase⟩ := hinv
         rcases hphase with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
           ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendseg, -⟩ | ⟨hpc, -, -, -, -⟩ |
@@ -205,14 +205,14 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
         simp only [endsB, hnotended, Bool.false_eq_true, ↓reduceIte]
         rcases hpcases with hpc | hpc | hpc <;>
           simp only [hpc, ↓reduceIte,
-            show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
-            show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-            show ¬((7 : Nat) = 6) by omega,
-            show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
-            show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
-            show ¬((8 : Nat) = 6) by omega,
-            show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
-            show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
+            show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
+            show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
+            show ¬((11 : Nat) = 10) by omega,
+            show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
+            show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
+            show ¬((12 : Nat) = 10) by omega,
+            show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
+            show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
             show ¬((9 : Nat) = 6) by omega]
       rw [hBeq]
     · exact absurd hform (hnoPre ch' hmem c0 0 vv d cell w rd)
