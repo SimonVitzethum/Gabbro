@@ -180,10 +180,10 @@ theorem pEnds_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat
                   simp only [h6, h7, h8, h9, h10, h11, h12, ↓reduceIte]
                   exact h
                 · simp only [h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte]
-                  by_cases hlt : pc < 2
+                  by_cases hlt : pc < 6
                   · exact elaborateText_printTextOf_instr_header pEnds_textOk pEnds_ne hlt
                   · have hge : pEndsD.length + pEndsS.length ≤ pc := by
-                      show 2 + 8 ≤ pc
+                      show 6 + 8 ≤ pc
                       omega
                     exact instr_none_tail_gen pEnds_textOk pEnds_ne hge
 
@@ -191,9 +191,9 @@ theorem pEnds_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat
 theorem pEnds_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_ends).instr pc = some i) :
     (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 7) ∨
+      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
       (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 7) := by
+      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) := by
   rw [pEnds_instr hE pc] at hi
   by_cases h6 : pc = 6
   · subst h6
