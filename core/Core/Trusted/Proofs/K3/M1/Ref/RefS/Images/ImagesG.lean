@@ -47,14 +47,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
   obtain ⟨thr, hthreads, hphase⟩ := hstate
   cases hstep with
   | exec hk hdone hblocked hcode henc hexec hbuf _ _ _ =>
-      refine ⟨_, ?_, ?_⟩
-      · exact inOut_step_exec hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hk hcode hexec
-          (fun j => rfl) ⟨thr, hthreads, hphase⟩
-      · exact hstop0
+      exact ⟨_, inOut_step_exec hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hk hcode hexec
+        (fun j => rfl) ⟨thr, hthreads, hphase⟩, hstop0⟩
   | drain hk hbuf =>
-      refine ⟨_, ?_, ?_⟩
-      · exact inOut_step_drain hk hbuf (fun j => rfl) ⟨thr, hthreads, hphase⟩
-      · exact hstop0
+      exact ⟨_, inOut_step_drain hk hbuf (fun j => rfl) ⟨thr, hthreads, hphase⟩, hstop0⟩
   | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       have hstoppednone : s.stopped S.genericOs 0 thr = none := by
