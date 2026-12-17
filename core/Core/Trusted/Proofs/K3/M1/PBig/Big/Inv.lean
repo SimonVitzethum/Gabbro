@@ -47,7 +47,7 @@ def PBigFailAt (q : Nat) (u : CSys) : Prop :=
     q = pBigBase + 130) →
     ((u.ctl 0).reg 8 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∨
     ((u.ctl 0).reg 8 = 1 ∧ CapLive u.ref ((u.ctl 0).cap 1) .key 3)) ∧
-  ((q = pBigBase + 9 ∨ q = pBigBase + 10) →
+  ((q = pBigBase + 9 ∨ q = pBigBase + 10 ∨ q = pBigBase + 11) →
     ((u.ctl 0).reg 8 = 0 ∧ (u.ctl 0).cap 2 = noCap) ∨
     ((u.ctl 0).reg 8 = 1 ∧ CapLive u.ref ((u.ctl 0).cap 2) .nonce 0)) ∧
   ((q = pBigBase + 12 ∨ q = pBigBase + 13 ∨ q = pBigBase + 20) →
