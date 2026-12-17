@@ -128,7 +128,7 @@ theorem obl_k83 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨(t.atJoin (M.code p_big).joinAt).cap 1, (t.atJoin (M.code p_big).joinAt).cap 4,
-          dur (.ctEq 6 1 4), fa, fb, rfl⟩))))))))))))))))), ?_⟩
+          dur (.ctEq 6 1 4), fa, fb, rfl⟩))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
