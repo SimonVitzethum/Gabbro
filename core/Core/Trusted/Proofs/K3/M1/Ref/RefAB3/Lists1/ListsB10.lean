@@ -148,7 +148,7 @@ theorem rB2_wellFormed : WellFormedText rB2 :=
     rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The free event of the temporal refuter: the empty handle at duration `1`. -/
-def freeEvB2 : Ev := .free 0 noHandle 1
+def freeEvB2 : Ev := .free 0 noHandle 1 0
 
 /-- The execution of the free of `rB2`. -/
 def xFreeB2 : Execution := Execution.ofList [freeEvB2, tickEvN, touchEvN] (fun _ => 0) none
