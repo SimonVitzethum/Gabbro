@@ -59,7 +59,8 @@ theorem readsAnswerSinceCrash_snoc {s : List Ev} {e : Ev}
     or the run end ends it suspended, and the jump's touch closes it. Continued by `ihmain`. -/
 theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      phaseOf s = .p0 → Path (MB0 h) (fun _ _ => True) s ls' t →
+      phaseOf s = .p0 → readsAnswerSinceCrash s 0 = false →
+      Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
         (MB0 h).equiv t' t ∧ Hoist (MB0 h) obs (ls'.filter (MB0 h).shown)) :
     ∀ (ls : List (Option (MB0 h).Label)) {s0 s t : List Ev} {φ : BPhaseL}
@@ -426,11 +427,11 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           rw [List.length_cons] at hlen
           omega
         have ihmain : ∀ (ls'' : List (Option (MB0 h).Label)) {s' t' : List Ev},
-            ls''.length < N → phaseOf s' = .p0 →
+            ls''.length < N → phaseOf s' = .p0 → readsAnswerSinceCrash s' 0 = false →
             Path (MB0 h) (fun _ _ => True) s' ls'' t' →
             ∃ t'' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t'') [] s' obs t'' ∧
               (MB0 h).equiv t'' t' ∧ Hoist (MB0 h) obs (ls''.filter (MB0 h).shown) :=
-          fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hp''
+          fun ls'' _ _ hlt hu'' hrc'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hrc'' hp''
         have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
             (MB0 h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           intro ev hform hof

@@ -204,8 +204,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         exact ((hform i _ hev1).2.2.1 c1 l rfl).elim
       · obtain ⟨c1, c2, pp, hev1, -⟩ := hmark
         exact ((hform i _ hev1).2.2.2.2.1 c1 pp rfl).elim
-      · obtain ⟨c1, dd, hh, aa, e, hev1, -⟩ := hgrant
-        exact ((hform i _ hev1).2.2.2.2.2.2.1 c1 dd hh aa rfl).elim
+      · obtain ⟨c1, dd, hh, aa, shp, e, hev1, -⟩ := hgrant
+        exact ((hform i _ hev1).2.2.2.2.2.2.1 c1 dd hh aa shp rfl).elim
       · obtain ⟨⟨e, hev1⟩, hev2⟩ := hcrashin
         have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
           rintro ⟨rfl, rfl⟩
@@ -217,8 +217,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨ea', hyeva⟩, ?_⟩)))⟩))
         rw [hσj]
         exact hyevj
-      · obtain ⟨c1, dd, hh, e, hev1, -⟩ := hshare
-        exact ((hform i _ hev1).2.2.2.2.2.2.2.1 c1 dd hh rfl).elim
+      · obtain ⟨c1, dd, hh, shp, e, hev1, -⟩ := hshare
+        exact ((hform i _ hev1).2.2.2.2.2.2.2.1 c1 dd hh shp rfl).elim
       · obtain ⟨c1, hh, dd, _, _, _, _, _, _, _, _, _, _, _, _, _, hev1, -⟩ := hfree
         exact ((hform i _ hev1).2.2.2.2.2.2.2.2.1 c1 hh dd _ rfl).elim
       · obtain ⟨c1, qq, mm, hev1, -⟩ := hask
@@ -278,7 +278,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           rintro ⟨rfl, rfl⟩
           rw [ht_ev] at hevpre
           cases hevpre
-        rcases hdisj with ⟨hctxe, hofe⟩ | ⟨c1, hh, aa, rfl⟩ | ⟨c1, hh, rfl⟩
+        rcases hdisj with ⟨hctxe, hofe⟩ | ⟨c1, hh, aa, shp, rfl⟩ | ⟨c1, hh, shp, rfl⟩
         · obtain ⟨ea', hyeva, hu1, hctxa, hofa⟩ := hσev_some heve
           obtain ⟨eb', hyevb, hu2, hctxb, hofb⟩ := hσev_some hevpre
           have heb' : eb' = .preempt c0 c' hs := untimed_preempt_swap hu2
