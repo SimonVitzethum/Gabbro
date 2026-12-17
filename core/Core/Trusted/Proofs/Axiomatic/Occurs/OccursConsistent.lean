@@ -260,7 +260,7 @@ theorem occursNoLeak : NoLeak occursX := by
       interval_cases w <;> cases hw
       have hb1 : Hb occursX 30 32 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
       have hb2 : Hb occursX 32 49 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
-      exact Or.inr ⟨32, hb1, hb2, rfl⟩
+      exact Or.inr ⟨32, 5, rfl, hb1, hb2⟩
   · intro i c₀ c hsx l r hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
