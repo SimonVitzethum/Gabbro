@@ -122,7 +122,7 @@ theorem allocCases : ∀ i c b s g o l k p d ly shp,
       (i = 5 ∧ b = 164 ∧ k = .data ∧ p = 0) ∨ (i = 6 ∧ b = 180 ∧ k = .data ∧ p = 0) ∨
       (i = 7 ∧ b = 196 ∧ k = .data ∧ p = 0) ∨ (i = 8 ∧ b = 212 ∧ k = .data ∧ p = 0) ∨
       (i = 9 ∧ b = 300 ∧ k = .key ∧ p = 5) ∨ (i = 10 ∧ b = 500 ∧ k = .data ∧ p = 0)) := by
-  intro i c b s g o l k p d ly h
+  intro i c b s g o l k p d ly shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
@@ -180,7 +180,7 @@ theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
 
 theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
     i = 20 ∧ c = 0 ∧ h = occursHf ∧ d = 0 := by
-  intro i c h d h
+  intro i c h d shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
 

@@ -133,8 +133,11 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
     rw [after_succ _ run hτlt]
     show (Step.apply ((State.empty dom dR).after (run.take τ)) run[τ]).shapeLab =
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt (τ + 1)
+    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ =
+        some (readStep ((State.empty dom dR).after (run.take τ))
+          (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) := hev
     unfold Execution.shapeAt
-    rw [hev]
+    rw [hev']
     cases hstep : run[τ] with
     | alloc c base size label kind purpose dur layout exec shp =>
       rw [hstep]
