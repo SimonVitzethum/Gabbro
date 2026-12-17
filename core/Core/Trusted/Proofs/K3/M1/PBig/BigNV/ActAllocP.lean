@@ -52,7 +52,7 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   · have hexec := @Exec.allocPFail h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
       (h.dur (.allocP k st pg lb pu) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.allocP k st pg lb pu)))
-      u.wallTimeline k st pg lb pu (Or.inl hreg)
+      u.wallTimeline k st pg lb pu
     obtain ⟨v, hstep, hinv, hpcv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hpc109 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec,
