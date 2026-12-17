@@ -40,7 +40,11 @@ theorem k3m1_pEnds_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
     rw [hends] at hmem
     simp only [List.mem_singleton, Prod.mk.injEq] at hmem
     obtain ⟨rfl, rfl, rfl, rfl⟩ := hmem
-    exact le_trans (k3m1_pEnds_endsBoundB hE hrows hvalid honce k) (by norm_num)
+    have h17 : h.freshRandom = true := hrows.1 17 (by
+      rw [pEnds_rowsOf hE]
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
+    exact le_trans (k3m1_pEnds_endsBoundB hE hrows hvalid (honce h17) k) (by norm_num)
   · intro c ht
     have hterm : (M.decl p_ends).terminates c = false :=
       pEnds_declB.2.2.2.2.2.2.2.2.1 c
