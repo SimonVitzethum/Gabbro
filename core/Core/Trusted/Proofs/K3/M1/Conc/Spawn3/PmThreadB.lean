@@ -29,18 +29,18 @@ def PmBInv0 (t : TCtl) : Prop :=
   (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 7) → t.reg 0 = 2) ∧
-  ((t.pc ≠ 2 ∧ t.pc ≠ 3 ∧ t.pc ≠ 4 ∧ t.pc ≠ 5) → t.reg 0 = 0) ∧
-  ((t.owed = none ∧ (t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨
+  ((t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7) → t.reg 0 = 2) ∧
+  ((t.pc ≠ 5 ∧ t.pc ≠ 6 ∧ t.pc ≠ 7 ∧ t.pc ≠ 8) → t.reg 0 = 0) ∧
+  ((t.owed = none ∧ (t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨
       t.pc = 10)) ∨
    (∃ p, t.owed = some p ∧ p.ticked = false ∧
      ((p.ins = .const 0 2 ∧ t.pc = 5) ∨
-      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 9 ∨ t.pc = 10)) ∨
+      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 6 ∨ t.pc = 10)) ∨
       (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .preempt 0 ∧ t.pc = 8) ∨
       (p.ins = .const 0 0 ∧ t.pc = 9))) ∨
    (∃ p, t.owed = some p ∧ p.ticked = true ∧
      ((p.ins = .const 0 2 ∧ t.pc = 5) ∨
-      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 9 ∨ t.pc = 10)) ∨
+      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 6 ∨ t.pc = 10)) ∨
       (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .preempt 0 ∧ t.pc = 8) ∨
       (p.ins = .const 0 0 ∧ t.pc = 9))))
 
@@ -53,10 +53,10 @@ def PmAllowedB0Ev (c : Ctx) (e : Ev) : Prop :=
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
   ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
-    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 7)
+    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)
 
-/-- The starting control of a context entering at `1` keeps `PmBInv0`. -/
-theorem pmBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 1) :
+/-- The starting control of a context entering at `4` keeps `PmBInv0`. -/
+theorem pmBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 4) :
     PmBInv0 (TCtl.init C c) := by
   have hpcinit : (TCtl.init C c).pc = 4 := hentry
   refine ⟨fun _ _ => rfl, ?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
@@ -83,7 +83,7 @@ theorem pmBInv0_atJoin_ctlLab {C : Code} {t : TCtl} (ht : PmBInv0 t) :
 /-- Register `0` of a `PmBInv0` control at the send, spawn and preempt addresses
     holds `2`. -/
 theorem pmBInv0_reg_two {t : TCtl} (ht : PmBInv0 t)
-    (hpc : t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 7) : t.reg 0 = 2 ∧ t.lab 0 = 0 := by
+    (hpc : t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7) : t.reg 0 = 2 ∧ t.lab 0 = 0 := by
   obtain ⟨-, hlab, -, -, -, -, -, -, hreg2, -, -⟩ := ht
   refine ⟨hreg2 hpc, ?_⟩
   rw [hlab 0]
@@ -92,7 +92,7 @@ theorem pmBInv0_reg_two {t : TCtl} (ht : PmBInv0 t)
 /-- Register `0` of a `PmBInv0` control away from the value-`2` addresses and the
     preempt result holds `0`, at label `0`. -/
 theorem pmBInv0_reg_zero {t : TCtl} (ht : PmBInv0 t)
-    (hpc : t.pc ≠ 2 ∧ t.pc ≠ 3 ∧ t.pc ≠ 4 ∧ t.pc ≠ 5) : t.reg 0 = 0 ∧ t.lab 0 = 0 := by
+    (hpc : t.pc ≠ 5 ∧ t.pc ≠ 6 ∧ t.pc ≠ 7 ∧ t.pc ≠ 8) : t.reg 0 = 0 ∧ t.lab 0 = 0 := by
   obtain ⟨-, hlab, -, -, -, -, -, -, -, hreg0, -⟩ := ht
   refine ⟨hreg0 hpc, ?_⟩
   rw [hlab 0]
@@ -100,7 +100,7 @@ theorem pmBInv0_reg_zero {t : TCtl} (ht : PmBInv0 t)
 
 /-- Thread classification for the context-`0` shape of `p_preempt` (`pm_thread0_class`). -/
 theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
-    (hentry : ∀ c, c ≠ 2 → C.entry c = 1) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
+    (hentry : ∀ c, c ≠ 2 → C.entry c = 4) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     {c : Ctx} (hc2 : c ≠ 2) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → PmBInv0 t →
       ∀ p ∈ evs, PmAllowedB0Ev c p.2 := by
