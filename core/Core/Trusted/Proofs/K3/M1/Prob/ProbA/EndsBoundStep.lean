@@ -205,8 +205,8 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             cases hCStep with
             | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
               rw [hpc, ends_instr_elab] at hinstr2
-              simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
-                show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
+              simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
+                show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega,
                 ↓reduceIte, Option.some.injEq] at hinstr2
               subst hinstr2
               cases hexec2
