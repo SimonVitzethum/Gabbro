@@ -76,7 +76,7 @@ theorem sjBInv0_atJoin_ctlLab {C : Code} {t : TCtl} (ht : SjBInv0 t) :
   simp only [TCtl.ctlLab, sjBInv0_atJoin_ctl ht, List.foldl_nil]
 
 /-- A `SjBInv0` control never stands at the `stop` of context `1`. -/
-theorem sjBInv0_pc_ne8 {t : TCtl} (ht : SjBInv0 t) : t.pc ≠ 8 := by
+theorem sjBInv0_pc_ne11 {t : TCtl} (ht : SjBInv0 t) : t.pc ≠ 11 := by
   obtain ⟨-, -, -, -, -, -, -, -, howed⟩ := ht
   intro h8
   rcases howed with ⟨-, h⟩ | ⟨qd, -, -, h⟩ | ⟨qd, -, -, h⟩
@@ -87,7 +87,7 @@ theorem sjBInv0_pc_ne8 {t : TCtl} (ht : SjBInv0 t) : t.pc ≠ 8 := by
 /-- The register file of a `SjBInv0` control standing at a value-`1` address: register `0`
     holds `1` and every other register is zero. -/
 theorem sjBInv0_reg_one {t : TCtl} (ht : SjBInv0 t)
-    (hpc : t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨ t.pc = 13 ∨ t.pc = 15 ∨
+    (hpc : t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 12 ∨
       t.pc = 13) :
     (∀ r, t.reg r = if r = 0 then 1 else 0) ∧ t.reg 0 = 1 ∧ t.lab 0 = 0 := by
   obtain ⟨hreg, hlab, -⟩ := ht
@@ -101,11 +101,11 @@ theorem sjBInv0_reg_one {t : TCtl} (ht : SjBInv0 t)
   · rw [hreg 0, if_pos ⟨rfl, hpc⟩]
 
 /-- Thread classification for the context-`0` shape of `p_spawnjoin` (`sj_thread0_class`):
-    by induction on the thread derivation, every event of a context entering at `1` whose
+    by induction on the thread derivation, every event of a context entering at `4` whose
     control keeps `SjBInv0` is allowed, under hardware whose registers do not fault. The
-    `stop` at address `8` never stands at a `SjBInv0` control. -/
+    `stop` at address `11` never stands at a `SjBInv0` control. -/
 theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
-    (hentry : ∀ c, c ≠ 1 → C.entry c = 1) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
+    (hentry : ∀ c, c ≠ 1 → C.entry c = 4) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     {c : Ctx} (hc1 : c ≠ 1) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → SjBInv0 t →
       ∀ p ∈ evs, SjAllowedB0Ev c p.2 := by
@@ -469,13 +469,13 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
     have hpc8 : t.pc = 11 := by
       rcases hInstr t.pc .stop hins with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
         ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> first | exact h | cases h
-    exact (sjBInv0_pc_ne8 ht hpc8).elim
+    exact (sjBInv0_pc_ne11 ht hpc8).elim
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro ht q _
     have hpc8 : t.pc = 11 := by
       rcases hInstr t.pc .stop hins with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
         ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> first | exact h | cases h
-    exact (sjBInv0_pc_ne8 ht hpc8).elim
+    exact (sjBInv0_pc_ne11 ht hpc8).elim
   | @answer t i m evs _ ih =>
     intro ht q hq
     simp only [List.mem_cons] at hq
