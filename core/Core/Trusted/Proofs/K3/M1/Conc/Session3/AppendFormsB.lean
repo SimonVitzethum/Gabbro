@@ -50,7 +50,7 @@ theorem sessB_not_access {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : Eve
 
 /-- A classified session event is no allocation. -/
 theorem sessB_not_alloc {e : Ev} (h : SessBEventForm e) {c b s g o l p du : Nat}
-    {k : CellKind} {ly : Nat → Option (Nat × Nat)} : e ≠ .alloc c b s g o l k p du ly := by
+    {k : CellKind} {ly : Nat → Option (Nat × Nat)} {shp : Nat} : e ≠ .alloc c b s g o l k p du ly shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
@@ -186,7 +186,7 @@ theorem sessB_forms_mca {evs : List Ev} {dom : Ctx → Nat}
 theorem sessB_forms_runtime {evs : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} (hforms : ∀ e ∈ evs, SessBEventForm e) :
     Runtime (Execution.ofList evs dom dur) := by
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) →
       False :=
