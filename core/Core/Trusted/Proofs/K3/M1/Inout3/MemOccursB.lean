@@ -65,7 +65,7 @@ theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
               d2 cell2 w2 false)] =
         emitted CEv.emit [some (.act 0 none false d1 cell1 w1 false)] ++
           CEv.emit (some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2
-            (fun _ => some (0, 1)) false))
+            (fun _ => some (0, 1)) false 0))
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false)) := rfl
