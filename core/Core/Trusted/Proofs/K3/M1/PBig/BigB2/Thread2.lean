@@ -135,44 +135,11 @@ theorem succ_pc_value {x : Execution} {hashf : Nat → Nat → Nat} {c n : Nat} 
   | pick k i => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
   | flushTiming => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
 
-theorem hj_test1 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
-    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
-  rcases hj with hj | ⟨r, hj⟩
-  · cases hj
-  · cases hj
-theorem hj_test2 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
-    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
-  rcases hj with hj | ⟨r, hj⟩
-  · injection hj
-  · injection hj
-theorem hj_test3 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
-    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
-  rcases hj with hj | ⟨r, hj⟩
-  · simp only [reduceCtorEq] at hj
-  · simp only [reduceCtorEq] at hj
-theorem hj_test4 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
-    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
-  rcases hj with hj | ⟨r, hj⟩
-  · simp only [↓reduceCtorEq] at hj
-  · simp only [↓reduceCtorEq] at hj
 
-theorem hj_test5 {nv : Nat} (h : nv = 3 ∨ nv = 20) (h2 : nv + 1 = nv + 1)
-    (hj : Instr.const 5 1 = Instr.jump nv ∨
-    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
-  rcases hj with hj | ⟨r, hj⟩
-  · cases hj
-  · cases hj
-theorem hj_test6 {nv : Nat} (h : nv = 3 ∨ nv = 20) (h2 : nv + 1 = nv + 1)
-    (hj : Instr.const 5 1 = Instr.jump nv ∨
-    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
-  rcases hj with hj | ⟨r, hj⟩
-  · simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj
-  · simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj
-theorem hj_test7 {nv : Nat} (h : nv = 3 ∨ nv = 20) (h2 : nv + 1 = nv + 1)
-    (hj : Instr.const 5 1 = Instr.jump nv ∨
-    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
-  rcases hj with hj | ⟨r, hj⟩
-  · simp only [reduceCtorEq] at hj
-  · simp only [reduceCtorEq] at hj
+
+
+
+
+
 
 end Gabbro.Core.Goal.M1.BigB
