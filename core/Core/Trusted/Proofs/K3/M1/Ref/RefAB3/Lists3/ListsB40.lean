@@ -227,7 +227,7 @@ theorem rB14_joinAt3 : (elaborateText rB14).joinAt 3 = some 9 := by
 /-- The store event of the race refuter: a non-atomic
     write of `0` through the allocated handle, citing no answer. -/
 def storeEvB14C0 : Ev :=
-  .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 1 <<< 64⟩ none 1
+  .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
 
 /-- The second store event of the race refuter: context `1` writes
     the same word through the empty handle, citing no answer. -/
