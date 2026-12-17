@@ -250,6 +250,27 @@ theorem bSeg_threads {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
   · exact callState_threads0 (Or.inr hrax11)
   · rfl
 
+/-- The stopping list is unchanged along the `p_sessB` loop segment: only the two calls of the
+    segment signal no thread (the generic host stops only call `8`). -/
+theorem bSegStateAt_stopping {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
+    (h0 : BLoopThreadInv t0) :
+    ∀ j, j ≤ 13 → (bSegStateAt hw s0 t0 j).stopping = s0.stopping := by
+  have hreg := bSegThreadAt_regs (hw := hw) h0
+  have hrax4 : (bSegT2w t0).reg .rax = 0 := (hreg 4 (by omega)).1
+  have hrax11 : (bSegT9 hw t0).reg .rax = 1 := by
+    show (bSegThreadAt hw t0 11).reg .rax = 1
+    simpa using (hreg 11 (by omega)).1
+  have hword1 : (1 : Nat) % S.wordMod = 1 :=
+    Nat.mod_eq_of_lt (by rw [S.wordMod]; omega)
+  have h18 : ¬ ((1 : Nat) = 8) := by omega
+  have h08 : ¬ ((0 : Nat) = 8) := by omega
+  intro j hj
+  interval_cases j <;>
+    simp only [bSegStateAt, bSegS12, bSegS11, bSegS10, bSegS9, bSegS8, bSegS7, bSegS6, bSegS5,
+      bSegS4offer, bSegT9, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next,
+      S.Thread.set, S.word, ↓reduceIte, reduceCtorEq, hrax4, hrax11, hword1, Nat.zero_mod, h18,
+      h08]
+
 /-- Each step of the `p_sessB` loop segment is a step on S. -/
 theorem bSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     (hfB : M.srules.forms p_sessB = [p_sessB])
