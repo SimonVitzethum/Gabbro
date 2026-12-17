@@ -43,7 +43,9 @@ theorem noCap_not_capLive {s : State} {kind : Kind} {purpose : Nat} :
     ¬ CapLive s noCap kind purpose := by
   intro hcap
   have hw : noCap.write = true := hcap.2.1
-  simp only [noCap] at hw
+  have hfalse : noCap.write = false := rfl
+  rw [hfalse] at hw
+  cases hw
 
 /-- An outside write access puts its value at `ev.loc` in the successor state. -/
 theorem envAccess_word {s : State} {cap : Cap} {ev : Event} {a : Option Msg}
@@ -51,7 +53,9 @@ theorem envAccess_word {s : State} {cap : Cap} {ev : Event} {a : Option Msg}
     (Step.apply s (.access 1 cap ev a dur)).word ev.loc = ev.value := by
   simp only [Step.apply]
   rw [hk]
-  simp only [AccessKind.writes, updAtSelf]
+  simp only [AccessKind.writes]
+  rw [if_pos rfl]
+  exact updAtSelf _ _ _
 
 /-- An outside write to a handle word that held `7` destroys that word fact. -/
 theorem envAccess_breaks_seven {u : CSys} {cap : Cap} {ev : Event} {a : Option Msg}
@@ -75,6 +79,7 @@ theorem pBigInv_envAccess {u : CSys} (hu : PBigInv u) {cap : Cap} {ev : Event}
     simp only [Step.apply]
     rw [hk]
     simp only [AccessKind.writes]
+    rw [if_pos rfl]
     exact updAtOther _ _ hl
   refine ⟨hu.started, hu.ended, hu.pcRange, hu.dom, hu.startDom, hu.cells, hu.disjoint,
     hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1,
@@ -93,17 +98,15 @@ theorem envAlloc_cell {s : State} {size : Nat} :
     ∃ cell, (Step.apply s (.alloc 1 0 size 0 .data 0 0 (rawLayout size) false)).cells 0 =
         some cell ∧
       cell.size = size ∧ cell.state = .live ∧ cell.label = 0 ∧ cell.exec = false := by
-  refine ⟨{ size := size, owner := s.dom 1,
-      gen := (s.cells 0).elim 0 (fun cell => cell.gen + 1), label := 0, kind := .data,
-      purpose := 0, state := .live, layout := rawLayout size, exec := false },
-    ?_, rfl, rfl, rfl, rfl⟩
+  refine ⟨⟨size, s.dom 1, (s.cells 0).elim 0 (fun cell => cell.gen + 1), 0, .data, 0,
+      .live, rawLayout size, false⟩, ?_, rfl, rfl, rfl, rfl⟩
   simp only [Step.apply, updAtSelf]
 
 /-- The creator field records context `1` for a cell allocated over an empty base. -/
 theorem envAlloc_creator {s : State} (h0 : s.cells 0 = none) {size : Nat} :
     (Step.apply s (.alloc 1 0 size 0 .data 0 0 (rawLayout size) false)).creator 0 0 = 1 := by
   simp only [Step.apply, h0]
-  exact if_pos ⟨rfl, rfl⟩
+  exact if_pos trivial
 
 /-- After an outside allocation of more than `512` words at base `0`, the `cells` field
     of `PBigInv` (every cell at most `512` words) fails, whatever the rest of the state. -/
@@ -143,7 +146,8 @@ theorem envAlloc_huge_outsideStep {M : CodeModel} (hM : M.elaborate = elaborateT
     rw [hinit] at hb
     cases hb
   · simp only [Nat.zero_mod]
-  · rw [hpw, show (2 ^ 64 : Nat) = 2 ^ 55 * 512 by ring]
+  · rw [hpw, show (2 ^ 64 : Nat) = 2 ^ 55 * 512 by
+      rw [show (64 : Nat) = 55 + 9 from rfl, pow_add]]
     exact Nat.mul_mod_right _ _
 
 /-- From the initial state of `p_big`, the legal whole-word outside allocation above
@@ -156,7 +160,8 @@ theorem pBigInv_init_envAlloc_huge {M : CodeModel} (hM : M.elaborate = elaborate
         (.alloc 1 0 (2 ^ 64) 0 .data 0 0 (rawLayout (2 ^ 64)) false), (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ := by
   have h512 : 512 < 2 ^ 64 := by
-    rw [show (2 ^ 64 : Nat) = 512 * 2 ^ 55 by ring]
+    rw [show (2 ^ 64 : Nat) = 512 * 2 ^ 55 by
+      rw [show (64 : Nat) = 9 + 55 from rfl, pow_add]]
     have hpos : 0 < 2 ^ 55 := pow_pos (by omega) 55
     omega
   exact ⟨envAlloc_huge_outsideStep hM hpw, not_pBigInv_envAlloc h512⟩
@@ -174,7 +179,7 @@ theorem exec_allocFail_of_cover {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : N
       ((l.withCap 1 noCap).withCapLab 1 (joinLabel (l.lab 0) l.ctlLab)) := by
   apply Exec.allocFail
   refine Or.inr (fun hbase => ?_)
-  obtain ⟨_, hdisj, _, hfit, _⟩ := hbase
+  obtain ⟨_, _, hdisj, _, hfit, _⟩ := hbase
   have h := hdisj 0 cell hcell hlive
   rw [hsize] at h
   omega
@@ -187,7 +192,7 @@ theorem allocFail_cap1 {l : Ctl} {x : Nat} :
     `capLive1` clause of `PBigInv` at program counters `pBigBase + 6` to
     `pBigBase + 10` (and every clause reading it) cannot hold of the successor. -/
 theorem allocFail_not_capLive {s : State} {ctl : Ctl} {x : Nat} :
-    ¬ CapLive s ((ctl.withCap 1 noCap).withCapLab 1 x).cap 1 .key 3 := by
+    ¬ CapLive s (((ctl.withCap 1 noCap).withCapLab 1 x).cap 1) .key 3 := by
   rw [allocFail_cap1]
   exact noCap_not_capLive
 
@@ -201,6 +206,7 @@ theorem pBig_instr_alloc5 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     exact h1
   have hh := pBig_instr_at hM hs
   simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
+  rw [pBig_code_eq hM]
   exact hh
 
 /-- Without confinement of context `1`, an outside write access is a legal
