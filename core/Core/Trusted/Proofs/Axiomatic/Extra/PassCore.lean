@@ -20,16 +20,16 @@ def hShB : Handle := ⟨0, 0, true⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsShB : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .share 1 0 hShB]
+def evsShB : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 1 0 hShB]
 
 /-- The run for hygiene independence. -/
 def xShB : Execution := Execution.ofList evsShB (fun _ => 0)
 
 /-- Every event of the unheld share run is one of its two list entries. -/
 theorem xShB_cases : ∀ i (e : Ev), xShB.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .share 1 0 hShB) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .share 1 0 hShB) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .share 1 0 hShB] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 1 0 hShB] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -39,7 +39,7 @@ theorem xShB_cases : ∀ i (e : Ev), xShB.event i = some e →
 
 /-- Membership in the share list is one of the two entries. -/
 theorem xShB_mem_cases : ∀ {e : Ev}, e ∈ evsShB →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .share 1 0 hShB := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .share 1 0 hShB := by
   intro e he
   simp only [evsShB, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -249,6 +249,6 @@ def hGr : Handle := ⟨0, 0, true⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsGr : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)), .grant 0 3 hGr none]
+def evsGr : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .grant 0 3 hGr none]
 
 end Gabbro.Core.Axiomatic

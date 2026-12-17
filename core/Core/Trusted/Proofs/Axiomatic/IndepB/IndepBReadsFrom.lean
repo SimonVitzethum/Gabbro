@@ -25,16 +25,16 @@ def hRf : Handle := ⟨0, 0, true⟩
 def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a data allocation, then a read naming it as its write. -/
-def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .access hRf eRf none 0]
+def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .access hRf eRf none 0]
 
 /-- The run for hygiene independence. -/
 def xRf : Execution := Execution.ofList evsRf (fun _ => 0)
 
 /-- Every event of the reads-from run is one of its two list entries. -/
 theorem xRf_cases : ∀ i (e : Ev), xRf.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .access hRf eRf none 0) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .access hRf eRf none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .access hRf eRf none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .access hRf eRf none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -44,7 +44,7 @@ theorem xRf_cases : ∀ i (e : Ev), xRf.event i = some e →
 
 /-- Membership in the reads-from list is one of the two entries. -/
 theorem xRf_mem_cases : ∀ {e : Ev}, e ∈ evsRf →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .access hRf eRf none 0 := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hRf eRf none 0 := by
   intro e he
   simp only [evsRf, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -305,11 +305,11 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
   intro h
   rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, _, hv⟩ | ⟨_, hf, _⟩
   rotate_right
-  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) := rfl
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     have hf' : xRf.event 0 = _ := hf
     rw [h0'] at hf'
     cases hf'
-  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) := rfl
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [h0'] at h0
     cases h0
   · exact absurd (hv rfl) (by decide)
