@@ -13,7 +13,7 @@ open Gabbro.Core.Goal
 theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 74)
+    (hpc : (u.ctl 0).pc = pBigBase + 105)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -22,10 +22,10 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[74]? = some (.const (.num 3) 1) := by
-    rw [pBigS_share (show (3 : Nat) < 5 by omega)]
+  have hs : pBigS[105]? = some (.const (.num 3) 1) := by
+    rw [pBigS_share (show (5 : Nat) < 7 by omega)]
     simp only [pBigShareSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 74) = some (.const 3 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 105) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -37,12 +37,12 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_eq_zero_of_all_zero
+  · exact ctlLab_mem_of_mem
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
     omega
-  · refine pBigPhase_intro (q := pBigBase + 75) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 106) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -73,7 +73,7 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 75)
+    (hpc : (u.ctl 0).pc = pBigBase + 106)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -82,10 +82,10 @@ theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[75]? = some (.revoke (.num 1)) := by
-    rw [pBigS_share (show (4 : Nat) < 5 by omega)]
+  have hs : pBigS[106]? = some (.revoke (.num 1)) := by
+    rw [pBigS_share (show (6 : Nat) < 7 by omega)]
     simp only [pBigShareSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 75) = some (.revoke 1) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 106) = some (.revoke 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -102,7 +102,7 @@ theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       p_big)).cap 1))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := pBigBase + 76) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 107) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -125,19 +125,19 @@ theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact fun h => absurd h (by omega)
     · intro x hx cell hcell
       exact strict_map_transfer (ns := .quarantined)
-        (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (pBigBase + 76 = pBigBase + 9 ∨
-        pBigBase + 76 = pBigBase + 10))
+        (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (pBigBase + 107 = pBigBase + 15 ∨
+        pBigBase + 107 = pBigBase + 16))
         (fun b => rfl) (fun h => by cases h) hu.noncesStrict
         (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · intro x hx cell hcell
       exact strict_map_transfer (ns := .quarantined)
         (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-          (pBigBase + 76 = pBigBase + 9 ∨ pBigBase + 76 = pBigBase + 10 ∨ pBigBase + 76 = pBigBase + 94))
+          (pBigBase + 107 = pBigBase + 15 ∨ pBigBase + 107 = pBigBase + 16 ∨ pBigBase + 107 = pBigBase + 133))
         (fun b => rfl) (fun h => by cases h) hu.keysUsedStrict
         (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · intro x hx cell hcell
       exact strict_map_transfer (ns := .quarantined)
-        (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ pBigBase + 76 = pBigBase + 94)
+        (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ pBigBase + 107 = pBigBase + 133)
         (fun b => rfl) (fun h => by cases h) hu.keysOnceStrict
         (fun x _ hPx => absurd hPx.2 (by omega)) hx hcell
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
@@ -156,7 +156,7 @@ theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
 theorem act_share {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 71 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 75)
+    (hpc : pBigBase + 100 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 106)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l)
     (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512) :

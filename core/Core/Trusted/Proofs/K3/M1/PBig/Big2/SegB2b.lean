@@ -8,7 +8,7 @@ open Gabbro.Core.Goal
 theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 6)
+    (hpc : (u.ctl 0).pc = pBigBase + 8)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -17,10 +17,10 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[6]? = some (.alloc (.num 2) (.num 0) 0 2 0 false) := by
-    rw [pBigS_cryptoWrap (show (2 : Nat) < 9 by omega)]
+  have hs : pBigS[8]? = some (.alloc (.num 2) (.num 0) 0 2 0 false) := by
+    rw [pBigS_cryptoWrap (show (4 : Nat) < 18 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 6) = some (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 8) = some (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -32,13 +32,13 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     exfalso
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
       refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
-        hpc.le.trans (Nat.le_add_right (pBigBase + 6) 10)⟩)
+        hpc.le.trans (Nat.le_add_right (pBigBase + 8) 10)⟩)
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
     have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := hSuppSz
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
-      have hlen9 : hSuppL.length ≤ pBigBase + 6 := hSuppLen.trans_eq hpc
+      have hlen9 : hSuppL.length ≤ pBigBase + 8 := hSuppLen.trans_eq hpc
       have hlen22 : 2 * hSuppL.length + 2 ≤ 26 := by
-        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 6) + 2 :=
+        calc 2 * hSuppL.length + 2 ≤ 2 * (pBigBase + 8) + 2 :=
               Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen9) 2
           _ ≤ 26 := by rw [pBigBase_eq]; try exact Nat.le_of_ble_eq_true rfl
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 26 * 512 :=
@@ -59,7 +59,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
       refine hu.reg0.2.1 (Or.inl ⟨(Nat.add_le_add_left (by decide) pBigBase).trans hpc.ge,
-        hpc.le.trans (Nat.le_add_right (pBigBase + 6) 10)⟩)
+        hpc.le.trans (Nat.le_add_right (pBigBase + 8) 10)⟩)
     have hcells9 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false))).cells b =
         upd u.ref.cells base (some {
@@ -99,7 +99,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
                 cell0.gen + 1), true⟩).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText
                     p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := pBigBase + 7) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine pBigPhase_intro (q := pBigBase + 11) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
@@ -157,7 +157,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-            (pBigBase + 7 = pBigBase + 9 ∨ pBigBase + 7 = pBigBase + 10))
+            (pBigBase + 11 = pBigBase + 15 ∨ pBigBase + 11 = pBigBase + 16))
           (fun b => hcells9 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => by
             rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
@@ -165,14 +165,14 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
-            (pBigBase + 7 = pBigBase + 9 ∨ pBigBase + 7 = pBigBase + 10 ∨ pBigBase + 7 = pBigBase + 94))
+            (pBigBase + 11 = pBigBase + 15 ∨ pBigBase + 11 = pBigBase + 16 ∨ pBigBase + 11 = pBigBase + 133))
           (fun b => hcells9 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => by
             rw [hpc] at hPx; rcases hPx.2 with h | h | h <;> exact absurd (Nat.add_left_cancel h) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
-          (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ pBigBase + 7 = pBigBase + 94)
+          (pnew := fun x => x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ pBigBase + 11 = pBigBase + 133)
           (fun b => hcells9 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => by rw [hpc] at hPx; exact absurd (Nat.add_left_cancel hPx.2) (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell

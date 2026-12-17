@@ -8,7 +8,7 @@ open Gabbro.Core.Goal
 theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 8)
+    (hpc : (u.ctl 0).pc = pBigBase + 14)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -17,10 +17,10 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[8]? = some (.crypto (.num 1) (some (.num 2)) 3 none) := by
-    rw [pBigS_cryptoWrap (show (4 : Nat) < 9 by omega)]
+  have hs : pBigS[14]? = some (.crypto (.num 1) (some (.num 2)) 3 none) := by
+    rw [pBigS_cryptoWrap (show (10 : Nat) < 18 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 8) = some (.crypto 1 (some 2) 3 none) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 14) = some (.crypto 1 (some 2) 3 none) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -34,7 +34,7 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       p_big)).cap 1) (some ((((u.ctl 0).atJoin (elaborateText p_big)).cap 2).loc)) 3 none d)) (.tick 0 d rd),
       upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := pBigBase + 9) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 15) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -93,7 +93,7 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
 theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 9)
+    (hpc : (u.ctl 0).pc = pBigBase + 15)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -102,10 +102,10 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[9]? = some (.wrap (.num 1) (.num 3)) := by
-    rw [pBigS_cryptoWrap (show (5 : Nat) < 9 by omega)]
+  have hs : pBigS[15]? = some (.wrap (.num 1) (.num 3)) := by
+    rw [pBigS_cryptoWrap (show (11 : Nat) < 18 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 9) = some (.wrap 1 3) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 15) = some (.wrap 1 3) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -118,7 +118,7 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hphase : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText
       p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := pBigBase + 10) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 16) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
