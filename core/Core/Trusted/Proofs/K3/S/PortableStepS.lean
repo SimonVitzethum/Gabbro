@@ -347,7 +347,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       cases hb
     · intro p hp
       exact (List.not_mem_nil hp).elim
-    · rw [hraax, hargs, hview, ← heq.2.2.2.2.1]
+    · rw [hraax, hargs, hview, ← heq.2.2.2.2.1, ← heq.2.2.2.2.2.1]
       exact hans
     · rw [← heq.2.2.2.2.2.2]
       exact hstopn
@@ -401,7 +401,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       exact heq.2.2.1
     · simp only [S.callState, hrng, hrng']
       exact heq.2.2.2.2.1
-    · simp only [S.callState, heq.2.2.2.2.2.1]
+    · simp only [S.callState, hraax, hargs, heq.2.2.2.2.2.1]
     · simp only [S.callState, hstop, hstop']
       exact heq.2.2.2.2.2.2
   · intro rest tr' c
