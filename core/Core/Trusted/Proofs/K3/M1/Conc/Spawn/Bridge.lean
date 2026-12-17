@@ -113,7 +113,7 @@ theorem k3m1_spawnjoin_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText
     have hall : SjAllowedStep (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact (sj_allowed_ne_fault hall hrstep).elim
-  · intro i c base size gen owner label kind purpose dur ly hi _
+  · intro i c base size gen owner label kind purpose dur ly shp hi _
     have hR : (AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit es))[i]? =
         some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
