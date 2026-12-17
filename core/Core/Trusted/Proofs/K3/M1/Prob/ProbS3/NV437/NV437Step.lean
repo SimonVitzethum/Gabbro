@@ -220,7 +220,8 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             (S.lastS os (endsSchedPath M os hw hos 2)).quot,
             (S.lastS os (endsSchedPath M os hw hos 2)).flushing,
             (S.lastS os (endsSchedPath M os hw hos 2)).mapped,
-            (S.lastS os (endsSchedPath M os hw hos 2)).offer⟩ : S.SState))]) =
+            (S.lastS os (endsSchedPath M os hw hos 2)).offer,
+            (S.lastS os (endsSchedPath M os hw hos 2)).hist, (S.lastS os (endsSchedPath M os hw hos 2)).stopping⟩ : S.SState))]) =
         S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos 2) + 1 := by
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
@@ -243,7 +244,8 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (S.lastS os (endsSchedPath M os hw hos 2)).quot,
         (S.lastS os (endsSchedPath M os hw hos 2)).flushing,
         (S.lastS os (endsSchedPath M os hw hos 2)).mapped,
-        (S.lastS os (endsSchedPath M os hw hos 2)).offer⟩ : S.SState)).threads 0 =
+        (S.lastS os (endsSchedPath M os hw hos 2)).offer,
+            (S.lastS os (endsSchedPath M os hw hos 2)).hist, (S.lastS os (endsSchedPath M os hw hos 2)).stopping⟩ : S.SState)).threads 0 =
         some { t with blocked := true } := rfl
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_exec hE hf ht hos hos0 hhw
       hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad htnext
