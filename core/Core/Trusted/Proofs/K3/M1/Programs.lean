@@ -26,10 +26,10 @@ theorem p0_code : ∀ i s, p0Stmts[i]? = some s →
   exact h
 
 /-- The header of `p_det`: the program declares itself deterministic. -/
-def pDetD : List DeclLine := [.deterministic]
+def pDetD : List DeclLine := [.deterministic, .row 7, .row 3, .row 18]
 
-/-- The body of `p_det`: the sending loop, its head at absolute line `1`. -/
-def pDetS : List Stmt := [p0Send, .jump 1]
+/-- The body of `p_det`: the sending loop, its head at absolute line `4`. -/
+def pDetS : List Stmt := [p0Send, .jump 4]
 
 /-- The sending-loop program with a `deterministic` header. -/
 def p_det : String := printTextOf pDetD pDetS
@@ -40,8 +40,7 @@ theorem pDet_ne : pDetD.length + pDetS.length ≠ 0 := by
 theorem pDet_declPrintable : ∀ d ∈ pDetD, DeclPrintable d := by
   intro d hd
   simp only [pDetD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl
-  exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pDet_textOk : ∀ s ∈ pDetS, StmtTextOk s := by
   intro s hs
@@ -55,7 +54,7 @@ theorem pDet_code : ∀ i s, pDetS[i]? = some s →
       some (elaborateStmt (namedRegs p_det) s) :=
   fun i s hs => elaborateText_printTextOf_instr pDet_textOk pDet_ne hs
 
-theorem pDet_text : declLines p_det = pDetD ∧ rowsOfText p_det = [] ∧
+theorem pDet_text : declLines p_det = pDetD ∧ rowsOfText p_det = [7, 3, 18] ∧
     osOfText p_det = 0 ∧ entriesOfText p_det = [] ∧ durableOfText p_det = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_det, declLines_printTextOf pDet_declPrintable pDet_textOk pDet_ne,
@@ -75,10 +74,10 @@ theorem pDet_sites : sitesOf p_det = [[Effect.send]] := by
     lineSites_printStmt_send, lineSites_printStmt_jump]
 
 /-- The header of `p_fault`: one fault per run, at no named point. -/
-def pFaultD : List DeclLine := [.faults 1 none]
+def pFaultD : List DeclLine := [.faults 1 none, .row 7, .row 18]
 
-/-- The body of `p_fault`: the sending loop, its head at absolute line `1`. -/
-def pFaultS : List Stmt := [p0Send, .jump 1]
+/-- The body of `p_fault`: the sending loop, its head at absolute line `3`. -/
+def pFaultS : List Stmt := [p0Send, .jump 3]
 
 /-- The sending-loop program with a `faults` header. -/
 def p_fault : String := printTextOf pFaultD pFaultS
@@ -89,8 +88,7 @@ theorem pFault_ne : pFaultD.length + pFaultS.length ≠ 0 := by
 theorem pFault_declPrintable : ∀ d ∈ pFaultD, DeclPrintable d := by
   intro d hd
   simp only [pFaultD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl
-  exact True.intro
+  rcases hd with rfl | rfl | rfl <;> exact True.intro
 
 theorem pFault_textOk : ∀ s ∈ pFaultS, StmtTextOk s := by
   intro s hs
@@ -104,7 +102,7 @@ theorem pFault_code : ∀ i s, pFaultS[i]? = some s →
       some (elaborateStmt (namedRegs p_fault) s) :=
   fun i s hs => elaborateText_printTextOf_instr pFault_textOk pFault_ne hs
 
-theorem pFault_text : declLines p_fault = pFaultD ∧ rowsOfText p_fault = [] ∧
+theorem pFault_text : declLines p_fault = pFaultD ∧ rowsOfText p_fault = [7, 18] ∧
     osOfText p_fault = 0 ∧ entriesOfText p_fault = [] ∧ durableOfText p_fault = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_fault, declLines_printTextOf pFault_declPrintable pFault_textOk pFault_ne,
@@ -124,10 +122,10 @@ theorem pFault_sites : sitesOf p_fault = [[Effect.send]] := by
     lineSites_printStmt_send, lineSites_printStmt_jump]
 
 /-- The header of `p_share`: context `0` shares its domain `0` with budget `3`. -/
-def pShareD : List DeclLine := [.share 0 3]
+def pShareD : List DeclLine := [.share 0 3, .row 7, .row 3, .row 18]
 
-/-- The body of `p_share`: the sending loop, its head at absolute line `1`. -/
-def pShareS : List Stmt := [p0Send, .jump 1]
+/-- The body of `p_share`: the sending loop, its head at absolute line `4`. -/
+def pShareS : List Stmt := [p0Send, .jump 4]
 
 /-- The sending-loop program with a `share` header. -/
 def p_share : String := printTextOf pShareD pShareS
@@ -138,8 +136,7 @@ theorem pShare_ne : pShareD.length + pShareS.length ≠ 0 := by
 theorem pShare_declPrintable : ∀ d ∈ pShareD, DeclPrintable d := by
   intro d hd
   simp only [pShareD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl
-  exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pShare_textOk : ∀ s ∈ pShareS, StmtTextOk s := by
   intro s hs
@@ -153,7 +150,7 @@ theorem pShare_code : ∀ i s, pShareS[i]? = some s →
       some (elaborateStmt (namedRegs p_share) s) :=
   fun i s hs => elaborateText_printTextOf_instr pShare_textOk pShare_ne hs
 
-theorem pShare_text : declLines p_share = pShareD ∧ rowsOfText p_share = [] ∧
+theorem pShare_text : declLines p_share = pShareD ∧ rowsOfText p_share = [7, 3, 18] ∧
     osOfText p_share = 0 ∧ entriesOfText p_share = [] ∧ durableOfText p_share = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_share, declLines_printTextOf pShare_declPrintable pShare_textOk pShare_ne,
@@ -178,10 +175,10 @@ theorem pShare_sites : sitesOf p_share = [[Effect.send]] := by
     lineSites_printStmt_send, lineSites_printStmt_jump]
 
 /-- The header of `p_secret`: answers to question `0` carry label `1`. -/
-def pSecretD : List DeclLine := [.label 0 1]
+def pSecretD : List DeclLine := [.label 0 1, .row 7, .row 3, .row 18]
 
-/-- The body of `p_secret`: the sending loop, its head at absolute line `1`. -/
-def pSecretS : List Stmt := [p0Send, .jump 1]
+/-- The body of `p_secret`: the sending loop, its head at absolute line `4`. -/
+def pSecretS : List Stmt := [p0Send, .jump 4]
 
 /-- The sending-loop program with a `label` header. -/
 def p_secret : String := printTextOf pSecretD pSecretS
@@ -192,8 +189,7 @@ theorem pSecret_ne : pSecretD.length + pSecretS.length ≠ 0 := by
 theorem pSecret_declPrintable : ∀ d ∈ pSecretD, DeclPrintable d := by
   intro d hd
   simp only [pSecretD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl
-  exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pSecret_textOk : ∀ s ∈ pSecretS, StmtTextOk s := by
   intro s hs
@@ -207,7 +203,7 @@ theorem pSecret_code : ∀ i s, pSecretS[i]? = some s →
       some (elaborateStmt (namedRegs p_secret) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSecret_textOk pSecret_ne hs
 
-theorem pSecret_text : declLines p_secret = pSecretD ∧ rowsOfText p_secret = [] ∧
+theorem pSecret_text : declLines p_secret = pSecretD ∧ rowsOfText p_secret = [7, 3, 18] ∧
     osOfText p_secret = 0 ∧ entriesOfText p_secret = [] ∧ durableOfText p_secret = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_secret, declLines_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne,
@@ -234,10 +230,10 @@ theorem pSecret_sites : sitesOf p_secret = [[Effect.send]] := by
     lineSites_printStmt_send, lineSites_printStmt_jump]
 
 /-- The header of `p_blind`: the blind host contract `1`, domain `0` at level `1`. -/
-def pBlindD : List DeclLine := [.os 1, .level 0 1]
+def pBlindD : List DeclLine := [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18]
 
-/-- The body of `p_blind`: a sending loop whose send carries label `1` on channel `1`, head at line `2`. -/
-def pBlindS : List Stmt := [.send (.num 0) (.num 0) 1 1 false none, .jump 2]
+/-- The body of `p_blind`: a sending loop whose send carries label `1` on channel `1`, head at line `7`. -/
+def pBlindS : List Stmt := [.send (.num 0) (.num 0) 1 1 false none, .jump 7]
 
 /-- The blind sending-loop program. -/
 def p_blind : String := printTextOf pBlindD pBlindS
@@ -248,7 +244,7 @@ theorem pBlind_ne : pBlindD.length + pBlindS.length ≠ 0 := by
 theorem pBlind_declPrintable : ∀ d ∈ pBlindD, DeclPrintable d := by
   intro d hd
   simp only [pBlindD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pBlind_textOk : ∀ s ∈ pBlindS, StmtTextOk s := by
   intro s hs
@@ -262,7 +258,7 @@ theorem pBlind_code : ∀ i s, pBlindS[i]? = some s →
       some (elaborateStmt (namedRegs p_blind) s) :=
   fun i s hs => elaborateText_printTextOf_instr pBlind_textOk pBlind_ne hs
 
-theorem pBlind_text : declLines p_blind = pBlindD ∧ rowsOfText p_blind = [] ∧
+theorem pBlind_text : declLines p_blind = pBlindD ∧ rowsOfText p_blind = [5, 15, 7, 3, 18] ∧
     osOfText p_blind = 1 ∧ entriesOfText p_blind = [] ∧ durableOfText p_blind = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_blind, declLines_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne,
