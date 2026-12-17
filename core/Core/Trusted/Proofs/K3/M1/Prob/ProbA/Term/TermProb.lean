@@ -86,11 +86,11 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       exact absurd hfuel (not_le_of_gt hpos)
     · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some .stop := by
         rw [hpc, term_instr_elab]
-        simp only [show ¬((13 : Nat) = 3) by omega, show ¬((13 : Nat) = 4) by omega,
-          show ¬((13 : Nat) = 5) by omega, show ¬((13 : Nat) = 6) by omega,
-          show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
-          show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
-          show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
+        simp only [show ¬((17 : Nat) = 7) by omega, show ¬((17 : Nat) = 8) by omega,
+          show ¬((17 : Nat) = 9) by omega, show ¬((17 : Nat) = 10) by omega,
+          show ¬((17 : Nat) = 11) by omega, show ¬((17 : Nat) = 12) by omega,
+          show ¬((17 : Nat) = 13) by omega, show ¬((17 : Nat) = 14) by omega,
+          show ¬((17 : Nat) = 15) by omega, show ¬((17 : Nat) = 16) by omega, ↓reduceIte]
       obtain ⟨hstep, -⟩ := term_actChoice_step hf hc hu' hend
       obtain ⟨vv, d, cell, w, rd, hev⟩ := actChoice_stop_event hi
       rw [hev] at hstep
@@ -117,72 +117,72 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact absurd hfuelpos (by simp only [termFuel_pc3 hpc]; omega)
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 3 0) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((4 : Nat) = 3) by omega, ↓reduceIte]
+          simp only [show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 4 10) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega,
+          simp only [show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega,
             ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 5 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega,
-            show ¬((6 : Nat) = 5) by omega, ↓reduceIte]
+          simp only [show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
+            show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
-            show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+          simp only [show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
+            show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
-            show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
-            show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
+          simp only [show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
+            show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
+            show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 13) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega,
-            show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
-            show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
+          simp only [show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
+            show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
+            show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.arith .add 3 3 5) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((10 : Nat) = 3) by omega, show ¬((10 : Nat) = 4) by omega,
-            show ¬((10 : Nat) = 5) by omega, show ¬((10 : Nat) = 6) by omega,
-            show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
-            show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
+          simp only [show ¬((14 : Nat) = 7) by omega, show ¬((14 : Nat) = 8) by omega,
+            show ¬((14 : Nat) = 9) by omega, show ¬((14 : Nat) = 10) by omega,
+            show ¬((14 : Nat) = 11) by omega, show ¬((14 : Nat) = 12) by omega,
+            show ¬((14 : Nat) = 13) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.arith .sub 6 4 3) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((11 : Nat) = 3) by omega, show ¬((11 : Nat) = 4) by omega,
-            show ¬((11 : Nat) = 5) by omega, show ¬((11 : Nat) = 6) by omega,
-            show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
-            show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
+          simp only [show ¬((15 : Nat) = 7) by omega, show ¬((15 : Nat) = 8) by omega,
+            show ¬((15 : Nat) = 9) by omega, show ¬((15 : Nat) = 10) by omega,
+            show ¬((15 : Nat) = 11) by omega, show ¬((15 : Nat) = 12) by omega,
+            show ¬((15 : Nat) = 13) by omega, show ¬((15 : Nat) = 14) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 7) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((12 : Nat) = 3) by omega, show ¬((12 : Nat) = 4) by omega,
-            show ¬((12 : Nat) = 5) by omega, show ¬((12 : Nat) = 6) by omega,
-            show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
-            show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
-            show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
+          simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
+            show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
+            show ¬((16 : Nat) = 11) by omega, show ¬((16 : Nat) = 12) by omega,
+            show ¬((16 : Nat) = 13) by omega, show ¬((16 : Nat) = 14) by omega,
+            show ¬((16 : Nat) = 15) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
@@ -199,7 +199,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         omega
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 3 0) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((4 : Nat) = 3) by omega, ↓reduceIte]
+          simp only [show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = 5 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -209,7 +209,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         omega
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 4 10) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega,
+          simp only [show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega,
             ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = 6 := by
@@ -220,8 +220,8 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         omega
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 5 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega,
-            show ¬((6 : Nat) = 5) by omega, ↓reduceIte]
+          simp only [show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
+            show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = 7 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -235,8 +235,8 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         omega
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
-            show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+          simp only [show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
+            show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = 8 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -254,9 +254,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         exact Nat.lt_succ_self _
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
-            show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
-            show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
+          simp only [show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
+            show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
+            show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = 9 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -274,9 +274,9 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         exact Nat.lt_succ_self _
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 13) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega,
-            show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
-            show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
+          simp only [show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
+            show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
+            show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_term)).reg 2 = (u.ctl 0).reg 2 := rfl
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
@@ -304,10 +304,10 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc =
             some (.arith .add 3 3 5) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((10 : Nat) = 3) by omega, show ¬((10 : Nat) = 4) by omega,
-            show ¬((10 : Nat) = 5) by omega, show ¬((10 : Nat) = 6) by omega,
-            show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
-            show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
+          simp only [show ¬((14 : Nat) = 7) by omega, show ¬((14 : Nat) = 8) by omega,
+            show ¬((14 : Nat) = 9) by omega, show ¬((14 : Nat) = 10) by omega,
+            show ¬((14 : Nat) = 11) by omega, show ¬((14 : Nat) = 12) by omega,
+            show ¬((14 : Nat) = 13) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = 11 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -337,10 +337,10 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc =
             some (.arith .sub 6 4 3) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((11 : Nat) = 3) by omega, show ¬((11 : Nat) = 4) by omega,
-            show ¬((11 : Nat) = 5) by omega, show ¬((11 : Nat) = 6) by omega,
-            show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
-            show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
+          simp only [show ¬((15 : Nat) = 7) by omega, show ¬((15 : Nat) = 8) by omega,
+            show ¬((15 : Nat) = 9) by omega, show ¬((15 : Nat) = 10) by omega,
+            show ¬((15 : Nat) = 11) by omega, show ¬((15 : Nat) = 12) by omega,
+            show ¬((15 : Nat) = 13) by omega, show ¬((15 : Nat) = 14) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = 12 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -354,11 +354,11 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         exact Nat.add_lt_add_right (by omega) _
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 7) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬((12 : Nat) = 3) by omega, show ¬((12 : Nat) = 4) by omega,
-            show ¬((12 : Nat) = 5) by omega, show ¬((12 : Nat) = 6) by omega,
-            show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
-            show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
-            show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
+          simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
+            show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
+            show ¬((16 : Nat) = 11) by omega, show ¬((16 : Nat) = 12) by omega,
+            show ¬((16 : Nat) = 13) by omega, show ¬((16 : Nat) = 14) by omega,
+            show ¬((16 : Nat) = 15) by omega, ↓reduceIte]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_term)).reg 6 = (u.ctl 0).reg 6 := rfl
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
@@ -402,63 +402,63 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           simp only [↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬((4 : Nat) = 3) by omega, ↓reduceIte, Option.some_ne_none,
+          simp only [show ¬((8 : Nat) = 7) by omega, ↓reduceIte, Option.some_ne_none,
             not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega,
+          simp only [show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega,
             ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega,
-            show ¬((6 : Nat) = 5) by omega, ↓reduceIte, Option.some_ne_none,
-            not_false_eq_true]
-          intro hcon; cases hcon
-        · rw [hpc, term_instr_elab]
-          simp only [show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
-            show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
-          intro hcon; cases hcon
-        · rw [hpc, term_instr_elab]
-          simp only [show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
-            show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
-            show ¬((8 : Nat) = 7) by omega, ↓reduceIte, Option.some_ne_none,
-            not_false_eq_true]
-          intro hcon; cases hcon
-        · rw [hpc, term_instr_elab]
-          simp only [show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega,
-            show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
-            show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
-          intro hcon; cases hcon
-        · rw [hpc, term_instr_elab]
-          simp only [show ¬((10 : Nat) = 3) by omega, show ¬((10 : Nat) = 4) by omega,
-            show ¬((10 : Nat) = 5) by omega, show ¬((10 : Nat) = 6) by omega,
-            show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
+          simp only [show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
             show ¬((10 : Nat) = 9) by omega, ↓reduceIte, Option.some_ne_none,
             not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬((11 : Nat) = 3) by omega, show ¬((11 : Nat) = 4) by omega,
-            show ¬((11 : Nat) = 5) by omega, show ¬((11 : Nat) = 6) by omega,
-            show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
+          simp only [show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
             show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte,
             Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬((12 : Nat) = 3) by omega, show ¬((12 : Nat) = 4) by omega,
-            show ¬((12 : Nat) = 5) by omega, show ¬((12 : Nat) = 6) by omega,
-            show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
+          simp only [show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
             show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
             show ¬((12 : Nat) = 11) by omega, ↓reduceIte, Option.some_ne_none,
             not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬((13 : Nat) = 3) by omega, show ¬((13 : Nat) = 4) by omega,
-            show ¬((13 : Nat) = 5) by omega, show ¬((13 : Nat) = 6) by omega,
-            show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
+          simp only [show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
             show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
             show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte,
+            Option.some_ne_none, not_false_eq_true]
+          intro hcon; cases hcon
+        · rw [hpc, term_instr_elab]
+          simp only [show ¬((14 : Nat) = 7) by omega, show ¬((14 : Nat) = 8) by omega,
+            show ¬((14 : Nat) = 9) by omega, show ¬((14 : Nat) = 10) by omega,
+            show ¬((14 : Nat) = 11) by omega, show ¬((14 : Nat) = 12) by omega,
+            show ¬((14 : Nat) = 13) by omega, ↓reduceIte, Option.some_ne_none,
+            not_false_eq_true]
+          intro hcon; cases hcon
+        · rw [hpc, term_instr_elab]
+          simp only [show ¬((15 : Nat) = 7) by omega, show ¬((15 : Nat) = 8) by omega,
+            show ¬((15 : Nat) = 9) by omega, show ¬((15 : Nat) = 10) by omega,
+            show ¬((15 : Nat) = 11) by omega, show ¬((15 : Nat) = 12) by omega,
+            show ¬((15 : Nat) = 13) by omega, show ¬((15 : Nat) = 14) by omega, ↓reduceIte,
+            Option.some_ne_none, not_false_eq_true]
+          intro hcon; cases hcon
+        · rw [hpc, term_instr_elab]
+          simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
+            show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
+            show ¬((16 : Nat) = 11) by omega, show ¬((16 : Nat) = 12) by omega,
+            show ¬((16 : Nat) = 13) by omega, show ¬((16 : Nat) = 14) by omega,
+            show ¬((16 : Nat) = 15) by omega, ↓reduceIte, Option.some_ne_none,
+            not_false_eq_true]
+          intro hcon; cases hcon
+        · rw [hpc, term_instr_elab]
+          simp only [show ¬((17 : Nat) = 7) by omega, show ¬((17 : Nat) = 8) by omega,
+            show ¬((17 : Nat) = 9) by omega, show ¬((17 : Nat) = 10) by omega,
+            show ¬((17 : Nat) = 11) by omega, show ¬((17 : Nat) = 12) by omega,
+            show ¬((17 : Nat) = 13) by omega, show ¬((17 : Nat) = 14) by omega,
+            show ¬((17 : Nat) = 15) by omega, show ¬((17 : Nat) = 16) by omega, ↓reduceIte,
             Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hend12] at hend
