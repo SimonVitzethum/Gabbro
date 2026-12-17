@@ -321,7 +321,7 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
 /-- An instruction cites an answer its context received (an effect with an authority register). -/
-def Instr.citesAnswer : Instr → Bool
+def instrCitesAnswer : Instr → Bool
   | .store _ _ _ _ _ _ (some _) => true
   | .send _ _ _ _ _ (some _) => true
   | .grant _ _ (some _) => true
@@ -343,7 +343,7 @@ noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
   | some (.env (.recv c' _), _) => decide (c' = c ∧ openUnitA code decl hw s c ∧
       ¬ InstrReachReads code (s.ctl c).pc ∧ (∀ r, (s.ctl c).taken r = 0) ∧
       ((s.ref.received.filter fun m => decide (m.1 = c)).length = 0 ∨
-        ∀ pc i, code.instr pc = some i → i.citesAnswer = false))
+        ∀ pc i, code.instr pc = some i → instrCitesAnswer i = false))
   | _ => false
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
