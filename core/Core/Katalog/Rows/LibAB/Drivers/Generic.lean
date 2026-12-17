@@ -17,7 +17,9 @@ public import Core.Katalog.Rows.LibAB.Profile
   times, and checks it before it uses it as a number with a meaning.
 
   `driverSetupProgram` creates the register window of `size` words and shares it with the device context
-  `device`. `driverCommandProgram` writes the command `cmd` to word 0, polls the status word 1 at most
+  `device`: it allocates with a status register and shares only on success (register `14` nonzero), and
+  stops without sharing when the provider refuses the allocation, so the empty handle of a refusal is
+  never shared. `driverCommandProgram` writes the command `cmd` to word 0, polls the status word 1 at most
   `limit` times, reads the result word 2 and accepts it only below `bound`; register 11 ends as `1` for an
   accepted result in register 8 and `0` for a timeout or a rejected answer.
 -/
@@ -28,10 +30,13 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- Create the register window and share it with the device. -/
+/-- Create the register window and share it with the device, only when the allocation succeeded
+    (status register `14` nonzero); on refusal it stops at once and shares nothing. -/
 def driverSetupProgram (size device label : Nat) : List Instr :=
   [ .const 0 0, .const 12 size, .const 13 device,
-    .alloc 0 12 label 0 0 (fun off => if off < size then some (0, 1) else none) false,
+    .allocS 0 14 12 label 0 0 (fun off => if off < size then some (0, 1) else none) false,
+    .branch 14 6,
+    .stop,
     .share 0 13,
     .stop ]
 

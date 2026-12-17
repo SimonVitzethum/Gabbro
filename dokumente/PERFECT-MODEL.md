@@ -458,7 +458,7 @@ theorem gabbro_compose :                        -- programs connected by checked
     ComposeNonEmpty
   ∧ ∀ E₁ E₂ w, Accepted E₁ → Accepted E₂ → Dual E₁ E₂ w → Accepted (E₁ ∥[w] E₂)
 
-theorem gabbro_deterministic :                  -- deterministic parallel blocks (B35)
+theorem gabbro_deterministic :                  -- deterministic parallel blocks (B35); same answers and same allocation outcomes
     DeterministicNonEmpty
   ∧ ∀ a E, Denotes a E → Accepted E → ∀ H₁ H₂ ρ₁ ρ₂, HardwareCore (catalogue E) H₁ → HardwareCore (catalogue E) H₂ →
       Runs E H₁ ρ₁ → Runs E H₂ ρ₂ → SameAnswers ρ₁ ρ₂ →

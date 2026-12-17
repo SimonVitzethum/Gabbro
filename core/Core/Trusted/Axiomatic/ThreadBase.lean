@@ -254,7 +254,7 @@ def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
 /-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
     flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
 def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
-  | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2)
+  | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2) && decide (a.2.2 = b.2.2)
   | _, _ => false
 /-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
     (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner

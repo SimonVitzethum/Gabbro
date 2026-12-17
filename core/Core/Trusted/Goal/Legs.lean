@@ -61,7 +61,8 @@ public import Core.Trusted.Axiomatic.FlowB
   of the same confinement, hash, keyed hash, key store, crashes and kinds of faults (only durations and
   transient behaviour differ), in A and in B (in B unless only the
   new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
-  takes the same course for the same answers, up to renaming the instances allocations receive, on hardware
+  takes the same course for the same answers and the same decisions of the memory provider (allocation
+  outcomes are inputs, as `InputAt` reads them), up to renaming the instances allocations receive, on hardware
   whose registers do not fault, in A and in B (a fault of a register is no answer; a clock reading is an
   answer like any other, so the declaration speaks of runs that read the same clock values); and under every
   valid adversary that lets
