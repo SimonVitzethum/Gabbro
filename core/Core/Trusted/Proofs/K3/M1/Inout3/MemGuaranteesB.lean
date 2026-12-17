@@ -180,28 +180,29 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
   · intro i c l rank lim hi
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
-    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i hh e a d hi
-      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
         ⟨l, heq⟩
       · cases heq
-      · obtain ⟨a2, owner, dd2, ha, halt, hbound, -⟩ :=
+      · cases heq
+      · obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, -⟩ :=
           halloc_before i b g (Or.inr ⟨dd, heq ▸ hi⟩)
         cases heq
-        exact ⟨a2, 0, 512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, halt,
+        exact ⟨a2, 0, 512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, halt,
           Nat.le_refl b, rfl, Nat.zero_lt_one,
           by show b - b + 1 ≤ 512; rw [Nat.sub_self]; exact Nat.succ_le_succ (Nat.zero_le 511),
           fun _ hkk => by cases hkk⟩
-      · obtain ⟨a2, owner, dd2, ha, halt, hbound, -⟩ :=
+      · obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, -⟩ :=
           halloc_before i b g (Or.inl ⟨rf, v, dd, heq ▸ hi⟩)
         cases heq
-        exact ⟨a2, 0, 512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, halt,
+        exact ⟨a2, 0, 512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, halt,
           Nat.le_refl b, rfl, Nat.zero_lt_one,
           by show b - b + 1 ≤ 512; rw [Nat.sub_self]; exact Nat.succ_le_succ (Nat.zero_le 511),
           fun _ hkk => by cases hkk⟩
@@ -224,7 +225,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     rw [hproto ch] at hts
     cases hts
   · intro i e hi
-    rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+    rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ <;>
@@ -232,7 +233,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         | (rw [heq]; exact True.intro)
         | (rw [heq]; intro r hr; rw [hreach 0] at hr; cases hr)
   · intro j c q hj
-    rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+    rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ <;> cases heq
@@ -243,20 +244,20 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     exact (hno_lockAcquire i c l r hi).elim
   · refine ⟨fun i j hh e a d c hh' hi hj _ _ => (hno_erase j c hh' hj).elim, ?_, ?_, ?_⟩
     · intro i j e l _ _ _ _ hi hlm
-      rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
         ⟨l2, heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
     · intro i j e e' l hi _ hwm _
-      rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
         ⟨l2, heq⟩ <;>
         rw [heq] at hwm <;> simp only [Ev.WritesMem] at hwm
     · intro i j e l c hh hi hlm _
-      rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
         ⟨l2, heq⟩ <;>
@@ -265,24 +266,26 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse hout a size owner label kind purpose hcreated
       rcases huse with hu | ⟨d, a2, rfl⟩ | ⟨d, rfl⟩
-      · rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+      · rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
           ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
           ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
           ⟨l, heq⟩
         · rw [heq] at hu
           cases hu
+        · rw [heq] at hu
+          cases hu
         · rw [heq] at hi hu
           obtain ⟨rfl, rfl⟩ := hu
-          obtain ⟨a2, owner2, dd2, ha, halt, hbound, hcrash⟩ :=
+          obtain ⟨a2, owner2, dd2, shp2, ha, halt, hbound, hcrash⟩ :=
             halloc_before i b g (Or.inr ⟨dd, hi⟩)
           have hcreated2 : x.Created a2 b 512 g owner2 0 .data 0 :=
-            ⟨0, dd2, fun _ => some (0, 1), ha⟩
+            ⟨0, dd2, fun _ => some (0, 1), shp2, ha⟩
           have haa : a = a2 := by
             by_contra hne
-            obtain ⟨c1, dur1, ly1, ha1⟩ := hcreated
-            obtain ⟨c2, dur2, ly2, ha2⟩ := hcreated2
+            obtain ⟨c1, dur1, ly1, shp1, ha1⟩ := hcreated
+            obtain ⟨c2, dur2, ly2, shp3, ha2⟩ := hcreated2
             exact hexec0.2.2.1.freshGen a a2 c1 c2 b size 512 g owner owner2 label 0 kind
-              .data purpose 0 dur1 dur2 ly1 ly2 hne ha1 ha2
+              .data purpose 0 dur1 dur2 ly1 ly2 shp1 shp3 hne ha1 ha2
           subst haa
           intro hcb
           obtain ⟨k, hk, hk1, hk2⟩ := hcb
@@ -293,16 +296,16 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
             omega
         · rw [heq] at hi hu
           obtain ⟨rfl, rfl⟩ := hu
-          obtain ⟨a2, owner2, dd2, ha, halt, hbound, hcrash⟩ :=
+          obtain ⟨a2, owner2, dd2, shp2, ha, halt, hbound, hcrash⟩ :=
             halloc_before i b g (Or.inl ⟨rf, v, dd, hi⟩)
           have hcreated2 : x.Created a2 b 512 g owner2 0 .data 0 :=
-            ⟨0, dd2, fun _ => some (0, 1), ha⟩
+            ⟨0, dd2, fun _ => some (0, 1), shp2, ha⟩
           have haa : a = a2 := by
             by_contra hne
-            obtain ⟨c1, dur1, ly1, ha1⟩ := hcreated
-            obtain ⟨c2, dur2, ly2, ha2⟩ := hcreated2
+            obtain ⟨c1, dur1, ly1, shp1, ha1⟩ := hcreated
+            obtain ⟨c2, dur2, ly2, shp3, ha2⟩ := hcreated2
             exact hexec0.2.2.1.freshGen a a2 c1 c2 b size 512 g owner owner2 label 0 kind
-              .data purpose 0 dur1 dur2 ly1 ly2 hne ha1 ha2
+              .data purpose 0 dur1 dur2 ly1 ly2 shp1 shp3 hne ha1 ha2
           subst haa
           intro hcb
           obtain ⟨k, hk, hk1, hk2⟩ := hcb
