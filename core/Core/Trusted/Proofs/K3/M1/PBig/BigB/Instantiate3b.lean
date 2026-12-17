@@ -100,7 +100,7 @@ theorem pBig_instrCases_hi4 {M : CodeModel} (hM : M.elaborate = elaborateText) :
 theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, (M.code p_big).instr pc = some i → PBigInstr pc i := by
   intro pc i hins
-  obtain ⟨hlo, -⟩ := pBig_instr_range hM hins
+  obtain ⟨hlo, hhi⟩ := pBig_instr_range hM hins
   by_cases h1 : pc < pBigBase + 29
   · exact pBig_instrCases_lo1 hM pc i (by omega) h1 hins
   by_cases h2 : pc < pBigBase + 52
@@ -118,53 +118,56 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
   · exact pBig_instrCases_hi4 hM pc i (by omega) (by omega) hins
 
 /-- The facts bundle at `p_big` for a code model whose elaboration is the
+/-- The facts bundle at `p_big` for a code model whose elaboration is the
     reference elaboration. -/
 theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText) :
     PBigFacts M := by
   obtain ⟨ho, hq, hp, hr, hb, hm, hl, hrec, hcd, hf, hd, hs, -, hc, -, -, hdom, hdur, -⟩ :=
     pBig_declAt
+  have hmac : ∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu) := by
+    have hs : pBigS[132]? = some (.mac (.num 6) (.num 1) (.num 2) 3) := by
+      rw [pBigS_mac (show (5 : Nat) < 7 by omega)]
+      simp only [pBigMacSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    have hh := pBig_instr_at hM hs
+    simp only [elaborateStmt, elaborateOperand] at hh
+    exact ⟨pBigBase + 132, 6, 1, 2, 3, hh⟩
+  have hct : ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b) := by
+    have hs : pBigS[118]? = some (.ctEq (.num 6) (.num 1) (.num 4)) := by
+      rw [pBigS_ctEq (show (11 : Nat) < 16 by omega)]
+      simp only [pBigCtEqSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    have hh := pBig_instr_at hM hs
+    simp only [elaborateStmt, elaborateOperand] at hh
+    exact ⟨pBigBase + 118, 6, 1, 4, hh⟩
+  have hblindEq : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false =
+      false := by
+    rw [pBig_text.2.2.1]
+    rfl
+  have hblind : ¬ (((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false =
+      true) := by
+    rw [hblindEq]
+    exact Bool.false_ne_true
+  have hrowsEq : M.rowsOf p_big = [304] ++ [5, 10, 12, 15] ++ [5, 15] ++ [] ++ [7] ++ [3] := by
+    simp only [CodeModel.rowsOf, CodeModel.decl, pBig_text.2.1, if_pos (Or.inl hmac), if_pos hct,
+      hblind, if_pos hf, Bool.false_eq_true, ↓reduceIte, List.append_nil]
+  have h3m : 3 ∈ M.rowsOf p_big := by
+    rw [hrowsEq]
+    exact List.mem_append_right _ List.mem_cons_self
+  have h7m : 7 ∈ M.rowsOf p_big := by
+    rw [hrowsEq]
+    exact List.mem_append_right _ (List.mem_append_right _ List.mem_cons_self)
+  have h304m : 304 ∈ M.rowsOf p_big := by
+    rw [hrowsEq]
+    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
+      (List.mem_append_left _ List.mem_cons_self)))
   refine ⟨pBig_code_eq hM, hM, fun c => pBig_entry hM c, pBig_instrCases_of_elaborate hM, ho, hq, hp,
     hr, hb, hm, hl, hrec, hcd, hd, hf, hs, hc, hdom, hdur, pBig_devices, ?_, ?_⟩
   · intro h hrows
-    have hmac : ∃ pc r k d pu, (M.code p_big).instr pc = some (.mac r k d pu) := by
-      have hs : pBigS[132]? = some (.mac (.num 6) (.num 1) (.num 2) 3) := by
-        rw [pBigS_mac (show (5 : Nat) < 7 by omega)]
-        simp only [pBigMacSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-      have hh := pBig_instr_at hM hs
-      simp only [elaborateStmt, elaborateOperand] at hh
-      exact ⟨pBigBase + 132, 6, 1, 2, 3, hh⟩
-    have hct : ∃ pc r a b, (M.code p_big).instr pc = some (.ctEq r a b) := by
-      have hs : pBigS[118]? = some (.ctEq (.num 6) (.num 1) (.num 4)) := by
-        rw [pBigS_ctEq (show (11 : Nat) < 16 by omega)]
-        simp only [pBigCtEqSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-      have hh := pBig_instr_at hM hs
-      simp only [elaborateStmt, elaborateOperand] at hh
-      exact ⟨pBigBase + 118, 6, 1, 4, hh⟩
-    have hblindEq : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false =
-        false := by
-      rw [pBig_text.2.2.1]
-      rfl
-    have hblind : ¬ (((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false =
-        true) := by
-      rw [hblindEq]
-      exact Bool.false_ne_true
-    have hrowsEq : M.rowsOf p_big = [304] ++ [5, 10, 12, 15] ++ [5, 15] ++ [] ++ [7] ++ [3] := by
-      simp only [CodeModel.rowsOf, pBig_text.2.1, if_pos (Or.inl hmac), if_pos hct,
-        hblind, if_pos hf, Bool.false_eq_true, ↓reduceIte, List.append_nil]
-    have h3m : 3 ∈ M.rowsOf p_big := by
-      rw [hrowsEq]
-      exact List.mem_append_right _ List.mem_cons_self
-    have h7m : 7 ∈ M.rowsOf p_big := by
-      rw [hrowsEq]
-      exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-        (List.mem_append_right _ List.mem_cons_self)))
     exact ⟨hrows.1 3 h3m, hrows.1 7 h7m⟩
   · intro h hrows
-    have h304m : 304 ∈ M.rowsOf p_big := by
-      simp only [CodeModel.rowsOf, pBig_text.2.1, List.mem_append, List.mem_cons,
-        List.not_mem_nil, or_false]
-      exact Or.inl rfl
     have hbound : h.pageWords ≤ 2 ^ (304 / 32) := hrows.1 304 h304m
     obtain ⟨k, hk⟩ := hrows.2.1.2.1
-    exact ⟨by omega, by rw [hk]; exact pow_pos (by omega) k⟩
+    have h512 : 2 ^ (304 / 32) = 512 := by decide
+    rw [h512] at hbound
+    exact ⟨hbound, by rw [hk]; exact pow_pos (by omega) k⟩
+
 end Gabbro.Core.Goal.M1.BigB
