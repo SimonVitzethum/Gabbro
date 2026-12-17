@@ -29,8 +29,8 @@ theorem pm_allowed_ne_fault {r : Step} (hr : PmAllowedStep r) {l v : Nat} :
 
 /-- An allowed step at `p_preempt` is no allocation. -/
 theorem pm_allowed_ne_alloc {r : Step} (hr : PmAllowedStep r) {c : Ctx} {base size purpose dur :
-    Nat} {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} :
-    r ≠ .alloc c base size label kind purpose dur layout exec := by
+    Nat} {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Nat} :
+    r ≠ .alloc c base size label kind purpose dur layout exec shp := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -111,7 +111,7 @@ theorem k3m1_preempt_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
     have hall : PmAllowedStep (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact (pm_allowed_ne_fault hall hrstep).elim
-  · intro i c base size gen owner label kind purpose dur ly hi _
+  · intro i c base size gen owner label kind purpose dur ly shp hi _
     have hR : (AB.readRun (M.start p_preempt) [] (emitted CEv.emit es))[i]? =
         some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR

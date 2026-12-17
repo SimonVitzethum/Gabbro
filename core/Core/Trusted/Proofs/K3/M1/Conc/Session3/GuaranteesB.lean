@@ -303,10 +303,10 @@ theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} (F : SessFacts M
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
-      fun i c hh d hi => (hno_free i c hh d hi).elim,
+      fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
       fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
     intro i c base size gen owner label kind purpose dur ly shp hi
-    exact (hno_alloc i c base size gen owner label kind purpose dur ly hi).elim
+    exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
     rw [F.protocolF ch] at hts
     cases hts
