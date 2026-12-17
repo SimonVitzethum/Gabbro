@@ -255,6 +255,13 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
           false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
+  -- The visible-row conjuncts of `GabbroGoal` are not vacuous: a text without row 7 is refused, a text
+  -- with a declared random question but without row 17 is refused, and a replaying source (a hardware
+  -- choice without row 17) breaks a probabilistic leg of a program that declares random weights.
+  (∃ p, ¬ M.accepts p ∧ 7 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ (∃ q, (M.decl p).random q ≠ []) ∧ 17 ∉ rowsOfText p) ∧
+  (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
+    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0) ∧
   M.NonVacuousRest
 
 end Gabbro.Core.Goal

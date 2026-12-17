@@ -68,8 +68,9 @@ def recvsBy (c : Ctx) (q : Nat) (h : List Choice) : Nat :=
     | _ => false
 
 /-- The adversary lets an answer to a random question reach a context only for a question the context asked
-    and not yet had answered: the source answers each ask once (the named assumption of the random source),
-    so no one draws again until a draw pleases. -/
+    and not yet had answered: the source answers each ask once. This is the source policy of row 17
+    (`Hw.freshRandom`): `ProbGuarantees` assumes it only where the field is set, and without the field
+    quantifies over every adversary, ones that let a second answer to one ask arrive included. -/
 def Adversary.OncePerAsk (decl : Decl) (u₀ : CSys) (A : Adversary) : Prop :=
   ∀ h c m ws, Reached decl u₀ A h → randomDraw decl (A h).1 = some (c, m, ws) →
     recvsBy c m.qid h < asksBy c m.qid h
@@ -87,7 +88,10 @@ def Choice.byHardware (ch : Choice) : Bool :=
 def beforeHw (h : List Choice) : List Choice := h.takeWhile fun ch => !ch.byHardware
 
 /-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary
-    `A`: a random answer is drawn with its weights, every other step is the adversary's. -/
+    `A`: a random answer is drawn with its weights, every other step is the adversary's. This fresh-draw
+    replacement is the semantics of the source only under row 17 (`Hw.freshRandom`); `ProbGuarantees`
+    gates the once-per-ask premise on that field, and a text that declares random weights or a guessing
+    bound must select the row for the goal to promise the bounds (`Goal.GabbroGoal`). -/
 def expOf (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) (n : Nat) (h : List Choice) : ℚ :=
   expOfG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d)
     A f n h
@@ -259,20 +263,23 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
     ∀ ch ∈ h, ∀ v d cell w rd, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w rd)
 
 /-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: the declared random weights are positive;
-    and for every valid adversary letting each random answer arrive once per ask, ending and expected-step
-    bounds hold up to the first crash or fault of memory (taken exactly when the hardware has them), every
-    private source is differentially private over the whole run (its sent messages with their times, the
-    shared timing cells and the enabled changes) against adversaries deciding from their view, and no such adversary
-    guesses a declared random secret above its declared probability over the whole run. -/
+    and for every valid adversary (letting each random answer arrive once per ask only where `hw` carries
+    row 17, `freshRandom`; without the field every valid adversary, replaying sources included), ending
+    and expected-step bounds hold up to the first crash or fault of memory (taken exactly when the hardware
+    has them), every private source is differentially private over the whole run (its sent messages with
+    their times, the shared timing cells and the enabled changes) against adversaries deciding from their
+    view, and no such adversary guesses a declared random secret above its declared probability over the
+    whole run. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
-  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.Valid code decl hw u₀ → A.OncePerAsk decl u₀ →
+  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.Valid code decl hw u₀ →
+    (hw.freshRandom = true → A.OncePerAsk decl u₀) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk
-      decl u₀ →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ →
+      (hw.freshRandom = true → A'.OncePerAsk decl u₀) →
       A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
