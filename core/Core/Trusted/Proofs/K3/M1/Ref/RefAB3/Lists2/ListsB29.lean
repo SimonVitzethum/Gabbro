@@ -1,9 +1,7 @@
 module
-
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists2.ListsB28
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists2.ListsB30
 import Mathlib.Tactic.IntervalCases
-
 @[expose] public section
 
 namespace Gabbro.Core.Goal.M1.RefAB3
@@ -222,14 +220,10 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) 1 25
       ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt) (.free 1) freeEvB11
       (((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt).next) := by
-    have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) :=
-      Or.inr ⟨fun a size owner l kind purpose st hc => by
-        have hc25 : xCrashB11.cellsAt 25 noHandle.base =
-            some (512, 1, CellState.live) := by rfl
-        obtain ⟨-, hcells, -⟩ := hc
-        rw [hc25] at hcells
-        simp only [Option.some.injEq, Prod.mk.injEq] at hcells
-        exact absurd hcells.2.1 (by decide), rfl⟩
+    have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) := Or.inr ⟨fun a size owner l kind purpose st hc => by
+        have hc25 : xCrashB11.cellsAt 25 noHandle.base = some (512, 1, CellState.live) := by rfl
+        obtain ⟨-, hcells, -⟩ := hc; rw [hc25] at hcells
+        simp only [Option.some.injEq, Prod.mk.injEq] at hcells; exact absurd hcells.2.1 (by decide), rfl⟩
     convert Emits.free (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) (c := 1) (i := 25)
       (t := ((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt)) 1 (1 <<< 64) hcell using 2
