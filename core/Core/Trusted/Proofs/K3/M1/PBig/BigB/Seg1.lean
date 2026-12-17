@@ -51,7 +51,7 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     | @const r0 v0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
       refine ⟨ins2, hex2, ?_, hcapLabA, hmsgLabA, hctlA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro q hq
         show (if q = 5 then (t.atJoin (M.code p_big).joinAt).ctlLab else
           (t.atJoin (M.code p_big).joinAt).lab q) = 0
