@@ -209,7 +209,7 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
       (pBigBase + 114 ≤ q ∧ q ≤ pBigBase + 119 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 4).loc))
     (hcontent : ((pBigBase + 117 ≤ q ∧ q ≤ pBigBase + 118) → v.ref.word ((v.ctl 0).cap 1).loc = 7 ∧
         (q = pBigBase + 118 → v.ref.word ((v.ctl 0).cap 4).loc = 7)) ∧
-      ((q = pBigBase + 8 ∨ q = pBigBase + 9 ∨ q = pBigBase + 10 ∨ q = pBigBase + 11 ∨ q = pBigBase + 12 ∨ q = pBigBase + 13 ∨ q = pBigBase + 14) → v.ref.word ((v.ctl 0).cap 2).loc = 0))
+      ((q = pBigBase + 9 ∨ q = pBigBase + 10 ∨ q = pBigBase + 11 ∨ q = pBigBase + 12 ∨ q = pBigBase + 13 ∨ q = pBigBase + 14) → v.ref.word ((v.ctl 0).cap 2).loc = 0))
     (hmarked : pBigBase + 138 ≤ q → 0 ∈ v.ref.marked)
     (hasked : q ≤ pBigBase + 143 → v.ref.askedBy.count (0, 0) = 0)
     (hrel6 : pBigBase + 119 ≤ q ∧ q ≤ pBigBase + 121 → (v.ctl 0).rel 6 = true ∧ (v.ctl 0).reg 6 < 2 ^ 64)
