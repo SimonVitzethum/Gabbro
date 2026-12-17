@@ -198,7 +198,7 @@ theorem port6_record_step {img : S.SImage}
               exact Option.some.inj hh
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
-            | exec hk hdone hblocked hcodestep henc hexec hbuf _ _ =>
+            | exec hk hdone hblocked hcodestep henc hexec hbuf _ _ _ =>
                 have hload3 : ∀ (r : Nat) (d : S.GReg) (o : S.Mem),
                     img.code r = some (.load d o) → r = 3 ∧ o = ⟨S.GReg.rbx, 0⟩ ∧
                       d = S.GReg.rdx := by
@@ -320,7 +320,7 @@ theorem port6_record_step {img : S.SImage}
               exact Option.some.inj hh
             obtain ⟨s2, hstep⟩ := port6_srun_step hrun htr
             cases hstep with
-            | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+            | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
                 exact Or.inr (Or.inr ⟨i, s, k', _, _, _, _, _, htr, hk⟩)
         | drain k' p =>
             simp only [S.stepRecord, htr] at hi; cases hi
@@ -402,7 +402,7 @@ theorem ref235_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   · obtain ⟨t0, hthreads, hphase, -⟩ := hkey htri
     obtain ⟨s2, hstepc⟩ := port6_srun_step hrun' htri
     cases hstepc with
-    | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+    | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
         obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
         rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
           ⟨hrip, -, -, -, -, -⟩ | ⟨-, hrip, -⟩

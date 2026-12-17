@@ -52,7 +52,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
       · simp only [if_neg hk0] at hk
         cases hk
     cases hstep with
-    | exec hk hdone hblocked hcode henc hexec hbuf _ _ =>
+    | exec hk hdone hblocked hcode henc hexec hbuf _ _ _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         rw [ht0rip, hcode0] at hcode
         cases hcode
@@ -76,12 +76,12 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         have hbuf0 : t0.buf = [] := rfl
         rw [hbuf0] at hbuf
         cases hbuf
-    | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+    | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
-    | flush hk hdone hblocked hcode henc =>
+    | flush hk hdone hblocked hcode henc _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
@@ -94,10 +94,10 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
     | fault hf hv =>
         rw [hfaults] at hf
         cases hf
-    | glitch hcpu' hv hk hdone hblocked =>
+    | glitch hcpu' hv hk hdone hblocked _ =>
         rw [hcpu] at hcpu'
         cases hcpu'
-    | spec hk hdone hblocked htrans =>
+    | spec hk hdone hblocked htrans _ =>
         exact ⟨hP, fun n args r ps hc => by cases hc⟩
     | outside hv =>
         exact ⟨hP, fun n args r ps hc => by cases hc⟩
@@ -109,19 +109,19 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         rcases hcond with h | h
         · cases h
         · cases h.1
-    | trap hk hdone hblocked hcode hnot =>
+    | trap hk hdone hblocked hcode hnot _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
     | flushDone hf =>
         exact ⟨hP, fun n args r ps hc => by cases hc⟩
-    | wait hk hdone hcode hblocks hblocked =>
+    | wait hk hdone hcode hblocks hblocked _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
-    | splitTrap hk hdone hblocked henc hsplit hcode haddr =>
+    | splitTrap hk hdone hblocked henc hsplit hcode haddr _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
@@ -131,7 +131,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
-    | udTrap hk hdone hblocked hcode =>
+    | udTrap hk hdone hblocked hcode _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip] at hcode
@@ -142,6 +142,27 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
           cases hi
           simp only [S.SInstr.encodable] at henc
           cases henc
+    | stopNow hk hdone _ _ =>
+        obtain ⟨rfl, rfl⟩ := hk0t hk
+        constructor
+        · intro j
+          by_cases hj : j = 0
+          · subst hj
+            have hne : S.Thread.stopped t0 ≠ t0 := by
+              intro hcontra
+              have hd := congrArg S.Thread.done hcontra
+              have hd1 : (S.Thread.stopped t0).done = true := rfl
+              rw [hdone] at hd
+              rw [hd1] at hd
+              cases hd
+            simp only [↓reduceIte, Option.some.injEq]
+            exact absurd rfl hne
+          · simp only [hj, ↓reduceIte]
+            have hPj := hP j
+            simp only [if_neg hj] at hPj
+            exact hPj
+        · intro n args r ps hc
+          cases hc
   induction hrun with
   | nil s =>
       intro hP i st e hi

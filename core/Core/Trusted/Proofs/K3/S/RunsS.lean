@@ -332,7 +332,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       rw [hfaultF] at hfaults
       change (false = true) at hfaults
       cases hfaults
-  | glitch hgl _ _ _ _ =>
+  | glitch hgl _ _ _ _ _ =>
       rw [hcpuF] at hgl
       change (false = true) at hgl
       cases hgl

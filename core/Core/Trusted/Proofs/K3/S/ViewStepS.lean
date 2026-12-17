@@ -118,10 +118,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           subst hk0
           subst hps
           cases hstep with
-          | call hk1 hdone1 hcode1 hstops1 hspawn1 hbuflim1 hblocks1 hrword1 hbytes1 hans1 =>
+          | call hk1 hdone1 hcode1 hstops1 hspawn1 hbuflim1 hblocks1 hrword1 hbytes1 hans1 _ =>
               rename_i t1
               cases hstep' with
-              | call hk2 hdone2 hcode2 hstops2 hspawn2 hbuflim2 hblocks2 hrword2 hbytes2 hans2 =>
+              | call hk2 hdone2 hcode2 hstops2 hspawn2 hbuflim2 hblocks2 hrword2 hbytes2 hans2 _ =>
                   rename_i t2
                   rw [hk1] at hk2
                   simp only [Option.some.injEq] at hk2

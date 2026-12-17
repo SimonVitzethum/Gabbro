@@ -46,15 +46,15 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
   intro s e s' seen hstep hstate
   obtain ⟨thr, hthreads, hphase⟩ := hstate
   cases hstep with
-  | exec hk hdone hblocked hcode henc hexec hbuf _ _ =>
+  | exec hk hdone hblocked hcode henc hexec hbuf _ _ _ =>
       exact inOut_step_exec hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hk hcode hexec
         (fun j => rfl) ⟨thr, hthreads, hphase⟩
   | drain hk hbuf =>
       exact inOut_step_drain hk hbuf (fun j => rfl) ⟨thr, hthreads, hphase⟩
-  | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+  | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
       exact inOut_step_call hcode0 hcode2 hcode3 hcode5 hk hcode hblocks hr hans
         ⟨thr, hthreads, hphase⟩
-  | flush hk hdone hblocked hcode henc =>
+  | flush hk hdone hblocked hcode henc _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, -, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -, -⟩ |
         ⟨hrip, -, -, -, -, -, -⟩ | ⟨r', hrb, hrip, -, -, -, -, -, -⟩ |
@@ -90,10 +90,10 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
   | fault hf hv =>
       rw [hfaults] at hf
       cases hf
-  | glitch hcpu' hv hk hdone hblocked =>
+  | glitch hcpu' hv hk hdone hblocked _ =>
       rw [hcpu] at hcpu'
       cases hcpu'
-  | spec hk hdone hblocked htrans =>
+  | spec hk hdone hblocked htrans _ =>
       refine ⟨seen, ⟨thr, hthreads, hphase⟩, ?_, ?_, ?_, ?_⟩
       · intro r args ps heq
         cases heq
@@ -129,7 +129,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       rcases hcond with h | h
       · cases h
       · cases h.1
-  | trap hk hdone hblocked hcode hnot =>
+  | trap hk hdone hblocked hcode hnot _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, -, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -, -⟩ |
         ⟨hrip, -, -, -, -, -, -⟩ | ⟨r', hrb, hrip, -, -, -, -, -, -⟩ |
@@ -159,7 +159,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         cases heq
       · intro r'' h
         exact Or.inl h
-  | wait hk hdone hcode hblocks hblocked =>
+  | wait hk hdone hcode hblocks hblocked _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
         ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
@@ -202,7 +202,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · have h5 := hcode5 5 (Nat.le_refl 5)
         rw [hrip, h5] at hcode
         cases hcode
-  | splitTrap hk hdone hblocked henc hsplit hcode haddr =>
+  | splitTrap hk hdone hblocked henc hsplit hcode haddr _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, -, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -, -⟩ |
         ⟨hrip, -, -, -, -, -, -⟩ | ⟨r', hrb, hrip, -, -, -, -, -, -⟩ |
@@ -263,7 +263,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · have h5 := hcode5 5 (Nat.le_refl 5)
         rw [hrip, h5] at hcode
         cases hcode
-  | udTrap hk hdone hblocked hcode =>
+  | udTrap hk hdone hblocked hcode _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, -, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -, -⟩ |
         ⟨hrip, -, -, -, -, -, -⟩ | ⟨r', hrb, hrip, -, -, -, -, -, -⟩ |

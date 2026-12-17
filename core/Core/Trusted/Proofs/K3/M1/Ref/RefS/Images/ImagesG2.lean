@@ -306,7 +306,7 @@ theorem inOut_step_call {img : S.SImage} {hw : S.SHw}
     (hblocks : S.genericOs.blocks (t.reg .rax) t.args = true →
       t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer)
     (hr : r < 2 ^ 64)
-    (hans : S.genericOs.answer (t.reg .rax) t.args (t.view s.mem) s.mapped r ps)
+    (hans : S.genericOs.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps)
     (hstate : InOutState s seen) :
     InOutStepResult (.call k (t.reg .rax) t.args r ps)
       (S.callState S.genericOs hw s k t r ps) seen := by
