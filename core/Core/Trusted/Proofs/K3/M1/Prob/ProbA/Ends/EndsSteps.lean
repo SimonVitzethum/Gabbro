@@ -52,7 +52,7 @@ theorem ends_drawable {u : CSys} {d : Nat} (hd : d < 2) :
 
 /-- At the branch address of `p_ends`, register `2` is the payload of the
     message register. -/
-theorem ends_reg2_of_pc5 {u : CSys} {m : Msg} (hu : InvEnds u) (hpc : (u.ctl 0).pc = 5)
+theorem ends_reg2_of_pc5 {u : CSys} {m : Msg} (hu : InvEnds u) (hpc : (u.ctl 0).pc = 9)
     (hmsg : (u.ctl 0).msg 1 = some m) : (u.ctl 0).reg 2 = m.payload := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ |
@@ -71,8 +71,8 @@ theorem ends_reg2_of_pc5 {u : CSys} {m : Msg} (hu : InvEnds u) (hpc : (u.ctl 0).
 
 /-- An acting choice away from the stop does not end the context. -/
 theorem ends_actChoice_ne_endCtx {hw : Hw} {u : CSys} (hu : InvEnds u)
-    (hpc : (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨
-      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9) :
+    (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨
+      (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13) :
     ∀ vv dd cell w rd, (actChoice (elaborateText p_ends) hw u 0).1 ≠
       some (.act 0 (some (.endCtx 0)) vv dd cell w rd) := by
   have hex := ends_instr_exists_of_invEnds hu
