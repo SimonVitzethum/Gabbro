@@ -37,7 +37,7 @@ theorem rowsHold_faults_of_mem {M : CodeModel} {p : String} {h : Hw}
 
 /-- The rows of `p_det`: rows `7` and `3`. -/
 theorem pDet_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_det = [7, 3] := by
+    M.rowsOf p_det = [7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_det).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_det).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_det).instr pc = some (.wrap k d)) ∨
@@ -59,7 +59,7 @@ theorem pDet_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_fault`: row `7` alone; its fault envelope drops row `3`. -/
 theorem pFault_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_fault = [7] := by
+    M.rowsOf p_fault = [7, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_fault).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_fault).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_fault).instr pc = some (.wrap k d)) ∨
@@ -86,7 +86,7 @@ theorem pFault_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_share`: rows `7` and `3`. -/
 theorem pShare_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_share = [7, 3] := by
+    M.rowsOf p_share = [7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_share).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_share).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_share).instr pc = some (.wrap k d)) ∨
@@ -109,7 +109,7 @@ theorem pShare_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_secret`: rows `7` and `3`. -/
 theorem pSecret_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_secret = [7, 3] := by
+    M.rowsOf p_secret = [7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_secret).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_secret).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_secret).instr pc = some (.wrap k d)) ∨
@@ -132,7 +132,7 @@ theorem pSecret_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_blind`: the blind rows `5` and `15`, then `7` and `3`. -/
 theorem pBlind_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_blind = [5, 15, 7, 3] := by
+    M.rowsOf p_blind = [5, 15, 7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_blind).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_blind).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_blind).instr pc = some (.wrap k d)) ∨

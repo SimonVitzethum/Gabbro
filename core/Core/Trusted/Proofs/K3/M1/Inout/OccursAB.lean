@@ -27,7 +27,7 @@ open Gabbro.Core.Axiomatic
 theorem rowsHold_inout_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_inout h := by
   obtain ⟨h0, hh0⟩ := p0_rowsHold_witness
-  have hrows : M.rowsOf p_inout = [7, 3] :=
+  have hrows : M.rowsOf p_inout = [7, 3, 18] :=
     rowsOf_inout hE (ds := []) (fun d hd => by cases hd) (fun d hd => by cases hd)
   have hblind : h0.blindHost =
       ((S.osCatalogue (osOfText p_inout)).map fun c => c.io.blind).getD false := by

@@ -322,19 +322,19 @@ theorem lowObsB_eq_of_chainEqvZ_sessGen {M : CodeModel} {txt : String}
   have hformz : ∀ i e, (lastExec (M.initDom txt) hs).event i = some e →
       SessBEventForm e := sessGen_b_class F hc hxE
   have h1 : (lastExec (M.initDom txt) hs).lowOutputs h (M.decl txt).outside h.confined
-        (M.decl txt).clearance (M.decl txt).release (M.decl txt).level h.isolated ℓ =
+        (M.decl txt).clearance (M.decl txt).release (M.decl txt).level h.isolated h.freshRandom ℓ =
       (lastExec (M.initDom txt) hs').lowOutputs h (M.decl txt).outside h.confined
-        (M.decl txt).clearance (M.decl txt).release (M.decl txt).level h.isolated ℓ :=
+        (M.decl txt).clearance (M.decl txt).release (M.decl txt).level h.isolated h.freshRandom ℓ :=
     lowOutputs_agree_sessGen hlastz0 hformz
-  have h4 : (lastExec (M.initDom txt) hs).lowInputs (M.decl txt).outside (M.decl txt).clearance h.wall h.isolated ℓ =
-      (lastExec (M.initDom txt) hs').lowInputs (M.decl txt).outside (M.decl txt).clearance h.wall h.isolated ℓ :=
+  have h4 : (lastExec (M.initDom txt) hs).lowInputs (M.decl txt).outside (M.decl txt).clearance h.wall h.isolated h.freshRandom ℓ =
+      (lastExec (M.initDom txt) hs').lowInputs (M.decl txt).outside (M.decl txt).clearance h.wall h.isolated h.freshRandom ℓ :=
     lowInputs_agree_sessGen hlastz0 hformz
   have h2 : (lastExec (M.initDom txt) hs).sharedSeen h.outsideTouches h.wall =
       (lastExec (M.initDom txt) hs').sharedSeen h.outsideTouches h.wall :=
     sharedSeen_agree hlastz0 h.outsideTouches h.wall
-  have hseen : enabledSeenB (M.execsB txt h) (M.decl txt) h.wall h.isolated ℓ
+  have hseen : enabledSeenB (M.execsB txt h) (M.decl txt) h.wall h.isolated h.freshRandom ℓ
         (M.initDom txt) hs =
-      enabledSeenB (M.execsB txt h) (M.decl txt) h.wall h.isolated ℓ (M.initDom txt) hs' := by
+      enabledSeenB (M.execsB txt h) (M.decl txt) h.wall h.isolated h.freshRandom ℓ (M.initDom txt) hs' := by
     simp only [enabledSeenB, hchain.1]
     apply List.map_congr_left
     intro j _
@@ -391,9 +391,9 @@ theorem lowObsB_eq_of_chainEqvZ_sessGen {M : CodeModel} {txt : String}
         have hxj' := execsB_lastExec_of_reached_f1 hrandom hvalid' (reachedB_take hr' j) htake'
         rw [zeroMap_sessGen_eq F hc hxj, zeroMap_sessGen_eq F hc hxj'] at htakeEqv
         simp only [Execution.obsTime, timelineBefore_agree htakeEqv.2.1, htakeEqv.1]
-  have h3 : enabledChangesB (M.execsB txt h) (M.decl txt) h.wall h.isolated ℓ
+  have h3 : enabledChangesB (M.execsB txt h) (M.decl txt) h.wall h.isolated h.freshRandom ℓ
         (M.initDom txt) hs =
-      enabledChangesB (M.execsB txt h) (M.decl txt) h.wall h.isolated ℓ (M.initDom txt) hs' := by
+      enabledChangesB (M.execsB txt h) (M.decl txt) h.wall h.isolated h.freshRandom ℓ (M.initDom txt) hs' := by
     simp only [enabledChangesB, hseen]
   simp only [CodeModel.lowObsB, h1, h2, h3, h4]
 

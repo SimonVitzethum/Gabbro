@@ -60,7 +60,7 @@ def GabbroGoalLegs (M : CodeModel) : Prop :=
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
-      h.wall h.isolated ℓ (M.initDom p)) ∧
+      h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)

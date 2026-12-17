@@ -120,7 +120,7 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
     show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [7, 3, 18] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, hcrash, hfault, -, hcpu, hsamp, -, hspecf, -, -, -, hconf, -, -⟩ :=

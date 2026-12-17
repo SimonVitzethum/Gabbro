@@ -88,7 +88,7 @@ theorem pPreempt_code_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 
 theorem pPreempt_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_preempt = [7, 3] := by
+    M.rowsOf p_preempt = [7, 3, 18] := by
   have hcode : M.code p_preempt = elaborateText p_preempt := pPreempt_code_of hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_preempt).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_preempt).instr pc = some (.crypto k n pu al)) ∨

@@ -173,8 +173,8 @@ theorem lowInputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
     {x : Execution} (hx : M.execsB p h x) {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {ℓ : Nat}
     (hflows : ∀ i c m, x.event i = some (.recv c m) → Flows m.label ℓ →
       φ i (.recv c m) = .recv c m) :
-    (recvMap φ x).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-      x.lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ := by
+    (recvMap φ x).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated h.freshRandom ℓ =
+      x.lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated h.freshRandom ℓ := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   have hin : ∀ i, (recvMap φ x).inputOf (M.decl p).outside (M.decl p).clearance ℓ i ((recvMap φ x).event i) =
@@ -229,9 +229,9 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {ℓ : Nat} :
     (recvMap φ x).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
-        (M.decl p).release (M.decl p).level h.isolated ℓ =
+        (M.decl p).release (M.decl p).level h.isolated h.freshRandom ℓ =
       x.lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
-        (M.decl p).level h.isolated ℓ := by
+        (M.decl p).level h.isolated h.freshRandom ℓ := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   have hobs : ∀ i, (recvMap φ x).obsOf h (M.decl p).outside h.confined (M.decl p).clearance

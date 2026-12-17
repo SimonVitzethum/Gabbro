@@ -197,7 +197,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
       (pc = 9 ∧ i = .send 0 0 0 0 false none) ∨
       (pc = 10 ∧ i = .jump 9) :=
     fun pc i hi => mem_elaborate_instr_cases hi
-  have hrows : M.rowsOf p_mem = [7, 3] := by
+  have hrows : M.rowsOf p_mem = [7, 3, 18] := by
     have hno : ¬ ((∃ pc r k d pu, (M.code p_mem).instr pc = some (.mac r k d pu)) ∨
         (∃ pc k n pu al, (M.code p_mem).instr pc = some (.crypto k n pu al)) ∨
         (∃ pc k d, (M.code p_mem).instr pc = some (.wrap k d)) ∨

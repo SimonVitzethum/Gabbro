@@ -14,7 +14,7 @@ open Gabbro.Core.Axiomatic
   The catalogue rows of the session pair and a hardware choice holding them
   (assignment K3-W5): rows `[7, 3]` (reliable compute, reliable), as at `p0`; the hardware
   is the fault-free choice of `RefNamed.Common.refHwExists`, whose rows `3, 5, 7, 10, 12, 15`
-  all hold. The S rows are `[7, 7, 3]` by definition.
+  all hold. The S rows are `[7, 3, 18]` by definition.
 -/
 
 /-- The generic contract is not blind. -/
@@ -33,7 +33,7 @@ theorem sess_rowsHold_faults {M : CodeModel} {p : String} {h : Hw}
 
 /-- The rows of `p_sessA`: rows `7` and `3`. -/
 theorem pSessA_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_sessA = [7, 3] := by
+    M.rowsOf p_sessA = [7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_sessA).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_sessA).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_sessA).instr pc = some (.wrap k d)) ∨
@@ -58,7 +58,7 @@ theorem pSessA_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_sessB`: rows `7` and `3`. -/
 theorem pSessB_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_sessB = [7, 3] := by
+    M.rowsOf p_sessB = [7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_sessB).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_sessB).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_sessB).instr pc = some (.wrap k d)) ∨
@@ -83,12 +83,12 @@ theorem pSessB_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_sessA` on S: row `7` twice and row `3`. -/
 theorem pSessA_rowsOfS {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOfS p_sessA = [7, 7, 3] := by
+    M.rowsOfS p_sessA = [7, 3, 18] := by
   simp only [CodeModel.rowsOfS, pSessA_rowsOf hE]
 
 /-- The rows of `p_sessB` on S: row `7` twice and row `3`. -/
 theorem pSessB_rowsOfS {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOfS p_sessB = [7, 7, 3] := by
+    M.rowsOfS p_sessB = [7, 3, 18] := by
   simp only [CodeModel.rowsOfS, pSessB_rowsOf hE]
 
 /-- Holding the rows of `p_sessA` forces fault-free hardware. -/

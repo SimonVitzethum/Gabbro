@@ -21,7 +21,7 @@ open Gabbro.Core.Goal
 /-- The probabilistic guarantees over B of `p_ends`. -/
 theorem k3m1_pEnds_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_ends h) (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p_ends h) (M.decl p_ends) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p_ends h) (M.decl p_ends) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p_ends) := by
   have hrand0 : (M.decl p_ends).random 0 = [1, 1] := pEnds_random.1
   refine ⟨?_, fun A hvalid honce => ⟨?_, ?_, ?_, ?_, ?_⟩⟩

@@ -274,7 +274,7 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290e = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 0 ∧
       h.cpuFaults = false ∧
-      ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
+      ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0
         (M.initDom p) := by
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
@@ -333,7 +333,7 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290t = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 1 ∧
       h.cpuFaults = false ∧
-      ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
+      ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0
         (M.initDom p) := by
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
@@ -392,7 +392,7 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290x = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 2 ∧
       h.cpuFaults = false ∧
-      ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0
+      ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0
         (M.initDom p) := by
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists

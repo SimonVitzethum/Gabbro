@@ -114,7 +114,7 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
     pageBytes := 4096, confined := fun _ => false } with hwdef
-  have key : ∀ {txt : String}, M.rowsOfS txt = [7, 7, 3] →
+  have key : ∀ {txt : String}, M.rowsOfS txt = [7, 3, 18] →
       (∀ a, 11 ≤ a → (M.simage txt).code a = none) → M.hwOkS txt hw := by
     intro txt hrowsS hcode11
     refine ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
@@ -146,15 +146,15 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi10⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi15⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi12⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · constructor

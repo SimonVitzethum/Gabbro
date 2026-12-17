@@ -158,7 +158,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [7, 3, 18] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hcrashes, hfaults, hcpu, hsamp, hconf⟩ := hw_of_rows hrows

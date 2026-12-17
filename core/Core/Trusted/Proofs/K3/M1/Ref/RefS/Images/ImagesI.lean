@@ -137,7 +137,7 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
     show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [7, 3, 18] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, hcrashes, hfaults, hbufLim, hcpu, hsamp, -, hspec, hdoit, hfixed, hvalpref, -,

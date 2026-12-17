@@ -129,7 +129,7 @@ theorem term_instr_cases : ∀ pc i, (elaborateText p_term).instr pc = some i �
 
 /-- The rows `p_term` selects: the forced rows `7` and `3` only. -/
 theorem term_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_term = [7, 3] := by
+    M.rowsOf p_term = [7, 3, 18, 17] := by
   have hcode : M.code p_term = elaborateText p_term := term_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_term).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_term).instr pc = some (.crypto k n pu al)) ∨

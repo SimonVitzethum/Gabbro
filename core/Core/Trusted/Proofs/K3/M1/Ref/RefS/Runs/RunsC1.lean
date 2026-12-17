@@ -67,7 +67,7 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018]) = [7, 3, 18] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, hcrash, -, -, -, -, -, -, -, -, -, -, -⟩ :=
@@ -159,7 +159,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10005 10005]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10005 10005]) = [7, 3, 18] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_of_rows hrows

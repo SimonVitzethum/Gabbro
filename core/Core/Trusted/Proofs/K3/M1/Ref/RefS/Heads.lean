@@ -60,7 +60,7 @@ theorem decl_faults_rText_nil : (Decl.ofText (rText [])).faults = none := by
 
 /-- The rows on S of the empty-header refuter text. -/
 theorem rowsOfS_rText_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p) :
-    M.rowsOfS (rText []) = [7, 7, 3] := by
+    M.rowsOfS (rText []) = [7, 3, 18] := by
   rw [rText_rowsOfS hE print_nil no_device_nil no_os_nil, rowsOfText_rText_nil]
   simp only [CodeModel.decl, decl_faults_rText_nil, List.nil_append, ↓reduceIte]
   rfl

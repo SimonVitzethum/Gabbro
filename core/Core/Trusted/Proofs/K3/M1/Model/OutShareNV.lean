@@ -267,7 +267,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
 
 /-- The selected rows of `p_out` are `32`, `304`, and the forced rows `7` and `3`. -/
 theorem out_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_out = [32, 304, 7, 3] := by
+    M.rowsOf p_out = [32, 304, 7, 3, 18] := by
   have hno : ¬ ((∃ pc r k d pu, (M.code p_out).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_out).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_out).instr pc = some (.wrap k d)) ∨
@@ -318,7 +318,7 @@ theorem out_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
       ((S.osCatalogue (osOfText p_out)).map fun c => c.io.blind).getD false := by
     rw [pOut_text.2.2.1]
     rfl
-  have hrows : M.rowsOf p_out = [32, 304, 7, 3] := out_rowsOf hE
+  have hrows : M.rowsOf p_out = [32, 304, 7, 3, 18] := out_rowsOf hE
   refine ⟨h, ⟨fun i hi => ?_, hplat, hblind⟩, hplat, rfl, rfl, rfl⟩
   rw [hrows] at hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi

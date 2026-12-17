@@ -14,12 +14,12 @@ open Gabbro.Core.Axiomatic
 /-!
   The catalogue rows of the output-first session program `p_sessC`: rows `[7, 3]`
   (reliable compute, reliable), as for the ask-once pair; the S rows are
-  `[7, 7, 3]` by definition.
+  `[7, 3, 18]` by definition.
 -/
 
 /-- The rows of `p_sessC`: rows `7` and `3`. -/
 theorem pSessC_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_sessC = [7, 3] := by
+    M.rowsOf p_sessC = [7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_sessC).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_sessC).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_sessC).instr pc = some (.wrap k d)) ∨
@@ -44,7 +44,7 @@ theorem pSessC_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_sessC` on S: row `7` twice and row `3`. -/
 theorem pSessC_rowsOfS {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOfS p_sessC = [7, 7, 3] := by
+    M.rowsOfS p_sessC = [7, 3, 18] := by
   simp only [CodeModel.rowsOfS, pSessC_rowsOf hE]
 
 /-- Holding the rows of `p_sessC` forces fault-free hardware. -/

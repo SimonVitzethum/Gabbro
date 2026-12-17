@@ -66,7 +66,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.protocol 0 [(0, 0, 1)], .switch 10019 10019] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019]) = [7, 3, 18] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
     simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_of_rows hrows

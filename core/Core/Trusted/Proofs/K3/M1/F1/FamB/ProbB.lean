@@ -25,7 +25,7 @@ theorem f1_probGuaranteesB {M : CodeModel} {p : String}
     (hexp : ∀ c, (M.decl p).expected c = none)
     (hpriv : ∀ q, (M.decl p).privacy q = none)
     (hguess : ∀ q, (M.decl p).guess q = none) {h : Hw} (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p) := by
   refine ⟨?_, ?_⟩
   · intro q ws hws hne

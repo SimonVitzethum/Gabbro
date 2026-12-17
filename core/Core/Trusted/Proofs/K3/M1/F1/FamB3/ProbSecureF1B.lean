@@ -277,14 +277,14 @@ theorem lowObsB_eq_of_chainEqvZ_f1 {M : CodeModel} {p : String} {head lbl ch : N
       f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hxzE
   have h1 : (lastExec (M.initDom p) hs).lowOutputs h (M.decl p).outside h.confined
-        (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ =
+        (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated h.freshRandom ℓ =
       (lastExec (M.initDom p) hs').lowOutputs h (M.decl p).outside h.confined
-        (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ :=
+        (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated h.freshRandom ℓ :=
     (lowOutputs_recvMap hInstr hentry hout hlabel hcpu hxE (zeroEv_recvOnly ℓ)).symm.trans
       ((lowOutputs_agree_f1 hlastz hformz).trans
         (lowOutputs_recvMap hInstr hentry hout hlabel hcpu hxE' (zeroEv_recvOnly ℓ)))
-  have h4 : (lastExec (M.initDom p) hs).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-      (lastExec (M.initDom p) hs').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ :=
+  have h4 : (lastExec (M.initDom p) hs).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated h.freshRandom ℓ =
+      (lastExec (M.initDom p) hs').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated h.freshRandom ℓ :=
     (lowInputs_recvMap hInstr hentry hout hlabel hcpu hxE (zeroEv_recvOnly ℓ)
       (fun i c m _ hf => zeroEv_recv_of_flows hf)).symm.trans
       ((lowInputs_agree_f1 hlastz hformz).trans
@@ -306,8 +306,8 @@ theorem lowObsB_eq_of_chainEqvZ_f1 {M : CodeModel} {p : String} {head lbl ch : N
     have e2 : y.truncate y.size = y := truncate_self
     rw [e1, e2] at h1
     exact h1
-  have hseen : enabledSeenB (M.execsB p h) (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs =
-      enabledSeenB (M.execsB p h) (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs' := by
+  have hseen : enabledSeenB (M.execsB p h) (M.decl p) h.wall h.isolated h.freshRandom ℓ (M.initDom p) hs =
+      enabledSeenB (M.execsB p h) (M.decl p) h.wall h.isolated h.freshRandom ℓ (M.initDom p) hs' := by
     simp only [enabledSeenB, hchain.1]
     apply List.map_congr_left
     intro j _
@@ -351,8 +351,8 @@ theorem lowObsB_eq_of_chainEqvZ_f1 {M : CodeModel} {p : String} {head lbl ch : N
             simp only [Execution.obsTime, timelineBefore_agree (hchain.2 j).2.1, (hchain.2 j).1]
         _ = (lastExec (M.initDom p) (hs'.take j)).obsTime h.wall h.isolated (M.decl p).level ℓ
               (lastExec (M.initDom p) (hs'.take j)).size := (hot _).symm
-  have h3 : enabledChangesB (M.execsB p h) (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs =
-      enabledChangesB (M.execsB p h) (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs' := by
+  have h3 : enabledChangesB (M.execsB p h) (M.decl p) h.wall h.isolated h.freshRandom ℓ (M.initDom p) hs =
+      enabledChangesB (M.execsB p h) (M.decl p) h.wall h.isolated h.freshRandom ℓ (M.initDom p) hs' := by
     simp only [enabledChangesB, hseen]
   simp only [CodeModel.lowObsB, h1, h2, h3, h4]
 

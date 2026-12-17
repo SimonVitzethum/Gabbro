@@ -412,7 +412,7 @@ theorem decl_faults_rText_switch {n : Nat} :
 
 /-- The rows on S of a switch-tagged empty-header refuter text. -/
 theorem rowsOfS_rText_switch {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    {n : Nat} : M.rowsOfS (rText [DeclLine.switch n n]) = [7, 7, 3] := by
+    {n : Nat} : M.rowsOfS (rText [DeclLine.switch n n]) = [7, 3, 18] := by
   have hprint : ∀ d ∈ ([DeclLine.switch n n] : List DeclLine), DeclPrintable d := by
     intro d hd
     simp only [List.mem_singleton] at hd
