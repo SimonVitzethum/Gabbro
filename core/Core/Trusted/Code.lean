@@ -275,15 +275,10 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
     some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
       Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length
         (joinLabel (1 <<< 64) l.ctlLab)).next
-    /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the address word, or
-    meets the durable region without being exactly
-      it), or one that claims size zero: the instruction still runs, creates nothing, and the handle
-      register gets `noCap`. -/
+    /-- A failed allocation: the provider may refuse any allocation (it need not say why, and a request no base admits
+      or one of size zero always fails); the instruction still runs, creates nothing, and the handle register gets
+      `noCap`. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (l.reg size = 0 ∨ (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
-        (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
-        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
-        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)))) →
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab))
@@ -298,12 +293,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab
           size) l.ctlLab)).set st 1 (joinLabel (1 <<< 64) l.ctlLab))
-  /-- An allocation no base admits, or one that claims size zero, reporting failure in register `st`. -/
+  /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
+      admits or of size zero always fails. -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (l.reg size = 0 ∨ (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
-        (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
-        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
-        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)))) →
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         (((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)).set st 0 (joinLabel (1 <<< 64) l.ctlLab))
@@ -321,14 +313,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           false))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab
           pages) l.ctlLab)).set st 1 (joinLabel (1 <<< 64) l.ctlLab))
-  /-- An allocation of pages no page-aligned base admits, or one of zero pages, reporting failure in register `st`. -/
+  /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
+      page-aligned base admits or of zero pages always fails. -/
   | allocPFail (k st pages : Reg) (label purpose : Nat) :
-      (l.reg pages = 0 ∨ (¬ ∃ base, base % hw.pageWords = 0 ∧
-        (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
-          b + cell.size ≤ base ∨ base + l.reg pages * hw.pageWords ≤ b) ∧
-        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg pages * hw.pageWords ≤ 2 ^ 64 ∧
-        (∀ b n, s.durRegion = some (b, n) → base + l.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
-          (base = b ∧ l.reg pages * hw.pageWords = n)))) →
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
           (rawLayout (l.reg pages * hw.pageWords)) false))

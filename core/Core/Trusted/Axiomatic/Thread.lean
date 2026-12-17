@@ -139,16 +139,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧ (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next
-    /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a
-      blocked cell there or holds one; or one that claims size zero. Nothing is created; the handle
-      register receives the empty handle. -/
+    /-- A failed allocation at `i`: the provider may refuse any allocation, and one no base admits or of size zero
+      always fails. Nothing is created; the handle register receives the empty handle. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (t.reg size = 0 ∨ (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
-        base + t.reg size ≤ 2 ^ 64 ∧
-        (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
-          b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
-        (∀ gen, ¬ x.BlockedAt base gen i) ∧
-        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)))) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
@@ -171,14 +164,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab))
-  /-- An allocation no base admits, or one that claims size zero, reporting failure in register `st`. -/
+  /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
+      admits or of size zero always fails. -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (t.reg size = 0 ∨ (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
-        base + t.reg size ≤ 2 ^ 64 ∧
-        (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
-          b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
-        (∀ gen, ¬ x.BlockedAt base gen i) ∧
-        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)))) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
@@ -201,14 +189,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (t.lab pages) t.ctlLab else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab))
-  /-- An allocation of pages no page-aligned base admits, or one of zero pages, reporting failure in register `st`. -/
+  /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
+      page-aligned base admits or of zero pages always fails. -/
   | allocPFail (k st pages : Reg) (label purpose : Nat) :
-      (t.reg pages = 0 ∨ (¬ ∃ base, base % hw.pageWords = 0 ∧ base + t.reg pages * hw.pageWords ≤ 2 ^ 64 ∧
-        (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
-          b + sz ≤ base ∨ base + t.reg pages * hw.pageWords ≤ b) ∧
-        (∀ gen, ¬ x.BlockedAt base gen i) ∧
-        (∀ b n, x.durRegion = some (b, n) → base + t.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
-          (base = b ∧ t.reg pages * hw.pageWords = n)))) →
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
           (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false)
