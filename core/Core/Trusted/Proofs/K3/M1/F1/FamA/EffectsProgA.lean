@@ -16,34 +16,34 @@ open Gabbro.Core.Axiomatic
   legs: its send carries label `1` on channel `1`, and `Flows 1 1` holds.
 -/
 
-/-- The site of each address of `p_det`: address `1` alone, at site `0`. -/
-theorem pDet_siteOfAddr : ∀ pc, siteOfAddr p_det pc = if pc = 1 then some 0 else none :=
-  f1_siteOfAddr (ds := pDetD) (ss0 := p0Send) (ss1 := .jump 1) (K := 1) pDet_textOk
+/-- The site of each address of `p_det`: address `4` alone, at site `0`. -/
+theorem pDet_siteOfAddr : ∀ pc, siteOfAddr p_det pc = if pc = 4 then some 0 else none :=
+  f1_siteOfAddr (ds := pDetD) (ss0 := p0Send) (ss1 := .jump 4) (K := 4) pDet_textOk
     (by simp only [pDetD, List.length_cons, List.length_nil]; omega) rfl
     (by simp only [p0Send]; exact lineSites_printStmt_send) lineSites_printStmt_jump
 
-/-- The site of each address of `p_fault`: address `1` alone, at site `0`. -/
-theorem pFault_siteOfAddr : ∀ pc, siteOfAddr p_fault pc = if pc = 1 then some 0 else none :=
-  f1_siteOfAddr (ds := pFaultD) (ss0 := p0Send) (ss1 := .jump 1) (K := 1) pFault_textOk
+/-- The site of each address of `p_fault`: address `3` alone, at site `0`. -/
+theorem pFault_siteOfAddr : ∀ pc, siteOfAddr p_fault pc = if pc = 3 then some 0 else none :=
+  f1_siteOfAddr (ds := pFaultD) (ss0 := p0Send) (ss1 := .jump 3) (K := 3) pFault_textOk
     (by simp only [pFaultD, List.length_cons, List.length_nil]; omega) rfl
     (by simp only [p0Send]; exact lineSites_printStmt_send) lineSites_printStmt_jump
 
-/-- The site of each address of `p_share`: address `1` alone, at site `0`. -/
-theorem pShare_siteOfAddr : ∀ pc, siteOfAddr p_share pc = if pc = 1 then some 0 else none :=
-  f1_siteOfAddr (ds := pShareD) (ss0 := p0Send) (ss1 := .jump 1) (K := 1) pShare_textOk
+/-- The site of each address of `p_share`: address `4` alone, at site `0`. -/
+theorem pShare_siteOfAddr : ∀ pc, siteOfAddr p_share pc = if pc = 4 then some 0 else none :=
+  f1_siteOfAddr (ds := pShareD) (ss0 := p0Send) (ss1 := .jump 4) (K := 4) pShare_textOk
     (by simp only [pShareD, List.length_cons, List.length_nil]; omega) rfl
     (by simp only [p0Send]; exact lineSites_printStmt_send) lineSites_printStmt_jump
 
-/-- The site of each address of `p_secret`: address `1` alone, at site `0`. -/
-theorem pSecret_siteOfAddr : ∀ pc, siteOfAddr p_secret pc = if pc = 1 then some 0 else none :=
-  f1_siteOfAddr (ds := pSecretD) (ss0 := p0Send) (ss1 := .jump 1) (K := 1) pSecret_textOk
+/-- The site of each address of `p_secret`: address `4` alone, at site `0`. -/
+theorem pSecret_siteOfAddr : ∀ pc, siteOfAddr p_secret pc = if pc = 4 then some 0 else none :=
+  f1_siteOfAddr (ds := pSecretD) (ss0 := p0Send) (ss1 := .jump 4) (K := 4) pSecret_textOk
     (by simp only [pSecretD, List.length_cons, List.length_nil]; omega) rfl
     (by simp only [p0Send]; exact lineSites_printStmt_send) lineSites_printStmt_jump
 
-/-- The site of each address of `p_blind`: address `2` alone, at site `0`. -/
-theorem pBlind_siteOfAddr : ∀ pc, siteOfAddr p_blind pc = if pc = 2 then some 0 else none :=
+/-- The site of each address of `p_blind`: address `7` alone, at site `0`. -/
+theorem pBlind_siteOfAddr : ∀ pc, siteOfAddr p_blind pc = if pc = 7 then some 0 else none :=
   f1_siteOfAddr (ds := pBlindD) (ss0 := .send (.num 0) (.num 0) 1 1 false none)
-    (ss1 := .jump 2) (K := 2) pBlind_textOk
+    (ss1 := .jump 7) (K := 7) pBlind_textOk
     (by simp only [pBlindD, List.length_cons, List.length_nil]; omega) rfl
     lineSites_printStmt_send lineSites_printStmt_jump
 
@@ -281,9 +281,9 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
       ¬ (M.readOf p tr).SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
       ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside
         h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ := by
-  have hF : F1Facts (M.code p_secret) (M.decl p_secret) 1 0 0 :=
+  have hF : F1Facts (M.code p_secret) (M.decl p_secret) 4 0 0 :=
     f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1
-  have hu0 : F1Inv (M.decl p_secret) 1 (M.init p_secret) :=
+  have hu0 : F1Inv (M.decl p_secret) 4 (M.init p_secret) :=
     f1Inv_init hF.entry pSecret_domains pSecret_text.2.2.2.2
   obtain ⟨h, hrows, hf, hc⟩ := pSecret_rowsHold_witness hE
   have hstarted : (M.init p_secret).ref.started 0 = true := (hu0.1.1 0).trans rfl
@@ -297,7 +297,7 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
         afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
         (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=
     CStep.env (Or.inr (Or.inr ⟨0, ⟨0, 1, 1⟩, rfl⟩)) ⟨hstarted, hlabel, hpayload⟩
-  have hinv1 : F1Inv (M.decl p_secret) 1
+  have hinv1 : F1Inv (M.decl p_secret) 4
       ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
         afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
         (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=

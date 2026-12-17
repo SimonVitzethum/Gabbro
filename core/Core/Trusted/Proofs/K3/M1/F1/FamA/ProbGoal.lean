@@ -286,9 +286,9 @@ theorem k3m1_p_fault_faultsMasked {M : CodeModel}
   obtain ⟨rfl, rfl⟩ := hfdecl
   have hc : h.cpuFaults = false :=
     hrows.1 7 (by rw [pFault_rowsOf hE]; exact List.mem_singleton.mpr rfl)
-  have hF : F1Facts (M.code p_fault) (M.decl p_fault) 1 0 0 :=
+  have hF : F1Facts (M.code p_fault) (M.decl p_fault) 3 0 0 :=
     f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1
-  have hu0 : F1Inv (M.decl p_fault) 1 (M.init p_fault) :=
+  have hu0 : F1Inv (M.decl p_fault) 3 (M.init p_fault) :=
     f1Inv_init hF.entry pFault_domains pFault_text.2.2.2.2
   have hpair0 : F1FaultPair (M.decl p_fault) 1 (M.init p_fault) (M.init p_fault) :=
     ⟨hu0, hu0, rfl, rfl, rfl,
@@ -370,9 +370,9 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     rw [pDet_rowsOf hE]
     exact List.mem_cons_self
   have hf : h.faults = false := (f1_rowsHold_faultfree hrows.1 h3mem h7mem).1
-  have hF : F1Facts (M.code p_det) (M.decl p_det) 1 0 0 :=
+  have hF : F1Facts (M.code p_det) (M.decl p_det) 4 0 0 :=
     f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1
-  have hu0 : F1Inv (M.decl p_det) 1 (M.init p_det) :=
+  have hu0 : F1Inv (M.decl p_det) 4 (M.init p_det) :=
     f1Inv_init hF.entry pDet_domains pDet_text.2.2.2.2
   have hout : ∀ c, (M.decl p_det).outside c = false := pDet_declFacts.1
   have hpcinit : ((M.init p_det).ctl 0).pc = 1 := by
