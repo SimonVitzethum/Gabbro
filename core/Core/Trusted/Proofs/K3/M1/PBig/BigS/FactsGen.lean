@@ -46,8 +46,6 @@ theorem bigGuard_jumps {f : Nat} {x : S.SInstr × Option S.SOp} (hx : x ∈ bigG
   · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
     injection ht with _ ht'
     exact ht'.symm
-/-- Facts of the `Access` memory operations. -/
-
 /-- The facts supplied for each operation list of a pair segment. -/
 def PairListFacts (l : List (S.SInstr × Option S.SOp)) : Prop :=
   ∀ y ∈ l, y.1.encodable = true ∧ (∀ t, y.1 ≠ S.SInstr.jmp t) ∧
