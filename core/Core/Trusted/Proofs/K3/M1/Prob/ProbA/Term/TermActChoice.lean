@@ -76,13 +76,13 @@ theorem term_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     have hs := actChoice_cstep' hfin (term_decl_outside 0) (term_started0 hu') hend hi
       (execOf_msgPayload hw u.ref _ _ _ 2 1)
     exact ⟨hs, (term_class hf hc hu' hs).1⟩
-  · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 13) := by
+  · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 17) := by
       rw [hpc, term_instr_elab]
       simp only [show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
         show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
         show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (term_decl_outside 0) (term_started0 hu') hend hi
-      (execOf_branch hw u.ref 0 _ _ _ 2 13)
+      (execOf_branch hw u.ref 0 _ _ _ 2 17)
     exact ⟨hs, (term_class hf hc hu' hs).1⟩
   · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.arith .add 3 3 5) := by
       rw [hpc, term_instr_elab]
@@ -102,7 +102,7 @@ theorem term_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     have hs := actChoice_cstep' hfin (term_decl_outside 0) (term_started0 hu') hend hi
       (execOf_arith hw u.ref 0 _ _ _ .sub 6 4 3)
     exact ⟨hs, (term_class hf hc hu' hs).1⟩
-  · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 7) := by
+  · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 11) := by
       rw [hpc, term_instr_elab]
       simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
         show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
@@ -110,7 +110,7 @@ theorem term_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         show ¬((16 : Nat) = 13) by omega, show ¬((16 : Nat) = 14) by omega,
         show ¬((16 : Nat) = 15) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (term_decl_outside 0) (term_started0 hu') hend hi
-      (execOf_branch hw u.ref 0 _ _ _ 6 7)
+      (execOf_branch hw u.ref 0 _ _ _ 6 11)
     exact ⟨hs, (term_class hf hc hu' hs).1⟩
   · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some .stop := by
       rw [hpc, term_instr_elab]
