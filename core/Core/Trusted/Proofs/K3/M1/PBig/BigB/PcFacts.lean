@@ -85,15 +85,26 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
     every range clause is vacuous or reads the empty registers of the start. -/
 theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
     PBigPcFacts pBigBase (TCtl.init (M.code p_big) c) := by
-  refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
-    fun _ h => by cases h,
+  refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, ?_,
     fun _ _ => rfl, fun h => absurd h (by omega),
     fun _ => rfl, fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
-    fun h => absurd h (by omega), fun _ h => by cases h, fun _ h => by cases h⟩
+    fun h => absurd h (by omega), ?_, ?_⟩
+  · intro e he
+    have h0 : (TCtl.init (M.code p_big) c).ctl = [] := rfl
+    rw [h0] at he
+    cases he
+  · intro m hm
+    have h0 : (TCtl.init (M.code p_big) c).msg 1 = none := rfl
+    rw [h0] at hm
+    cases hm
+  · intro p hp
+    have h0 : (TCtl.init (M.code p_big) c).owed = none := rfl
+    rw [h0] at hp
+    cases hp
 
 /-- Closing the branches at join addresses keeps the pc-indexed B facts of `p_big`:
     the join changes only the branch list, and a surviving branch label was there
