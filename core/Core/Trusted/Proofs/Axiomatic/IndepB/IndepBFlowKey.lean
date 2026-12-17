@@ -133,12 +133,26 @@ theorem xFlow_memory :
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
       have hc := xFlow_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
     · intro i c l r hi
+      refine ⟨?_, ?_⟩
+      · intro a ha hai
+        have hc := xFlow_cases i _ hi
+        rcases hc with ⟨_, heq⟩
+        cases heq
+      · intro w hw hwi
+        have hc := xFlow_cases i _ hi
+        rcases hc with ⟨_, heq⟩
+        cases heq
+    · intro i c d h hi hh
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c d l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xFlow_cases i _ hi

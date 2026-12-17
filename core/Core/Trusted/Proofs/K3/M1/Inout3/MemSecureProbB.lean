@@ -22,10 +22,10 @@ open Gabbro.Core.Axiomatic
 theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat)
     {x : Execution}
-    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
+    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → BEventFormMem base e :=
     b_class_mem F hrows hx
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
@@ -47,6 +47,69 @@ theorem execsB_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
   · intro i hh e a d hev hout _ _
+    rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · cases heq
+    · cases heq
+      rw [F.outsideF 0] at hout
+      cases hout
+    · cases heq
+      rw [F.outsideF 0] at hout
+      cases hout
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · cases heq
+    · cases heq
+      rw [F.outsideF 0] at hout
+      cases hout
+    · cases heq
+      rw [F.outsideF 0] at hout
+      cases hout
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+  · intro i c d hh a hev hout _ _
+    rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+      ⟨l, heq⟩
+    · cases heq
+    · cases heq
+    · cases heq
+      rw [F.outsideF 0] at hout
+      cases hout
+    · cases heq
+      rw [F.outsideF 0] at hout
+      cases hout
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+  · intro i c d hh hev hout _
     rcases hform i _ hev with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |

@@ -59,6 +59,10 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
               cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
               cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
             (∀ l, s.ticket c l = none)
+          | .switchDomain c _ => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
+              cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
+              cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
+            (∀ l, s.ticket c l = none)
           | .preempt _ c' => (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
           | _ => True) (u.ref.after ((CEv.emit e).take k)) st := by
     intro u hu e v hstep k st hk

@@ -121,7 +121,8 @@ def Step.givesFresh (s : State) : Step → Prop
     receiver does not hold yet, or it waits for the outside. -/
 def AdvancesAt (code : Code) (device outside : Ctx → Bool) (state : Nat → CSys) (label : Nat → Option CEv) (n : Nat)
     (c : Ctx) : Prop :=
-  (∃ st v d cell w rd, label n = some (.act c (some st) v d cell w rd) ∧ st.synchronizes outside = true ∧
+  (∃ st v d cell w rd, label n = some (.act c (some st) v d cell w rd) ∧
+    st.synchronizes (fun d => outside d && !device d) = true ∧
     st.givesFresh (state n).ref) ∨
     Waiting code device (state n) c
 
@@ -143,7 +144,8 @@ def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx
     Waiting code device u c ∨ ∃ es' u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length < n ∧
       (∀ e ∈ es', e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
         ∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧
-      CStep code decl hw u' (some (CEv.act c (some st) v d cell w rd)) t ∧ st.synchronizes decl.outside = true ∧
+      CStep code decl hw u' (some (CEv.act c (some st) v d cell w rd)) t ∧
+        st.synchronizes (fun d => decl.outside d && !device d) = true ∧
       st.givesFresh u'.ref) ∧
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label → 0 < k →
     (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) →

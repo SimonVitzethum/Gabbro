@@ -88,7 +88,7 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing, `Core.Trusted.Axiomatic.Sites,
    `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB, `Core.Trusted.Goal.Legs,
    `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS, `Core.Trusted.Goal.StatementBase, `Core.Trusted.Goal.StatementNonVacuous,
-   `Core.Trusted.Goal.Statement]
+   `Core.Trusted.Goal.StatementNonVacuous2, `Core.Trusted.Goal.Statement]
 
 /-- All of tier 1 is self-contained: its definitions and statements depend only on tier 1 itself (theorems
     are leaves, a proof may live anywhere). The guard rejects a trusted definition hidden in a module

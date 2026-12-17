@@ -55,10 +55,10 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           (joinLabel (t.lab size) t.ctlLab))
         { t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then
           joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 }
-  | free (k : Reg) (lb : Nat) : x.CellLabel (t.cap k) lb → Emits x hw dur c i t (.free k)
+  | free (k : Reg) (lb : Nat) : x.CellLabel i (t.cap k) lb → Emits x hw dur c i t (.free k)
       (.free c (t.cap k) (dur (.free k)) (joinLabel (joinLabel lb (t.capLab k)) t.ctlLab)) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
-      ReadValue x rf v → (∀ w, rf = some w → w < i) → x.CellLabel (t.cap k) lb →
+      ReadValue x rf v → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
@@ -71,7 +71,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
-      ReadValue x rf old → (∀ w, rf = some w → w < i) → x.CellLabel (t.cap k) lb →
+      ReadValue x rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       Emits x hw dur c i t (.swap r k off v order ty width)
         (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (joinLabel (t.lab v) (t.lab
           off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none
@@ -115,7 +115,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | lockWait (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockWait c l) t
   | unlock (l : Nat) : Emits x hw dur c i t (.unlock l) (.lockRelease c l) t.next
   | ctEq (r a b : Reg) (va vb la lb : Nat) (fa fb : Option Nat) :
-      x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
+      x.CellLabel i (t.cap a) la → x.CellLabel i (t.cap b) lb →
       ReadsAt x i (t.cap a).base fa va → ReadsAt x i (t.cap b).base fb vb →
       Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)) fa fb)
         (t.putRel r (if va = vb then 1 else 0) (joinLabel (joinLabel (joinLabel la lb) (joinLabel (t.capLab a) (t.capLab
@@ -453,7 +453,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
           (h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose,
-        p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) 0 ∧
+        p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨

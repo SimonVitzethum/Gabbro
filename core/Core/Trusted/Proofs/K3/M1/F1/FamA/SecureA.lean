@@ -267,7 +267,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
   have hsec_of : ∀ {tr tr' : List (Option CEv × CSys)},
       F1PairTrace (F1ZeroMsg ℓ) (F1ZeroMsg ℓ) (M.code p) (M.decl p) h K (M.init p) (M.init p)
         tr tr' →
-      (M.readOf p tr').SecretsZero (M.decl p).outside ℓ := by
+      (M.readOf p tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ := by
     intro tr tr' hp'
     have hcorrEvList : F1EvCorrList (F1ZeroMsg ℓ)
         (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst)))
@@ -282,7 +282,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
       obtain ⟨s, hs, rfl⟩ := hst
       exact f1_allowed_zeroStep (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp)
         (hp'.emitted_allowed hF hc s hs)
-    refine f1_secretsZero_corr hcorrEvList ?_ _
+    refine f1_secretsZero_corr hcorrEvList ?_ hF.outside _ _
     intro i hh e aa d hev
     have hmem : (.access hh e aa d) ∈ AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst)) :=
       List.mem_of_getElem? hev

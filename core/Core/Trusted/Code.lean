@@ -365,7 +365,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
     accepted. An outside party (the host, a device)
     may also provide memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole
     pages; no key, never executable, of the
-    label the party may receive, laid out as plain words, `rawLayout`: the host maps words and chooses no types) outside
+    label the party may receive (its `shape` field carries that label, the party's clearance, so where the cell
+    lands is labelled by the party, as a program allocation's landing is labelled by its size), laid out as plain
+    words, `rawLayout`: the host maps words and chooses no types) outside
     the durable region the text declares (the
     durable contents belong to the program alone) and grants it to a context of the program or shares it with one (a
     region the host maps, a window of device
@@ -385,7 +387,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .crash => crashes = true
   | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true
-  | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = 0 ∧
+  | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = label ∧
       kind = .data ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧

@@ -23,6 +23,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → DeclsWellFormed p) ∧
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
+  (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)

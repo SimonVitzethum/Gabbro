@@ -175,6 +175,7 @@ public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.StatementBase
 public import Core.Trusted.Goal.StatementNonVacuous
+public import Core.Trusted.Goal.StatementNonVacuous2
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace

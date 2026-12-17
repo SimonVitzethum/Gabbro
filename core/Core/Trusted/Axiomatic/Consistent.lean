@@ -49,29 +49,8 @@ def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat)
 /-- The number of single-run guarantees of B. -/
 def guaranteeCount : Nat := 19
 
-/-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
-    others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
-    predicate independence over abstract executions, not independence over executions of a code; the goal's
-    `NonVacuous` in `Goal.Statement` is the code-realised form: for each non-built-in leg of `BList`, some
-    refused program (`¬ M.accepts p`, with `M.rowsHold p h`) has an `execsB` execution that breaks that
-    leg, without the satisfies-all-others condition. -/
-def GuaranteesIndependent : Prop :=
-  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) →
-    Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool),
-    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside)[k]!
-
-/-- Every kind of event occurs in some consistent run, with the parameters (`d`, budget, recover, outside)
-    chosen freely per event kind. -/
-def EveryEventOccurs : Prop :=
-  ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧
-      f.ctorIdx = e.ctorIdx
-
-/-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
-    kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/
-def NonVacuousB : Prop :=
-  GuaranteesIndependent ∧ EveryEventOccurs
+/- Independence of the guarantee predicates over abstract executions and the occurrence of every
+    event kind in a consistent run are proved in `Proofs` (the `nonVacuousB` theorem there); no leg of
+    the goal over Tier 1 uses them, so they are not part of the trusted base. -/
 
 end Gabbro.Core.Axiomatic

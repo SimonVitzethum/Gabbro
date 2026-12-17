@@ -169,10 +169,18 @@ theorem xAF_current : Current xAF := by
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c l r hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    · intro w hw hwi
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i c d h hi _
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i c d l r hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -256,6 +264,30 @@ theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => tru
 
 /-- The failed allocation occurs in the allocation-failure run at index `0`. -/
 theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) := rfl
+
+/-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
+    others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
+    predicate independence over abstract executions, not independence over executions of a code; the goal's
+    `NonVacuous` in `Goal.Statement` is the code-realised form. (Moved here from Tier 1: no leg of the goal
+    over Tier 1 uses it.) -/
+def GuaranteesIndependent : Prop :=
+  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) →
+    Bool)
+    (outside : Gabbro.Core.Ref.Ctx → Bool),
+    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[k]!
+
+/-- Every kind of event occurs in some consistent run, with the parameters (`d`, budget, recover, outside)
+    chosen freely per event kind. -/
+def EveryEventOccurs : Prop :=
+  ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧
+      f.ctorIdx = e.ctorIdx
+
+/-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
+    kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/
+def NonVacuousB : Prop :=
+  GuaranteesIndependent ∧ EveryEventOccurs
 
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by

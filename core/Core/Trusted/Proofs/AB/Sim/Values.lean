@@ -28,7 +28,8 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   hlen : pre.length = τ
   vis : VisInv s pre
   cl : ∀ cap cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
-    (Execution.ofList evs domB dR).CellLabel (toHandle cap) (cellLabel s cap)
+    cell.state ≠ CellState.freed →
+    (Execution.ofList evs domB dR).CellLabel τ (toHandle cap) (cellLabel s cap)
   dom : (Execution.ofList evs domB dR).DomainAt c τ (s.dom c)
   hb : ∀ i j, Hb (Execution.ofList evs domB dR) i j → i < j
   fresh : FreshGen (Execution.ofList evs domB dR)

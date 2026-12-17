@@ -258,7 +258,7 @@ theorem lowInputs_agree_sessGen {x x' : Execution}
     (hform : ∀ i e, x.event i = some e → SessBEventForm e)
     {outside : Ctx → Bool} {wall : List (Ctx × Nat) → Nat} {isolated : Nat → Bool}
     {ℓ : Nat} :
-    x.lowInputs outside wall isolated ℓ = x'.lowInputs outside wall isolated ℓ := by
+    x.lowInputs outside clearance wall isolated ℓ = x'.lowInputs outside clearance wall isolated ℓ := by
   have hsize := heqv.1
   have hev := heqv.2.1
   simp only [Execution.lowInputs, hsize]
@@ -326,8 +326,8 @@ theorem lowObsB_eq_of_chainEqvZ_sessGen {M : CodeModel} {txt : String}
       (lastExec (M.initDom txt) hs').lowOutputs h (M.decl txt).outside h.confined
         (M.decl txt).clearance (M.decl txt).release (M.decl txt).level h.isolated ℓ :=
     lowOutputs_agree_sessGen hlastz0 hformz
-  have h4 : (lastExec (M.initDom txt) hs).lowInputs (M.decl txt).outside h.wall h.isolated ℓ =
-      (lastExec (M.initDom txt) hs').lowInputs (M.decl txt).outside h.wall h.isolated ℓ :=
+  have h4 : (lastExec (M.initDom txt) hs).lowInputs (M.decl txt).outside (M.decl txt).clearance h.wall h.isolated ℓ =
+      (lastExec (M.initDom txt) hs').lowInputs (M.decl txt).outside (M.decl txt).clearance h.wall h.isolated ℓ :=
     lowInputs_agree_sessGen hlastz0 hformz
   have h2 : (lastExec (M.initDom txt) hs).sharedSeen h.outsideTouches h.wall =
       (lastExec (M.initDom txt) hs').sharedSeen h.outsideTouches h.wall :=

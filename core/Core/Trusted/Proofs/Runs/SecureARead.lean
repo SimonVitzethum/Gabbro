@@ -336,11 +336,11 @@ def aReadOf (tr : List (Option CEv × CSys)) : Execution :=
 
 /-- No timed input at level `0` in the secret run: its only answer is above `0`. -/
 theorem aReadS_lowInputs :
-    (aReadOf aTrS).lowInputs aDecl.outside aHw.wall aHw.isolated 0 = [] := rfl
+    (aReadOf aTrS).lowInputs aDecl.outside aDecl.clearance aHw.wall aHw.isolated 0 = [] := rfl
 
 /-- No timed input at level `0` in the zeroed run. -/
 theorem aReadZ_lowInputs :
-    (aReadOf aTrZ).lowInputs aDecl.outside aHw.wall aHw.isolated 0 = [] := rfl
+    (aReadOf aTrZ).lowInputs aDecl.outside aDecl.clearance aHw.wall aHw.isolated 0 = [] := rfl
 
 /-- The timed observations at level `0` agree: the question at time `1`, the send of `0` at time `101`. -/
 theorem aRead_lowOutputs_eq :
@@ -360,8 +360,8 @@ theorem aTrZ_noise : noiseOf aTrZ = [] := rfl
 
 /-- The zeroed run has zero secrets at level `0`: its only answer carries payload `0`, and no outside
     party writes. -/
-theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside 0 := by
-  refine ⟨?_, ?_⟩
+theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside aDecl.clearance 0 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hi _
     unfold aReadOf at hi
     rw [aReadZ_events] at hi
@@ -369,6 +369,12 @@ theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside 0 := by
     have hlt21 : i < 21 := hlt
     interval_cases i <;> cases hi <;> rfl
   · intro i h e a d _ hout
+    exact (Bool.false_ne_true hout).elim
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    exact (Bool.false_ne_true hout).elim
+  · intro i c d hh a hev hout _ _
+    exact (Bool.false_ne_true hout).elim
+  · intro i c d hh hev hout _
     exact (Bool.false_ne_true hout).elim
 
 /-- The shared timing cells never change in the secret run: no cell is shared, and the one entry is at
@@ -442,9 +448,9 @@ theorem aNotEnabledSeen :
     enabledness lists. -/
 theorem secureA_secretSteps_erfuellbar :
     ∃ tr tr', Trace (CStep aCode aDecl aHw) aU0 tr ∧ Trace (CStep aCode aDecl aHw) aU0 tr' ∧
-      (aReadOf tr').SecretsZero aDecl.outside 0 ∧
-      (aReadOf tr').lowInputs aDecl.outside aHw.wall aHw.isolated 0 =
-        (aReadOf tr).lowInputs aDecl.outside aHw.wall aHw.isolated 0 ∧
+      (aReadOf tr').SecretsZero aDecl.outside aDecl.clearance 0 ∧
+      (aReadOf tr').lowInputs aDecl.outside aDecl.clearance aHw.wall aHw.isolated 0 =
+        (aReadOf tr).lowInputs aDecl.outside aDecl.clearance aHw.wall aHw.isolated 0 ∧
       noiseOf tr' = noiseOf tr ∧
       (aReadOf tr').lowOutputs aHw aDecl.outside aHw.confined aDecl.clearance aDecl.release aDecl.level
           aHw.isolated 0 =
