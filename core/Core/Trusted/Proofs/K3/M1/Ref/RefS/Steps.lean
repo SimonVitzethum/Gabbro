@@ -53,8 +53,9 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
     · show h.faults = false
       exact h3 hi
     · exact ⟨by omega, fun _ _ _ _ _ => rfl⟩
-  refine ⟨hw, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl,
-    ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨hw, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    (fun _ => rfl), ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     exact hholds i hi
@@ -87,6 +88,10 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrows] at hi
+    rcases hsub i hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
   · intro c
     constructor
     · intro hc
@@ -101,7 +106,8 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
     by `os0`. -/
 theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n)
-    (hdur : ∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) :
+    (hdur : ∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n)
+    (h17 : 17 ∉ rowsOfText (rText ds)) (h19 : 19 ∉ rowsOfText (rText ds)) :
     M.scontract (rText ds) = S.genericContract := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
@@ -120,7 +126,11 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
           simp only [List.foldl_cons]
           exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
-  simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some]
+  have hf : (decide (17 ∈ rowsOfText (rText ds))) = false := by
+    rw [decide_eq_false_iff_not]; exact h17
+  have hs : (decide (19 ∈ rowsOfText (rText ds))) = false := by
+    rw [decide_eq_false_iff_not]; exact h19
+  simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
 /-- A host keeping the contract of a refuter text (any durable region), from the
@@ -189,8 +199,92 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
     (hds : ∀ d ∈ ds, DeclPrintable d) (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n)
     (hdur : ∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) :
     S.OsOk (M.scontract (rText ds)) S.genericOs := by
-  rw [rText_scontract hds hos hdur]
-  exact S.osOk_genericOs.1
+  have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
+  have hdur0 : durableOfText (rText ds) = none := by
+    show durableOfText (printTextOf ds [p0Send]) = none
+    rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
+    have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
+        ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by
+      intro ds
+      induction ds with
+      | nil => intro _; rfl
+      | cons d ds ih =>
+        intro hh
+        cases d with
+        | durable b n => exact absurd rfl (hh _ List.mem_cons_self b n)
+        | _ =>
+          simp only [List.foldl_cons]
+          exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
+    exact key ds hdur
+  obtain ⟨hio, hsp, hex, hpers⟩ : (M.scontract (rText ds)).io = S.genericContract.io ∧
+      (M.scontract (rText ds)).spawnCall = 3 ∧ (M.scontract (rText ds)).exitCall = 4 ∧
+      (∀ x, (M.scontract (rText ds)).persistent x = false) := by
+    unfold CodeModel.scontract
+    rw [hos0, hdur0]
+    exact ⟨rfl, rfl, rfl, fun _ => rfl⟩
+  have hg := S.osOk_genericOs.1
+  refine ⟨hg.total, hg.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hg.spawnAnswers, hg.spawnFails, ?_,
+    ?_, ?_, ?_, ?_, hg.keepsRegs, hg.keepsFlags, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_⟩
+  · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+    rw [hio] at hinput
+    exact hg.inputsFree n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+  · intro n args v v' mapped r ps hinput hsame hanswer
+    rw [hio] at hinput
+    have hsame' : S.SameReads S.genericContract n args v v' := by
+      intro a b len hr hab hlt
+      exact hsame a b len (by rw [hio]; exact hr) hab hlt
+    exact hg.readsOnly n args v v' mapped r ps hinput hsame' hanswer
+  · intro n args view mapped r ps hanswer pp hp
+    obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
+      hg.stores n args view mapped r ps hanswer pp hp
+    exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
+  · intro n args e sp h
+    have h' := hg.spawns n args e sp h
+    rw [hsp]
+    exact h'
+  · intro n
+    rw [hex]
+    exact hg.exits n
+  · intro n args k
+    rw [hio]
+    exact hg.stops n args k
+  · intro n args view mapped r ps h1 hanswer
+    rw [hio] at h1
+    exact hg.stopAnswer n args view mapped r ps h1 hanswer
+  · intro n args view mapped r ps h1 hanswer hr
+    rw [hio] at h1
+    rw [hio]
+    exact hg.mapsFixed n args view mapped r ps h1 hanswer hr
+  · intro x
+    rw [hpers x]
+  · intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
+    rw [hio] at hblind houtput hagree
+    exact hg.blindAnswers n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro n args view mapped r ps h1 hanswer
+    rw [hio] at h1
+    exact hg.revokeAnswer n args view mapped r ps h1 hanswer
+  · intro n args r
+    rw [hio]
+    exact hg.mapsAgree n args r
+  · intro n
+    rw [hio]
+    exact hg.fixedAgree n
+  · intro n args
+    rw [hio]
+    exact hg.blocksAgree n args
+  · intro hf
+    refine ⟨rfl, ?_⟩
+    intro n args view view' mapped mapped' r ps hinput hanswer
+    rw [hio] at hinput
+    have hn0 : n = 0 := by
+      by_contra hn
+      change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
+      rw [if_neg hn] at hinput; cases hinput
+    subst hn0
+    obtain ⟨hps, hcond⟩ := hanswer
+    exact ⟨hps, by rw [if_pos rfl] at hcond ⊢; exact hcond⟩
+  · intro hf
+    rfl
 
 /-- The successor state of an execution step that leaves stale entries and the quotient
     unchanged (moves, loads, stores and jumps). -/

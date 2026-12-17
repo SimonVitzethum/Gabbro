@@ -325,9 +325,8 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m < 1 := by
   obtain ⟨hw, hhw, -, -, -⟩ := ends_hwOkS_exists hE hf ht
   have hos : S.OsOk S.genericContract S.genericOs := Gabbro.Core.S.osOk_genericOs.1
-  have hos0 : S.OsOk (M.scontract p_ends) S.genericOs := by
-    rw [scontract_eq_generic pEnds_text.2.2.1 pEnds_text.2.2.2.2]
-    exact hos
+  have hos0 : S.OsOk (M.scontract p_ends) S.genericOs :=
+    osOk_scontract_genericOs pEnds_text.2.2.1 pEnds_text.2.2.2.2
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega

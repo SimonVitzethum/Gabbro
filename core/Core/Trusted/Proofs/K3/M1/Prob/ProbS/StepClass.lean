@@ -17,21 +17,117 @@ open Gabbro.Core.Axiomatic
   flush, drain or processor glitch is possible.
 -/
 
-/-- The contract a program with os `0` and no durable region selects is the generic contract. -/
+/-- The contract a program with os `0`, no durable region and neither row `17` nor row `19`
+    selected is the generic contract. -/
 theorem scontract_eq_generic {M : CodeModel} {p : String}
-    (hos : osOfText p = 0) (hdur : durableOfText p = none) :
+    (hos : osOfText p = 0) (hdur : durableOfText p = none)
+    (h17 : 17 ∉ rowsOfText p) (h19 : 19 ∉ rowsOfText p) :
     M.scontract p = S.genericContract := by
-  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some]
+  have hf : (decide (17 ∈ rowsOfText p)) = false := by
+    rw [decide_eq_false_iff_not]; exact h17
+  have hs : (decide (19 ∈ rowsOfText p)) = false := by
+    rw [decide_eq_false_iff_not]; exact h19
+  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
-/-- A hardware admitting the rows `[7, 3, 18]` has no processor fault and no memory fault. -/
+/-- An operating system keeping the selected contract of a program with os `0` and no durable
+    region keeps the generic contract: the selected contract differs only in the persistent
+    range (empty here) and in the `freshRandom` and `fairSched` fields, whose generic
+    obligations are vacuous. -/
+theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
+    (hos0 : osOfText p = 0) (hdur0 : durableOfText p = none)
+    (hos : S.OsOk (M.scontract p) os) : S.OsOk S.genericContract os := by
+  refine ⟨hos.total, hos.answerWord, hos.inputsFree, hos.readsOnly, hos.stores, hos.spawns,
+    hos.exits, hos.stops, hos.spawnAnswers, hos.spawnFails, hos.stopAnswer, hos.mapsFixed, ?_,
+    hos.blindAnswers, hos.revokeAnswer, hos.keepsRegs, hos.keepsFlags, hos.mapsAgree,
+    hos.fixedAgree, hos.blocksAgree, hos.disjointMaps, ?_, ?_⟩
+  · intro x
+    rw [hos.persists x]
+    simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some]
+  · intro hf
+    cases hf
+  · intro hf
+    cases hf
+
+/-- The generic host keeps the selected contract of a program with os `0` and no durable
+    region: it is fresh (`Os.freshRandom`) with history-independent input answers, and its
+    scheduler is fair. -/
+theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
+    (hos0 : osOfText p = 0) (hdur0 : durableOfText p = none) :
+    S.OsOk (M.scontract p) S.genericOs := by
+  obtain ⟨hio, hsp, hex, hpers⟩ := scontract_generic (M := M) hos0 hdur0
+  have hg := S.osOk_genericOs.1
+  refine ⟨hg.total, hg.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hg.spawnAnswers, hg.spawnFails, ?_,
+    ?_, ?_, ?_, ?_, hg.keepsRegs, hg.keepsFlags, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_⟩
+  · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+    rw [hio] at hinput
+    exact hg.inputsFree n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+  · intro n args v v' mapped r ps hinput hsame hanswer
+    rw [hio] at hinput
+    have hsame' : S.SameReads S.genericContract n args v v' := by
+      intro a b len hr hab hlt
+      exact hsame a b len (by rw [hio]; exact hr) hab hlt
+    exact hg.readsOnly n args v v' mapped r ps hinput hsame' hanswer
+  · intro n args view mapped r ps hanswer pp hp
+    obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
+      hg.stores n args view mapped r ps hanswer pp hp
+    exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
+  · intro n args e sp h
+    have h' := hg.spawns n args e sp h
+    rw [hsp]
+    exact h'
+  · intro n
+    rw [hex]
+    exact hg.exits n
+  · intro n args k
+    rw [hio]
+    exact hg.stops n args k
+  · intro n args view mapped r ps h1 hanswer
+    rw [hio] at h1
+    exact hg.stopAnswer n args view mapped r ps h1 hanswer
+  · intro n args view mapped r ps h1 hanswer hr
+    rw [hio] at h1
+    rw [hio]
+    exact hg.mapsFixed n args view mapped r ps h1 hanswer hr
+  · intro x
+    rw [hpers x]
+  · intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
+    rw [hio] at hblind houtput hagree
+    exact hg.blindAnswers n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro n args view mapped r ps h1 hanswer
+    rw [hio] at h1
+    exact hg.revokeAnswer n args view mapped r ps h1 hanswer
+  · intro n args r
+    rw [hio]
+    exact hg.mapsAgree n args r
+  · intro n
+    rw [hio]
+    exact hg.fixedAgree n
+  · intro n args
+    rw [hio]
+    exact hg.blocksAgree n args
+  · intro hf
+    refine ⟨rfl, ?_⟩
+    intro n args view view' mapped mapped' r ps hinput hanswer
+    rw [hio] at hinput
+    have hn0 : n = 0 := by
+      by_contra hn
+      change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
+      rw [if_neg hn] at hinput; cases hinput
+    subst hn0
+    obtain ⟨hps, hcond⟩ := hanswer
+    exact ⟨hps, by rw [if_pos rfl] at hcond ⊢; exact hcond⟩
+  · intro hf
+    rfl
+
+/-- A hardware whose selected rows include `7` and `3` has no processor fault and no memory
+    fault. -/
 theorem hwOkS_facts {M : CodeModel} {p : String} {hw : S.SHw}
-    (hrows : M.rowsOfS p = [7, 3, 18]) (hhw : M.hwOkS p hw) :
+    (h7 : 7 ∈ M.rowsOfS p) (h3mem : 3 ∈ M.rowsOfS p) (hhw : M.hwOkS p hw) :
     hw.cpuFaults = false ∧ hw.faults = false ∧ (∃ n, hw.bufLimit = some n) := by
-  obtain ⟨h, hrowsH, -, -, -, -, -, -, -, hfail1, -, -, -, -, -, -, -, hcpu, hbuf, -, -⟩ := hhw
-  have h3 : h.faults = false :=
-    hrowsH 3 (by rw [hrows]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_singleton_self _)))
+  obtain ⟨h, hrowsH, -, -, -, -, -, -, -, hfail1, -, -, -, -, -, -, -, hcpu, -, hbuf, -, -⟩ := hhw
+  have hcpuF : hw.cpuFaults = false := hcpu ⟨7, h7, rfl⟩
+  have h3 : h.faults = false := hrowsH 3 h3mem
   have hfaults : hw.faults = false := by
     cases hf : hw.faults with
     | false => rfl
@@ -40,7 +136,7 @@ theorem hwOkS_facts {M : CodeModel} {p : String} {hw : S.SHw}
         rw [h3] at hcontra
         change (false = true) at hcontra
         cases hcontra
-  exact ⟨hcpu, hfaults, hbuf⟩
+  exact ⟨hcpuF, hfaults, hbuf⟩
 
 /-- An operating system keeping the generic contract stores nothing on any call. -/
 theorem os_ps_nil {os : S.Os} (hos : S.OsOk S.genericContract os) :
