@@ -19,9 +19,9 @@ open Gabbro.Core.S
 
 /-- Every jump target numeral of `bigTemplate`. -/
 def bigJumpTargets : List Nat :=
-  [9, 28, 29, 45, 46, 62, 63, 84, 85, 107, 113, 130, 139, 156, 157, 174, 178, 195, 199, 216,
-   221, 238, 242, 259, 263, 284, 286, 305, 307, 329, 330, 345, 346, 352, 353, 358, 359, 365,
-   366, 371, 372]
+  [9, 28, 29, 45, 46, 62, 63, 84, 85, 110, 113, 136, 139, 156, 157, 176, 178, 197, 199, 219,
+   221, 240, 242, 261, 263, 284, 286, 305, 307, 329, 330, 345, 346, 352, 353, 358, 359, 365,
+   366, 371, 372, 406, 408]
 
 /-- No call site is a jump target. -/
 theorem bigCallTable_avoid {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
@@ -33,7 +33,7 @@ theorem bigCallTable_avoid {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
     hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;> subst h1 <;>
     rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
