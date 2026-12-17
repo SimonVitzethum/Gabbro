@@ -122,10 +122,10 @@ theorem bformMem_alloc_fields {base : Nat} {e : Ev} (h : BEventFormMem base e)
     ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ |
     ⟨cell, w, heq2⟩ | ⟨l2, heq2⟩
   · have h3 : (Ev.alloc c b s g o l k p du ly : Ev) =
-        .alloc 0 b2 512 gen2 owner2 0 .data 0 dd (fun _ => some (0, 1)) :=
+        .alloc 0 b2 512 gen2 owner2 0 .data 0 dd (fun _ => some (0, 1)) 0 :=
       heq.symm.trans heq2
     simp only [Ev.alloc.injEq] at h3
-    obtain ⟨rfl, rfl, rfl, -, -, rfl, rfl, rfl, -, -⟩ := h3
+    obtain ⟨rfl, rfl, rfl, -, -, rfl, rfl, rfl, -, -, -⟩ := h3
     exact ⟨rfl, rfl, rfl, rfl, rfl, hb2⟩
   · cases heq2.symm.trans heq
   · cases heq2.symm.trans heq
