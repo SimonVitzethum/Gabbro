@@ -272,7 +272,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
         · rw [hcrash]
           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))))))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
         · obtain ⟨s, c0, d, hs, hsp, -⟩ :=
             (hcInfo.1 (F.outsideF e.ctx)).2.1 hc0 (i, e) hmem
               (fun hcontra => hcrash hcontra)
