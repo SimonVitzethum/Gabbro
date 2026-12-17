@@ -228,3 +228,4 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB.PcFacts
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Form
