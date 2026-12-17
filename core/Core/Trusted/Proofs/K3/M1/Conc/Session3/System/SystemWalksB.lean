@@ -314,13 +314,15 @@ theorem sess_pair_b_class {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem k3m1_sess_sysWalksB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k)) :
     ∀ xs dlv, SysExecB (fun k => M.execsB (sessPair.getD k "") (hs k))
-        (fun k q => ((fun k => M.decl (sessPair.getD k "")) k).qlabel q) 2 sessWiring
+        (fun k q => ((fun k => M.decl (sessPair.getD k "")) k).qlabel q)
+        (fun k => (hs k).authenticLink) 2 sessWiring
         xs dlv →
-      ∀ l ∈ sessWiring, ∀ q ts,
+      ∀ l ∈ sessWiring, (hs l.a).authenticLink = true → (hs l.b).authenticLink = true →
+        ∀ q ts,
         ((fun k => M.decl (sessPair.getD k "")) l.a).session l.ch₁ = some (q, false, ts) →
         walksSessionStarts ts 0 (endViewSeg l xs dlv l.a) = true ∧
           walksSessionStarts ts 0 (endViewSeg l xs dlv l.b) = true := by
-  intro xs dlv hsys l hl q ts hsession
+  intro xs dlv hsys l hl _ _ q ts hsession
   simp only [sessWiring, List.mem_singleton] at hl
   subst hl
   have hts : ts = sessTs := by
@@ -344,12 +346,13 @@ theorem k3m1_sess_sysWalksB {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem k3m1_sess_sysFlowsB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k)) :
     ∀ xs dlv, SysExecB (fun k => M.execsB (sessPair.getD k "") (hs k))
-        (fun k q => ((fun k => M.decl (sessPair.getD k "")) k).qlabel q) 2 sessWiring
+        (fun k q => ((fun k => M.decl (sessPair.getD k "")) k).qlabel q)
+        (fun k => (hs k).authenticLink) 2 sessWiring
         xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
       (xs k).event i = some (.send c m ch r a) → wireOf sessWiring k ch = some x →
       Flows m.label (((fun k => M.decl (sessPair.getD k "")) x.prog).qlabel x.qid) := by
   intro xs dlv hsys k i j c m ch r a x hdlv hev _
-  obtain ⟨hk2, c', m', ch', r', a', x', hev', -, -⟩ := hsys.2.1 k i j hdlv
+  obtain ⟨hk2, c', m', ch', r', a', x', hev', -, m'', -, -, -⟩ := hsys.2.1 k i j hdlv
   have hform := sess_pair_b_class hE hrows hsys.1 k hk2 i _ hev
   rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m2, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
