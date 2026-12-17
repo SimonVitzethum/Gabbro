@@ -11,8 +11,10 @@ open Gabbro.Core.Axiomatic
 
 /-!
   The prologue case of the acting classification for `p_mem` (assignment K3-W2b, split
-  from `MemStepsActA.lean`): the two constants and the allocation before the store. The
-  allocation cannot fail in an invariant state (base `0` admits the 512-word cell).
+  from `MemStepsActA.lean`): the size constant and the `allocS` with both outcomes. The
+  allocation may fail in an invariant state; the failure outcome leaves the empty handle
+  and the status `0`. The branch on the status, the failure jump and the value constants
+  are in `MemActBranchA`.
 -/
 theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -21,9 +23,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
     (hended : u.ref.ended 0 = false)
     (hinstr : ((u.ctl 0).pc = base ∧ i = .const 0 512) ∨
       ((u.ctl 0).pc = base + 1 ∧
-        i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-      ((u.ctl 0).pc = base + 2 ∧ i = .const 2 7) ∨
-      ((u.ctl 0).pc = base + 3 ∧ i = .const 4 0))
+        i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false))
     (hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
       (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
       u.wallTimeline i r l) :
@@ -57,14 +57,20 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
     hregO⟩ := hctlInv
   have hctlInvFull : MemCtlInv (u.ctl 0) := ⟨hlab, hrel, hmsg, hmsgLab, htaken,
     hctlList, hcapO, hcapLab, hreg4, hreg1, hregO⟩
-  have haj := ctl_atJoin_fields hctlList (M.code txt)
+  have haj := ctl_atJoin_fields_gen (M.code txt) (l := u.ctl 0)
   have hregAJ : ∀ x, ((u.ctl 0).atJoin (M.code txt)).reg x = (u.ctl 0).reg x := haj.2.1
   have hlabAJ : ∀ x, ((u.ctl 0).atJoin (M.code txt)).lab x = (u.ctl 0).lab x := haj.2.2.1
-  have hctlLabAJ : ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 := by
-    simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
   have hctlAJ : MemCtlInv ((u.ctl 0).atJoin (M.code txt)) :=
     memCtlInv_atJoin hctlInvFull _
-  obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hinstr
+  have hctlLabAJ : ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 :=
+    memCtlLab_eq_zero hctlAJ.2.2.2.2.2.1
+  have hshapeTick : ∀ (s : State) (dc : Ctx) (d : Nat) (rd : Bool),
+      (Step.apply s (.tick dc d rd)).shapeLab = s.shapeLab := fun s dc d rd => rfl
+  have hshapeAlloc : ∀ (s : State) (c : Ctx) (bs sz lb pu d shp : Nat) (kd : Kind)
+      (ly : Nat → Option (Nat × Nat)) (ex : Bool),
+      (Step.apply s (.alloc c bs sz lb kd pu d ly ex shp)).shapeLab = s.shapeLab ||| shp :=
+    fun s c bs sz lb pu d shp kd ly ex => rfl
+  obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hinstr
   · -- const 0 512 at base
     cases hexec
     have hpc' : ((upd u.ctl 0 (((u.ctl 0).atJoin (M.code txt)).set 0 512
@@ -100,7 +106,8 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       rw [updAtOther _ _ (by omega : (2 : Nat) ≠ 0), hregAJ 2]
       exact (hpcbase hpc).2.1
     · intro hle
-      rw [hpc'] at hle
+      obtain ⟨hle1, -⟩ := hle
+      rw [hpc'] at hle1
       omega
     · intro hle
       show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (512 % 2 ^ 64) 3 = 0
@@ -114,13 +121,16 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       omega
     · intro _
       exact hfreed (Or.inl hpc)
-    · intro hle
-      rw [hpc'] at hle
-      omega
+    · refine ⟨?_, ?_⟩
+      · rw [hshapeTick]
+        exact hcell.1
+      · intro hle
+        rw [hpc'] at hle
+        omega
     · simp only [visibleTo, Instr.readsArrival]
     · apply allowed_emit_mem
       exact Or.inl ⟨d, cell, w, by simp only [visibleTo, Instr.readsArrival], hpc⟩
-  · -- alloc at base + 1
+  · -- allocS at base + 1
     have hreg0AJ : ((u.ctl 0).atJoin (M.code txt)).reg 0 = 512 := by
       rw [hregAJ 0]
       exact hreg0 (by omega)
@@ -133,20 +143,30 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
     · rename_i b hpos halign hdisj hfreed0 hbound hdur
       rw [hreg0AJ] at hbound
       simp only [hreg0AJ]
-      set d := h.dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) (u.uarch (h.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) with hd
+      have hJ : joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+          ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab = 0 := by
+        have hshape0 : u.ref.shapeLab = 0 := hcell.1
+        simp only [hlab0AJ, hctlLabAJ, hshape0, joinLabel_zero_zero]
+      set d := h.dur (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
+        (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)) with hd
       set cell := h.timingCell (u.ref.dom 0) with hcell
-      set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
-
-          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).withCap 1
+      set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0)))
+          (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
+          (touchOf (u.ctl 0) (((((u.ctl 0).atJoin (M.code txt)).withCap 1
             ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), true⟩).withCapLab 1
-            (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-              ((u.ctl 0).atJoin (M.code txt)).ctlLab))
-            (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) with hw
-      have hpc' : ((upd u.ctl 0 ((((u.ctl 0).atJoin (M.code txt)).withCap 1
+            (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+              ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab)).set 8 1
+            (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+              ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab))
+            (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)) with hw
+      have hpc' : ((upd u.ctl 0 (((((u.ctl 0).atJoin (M.code txt)).withCap 1
           ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), true⟩).withCapLab 1
-          (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-            ((u.ctl 0).atJoin (M.code txt)).ctlLab))) 0).pc = base + 2 := by
+          (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+            ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab)).set 8 1
+          (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+            ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab))) 0).pc =
+          base + 2 := by
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
         rw [haj.1, hpc]
       have hkeep : u.ref.keeps 0 b 512 0 .data false = false := by
@@ -160,27 +180,26 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
         exact hpcOther c hc
-      · have hcl : joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-            ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 := by
-          simp only [hlab0AJ, hctlLabAJ, joinLabel_zero_zero]
-        rw [hcl]
-        exact memCtlInv_allocCtl hctlAJ rfl
+      · rw [hJ]
+        exact memCtlInv_allocS hctlAJ rfl (Or.inr rfl)
       · intro hbad
         have hcontra : base + 2 = base := hpc'.symm.trans hbad
         omega
       · intro _
-        show ((u.ctl 0).atJoin (M.code txt)).reg 0 = 512
-        exact hreg0AJ
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (1 % 2 ^ 64) 0 = 512
+        rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 8), hregAJ 0]
+        exact hreg0 (by omega)
       · intro _
-        show ((u.ctl 0).atJoin (M.code txt)).reg 2 = 0
-        rw [hregAJ 2]
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (1 % 2 ^ 64) 2 = 0
+        rw [updAtOther _ _ (by omega : (2 : Nat) ≠ 8), hregAJ 2]
         exact hreg2a (Or.inr (Or.inl hpc))
       · intro hle
-        rw [hpc'] at hle
+        obtain ⟨hle1, -⟩ := hle
+        rw [hpc'] at hle1
         omega
       · intro hle
-        show ((u.ctl 0).atJoin (M.code txt)).reg 3 = 0
-        rw [hregAJ 3]
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (1 % 2 ^ 64) 3 = 0
+        rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 8), hregAJ 3]
         exact hreg3a (by omega)
       · intro hbad
         rw [hpc'] at hbad
@@ -191,181 +210,134 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
       · intro hbad
         rw [hpc'] at hbad
         rcases hbad with hbad | hbad <;> omega
-      · intro _
-        refine ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), ?_, ?_, ?_,
-          hbound, ?_, ?_⟩
-        · show upd ((u.ctl 0).atJoin (M.code txt)).cap 1
-            ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), true⟩ 1 =
-            ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), true⟩
-          rw [updAtSelf]
-        · exact ⟨_, by change upd u.ref.cells b (some _) b = some _; rw [updAtSelf], rfl, rfl, rfl⟩
-        · exact List.mem_cons_self
+      · refine ⟨?_, ?_⟩
+        · rw [hshapeTick]
+          show (Step.apply u.ref (.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false
+            (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+              ((u.ctl 0).atJoin (M.code txt)).ctlLab))).shapeLab = 0
+          rw [hshapeAlloc, hcell.1]
+          have hshp : joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+              ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 := by
+            simp only [hlab0AJ, hctlLabAJ, joinLabel_zero_zero]
+          rw [hshp]
+          exact joinLabel_zero_zero
         · intro _
-          show (if u.ref.keeps 0 b 512 0 .data false = false ∧ b ≤ b ∧ b < b + 512
-            then 0 else u.ref.word b) = 0
-          rw [if_pos ⟨by rw [hkeep], Nat.le_refl b, by omega⟩]
-        · intro hle
-          rw [hpc'] at hle
-          omega
+          refine Or.inl ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), ?_, ?_, ?_,
+            hbound, ?_, ?_, ?_, ?_, ?_⟩
+          · show upd ((u.ctl 0).atJoin (M.code txt)).cap 1
+              ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), true⟩ 1 =
+              ⟨b, (u.ref.cells b).elim 0 (fun cell => cell.gen + 1), true⟩
+            rw [updAtSelf]
+          · exact ⟨_, by change upd u.ref.cells b (some _) b = some _; rw [updAtSelf],
+              rfl, rfl, rfl⟩
+          · exact List.mem_cons_self
+          · show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (1 % 2 ^ 64) 8 = 1
+            rw [updAtSelf]
+            exact Nat.mod_eq_of_lt (by omega)
+          · omega
+          · intro _
+            show (if u.ref.keeps 0 b 512 0 .data false = false ∧ b ≤ b ∧ b < b + 512
+              then 0 else u.ref.word b) = 0
+            rw [if_pos ⟨by rw [hkeep], Nat.le_refl b, by omega⟩]
+          · intro hle
+            rw [hpc'] at hle
+            omega
+          · intro hle
+            rw [hpc'] at hle
+            omega
       · simp only [visibleTo, hr25, kindOf, List.contains, List.elem, Instr.readsArrival]
       · apply allowed_emit_mem
         exact Or.inr (Or.inl ⟨b, d, joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
             ((u.ctl 0).atJoin (M.code txt)).ctlLab, cell, w,
           by simp only [visibleTo, hr25, kindOf, List.contains, List.elem,
             Instr.readsArrival], hpc, hbound⟩)
-    · rename_i hfail
-      rcases hfail with hzero | hno
-      · rw [hreg0AJ] at hzero
+    · have hJ : joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+          ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab = 0 := by
+        have hshape0 : u.ref.shapeLab = 0 := hcell.1
+        simp only [hlab0AJ, hctlLabAJ, hshape0, joinLabel_zero_zero]
+      set d := h.dur (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
+        (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)) with hd
+      set cell := h.timingCell (u.ref.dom 0) with hcell
+      set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0)))
+          (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)
+          (touchOf (u.ctl 0) (((((u.ctl 0).atJoin (M.code txt)).withCap 1
+            noCap).withCapLab 1
+            (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+              ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab)).set 8 0
+            (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+              ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab))
+            (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false)) with hw
+      have hpc' : ((upd u.ctl 0 (((((u.ctl 0).atJoin (M.code txt)).withCap 1
+          noCap).withCapLab 1
+          (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+            ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab)).set 8 0
+          (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+            ((u.ctl 0).atJoin (M.code txt)).ctlLab) u.ref.shapeLab))) 0).pc =
+          base + 2 := by
+        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
+        rw [haj.1, hpc]
+      refine ⟨⟨memRefInv_tick hrefFull 0 _ false, Or.inr (Or.inr (Or.inl hpc')), ?_, ?_, ?_,
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))))))))))),
+        ?_⟩
+      · intro c hc
+        simp only [upd, hc, ↓reduceIte]
+        exact hpcOther c hc
+      · rw [hJ]
+        exact memCtlInv_allocS hctlAJ rfl (Or.inl rfl)
+      · intro hbad
+        have hcontra : base + 2 = base := hpc'.symm.trans hbad
         omega
-      · exfalso
-        apply hno
-        refine ⟨0, ?_, ?_, ?_, ?_, ?_⟩
-        · intro _ _
-          exact Nat.zero_mod _
-        · intro l cell hl hne
-          exact (hne (hfreed' l cell hl)).elim
-        · intro cell hl
-          exact hfreed' 0 cell hl
-        · omega
-        · intro l n hl
-          rw [hr5] at hl
-          cases hl
-  · -- const 2 7 at base + 2
-    cases hexec
-    have hcorr := hcell (by omega)
-    obtain ⟨b, g, hcap1, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512,
-      hword0, hword7⟩ := hcorr
-    have hpc' : ((upd u.ctl 0 (((u.ctl 0).atJoin (M.code txt)).set 2 7
-        ((u.ctl 0).atJoin (M.code txt)).ctlLab).next) 0).pc = base + 3 := by
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
-      rw [haj.1, hpc]
-    set d := h.dur (.const 2 7) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.const 2 7)) with hd
-    set cell := h.timingCell (u.ref.dom 0) with hcell
-    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 2 7)
-
-        (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).set 2 7
-          ((u.ctl 0).atJoin (M.code txt)).ctlLab).next (.const 2 7)) with hw
-    refine ⟨⟨memRefInv_tick hrefFull 0 _ false, Or.inr (Or.inr (Or.inr (Or.inl hpc'))), ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-      Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)), ?_⟩
-    · intro c hc
-      simp only [upd, hc, ↓reduceIte]
-      exact hpcOther c hc
-    · have hctl' : MemCtlInv (((u.ctl 0).atJoin (M.code txt)).set 2 7
-          ((u.ctl 0).atJoin (M.code txt)).ctlLab).next := by
-        rw [hctlLabAJ]
-        exact memCtlInv_set_next_zero hctlAJ (Or.inl (by omega)) (by omega)
-          (Or.inr (Or.inl rfl))
-      exact hctl'
-    · intro hbad
-      have hcontra : base + 3 = base := hpc'.symm.trans hbad
-      omega
-    · intro _
-      show upd ((u.ctl 0).atJoin (M.code txt)).reg 2 (7 % 2 ^ 64) 0 = 512
-      rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2), hregAJ 0]
-      exact hreg0 (by omega)
-    · intro hbad
-      rw [hpc'] at hbad
-      rcases hbad with hbad | hbad | hbad <;> omega
-    · intro _
-      show upd ((u.ctl 0).atJoin (M.code txt)).reg 2 (7 % 2 ^ 64) 2 = 7
-      rw [updAtSelf]
-    · intro _
-      show upd ((u.ctl 0).atJoin (M.code txt)).reg 2 (7 % 2 ^ 64) 3 = 0
-      rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 2), hregAJ 3]
-      exact hreg3a (by omega)
-    · intro hbad
-      rw [hpc'] at hbad
-      omega
-    · intro hle
-      rw [hpc'] at hle
-      omega
-    · intro hbad
-      rw [hpc'] at hbad
-      rcases hbad with hbad | hbad <;> omega
-    · intro _
-      refine ⟨b, g, ?_, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512, ?_, ?_⟩
-      · show ((u.ctl 0).atJoin (M.code txt)).cap 1 = ⟨b, g, true⟩
-        rw [haj.2.2.2.2.1 1]
-        exact hcap1
       · intro _
-        exact hword0 (by omega)
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 0 = 512
+        rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 8), hregAJ 0]
+        exact hreg0 (by omega)
+      · intro _
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 2 = 0
+        rw [updAtOther _ _ (by omega : (2 : Nat) ≠ 8), hregAJ 2]
+        exact hreg2a (Or.inr (Or.inl hpc))
+      · intro hle
+        obtain ⟨hle1, -⟩ := hle
+        rw [hpc'] at hle1
+        omega
+      · intro hle
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 3 = 0
+        rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 8), hregAJ 3]
+        exact hreg3a (by omega)
+      · intro hbad
+        rw [hpc'] at hbad
+        omega
       · intro hle
         rw [hpc'] at hle
         omega
-    · simp only [visibleTo, Instr.readsArrival]
-    · apply allowed_emit_mem
-      exact Or.inr (Or.inr (Or.inl ⟨d, cell, w,
-        by simp only [visibleTo, Instr.readsArrival], hpc⟩))
-  · -- const 4 0 at base + 3
-    cases hexec
-    have hcorr := hcell (by omega)
-    obtain ⟨b, g, hcap1, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512,
-      hword0, hword7⟩ := hcorr
-    have hpc' : ((upd u.ctl 0 (((u.ctl 0).atJoin (M.code txt)).set 4 0
-        ((u.ctl 0).atJoin (M.code txt)).ctlLab).next) 0).pc = base + 4 := by
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
-      rw [haj.1, hpc]
-    set d := h.dur (.const 4 0) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.const 4 0)) with hd
-    set cell := h.timingCell (u.ref.dom 0) with hcell
-    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 4 0)
-
-        (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).set 4 0
-          ((u.ctl 0).atJoin (M.code txt)).ctlLab).next (.const 4 0)) with hw
-    refine ⟨⟨memRefInv_tick hrefFull 0 _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_⟩, Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))), ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc'))))
-    · intro c hc
-      simp only [upd, hc, ↓reduceIte]
-      exact hpcOther c hc
-    · have hctl' : MemCtlInv (((u.ctl 0).atJoin (M.code txt)).set 4 0
-          ((u.ctl 0).atJoin (M.code txt)).ctlLab).next := by
-        rw [hctlLabAJ]
-        exact memCtlInv_set_next_zero hctlAJ (Or.inr rfl) (by omega)
-          (Or.inr (Or.inr (Or.inr rfl)))
-      exact hctl'
-    · intro hbad
-      have hcontra : base + 4 = base := hpc'.symm.trans hbad
-      omega
-    · intro _
-      show upd ((u.ctl 0).atJoin (M.code txt)).reg 4 (0 % 2 ^ 64) 0 = 512
-      rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 4), hregAJ 0]
-      exact hreg0 (by omega)
-    · intro hbad
-      rw [hpc'] at hbad
-      rcases hbad with hbad | hbad | hbad <;> omega
-    · intro _
-      show upd ((u.ctl 0).atJoin (M.code txt)).reg 4 (0 % 2 ^ 64) 2 = 7
-      rw [updAtOther _ _ (by omega : (2 : Nat) ≠ 4), hregAJ 2]
-      exact hreg2b (by omega)
-    · intro _
-      show upd ((u.ctl 0).atJoin (M.code txt)).reg 4 (0 % 2 ^ 64) 3 = 0
-      rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 4), hregAJ 3]
-      exact hreg3a (by omega)
-    · intro hbad
-      rw [hpc'] at hbad
-      omega
-    · intro hle
-      rw [hpc'] at hle
-      omega
-    · intro hbad
-      rw [hpc'] at hbad
-      rcases hbad with hbad | hbad <;> omega
-    · intro _
-      refine ⟨b, g, ?_, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512, ?_, ?_⟩
-      · show ((u.ctl 0).atJoin (M.code txt)).cap 1 = ⟨b, g, true⟩
-        rw [haj.2.2.2.2.1 1]
-        exact hcap1
-      · intro _
-        exact hword0 (by omega)
-      · intro hle
-        rw [hpc'] at hle
-        omega
-    · simp only [visibleTo, Instr.readsArrival]
-    · apply allowed_emit_mem
-      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w,
-        by simp only [visibleTo, Instr.readsArrival], hpc⟩)))
+      · intro hbad
+        rw [hpc'] at hbad
+        rcases hbad with hbad | hbad <;> omega
+      · refine ⟨?_, ?_⟩
+        · rw [hshapeTick]
+          exact hcell.1
+        · intro _
+          refine Or.inr ⟨?_, ?_, ?_, ?_, ?_, Or.inl hpc'⟩
+          · show upd ((u.ctl 0).atJoin (M.code txt)).cap 1 noCap 1 = noCap
+            rw [updAtSelf]
+          · show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 8 = 0
+            rw [updAtSelf]
+            exact Nat.zero_mod _
+          · show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 2 = 0
+            rw [updAtOther _ _ (by omega : (2 : Nat) ≠ 8), hregAJ 2]
+            exact hreg2a (Or.inr (Or.inl hpc))
+          · show upd ((u.ctl 0).atJoin (M.code txt)).reg 8 (0 % 2 ^ 64) 3 = 0
+            rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 8), hregAJ 3]
+            exact hreg3a (by omega)
+          · intro l cell hl
+            exact hfreed' l cell hl
+      · simp only [visibleTo, hr25, kindOf, List.contains, List.elem, Instr.readsArrival]
+      · apply allowed_emit_mem
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w,
+          by simp only [visibleTo, hr25, kindOf, List.contains, List.elem,
+            Instr.readsArrival], hpc⟩))))))))))))))
 
 end Gabbro.Core.Goal.M1.Inout
