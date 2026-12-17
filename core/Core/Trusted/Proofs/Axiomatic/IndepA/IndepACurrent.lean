@@ -78,7 +78,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runCurrent_noEnds : ∀ f base gen, ¬ runCurrent.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -91,7 +91,7 @@ theorem runCurrent_allocAt : ∀ a base size gen owner label kind purpose,
     runCurrent.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, _, hev⟩ := hcr
+  obtain ⟨c, dur, _, _, hev⟩ := hcr
   rcases runCurrent_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
@@ -174,7 +174,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
     · show (5 : Nat) < 2 ^ 64
       omega
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
-      · exact ⟨0, 0, _, rfl⟩
+      · exact ⟨0, 0, _, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
         exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
@@ -209,11 +209,11 @@ theorem runCurrent_temporal : Temporal runCurrent := by
         have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
         have e3eq : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
-        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 | hev1 | hev1 | hev1 | ⟨_, _, hev1⟩ | ⟨d, hev1⟩ <;>
+        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, _, hev1⟩ | hev1 | hev1 | hev1 | hev1 | hev1 | ⟨_, _, hev1⟩ | ⟨d, hev1⟩ <;>
             (rw [e1eq] at hev1; cases hev1)
-        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | hev2 | hev2 | hev2 | ⟨_, _, hev2⟩ | ⟨d, hev2⟩ <;>
+        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, _, hev2⟩ | hev2 | hev2 | hev2 | hev2 | hev2 | ⟨_, _, hev2⟩ | ⟨d, hev2⟩ <;>
             (rw [e2eq] at hev2; cases hev2)
-        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 | hev3 | hev3 | hev3 | ⟨_, _, hev3⟩ | ⟨d, hev3⟩ <;>
+        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, _, hev3⟩ | hev3 | hev3 | hev3 | hev3 | hev3 | ⟨_, _, hev3⟩ | ⟨d, hev3⟩ <;>
             (rw [e3eq] at hev3; cases hev3)
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
@@ -235,7 +235,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
 theorem runCurrent_disjoint : Disjoint runCurrent := by
   refine ⟨?_, ?_⟩
   · intro a b s g o l k p ha
-    obtain ⟨c, dur, _, hev⟩ := ha
+    obtain ⟨c, dur, _, _, hev⟩ := ha
     rcases runCurrent_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
