@@ -22,7 +22,7 @@ theorem pBig_ctEqDurAt_formX {M : CodeModel} (F : PBigDeclFacts M)
     intro n hn
     rw [F.constDurationNone] at hn
     cases hn
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
@@ -76,7 +76,7 @@ theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step}
         heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
       cases heq
     exact rfl
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
@@ -139,7 +139,7 @@ theorem pBig_faithfulAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   cases r with
   | access c via ev a d =>
     exact ⟨hf.2.1.2.2.1, hf.2.1.2.2.2.1, hf.2.1.2.2.2.2⟩
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
   | quarantine x1 x2 => exact True.intro
@@ -202,7 +202,7 @@ theorem pBig_outsideClearAt_formX {M : CodeModel}
     exact F.decl.outsideFalse c'
   | preempt c c' =>
     exact F.decl.deviceFalse c'
-  | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
