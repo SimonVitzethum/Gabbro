@@ -52,7 +52,7 @@ theorem obl_a36 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro e t' v tc cell w hem hv
     cases hem with
     | @load _ _ _ _ _ _ rf vv lb hRead _ hCell =>
-      have hlb0 : lb = 0 := hcell0 _ lb hCell
+      have hlb0 : lb = 0 := hcell0 _ _ lb hCell
       have hlbA : joinLabel (joinLabel lb ((t.atJoin (M.code p_big).joinAt).lab 3))
           (joinLabel ((t.atJoin (M.code p_big).joinAt).capLab 1)
             ((t.atJoin (M.code p_big).joinAt).ctlLab)) = 0 := by
