@@ -200,7 +200,7 @@ theorem pBig_erase_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
   exact ⟨rfl, hUs, hwrite⟩
 
 /-- The components of a usable-handle step in classified form at `p_big`. -/
-theorem pBig_usable_formX {h : Hw} {s : State} {c : Ctx} {cap : Cap} {d : Nat}
+theorem pBig_usable_formX {h : Hw} {s : State} {c : Ctx} {cap : Cap}
     (hf : PBigFormX h s (.quarantine c cap)) : c = 0 ∧ Usable s 0 cap := by
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq |
