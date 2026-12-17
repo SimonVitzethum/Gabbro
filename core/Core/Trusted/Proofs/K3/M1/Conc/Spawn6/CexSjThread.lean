@@ -29,15 +29,15 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE
   set C : Code := M.code p_spawnjoin with hCdef
   set t0 : TCtl := TCtl.init C 0 with ht0def
-  have ht0pc : t0.pc = 1 := (sjEntry_spawnjoin hE).1 0 (fun h => Nat.succ_ne_zero 0 h.symm)
+  have ht0pc : t0.pc = 4 := (sjEntry_spawnjoin hE).1 0 (fun h => Nat.succ_ne_zero 0 h.symm)
   set a0 : TCtl := t0.atJoin C.joinAt with ha0def
-  have ha0pc : a0.pc = 1 := ht0pc
+  have ha0pc : a0.pc = 4 := ht0pc
   have ha0reg : ∀ r, a0.reg r = 0 := fun _ => rfl
   have ha0lab : ∀ r, a0.lab r = 0 := fun _ => rfl
   have ha0rel : ∀ r, a0.rel r = false := fun _ => rfl
   have ha0ctlLab : a0.ctlLab = 0 := rfl
   set a1 : TCtl := (a0.put 0 1 a0.ctlLab).next with ha1def
-  have ha1pc : a1.pc = 2 := by
+  have ha1pc : a1.pc = 5 := by
     show a0.pc + 1 = 2
     rw [ha0pc]
   have hmod1 : (1 : Nat) % 2 ^ 64 = 1 := by
@@ -56,7 +56,7 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     rw [if_pos rfl]
   have ha1ctlLab : a1.ctlLab = 0 := ha0ctlLab
   set b1 : TCtl := { a1 with owed := none } with hb1def
-  have hb1pc : b1.pc = 2 := ha1pc
+  have hb1pc : b1.pc = 5 := ha1pc
   have hb1reg0 : b1.reg 0 = 1 := ha1reg0
   have hb1lab0 : b1.lab 0 = 0 := ha1lab0
   have hb1rel0 : b1.rel 0 = false := ha1rel0
@@ -67,19 +67,19 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have haj1rel0 : aj1.rel 0 = false := hb1rel0
   have haj1ctlLab : aj1.ctlLab = 0 := hb1ctlLab
   set s1 : TCtl := aj1.next with hs1def
-  have hs1pc : s1.pc = 3 := by
+  have hs1pc : s1.pc = 6 := by
     show aj1.pc + 1 = 3
-    have : aj1.pc = 2 := hb1pc
+    have : aj1.pc = 5 := hb1pc
     rw [this]
   set b2 : TCtl := { s1 with owed := none } with hb2def
-  have hb2pc : b2.pc = 3 := hs1pc
+  have hb2pc : b2.pc = 6 := hs1pc
   have hb2reg0 : b2.reg 0 = 1 := haj1reg0
   set aj2 : TCtl := b2.atJoin C.joinAt with haj2def
   have haj2reg0 : aj2.reg 0 = 1 := hb2reg0
   set s2 : TCtl := aj2.next with hs2def
-  have hs2pc : s2.pc = 4 := by
+  have hs2pc : s2.pc = 7 := by
     show aj2.pc + 1 = 4
-    have : aj2.pc = 3 := hb2pc
+    have : aj2.pc = 6 := hb2pc
     rw [this]
   have hinstr_const : C.instr t0.pc = some (.const 0 1) := by
     rw [ht0pc, hcode]
@@ -221,7 +221,7 @@ theorem sjCex_thread1 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE
   set C : Code := M.code p_spawnjoin with hCdef
   set t1 : TCtl := TCtl.init C 1 with ht1def
-  have ht1pc : t1.pc = 8 := (sjEntry_spawnjoin hE).2
+  have ht1pc : t1.pc = 11 := (sjEntry_spawnjoin hE).2
   have hinstr_stop : C.instr t1.pc = some .stop := by
     rw [ht1pc, hcode]
     have h0 := elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne (i := 7)
