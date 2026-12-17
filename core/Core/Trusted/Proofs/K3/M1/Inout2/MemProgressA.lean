@@ -257,7 +257,7 @@ theorem enabled_mem {M : CodeModel} {txt : String} {base : Nat}
   obtain (hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc) := hu.2.1
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := const0_step_mem F hf hc hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := alloc_step_mem F hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -, -⟩ := alloc_step_mem F hf hc hu hpc
     exact ⟨_, _, d, cell, w, false, v, hstep⟩
   · rcases branch_step_mem F hf hc hu hpc with ⟨d, cell, w, v, hstep, -, -⟩ |
       ⟨d, cell, w, v, hstep, -, -⟩ <;>

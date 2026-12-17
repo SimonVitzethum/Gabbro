@@ -307,6 +307,4 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ActAlloc
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ActBranch
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ReachShift
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ReachStep
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActBranchA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActTailA
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemBranchSilentB
