@@ -290,7 +290,7 @@ theorem obl_g75 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.revoke 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inl
-        ⟨(t.atJoin (M.code p_big).joinAt).cap 1, rfl⟩)))))))))), ?_⟩
+        ⟨(t.atJoin (M.code p_big).joinAt).cap 1, rfl⟩))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
