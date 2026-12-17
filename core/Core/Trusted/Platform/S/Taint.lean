@@ -150,6 +150,7 @@ def Taint.stepLabel (τ : Taint) (ch : SpecStep) : Nat :=
   | .divFault qs vs => τ.srcLabel qs ||| τ.srcLabel vs
   | _ => 0
 
+open Classical in
 /-- The labels after one step. A value carries the labels of everything it was computed from and the control of its
 thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
@@ -184,7 +185,6 @@ thread, and a value loaded or stored at an address also the label of the address
     likewise); a crash restores
     the memory labels of the durable bytes and clears all other memory labels (the `dur` snapshot itself is
     kept; its out-of-range entries are never read again). -/
-open Classical in
 noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (s, .exec k rip) =>
     match s.threads k, img.code rip with
