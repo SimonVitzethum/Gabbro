@@ -453,7 +453,7 @@ theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨v2, cell2, w2, hstep2, -, -, -, -, -, -, -⟩ :=
     allocS_act (M := M) (p := r16) (h := h) (u := v1) (entry := 2) (label := 0) (st := 2)
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
-      (by rw [← hpc1']; exact hinstr1) hreg01 hpage hcells1 hdurR1
+      (by have h := hinstr1; rw [hpc1'] at h; exact h) hreg01 hpage hcells1 hdurR1
   refine ⟨r16, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r16_wellFormed, hrowsH, _, v2,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl v2)), ?_⟩
