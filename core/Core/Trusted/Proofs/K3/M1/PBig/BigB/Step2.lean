@@ -22,9 +22,10 @@ open Gabbro.Core.Axiomatic
 /-- The successor control of an allocation of `p_big`: the handle register `k`
     receives `capv`, the other registers stand, and the address advances. -/
 def allocSucc (t : TCtl) (k sz : Nat) (capv : Handle) (pc : Nat) : TCtl :=
-  { t with cap := fun q => if q = k then capv else t.cap q,
-    capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
-    pc := pc + 1 }
+  { t with
+      cap := fun q => if q = k then capv else t.cap q,
+      capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
+      pc := pc + 1 }
 
 /-- The successor control of a page allocation of `p_big`: `allocSucc` with the
     status write to register `st` at label `1 <<< 64` joined with the open label. -/
@@ -76,6 +77,7 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
     PBigPcFacts (pc + 1)
       { allocSucc t k sz capv pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  unfold allocSucc
   have hcapR : ∀ R : Nat, ∃ b g w,
       (allocSucc t k sz capv pc).cap R = ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
     intro R
@@ -165,6 +167,7 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
       { allocPSucc t k pg st pv capv pc with
         owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  unfold allocPSucc allocSucc
   have hcapR : ∀ R : Nat, ∃ b g w,
       (allocPSucc t k pg st pv capv pc).cap R =
         ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
@@ -172,7 +175,7 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
     by_cases hRk : R = k
     · subst hRk
       refine ⟨capv.base, capv.gen, capv.write, ?_, hcapv⟩
-      show (if k = k then capv else t.cap k) = ⟨capv.base, capv.gen, capv.write⟩
+      show (if R = R then capv else t.cap R) = ⟨capv.base, capv.gen, capv.write⟩
       rw [if_pos rfl]
       exact handle_eta capv
     · refine ⟨(t.cap R).base, (t.cap R).gen, (t.cap R).write, ?_, hcapall R⟩
