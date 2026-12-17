@@ -149,11 +149,14 @@ theorem pBig_instr_exists {M : CodeModel} (hM : M.elaborate = elaborateText) {pc
   have hlen : (pc - pBigBase) < pBigS.length := by
     rw [pBigS_length]
     omega
-  have hs : pBigS[pc - pBigBase]? = some (pBigS[pc - pBigBase]'hlen) :=
-    List.getElem?_eq_some_iff.mpr ⟨hlen, rfl⟩
-  exact ⟨elaborateStmt (namedRegs p_big) (pBigS[pc - pBigBase]'hlen), by
-    have h1 : pBigBase + (pc - pBigBase) = pc := by omega
-    rw [← h1]
-    exact pBig_instr_at hM hs⟩
+  cases hs : pBigS[pc - pBigBase]? with
+  | none =>
+    have hle := List.getElem?_eq_none_iff.mp hs
+    omega
+  | some s =>
+    exact ⟨elaborateStmt (namedRegs p_big) s, by
+      have h1 : pBigBase + (pc - pBigBase) = pc := by omega
+      rw [← h1]
+      exact pBig_instr_at hM hs⟩
 
 end Gabbro.Core.Goal.M1.BigB
