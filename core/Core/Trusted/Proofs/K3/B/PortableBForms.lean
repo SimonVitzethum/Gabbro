@@ -175,8 +175,8 @@ theorem ofList_wellFormed_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Optio
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hi, hj, he⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hi⟩, hj⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hi, hj, he⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, hi⟩, c2, b, s, g, o, l, k, p, du,
-        ly, hj⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hi⟩, c2, b, s, g, o, l, k, p, du,
+        ly, sha, hj⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩)))))))
