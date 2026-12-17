@@ -339,10 +339,11 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
           fun _ => hreg3⟩
       · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
-      · refine ⟨?_, fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro
-          hh; simp only [pBigBase_eq] at hh; omega),
+      · refine ⟨?_,
           fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-              fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
+          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
         intro _
         obtain ⟨cell71, hcell71⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base ((((u.ctl 0).atJoin (elaborateText
             p_big))).reg 3 * h.pageWords) 0 (kindOf 0) 0 d (rawLayout ((((u.ctl 0).atJoin (elaborateText p_big))).reg
