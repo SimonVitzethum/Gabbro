@@ -147,7 +147,7 @@ theorem obl_s26 {M : CodeModel} (hM : M.elaborate = elaborateText)
             ⟨by omega, by omega⟩))
           (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
             (show (0 : Nat) < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
-            ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+            ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
         · intro h
           exact absurd h (by omega)
         · intro h
