@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed3.Race286EvsStep
 public import Core.Trusted.Proofs.AB.Inv.Visible
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -34,7 +35,7 @@ theorem getElem?_take_of_lt {α : Type} {l : List α} {n i : Nat} (h : i < n) :
     | succ n =>
       cases i with
       | zero => rfl
-      | succ i => exact ih (Nat.succ_lt_succ.mp h)
+      | succ i => exact ih (by omega)
 
 /-- Every prefix of trace B names no cell by an erasure or a persist, so the
     coverage invariant the snoc lemmas for the visible update need holds for
@@ -79,8 +80,9 @@ theorem r286raceVisWrite {evs : List Ev} {e : Ev}
 theorem r286raceVuB2 :
     visibleUpdate none (r286raceRunEvsB.take 2) 0 = none := by
   rw [show r286raceRunEvsB.take 2 = r286raceRunEvsB.take 1 ++ [.touch 0 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 1) rfl rfl,
     show r286raceRunEvsB.take 1 = r286raceRunEvsB.take 0 ++ [.tick 0 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 1) rfl rfl, r286raceVisKeep (covInv_takeB 0) rfl rfl]
+    r286raceVisKeep (covInv_takeB 0) rfl rfl]
   rfl
 
 /-- At the second load of trace B the visible update of word `0` is the store
@@ -88,10 +90,11 @@ theorem r286raceVuB2 :
 theorem r286raceVuB13 :
     visibleUpdate none (r286raceRunEvsB.take 13) 0 = some 10 := by
   rw [show r286raceRunEvsB.take 13 = r286raceRunEvsB.take 12 ++ [.touch 0 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 12) rfl rfl,
     show r286raceRunEvsB.take 12 = r286raceRunEvsB.take 11 ++ [.tick 0 1 false] from rfl,
+    r286raceVisKeep (covInv_takeB 11) rfl rfl,
     show r286raceRunEvsB.take 11 = r286raceRunEvsB.take 10 ++
       [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] from rfl,
-    r286raceVisKeep (covInv_takeB 12) rfl rfl, r286raceVisKeep (covInv_takeB 11) rfl rfl,
     r286raceVisWrite rfl rfl]
   rfl
 
@@ -101,23 +104,28 @@ theorem r286raceVuB13 :
 theorem r286raceVuB24 :
     visibleUpdate none (r286raceRunEvsB.take 24) 0 = some 10 := by
   rw [show r286raceRunEvsB.take 24 = r286raceRunEvsB.take 23 ++ [.touch 1 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 23) rfl rfl,
     show r286raceRunEvsB.take 23 = r286raceRunEvsB.take 22 ++ [.tick 1 1 false] from rfl,
+    r286raceVisKeep (covInv_takeB 22) rfl rfl,
     show r286raceRunEvsB.take 22 = r286raceRunEvsB.take 21 ++ [.touch 0 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 21) rfl rfl,
     show r286raceRunEvsB.take 21 = r286raceRunEvsB.take 20 ++ [.tick 0 1 false] from rfl,
+    r286raceVisKeep (covInv_takeB 20) rfl rfl,
     show r286raceRunEvsB.take 20 = r286raceRunEvsB.take 19 ++ [.endCtx 0] from rfl,
+    r286raceVisKeep (covInv_takeB 19) rfl rfl,
     show r286raceRunEvsB.take 19 = r286raceRunEvsB.take 18 ++ [.touch 0 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 18) rfl rfl,
     show r286raceRunEvsB.take 18 = r286raceRunEvsB.take 17 ++ [.tick 0 1 false] from rfl,
+    r286raceVisKeep (covInv_takeB 17) rfl rfl,
     show r286raceRunEvsB.take 17 = r286raceRunEvsB.take 16 ++
       [.send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none] from rfl,
+    r286raceVisKeep (covInv_takeB 16) rfl rfl,
     show r286raceRunEvsB.take 16 = r286raceRunEvsB.take 15 ++ [.touch 0 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 15) rfl rfl,
     show r286raceRunEvsB.take 15 = r286raceRunEvsB.take 14 ++ [.tick 0 1 false] from rfl,
+    r286raceVisKeep (covInv_takeB 14) rfl rfl,
     show r286raceRunEvsB.take 14 = r286raceRunEvsB.take 13 ++
       [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] from rfl,
-    r286raceVisKeep (covInv_takeB 23) rfl rfl, r286raceVisKeep (covInv_takeB 22) rfl rfl,
-    r286raceVisKeep (covInv_takeB 21) rfl rfl, r286raceVisKeep (covInv_takeB 20) rfl rfl,
-    r286raceVisKeep (covInv_takeB 19) rfl rfl, r286raceVisKeep (covInv_takeB 18) rfl rfl,
-    r286raceVisKeep (covInv_takeB 17) rfl rfl, r286raceVisKeep (covInv_takeB 16) rfl rfl,
-    r286raceVisKeep (covInv_takeB 15) rfl rfl, r286raceVisKeep (covInv_takeB 14) rfl rfl,
     r286raceVisKeep (covInv_takeB 13) rfl rfl, r286raceVuB13]
 
 /-- At the second load of context `1` in trace B the visible update of word
@@ -126,13 +134,15 @@ theorem r286raceVuB24 :
 theorem r286raceVuB29 :
     visibleUpdate none (r286raceRunEvsB.take 29) 0 = some 10 := by
   rw [show r286raceRunEvsB.take 29 = r286raceRunEvsB.take 28 ++ [.touch 1 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 28) rfl rfl,
     show r286raceRunEvsB.take 28 = r286raceRunEvsB.take 27 ++ [.tick 1 1 false] from rfl,
+    r286raceVisKeep (covInv_takeB 27) rfl rfl,
     show r286raceRunEvsB.take 27 = r286raceRunEvsB.take 26 ++ [.touch 1 0 0] from rfl,
+    r286raceVisKeep (covInv_takeB 26) rfl rfl,
     show r286raceRunEvsB.take 26 = r286raceRunEvsB.take 25 ++ [.tick 1 1 false] from rfl,
+    r286raceVisKeep (covInv_takeB 25) rfl rfl,
     show r286raceRunEvsB.take 25 = r286raceRunEvsB.take 24 ++
       [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] from rfl,
-    r286raceVisKeep (covInv_takeB 28) rfl rfl, r286raceVisKeep (covInv_takeB 27) rfl rfl,
-    r286raceVisKeep (covInv_takeB 26) rfl rfl, r286raceVisKeep (covInv_takeB 25) rfl rfl,
     r286raceVisKeep (covInv_takeB 24) rfl rfl, r286raceVuB24]
 
 /-- One load of `r286race`: through the empty handle at address `0` it reads
@@ -146,7 +156,7 @@ theorem r286raceReadLoad (s : State) (hs : s.durRegion = none)
     AB.readStep s evs (r286raceLoadStep M u c) =
       .access ⟨0, 0, false⟩ ⟨c, .read, 0, .rlx, v, rf, 8, 0, 0⟩ none 1 := by
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, hs, hv, hcap, haddr, hword,
-    Option.bind_none, reduceCtorEq]
+    Option.bind_none, reduceCtorEq, ↓reduceIte]
 
 /-- Handle register `0` of trace B at its first load is the empty handle. -/
 theorem r286raceB1_cap0 {M : CodeModel} :
@@ -196,7 +206,7 @@ theorem r286raceB1_word0 {M : CodeModel} :
 theorem r286raceB2_word0 {M : CodeModel} :
     (r286raceB2 (M := M)).ref.word 0 = 0 := by
   simp only [r286raceB2, r286raceSucc, applyOpt, Step.apply, State.charge,
-    r286raceLoadStep, AccessKind.writes, ↓reduceIte, r286raceB1_word0]
+    r286raceLoadStep, AccessKind.writes, Bool.false_eq_true, ↓reduceIte, r286raceB1_word0]
 
 /-- The branch of trace B leaves word `0` at `0`. -/
 theorem r286raceB3_word0 {M : CodeModel} :
@@ -219,7 +229,7 @@ theorem r286raceB5_word0 {M : CodeModel} :
 theorem r286raceB6_word0 {M : CodeModel} :
     (r286raceB6 (M := M)).ref.word 0 = 1 := by
   simp only [r286raceB6, r286raceSucc, applyOpt, Step.apply, State.charge,
-    r286raceLoadStep, AccessKind.writes, ↓reduceIte, r286raceB5_word0]
+    r286raceLoadStep, AccessKind.writes, Bool.false_eq_true, ↓reduceIte, r286raceB5_word0]
 
 /-- The send of trace B leaves word `0` at `1`. -/
 theorem r286raceB7_word0 {M : CodeModel} :
@@ -241,7 +251,7 @@ theorem r286raceB9_word0 {M : CodeModel} :
 theorem r286raceB10_word0 {M : CodeModel} :
     (r286raceB10 (M := M)).ref.word 0 = 1 := by
   simp only [r286raceB10, r286raceSucc, applyOpt, Step.apply, State.charge,
-    r286raceLoadStep, AccessKind.writes, ↓reduceIte, r286raceB9_word0]
+    r286raceLoadStep, AccessKind.writes, Bool.false_eq_true, ↓reduceIte, r286raceB9_word0]
 
 /-- The taken branch of trace B leaves word `0` at `1`. -/
 theorem r286raceB11_word0 {M : CodeModel} :
