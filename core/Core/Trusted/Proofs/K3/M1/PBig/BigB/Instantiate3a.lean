@@ -151,7 +151,7 @@ theorem pBig_instrCases_lo3 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 52 ≤ pc → pc < pBigBase + 69 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
-  have hrange : (pBigBase + 52 ≤ pc ∧ pc < pBigBase + 60) ∨ (pBigBase + 60 ≤ pc ∧ pc < pBigBase + 69)
+  have hrange : (pBigBase + 52 ≤ pc ∧ pc < pBigBase + 60) ∨ (pBigBase + 60 ≤ pc ∧ pc < pBigBase + 69) := by omega
   rcases hrange with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
   · obtain h := pBig_instrCases_quarantine hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -167,7 +167,7 @@ theorem pBig_instrCases_lo4 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 69 ≤ pc → pc < pBigBase + 86 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
-  have hrange : (pBigBase + 69 ≤ pc ∧ pc < pBigBase + 78) ∨ (pBigBase + 78 ≤ pc ∧ pc < pBigBase + 86)
+  have hrange : (pBigBase + 69 ≤ pc ∧ pc < pBigBase + 78) ∨ (pBigBase + 78 ≤ pc ∧ pc < pBigBase + 86) := by omega
   rcases hrange with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
   · obtain h := pBig_instrCases_persist hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
