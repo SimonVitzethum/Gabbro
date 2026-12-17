@@ -113,7 +113,7 @@ theorem pBig_step_from {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     pBig_act_next hM hpw hf hc hu hpc146 hi c1 c2 c3 c4 c5 c6 c7
   have hstepM : M.step p_big h u _ t := hstep
   exact ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, hc12, hexec,
-    Reaches.cons _ hstepM (Reaches.refl _), hinv, hb, hj, hp, hs8, hs9, href⟩
+    Reaches.cons _ hstepM (Reaches.refl _), hinv, ⟨hb, hj, hp, hs8, hs9⟩, href⟩
 
 /-- Along the success path, every body offset but the failure blocks and the
     skipped jump instructions is reached by an invariant state; at the
@@ -154,7 +154,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd hbad (by omega)
     by_cases hn136 : n = 136
     · subst hn136
-      obtain ⟨u, hu, hreach, hpcu, -, -, ht135, -⟩ := ih 135 (by omega) (by omega)
+      obtain ⟨u, hu, hreach, hpcu, -, -, ht135, -⟩ := ih 135 (by omega) (by omega) (by omega)
       obtain ⟨hticket, hlocks, hnext⟩ := ht135 rfl
       have hs : pBigS[135]? = some (.lock 0 0) := by
         rw [pBigS_lock (show (0 : Nat) < 2 by omega)]
@@ -197,7 +197,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd hbad (by omega)
     by_cases hn135 : n = 135
     · subst hn135
-      obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 134 (by omega) (by omega)
+      obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 134 (by omega) (by omega) (by omega)
       obtain ⟨i, t, r, d, l', hi, hc8, hc9, -, -, -, hexec, hreach1, hinv, hb, hj, hp,
         -, -, href⟩ :=
         pBig_step_from hM hpw hf hc hu (by omega) (by omega)
@@ -244,7 +244,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         n = 104 ∨ n = 111 ∨ n = 114 ∨ n = 123 ∨ n = 131
     · by_cases hn22 : n = 22
       · subst hn22
-        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 19 (by omega) (by omega)
+        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 19 (by omega) (by omega) (by omega)
         obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, -, hj, -, -, -,
           -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
@@ -270,7 +270,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           exact absurd hbad (by omega)
       by_cases hn123 : n = 123
       · subst hn123
-        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 121 (by omega) (by omega)
+        obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih 121 (by omega) (by omega) (by omega)
         obtain ⟨i, t, r, d, l', hi, -, -, -, -, -, -, hreach1, hinv, -, hj, -, -, -,
           -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
@@ -295,7 +295,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · intro hbad
           exact absurd hbad (by omega)
       · obtain ⟨u, hu, hreach, hpcu, hreg8u, hreg9u, -, -⟩ :=
-          ih (n - 2) (by omega) (by omega)
+          ih (n - 2) (by omega) (by omega) (by omega)
         obtain ⟨i, t, r, d, l', hi, hc8, -, -, -, hc12, -, hreach1, hinv, hb, -, -, -,
           -, -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
@@ -324,7 +324,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           exact absurd hbad (by omega)
         · intro hbad
           exact absurd hbad (by omega)
-    · obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih (n - 1) (by omega) (by omega)
+    · obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih (n - 1) (by omega) (by omega) (by omega)
       obtain ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, -, hexec, hreach1, hinv, -,
         -, hp, hs8, hs9, href⟩ :=
         pBig_step_from hM hpw hf hc hu (by omega) (by omega)
