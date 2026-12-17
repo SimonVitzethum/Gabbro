@@ -58,7 +58,7 @@ theorem act_ctEq85 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hl3 : (((u.ctl 0).atJoin (elaborateText p_big))).lab 3 = 0 := (hu.labs 0 3).1
   have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 := (hu.labs 0 4).2.1
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
-        ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+    ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.access 0 (((u.ctl 0).atJoin
       (elaborateText p_big)).cap 4) ⟨0, .write, (((u.ctl 0).atJoin (elaborateText p_big))).addr 4 3,
@@ -180,7 +180,7 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 := (hu.labs 0 1).2.1
   have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 := (hu.labs 0 4).2.1
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
-        ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+    ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel (joinLabel
       (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 4)))
