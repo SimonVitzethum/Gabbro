@@ -273,7 +273,7 @@ open Classical in
 theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290e = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 0 ∧
-      h.cpuFaults = false ∧
+      h.cpuFaults = false ∧ h.freshRandom = false ∧ (M.decl p).random 0 = [1, 1] ∧
       ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0
         (M.initDom p) := by
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
@@ -310,8 +310,13 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     fun n => execsB_loop_prefix (r290e_code hE) r290e_outside (r290e_entry hE)
       r290e_domains r290e_durable_none hdur htouch htc n
   have hdom0 : M.initDom r290e = fun _ => 0 := funext r290e_domains
+  have hrand : (M.decl r290e).random 0 = [1, 1] := by
+    show (Decl.ofText (printTextOf r290eD r290S)).random 0 = [1, 1]
+    rw [decl_random_printTextOf r290e_declPrintable r290_textOk r290e_ne]
+    simp only [r290eD, List.foldl_cons, List.foldl_nil]
+    rfl
   refine ⟨r290e, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r290e_wellFormed, hrows, honly, hcpuF, ?_⟩
+    r290e_wellFormed, hrows, honly, hcpuF, rfl, hrand, ?_⟩
   intro hPG
   rw [hdom0] at hPG
   obtain ⟨-, hpos⟩ := hPG
