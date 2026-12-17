@@ -232,4 +232,65 @@ theorem pBigDeclFacts_of_text {M : CodeModel} : PBigDeclFacts M := by
   exact ⟨hout, hproto, hreach, hbudget, hmem, hhold, hrecover, hconst, pBig_decl.2.2,
     pBig_decl.1, pBig_decl.2.1, hdurable, hdevice, hdevctx⟩
 
+/-- No grant step is classified at `p_big` after the text repair: the grant
+    startedness premise is vacuous. -/
+theorem pBig_grantStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap : Cap}
+    {a : Option Msg}, PBigFormX h s (.grant c dst cap a) →
+    (Decl.ofText p_big).outside c = false → (Decl.ofText p_big).outside dst = false →
+    s.started dst = true ∧ s.ended dst = false := by
+  intro s c dst cap a hf _ _
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+    ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
+    ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+    ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
+    ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq |
+    heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;> <;>
+    cases heq
+
+/-- No share step is classified at `p_big` after the text repair: the share
+    startedness premise is vacuous. -/
+theorem pBig_shareStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap : Cap},
+    PBigFormX h s (.share c dst cap) →
+    (Decl.ofText p_big).outside c = false → (Decl.ofText p_big).outside dst = false →
+    s.started dst = true ∧ s.ended dst = false := by
+  intro s c dst cap hf _ _
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+    ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
+    ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |
+    ⟨label, kind, purpose, dd', layout, exec, heq⟩ | ⟨cap', dd', heq, hUs, hwrite⟩ | ⟨cap', heq, -⟩ |
+    ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+    ⟨key, nloc, purpose, alg, dd', cell', ncell, ncap, heq, -⟩ | ⟨key, purpose, dd', cell', heq, -⟩ |
+    ⟨key, dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq |
+    heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq <;> <;>
+    cases heq
+
+/-- The page-word bound of a hardware choice satisfying the selected rows of
+    `p_big`: a power of two (platform) of at most `512` (row `304`). -/
+theorem pBig_pageWords_bound {M : CodeModel} {h : Hw} (hrows : M.rowsHold p_big h) :
+    (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512 := by
+  obtain ⟨hrows1, hplat, -⟩ := hrows
+  have h304 : 304 ∈ M.rowsOf p_big := by
+    unfold CodeModel.rowsOf
+    rw [pBig_text.2.1]
+    exact List.mem_append_left _ List.mem_cons_self
+  have hle : h.pageWords ≤ 512 := hrows1 304 h304
+  exact ⟨hplat.2.1, hle⟩
+
+/-- The A guarantees of `p_big` over `pBig_a_class`-shaped classification: the
+    declaration facts and startedness premises are discharged from the text; the
+    step classification hypothesis is the escape-free per-step form whose
+    underlying `PBigForm` classification is `cstep_pBig_class`/`pBig_a_class`. -/
+theorem k3m1_pBig_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    ∀ h, M.rowsHold p_big h → h.faults = false → h.cpuFaults = false →
+    ∀ (hclass : PBigStepClass (M := M) h) {es u},
+    ReachesBy (M.step p_big h) (M.init p_big) es u →
+    PBigRunOk (M.start p_big) (emitted CEv.emit es) →
+    M.AGuarantees p_big h es := by
+  intro h hrows hf hc hclass es u hr hrun
+  exact k3m1_pBigFam_aGuarantees hE h hrows hf hc
+    ⟨pBigDeclFacts_of_text, hclass, pBig_grantStarted_vacuous, pBig_shareStarted_vacuous⟩ hr hrun
+
+
 end Gabbro.Core.Goal.M1
