@@ -28,13 +28,13 @@ theorem sj_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
-    (c = 0 ∧ ((((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 13) ∧ r = none ∧
+    (c = 0 ∧ ((((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13) ∧ r = none ∧
         vv = false) ∨
-      (((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 12) ∧
+      (((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 12) ∧
         r = some (.send 0 ⟨1, 0, 1⟩ 0 false none) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 9 ∧ r = some (.spawn 0 1 0) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 11 ∧ r = some (.join 0 1) ∧ vv = true))) ∨
-    (c = 1 ∧ (u.ctl 1).pc = 14 ∧ r = some (.endCtx 1) ∧ vv = true) := by
+      ((u.ctl 0).pc = 6 ∧ r = some (.spawn 0 1 0) ∧ vv = true) ∨
+      ((u.ctl 0).pc = 8 ∧ r = some (.join 0 1) ∧ vv = true))) ∨
+    (c = 1 ∧ (u.ctl 1).pc = 11 ∧ r = some (.endCtx 1) ∧ vv = true) := by
   obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hs
   rw [he] at hev
   rcases hev with (⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
@@ -62,7 +62,7 @@ theorem sj_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · cases h1
   · cases h1
 
-/-- Context `0` is enabled at an invariant state whose address is not the join address `5`. -/
+/-- Context `0` is enabled at an invariant state whose address is not the join address `8`. -/
 theorem sj_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : SjInv u) (hpc5 : ¬ ((u.ctl 0).pc = 8)) :
     Enabled (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u 0 := by
