@@ -21,6 +21,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) (privA : Nat)
     {h : List S.SChoice} {t : S.Thread} {d : Nat}
     (ht0 : (S.lastS os h).threads 0 = some t)
+    (hstopping : (S.lastS os h).stopping = [])
     (hd : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 privA h)) d)
     (hbuf : t.buf = []) (hrip16 : t.rip ≤ 16)
@@ -78,7 +79,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
         (execState (S.lastS os h) ((t.set dr n).next))
       refine S.SStep.exec ht0 hdone_t hblockedf hi
-        (regInstr_encodable (Or.inl ⟨dr, n, hn, rfl⟩)) (S.Exec.movRI dr n) ?_ ?_ ?_
+        (regInstr_encodable (Or.inl ⟨dr, n, hn, rfl⟩)) (S.Exec.movRI dr n) ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
       · intro nb _
         simp only [S.Thread.next, S.Thread.set, hbuf, List.length_nil]
         omega
@@ -105,7 +106,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
         (execState (S.lastS os h) ((t.set dr (t.reg q)).next))
       refine S.SStep.exec ht0 hdone_t hblockedf hi
-        (regInstr_encodable (Or.inr (Or.inl ⟨dr, q, rfl⟩))) (S.Exec.movRR dr q) ?_ ?_ ?_
+        (regInstr_encodable (Or.inr (Or.inl ⟨dr, q, rfl⟩))) (S.Exec.movRR dr q) ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
       · intro nb _
         simp only [S.Thread.next, S.Thread.set, hbuf, List.length_nil]
         omega
@@ -139,7 +140,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
             flags := S.aluFlags (hw.imulFlags t.flags) o (t.reg dr) (t.reg q) }))
       refine S.SStep.exec ht0 hdone_t hblockedf hi
         (regInstr_encodable (Or.inr (Or.inr (Or.inl ⟨o, dr, q, rfl⟩))))
-        (S.Exec.alu o dr q) ?_ ?_ ?_
+        (S.Exec.alu o dr q) ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
       · intro nb _
         simp only [S.Thread.next, S.Thread.set, hbuf, List.length_nil]
         omega
@@ -170,7 +171,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) }))
       refine S.SStep.exec ht0 hdone_t hblockedf hi
         (regInstr_encodable (Or.inr (Or.inr (Or.inr (Or.inl ⟨a, b, rfl⟩)))))
-        (S.Exec.cmp a b) ?_ ?_ ?_
+        (S.Exec.cmp a b) ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
       · intro nb _
         simp only [S.Thread.next, hbuf, List.length_nil]
         omega
@@ -198,7 +199,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (execState (S.lastS os h) ({ t with rip := k }))
       refine S.SStep.exec ht0 hdone_t hblockedf hi
         (regInstr_encodable (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨k, rfl⟩))))))
-        (S.Exec.jmp k) ?_ ?_ ?_
+        (S.Exec.jmp k) ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
       · intro nb _
         simp only [hbuf, List.length_nil]
         omega
@@ -227,7 +228,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (execState (S.lastS os h) ({ t with rip := k }))
         refine S.SStep.exec ht0 hdone_t hblockedf hi
           (regInstr_encodable (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cc, k, rfl⟩)))))))
-          (S.Exec.jccTaken cc k hcc) ?_ ?_ ?_
+          (S.Exec.jccTaken cc k hcc) ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
         · intro nb _
           simp only [hbuf, List.length_nil]
           omega
@@ -259,7 +260,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (execState (S.lastS os h) t.next)
         refine S.SStep.exec ht0 hdone_t hblockedf hi
           (regInstr_encodable (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cc, k, rfl⟩)))))))
-          (S.Exec.jccNext cc k hccf) ?_ ?_ ?_
+          (S.Exec.jccNext cc k hccf) ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
         · intro nb _
           simp only [S.Thread.next, hbuf, List.length_nil]
           omega
