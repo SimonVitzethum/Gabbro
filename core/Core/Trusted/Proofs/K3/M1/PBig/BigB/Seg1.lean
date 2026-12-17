@@ -53,27 +53,6 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-<<<<<<< HEAD
-          ⟨by omega, by omega⟩)) ?_
-      refine ⟨?_, hcapLabA, hmsgLabA, hctlA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · intro q hq
-        show (if q = 5 then (t.atJoin (M.code p_big).joinAt).ctlLab else
-          (t.atJoin (M.code p_big).joinAt).lab q) = 0
-        by_cases hq5 : q = 5
-        · subst hq5
-          rw [if_pos rfl]
-          exact hctlLabA
-        · rw [if_neg hq5]
-          exact hlabA q hq
-      · intro q hq
-        show (if q = 5 then false else (t.atJoin (M.code p_big).joinAt).rel q) = false
-        by_cases hq5 : q = 5
-        · subst hq5
-          rw [if_pos rfl]
-        · rw [if_neg hq5]
-          exact hrelA q hq
-=======
           ⟨by omega, by omega⟩))
         (pcFacts_put_next (pc := t.pc) htA rfl hctlLabA
           (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
@@ -82,7 +61,6 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
           (t.atJoin (M.code p_big).joinAt).reg 6) < 2 ^ 64
         rw [if_neg (by omega)]
         exact hrel6A.2 (by omega)
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       · intro h
         show (if (0 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 0) = 0
@@ -195,20 +173,12 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-<<<<<<< HEAD
-          ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
-        (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
-        ?_ ?_ ?_ ?_)
-      · intro h
-        exact absurd h (by omega)
-=======
           ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl hlbA
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (ArithOp.eval .div ((t.atJoin (M.code p_big).joinAt).reg 5)
           ((t.atJoin (M.code p_big).joinAt).reg 5)) % 2 ^ 64 < 2 ^ 64
         exact Nat.mod_lt _ (pow_pos (by omega) 64)
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       · intro h
         exact h0zA (by omega)
       · intro h
@@ -269,20 +239,12 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-<<<<<<< HEAD
-          ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
-        (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
-        ?_ ?_ ?_ ?_)
-      · intro h
-        exact absurd h (by omega)
-=======
           ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl hlbA
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => ?_⟩
         show (ArithOp.eval .add ((t.atJoin (M.code p_big).joinAt).reg 5)
           ((t.atJoin (M.code p_big).joinAt).reg 5)) % 2 ^ 64 < 2 ^ 64
         exact Nat.mod_lt _ (pow_pos (by omega) 64)
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       · intro h
         exact h0zA (by omega)
       · intro h

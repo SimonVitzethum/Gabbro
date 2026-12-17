@@ -43,17 +43,10 @@ theorem obl_j7 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.jump (pBigBase + 22), v, tc, cell, w, false⟩ } : TCtl).pc =
         pBigBase + 22 := rfl
       refine bInv_of_pc_range hM
-<<<<<<< HEAD
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-          ⟨by omega, by omega⟩))
-        (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
-=======
         (hsuccpc.symm ▸ (show pBigBase ≤ pBigBase + 22 ∧ pBigBase + 22 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩)) (pcFacts_jump_next (k := pBigBase + 22) htA
         (by show v.pc ≤ pBigBase + 22; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => hrel6A.2 (by omega)⟩
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -111,17 +104,10 @@ theorem obl_c8 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
         TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inl ⟨ba, gen, owner,
-<<<<<<< HEAD
-        dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false),
-        (cellKindOf 0).withExec false, 0,
-        joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
-          ((t.atJoin (M.code p_big).joinAt).ctlLab), ?_, hb512, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
-=======
         dur (.allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false),
         (cellKindOf 2).withExec false, 0,
         joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
           ((t.atJoin (M.code p_big).joinAt).ctlLab), ?_, ?_, hb512, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩, ?_⟩
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · simp only [hlab0A, hctlLabA, joinLabel_zero_zero]
       · refine bInv_of_pc_range hM
@@ -145,115 +131,10 @@ theorem obl_c8 {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact absurd h (by omega)
         · intro h
           exact absurd h (by omega)
-<<<<<<< HEAD
-    | @allocFail _ _ _ _ _ _ hfail =>
-      have hsuccpc : ({ allocSucc (t.atJoin (M.code p_big).joinAt) 1 0 noHandle
-          (t.atJoin (M.code p_big).joinAt).pc with
-        owed := some ⟨.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
-        TCtl).pc = t.pc + 1 := rfl
-      refine ⟨Or.inr (Or.inr (Or.inl ⟨512, (cellKindOf 0).withExec false, 0,
-          dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false), ?_, ?_⟩)), ?_⟩
-      · simp only [hreg0A, cellKindOf, CellKind.withExec]
-      · exact Or.inl ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-      · refine bInv_of_pc_range hM
-          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-            ⟨by omega, by omega⟩))
-          (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
-            (show (0 : Nat) < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
-            ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact h0sA (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-
-/-- Obligation at `pBigBase + 6`: `alloc 2 0 0 2 0`. -/
-theorem obl_c6 {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
-    {c : Ctx} {n i : Nat} {t : TCtl}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0)
-    (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
-    (hpw0 : hw.pageWords ≠ 0)
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 6)
-    (hins : (M.code p_big).instr t.pc =
-      some (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false)) :
-    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false) ∧
-    EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
-      (x := x) (hw := hw) (dur := dur) (c := c) (i := i)
-      t (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false) := by
-  obtain ⟨ins0, hins0, hf⟩ := ht
-  have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
-  have htA0 := htA
-  obtain ⟨hlabA, hcapLabA, hmsgLabA, hctlA, hrelA, hrel6A, h0zA, h0sA, h0tA, h2A, h30A,
-    h31A, h5A, hc1aA, hc1bA, hc4A, hc2A, hc3A, hmsgA, howedA, hcapallA⟩ := htA0
-  have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
-  have hlab0A : (t.atJoin (M.code p_big).joinAt).lab 0 = 0 := hlabA 0 (by intro h; cases h)
-  have hjoinA : joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
-      ((t.atJoin (M.code p_big).joinAt).ctlLab) = 0 := by
-    simp only [hlab0A, hctlLabA, joinLabel_zero_zero]
-  have hreg0A : (t.atJoin (M.code p_big).joinAt).reg 0 = 512 := h0sA (by omega)
-  refine ⟨?_, ?_⟩
-  · intro t' hs v tc cell w hv
-    cases hs
-  · intro e t' v tc cell w hem hv
-    cases hem with
-    | @alloc _ _ _ _ _ _ _ ba gen owner hdom hpos hpage hbound hdur hgen =>
-      have hb512 : ba + 512 ≤ 2 ^ 64 := by
-        rw [hreg0A] at hbound
-        exact hbound
-      have hsuccpc : ({ allocSucc (t.atJoin (M.code p_big).joinAt) 2 0 ⟨ba, gen, true⟩
-          (t.atJoin (M.code p_big).joinAt).pc with
-        owed := some ⟨.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
-        TCtl).pc = t.pc + 1 := rfl
-      refine ⟨Or.inl ⟨ba, gen, owner,
-        dur (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false),
-        (cellKindOf 2).withExec false, 0, ?_, hb512,
-        Or.inr (Or.inr ⟨rfl, rfl⟩)⟩, ?_⟩
-      · simp only [hreg0A, cellKindOf, CellKind.withExec]
-      · refine bInv_of_pc_range hM
-          (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
-            ⟨by omega, by omega⟩))
-          (pcFacts_alloc_next (pc := t.pc) htA rfl hjoinA
-            (show ba < 2 ^ 64 from by omega) (by show v.pc ≤ t.pc + 1; omega)
-            ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact h0sA (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-        · intro h
-          exact absurd h (by omega)
-    | @allocFail _ _ _ _ _ _ hfail =>
-      have hsuccpc : ({ allocSucc (t.atJoin (M.code p_big).joinAt) 2 0 noHandle
-          (t.atJoin (M.code p_big).joinAt).pc with
-        owed := some ⟨.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
-=======
     | @allocSFail _ _ _ _ _ _ _ _ =>
       have hsuccpc : ({ allocSSucc (t.atJoin (M.code p_big).joinAt) 2 8 0 0 noHandle
           (t.atJoin (M.code p_big).joinAt).pc (x.shapeAt i) with
         owed := some ⟨.allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false, v, tc, cell, w, false⟩ } :
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
         TCtl).pc = t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inl ⟨512, (cellKindOf 2).withExec false, 0,
           dur (.allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false), ?_, ?_⟩)), ?_⟩

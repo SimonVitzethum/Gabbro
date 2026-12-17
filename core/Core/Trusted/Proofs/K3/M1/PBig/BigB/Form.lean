@@ -25,19 +25,11 @@ open Gabbro.Core.Axiomatic
 /-- An event a thread of `p_big` can emit over machine B. -/
 def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   (∃ base gen owner d kind purpose shp, e = .alloc c base 512 gen owner 0 kind purpose d
-<<<<<<< HEAD
-    (fun _ => some (0, 1)) shp ∧ base + 512 ≤ 2 ^ 64 ∧
-    ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
-      (kind = .nonce ∧ purpose = 0))) ∨
-  (∃ base gen owner d shp, e = .alloc c base pw gen owner 0 .data 0 d (rawLayout pw) shp ∧
-    base + pw ≤ 2 ^ 64) ∨
-=======
     (fun _ => some (0, 1)) shp ∧ shp = 0 ∧ base + 512 ≤ 2 ^ 64 ∧
     ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
       (kind = .nonce ∧ purpose = 0))) ∨
   (∃ base gen owner d shp, e = .alloc c base pw gen owner 0 .data 0 d (rawLayout pw) shp ∧
     shp = 0 ∧ base + pw ≤ 2 ^ 64) ∨
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   (∃ size kind purpose d, e = .allocFail c size 0 kind purpose d
     (fun _ => some (0, 1)) false ∧
     ((size = 512 ∧ ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
@@ -50,11 +42,7 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
     b < 2 ^ 64) ∨
   (∃ b g w rf d, e = .access ⟨b, g, w⟩ ⟨c, .rmw, b, .sc, 7, rf, 1, 0, 0⟩ none d ∧
     b < 2 ^ 64) ∨
-<<<<<<< HEAD
-  (∃ h d shp, e = .free c h d shp) ∨
-=======
   (∃ h d shp, e = .free c h d shp ∧ shp = 0) ∨
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   (∃ h, e = .quarantine c h) ∨
   (∃ h, e = .erase c h) ∨
   (∃ h, e = .persist c h) ∨
@@ -81,31 +69,19 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
-<<<<<<< HEAD
-  e = .endCtx c
-=======
   e = .endCtx c ∨
   (∃ v, e = .send c ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64)
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
 
 /-- An event of an execution of `p_big` over machine B: a thread event of context
     `0` (an answer at label `0` with a word payload), a crash, a hardware
     noise or a write-back. -/
 def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ base gen owner d kind purpose shp, e = .alloc 0 base 512 gen owner 0 kind purpose d
-<<<<<<< HEAD
-    (fun _ => some (0, 1)) shp ∧ base + 512 ≤ 2 ^ 64 ∧
-    ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
-      (kind = .nonce ∧ purpose = 0))) ∨
-  (∃ base gen owner d shp, e = .alloc 0 base pw gen owner 0 .data 0 d (rawLayout pw) shp ∧
-    base + pw ≤ 2 ^ 64) ∨
-=======
     (fun _ => some (0, 1)) shp ∧ shp = 0 ∧ base + 512 ≤ 2 ^ 64 ∧
     ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
       (kind = .nonce ∧ purpose = 0))) ∨
   (∃ base gen owner d shp, e = .alloc 0 base pw gen owner 0 .data 0 d (rawLayout pw) shp ∧
     shp = 0 ∧ base + pw ≤ 2 ^ 64) ∨
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   (∃ size kind purpose d, e = .allocFail 0 size 0 kind purpose d
     (fun _ => some (0, 1)) false ∧
     ((size = 512 ∧ ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
@@ -118,11 +94,7 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
     b < 2 ^ 64) ∨
   (∃ b g w rf d, e = .access ⟨b, g, w⟩ ⟨0, .rmw, b, .sc, 7, rf, 1, 0, 0⟩ none d ∧
     b < 2 ^ 64) ∨
-<<<<<<< HEAD
-  (∃ h d shp, e = .free 0 h d shp) ∨
-=======
   (∃ h d shp, e = .free 0 h d shp ∧ shp = 0) ∨
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   (∃ h, e = .quarantine 0 h) ∨
   (∃ h, e = .erase 0 h) ∨
   (∃ h, e = .persist 0 h) ∨

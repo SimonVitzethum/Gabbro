@@ -337,20 +337,6 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨rfl, -, -⟩ := hcase
         exact hdom 14 (by omega)
       · simp only [touchEvN, reduceCtorEq] at hcase
-<<<<<<< HEAD
-  have hl3t2 : t2.lab 3 = 0 := by
-    rw [ht2def]
-    simp only [TCtl.put, ↓reduceIte, if_true, TCtl.atJoin, ht1def, TCtl.next, TCtl.put, TCtl.init,
-      TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right,
-      show xEraseB13.shapeAt 2 = 0 from rfl]
-  have hctl2b : t2b.ctl = [(0, 2)] := by
-    rw [ht2bdef]
-    simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init,
-      TCtl.ctlLab, List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true,
-      List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero,
-      joinLabel_zero_right, show xEraseB13.shapeAt 2 = 0 from rfl,
-      show (M.code rB13).entry 0 = 0 from hpc]
-=======
   have hlab0 : (t1.atJoin (M.code rB13).joinAt).lab 0 = 0 := rfl
   have hctl0 : (t1.atJoin (M.code rB13).joinAt).ctlLab = 0 := rfl; have hshape2 : xEraseB13.shapeAt 2 = 0 := rfl
   have hl3t2 : t2.lab 3 = 0 := by
@@ -362,24 +348,11 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init, TCtl.ctlLab,
       List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true, List.find?_nil, joinLabel_zero_right,
       Option.map_none, Option.getD_none, hl3t2, hshape2, Nat.or_zero, show (M.code rB13).entry 0 = 0 from hpc]
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   have hj2 : (M.code rB13).joinAt 2 = some 7 := by rw [hcode]; exact rB13_joinAt2
   have hatJoin2b : ((t2b).atJoin (M.code rB13).joinAt).ctl = [(0, 2)] := by
     show List.filter (fun e => (M.code rB13).joinAt e.2 != some t2b.pc) t2b.ctl = [(0, 2)]
     simp only [hctl2b, List.filter_cons, List.filter_nil, hj2, hpc2b]; rfl
   have hctlLab2b : ((t2b).atJoin (M.code rB13).joinAt).ctlLab = 0 := by
-<<<<<<< HEAD
-    show List.foldl (fun a e => a ||| e.1) 0 (((t2b).atJoin (M.code rB13).joinAt).ctl) = 0
-    rw [hatJoin2b]
-    simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
-  have hctl3 : t3.ctl = [(0, 2)] := hatJoin2b
-  have hatJoin3 : ((t3).atJoin (M.code rB13).joinAt).ctl = [(0, 2)] := by
-    show List.filter (fun e => (M.code rB13).joinAt e.2 != some t3.pc) t3.ctl = [(0, 2)]
-    simp only [hctl3, List.filter_cons, List.filter_nil, hj2, hpc3]; rfl
-  have hctlLab3 : ((t3).atJoin (M.code rB13).joinAt).ctlLab = 0 := by
-    show List.foldl (fun a e => a ||| e.1) 0 (((t3).atJoin (M.code rB13).joinAt).ctl) = 0
-    rw [hatJoin3]
-=======
     show List.foldl (fun a e => a ||| e.1) 0 (((t2b).atJoin (M.code rB13).joinAt).ctl) = 0; rw [hatJoin2b]
     simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
   have hctl3 : t3.ctl = [(0, 2)] := hatJoin2b; have hatJoin3 : ((t3).atJoin (M.code rB13).joinAt).ctl = [(0, 2)] := by
@@ -387,7 +360,6 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [hctl3, List.filter_cons, List.filter_nil, hj2, hpc3]; rfl
   have hctlLab3 : ((t3).atJoin (M.code rB13).joinAt).ctlLab = 0 := by
     show List.foldl (fun a e => a ||| e.1) 0 (((t3).atJoin (M.code rB13).joinAt).ctl) = 0; rw [hatJoin3]
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
     simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
   have hemits1 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB13).joinAt) (.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false)
@@ -404,13 +376,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [show xEraseB13.durRegion = none from rfl] at hc
         cases hc)
       rfl using 2
-<<<<<<< HEAD
-    simp only [allocEvB13, hdur, hreg0, hlab0, hctlLab1, cellKindOf, CellKind.withExec,
-      joinLabel_zero_right, joinLabel_zero_left, show xEraseB13.shapeAt 2 = 0 from rfl]
-=======
     all_goals simp only [allocEvB13, hdur, hreg0, cellKindOf, CellKind.withExec, hlab0,
       hctl0, hshape2, joinLabel, Nat.or_zero, Nat.zero_or]
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
   have hemits2 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t2b.view ins')) 0 7
       (t2b.atJoin (M.code rB13).joinAt) (.clock 2) clockEvB13 t3 :=
     Emits.clock 2 3 hclock
@@ -425,11 +392,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [storeEvB13, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.branched, TCtl.put,
       TCtl.init, TCtl.addr, wrapLoc, ↓reduceIte, if_true, TCtl.ctlLab, List.filter_cons,
       List.filter_nil, List.foldl_cons, List.foldl_nil, List.find?_nil, Option.map_none,
-<<<<<<< HEAD
-      Option.getD_none, hj2, hpc2b, hpc3, hl3t2, show xEraseB13.shapeAt 2 = 0 from rfl,
-=======
       Option.getD_none, hj2, hpc2b, hpc3, hl3t2, hshape2,
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       show ((some (7 : Nat)) != some 4) = true from rfl,
       show ((some (7 : Nat)) != some 5) = true from rfl,
       Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.or_self,
@@ -523,36 +486,12 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · obtain ⟨hz1, hzw, hzi⟩ := hz
       rcases hz1 with hz1 | hz1
       · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hez, -, -, -⟩ := hz1
-<<<<<<< HEAD
-        have hz1' : 10 < z := hzw
-        have hc := evsEraseB13_cases hez
-        rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
-        · simp only [tickEvN, reduceCtorEq] at hcase
-        · simp only [touchEvN, reduceCtorEq] at hcase
-        · omega
-        · simp only [tickEvN, reduceCtorEq] at hcase
-        · simp only [touchEvN, reduceCtorEq] at hcase
-        · simp only [tickEvN, reduceCtorEq] at hcase
-        · simp only [touchEvN, reduceCtorEq] at hcase
-        · simp only [clockEvB13, reduceCtorEq] at hcase
-        · simp only [tickEvN, reduceCtorEq] at hcase
-        · simp only [touchEvN, reduceCtorEq] at hcase
-        · simp only [storeEvB13, reduceCtorEq] at hcase
-        · simp only [tickEvN, reduceCtorEq] at hcase
-        · simp only [touchEvN, reduceCtorEq] at hcase
-        · simp only [switchEvB13, reduceCtorEq] at hcase
-        · simp only [tickEvN, reduceCtorEq] at hcase
-        · simp only [touchEvN, reduceCtorEq] at hcase
-=======
         interval_cases z <;>
           first
             | (rw [show xEraseB13.event 11 = some tickEvN from rfl] at hez
                simp only [tickEvN, Option.some.injEq, reduceCtorEq] at hez)
             | (rw [show xEraseB13.event 12 = some touchEvN from rfl] at hez
                simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
->>>>>>> 7652d8afcebd15fee2d0ccdcf17b86f27928eb19
       · obtain ⟨v, hfault, -⟩ := hz1
         have hfev : xEraseB13.event z = some (.fault 512 v) := hfault
         have hc := evsEraseB13_cases hfev
