@@ -127,10 +127,6 @@ def GenB (x : Execution) (pc : Nat) (t : TCtl) : Prop :=
   ∀ K, (GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0) →
     ∀ lb, x.CellLabel (t.cap K) lb → lb = 0
 
-/-- The starting control of `p_big` stands at the base address. -/
-theorem pBig_init_pc {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
-    (TCtl.init (M.code p_big) c).pc = pBigBase := pBig_entry hM c
-
 /-- The starting control of `p_big` keeps the pc-indexed B facts: at the base address
     every range clause is vacuous or reads the empty registers of the start. -/
 theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
