@@ -88,6 +88,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
       | splitTrap => injection he
       | outsideOffer => injection he
       | udTrap => injection he
+      | stopNow => injection he
     have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 ∨
         t.rip = 6 ∨ t.rip = 7 ∨ t.rip = 8 ∨ t.rip = 9 ∨ t.rip = 10 ∨ t.rip = 11 ∨
         t.rip = 12 ∨ t.rip = 13 ∨ t.rip = 14 ∨ t.rip = 15 ∨ t.rip = 16 := by omega

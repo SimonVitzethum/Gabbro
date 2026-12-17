@@ -201,6 +201,9 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
+    | stopNow _ _ hstopin _ =>
+        rw [hstopping] at hstopin
+        exact absurd hstopin List.not_mem_nil
   ·
     have hcoderip : ∃ i, (M.simage r433).code t.rip = some i := by
       have hlt : t.rip < r433Template.length := by
@@ -264,6 +267,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         | splitTrap => injection he
         | outsideOffer => injection he
         | udTrap => injection he
+        | stopNow => injection he
       have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 := by
         omega
       rcases hcases with h | h | h | h | h | h
