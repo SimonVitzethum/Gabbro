@@ -139,7 +139,7 @@ theorem actAdv290_draw {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
       rw [if_pos hpc1]
     rw [hc]
     rfl
-  · by_cases hpc2 : ((lastState u0 h).ctl 0).pc = 2
+  · by_cases hpc2 : ((lastState u0 h).ctl 0).pc = 5
     · have hc : (actAdv290 (M := M) (t := t) hw u0) h =
           (r290LabJump (M := M) (t := t) hw (lastState u0 h),
             r290SuccJump (M := M) (t := t) hw (lastState u0 h)) := by
@@ -227,7 +227,7 @@ theorem actAdv290_once {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} :
 
 /-- At the constant or jump, the acting adversary's label is an act of context `0`. -/
 theorem actAdv290_label {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {h : List Choice}
-    (hpc : ((lastState u0 h).ctl 0).pc = 1 ∨ ((lastState u0 h).ctl 0).pc = 2) :
+    (hpc : ((lastState u0 h).ctl 0).pc = 4 ∨ ((lastState u0 h).ctl 0).pc = 5) :
     ∃ v d cell w rd, ((actAdv290 (M := M) (t := t) hw u0) h).1 =
       some (.act 0 none v d cell w rd) := by
   have hchoice : (actAdv290 (M := M) (t := t) hw u0) h =
@@ -245,7 +245,7 @@ theorem actAdv290_label {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {h : 
 
 /-- After three steps of the acting adversary from a start at the constant, three acts counted. -/
 theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
-    (hpcInit : (u0.ctl 0).pc = 1) :
+    (hpcInit : (u0.ctl 0).pc = 4) :
     expOf (M.decl t) u0 (actAdv290 (M := M) (t := t) hw u0)
       (fun h => ((actsCount 0 (beforeHw h) : Nat) : ℚ)) 3 [] = 3 := by
   have hls1 : ∀ x : Choice, lastState u0 [x] = x.2 := by
@@ -254,26 +254,26 @@ theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
   have hls2 : ∀ x y : Choice, lastState u0 [x, y] = y.2 := by
     intro x y
     simp only [lastState, List.getLast?_cons_cons, List.getLast?_singleton, Option.map_some, Option.getD_some]
-  have hpc0 : ((lastState u0 []).ctl 0).pc = 1 := hpcInit
+  have hpc0 : ((lastState u0 []).ctl 0).pc = 4 := hpcInit
   have hA0 : (actAdv290 (M := M) (t := t) hw u0) [] =
       (r290LabConst (M := M) (t := t) hw u0, r290SuccConst (M := M) (t := t) hw u0) := by
     unfold actAdv290
     rw [if_pos hpc0]
     rfl
-  have hpc1 : ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 2 := by
+  have hpc1 : ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 5 := by
     rw [hls1, hA0]
     simp only [r290SuccConst_pc, hpcInit]
   have hA1 : (actAdv290 (M := M) (t := t) hw u0) [(actAdv290 (M := M) (t := t) hw u0) []] =
       (r290LabJump (M := M) (t := t) hw (r290SuccConst (M := M) (t := t) hw u0), r290SuccJump (M := M) (t := t) hw (r290SuccConst (M := M) (t := t) hw u0)) := by
     have hchoice1 : (actAdv290 (M := M) (t := t) hw u0) [(actAdv290 (M := M) (t := t) hw u0) []] =
-        if ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 1 then
+        if ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 4 then
           (r290LabConst (M := M) (t := t) hw (lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]),
             r290SuccConst (M := M) (t := t) hw (lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]))
-        else if ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 2 then
+        else if ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 5 then
           (r290LabJump (M := M) (t := t) hw (lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]),
             r290SuccJump (M := M) (t := t) hw (lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]))
         else (none, lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]) := rfl
-    rw [hchoice1, if_neg (by omega : ¬ ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 1),
+    rw [hchoice1, if_neg (by omega : ¬ ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 4),
       if_pos hpc1, hls1, hA0]
   have hpc2 : ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) [],
       (actAdv290 (M := M) (t := t) hw u0) [(actAdv290 (M := M) (t := t) hw u0) []]]).ctl 0).pc = 1 := by
