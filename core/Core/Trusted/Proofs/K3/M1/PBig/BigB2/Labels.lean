@@ -102,33 +102,30 @@ theorem pBig_branch_form {M : CodeModel} (F : PBigFacts M) {pc r k : Nat} {ins :
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩)))))))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩)))))))))))))))))
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
 | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
@@ -189,36 +186,33 @@ theorem pBig_jump_form {M : CodeModel} (F : PBigFacts M) {pc k : Nat} {ins : Ins
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        |   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩))))))))))))))))))
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩))))))))))))))))))
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
 | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
