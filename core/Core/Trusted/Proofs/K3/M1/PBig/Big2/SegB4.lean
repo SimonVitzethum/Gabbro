@@ -30,41 +30,6 @@ theorem act_cryptoBranch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
   cases hexec with
   | branchTaken r t hregn =>
     have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 (pBigBase + 14)).pc = pBigBase + 14 := rfl
-    refine ⟨?_, fun st hst => by cases hst⟩
-    refine inv_branch hu rfl rfl ?_ ?_
-    · show (u.ctl 0).pc ≤ pBigBase + 14
-      omega
-    · refine pBigPhase_intro (q := pBigBase + 14) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · exact hpcnew
-      · exact ended_convert hu.ended (by omega) (by omega)
-      · refine ⟨by omega, by omega, ?_⟩
-        intro c' hc'
-        exact pcRange_other hu hc'
-      · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
-      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega), fun h => absurd h (by omega), fun _ => hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩), ?_⟩
-        intro _
-        rcases hu.failCase.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
-        · exact (hregn h1).elim
-        · exact h2
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact fun h => absurd h (by omega)
-      · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by omega)
-      · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
-      · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
-      · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
-      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-  | branchNext r t hregn =>
-    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
     have hfailJ : PBigFailAt (pBigBase + 13)
         ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
@@ -192,6 +157,41 @@ theorem act_cryptoJump3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
+    refine ⟨?_, fun st hst => by cases hst⟩
+    refine inv_branch hu rfl rfl ?_ ?_
+    · show (u.ctl 0).pc ≤ pBigBase + 14
+      omega
+    · refine pBigPhase_intro (q := pBigBase + 14) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      · exact hpcnew
+      · exact ended_convert hu.ended (by omega) (by omega)
+      · refine ⟨by omega, by omega, ?_⟩
+        intro c' hc'
+        exact pcRange_other hu hc'
+      · exact dom_convert hu.dom (by omega) (by omega)
+      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · refine ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega), fun h => absurd h (by omega), fun _ => hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩), ?_⟩
+        intro _
+        rcases hu.failCase.2.2.2.1 (by omega) with ⟨h1, -⟩ | ⟨-, h2⟩
+        · exact (hregn h1).elim
+        · exact h2
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · exact fun _ => hu.askedCount (by omega)
+      · exact fun h => absurd h (by omega)
+      · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
+      · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
+      · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
+      · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+  | branchNext r t hregn =>
+    have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 8 ((((u.ctl 0).atJoin (elaborateText p_big))).pc + 1)).pc = (u.ctl 0).pc + 1 := rfl
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
   · show (u.ctl 0).pc ≤ pBigBase + 20
     omega
