@@ -420,6 +420,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsExistA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemContinuesA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProgressA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemOccursAB
+public import Core.Trusted.Proofs.K3.M1.Inout3.MemOccursB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemNoEvB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemConsistentB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
