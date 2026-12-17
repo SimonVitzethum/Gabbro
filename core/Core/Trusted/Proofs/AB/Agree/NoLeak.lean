@@ -69,7 +69,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           · exfalso
             have hfs' : f = s := by omega
             subst hfs'
-            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
+            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ |
+              ⟨_, _, hes, _⟩ <;>
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
         have hcrs : (readX dom dR run).CrashBetween a s :=
           ⟨f, hfB, hb_to_crash h1 (hsome a (by omega)) hfB, hb_from_crash hfs hfB (hsome s (by omega))⟩
@@ -88,7 +89,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           exact hc'
         · exfalso
           have hek : (readX dom dR run).event k = some (.alloc c₂ h.base s₂
-              ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
+              ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0
+                (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
             reading_at_step (s₀ := State.empty dom dR) h3
           rw [h4] at hek
           rw [hgen] at hea
@@ -238,7 +240,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           · exfalso
             have hfs' : f = s := by omega
             subst hfs'
-            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
+            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ |
+              ⟨_, _, hes, _⟩ <;>
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
         have hcrs : (readX dom dR run).CrashBetween a s :=
           ⟨f, hfB, hb_to_crash h1 (hsome a (by omega)) hfB, hb_from_crash hfs hfB (hsome s (by omega))⟩
@@ -257,7 +260,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           exact hc'
         · exfalso
           have hek : (readX dom dR run).event k = some (.alloc c₂ h.base s₂
-              ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
+              ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0
+                (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
             reading_at_step (s₀ := State.empty dom dR) h3
           rw [h4] at hek
           rw [hgen] at hea
