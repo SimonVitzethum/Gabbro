@@ -326,7 +326,7 @@ theorem not_created_three {ev : Ev} (hclass : classifiedEv ev = true)
     ¬ (Execution.ofList [ev, tickEvN, touchEvN] (fun _ => 0) none).Created a base size
       gen owner label kind purpose := by
   intro hc
-  obtain ⟨c, dur, ly, he⟩ := hc
+  obtain ⟨c, dur, ly, shp, he⟩ := hc
   exact three_no_alloc hclass he
 
 /-- A classified three-event execution whose context-`0` thread follows the
