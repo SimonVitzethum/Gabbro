@@ -17,7 +17,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
   obtain ⟨hcpuF, hfaultF, -, -, -⟩ := p0_hwOkS_facts hhw
   obtain ⟨hspawn1, hstops1, hexits1, hblocks1, hmaps1⟩ := p0_os_call1 hos
   have hinv_all : p0Inv s := hinv
-  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_mapped⟩ := hinv
+  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_mapped, hinv_stopping⟩ := hinv
   have hk_of_thread : ∀ {k : Nat} {t : S.Thread}, s.threads k = some t → k = 0 := by
     intro k t hk
     by_cases hk0 : k = 0
@@ -25,7 +25,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
     · rw [hinv_threads k hk0] at hk
       cases hk
   cases hstep with
-  | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
+  | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
       rename_i k t t' i m'
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -37,7 +37,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hreg : ∀ q, ((t.set .rdx 0).next).reg q = (if q = .rdx then S.word 0 else t.reg q) :=
           fun q => rfl
         have hrip' : ((t.set .rdx 0).next).rip = t.rip + 1 := rfl
-        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped⟩, ?_⟩
+        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped, hinv_stopping⟩, ?_⟩
         · intro j hj
           change (if j = 0 then some ((t.set .rdx 0).next) else s.threads j) = none
           rw [if_neg hj]
@@ -59,7 +59,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hreg : ∀ q, ((t.set .rdi 0).next).reg q = (if q = .rdi then S.word 0 else t.reg q) :=
           fun q => rfl
         have hrip' : ((t.set .rdi 0).next).rip = t.rip + 1 := rfl
-        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped⟩, ?_⟩
+        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped, hinv_stopping⟩, ?_⟩
         · intro j hj
           change (if j = 0 then some ((t.set .rdi 0).next) else s.threads j) = none
           rw [if_neg hj]
@@ -82,7 +82,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hreg : ∀ q, ((t.set .rsi 0).next).reg q = (if q = .rsi then S.word 0 else t.reg q) :=
           fun q => rfl
         have hrip' : ((t.set .rsi 0).next).rip = t.rip + 1 := rfl
-        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped⟩, ?_⟩
+        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped, hinv_stopping⟩, ?_⟩
         · intro j hj
           change (if j = 0 then some ((t.set .rsi 0).next) else s.threads j) = none
           rw [if_neg hj]
@@ -107,7 +107,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hreg : ∀ q, ((t.set .rcx 0).next).reg q = (if q = .rcx then S.word 0 else t.reg q) :=
           fun q => rfl
         have hrip' : ((t.set .rcx 0).next).rip = t.rip + 1 := rfl
-        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped⟩, ?_⟩
+        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped, hinv_stopping⟩, ?_⟩
         · intro j hj
           change (if j = 0 then some ((t.set .rcx 0).next) else s.threads j) = none
           rw [if_neg hj]
@@ -133,7 +133,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hreg : ∀ q, ((t.set .r8 0).next).reg q = (if q = .r8 then S.word 0 else t.reg q) :=
           fun q => rfl
         have hrip' : ((t.set .r8 0).next).rip = t.rip + 1 := rfl
-        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped⟩, ?_⟩
+        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped, hinv_stopping⟩, ?_⟩
         · intro j hj
           change (if j = 0 then some ((t.set .r8 0).next) else s.threads j) = none
           rw [if_neg hj]
@@ -160,7 +160,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hreg : ∀ q, ((t.set .rax 1).next).reg q = (if q = .rax then S.word 1 else t.reg q) :=
           fun q => rfl
         have hrip' : ((t.set .rax 1).next).rip = t.rip + 1 := rfl
-        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped⟩, ?_⟩
+        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped, hinv_stopping⟩, ?_⟩
         · intro j hj
           change (if j = 0 then some ((t.set .rax 1).next) else s.threads j) = none
           rw [if_neg hj]
@@ -188,7 +188,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       · cases hexec
         have hreg : ∀ q, ({ t with rip := 0 } : S.Thread).reg q = t.reg q := fun q => rfl
         have hrip' : ({ t with rip := 0 } : S.Thread).rip = 0 := rfl
-        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped⟩, ?_⟩
+        refine ⟨⟨?_, ?_, hinv_flushing, hinv_mapped, hinv_stopping⟩, ?_⟩
         · intro j hj
           change (if j = 0 then some ({ t with rip := 0 } : S.Thread) else s.threads j) = none
           rw [if_neg hj]
@@ -215,7 +215,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       obtain ⟨-, -, -, hbuf0, -, -, -, -, -, -, -⟩ := hinv0 t hk
       rw [hbuf0] at hbuf
       cases hbuf
-  | call hk hdone hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
+  | call hk hdone hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans hstopn =>
       rename_i k r t ps
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -253,7 +253,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
           rw [p0_scontract.1]
           rfl
         exact hos.keepsRegs (t.reg .rax) t.args t.reg t.flags q h1
-      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
       · intro j hj
         simp only [S.callState, hstop, hrng, hspawn, hj, Option.map_none, ↓reduceIte]
         exact hinv_threads j hj
@@ -284,6 +284,8 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         exact hinv_flushing
       · simp only [S.callState, hrng]
         exact hinv_mapped
+      · simp only [S.callState, hstop]
+        exact hinv_stopping
       · refine ⟨rfl, hrax1, hps, ?_, ?_, ?_, ?_⟩
         · show t.reg .rdi = 0
           exact hrdi (by omega)
@@ -293,7 +295,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
           exact hrdx (by omega)
         · show t.reg .r8 = 0
           exact hr8 (by omega)
-  | flush hk hdone hblocked hcode henc =>
+  | flush hk hdone hblocked hcode henc hstopn =>
       rename_i k t o
       rcases p0_simage_code_cases t.rip (.clflush o) hcode with
         (⟨h, hcontra⟩ | ⟨h, hcontra⟩ | ⟨h, hcontra⟩ | ⟨h, hcontra⟩ | ⟨h, hcontra⟩ |
@@ -301,7 +303,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
-      refine ⟨⟨?_, ?_, rfl, rfl⟩, True.intro⟩
+      refine ⟨⟨?_, ?_, rfl, rfl, rfl⟩, True.intro⟩
       · intro j hj
         show (if j = 0 then some (S.Thread.start (os.restartRegs (s.starts + 1))
           (os.restartFlags (s.starts + 1))) else none) = none
@@ -334,7 +336,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       rw [hcpuF] at hgl
       change (false = true) at hgl
       cases hgl
-  | spec hk hdone hblocked htrans =>
+  | spec hk hdone hblocked htrans hstopn =>
       rename_i k t sc obs
       exact ⟨hinv_all, hk_of_thread hk⟩
   | outside _ =>
@@ -343,7 +345,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       exact ⟨hinv_all, True.intro⟩
   | sampled _ _ _ _ =>
       exact ⟨hinv_all, True.intro⟩
-  | trap hk hdone hblocked hcode hnotdiv =>
+  | trap hk hdone hblocked hcode hnotdiv hstopn =>
       rename_i k t r
       rcases p0_simage_code_cases t.rip (.div r) hcode with
         (⟨h, hcontra⟩ | ⟨h, hcontra⟩ | ⟨h, hcontra⟩ | ⟨h, hcontra⟩ | ⟨h, hcontra⟩ |
@@ -352,7 +354,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       rename_i k a
       rw [hinv_flushing] at hmem
       exact (List.not_mem_nil hmem).elim
-  | wait hk hdone hcode hblocks hblocked =>
+  | wait hk hdone hcode hblocks hblocked hstopn =>
       rename_i k t
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -364,7 +366,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       rw [hrax hrip6, hblocks1 t.args] at hblocks
       change (false = true) at hblocks
       cases hblocks
-  | splitTrap hk hdone hblocked hencOd hsplitDet hcode hcross =>
+  | splitTrap hk hdone hblocked hencOd hsplitDet hcode hcross hstopn =>
       rename_i k t o r
       rcases hcode with hcode | hcode <;>
         rcases p0_simage_code_cases t.rip _ hcode with
@@ -382,7 +384,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       rw [hrax hrip6, hblocks1 t.args] at hblocks
       change (false = true) at hblocks
       cases hblocks
-  | udTrap hk hdone hblocked hfetch =>
+  | udTrap hk hdone hblocked hfetch hstopn =>
       rename_i k t
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
@@ -394,6 +396,9 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       · have henc := p0_simage_encodable t.rip j hj
         rw [henc] at hencfalse
         cases hencfalse
+  | stopNow _ _ hstopin _ =>
+      rw [hinv_stopping] at hstopin
+      cases hstopin
 
 /-- Every state of a run of the image of `p0` from its start satisfies `p0Inv`, the end state does,
     and every step of the run is classified. -/
