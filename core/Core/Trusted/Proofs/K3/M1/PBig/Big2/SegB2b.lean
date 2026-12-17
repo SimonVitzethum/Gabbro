@@ -331,8 +331,20 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         rcases hu.failCase.2.2.1 (by rw [hpc]; exact Or.inl rfl) with ⟨h1, -⟩ | ⟨-, h2⟩
         · exact (hregn h1).elim
         · exact h2
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+        intro _
+        rcases hu.failCase.2.2.1 (by rw [hpc]; exact Or.inl rfl) with ⟨h1, -⟩ | ⟨-, h2⟩
+        · exact (hregn h1).elim
+        · obtain ⟨-, -, cell1, hcell1, hkind1, -, -⟩ :=
+            hu.capLive1.2.1 (Or.inl ⟨by rw [hpc]; omega, by rw [hpc]; omega⟩)
+          obtain ⟨-, -, cell2, hcell2, hkind2, -, -⟩ := h2
+          intro heq
+          have heq2 : ((u.ctl 0).cap 1).loc = ((u.ctl 0).cap 2).loc := heq
+          rw [← heq2] at hcell2
+          have hceq : cell1 = cell2 := Option.some.inj (hcell1.symm.trans hcell2)
+          rw [hceq] at hkind1
+          exact absurd (hkind1.symm.trans hkind2) (by decide)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
