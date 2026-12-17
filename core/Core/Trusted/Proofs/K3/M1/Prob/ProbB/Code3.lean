@@ -11,21 +11,21 @@ open Gabbro.Core.Ref
 
 /-!
   The instruction cases of `p_guess` in its repaired text (assignment K3-W7,
-  continued): the body starts at address `4` and holds eighteen lines.
+  continued): the body starts at address `10` and holds eighteen lines.
 -/
 
 /-- Every instruction of `p_guess` is one of its eighteen body lines. -/
 theorem pGuess_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_guess).instr pc = some i) :
-    (pc = 4 ∧ i = .const 7 0) ∨ (pc = 5 ∧ i = .const 8 1) ∨
-      (pc = 6 ∧ i = .ask 7) ∨ (pc = 7 ∧ i = .take 1 7) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .ask 8) ∨
-      (pc = 10 ∧ i = .take 1 8) ∨ (pc = 11 ∧ i = .msgPayload 3 1) ∨
-      (pc = 12 ∧ i = .arith .add 6 2 3) ∨ (pc = 13 ∧ i = .arith .land 6 6 8) ∨
-      (pc = 14 ∧ i = .const 0 0) ∨ (pc = 15 ∧ i = .const 1 0) ∨
-      (pc = 16 ∧ i = .const 2 0) ∨ (pc = 17 ∧ i = .const 3 0) ∨
-      (pc = 18 ∧ i = .const 7 0) ∨ (pc = 19 ∧ i = .const 8 0) ∨
-      (pc = 20 ∧ i = .send 0 6 0 0 false none) ∨ (pc = 21 ∧ i = .stop) := by
+    (pc = 10 ∧ i = .const 7 0) ∨ (pc = 11 ∧ i = .const 8 1) ∨
+      (pc = 12 ∧ i = .ask 7) ∨ (pc = 13 ∧ i = .take 1 7) ∨
+      (pc = 14 ∧ i = .msgPayload 2 1) ∨ (pc = 15 ∧ i = .ask 8) ∨
+      (pc = 16 ∧ i = .take 1 8) ∨ (pc = 17 ∧ i = .msgPayload 3 1) ∨
+      (pc = 18 ∧ i = .arith .add 6 2 3) ∨ (pc = 19 ∧ i = .arith .land 6 6 8) ∨
+      (pc = 20 ∧ i = .const 0 0) ∨ (pc = 21 ∧ i = .const 1 0) ∨
+      (pc = 22 ∧ i = .const 2 0) ∨ (pc = 23 ∧ i = .const 3 0) ∨
+      (pc = 24 ∧ i = .const 7 0) ∨ (pc = 25 ∧ i = .const 8 0) ∨
+      (pc = 26 ∧ i = .send 0 6 0 0 false none) ∨ (pc = 27 ∧ i = .stop) := by
   rw [pGuess_code_eq hE, p_guess] at hi
   obtain ⟨k, s, hpc, hs, hi2⟩ :=
     instr_cases_gen pGuess_code pGuess_textOk pGuess_ne hi
