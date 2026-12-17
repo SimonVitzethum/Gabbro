@@ -96,7 +96,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [rB13, elaborateStmt, elaborateOperand, List.length_nil,
       show (0 : Nat) + 4 = 4 from rfl] using h0
-  set t3 : TCtl := ((((t2b.atJoin (M.code rB13).joinAt).put 2 2
+  set t3 : TCtl := ((((t2b.atJoin (M.code rB13).joinAt).put 2 3
     (joinLabel (1 <<< 64) ((t2b.atJoin (M.code rB13).joinAt).ctlLab))).next)) with ht3def
   have hpc3 : t3.pc = 5 := by
     show t2b.pc + 1 = 5
@@ -327,10 +327,10 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [tcell 0]
     rfl
   have hclock : ∃ dm, xEraseB13.DomainAt 0 7 dm ∧
-      (h.isolated dm = false → (2 : Nat) = h.wall (xEraseB13.timelineBefore 7)) ∧
+      (h.isolated dm = false → (3 : Nat) = h.wall (xEraseB13.timelineBefore 7)) ∧
       (h.isolated dm = true → ∃ f : Nat → Nat,
         (∀ k c' d rd, k < 7 → xEraseB13.event k = some (.tick c' d rd) →
-          xEraseB13.DomainAt c' k (f k)) ∧ (2 : Nat) = xEraseB13.elapsedWith f dm 7) := by
+          xEraseB13.DomainAt c' k (f k)) ∧ (3 : Nat) = xEraseB13.elapsedWith f dm 7) := by
     refine ⟨0, hdom 7 (by omega), fun _ => ?_, fun _ => ?_⟩
     · rw [hwallE]
       rfl
@@ -371,12 +371,13 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · simp only [touchEvN, reduceCtorEq] at hcase
   have hl3t2 : t2.lab 3 = 1 <<< 64 := by
     rw [ht2def]
-    simp only [TCtl.put, ↓reduceIte, TCtl.atJoin, ht1def, TCtl.next, TCtl.put, TCtl.init,
+    simp only [TCtl.put, ↓reduceIte, if_true, TCtl.atJoin, ht1def, TCtl.next, TCtl.put, TCtl.init,
       TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right]
   have hctl2b : t2b.ctl = [(1 <<< 64, 2)] := by
     rw [ht2bdef]
     simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init,
-      List.filter_nil, List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero]
+      TCtl.ctlLab, List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true,
+      List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero]
   have hj2 : (M.code rB13).joinAt 2 = some 7 := by rw [hcode]; exact rB13_joinAt2
   have hatJoin2b : ((t2b).atJoin (M.code rB13).joinAt).ctl = [(1 <<< 64, 2)] := by
     show List.filter (fun e => (M.code rB13).joinAt e.2 != some t2b.pc) t2b.ctl = [(1 <<< 64, 2)]
@@ -411,7 +412,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [allocEvB13, hdur, hreg0, cellKindOf, CellKind.withExec]
   have hemits2 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t2b.view ins')) 0 7
       (t2b.atJoin (M.code rB13).joinAt) (.clock 2) clockEvB13 t3 :=
-    Emits.clock 2 2 hclock
+    Emits.clock 2 3 hclock
   have hemits3 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t3.view ins')) 0 10
       (t3.atJoin (M.code rB13).joinAt) (.store 1 0 2 .sc 0 1 none) storeEvB13
       ((t3.atJoin (M.code rB13).joinAt).next) := by
@@ -512,7 +513,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [Nat.shiftLeft_eq]
     exact Nat.mul_pos (by omega) (Nat.two_pow_pos 64)
   have hcon := h13.1 13 0 1 rfl 0 (hdom 13 (by omega)) 10 ⟨0, 0, true⟩
-    ⟨0, .write, 512, .sc, 2, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl hpos
+    ⟨0, .write, 512, .sc, 3, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl hpos
     (hdom 10 (by omega)) (by omega)
   rcases hcon with hleft | hright
   · obtain ⟨z, hz⟩ := hleft
