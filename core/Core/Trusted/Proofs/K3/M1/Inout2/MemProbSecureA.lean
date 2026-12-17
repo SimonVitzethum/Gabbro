@@ -101,7 +101,7 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
     (hpm : PickMatch ℓ a b) : a = b := by
   obtain ⟨ea, va⟩ := a
   obtain ⟨eb, vb⟩ := b
-  obtain ⟨hact1, halloc, hgl1, hpick1⟩ := hpm
+  obtain ⟨hact1, halloc, hgl1, hpick1, houtc⟩ := hpm
   rcases ha with hstepa | ⟨hea, hva⟩
   · rcases hb with hstepb | ⟨heb, hvb⟩
     · cases hstepa with
@@ -128,11 +128,13 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
                     subst hb
                     rfl
                   | allocSFail k2 st2 size2 label2 kind2 purpose2 layout2 exec2 =>
-                    rfl
+                    have hcontra := houtc true false rfl rfl
+                    cases hcontra
                 | allocSFail k st size label kind purpose layout exec =>
                   cases hexec2 with
                   | allocS k2 st2 size2 label2 kind2 purpose2 layout2 exec2 base2 _ _ _ _ _ _ =>
-                    rfl
+                    have hcontra := houtc false true rfl rfl
+                    cases hcontra
                   | allocSFail k2 st2 size2 label2 kind2 purpose2 layout2 exec2 =>
                     rfl
               · cases hexec1 with
