@@ -152,7 +152,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
                 (fun m => ((t.msg m).map Prod.fst).toList)
                 (tookB t ((t.atJoin (M0.code p0).joinAt).next) (.send 0 0 0 0 false none))
                 ((Instr.send 0 0 0 0 false none).memWords (fun r => (t.cap r).base) t.addr)
-                (x.size + 1) (2 ^ 64))
+                0 0 (x.size + 1) (2 ^ 64))
             exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _ _ _ _
       · rw [rins] at hem
         cases hem
