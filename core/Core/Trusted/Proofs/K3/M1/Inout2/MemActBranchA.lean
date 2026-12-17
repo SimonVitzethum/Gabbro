@@ -317,7 +317,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
             ((u.ctl 0).atJoin (M.code txt)).ctlLab).next (.const 2 7)) with hw
       refine ⟨⟨memRefInv_tick hrefFull 0 _ false,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc'))))), ?_, ?_, ?_, ?_, ?_,
-        ?_, ?_, ?_, ?_, ?_⟩,
+        ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))))
           ))))))))), ?_⟩
@@ -402,8 +402,8 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
           (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).set 4 0
             ((u.ctl 0).atJoin (M.code txt)).ctlLab).next (.const 4 0)) with hw
       refine ⟨⟨memRefInv_tick hrefFull 0 _ false,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc'))))), ?_, ?_, ?_, ?_,
-        ?_, ?_, ?_, ?_, ?_, ?_⟩,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc')))))), ?_, ?_, ?_, ?_,
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_,
           hpc⟩)))))))))))))))), ?_⟩
