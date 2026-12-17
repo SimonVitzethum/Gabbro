@@ -44,6 +44,16 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals try unfold TCtl.branched at hpc'
+  all_goals try unfold TCtl.next at hpc'
+  all_goals try unfold TCtl.put at hpc'
+  all_goals try unfold TCtl.putRel at hpc'
+  all_goals try unfold takeSucc at hpc'
+  all_goals try unfold takeNoneSucc at hpc'
+  all_goals try unfold allocSSucc at hpc'
+  all_goals try unfold allocPSucc at hpc'
+  all_goals try unfold allocSucc at hpc'
+  all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
@@ -97,7 +107,7 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               try unfold GenCapRange
               unfold GenCapRangeB
               rw [hpc]
-              decide)
+              omega)
        · first
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
@@ -142,6 +152,16 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals try unfold TCtl.branched at hpc'
+  all_goals try unfold TCtl.next at hpc'
+  all_goals try unfold TCtl.put at hpc'
+  all_goals try unfold TCtl.putRel at hpc'
+  all_goals try unfold takeSucc at hpc'
+  all_goals try unfold takeNoneSucc at hpc'
+  all_goals try unfold allocSSucc at hpc'
+  all_goals try unfold allocPSucc at hpc'
+  all_goals try unfold allocSucc at hpc'
+  all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
@@ -195,7 +215,7 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               try unfold GenCapRange
               unfold GenCapRangeB
               rw [hpc]
-              decide)
+              omega)
        · first
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
@@ -240,6 +260,16 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals try unfold TCtl.branched at hpc'
+  all_goals try unfold TCtl.next at hpc'
+  all_goals try unfold TCtl.put at hpc'
+  all_goals try unfold TCtl.putRel at hpc'
+  all_goals try unfold takeSucc at hpc'
+  all_goals try unfold takeNoneSucc at hpc'
+  all_goals try unfold allocSSucc at hpc'
+  all_goals try unfold allocPSucc at hpc'
+  all_goals try unfold allocSucc at hpc'
+  all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
@@ -293,7 +323,7 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               try unfold GenCapRange
               unfold GenCapRangeB
               rw [hpc]
-              decide)
+              omega)
        · first
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
@@ -338,6 +368,16 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
+  all_goals try unfold TCtl.branched at hpc'
+  all_goals try unfold TCtl.next at hpc'
+  all_goals try unfold TCtl.put at hpc'
+  all_goals try unfold TCtl.putRel at hpc'
+  all_goals try unfold takeSucc at hpc'
+  all_goals try unfold takeNoneSucc at hpc'
+  all_goals try unfold allocSSucc at hpc'
+  all_goals try unfold allocPSucc at hpc'
+  all_goals try unfold allocSucc at hpc'
+  all_goals try unfold TCtl.cleared at hpc'
   all_goals try dsimp only at hpc'
   all_goals rcases hpc' with hpc' | ⟨k, hpc'⟩
   all_goals first
@@ -391,7 +431,7 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               try unfold GenCapRange
               unfold GenCapRangeB
               rw [hpc]
-              decide)
+              omega)
        · first
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
