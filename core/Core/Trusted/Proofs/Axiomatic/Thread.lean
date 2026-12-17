@@ -8,8 +8,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The failure form is inhabited on B too: one allocation covering the whole address word blocks every
-    later allocation. -/
+/-- The failure form is inhabited on B too: the provider may refuse an allocation. -/
 theorem Emits.allocFail_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k size : Reg)
       (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
@@ -21,13 +20,7 @@ theorem Emits.allocFail_erfuellbar :
     hwZero,
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
-  refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false ?_
-  refine Or.inr ?_
-  rintro ⟨base, -, hle, hdisj, -, -⟩
-  have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
-  dsimp only at h1 hle
-  omega
+    0, 0, 0, 0, 0, fun _ => none, false, Emits.allocFail 0 0 0 0 0 (fun _ => none) false⟩
 
 /-- The success form is inhabited on B too: in the empty execution the first word admits an allocation. -/
 theorem Emits.allocS_erfuellbar :
@@ -57,8 +50,7 @@ theorem Emits.allocS_erfuellbar :
   · intro b n h
     cases h
 
-/-- The failure form of the reporting allocation is inhabited on B too: one allocation covering the whole
-    address word blocks every later one. -/
+/-- The failure form of the reporting allocation is inhabited on B too: the provider may refuse it. -/
 theorem Emits.allocSFail_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st size : Reg)
       (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
@@ -70,13 +62,7 @@ theorem Emits.allocSFail_erfuellbar :
     hwZero,
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
-  refine Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
-  refine Or.inr ?_
-  rintro ⟨base, -, hle, hdisj, -, -⟩
-  have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
-  dsimp only at h1 hle
-  omega
+    0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false⟩
 
 /-- An allocation claiming size zero fails in B, with the empty handle, rather than creating a cell. -/
 theorem Emits.allocFail_zero_erfuellbar :
@@ -90,7 +76,7 @@ theorem Emits.allocFail_zero_erfuellbar :
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 },
     0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
-  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false (Or.inl rfl)
+  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false
 
 /-- The forced exit is inhabited on B too: after a spawn in the execution the victim holds no lock and no ticket. -/
 theorem Emits.preempt_erfuellbar :
@@ -144,22 +130,15 @@ theorem Emits.allocP_erfuellbar :
   · rw [hx]
     omega
 
-/-- The failure form of the page allocation is inhabited on B: one allocation covering the whole address word blocks
-    every page. -/
+/-- The failure form of the page allocation is inhabited on B: the provider may refuse it. -/
 theorem Emits.allocPFail_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t t' : TCtl) (k st pages : Reg)
       (label purpose : Nat),
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
           (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false) t' := by
-  have hx : ({ TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : TCtl).reg 0 *
-      hwZero.pageWords = 512 := rfl
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0), hwZero,
     fun _ => 0, 0, 1, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _,
-    0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0 (Or.inr ?_)⟩
-  rintro ⟨base, -, hle, hdisj, -, -⟩
-  have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
-  rw [hx] at h1 hle
-  omega
+    0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0⟩
 
 end Gabbro.Core.Axiomatic
