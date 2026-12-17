@@ -97,30 +97,22 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   rw [hi] at hinstr
   simp only [Option.some.injEq] at hinstr
   subst hinstr
-  have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 :=
-    hu.reg0.2.1 (by omega)
+  have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 (by omega)
   cases hexec with
   | allocSFail k st sizeR label kind purpose layout exec =>
-    have hpcnewF : ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
-        (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc = (u.ctl 0).pc + 1 := rfl
+    have hpcnewF : ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc = (u.ctl 0).pc + 1 := rfl
     have hlbF : joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 ∨
         joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 1 <<< 64 :=
       joinLabel_mem (Or.inr rfl) (ctlLab_mem_of_mem
         (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he)))
     have hfailF : PBigFailAt (pBigBase + 24)
-        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
-        (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0
-        (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro _
         refine Or.inl ⟨?_, ?_⟩
-        · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
-        (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (0 % 2 ^ 64) 8 = 0
+        · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (0 % 2 ^ 64) 8 = 0
           rw [updAtSelf]
         · show upd ((((u.ctl 0).atJoin (elaborateText p_big))).cap) 1 noCap 1 = noCap
           rw [updAtSelf]
@@ -146,13 +138,10 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
-    have hphaseF : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
-        (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0
-        (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
+    have hphaseF : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 24) (hfail := hfailF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · exact hpcnewFS.trans (by omega)
+      · exact hpcnewF.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
@@ -178,15 +167,13 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-    have hpcgeF : (u.ctl 0).pc ≤ ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
-        (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc := by omega
+    have hpcgeF : (u.ctl 0).pc ≤ ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).pc := by omega
     refine ⟨inv_allocSFailStepGen hu rfl rfl hpcgeF hlbF hphaseF, ?_⟩
     intro stt hstt
     simp only [Option.some.injEq] at hstt
     subst hstt
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))
-    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0, 0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, rfl, by omega,
+    exact ⟨((((u.ctl 0).atJoin (elaborateText p_big)))).reg 0, 0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, rfl, by omega,
       rfl, rfl, fun _ _ => rfl, Or.inl ⟨rfl, rfl⟩⟩
   | allocS k st sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hcells17 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
@@ -212,15 +199,17 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       joinLabel_mem (Or.inr rfl) (ctlLab_mem_of_mem
         (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he)))
     have hfailS : PBigFailAt (pBigBase + 24)
-        ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 1 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
+        ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 1 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro _
         refine Or.inr ⟨?_, ?_⟩
-        · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (1 % 2 ^ 64) 8 = 1
+        · show upd (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).reg 8 (1 % 2 ^ 64) 8 = 1
           rw [updAtSelf]
-        · obtain ⟨cell17, hcell17⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+        · obtain ⟨cell17, hcell17⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+        (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
               base = some cell := ⟨_, hnewcell17⟩
           have hcell17eq := Option.some.inj (hcell17.symm.trans hnewcell17)
           refine ⟨⟨?_, cell17, ?_, ?_, ?_⟩, rfl, cell17, ?_, ?_, ?_, ?_⟩
@@ -254,17 +243,15 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
-    have hpcnewS : ({SETs}).pc = (u.ctl 0).pc + 1 := rfl
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
         (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))
         (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 1
-        (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
+        ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 1 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big)))).ctlLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 24) (hfail := hfailS) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      · exact hpcnewS.trans (by omega)
+      · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
@@ -275,9 +262,22 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
+      · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        intro _
+        obtain ⟨cell17, hcell17⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin
+            (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells
+            base = some cell := ⟨_, hnewcell17⟩
+        have hcell17eq := Option.some.inj (hcell17.symm.trans hnewcell17)
+        refine ⟨⟨?_, cell17, ?_, ?_, ?_⟩, rfl, cell17, ?_, ?_, ?_, ?_⟩
+        · exact List.mem_cons_self
+        · exact hcell17
+        · exact congrArg Cell.state hcell17eq
+        · exact (congrArg Cell.gen hcell17eq).symm
+        · exact hcell17
+        · exact congrArg Cell.kind hcell17eq
+        · exact congrArg Cell.purpose hcell17eq
+        · exact (by rw [(congrArg Cell.size hcell17eq).trans hsize]; exact ⟨Nat.succ_pos 511, le_refl 512⟩)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -318,8 +318,6 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       subst hst
       exact (inv_allocSStepGen hu rfl rfl (sz512_of_eq hsize) rfl (Or.inl ⟨rfl, rfl⟩) (fun _ _ => rfl) rfl
         hdisj hfreebase hfit hlbS hphase).2
-/-- Act classification at program counter `28` of `p_big`: the branch on the allocation
-    status of the alloc-free segment. -/
 theorem act_allocFreeBranch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
