@@ -48,6 +48,7 @@ public import Core.Trusted.Proofs.Ref.Independent.Extra
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
 public import Core.Trusted.Proofs.Ref.Independent.Runs3
+public import Core.Trusted.Proofs.Ref.Independent.RunsErasure
 public import Core.Trusted.Proofs.Ref.Independent.CrashEffect
 public import Core.Trusted.Proofs.Ref.Independent.CrashDerived
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaMemorySafe
@@ -361,6 +362,7 @@ public import Core.Trusted.Proofs.K3.BR.PhaseB
 public import Core.Trusted.Proofs.K3.BR.ThreadTrimB
 public import Core.Trusted.Proofs.K3.BR.PhaseCorrB
 public import Core.Trusted.Proofs.K3.BR.DoneB
+public import Core.Trusted.Proofs.K3.BR.SegB
 public import Core.Trusted.Proofs.K3.BR.RefinesBPos
 public import Core.Trusted.Proofs.K3.PG.PrefixB
 public import Core.Trusted.Proofs.K3.PG.FormsB
