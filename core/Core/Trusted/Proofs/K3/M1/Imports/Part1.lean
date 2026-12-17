@@ -391,9 +391,9 @@ public import Core.Trusted.Proofs.K3.M1.Inout.ProgressA
 public import Core.Trusted.Proofs.K3.M1.Inout.MemCode
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemRunsA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemAuxA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActPrologA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActBranchA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemActTailA
+public import Core.Trusted.Proofs.K3.M1.Inout2.Act.MemActPrologA
+public import Core.Trusted.Proofs.K3.M1.Inout2.Act.MemActBranchA
+public import Core.Trusted.Proofs.K3.M1.Inout2.Act.MemActTailA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsActA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemClassA
@@ -419,7 +419,8 @@ public import Core.Trusted.Proofs.K3.M1.Inout3.MemSecureProbB
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsExistA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemContinuesA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemProgressA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemOccursAB
+public import Core.Trusted.Proofs.K3.M1.Inout2.Occurs.MemOccursA
+public import Core.Trusted.Proofs.K3.M1.Inout2.Occurs.MemOccursB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemNoEvB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemConsistentB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session3.AskB
