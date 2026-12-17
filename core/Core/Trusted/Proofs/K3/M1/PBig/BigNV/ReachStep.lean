@@ -296,7 +296,6 @@ theorem pBig_step_ended {M : CodeModel} (hM : M.elaborate = elaborateText)
 
 
 
-end Gabbro.Core.Goal.M1
 
 
 /-- One successor step in the reachability induction at an offset reached
@@ -358,3 +357,5 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro hn147
     subst hn147
     exact pBig_step_ended hM hu hpcu hi hexec href
+
+end Gabbro.Core.Goal.M1
