@@ -428,7 +428,7 @@ theorem holdsH1at43 : occursX.Holds 0 occursH1 43 := by
       omega
 
 theorem holdsHpAt46 : occursX.Holds 0 ⟨212, 0, false⟩ 46 := by
-  refine ⟨17, ?_, ?_, ?_⟩
+  refine ⟨18, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨occursHp, rfl, rfl, rfl, rfl⟩)))
   · intro l hsl hli hlos
