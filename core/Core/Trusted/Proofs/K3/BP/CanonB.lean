@@ -241,7 +241,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   simp only [Option.some.injEq, ↓reduceCtorEq] at he2
                 · rw [hgi] at he2
                   cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1,
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, shp1,
                     Ev.recv c { m with payload := d }, hfi.trans he1, by simp only [hgj, hgi],
                     hctx⟩))))
                 · rw [hgi] at he2
@@ -319,10 +319,10 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
             fun hv => (h3 k hk1 hk2 c'' r).2
               (x_event_of_fillB_nonrecv hsz (lockAcquire_ne_recv c'' l r) hv)⟩
         · exact Or.inr (Or.inl ⟨c1, c2, p, hfi.trans he1, hgj.trans he2⟩)
-        · exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, a1, e1, hfi.trans he1,
+        · exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, a1, shp1, e1, hfi.trans he1,
             hgj.trans he2, hctx⟩))
         · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e1, hfi.trans he1⟩, hgj.trans he2⟩)))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, e1, hfi.trans he1,
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh1, shp1, e1, hfi.trans he1,
             hgj.trans he2, hctx⟩))))
         · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, h1, d1, sz1, a1, shp1, c2, b1,
             s1, g1, o1, l1, k1, p1, du1, ly1, hfi.trans he1, hlt,

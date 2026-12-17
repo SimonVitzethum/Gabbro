@@ -28,7 +28,7 @@ def EB0 (h : Hw) : Execution → Prop :=
 
 /-- Machine B at `p0` under hardware `h`, outside `false` and no durable region: the conjunct's
     machine once `outside` and the durable region are rewritten at `p0`. -/
-def MB0 (h : Hw) : IdealRun.Impl := implB (EB0 h) (fun _ => false) none
+def MB0 (h : Hw) : IdealRun.Impl := implB (M0.code p0) (EB0 h) (fun _ => false) none
 
 /-- A prefix list of machine B is valid under `h` when some execution of the set starts with it
     untimedly. -/
@@ -212,9 +212,9 @@ theorem bPhaseOf_init (c : Ctx) : BPhaseOf (TCtl.init (M0.code p0) c) .p0 := by
 
 /-- The actor of a step label at machine B is the context of the untimed event, unless the event
     is the environment's. -/
-theorem actor_label {E : Execution → Prop} {outside : Ctx → Bool}
+theorem actor_label {code : Code} {E : Execution → Prop} {outside : Ctx → Bool}
     {dur : Option (Nat × Nat)} {s : List Ev} {e : Ev} {b : Bool} :
-    (implB E outside dur).actor s (some (e.untimed, b)) =
+    (implB code E outside dur).actor s (some (e.untimed, b)) =
       if e.ofEnv outside then none else some e.ctx := by
   change (if e.untimed.ofEnv outside then none else some e.untimed.ctx) =
     if e.ofEnv outside then none else some e.ctx
