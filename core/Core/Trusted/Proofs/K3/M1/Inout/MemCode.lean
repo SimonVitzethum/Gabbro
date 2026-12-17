@@ -90,17 +90,21 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     by_contra hcon
     push_neg at hcon
     have hnone : (elaborateText p_mem).instr pc = none := by
-      have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
-        pMem_textOk pMem_ne
-      have hplen : (placed p_mem).length = 14 := by
-        show (placed (printTextOf pMemD pMemS)).length = 14
-        rw [hplaced]
-        simp only [pMemD, pMemS, List.length_map, List.length_range,
-          List.length_cons, List.length_nil]
-      have hpc8 : 14 ≤ pc := by omega
-      simp only [elaborateText]
-      rw [List.getElem?_eq_none_iff.mpr (by omega)]
-      rfl
+      by_cases hlt : pc < 3
+      · exact elaborateText_printTextOf_instr_header (ds := pMemD) (ss := pMemS)
+          pMem_textOk pMem_ne (j := pc) (by
+            simp only [pMemD, List.length_cons, List.length_nil] at hlt ⊢; omega)
+      · have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
+          pMem_textOk pMem_ne
+        have hplen : (placed p_mem).length = 14 := by
+          show (placed (printTextOf pMemD pMemS)).length = 14
+          rw [hplaced]
+          simp only [pMemD, pMemS, List.length_map, List.length_range, List.length_cons,
+            List.length_nil]
+        have hpc8 : 14 ≤ pc := by omega
+        simp only [elaborateText]
+        rw [List.getElem?_eq_none_iff.mpr (by omega)]
+        rfl
     rw [hnone] at hi
     cases hi
   rcases hpcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
