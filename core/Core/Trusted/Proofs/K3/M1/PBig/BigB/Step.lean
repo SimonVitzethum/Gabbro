@@ -32,9 +32,8 @@ theorem ctlLab_zero {t : TCtl} (h : ∀ e ∈ t.ctl, e.1 = 0) : t.ctlLab = 0 :=
   foldl_or_zero rfl h
 
 /-- A register write and advance keep the pc-indexed facts at the successor address. -/
-theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
-    {vv : View} {tc : Touch} {cell w : Nat}
-    (ht : PBigPcFacts pc t) (hlb : r = 9 ∨ lb = 0) (hvv : vv.pc ≤ pc + 1)
+theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : r = 9 ∨ lb = 0) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
       (t.put r v lb).next.rel 6 = true ∧ (t.put r v lb).next.reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
@@ -67,9 +66,10 @@ theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
       (t.put r v lb).next.reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
       (t.put r v lb).next.reg 5 = 1) :
-    PBigPcFacts (pc + 1)
-      { (t.put r v lb).next with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+    PBigPcFacts ({ (t.put r v lb).next with owed := some pd } : TCtl).pc
+      { (t.put r v lb).next with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  subst hpcEq
   refine ⟨?_, hcapLab, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro q hq
@@ -99,15 +99,14 @@ theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
     exact ⟨(t.cap 2).base, (t.cap 2).gen, (t.cap 2).write, handle_eta _, hcapall 2⟩
   · intro _
     exact ⟨(t.cap 3).base, (t.cap 3).gen, (t.cap 3).write, handle_eta _, hcapall 3⟩
-  · intro p hp
-    have hp2 : p = ⟨ins, vv, tc, cell, w, false⟩ := (Option.some.inj hp).symm
-    subst hp2
-    exact hvv
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
 
 /-- A release-flag write and advance keep the pc-indexed facts at the successor. -/
-theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
-    {vv : View} {tc : Touch} {cell w : Nat}
-    (ht : PBigPcFacts pc t) (hlb : r = 9 ∨ lb = 0) (hr6 : r = 6) (hvv : vv.pc ≤ pc + 1)
+theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hlb : r = 9 ∨ lb = 0) (hr6 : r = 6) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
       (t.putRel r v lb).next.rel 6 = true ∧ (t.putRel r v lb).next.reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
@@ -140,9 +139,10 @@ theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
       (t.putRel r v lb).next.reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
       (t.putRel r v lb).next.reg 5 = 1) :
-    PBigPcFacts (pc + 1)
-      { (t.putRel r v lb).next with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+    PBigPcFacts ({ (t.putRel r v lb).next with owed := some pd } : TCtl).pc
+      { (t.putRel r v lb).next with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  subst hpcEq
   refine ⟨?_, hcapLab, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro q hq
@@ -171,15 +171,14 @@ theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
     exact ⟨(t.cap 2).base, (t.cap 2).gen, (t.cap 2).write, handle_eta _, hcapall 2⟩
   · intro _
     exact ⟨(t.cap 3).base, (t.cap 3).gen, (t.cap 3).write, handle_eta _, hcapall 3⟩
-  · intro p hp
-    have hp2 : p = ⟨ins, vv, tc, cell, w, false⟩ := (Option.some.inj hp).symm
-    subst hp2
-    exact hvv
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
 
 /-- Advance alone keeps the pc-indexed facts at the successor address. -/
-theorem pcFacts_next {pc : Nat} {t : TCtl} {ins : Instr}
-    {vv : View} {tc : Touch} {cell w : Nat}
-    (ht : PBigPcFacts pc t) (hvv : vv.pc ≤ pc + 1)
+theorem pcFacts_next {pc : Nat} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
       t.next.rel 6 = true ∧ t.next.reg 6 < 2 ^ 64)
     (h0z : (pc + 1 ≤ pBigBase + 4 ∨ pc + 1 = pBigBase + 17 ∨
@@ -212,9 +211,10 @@ theorem pcFacts_next {pc : Nat} {t : TCtl} {ins : Instr}
       t.next.reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
       t.next.reg 5 = 1) :
-    PBigPcFacts (pc + 1)
-      { t.next with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+    PBigPcFacts ({ t.next with owed := some pd } : TCtl).pc
+      { t.next with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  subst hpcEq
   refine ⟨hlab, hcapLab, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro _
@@ -227,9 +227,9 @@ theorem pcFacts_next {pc : Nat} {t : TCtl} {ins : Instr}
     exact ⟨(t.cap 2).base, (t.cap 2).gen, (t.cap 2).write, handle_eta _, hcapall 2⟩
   · intro _
     exact ⟨(t.cap 3).base, (t.cap 3).gen, (t.cap 3).write, handle_eta _, hcapall 3⟩
-  · intro p hp
-    have hp2 : p = ⟨ins, vv, tc, cell, w, false⟩ := (Option.some.inj hp).symm
-    subst hp2
-    exact hvv
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
 
 end Gabbro.Core.Goal.M1.BigB

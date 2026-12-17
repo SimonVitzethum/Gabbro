@@ -35,10 +35,9 @@ def allocPSucc (t : TCtl) (k pg st pv : Nat) (capv : Handle) (pc : Nat) : TCtl :
 /-- An allocation and advance keep the pc-indexed facts at the successor address,
     for the handle `capv` the allocation writes (the created handle, or the empty
     handle when it fails). -/
-theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Instr}
-    {vv : View} {tc : Touch} {cell w : Nat}
-    (ht : PBigPcFacts pc t) (hjoin : joinLabel (t.lab sz) t.ctlLab = 0)
-    (hcapv : capv.base < 2 ^ 64) (hvv : vv.pc ≤ pc + 1)
+theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab sz) t.ctlLab = 0)
+    (hcapv : capv.base < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
       (allocSucc t k sz capv pc).rel 6 = true ∧
       (allocSucc t k sz capv pc).reg 6 < 2 ^ 64)
@@ -74,9 +73,10 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
       (allocSucc t k sz capv pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
       (allocSucc t k sz capv pc).reg 5 = 1) :
-    PBigPcFacts (pc + 1)
-      { allocSucc t k sz capv pc with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+    PBigPcFacts ({ allocSucc t k sz capv pc with owed := some pd } : TCtl).pc
+      { allocSucc t k sz capv pc with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  subst hpcEq
   have hcapR : ∀ R : Nat, ∃ b g w,
       (allocSucc t k sz capv pc).cap R = ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
     intro R
@@ -109,10 +109,10 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
     exact hcapR 2
   · intro _
     exact hcapR 3
-  · intro p hp
-    have hp2 : p = ⟨ins, vv, tc, cell, w, false⟩ := (Option.some.inj hp).symm
-    subst hp2
-    exact hvv
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
   · intro q
     obtain ⟨b, g, w, hcap, hb⟩ := hcapR q
     show ((allocSucc t k sz capv pc).cap q).base < 2 ^ 64
@@ -121,11 +121,10 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
 
 /-- A page allocation and advance keep the pc-indexed facts at the successor:
     the status write goes to the exempt register `9` with its `1 <<< 64` label. -/
-theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {ins : Instr}
-    {vv : View} {tc : Touch} {cell w : Nat}
-    (ht : PBigPcFacts pc t) (hst : st = 9)
+theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hst : st = 9)
     (hjoin : joinLabel (t.lab pg) t.ctlLab = 0)
-    (hcapv : capv.base < 2 ^ 64) (hvv : vv.pc ≤ pc + 1)
+    (hcapv : capv.base < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : (pBigBase + 84 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 86) →
       (allocPSucc t k pg st pv capv pc).rel 6 = true ∧
       (allocPSucc t k pg st pv capv pc).reg 6 < 2 ^ 64)
@@ -161,10 +160,11 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
       (allocPSucc t k pg st pv capv pc).reg 3 = 1)
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 102) →
       (allocPSucc t k pg st pv capv pc).reg 5 = 1) :
-    PBigPcFacts (pc + 1)
+    PBigPcFacts ({ allocPSucc t k pg st pv capv pc with owed := some pd } : TCtl).pc
       { allocPSucc t k pg st pv capv pc with
-        owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+        owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
+  subst hpcEq
   have hcapR : ∀ R : Nat, ∃ b g w,
       (allocPSucc t k pg st pv capv pc).cap R =
         ⟨b, g, w⟩ ∧ b < 2 ^ 64 := by
@@ -211,10 +211,10 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
     exact hcapR 2
   · intro _
     exact hcapR 3
-  · intro p hp
-    have hp2 : p = ⟨ins, vv, tc, cell, w, false⟩ := (Option.some.inj hp).symm
-    subst hp2
-    exact hvv
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
   · intro q
     obtain ⟨b, g, w, hcap, hb⟩ := hcapR q
     show ((allocPSucc t k pg st pv capv pc).cap q).base < 2 ^ 64
@@ -223,11 +223,12 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
 
 /-- A domain switch past address `103` and advance keeps the pc-indexed facts:
     the cleared control is empty and every range clause is vacuous or reads `0`. -/
-theorem pcFacts_cleared {pc : Nat} {t : TCtl} {ins : Instr}
-    {vv : View} {tc : Touch} {cell w : Nat}
-    (hpc : pBigBase + 103 ≤ pc) (hvv : vv.pc ≤ pc + 1) :
-    PBigPcFacts (pc + 1)
-      { t.cleared with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+theorem pcFacts_cleared {pc : Nat} {t : TCtl} {pd : Pending}
+    (hpc : pBigBase + 103 ≤ pc) (hpcEq : pc = t.pc) (hp : pd.view.pc ≤ pc + 1) :
+    PBigPcFacts ({ t.cleared with owed := some pd } : TCtl).pc
+      { t.cleared with owed := some pd } := by
+  subst hpcEq
+  have hsuccpc : ({ t.cleared with owed := some pd } : TCtl).pc = t.pc + 1 := rfl
   refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, ?_, fun _ _ => rfl,
     fun h => absurd h (by omega), fun _ => rfl, fun h => absurd h (by omega),
     fun _ => rfl, fun h => absurd h (by omega), fun h => absurd h (by omega),
@@ -239,27 +240,26 @@ theorem pcFacts_cleared {pc : Nat} {t : TCtl} {ins : Instr}
     change e ∈ ([] : List (Nat × Nat)) at he
     cases he
   · intro m hm
-    have h0 : ({ t.cleared with owed := some ⟨ins, vv, tc, cell, w, false⟩ }).msg 1 =
+    have h0 : ({ t.cleared with owed := some pd }).msg 1 =
         none := rfl
     rw [h0] at hm
     cases hm
-  · intro p hp
-    have hp2 : p = ⟨ins, vv, tc, cell, w, false⟩ := (Option.some.inj hp).symm
-    subst hp2
-    exact hvv
+  · intro q hq
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
 
 /-- A waiting lock stays at its address and keeps the pc-indexed facts there. -/
-theorem pcFacts_stay {pc : Nat} {t : TCtl} {ins : Instr}
-    {vv : View} {tc : Touch} {cell w : Nat}
-    (ht : PBigPcFacts pc t) (hvv : vv.pc ≤ pc) :
-    PBigPcFacts pc { t with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
+theorem pcFacts_stay {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts t.pc t) (hp : pd.view.pc ≤ t.pc) :
+    PBigPcFacts ({ t with owed := some pd } : TCtl).pc { t with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     hc1a, hc1b, hc4, hc2, hc3, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     hc1a, hc1b, hc4, hc2, hc3, hmsg, ?_, hcapall⟩
-  intro p hp
-  have hp2 : p = ⟨ins, vv, tc, cell, w, false⟩ := (Option.some.inj hp).symm
-  subst hp2
-  exact hvv
+  intro q hq
+  have hq2 : q = pd := (Option.some.inj hq).symm
+  subst hq2
+  exact hp
 
 end Gabbro.Core.Goal.M1.BigB
