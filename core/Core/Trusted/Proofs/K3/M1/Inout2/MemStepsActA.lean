@@ -50,7 +50,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
       i.readsArrival)), AllowedStepMem st) := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hpcbase, hreg0, hreg2a, hreg2b, hreg3a,
-    hreg3b, hreg3c, hfreed, hcell⟩ := hu
+    hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
   obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, hr12, hr13, hr14,
     hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23, hr24, hr25, hr26, hr27, hr28,
     hr29, hr30, hr31, hr32⟩ := href
@@ -93,7 +93,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
         ((u.ctl 0).pc ≤ base + 6 → u.ref.word b = 0) ∧
         (base + 7 ≤ (u.ctl 0).pc → u.ref.word b = 7) ∧
         (base + 9 ≤ (u.ctl 0).pc → (u.ctl 0).reg 3 = 14) := by
-      rcases hcell.2 (by omega) with hs | hf
+      rcases hcellInv.2 (by omega) with hs | hf
       · exact hs
       · exfalso
         rcases hf.2.2.2.2.2 with hdisj | hdisj | hdisj | hdisj <;> omega
@@ -174,7 +174,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
         omega
     · refine ⟨?_, ?_⟩
       · rw [hshapeTick]
-        exact hcell.1
+        exact hcellInv.1
       · intro _
         refine Or.inl ⟨b, g, hcapAJ1, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld,
           hb512, ?_, ?_, ?_, ?_, ?_⟩
@@ -208,7 +208,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
         ((u.ctl 0).pc ≤ base + 6 → u.ref.word b = 0) ∧
         (base + 7 ≤ (u.ctl 0).pc → u.ref.word b = 7) ∧
         (base + 9 ≤ (u.ctl 0).pc → (u.ctl 0).reg 3 = 14) := by
-      rcases hcell.2 (by omega) with hs | hf
+      rcases hcellInv.2 (by omega) with hs | hf
       · exact hs
       · exfalso
         rcases hf.2.2.2.2.2 with hdisj | hdisj | hdisj | hdisj <;> omega
@@ -291,7 +291,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
         omega
     · refine ⟨?_, ?_⟩
       · rw [hshapeTick]
-        exact hcell.1
+        exact hcellInv.1
       · intro _
         refine Or.inl ⟨b, g, hcapAJ1, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld,
           hb512, ?_, ?_, ?_, ?_, ?_⟩
@@ -324,7 +324,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
         ((u.ctl 0).pc ≤ base + 6 → u.ref.word b = 0) ∧
         (base + 7 ≤ (u.ctl 0).pc → u.ref.word b = 7) ∧
         (base + 9 ≤ (u.ctl 0).pc → (u.ctl 0).reg 3 = 14) := by
-      rcases hcell.2 (by omega) with hs | hf
+      rcases hcellInv.2 (by omega) with hs | hf
       · exact hs
       · exfalso
         rcases hf.2.2.2.2.2 with hdisj | hdisj | hdisj | hdisj <;> omega
@@ -399,7 +399,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
         omega
     · refine ⟨?_, ?_⟩
       · rw [hshapeTick]
-        exact hcell.1
+        exact hcellInv.1
       · intro _
         refine Or.inl ⟨b, g, hcapAJ1, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld,
           hb512, ?_, ?_, ?_, ?_, ?_⟩

@@ -45,7 +45,7 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
       i.readsArrival)), AllowedStepMem st) := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hpcbase, hreg0, hreg2a, hreg2b, hreg3a,
-    hreg3b, hreg3c, hfreed, hcell⟩ := hu
+    hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
   obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, hr12, hr13, hr14,
     hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23, hr24, hr25, hr26, hr27, hr28,
     hr29, hr30, hr31, hr32⟩ := href
@@ -116,7 +116,7 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
       omega
     · intro _
       obtain (⟨-, -, -, -, -, -, -, -, -, -, hreg3ge⟩ |
-        ⟨-, -, -, hreg3eq0, -, -⟩) := hcell.2 (by omega)
+        ⟨-, -, -, hreg3eq0, -, -⟩) := hcellInv.2 (by omega)
       · refine Or.inr ?_
         show ((u.ctl 0).atJoin (M.code txt)).reg 3 = 14
         rw [hregAJ 3]
@@ -133,11 +133,11 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
         omega
     · refine ⟨?_, ?_⟩
       · rw [hshapeTick]
-        exact hcell.1
+        exact hcellInv.1
       · intro _
         obtain (⟨b, g, hcap1, hcellinfo, hheld, hb512, hreg8eq1, -, hword0, hword7,
           hreg3ge⟩ | ⟨hcap0, hreg8eq0, hreg2eq0, hreg3eq0, hfreedall, -⟩) :=
-          hcell.2 (by omega)
+          hcellInv.2 (by omega)
         · refine Or.inl ⟨b, g, ?_, hcellinfo, hheld, hb512, ?_, ?_, ?_, ?_, ?_⟩
           · show ((u.ctl 0).atJoin (M.code txt)).cap 1 = ⟨b, g, true⟩
             rw [haj.2.2.2.1 1]
@@ -217,7 +217,7 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
       omega
     · intro _
       obtain (⟨-, -, -, -, -, -, -, -, -, -, hreg3ge⟩ |
-        ⟨-, -, -, hreg3eq0, -, -⟩) := hcell.2 (by omega)
+        ⟨-, -, -, hreg3eq0, -, -⟩) := hcellInv.2 (by omega)
       · refine Or.inr ?_
         show ((u.ctl 0).atJoin (M.code txt)).reg 3 = 14
         rw [hregAJ 3]
@@ -234,11 +234,11 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
         omega
     · refine ⟨?_, ?_⟩
       · rw [hshapeTick]
-        exact hcell.1
+        exact hcellInv.1
       · intro _
         obtain (⟨b, g, hcap1, hcellinfo, hheld, hb512, hreg8eq1, -, hword0, hword7,
           hreg3ge⟩ | ⟨hcap0, hreg8eq0, hreg2eq0, hreg3eq0, hfreedall, -⟩) :=
-          hcell.2 (by omega)
+          hcellInv.2 (by omega)
         · refine Or.inl ⟨b, g, ?_, hcellinfo, hheld, hb512, ?_, ?_, ?_, ?_, ?_⟩
           · show ((u.ctl 0).atJoin (M.code txt)).cap 1 = ⟨b, g, true⟩
             rw [haj.2.2.2.1 1]

@@ -47,7 +47,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
       i.readsArrival)), AllowedStepMem st) := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hpcbase, hreg0, hreg2a, hreg2b, hreg3a,
-    hreg3b, hreg3c, hfreed, hcell⟩ := hu
+    hreg3b, hreg3c, hfreed, hcellInv⟩ := hu
   obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, hr12, hr13, hr14,
     hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23, hr24, hr25, hr26, hr27, hr28,
     hr29, hr30, hr31, hr32⟩ := href
@@ -78,7 +78,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
       have hpc' : ((upd u.ctl 0 (((u.ctl 0).atJoin (M.code txt)).branched 8
           (base + 4))) 0).pc = base + 4 := rfl
       obtain (⟨b, g, hcap1, hcellb, hheld, hb512, hreg8eq1, -, hword0, hword7, -⟩ |
-        ⟨-, hreg8eq0, -, -, -, -⟩) := hcell.2 (by omega)
+        ⟨-, hreg8eq0, -, -, -, -⟩) := hcellInv.2 (by omega)
       · set d := h.dur (.branch 8 (base + 4)) (u.uarch (h.timingCell (u.ref.dom 0)))
           (ctlView (u.ctl 0) (.branch 8 (base + 4))) with hd
         set cell := h.timingCell (u.ref.dom 0) with hcell
@@ -121,7 +121,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
           rcases hbad with hbad | hbad <;> omega
         · refine ⟨?_, ?_⟩
           · rw [hshapeTick]
-            exact hcell.1
+            exact hcellInv.1
           · intro _
             refine Or.inl ⟨b, g, ?_, hcellb, hheld, hb512, ?_, ?_, ?_, ?_, ?_⟩
             · show ((u.ctl 0).atJoin (M.code txt)).cap 1 = ⟨b, g, true⟩
@@ -156,7 +156,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
         rw [haj.1, hpc]
       obtain (⟨-, -, -, -, -, -, hreg8eq1, -, -, -, -⟩ |
-        ⟨hcap0, hreg8eq0, hreg2eq0, hreg3eq0, hfreedall, -⟩) := hcell.2 (by omega)
+        ⟨hcap0, hreg8eq0, hreg2eq0, hreg3eq0, hfreedall, -⟩) := hcellInv.2 (by omega)
       · exfalso
         have h1 : ((u.ctl 0).atJoin (M.code txt)).reg 8 = 1 := by
           rw [hregAJ 8]
@@ -207,7 +207,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
           rcases hbad with hbad | hbad <;> omega
         · refine ⟨?_, ?_⟩
           · rw [hshapeTick]
-            exact hcell.1
+            exact hcellInv.1
           · intro _
             refine Or.inr ⟨?_, ?_, ?_, ?_, ?_, Or.inr (Or.inl hpc')⟩
             · show ((u.ctl 0).atJoin (M.code txt)).cap 1 = noCap
@@ -233,7 +233,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
     have hpc' : ((upd u.ctl 0 { ((u.ctl 0).atJoin (M.code txt)) with
         pc := base + 9 }) 0).pc = base + 9 := rfl
     obtain (⟨-, -, -, -, -, -, -, hpcne3, -, -, -⟩ |
-      ⟨hcap0, hreg8eq0, hreg2eq0, hreg3eq0, hfreedall, -⟩) := hcell.2 (by omega)
+      ⟨hcap0, hreg8eq0, hreg2eq0, hreg3eq0, hfreedall, -⟩) := hcellInv.2 (by omega)
     · exact (hpcne3 hpc).elim
     · set d := h.dur (.jump (base + 9)) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.jump (base + 9))) with hd
@@ -243,7 +243,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
           (.jump (base + 9))) with hw
       refine ⟨⟨memRefInv_tick hrefFull 0 _ false,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl hpc')))))))), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+          (Or.inl hpc'))))))))), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))), ?_⟩
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
@@ -279,7 +279,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         rcases hbad with hbad | hbad <;> omega
       · refine ⟨?_, ?_⟩
         · rw [hshapeTick]
-          exact hcell.1
+          exact hcellInv.1
         · intro _
           refine Or.inr ⟨?_, ?_, ?_, ?_, ?_, Or.inr (Or.inr (Or.inl hpc'))⟩
           · show ((u.ctl 0).atJoin (M.code txt)).cap 1 = noCap
@@ -302,7 +302,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
           by simp only [visibleTo, Instr.readsArrival], hpc⟩)))
   · -- const 2 7 at base + 4
     cases hexec
-    have hcorr := hcell.2 (by omega)
+    have hcorr := hcellInv.2 (by omega)
     obtain (⟨b, g, hcap1, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512,
       hreg8eq1, -, hword0, hword7, -⟩ | ⟨-, -, -, -, -, hpcdisj⟩) := hcorr
     · have hpc' : ((upd u.ctl 0 (((u.ctl 0).atJoin (M.code txt)).set 2 7
@@ -320,7 +320,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))))
-          ))))))), ?_⟩
+          )))))))), ?_⟩
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
         exact hpcOther c hc
@@ -358,7 +358,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         rcases hbad with hbad | hbad <;> omega
       · refine ⟨?_, ?_⟩
         · rw [hshapeTick]
-          exact hcell.1
+          exact hcellInv.1
         · intro _
           refine Or.inl ⟨b, g, ?_, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld,
             hb512, ?_, ?_, ?_, ?_, ?_⟩
@@ -388,7 +388,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
       rcases hpcdisj with hdisj | hdisj | hdisj | hdisj <;> omega
   · -- const 4 0 at base + 5
     cases hexec
-    have hcorr := hcell.2 (by omega)
+    have hcorr := hcellInv.2 (by omega)
     obtain (⟨b, g, hcap1, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld, hb512,
       hreg8eq1, -, hword0, hword7, -⟩ | ⟨-, -, -, -, -, hpcdisj⟩) := hcorr
     · have hpc' : ((upd u.ctl 0 (((u.ctl 0).atJoin (M.code txt)).set 4 0
@@ -445,7 +445,7 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         rcases hbad with hbad | hbad <;> omega
       · refine ⟨?_, ?_⟩
         · rw [hshapeTick]
-          exact hcell.1
+          exact hcellInv.1
         · intro _
           refine Or.inl ⟨b, g, ?_, ⟨cellb, hcellsb, hstateb, hgenb, hsizeb⟩, hheld,
             hb512, ?_, ?_, ?_, ?_, ?_⟩
