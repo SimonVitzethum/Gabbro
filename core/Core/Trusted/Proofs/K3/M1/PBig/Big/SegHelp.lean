@@ -242,7 +242,7 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
       cases hfind : (l0.ctl.find? fun e => e.2 == l0.pc) with
       | none =>
         simp only [Option.map_none, Option.getD_none]
-        exact Or.inl rfl
+        exact Or.inl True.intro
       | some e0 =>
         have he0 : e0 ∈ (u.ctl 0).ctl := by
           rw [hl0] at hfind
