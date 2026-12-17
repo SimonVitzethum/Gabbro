@@ -125,14 +125,14 @@ theorem readOf_secretsZero_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
       rfl
     rw [h0] at hout
     cases hout
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     have h0 : (M0.decl p0).outside c = false := by
       show (Decl.ofText (M1.printTextOf [] p0Stmts)).outside c = false
       rw [M1.decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
       rfl
     rw [h0] at hout
     cases hout
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     have h0 : (M0.decl p0).outside c = false := by
       show (Decl.ofText (M1.printTextOf [] p0Stmts)).outside c = false
       rw [M1.decl_outside_printTextOf (fun d hd => absurd hd List.not_mem_nil) p0Stmts_textOk (by decide)]
@@ -145,14 +145,20 @@ theorem readOf_secretsZero_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
 theorem k3_secureA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (ℓ : Nat) :
     M0.SecureA p0 h ℓ := by
   intro tr htr
-  refine ⟨tr, htr, readOf_secretsZero_p0 hf hc ℓ htr, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨tr, htr, readOf_secretsZero_p0 hf hc ℓ htr,
+    (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+    rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_p0 hf hc ℓ hz, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_p0 hf hc ℓ hz,
+      (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+      rfl, rfl, rfl, rfl, rfl⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩,
+      (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+      rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal
