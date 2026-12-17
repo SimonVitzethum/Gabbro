@@ -86,7 +86,7 @@ theorem pInout_decl : (Decl.ofText p_inout).deterministic = false ∧
     rfl
   · intro c
     simp only [p_inout, decl_outside_printTextOf pInout_declPrintable pInout_textOk pInout_ne]
-    simp only [pInoutD, List.any_cons, List.any_nil]
+    simp only [pInoutD, List.any_cons, List.any_nil, Bool.false_or]
 
 theorem pInout_sites : sitesOf p_inout = [[Effect.ask], [Effect.send]] := by
   simp only [p_inout, sitesOf_printTextOf pInout_textOk pInout_ne] <;>
