@@ -31,7 +31,6 @@ theorem occursEndsCases : ∀ f base gen, occursX.Ends f base gen →
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hb.symm, rfl⟩))))))))
   · obtain ⟨c, h, hev, hb, _⟩ := hf
@@ -350,7 +349,7 @@ theorem occursNoLeakSwitch :
       exact absurd hes (occursNoShare s d 0 h)
     · obtain ⟨h0, hes, hb0, hg0, -⟩ := hg
       obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 hes
-      exact ⟨46, Or.inl ⟨0, occursHpR, 0, 0, rfl, hb0, hg0⟩,
+      exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, rfl, hb0, hg0⟩),
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨c', hs, hes, -, hmem⟩ := hg
       obtain ⟨-, -, -, rfl⟩ := uniqPreempt s 0 c' hs hes
