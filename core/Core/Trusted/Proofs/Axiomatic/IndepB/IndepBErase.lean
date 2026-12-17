@@ -326,7 +326,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
         intro _
         obtain ⟨s, -, hg, -⟩ := hh
         rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
-          ⟨d', a', hev⟩ | ⟨d', hev⟩ | ⟨h0, hev, -, -, -⟩ | ⟨c', hs, hev, -, -⟩
+          ⟨d', a', _, hev⟩ | ⟨d', _, hev⟩ | ⟨h0, hev, -, -, -⟩ | ⟨c', hs, hev, -, -⟩
         · rcases xErase_cases s _ hev with ⟨rfl, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩
           · have hb0 : h.base = 0 ∧ h.gen = 0 := by
               simp only [Ev.alloc.injEq] at he2
