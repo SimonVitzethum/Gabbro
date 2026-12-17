@@ -200,7 +200,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
     simp only [cellLabel, hc, if_pos hg.symm]
   rw [hl]
-  refine Or.inl ⟨a, cell.size, o, k, p, cell.state, c', du, cell.layout, shp, ?_,
+  refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ⟨c', du, cell.layout, shp, ?_⟩,
     ?_, hst⟩
   · show (readRun (State.empty dom dR) [] run)[a]? = _
   rw [he]
