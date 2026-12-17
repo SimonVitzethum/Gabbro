@@ -341,7 +341,7 @@ theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateT
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) :
     S.ProbGuaranteesS (M.simage p_ends) os hw := by
-  intro A hvalid
+  intro _hfresh A hvalid
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro c n p r hmem m
     have hends : (M.simage p_ends).decl.ends = [(0, 100, 1, 2)] := pEnds_decl.1
