@@ -200,7 +200,9 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
           repeat (first | exact Or.inl (hn_eq.trans (congrArg (· + 1) (key _ h))) |
             exact (hn_eq.trans (congrArg (· + 1) (key _ h))) | apply Or.inr)
     have hpp := hp hne1 hne2
-    rw [hpp, hpcu, Nat.sub_add_cancel h1le]
+    rw [hpp, hpcu]
+    exact (Nat.add_assoc pBigBase (n - 1) 1).trans
+      (congrArg (pBigBase + ·) (Nat.sub_add_cancel h1le))
   refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
   · intro hB8
     have h10disj : (u.ctl 0).pc = pBigBase + 5 ∨ (u.ctl 0).pc = pBigBase + 8 ∨
