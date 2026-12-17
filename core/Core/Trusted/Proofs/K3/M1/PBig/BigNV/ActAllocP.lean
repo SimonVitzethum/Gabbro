@@ -35,7 +35,8 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       PBigInv t ∧ (t.ctl 0).pc = l'.pc ∧
       Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline
         (.allocP k st pg lb pu) r l' ∧ (t.ctl 0).pc = (u.ctl 0).pc + 1 ∧
-      (((u.ctl 0).atJoin (M.code p_big)).reg pg ≠ 0 → (t.ctl 0).reg st = 1) := by
+      (((u.ctl 0).atJoin (M.code p_big)).reg pg ≠ 0 → (t.ctl 0).reg st = 1) ∧
+      t.ref = Step.apply (applyOpt u.ref r) (.tick 0 d (Instr.allocP k st pg lb pu).readsArrival) := by
   obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
   have hlen : L.length ≤ pBigBase + 146 := le_trans hlenL hpc146
   have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by
@@ -52,10 +53,10 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       (h.dur (.allocP k st pg lb pu) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.allocP k st pg lb pu)))
       u.wallTimeline k st pg lb pu
-    obtain ⟨v, hstep, hinv, hpcv, hctlv⟩ :=
+    obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
     exact ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl,
-      fun hne => (hne hreg).elim⟩
+      fun hne => (hne hreg).elim, hrefv⟩
   · have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg pg := by omega
     have hbase0 : base % h.pageWords = 0 := by
       apply hbaseAlign
@@ -80,9 +81,9 @@ theorem pBig_act_allocP {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       (h.dur (.allocP k st pg lb pu) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.allocP k st pg lb pu)))
       u.wallTimeline k st pg lb pu base hpos hbase0 hoverlap hbaseFreed hbound hdur2
-    obtain ⟨v, hstep, hinv, hpcv, hctlv⟩ :=
+    obtain ⟨v, hstep, hinv, hpcv, hctlv, hrefv⟩ :=
       pBig_act_of_exec hM hpw hf hc hu hended0 hinstr hexec
-    refine ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl, ?_⟩
+    refine ⟨v, _, _, _, _, _, hstep, hinv, hpcv, hexec, hpcv.trans rfl, ?_, hrefv⟩
     intro _
     rw [hctlv, updAtSelf]
     simp only [Ctl.set, updAtSelf]

@@ -31,7 +31,10 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) i (touchOf (u.ctl 0) l i))
         i.readsArrival)) v ∧ PBigInv v ∧ (v.ctl 0).pc = l.pc ∧
-      v.ctl 0 = upd u.ctl 0 l := by
+      v.ctl 0 = upd u.ctl 0 l ∧
+      v.ref = Step.apply (applyOpt u.ref r)
+        (.tick 0 (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
+          i.readsArrival) := by
   have hstarted0 : u.ref.started 0 = true := by
     rw [hu.started 0]
     rfl
@@ -58,7 +61,7 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     CStep.act hfin hout0 hstarted0 hended0 hinstr hexec
   have hpw' : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512 :=
     ⟨⟨9, by omega⟩, by omega⟩
-  refine ⟨_, hstep, ?_, rfl, rfl⟩
+  refine ⟨_, hstep, ?_, rfl, rfl, rfl⟩
   obtain ⟨hinv, -, -⟩ := cstep_pBig_class hM hc hf hpw' hu hstep
   exact hinv
 
