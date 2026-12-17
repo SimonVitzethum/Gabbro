@@ -403,8 +403,13 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     intro r
     induction r with
     | zero =>
-      simp only [cRoundState, cS6, cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState,
-        S.SState.stopped, S.genericOs, S.SState.start, ↓reduceIte, List.not_mem_nil, not_false_eq_true]
+      simp only [cRoundState, cS6, cS5, cS4, cS3, cS2, cS1, cS0, cT5, stepState, S.callState,
+        S.SState.stopped, S.genericOs, S.SState.start, S.Thread.next, S.Thread.set, S.word,
+        ↓reduceIte, List.not_mem_nil, not_false_eq_true,
+        show ¬ ((1 : Nat) % S.wordMod = 8) from by
+          rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega,
+        show (1 : Nat) % S.wordMod = 1 from
+          Nat.mod_eq_of_lt (by rw [S.wordMod]; omega)]
     | succ r ih =>
       show (cSegStateAt hw (cRoundState hw r) (cRoundThread hw r) 13).stopping = []
       rw [cSegStateAt_stopping (cRoundThread_inv hw r) 13 (by omega), ih]
@@ -437,7 +442,7 @@ theorem bStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     intro r
     induction r with
     | zero =>
-      simp only [bRoundState, cS0, List.not_mem_nil, not_false_eq_true]
+      simp only [bRoundState, cS0, S.SState.start, List.not_mem_nil, not_false_eq_true]
     | succ r ih =>
       show (bSegStateAt hw (bRoundState hw r) (bRoundThread hw r) 13).stopping = []
       rw [bSegStateAt_stopping (bRoundThread_inv hw r) 13 (by omega), ih]

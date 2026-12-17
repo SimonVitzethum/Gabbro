@@ -44,7 +44,7 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have haddr : t0.addr ⟨.rbx, 0⟩ = 0 := by
     simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
   have hstep := step_load (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega)) (by decide)
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
