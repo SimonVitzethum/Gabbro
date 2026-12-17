@@ -348,7 +348,7 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hcallstep : S.SStep (M.simage p_ends).code os hw
         (S.lastS os (endsSchedPath M os hw hos 4)) (.call 0 (t.reg .rax) t.args 1 [])
         (S.callState os hw (S.lastS os (endsSchedPath M os hw hos 4)) 0 t 1 []) := by
-      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hinv0.2.2.2]; exact List.not_mem_nil)
       · exact hstops_ne (by rw [hrax0]; decide) t.args
       · intro hsp
         rw [hspawn_none (by rw [hrax0]; decide)] at hsp

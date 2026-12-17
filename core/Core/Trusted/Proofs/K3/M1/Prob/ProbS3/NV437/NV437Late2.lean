@@ -165,7 +165,7 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
             (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) := by
-      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hinv0.2.2.2]; exact List.not_mem_nil)
       · exact hstops_ne (by rw [hrax1]; decide) t.args
       · intro hsp
         rw [hspawn_none (by rw [hrax1]; decide)] at hsp
@@ -178,7 +178,7 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hos.blocksAgree, hrax1]; rfl
         rw [hblockf] at hb
         cases hb
-      · exact hos.answerWord _ _ _ _ _ _ hans
+      · exact hos.answerWord _ _ _ _ _ _ _ hans
       · intro p hp; cases hp
       · exact hans
     obtain ⟨t'', ht''0, -, hripcall, hdonecall, -, -, -, -, -⟩ :=
