@@ -80,6 +80,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Slice
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Slice2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Facts
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.FactsB
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.FactsGen
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Facts2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Facts3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Facts4
@@ -87,6 +88,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Blockers
+public import Core.Trusted.Proofs.K3.M1.PBig.BigS.RealiseSeg
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbZeroB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbInvB
 public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenProbTickB
@@ -232,3 +234,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Steps5
 public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Steps6
 public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Disjoint
 public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Race
+public import Core.Trusted.Proofs.K3.M1.Conc.Session4.GenHeadDetB
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Adv3
+public import Core.Trusted.Proofs.K3.M1.Model.OutShareNV
+public import Core.Trusted.Proofs.K3.M1.Model.OutShareRun
