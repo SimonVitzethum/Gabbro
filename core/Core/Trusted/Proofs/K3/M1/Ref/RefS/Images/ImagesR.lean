@@ -40,6 +40,7 @@ theorem error10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => simp only [S.implS, reduceCtorEq] at h
   | wait k => simp only [S.implS, reduceCtorEq] at h
   | offer k n => simp only [S.implS, reduceCtorEq] at h
+  | stopNow j k => simp only [S.implS, reduceCtorEq] at h
 
 /-- A probe label is a transient run of its thread or a buffer, register or
     flags sample of its thread. -/
@@ -81,6 +82,7 @@ theorem probe10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => simp only [S.implS, reduceCtorEq] at h
   | wait k => simp only [S.implS, reduceCtorEq] at h
   | offer k n => simp only [S.implS, reduceCtorEq] at h
+  | stopNow j k => simp only [S.implS, reduceCtorEq] at h
 
 /-- A peek label is a memory or stale sample. -/
 theorem peek10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -116,6 +118,7 @@ theorem peek10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => simp only [S.implS, reduceCtorEq] at h
   | wait k => simp only [S.implS, reduceCtorEq] at h
   | offer k n => simp only [S.implS, reduceCtorEq] at h
+  | stopNow j k => simp only [S.implS, reduceCtorEq] at h
 
 open Classical in
 /-- A mid label is a drain of the context with its unit open, a sample, or an
@@ -147,6 +150,7 @@ theorem midCan10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
   | flushDone k a => simp only [S.midSCan, reduceCtorEq] at h
   | wait k => simp only [S.midSCan, reduceCtorEq] at h
   | offer k n => simp only [S.midSCan, reduceCtorEq] at h
+  | stopNow j k => simp only [S.midSCan, reduceCtorEq] at h
 
 open Classical in
 /-- No nonempty counted path of a context other than `0` starts in a weak

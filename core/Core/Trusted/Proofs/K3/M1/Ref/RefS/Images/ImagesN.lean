@@ -79,6 +79,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
         | flushDone k a => exact h
         | wait k => exact h
         | offer k n => exact h
+        | stopNow j k => exact h
       have hstate' : Port6State s' := by
         obtain ⟨thr, hthreads, hphase, hmem⟩ := hstate
         have hword60 : S.word 60 = 60 := rfl

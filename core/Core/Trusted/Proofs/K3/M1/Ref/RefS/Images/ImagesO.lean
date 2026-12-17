@@ -350,6 +350,8 @@ theorem port6_record_step {img : S.SImage}
             simp only [S.stepRecord, htr] at hi; cases hi
         | offer k' n =>
             simp only [S.stepRecord, htr] at hi; cases hi
+        | stopNow j k =>
+            simp only [S.stepRecord, htr] at hi; cases hi
     · simp only [hthr, hctxk, ↓reduceIte] at hi
       cases hi
 
