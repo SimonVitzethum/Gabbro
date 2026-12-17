@@ -158,24 +158,49 @@ theorem pBig_reaches_pc_step {M : CodeModel} (hM : M.elaborate = elaborateText)
     ⟨-, -, hp, hs8, hs9⟩, href⟩ :=
     pBig_step_from hM hpw hf hc hu (by omega) (by omega)
   have hpc' : (t.ctl 0).pc = pBigBase + n := by
+    obtain ⟨e2, e7, e10, e13, e20, e21, e25, e32, e41, e50, e55, e63, e72, e81,
+      e89, e97, e103, e110, e113, e122, e130⟩ := hnE
+    have h1le : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn0
+    have hn_eq : n = (n - 1) + 1 := (Nat.sub_add_cancel h1le).symm
+    have key : ∀ k : Nat, (u.ctl 0).pc = pBigBase + k → n - 1 = k :=
+      fun k hk => Nat.add_left_cancel (hpcu.symm.trans hk)
     have hne1 : ∀ r tg, i ≠ .branch r tg := by
       intro r tg he
-      clear href hs8 hs9 hp hinv hreach1 hexec hc11 hc10 hc9 hi hreach hu ih
-      clear hn135 hn136 hn147 hnT hpw hf hc hM t d l'
       have hdis := hc8 r tg he
-      clear hc8
-      rcases hdis with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
+      rcases hdis with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+      · exact e2 (hn_eq.trans (congrArg (· + 1) (key _ h1)))
+      · rcases h1 with h | h | h | h | h | h | h | h | h | h | h | h | h | h |
+          h <;> first
+        | exact e7 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e10 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e13 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e25 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e32 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e41 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e50 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e55 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e63 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e72 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e81 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e89 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e110 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e113 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+        | exact e130 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+      · rcases h1 with h | h <;> first
+          | exact e97 (hn_eq.trans (congrArg (· + 1) (key _ h)))
+          | exact e103 (hn_eq.trans (congrArg (· + 1) (key _ h)))
     have hne2 : ∀ tg, i ≠ .jump tg := by
       intro tg he
-      clear href hs8 hs9 hp hinv hreach1 hexec hc11 hc10 hc8 hi hreach hu ih
-      clear hn135 hn136 hn147 hn0 hpw hf hc hM t d l'
       have hdis := hc9 tg he
-      clear hc9
-      rcases hdis with ⟨h1, -⟩ | ⟨h1, -⟩ | h1 <;> omega
+      rcases hdis with ⟨h1, -⟩ | ⟨h1, -⟩ | h1
+      · exact e20 (hn_eq.trans (congrArg (· + 1) (key _ h1)))
+      · exact e122 (hn_eq.trans (congrArg (· + 1) (key _ h1)))
+      · rcases h1 with h | h | h | h | h | h | h | h | h | h | h | h | h | h |
+          h | h | h <;> apply hnT <;>
+          repeat (first | exact Or.inl (hn_eq.trans (congrArg (· + 1) (key _ h))) |
+            exact (hn_eq.trans (congrArg (· + 1) (key _ h))) | apply Or.inr)
     have hpp := hp hne1 hne2
-    clear href hs8 hs9 hne1 hne2 hp hinv hreach1 hexec hc11 hc10 hc9 hc8 hi
-    clear hreach hu ih hn135 hn136 hn147 hnT hnE hpw hf hc hM d l' i r
-    omega
+    rw [hpp, hpcu, Nat.sub_add_cancel h1le]
   refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
   · intro hB8
     have h10disj : (u.ctl 0).pc = pBigBase + 5 ∨ (u.ctl 0).pc = pBigBase + 8 ∨
