@@ -545,8 +545,9 @@ names:
   legs (entry bound, boundedness, closedness, the device tail, the text leg) the refuter conjuncts are asserted
   there and no executed independence theorem exists yet — that remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
-  refuter: definitional conjuncts (the unconditional elaboration and site-map pinning and the unconditional
-  `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
+refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
+`AdmissibleStart (M.start p)` — definitional, since the start is by definition the empty start — and the
+unconditional `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
   whose refusers remain open (the G2 row above).
 
 ## 3. The definitions
@@ -660,6 +661,11 @@ instruction), so an answer, noise or a write-back may stand inside a unit even a
 that opened it. On A, an answer arriving
 while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
 from its current address — over successors and over the transient fall-through past a jump — reads an answer.
+In both machines an answer may stand inside a unit only under the common conditions: the context has read no
+answer since its last crash or start (over A: it has received none this start, which the state carries; over
+B: no event of it since the last crash reads an answer), and no instruction reading an answer is reachable
+(over A from the current address; over B, whose state is the event list and carries no address, from the
+entry address, the reachable over-approximation).
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the

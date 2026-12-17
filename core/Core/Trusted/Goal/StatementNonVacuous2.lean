@@ -46,12 +46,12 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = false ∧
     ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧
-    ¬ IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
@@ -260,7 +260,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠ S.observe (M.simage p) hw 0 (S.traceOf os
         (S.beforeHwS h'))) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧
-  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (implB (fun x => ∃ w, M.execsB p { h with
+  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (implB (M.code p) (fun x => ∃ w, M.execsB p { h with
     isolated := fun _ => false, wall := w } x) (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p os hw, ∃ tr : S.STrace, ∃ s, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ hw.sampling = true ∧
     S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
@@ -283,7 +283,18 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
     ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
   ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc ds, M.execsB p h x ∧
-    x.event i = some (.spec c pc n cell w sc ds) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc
+    x.event i = some (.spec c pc n cell w sc ds) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc ∧
+  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
+    ∃ i k size label kind purpose layout exec, (lineForms p)[i]? =
+      some (.atom (.alloc k size label kind purpose layout exec))) ∧
+  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
+    ∃ c l, (c, l) ∈ entriesOfText p ∧ addrOfText p l = (placed p).length) ∧
+  (∃ p, ¬ M.accepts p ∧
+    ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
+      some (.alloc k size label kind purpose layout exec)) ∧
+  (∃ p, ¬ M.accepts p ∧ (∃ c, deviceCtx p c = true) ∧
+    ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
+      some (.alloc k size label kind purpose layout exec))
 
 
 end Gabbro.Core.Goal

@@ -56,17 +56,17 @@ key leaves only by wrap), and every cell that
     (so none forces one out), as in A: forcing out
     a guest never stops a bus master. -/
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
-  (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a _)) ∨ x.event i = some (.share c d h _)) →
+  (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ ∃ shp, x.event i = some (.share c d h shp)) →
     outside d = true → (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
       (∀ lb, x.CellLabel i h lb → Flows lb (clearance d)) ∧
       (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
         h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧
-  (∀ i c d h a, x.event i = some (.grant c d h a _) → outside c = false → outside d = false →
+  (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
       ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
-  (∀ i c d h, x.event i = some (.share c d h _) → outside c = false → outside d = false →
+  (∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
       ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
@@ -74,7 +74,7 @@ def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance
 
 /-- A share passes only a handle the sharing context holds, of a cell alive there. -/
 def SharesConfined (x : Execution) : Prop :=
-  ∀ i c d h, x.event i = some (.share c d h _) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
+  ∀ i c d h shp, x.event i = some (.share c d h shp) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
 /-- The duration of the event at `k`, or zero. -/
 def Execution.durAt (x : Execution) (k : Nat) : Nat := (x.event k).elim 0 Ev.duration

@@ -20,6 +20,16 @@ def tookB (t t' : TCtl) : Instr → Option (Nat × Option Nat)
   | .take m q => some (t.reg q, (t'.msg m).map Prod.fst)
   | _ => none
 
+/-- The label of the answer a take put into a message register (zero when it took none), as A's `take`. -/
+def tookLabB (t' : TCtl) : Instr → Nat
+  | .take m _ => ((t'.msg m).map fun p => p.2.label).getD 0
+  | _ => 0
+
+/-- The label of the cell a free ends, for the shape the shadow collects (zero for every other instruction). -/
+def freeLabB (x : Execution) (i : Nat) (t : TCtl) : Instr → Nat
+  | .free k => x.createdLabelAt (t.cap k) i
+  | _ => 0
+
 open Classical in
 /-- The size of the cell an erasure of handle `h` zeroes: its creation's size, or zero when no creation
     in `x` names that base and generation (then B zeroes nothing there). -/
@@ -114,7 +124,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         (ShadowVisits.clearFor x (nextIndex x evs) dm ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins
           (code.joinAt t.pc) t'.lab t'.capLab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) ins t t')
+          (ins.memWords (fun r => (t.cap r).base) t.addr) (tookLabB t' ins)
+          (freeLabB x (nextIndex x evs) t ins) (x.size + 1) (2 ^ 64)) ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
   | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
@@ -125,7 +136,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
         (ShadowVisits.clearForEv x i dm ((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc)
           t'.lab t'.capLab (fun m =>
           ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) e ins t t')
+          (ins.memWords (fun r => (t.cap r).base) t.addr) (tookLabB t' ins) (freeLabB x i t ins)
+          (x.size + 1) (2 ^ 64)) e ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
@@ -174,9 +186,9 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload))
       ch
     | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
-    | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
-    | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
-    | .allocP _ _ _ label _ => Flows ((sh.at u.pc).inLab ins) label
+    | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
+    | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
+    | .allocP _ _ _ label _ => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
     | .store h .. | .swap _ h .. =>
       (∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
       ((sh.at u.pc).ctlLab = 0 ∨

@@ -86,6 +86,7 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+    (M.readOf p tr').SameAllocatorChoices (M.readOf p tr) ∧
     (M.readOf p tr').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
       (M.readOf p tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
@@ -98,6 +99,7 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
     (∀ z, Trace (M.step p h) (M.init p) z → (∃ suf, tr ++ suf = z) → ∃ z', Trace (M.step p h) (M.init p) z' ∧ (∃ suf',
       tr' ++ suf' = z') ∧
       (M.readOf p z').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+      (M.readOf p z').SameAllocatorChoices (M.readOf p z) ∧
       (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
         (M.readOf p z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
@@ -107,7 +109,7 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
       sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z' = enabledChanges (M.code
         p) (M.decl p) h (M.init p) ℓ z) ∧
     (∀ z', Trace (M.step p h) (M.init p) z' → (∃ suf', tr' ++ suf' = z') → ∃ z, Trace (M.step p h) (M.init p) z ∧ (∃
-      suf, tr ++ suf = z) ∧
+      suf, tr ++ suf = z) ∧ (M.readOf p z').SameAllocatorChoices (M.readOf p z) ∧
       (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
         (M.readOf p z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
@@ -319,14 +321,18 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
 open Classical in
-/-- Noise, a write-back, and an unread answer, while `c`'s unit is open, stand inside it. -/
+/-- Noise, a write-back, and an answer that stands inside `c`'s open unit. An answer may stand inside only
+    under the common conditions of both machines: the context has read no answer since its last crash or
+    start (here: it has received none this start, which the state carries, since a crash clears `received`)
+    and no instruction reading an answer is reachable from its current address. -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with
   | some (.noise _ _, _) => decide (openUnitA code decl hw s c)
   | some (.env (.writeBack _), _) => decide (openUnitA code decl hw s c)
   | some (.env (.recv c' _), _) => decide (c' = c ∧ openUnitA code decl hw s c ∧
-      ¬ InstrReachReads code (s.ctl c).pc)
+      ¬ InstrReachReads code (s.ctl c).pc ∧
+      (s.ref.received.filter fun m => decide (m.1 = c)).length = 0)
   | _ => false
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where

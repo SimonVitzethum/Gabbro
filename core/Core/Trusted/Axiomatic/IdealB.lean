@@ -60,6 +60,32 @@ def Ev.readsAnswer : Ev → Bool
   | .crypto _ _ _ _ (some _) _ _ => true
   | .crypto _ _ _ _ none _ _ => false
   | _ => false
+/-- An instruction reads an answer its context received, as A's `Instr.readsReceived`, written here for B. -/
+def Instr.readsAnswerB : Instr → Bool
+  | .take .. => true
+  | .store _ _ _ _ _ _ (some _) => true
+  | .send _ _ _ _ _ (some _) => true
+  | .grant _ _ (some _) => true
+  | .crypto _ _ _ (some _) => true
+  | _ => false
+
+/-- From `pc`, over successors (`Instr.succs`) and the transient fall-through of a `jump`, an instruction
+    reading an answer is reachable, as A's `InstrReachReads`, written here for B. -/
+inductive ReachReadsB (code : Code) : Nat → Prop where
+  | here {pc : Nat} {i : Instr} : code.instr pc = some i → i.readsAnswerB = true →
+      ReachReadsB code pc
+  | step {pc q : Nat} {i : Instr} : code.instr pc = some i → q ∈ i.succs pc →
+      ReachReadsB code q → ReachReadsB code pc
+  | stepT {pc t : Nat} : code.instr pc = some (.jump t) → ReachReadsB code (pc + 1) →
+      ReachReadsB code pc
+
+/-- Whether any event of `c` in `evs` since the last crash reads an answer: a crash closes the start, so
+    only the events after the last one count. -/
+def readsAnswerSinceCrash (evs : List Ev) (c : Ctx) : Bool :=
+  evs.foldl (fun st e => match e with
+    | .crash => false
+    | _ => st || (e.ctx == c && e.readsAnswer)) false
+
 /-- `c` has an instruction open in `evs` (effect/tick present); only a crash closes it, a touch does not. -/
 def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
   evs.foldl (fun st e => match e with
@@ -107,11 +133,14 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
       | .spec .. | .crash => true
     | _ => false
   | _ => false
-/-- Executions `E` as a machine: a step adds the next event; faults are errors, transient runs probes,
-a preempt forces its context out, a crash ends every context. An answer is mid-instruction only under the
-reachability condition of A's `midACan` in the form B's event list carries: the context has an instruction
-open and no event of it in `evs` reads an answer. -/
-def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
+/-- Executions `E` of `code` as a machine: a step adds the next event; faults are errors, transient runs
+probes, a preempt forces its context out, a crash ends every context. An answer is mid-instruction only
+under the common conditions of both machines: the context has an instruction open, no event of it since
+the last crash reads an answer, and no instruction reading an answer is reachable in `code` (from its
+entry address, the reachable over-approximation the event list carries; A's `midACan` reads from the
+current address). -/
+def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) :
+    IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
   step evs l evs' := ∃ e x, E x ∧ x.StartsWithUntimed (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
@@ -127,7 +156,7 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   probe l := match l with | some (.spec c .., _) => some c | _ => none
   midCan evs l c := match l with
     | some (.recv c' _, _) => c' == c && openInstr outside evs c &&
-        !(evs.any fun e => e.ctx == c && e.readsAnswer)
+        !readsAnswerSinceCrash evs c && !decide (ReachReadsB code (code.entry c))
     | some (.noise _ _, _) => openInstr outside evs c
     | some (.writeBack _, _) => openInstr outside evs c
     | _ => false

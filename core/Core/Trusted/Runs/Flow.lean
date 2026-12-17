@@ -84,12 +84,21 @@ structure Shadow (α : Type) where
   /-- Memory faults at event indices below this bound have been planted in `memAns` (on B, where faults are
       not steps of a context; on A they are steps and plant themselves). -/
   faultsTo : Nat
+  /-- The label of the memory shape this context's allocations and frees have contributed: of every `alloc`,
+      `allocS` or `allocP` the label of its size and control, of every `free` the label of its handle, its
+      cell and its control (as the machine's `shapeLab`/`shapeAt` collects them). Whether a further
+      allocation fits depends on the shape, so an allocation's clause reads it. -/
+  shape : Nat
+  /-- The answers the shape label depends on, as `shape` collects them: an allocation's status and handle
+      carry the shape answers from before it, and each allocation and free adds its own (the answers of its
+      size or handle and its control) for the allocations after it. -/
+  shapeAns : List α
 
 variable {α : Type}
 
 /-- No label, no answer, no open branch. -/
 def Shadow.empty : Shadow α :=
-  ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => [], 0⟩
+  ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => [], 0, 0, []⟩
 
 /-- A register a fault of the processor set carries a value of the fault's choosing, not the program's:
     taint it with bit 64, so no flow from it reaches a cell or channel below that bit (`FlowsKept`), and
@@ -112,7 +121,8 @@ def Shadow.clearMem (sh : Shadow α) (b sz : Nat) : Shadow α :=
 /-- The shadow a crash leaves: nothing but the answers of the words of durable memory (`inDur`), which keep
     their contents across it. -/
 def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) : Shadow α :=
-  { Shadow.empty with memAns := fun x => if inDur x then sh.memAns x else [], faultsTo := sh.faultsTo }
+  { Shadow.empty with memAns := fun x => if inDur x then sh.memAns x else [], faultsTo := sh.faultsTo,
+      shape := sh.shape, shapeAns := sh.shapeAns }
 
 /-- The registers of the address a load, a store or a swap accesses: handle and offset. -/
 def Instr.memAddr : Instr → Option (Reg × Reg)
@@ -162,7 +172,9 @@ def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : Lis
     took, memory words, and the clock's timeline phantom `ph` under sentinel `phQ` (current itself). -/
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
     (postCap : Reg → Nat)
-    (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat) (ph : α) (phQ : Nat) : Shadow α :=
+    (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat)
+    (tookLab freeLab : Nat)
+    (ph : α) (phQ : Nat) : Shadow α :=
   let sh0 := sh0.at pc
   let as0 := sh0.inAns ins msgAns
   let sh := match ins, words with
@@ -180,9 +192,9 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
               course := sh.course ||| lb }
   | .switchDomain _ =>
     { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course, memAns := sh.memAns, faultsTo :=
-      sh.faultsTo }
+      sh.faultsTo, shape := sh.shape, shapeAns := sh.shapeAns }
   | .take m _ =>
-    let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course else sh.msgLab x }
+    let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course ||| tookLab else sh.msgLab x }
     match took with
     | some (q, a) => { sh with taken := fun x => if x = q then a else sh.taken x }
     | none => sh
@@ -191,11 +203,21 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
       ans := fun q => if q = r then ph :: as else sh.ans q,
       taken := fun x => if x = phQ then some ph else sh.taken x }
   | _ =>
+    let allocIns := match ins with
+      | .alloc .. | .allocS .. | .allocP .. => true
+      | _ => false
+    let freeIns := match ins with
+      | .free _ => true
+      | _ => false
     { sh with
       lab := fun q => if q ∈ ins.flow.1 then post q ||| lb else sh.lab q
-      ans := fun q => if q ∈ ins.flow.1 then as else sh.ans q
+      ans := fun q => if q ∈ ins.flow.1 then (if allocIns then as ++ sh0.shapeAns else as) else sh.ans q
       capLab := fun q => if q ∈ ins.flow.2.2.1 then postCap q ||| lb else sh.capLab q
-      capAns := fun q => if q ∈ ins.flow.2.2.1 then as else sh.capAns q }
+      capAns := fun q => if q ∈ ins.flow.2.2.1 then (if allocIns then as ++ sh0.shapeAns else as)
+        else sh.capAns q
+      shape := if allocIns then sh.shape ||| lb
+        else if freeIns then sh.shape ||| lb ||| freeLab else sh.shape
+      shapeAns := if allocIns || freeIns then sh.shapeAns ++ as0 else sh.shapeAns }
 
 /-- The label a send carries to its channel, with its control: its declared label, its question and its
     payload, unless the payload is the result of a release function a declared release sends (its authority
@@ -224,7 +246,14 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
             (match ins with
               | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
               | _ => none)
-            (ins.memWords (fun r => (l.cap r).loc) l.addr) ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64)
+            (ins.memWords (fun r => (l.cap r).loc) l.addr)
+            (match ins with
+              | .take _ q => ((newestReceived (preState u₀ tr k).ref c (l.reg q)).elim 0 Msg.label)
+              | _ => 0)
+            (match ins with
+              | .free kk => cellLabel (preState u₀ tr k).ref (l.cap kk)
+              | _ => 0)
+            ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64)
           match ins with
           | .alloc k size label kind _ _ exec =>
             match r with
@@ -288,9 +317,9 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     match ins with
     | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
     | .ask _ => (sh.course ||| lb) = 0
-    | .alloc _ _ label .. => Flows lb label
-    | .allocS _ _ _ label .. => Flows lb label
-    | .allocP _ _ _ label _ => Flows lb label
+    | .alloc _ _ label .. => Flows (lb ||| sh.shape) label
+    | .allocS _ _ _ label .. => Flows (lb ||| sh.shape) label
+    | .allocP _ _ _ label _ => Flows (lb ||| sh.shape) label
     | .store h .. | .swap _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
       (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell =>
         cell.owner = u.ref.dom c ∧ cell.gen = (l.cap h).gen)
