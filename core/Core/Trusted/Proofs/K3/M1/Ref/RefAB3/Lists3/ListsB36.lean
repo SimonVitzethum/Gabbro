@@ -303,7 +303,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ <;>
         simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, spawnEvB11, Ev.spawn.injEq,
-          tickEvN, touchEvN, reduceCtorEq] at hcase
+          tickEvN, touchEvN, reduceCtorEq, false_and, and_false] at hcase
   have hu0 : xEraseB13.uarchAt 0 (h.timingCell 0) = 0 := rfl
   have hu3 : xEraseB13.uarchAt 3 (h.timingCell 0) = 0 := by
     rw [tcell 0]
@@ -421,31 +421,18 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (dur := fun ins' => h.dur ins' 0 (t3.view ins')) (c := 0) (i := 10)
       (t := (t3.atJoin (M.code rB13).joinAt))
       1 0 2 .sc 0 1 none none rfl using 2
-    have hcap1t3 : ((t3).atJoin (M.code rB13).joinAt).cap 1 = ⟨0, 0, true⟩ := by
-      show t3.cap 1 = ⟨0, 0, true⟩
-      rw [ht3def, ht2bdef, ht2def]
-      simp only [TCtl.next, TCtl.branched, TCtl.put, ↓reduceIte]
-    have hlab2t3 : ((t3).atJoin (M.code rB13).joinAt).lab 2 = 1 <<< 64 := by
-      show t3.lab 2 = 1 <<< 64
-      rw [ht3def]
-      simp only [TCtl.next, TCtl.put, ↓reduceIte, hctlLab2b, joinLabel, Nat.or_self]
-    have hcapLab1t3 : ((t3).atJoin (M.code rB13).joinAt).capLab 1 = 0 := by
-      show t3.capLab 1 = 0
-      rw [ht3def, ht2bdef, ht2def]
-      simp only [TCtl.next, TCtl.branched, TCtl.put, ↓reduceIte, TCtl.atJoin, ht1def,
-        TCtl.put, TCtl.init, TCtl.ctlLab, List.filter_nil, List.foldl_nil,
-        joinLabel_zero_right, joinLabel_zero_left]
-    have hreg2t3 : ((t3).atJoin (M.code rB13).joinAt).reg 2 = 3 := by
-      show t3.reg 2 = 3
-      rw [ht3def]
-      simp only [TCtl.next, TCtl.put, ↓reduceIte, show (3 : Nat) % 2 ^ 64 = 3 from rfl]
-    have hreg0t3 : ((t3).atJoin (M.code rB13).joinAt).reg 0 = 512 :=
-      (show t3.reg 0 = ((t1).atJoin (M.code rB13).joinAt).reg 0 from rfl).trans hreg0
-    have hlab0t3 : ((t3).atJoin (M.code rB13).joinAt).lab 0 = 0 := rfl
-    simp only [storeEvB13, hdur, Ctl.addr, hcap1t3, hreg2t3, hreg0t3, hlab2t3, hlab0t3,
-      hcapLab1t3, hctlLab3, authMsg, joinLabel, Nat.or_zero, Nat.zero_or, Nat.or_self,
-      Nat.add_zero, Nat.zero_add, Nat.zero_mod, wrapLoc,
-      show (512 : Nat) % 2 ^ 64 = 512 from rfl, show (3 : Nat) % 2 ^ 64 = 3 from rfl]
+    rw [ht3def, ht2bdef, ht2def, ht1def]
+    simp only [storeEvB13, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.branched, TCtl.put,
+      TCtl.init, TCtl.addr, wrapLoc, ↓reduceIte, if_true, TCtl.ctlLab, List.filter_cons,
+      List.filter_nil, List.foldl_cons, List.foldl_nil, List.find?_nil, Option.map_none,
+      Option.getD_none, hj2, hpc2b, hpc3, hl3t2,
+      show ((some (7 : Nat)) != some 4) = true from rfl,
+      show ((some (7 : Nat)) != some 5) = true from rfl,
+      Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.or_self,
+      joinLabel_zero_right,
+      show (512 : Nat) % 2 ^ 64 = 512 from rfl, show (3 : Nat) % 2 ^ 64 = 3 from rfl,
+      show ¬ (0 : Nat) = 2 by omega, show ¬ (2 : Nat) = 1 by omega,
+      show ¬ (1 : Nat) = 2 by omega, show ¬ (0 : Nat) = 1 by omega]
   have hemits4 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t4.view ins')) 0 13
       (t4.atJoin (M.code rB13).joinAt) (.switchDomain 1) switchEvB13
       (((t4.atJoin (M.code rB13).joinAt)).cleared) :=
