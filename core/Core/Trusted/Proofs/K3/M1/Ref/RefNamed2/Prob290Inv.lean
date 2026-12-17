@@ -57,7 +57,7 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
         · refine Or.inr ?_
           simp only [upd, ↓reduceIte, Ctl.next, Ctl.set, Ctl.atJoin, hpc]
     · rw [hpc, hcode] at hinstr
-      simp only [show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
       | jump tt =>
@@ -166,7 +166,7 @@ theorem inv290r_no_sync {M : CodeModel} {t : String} {h : Hw}
       have hnone := exec_r290_none (Or.inl rfl) hexec
       cases hnone
     · rw [hpc, hcode] at hinstr
-      simp only [show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       have hnone := exec_r290_none (Or.inr rfl) hexec
       cases hnone
