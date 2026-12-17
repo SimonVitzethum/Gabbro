@@ -43,7 +43,7 @@ theorem mem_sinceStart_aux {base : Nat} {u : CSys} (hu : MemInv base u)
         exact ⟨b2, g2, cell2, hcap2, hcells2, hstate2⟩
       · exfalso
         simp only [hf.2.2.2.2.1 b cell hc, reduceCtorEq] at hstate
-    obtain ⟨b2, g2, cell2, hcap2, hcells2, hstate2, -⟩ := hsucc1
+    obtain ⟨b2, g2, cell2, hcap2, hcells2, hstate2⟩ := hsucc1
     have hbb : b = b2 := href.2.2.2.2.2.2.1 b b2 cell cell2 hc hstate hcells2 hstate2
     subst hbb
     exact hP b g2 hcap2 cell hc hstate
