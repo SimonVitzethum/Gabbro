@@ -41,18 +41,20 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
   intro ls
   induction ls generalizing s s' with
   | nil =>
-    intro t' hss t hp
+    rename_i hss
+    intro t hp
     cases hp
-    exact ⟨t', hss.symm, Path.nil t'⟩
+    exact ⟨s', hss.symm, Path.nil s'⟩
   | cons l ls ih =>
-    intro t' hss t hp
+    rename_i hss
+    intro t hp
     rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, -, hls, hstep, hP, hprest⟩
     · cases hls
     · injection hls with hl1 hls2
       subst hl1
       subst hls2
       obtain ⟨e, x, hx, hstart, rfl, rfl⟩ := hstep
-      have hm : (s ++ [e]).map Ev.untimed = (t' ++ [e]).map Ev.untimed := by
+      have hm : (s ++ [e]).map Ev.untimed = (s' ++ [e]).map Ev.untimed := by
         simp only [List.map_append, List.map_cons, List.map_nil, hss]
       obtain ⟨t', ht', hp'⟩ := ih hm hprest
       refine ⟨t', ht', Path.cons ?_ hP hp'⟩
@@ -608,8 +610,8 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             have hstepS : (MB0 h).step s
                 (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true))
                 (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) :=
-              ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, x, hx,
-                startsWithUntimed_of_map_eq hstart hmap, rfl, by rw [shown_send]⟩
+              ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, x, ⟨w, hx⟩,
+                startsWithUntimed_of_map_eq hstart hmap, rfl, by simp only [Ev.untimed, shown_send]⟩
             have hup0 : UnitPath (MB0 h) 0 (unitPredB (MB0 h) 0) s
                 [some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)]
                 (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 1 :=
@@ -624,14 +626,15 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 fun x => x.ctx == 0 && x.readsAnswer) = false := by
               rw [List.any_append, hnoans]
               rfl
+            have hlen'' : [].length + ls'.length + 1 = N := by
+              have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) :
+                  Option (MB0 h).Label) :: ls').length = ls'.length + 1 :=
+                List.length_cons
+              simp only [List.length_nil]
+              omega
             obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
               seg_auxB hf hc ihmain ls' hup0 hphase hφu
-                (by intro hcontra; cases hcontra) hopen_u hnoans' (by
-                  have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) :
-                      Option (MB0 h).Label) :: ls').length = ls'.length + 1 :=
-                    List.length_cons
-                  simp only [List.length_nil]
-                  omega) hpathrest'
+                (by intro hcontra; cases hcontra) hopen_u hnoans' hlen'' hpathrest'
             exact ⟨t', obs, hrun, equiv_of_map_untimed hequiv ht'', hhoist⟩
           · exact env_case hrecv rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
