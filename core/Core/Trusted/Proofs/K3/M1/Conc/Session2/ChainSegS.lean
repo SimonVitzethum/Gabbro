@@ -362,12 +362,14 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   have hrax11 : (cSegT9 hw t0).reg .rax = 1 := by
     show (cSegThreadAt hw t0 11).reg .rax = 1
     simpa using (hreg 11 (by omega)).1
+  have hword1 : (1 : Nat) % S.wordMod = 1 :=
+    Nat.mod_eq_of_lt (by rw [S.wordMod]; omega)
   have hstopping : ∀ j, j < 13 → (cSegStateAt hw s0 t0 j).stopping = s0.stopping := by
     intro j hj
     interval_cases j <;>
       simp only [cSegStateAt, cSegS12, cSegS11, cSegS10, cSegS9, cSegS8, cSegS7, cSegS6, cSegS5,
         cSegS4offer, cSegT9, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next,
-        S.Thread.set, S.word, ↓reduceIte, reduceCtorEq, hrax4, hrax11]
+        S.Thread.set, S.word, ↓reduceIte, reduceCtorEq, hrax4, hrax11, hword1, Nat.zero_mod]
   interval_cases j
   · exact step_exec_movRI hbuf (by omega) (hthj 0 (by omega)) (hdonebuf 0 (by omega)).1
       (hblockedF 0 (by omega) (by omega) (by omega)) (hdonebuf 0 (by omega)).2

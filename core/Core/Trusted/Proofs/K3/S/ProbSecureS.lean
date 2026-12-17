@@ -95,6 +95,7 @@ theorem viewS_some_exists (img : S.SImage) (ℓ : Nat) (e : S.SEv) :
   | outsideRead party a => exact ⟨SEv.outsideRead party a, rfl⟩
   | sampled src _ => exact ⟨SEv.sampled src 0, rfl⟩
   | trap k => exact ⟨SEv.exec k 0, rfl⟩
+  | stopNow j k => exact ⟨SEv.stopNow j k, rfl⟩
   | flushDone k _ => exact ⟨SEv.flushDone k 0, rfl⟩
   | wait k => exact ⟨SEv.wait k, rfl⟩
   | offer k n => exact ⟨SEv.offer k n, rfl⟩
