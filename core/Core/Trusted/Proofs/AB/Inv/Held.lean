@@ -160,8 +160,8 @@ theorem readStep_persist_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
   | persist c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
-theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d : Nat}
-    (hr : readStep s evs r = .free c h d) : ∃ cap, r = .free c cap d ∧ h = toHandle cap := by
+theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d shp : Nat}
+    (hr : readStep s evs r = .free c h d shp) : ∃ cap, r = .free c cap d shp ∧ h = toHandle cap := by
   cases r with
   | free c' cap d' shp => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
