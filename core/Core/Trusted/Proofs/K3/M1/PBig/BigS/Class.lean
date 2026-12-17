@@ -100,7 +100,8 @@ theorem bigTargets_facts {t : Nat} (ht : t ∈ bigJumpTargets) :
     or_false] at ht
   rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by omega, by omega, by omega⟩
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      exact ⟨by omega, by omega, by omega⟩
 
 /-- The contract `p_big` selects is the generic one (text fact `osOfText p_big = 0`). -/
 theorem big_scontract_facts {M : CodeModel} :
