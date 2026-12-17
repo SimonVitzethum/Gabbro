@@ -44,8 +44,8 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
     (hlabv : (if ((u.ctl 0).pc + 1) = 8 then 1 <<< 64 else 0) = l) :
     ∀ c r, ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).reg r =
       (if c = 0 ∧ r = 0 ∧
-        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
-          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5 ∨
+          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 6 ∨
           ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)
         then 2 else 0) ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).lab r =
@@ -73,8 +73,8 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
     · rw [updAtSelf]
       show (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).reg r =
         (if (0 : Ctx) = 0 ∧ r = 0 ∧
-          (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
-            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+          (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5 ∨
+            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 6 ∨
             ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)
           then 2 else 0)
       by_cases hr0 : r = 0
@@ -83,7 +83,7 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
         show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (v % 2 ^ 64) 0 = _
         rw [updAtSelf]
         by_cases hnewcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧
-            (((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨ ((u.ctl 0).pc + 1) = 4)
+            (((u.ctl 0).pc + 1) = 5 ∨ ((u.ctl 0).pc + 1) = 6 ∨ ((u.ctl 0).pc + 1) = 7)
         · rw [if_pos hnewcond.2.2] at hregv
           rw [if_pos hnewcond]
           exact hregv.symm
@@ -93,8 +93,8 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
           rw [if_neg hnv] at hregv
           exact hregv.symm
       · have hcond2 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
-              ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+            (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5 ∨
+              ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 6 ∨
               ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond2]
@@ -102,7 +102,7 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
         rw [updAtOther _ _ hr0, haj.2.1 r]
         have hold0 := holdr.1
         have hcond' : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 7)) :=
+            ((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7)) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond'] at hold0
         exact hold0
@@ -164,8 +164,8 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
       exact haj.2.2.2.2.2.2
   · rw [updAtOther _ _ hc0]
     have hcond : ¬ (c = 0 ∧ r = 0 ∧
-        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
-          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5 ∨
+          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 6 ∨
           ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)) :=
       fun hh => hc0 hh.1
     have hcondL : ¬ (c = 0 ∧ r = 0 ∧
@@ -175,7 +175,7 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
     · rw [if_neg hcond]
       have hregold := (hctlInv c r).1
       rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧
-        ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 7)) from fun hh => hc0 hh.1)] at hregold
+        ((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7)) from fun hh => hc0 hh.1)] at hregold
       exact hregold
     · rw [if_neg hcondL]
       have hlabold := (hctlInv c r).2.1
