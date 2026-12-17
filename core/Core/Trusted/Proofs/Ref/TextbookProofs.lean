@@ -57,7 +57,7 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         simp only [Usable] at hus
         rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
         exact ⟨hheld, cell, hcell, hlive, hgen⟩
-    | free c via dur =>
+    | free c via dur shp =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms

@@ -24,13 +24,13 @@ def eR1 : Event := ⟨1, .read, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The erase run. -/
 def evsEr : List Ev :=
-  [.spawn 0 1 0, .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .share 0 1 hC, .access hC eR1 none 0,
+  [.spawn 0 1 0, .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 0 1 hC, .access hC eR1 none 0,
     .erase 0 hC]
 
 def xEr : Execution := Execution.ofList evsEr (fun _ => 0)
 
 theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
-    (i = 0 ∧ e = .spawn 0 1 0) ∨ (i = 1 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨
+    (i = 0 ∧ e = .spawn 0 1 0) ∨ (i = 1 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
       (i = 2 ∧ e = .share 0 1 hC) ∨ (i = 3 ∧ e = .access hC eR1 none 0) ∨ (i = 4 ∧ e = .erase 0 hC) := by
   intro i e h
   have h' : evsEr[i]? = some e := h
@@ -63,19 +63,19 @@ theorem xEr_hb23 : Hb xEr 2 3 :=
 
 theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
   intro f base gen hE
-  rcases hE with ⟨_, _, _, heq, _⟩ | ⟨_, _, heq, _⟩ | ⟨_, _, heq, _⟩ <;>
+  rcases hE with ⟨_, _, _, _, heq, _⟩ | ⟨_, _, heq, _⟩ | ⟨_, _, heq, _⟩ <;>
     rcases xEr_cases f _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, heq⟩ | ⟨_, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 1 i) : xEr.LiveAt i 0 0 :=
-  ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, hi, noCrashBetween_ofList rfl, fun f hf => (xEr_noEnds f 0 0 hf).elim⟩
+  ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, hi, noCrashBetween_ofList rfl, fun f hf => (xEr_noEnds f 0 0 hf).elim⟩
 
 theorem xEr_holds0 (i : Nat) (hi : Hb xEr 1 i) : xEr.Holds 0 hC i :=
-  ⟨1, hi, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩, fun l _ _ hl => xEr_noLoses _ _ _ hl⟩
+  ⟨1, hi, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩, fun l _ _ hl => xEr_noLoses _ _ _ hl⟩
 
 /-- Nothing happens after the read of context `1`. -/
 theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
@@ -109,7 +109,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
         cases hw
       · omega
     · rcases hh with ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, hx, hy⟩ | ⟨_, _, _, _, _, hx, hy, _⟩ | ⟨⟨_, hx⟩, hy⟩ |
-        ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, hy, _⟩ |
+        ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, hy, _⟩ |
         ⟨hx, _, hy⟩ | ⟨_, _, _, hx, hy⟩
       all_goals first
         | (rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
@@ -139,8 +139,8 @@ theorem xEr_temporal : Temporal xEr := by
       exact ⟨xEr_holds0 4 xEr_hb14, xEr_live 4 xEr_hb14⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · obtain ⟨_, _, _, ha⟩ := ha
-    obtain ⟨_, _, _, hb⟩ := hb
+  · obtain ⟨_, _, _, _, ha⟩ := ha
+    obtain ⟨_, _, _, _, hb⟩ := hb
     rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
     · cases heq
     · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -159,12 +159,12 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · exact xEr_temporal
   · show Disjoint xEr
     refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
-      obtain ⟨_, _, _, ha⟩ := ha
+      obtain ⟨_, _, _, _, ha⟩ := ha
       rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · cases heq
@@ -173,8 +173,8 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
       · cases heq
       · cases heq
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
-      obtain ⟨_, _, _, ha⟩ := ha
-      obtain ⟨_, _, _, hb⟩ := hb
+      obtain ⟨_, _, _, _, ha⟩ := ha
+      obtain ⟨_, _, _, _, hb⟩ := hb
       rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -226,7 +226,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
       fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_,
       fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb hi => ?_,
       fun i c key dest j c' hh hi => ?_⟩
-    · obtain ⟨_, _, _, hn⟩ := hc
+    · obtain ⟨_, _, _, _, hn⟩ := hc
       rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
     all_goals rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -286,7 +286,7 @@ theorem indepCr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xCr PCr).get
     ¬ (bFullList xCr PCr).getD 33 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraCr, fun h => ?_⟩
   have h' : CrashScoped xCr (fun _ => false) (some (0, 2)) := h
-  have := (h'.2 0 0 1 0 0 0 .data 0 0 2 ⟨0, 0, _, rfl⟩ rfl (by omega) (by omega)).2
+  have := (h'.2 0 0 1 0 0 0 .data 0 0 2 ⟨0, 0, _, _, rfl⟩ rfl (by omega) (by omega)).2
   omega
 
 end Gabbro.Core.Axiomatic

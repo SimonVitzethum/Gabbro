@@ -41,15 +41,15 @@ def wrapDestH : Handle := ⟨2, 0, true⟩
     comparison or domain switch follows it, so the wrap read-back conjuncts are vacuous at the persist
     before it. -/
 def wrapEvs : List Ev :=
-  [.alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none), .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1)),
+  [.alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none) 0, .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
     .persist 0 wrapKeyH, .wrap 0 wrapKeyH 2, .erase 0 wrapDestH]
 
 /-- The wrap execution: the list above read as an event graph. -/
 def wrapX : Execution := Execution.ofList wrapEvs (fun _ => 0)
 
 theorem wrapX_cases : ∀ i (e : Ev), wrapX.event i = some e →
-    (i = 0 ∧ e = .alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none)) ∨
-    (i = 1 ∧ e = .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨
+    (i = 0 ∧ e = .alloc 0 1 1 0 0 0 .key 5 0 (fun _ => none) 0) ∨
+    (i = 1 ∧ e = .alloc 0 2 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 2 ∧ e = .persist 0 wrapKeyH) ∨ (i = 3 ∧ e = .wrap 0 wrapKeyH 2) ∨
     (i = 4 ∧ e = .erase 0 wrapDestH) := by
   intro i e h
@@ -66,12 +66,12 @@ theorem wrapX_hb13 : Hb wrapX 1 3 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl
 
 theorem wrapX_noEnds : ∀ f base gen, ¬ wrapX.Ends f base gen := by
   intro f base gen hE
-  rcases hE with ⟨_, _, _, heq, _⟩ | ⟨_, _, heq, _⟩ | ⟨_, _, heq, _⟩ <;>
+  rcases hE with ⟨_, _, _, _, heq, _⟩ | ⟨_, _, heq, _⟩ | ⟨_, _, heq, _⟩ <;>
     rcases wrapX_cases f _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem wrapX_noLoses : ∀ c h l, ¬ wrapX.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, heq⟩ | ⟨_, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases wrapX_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- The strengthened `CryptoHygiene` (wrap read-backs by index, as in A) and `Erasure` (only a covering
@@ -91,14 +91,14 @@ theorem cryptoErasure_erfuellbar :
       rintro ⟨k, hk, -, -⟩
       rcases wrapX_cases k _ hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
     have hlive : wrapX.LiveAt 3 2 0 :=
-      ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, wrapX_hb13, hnb,
+      ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, wrapX_hb13, hnb,
         fun f hf => (wrapX_noEnds f 2 0 hf).elim⟩
     have hholds : wrapX.Holds 0 wrapDestH 3 :=
-      ⟨1, wrapX_hb13, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩,
+      ⟨1, wrapX_hb13, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
         fun l _ _ hl => wrapX_noLoses 0 wrapDestH l hl⟩
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ <;> cases h
-    refine ⟨⟨0, 1, 0, 0, 5, ⟨0, 0, _, rfl⟩, Nat.zero_lt_one⟩,
-      ⟨2, 1, 0, 0, 0, .data, 0, 1, ⟨0, 0, _, rfl⟩, rfl, Nat.zero_lt_one, hlive, rfl,
+    refine ⟨⟨0, 1, 0, 0, 5, ⟨0, 0, _, _, rfl⟩, Nat.zero_lt_one⟩,
+      ⟨2, 1, 0, 0, 0, .data, 0, 1, ⟨0, 0, _, _, rfl⟩, rfl, Nat.zero_lt_one, hlive, rfl,
         ⟨wrapDestH, hholds, rfl, rfl, rfl⟩⟩, True.intro⟩
   · intro i c a b dur fa fb hi
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h

@@ -35,6 +35,19 @@ theorem ctl_atJoin_fields {l : Ctl} (hl : l.ctl = []) (code : Code) :
   · simp only [Ctl.atJoin, hl, List.filter_nil]
   · simp only [Ctl.ctlLab, Ctl.atJoin, hl, List.filter_nil, List.foldl_nil]
 
+/-- Closing the branch labels of any control changes no field but the branch list:
+    address, registers, labels, handles, messages, release flags and taken entries
+    stay as they are. -/
+theorem ctl_atJoin_fields_gen {l : Ctl} (code : Code) :
+    (l.atJoin code).pc = l.pc ∧ (∀ r, (l.atJoin code).reg r = l.reg r) ∧
+    (∀ r, (l.atJoin code).lab r = l.lab r) ∧ (∀ r, (l.atJoin code).cap r = l.cap r) ∧
+    (∀ r, (l.atJoin code).msg r = l.msg r) ∧ (∀ r, (l.atJoin code).rel r = l.rel r) ∧
+    (∀ r, (l.atJoin code).capLab r = l.capLab r) ∧
+    (∀ r, (l.atJoin code).msgLab r = l.msgLab r) ∧
+    (∀ r, (l.atJoin code).taken r = l.taken r) :=
+  ⟨rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+
 /-- A state whose context `0` has started, not ended and is no outside party is not
     final. -/
 theorem not_codeFinal_of {decl : Decl} {u : CSys}
@@ -70,8 +83,83 @@ theorem act_from {M : CodeModel} {p : String} {h : Hw} {u : CSys} {c : Ctx}
   ⟨_, CStep.act hfin hout hstart hend hinstr hexec, updAtSelf _ _ _,
     fun c' hc => updAtOther _ _ hc, rfl⟩
 
+/-- One taken branch step of machine A from a control with no branch open: the
+    successor stands at the branch target with the branch's label open, every other
+    field as the joined control had it, and the reference state charged with the tick. -/
+theorem branch_act {M : CodeModel} {p : String} {h : Hw} {u : CSys} {entry st tgt : Nat}
+    (hout0 : (M.decl p).outside 0 = false)
+    (hfin : ¬ CodeFinal (M.decl p) u)
+    (hstart : u.ref.started 0 = true) (hend : u.ref.ended 0 = false)
+    (hpc : (u.ctl 0).pc = entry) (hctl : (u.ctl 0).ctl = [])
+    (hinstr : (M.code p).instr entry = some (.branch st tgt))
+    (hreg : ((u.ctl 0).atJoin (M.code p)).reg st ≠ 0) :
+    ∃ v, CStep (M.code p) (M.decl p) h u
+        (some (.act 0 none (visibleTo u.ref none)
+          (h.dur (.branch st tgt) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.branch st tgt)))
+          (h.timingCell (u.ref.dom 0))
+          (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.branch st tgt)
+            (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code p)).branched st tgt)
+              (.branch st tgt))) (Instr.branch st tgt).readsArrival)) v ∧
+      (v.ctl 0).pc = tgt ∧
+      (v.ctl 0).ctl = [(((u.ctl 0).atJoin (M.code p)).lab st ||| 0, entry)] ∧
+      (∀ r, (v.ctl 0).reg r = ((u.ctl 0).atJoin (M.code p)).reg r) ∧
+      (∀ r, (v.ctl 0).lab r = ((u.ctl 0).atJoin (M.code p)).lab r) ∧
+      (∀ r, (v.ctl 0).cap r = ((u.ctl 0).atJoin (M.code p)).cap r) ∧
+      (∀ r, (v.ctl 0).msg r = ((u.ctl 0).atJoin (M.code p)).msg r) ∧
+      (∀ r, (v.ctl 0).capLab r = ((u.ctl 0).atJoin (M.code p)).capLab r) ∧
+      (∀ r, (v.ctl 0).msgLab r = ((u.ctl 0).atJoin (M.code p)).msgLab r) ∧
+      (∀ r, (v.ctl 0).rel r = ((u.ctl 0).atJoin (M.code p)).rel r) ∧
+      (∀ r, (v.ctl 0).taken r = ((u.ctl 0).atJoin (M.code p)).taken r) ∧
+      v.ref = Step.apply (applyOpt u.ref none)
+        (.tick 0 (h.dur (.branch st tgt) (u.uarch (h.timingCell (u.ref.dom 0)))
+          (ctlView (u.ctl 0) (.branch st tgt))) (Instr.branch st tgt).readsArrival) := by
+  have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p))
+      (h.dur (.branch st tgt) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.branch st tgt)))
+      u.wallTimeline (.branch st tgt) none
+      (((u.ctl 0).atJoin (M.code p)).branched st tgt) :=
+    Exec.branchTaken st tgt hreg
+  obtain ⟨v, hstep, hvctl, -, href⟩ := act_from (M := M) (p := p) (h := h)
+    (u := u) (c := 0) (instr := .branch st tgt) (r := none)
+    (l := (((u.ctl 0).atJoin (M.code p)).branched st tgt))
+    hfin hout0 hstart hend (by rw [hpc]; exact hinstr) hexec
+  refine ⟨v, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, href⟩
+  · rw [hvctl]
+    rfl
+  · rw [hvctl]
+    show ((((u.ctl 0).atJoin (M.code p)).branched st tgt).ctl) =
+      [(((u.ctl 0).atJoin (M.code p)).lab st ||| 0, entry)]
+    simp only [Ctl.branched, Ctl.atJoin, hctl, List.filter_nil, List.find?_nil,
+      Option.map_none, Option.getD_none, List.filter_nil]
+    rw [hpc]
+  · intro r
+    rw [hvctl]
+    rfl
+  · intro r
+    rw [hvctl]
+    rfl
+  · intro r
+    rw [hvctl]
+    rfl
+  · intro r
+    rw [hvctl]
+    rfl
+  · intro r
+    rw [hvctl]
+    rfl
+  · intro r
+    rw [hvctl]
+    rfl
+  · intro r
+    rw [hvctl]
+    rfl
+  · intro r
+    rw [hvctl]
+    rfl
+
 /-- One environment step of machine A, with the successor's reference state and
-    control read off. -/
+control read off. -/
 theorem env_from {M : CodeModel} {p : String} {h : Hw} {u : CSys} {r : Step}
     (hfin : ¬ CodeFinal (M.decl p) u ∨ r = .crash ∨ ∃ c m, r = .recv c m)
     (hout : OutsideStep (M.decl p) h h.confined h.faults h.crashes u.ref r) :
@@ -122,20 +210,20 @@ theorem after_tick_touch (s : State) (c d cell w : Nat) (rd : Bool) :
 /-- An allocation records its cell live at its base, hands the handle to its context,
     remembers the base as allocated in this start, and names its creator. -/
 theorem apply_alloc_fields (s : State) (c base size label : Nat) (kind : Kind)
-    (purpose dur : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).cells =
+    (purpose dur : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shp : Nat) :
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec shp)).cells =
       upd s.cells base (some
         { size := size, owner := s.dom c,
           gen := (s.cells base).elim 0 fun cell => cell.gen + 1, label := label,
           kind := kind, purpose := purpose, state := .live, layout := layout,
           exec := exec }) ∧
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).held =
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec shp)).held =
       upd s.held c
         ({ loc := base, gen := (s.cells base).elim 0 fun cell => cell.gen + 1,
            write := true } :: s.held c) ∧
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).sinceStart =
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec shp)).sinceStart =
       base :: s.sinceStart ∧
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).creator =
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec shp)).creator =
       fun l g => if l = base ∧ g = (s.cells base).elim 0 fun cell => cell.gen + 1
         then c else s.creator l g :=
   ⟨rfl, rfl, rfl, rfl⟩
@@ -168,10 +256,10 @@ theorem apply_spawn_fields (s : State) (c c' : Ctx) (d : Nat) :
   ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A free marks the cell freed and drops the handle from its context. -/
-theorem apply_free_fields (s : State) (c : Ctx) (via : Cap) (dur : Nat) :
-    (Step.apply s (.free c via dur)).cells =
+theorem apply_free_fields (s : State) (c : Ctx) (via : Cap) (dur shp : Nat) :
+    (Step.apply s (.free c via dur shp)).cells =
       upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with state := .freed }) ∧
-    (Step.apply s (.free c via dur)).held =
+    (Step.apply s (.free c via dur shp)).held =
       upd s.held c ((s.held c).filter fun x => x ≠ via) :=
   ⟨rfl, rfl⟩
 

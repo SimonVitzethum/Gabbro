@@ -78,7 +78,7 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
     (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
-    ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d ly, x.event j = some (.alloc c b s g o l k p d ly))
+    ((∃ c h d shp, x.event i = some (.free c h d shp)) ∧ ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp))
       ∨
     (∃ c q m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c m) ∧ m.qid = q) ∨
     (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
@@ -89,12 +89,12 @@ structure Execution.WellFormed (x : Execution) : Prop where
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
-  ∃ c dur ly, x.event a = some (.alloc c base size gen owner label kind purpose dur ly)
+  ∃ c dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)
 
 /-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a revoke, which quarantines the cell of
 the revoked handle. -/
 def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
-  (∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen) ∨
+  (∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.quarantine c h) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.revoke c h) ∧ h.base = base ∧ h.gen = gen)
 
@@ -117,9 +117,9 @@ def Execution.LiveAt (x : Execution) (i base gen : Nat) : Prop :=
 def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × CellState)) (b : Nat) :
     Option (Nat × Nat × CellState) :=
   match e with
-  | some (.alloc _ base size gen _ _ _ _ _ _) =>
+  | some (.alloc _ base size gen _ _ _ _ _ _ _) =>
       if b = base then some (size, gen, CellState.live) else cells b
-  | some (.free _ h _) =>
+  | some (.free _ h _ _) =>
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.freed) else cells b
   | some (.quarantine _ h) =>
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.quarantined) else cells b
@@ -135,6 +135,16 @@ def Execution.cellsAt (x : Execution) : Nat → Nat → Option (Nat × Nat × Ce
   | 0 => fun _ => none
   | i + 1 => fun b => Execution.cellsStep (x.event i) (x.cellsAt i) b
 
+/-- The label of the memory shape before event `i`: the union of the `shape` fields of the allocation and free
+    events with index below `i` (outside parties and hardware contribute 0, as their events carry 0). Whether a
+    further allocation fits depends on the memory shape, so an allocation's status register carries this label. -/
+def Execution.shapeAt (x : Execution) : Nat → Nat
+  | 0 => 0
+  | i + 1 => match x.event i with
+      | some (.alloc _ _ _ _ _ _ _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.free _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | _ => x.shapeAt i
+
 /-- The cell `(base, gen)` blocks a new allocation at event `i`: it is recorded there and not freed (quarantined and
 revoked cells block, as in A, where only a free
     or a crash releases a base). -/
@@ -146,7 +156,7 @@ ends or is forced out, or the machine crashes
     (a crash loses every handle, as in A). -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d a, x.event l = some (.grant c d h a)) ∨
-  (∃ d, x.event l = some (.free c h d)) ∨
+  (∃ d shp, x.event l = some (.free c h d shp)) ∨
   x.event l = some (.quarantine c h) ∨
   x.event l = some (.revoke c h) ∨
   x.event l = some (.protect c h) ∨
@@ -159,7 +169,7 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
 or a share to `c`, a protect of a handle `c`
     held, or a forced exit by `c` of another context that held it. -/
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
-  (∃ size owner label kind purpose dur ly, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly)
+  (∃ size owner label kind purpose dur ly shp, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)
     ∧
       h.write = true) ∨
   (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
@@ -220,18 +230,18 @@ declared durable region, and the last cell
     the same owner, the same kind and a label
     that flows into its label. -/
 def Execution.KeepsAt (x : Execution) (u : Nat) : Prop :=
-  ∃ c b n gen owner label kind purpose d ly, x.durRegion = some (b, n) ∧
-    x.event u = some (.alloc c b n gen owner label kind purpose d ly) ∧
-    ∃ a c' s' g' o' l' k' p' d' y', a < u ∧ x.event a = some (.alloc c' b s' g' o' l' k' p' d' y') ∧
-      Flows l' label ∧ o' = owner ∧ k' = kind ∧ ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'', a < a' → a' < u →
-        x.event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'')
+  ∃ c b n gen owner label kind purpose d ly shp, x.durRegion = some (b, n) ∧
+    x.event u = some (.alloc c b n gen owner label kind purpose d ly shp) ∧
+    ∃ a c' s' g' o' l' k' p' d' y' q', a < u ∧ x.event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∧
+      Flows l' label ∧ o' = owner ∧ k' = kind ∧ ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'', a < a' → a' < u →
+        x.event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'')
 
 /-- Event `u` sets the word `l` to zero, in memory and in its durable contents: an allocation of a cell that covers `l`
 and does not keep its contents, or an erasure
     of one. -/
 def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
-  (∃ c base size gen owner label kind purpose d ly,
-      x.event u = some (.alloc c base size gen owner label kind purpose d ly) ∧ base ≤ l ∧ l < base + size ∧
+  (∃ c base size gen owner label kind purpose d ly shp,
+      x.event u = some (.alloc c base size gen owner label kind purpose d ly shp) ∧ base ≤ l ∧ l < base + size ∧
         ¬ x.KeepsAt u) ∨
   (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
 
@@ -282,8 +292,8 @@ def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
 fault. -/
 def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
-  ((∃ c base size gen owner label kind purpose d ly, x.event u = some (.alloc c base size gen owner label kind purpose d
-    ly)) ∨
+  ((∃ c base size gen owner label kind purpose d ly shp, x.event u = some (.alloc c base size gen owner label kind purpose d
+    ly shp)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
   ∃ l, x.Faults u l v
 

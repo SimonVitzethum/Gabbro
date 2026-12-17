@@ -163,22 +163,22 @@ theorem inputAt_recv {x : Execution} {outside : Ctx → Bool} {i c : Nat} {m : M
 theorem not_inputAt_of_ne {x : Execution} {outside : Ctx → Bool} {i : Nat} {e : Ev}
     (hi : x.event i = some e)
     (h1 : ∀ c m, e ≠ .recv c m) (h2 : ∀ c v, e ≠ .clockRead c v)
-    (h3 : ∀ c base size gen owner label kind purpose dur ly,
-      e ≠ .alloc c base size gen owner label kind purpose dur ly)
+    (h3 : ∀ c base size gen owner label kind purpose dur ly shp,
+      e ≠ .alloc c base size gen owner label kind purpose dur ly shp)
     (h4 : ∀ c size label kind purpose dur ly ex,
       e ≠ .allocFail c size label kind purpose dur ly ex)
     (h5 : ∀ c, ¬ e.GivesTo c) (h6 : ∀ j, ¬ e.ReadsFrom j) :
     ¬ x.InputAt outside i := by
   intro h
   rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, base, size, gen, owner, label, kind, purpose,
-      dur, ly, he⟩ | ⟨c, size, label, kind, purpose, dur, ly, ex, he⟩ |
+      dur, ly, shp, he⟩ | ⟨c, size, label, kind, purpose, dur, ly, ex, he⟩ |
     ⟨e0, he, -, c0, hg⟩ | ⟨e0, j, he, hr, -⟩
   · rw [hi] at he
     exact (h1 c m (Option.some.inj he)).elim
   · rw [hi] at he
     exact (h2 c v (Option.some.inj he)).elim
   · rw [hi] at he
-    exact (h3 c base size gen owner label kind purpose dur ly (Option.some.inj he)).elim
+    exact (h3 c base size gen owner label kind purpose dur ly shp (Option.some.inj he)).elim
   · rw [hi] at he
     exact (h4 c size label kind purpose dur ly ex (Option.some.inj he)).elim
   · rw [hi] at he

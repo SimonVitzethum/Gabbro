@@ -27,7 +27,7 @@ theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed
     (hHb : Hb x 0 3) (hwaitEv : x.event 0 = some (.lockWait 0 0))
     (hnoAlloc : ∀ {k c base size gen owner label purpose du : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
-      x.event k = some (.alloc c base size gen owner label kind purpose du ly) →
+      x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
       False)
     (hnoAccess : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       x.event k = some (.access hh e a d) → False)
@@ -143,7 +143,7 @@ theorem rB8_decls : DeclsWellFormed rB8 := by
 
 theorem rB8_wellFormed : WellFormedText rB8 := by
   refine Gabbro.Core.Goal.M1.RefNamed.wellFormedText_printTextOf
-    rB8_declPrintable rB8_textOk rB8_ne rB8_decls ?_ ?_
+    rB8_declPrintable rB8_textOk rB8_ne rB8_decls (by rfl) ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB8S, List.mem_singleton] at hs
@@ -250,7 +250,7 @@ theorem k3m1_nv230_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inl rfl))
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsLockB8[i]? = some (.alloc c b s g o l kd p du ly) → False := by
+      evsLockB8[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
     intro i c b s g o l p du kd ly hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>
@@ -397,7 +397,7 @@ theorem k3m1_nv230_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => hnoPreempt hi)
       (fun i c m hi => (hnoRecv hi).elim)
       (fun i hh e a d hi _ => (hnoAccess hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨rB8, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB8_wellFormed, hrowsH, xLockB8, hexecs, ?_⟩

@@ -12,13 +12,13 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal.M1.RefAB
 
 /-- The events of context `1` in the erasure-ordered execution. -/
-theorem heventsErase1 : xEraseB12.EventsOf 1 (idxFrom 13 [eraseEvB12, tickEvB11, touchEvB11]) := by
+theorem heventsErase1 : xEraseB12.EventsOf 1 (idxFrom 15 [eraseEvB12, tickEvB11, touchEvB11]) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
     have hc := evsEraseB12_cases hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
@@ -28,6 +28,12 @@ theorem heventsErase1 : xEraseB12.EventsOf 1 (idxFrom 13 [eraseEvB12, tickEvB11,
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [allocEv16, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
@@ -65,10 +71,10 @@ theorem heventsErase1 : xEraseB12.EventsOf 1 (idxFrom 13 [eraseEvB12, tickEvB11,
     obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
     have hevm : e ∈ [eraseEvB12, tickEvB11, touchEvB11] := List.mem_of_getElem? hj
     refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-    · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+    · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN] ++ [storeEvB12, tickEvN, touchEvN] ++
-        [eraseEvB12, tickEvB11, touchEvB11])[13 + j]? = some e
-      have hbound : 13 ≤ 13 + j := by omega
+        [eraseEvB12, tickEvB11, touchEvB11])[15 + j]? = some e
+      have hbound : 15 ≤ 15 + j := by omega
       rw [List.getElem?_append_right hbound]
       simpa only [List.length_append, List.length_cons, List.length_nil,
         Nat.add_sub_cancel_left] using hj

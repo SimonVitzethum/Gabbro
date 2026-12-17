@@ -16,7 +16,7 @@ open Gabbro.Core.Goal
 theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 96)
+    (hpc : (u.ctl 0).pc = pBigBase + 135)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -25,10 +25,10 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[96]? = some (.lock 0 0) := by
-    rw [pBigS_lock (show (0 : Nat) < 3 by omega)]
+  have hs : pBigS[135]? = some (.lock 0 0) := by
+    rw [pBigS_lock (show (0 : Nat) < 2 by omega)]
     rfl
-  have hi : (elaborateText p_big).instr (pBigBase + 96) = some (.lock 0 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 135) = some (.lock 0 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -49,7 +49,7 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           omega
         refine ⟨?_, ?_⟩
         · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-          refine pBigPhase_intro (q := pBigBase + 97) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+          refine pBigPhase_intro (q := pBigBase + 136) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
           · exact hpcnew.trans (by omega)
           · exact ended_convert hu.ended (by omega) (by omega)
           · refine ⟨by omega, by omega, ?_⟩
@@ -75,8 +75,8 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
           · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
             fun _ => Or.inr ⟨rfl, Or.inl ⟨rfl,
-              htnext, rfl⟩⟩, fun h => absurd h (by omega),
-            fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+              htnext, rfl⟩⟩, fun _ => rfl,
+            fun _ => rfl, fun h => absurd h (by omega)⟩
         · intro st hst
           simp only [Option.some.injEq] at hst
           subst hst
@@ -108,7 +108,7 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           Nat.le_refl _
         refine ⟨?_, ?_⟩
         · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-          refine pBigPhase_intro (q := pBigBase + 96) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+          refine pBigPhase_intro (q := pBigBase + 135) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
           · exact hpc
           · exact ended_convert hu.ended (by omega) (by omega)
           · refine ⟨by omega, by omega, ?_⟩
@@ -170,112 +170,11 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         rw [hticket] at hwait
         cases hwait
   · omega
-/-- Act classification at program counter `100` of `p_big`: the second lock. -/
-theorem act_lock100 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
-    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
-    {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 97)
-    (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
-    (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
-    PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
-      u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
-    (∀ st, r = some st → PBigForm u.ref st) := by
-  subst hc0
-  rw [pBig_code_eq hM] at hinstr hexec
-  rw [hpc] at hinstr
-  have hs : pBigS[97]? = some (.lock 0 0) := by
-    rw [pBigS_lock (show (1 : Nat) < 3 by omega)]
-    simp only [pBigLockSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 97) = some (.lock 0 0) := by
-    have hh := pBig_instr_at hM hs
-    simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
-    exact hh
-  rw [hi] at hinstr
-  simp only [Option.some.injEq] at hinstr
-  subst hinstr
-  have ht100 := hu.ticketLocks.2.2.1 (Or.inr hpc)
-  rcases ht100 with ⟨h99eq, -⟩ | ⟨-, htix⟩
-  · omega
-  cases hexec with
-  | lock lk rank hlocks htix2 =>
-    exfalso
-    rcases htix with ⟨-, -, htlocks⟩ | ⟨-, -, htlocks⟩
-    · rw [htlocks] at hlocks
-      cases hlocks
-    · rw [htlocks] at hlocks
-      cases hlocks
-  | lockWait lk rank hwait =>
-    rcases htix with ⟨hticket, htnext, htlocks⟩ | ⟨hticket, -, -⟩
-    · have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc :=
-        Nat.le_refl _
-      refine ⟨?_, ?_⟩
-      · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-        refine pBigPhase_intro (q := pBigBase + 97) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-        · exact hpc
-        · exact ended_convert hu.ended (by omega) (by omega)
-        · refine ⟨by omega, by omega, ?_⟩
-          intro c' hc'
-          exact pcRange_other hu hc'
-        · exact dom_convert hu.dom (by omega) (by omega)
-        · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
-            fun h => absurd h (by omega)⟩
-        · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-            fun h => absurd h (by omega)⟩
-        · exact fun h => absurd h (by omega)
-        · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-            fun h => absurd h (by omega), fun h => absurd h (by omega),
-            fun h => absurd h (by omega)⟩
-        · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-            fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-        · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-        · exact fun h => absurd h (by omega)
-        · exact fun _ => hu.askedCount (by omega)
-        · exact fun h => absurd h (by omega)
-        · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
-        · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
-        · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
-        · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-            fun _ => Or.inr ⟨rfl, Or.inr ⟨by
-              show some (u.ref.nextTicket 0) = some (u.ref.serving 0)
-              rw [htnext], by
-              show u.ref.nextTicket 0 + 1 = u.ref.serving 0 + 1
-              rw [htnext], htlocks⟩⟩,
-            fun h => absurd h (by omega), fun h => absurd h (by omega),
-            fun h => absurd h (by omega)⟩
-      · intro st hst
-        simp only [Option.some.injEq] at hst
-        subst hst
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
-        exact Or.inl rfl
-    · exfalso
-      rw [hticket] at hwait
-      cases hwait
 /-- Act classification at program counter `101` of `p_big`: the unlock. -/
 theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 98)
+    (hpc : (u.ctl 0).pc = pBigBase + 136)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -284,10 +183,10 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[98]? = some (.unlock 0) := by
-    rw [pBigS_lock (show (2 : Nat) < 3 by omega)]
+  have hs : pBigS[136]? = some (.unlock 0) := by
+    rw [pBigS_lock (show (1 : Nat) < 2 by omega)]
     simp only [pBigLockSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 98) = some (.unlock 0) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 136) = some (.unlock 0) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -300,7 +199,7 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
   · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := pBigBase + 99) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 137) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -365,7 +264,7 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
 theorem act_lock {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : pBigBase + 96 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 98)
+    (hpc : pBigBase + 135 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 136)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -379,10 +278,6 @@ theorem act_lock {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u 
       rw [h]
       exact hinstr
     exact act_lock99 hM hu rfl h hinstr' hexec
-  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
-      rw [h]
-      exact hinstr
-    exact act_lock100 hM hu rfl h hinstr' hexec
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr

@@ -317,7 +317,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             have h1 : (Decl.ofText p_ends).outside c = true := hout.1
             rw [ends_decl_outside] at h1
             cases h1
-        | alloc c base size label kind purpose dur layout exec =>
+        | alloc c base size label kind purpose dur layout exec shp =>
           cases hCStep with
           | env hfin hout =>
             have h1 : (Decl.ofText p_ends).outside c = true := hout.1

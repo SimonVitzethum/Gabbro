@@ -81,7 +81,7 @@ theorem cellsApart_mark {cells : Loc → Option Cell} {loc : Loc} {x : Cell} (hs
 theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : memorySafeAt s r) :
     CellsApart (r.apply s).cells := by
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     intro b b' cell cell' hb hb' hne hf hf'
     simp only [Step.apply, upd] at hb hb'
     split at hb <;> split at hb'
@@ -95,7 +95,7 @@ theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : m
       subst h2
       exact hm.1 b cell hb hf
     · exact hs _ _ cell cell' hb hb' hne hf hf'
-  | free c via dur =>
+  | free c via dur shp =>
     intro b b' cell cell' hb hb' hne hf hf'
     simp only [Step.apply, upd] at hb hb'
     split at hb
@@ -145,7 +145,7 @@ theorem cells_ok_step {s : State} {r : Step} (hm : memorySafeAt s r)
     ∀ b cell, (r.apply s).cells b = some cell → 0 < cell.size ∧ b + cell.size ≤ 2 ^ 64 := by
   intro b cell hb
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     obtain ⟨_, _, _, hpos, hbnd, _, _⟩ := hm
     simp only [Step.apply, upd] at hb
     by_cases hbeq : b = base
@@ -155,7 +155,7 @@ theorem cells_ok_step {s : State} {r : Step} (hm : memorySafeAt s r)
       exact ⟨hpos, hbnd⟩
     · rw [if_neg hbeq] at hb
       exact hs b cell hb
-  | free c via dur =>
+  | free c via dur shp =>
     simp only [Step.apply, upd] at hb
     by_cases hbeq : b = via.loc
     · rw [if_pos hbeq] at hb

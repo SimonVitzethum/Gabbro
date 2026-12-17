@@ -21,9 +21,9 @@ variable {dR : Option (Nat × Nat)}
     extent, label, kind and purpose. -/
 theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom dR).after (run.take n)).cells base = some cell →
-      ∃ a c' du, a < n ∧
+      ∃ a c' du shp, a < n ∧
         (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen cell.owner cell.label
-          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout) := by
+          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
   intro n
   induction n with
   | zero =>
@@ -36,30 +36,30 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
     have hold : ∀ cell', ((State.empty dom dR).after (run.take n)).cells base = some cell' → cell'.size = cell.size →
         cell'.gen = cell.gen → cell'.label = cell.label → cell'.layout = cell.layout → cell'.kind = cell.kind →
         cell'.purpose = cell.purpose → cell'.exec = cell.exec → cell'.owner = cell.owner →
-        ∃ a c' du, a < n + 1 ∧
+        ∃ a c' du shp, a < n + 1 ∧
           (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen cell.owner cell.label
-            (toCellKind cell.kind cell.exec) cell.purpose du cell.layout) := by
+            (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
       intro cell' hc hs hg hl hly hk hp hx ho
-      obtain ⟨a, c', du, ha, he⟩ := ih (by omega) base cell' hc
+      obtain ⟨a, c', du, shp, ha, he⟩ := ih (by omega) base cell' hc
       rw [hs, hg, hl, hly, hk, hp, hx, ho] at he
-      exact ⟨a, c', du, by omega, he⟩
+      exact ⟨a, c', du, shp, by omega, he⟩
     cases ht : touchesCells run[n] with
     | false =>
       rw [apply_cells_other _ _ ht] at h
       exact hold cell h rfl rfl rfl rfl rfl rfl rfl rfl
     | true =>
       cases hr : run[n] with
-      | alloc c b size label kind purpose dur layout exec =>
+      | alloc c b size label kind purpose dur layout exec shp =>
         rw [hr, apply_alloc_cells] at h
         split at h
         · next hb =>
           subst hb
           cases h
-          refine ⟨n, c, dur, by omega, ?_⟩
+          refine ⟨n, c, dur, shp, by omega, ?_⟩
           rw [readRun_get _ run n hnl, hr]
           rfl
         · exact hold cell h rfl rfl rfl rfl rfl rfl rfl rfl
-      | free c via dur =>
+      | free c via dur shp =>
         rw [hr, apply_free_cells] at h
         split at h
         · next hb =>
@@ -114,11 +114,11 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
     extent and label. -/
 theorem cells_created (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom dR).after (run.take n)).cells base = some cell →
-      ∃ a c' o k p du, a < n ∧
-        (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout) := by
+      ∃ a c' o k p du shp, a < n ∧
+        (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout shp) := by
   intro n hn base cell h
-  obtain ⟨a, c', du, ha, he⟩ := cells_created_kind dom run n hn base cell h
-  exact ⟨a, c', cell.owner, _, _, du, ha, he⟩
+  obtain ⟨a, c', du, shp, ha, he⟩ := cells_created_kind dom run n hn base cell h
+  exact ⟨a, c', cell.owner, _, _, du, shp, ha, he⟩
 
 /-- A step that touches no cell table reads to an event that records no cell change. -/
 theorem cellsStep_readStep_other {s : State} {pre : List Ev} {r : Step} (hr : touchesCells r = false)
@@ -149,13 +149,13 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
     rw [after_succ _ run hnl]
     by_cases ht : touchesCells run[n] = true
     · cases hr : run[n] with
-      | alloc c b0 size label kind purpose dur layout exec =>
+      | alloc c b0 size label kind purpose dur layout exec shp =>
         rw [apply_alloc_cells]
         by_cases hb : b = b0
         · subst hb
           simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
         · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
-      | free c via dur =>
+      | free c via dur shp =>
         rw [apply_free_cells]
         by_cases hb : b = via.loc
         · subst hb
@@ -196,17 +196,17 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     (hg : cap.gen = cell.gen) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CellLabel (toHandle cap)
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
-  obtain ⟨a, c', o, k, p, du, _, he⟩ := cells_created dom run n hn cap.loc cell hc
+  obtain ⟨a, c', o, k, p, du, shp, _, he⟩ := cells_created dom run n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
     unfold cellLabel
     rw [hc]
     rfl
   rw [hl]
-  refine Or.inl ⟨a, cell.size, o, k, p, c', du, cell.layout, ?_⟩
+  refine Or.inl ⟨a, cell.size, o, k, p, c', du, cell.layout, shp, ?_⟩
   show (readRun (State.empty dom dR) [] run)[a]? = _
   rw [he]
-  show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout) =
-    some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout)
+  show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
+    some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout shp)
   rw [hg]
 
 end Gabbro.Core.AB

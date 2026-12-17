@@ -38,7 +38,7 @@ theorem evsCrypto4_cases {i : Nat} {e : Ev} (h : evsCrypto4[i]? = some e) :
 /-- No allocation stands in the crypto list. -/
 theorem evsCrypto4_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsCrypto4[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsCrypto4[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsCrypto4_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [cryptoEv4, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -201,7 +201,7 @@ theorem k3m1_nv230_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsCrypto4_no_preempt hi)
       (fun i c m hi => (evsCrypto4_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsCrypto4_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsCrypto4_no_alloc hi).elim)
   refine ⟨r4, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r4_wellFormed, hrowsH, xCrypto4, hexecs, ?_⟩

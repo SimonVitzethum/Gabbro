@@ -88,7 +88,7 @@ theorem sjBad_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
     rfl, fun i c m hi => (evsSjBad_no_recv hi).elim,
     fun i hh e a d hi => (evsSjBad_no_access hi).elim,
     fun i l v hi => (evsSjBad_no_fault hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (evsSjBad_no_alloc hi).elim⟩
   · intro c
     by_cases hc0 : c = 0

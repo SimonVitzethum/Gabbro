@@ -23,7 +23,7 @@ theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B =
     ∀ b cell, (r.apply s).cells b = some cell → b < B ∧ cell.size ≤ 1 := by
   intro b cell hb
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     simp only [Step.allocBelow, Bool.and_eq_true] at hr
     simp only [Step.apply, upd] at hb
     split at hb
@@ -32,7 +32,7 @@ theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B =
       subst h
       exact ⟨Nat.le_of_ble_eq_true hr.1, Nat.le_of_ble_eq_true hr.2⟩
     · exact hs b cell hb
-  | free c via dur =>
+  | free c via dur shp =>
     simp only [Step.apply, upd] at hb
     split at hb
     · next h =>
@@ -98,7 +98,7 @@ theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.
 /-- A one-word allocation at `B` after a run whose allocations lie below `B` is memory-safe. -/
 theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true) (hB : B + 1 ≤ 2 ^ 64)
     {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} :
-    memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false) := by
+    memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false 0) := by
   have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h)
   refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, fun h => (by cases h), by omega, hB, secretLayout_pos, fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
   · have h1 := hinv b cell h

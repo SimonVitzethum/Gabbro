@@ -35,17 +35,17 @@ theorem big_call_facts : ∀ p ∈ bigCallTable,
       show (bigTemplate[bigOffCryptoWrap + 3]?).map Prod.fst = some S.SInstr.syscall
       rw [big_slice_cryptoWrap 3 (by omega)]; rfl⟩
   · exact ⟨by
-      show bigTemplate[bigOffCryptoWrap + 19]? = some (S.SInstr.movRI .rax 2, none)
-      rw [big_slice_cryptoWrap 19 (by omega)]; rfl,
+      show bigTemplate[bigOffCryptoWrap + 18]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_cryptoWrap 18 (by omega)]; rfl,
     by
-      show (bigTemplate[bigOffCryptoWrap + 20]?).map Prod.fst = some S.SInstr.syscall
-      rw [big_slice_cryptoWrap 20 (by omega)]; rfl⟩
+      show (bigTemplate[bigOffCryptoWrap + 19]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_cryptoWrap 19 (by omega)]; rfl⟩
   · exact ⟨by
-      show bigTemplate[bigOffCryptoWrap + 36]? = some (S.SInstr.movRI .rax 2, none)
-      rw [big_slice_cryptoWrap 36 (by omega)]; rfl,
+      show bigTemplate[bigOffCryptoWrap + 34]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_cryptoWrap 34 (by omega)]; rfl,
     by
-      show (bigTemplate[bigOffCryptoWrap + 37]?).map Prod.fst = some S.SInstr.syscall
-      rw [big_slice_cryptoWrap 37 (by omega)]; rfl⟩
+      show (bigTemplate[bigOffCryptoWrap + 35]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_cryptoWrap 35 (by omega)]; rfl⟩
   · exact ⟨by
       show bigTemplate[bigOffAllocFree1 + 2]? = some (S.SInstr.movRI .rax 2, none)
       rw [big_slice_allocFree1 2 (by omega)]; rfl,
@@ -125,23 +125,23 @@ theorem big_call_facts : ∀ p ∈ bigCallTable,
       show (bigTemplate[bigOffCtEq + 3]?).map Prod.fst = some S.SInstr.syscall
       rw [big_slice_ctEq 3 (by omega)]; rfl⟩
   · exact ⟨by
-      show bigTemplate[bigOffCtEq + 18]? = some (S.SInstr.movRI .rax 2, none)
-      rw [big_slice_ctEq 18 (by omega)]; rfl,
+      show bigTemplate[bigOffCtEq + 17]? = some (S.SInstr.movRI .rax 2, none)
+      rw [big_slice_ctEq 17 (by omega)]; rfl,
     by
-      show (bigTemplate[bigOffCtEq + 19]?).map Prod.fst = some S.SInstr.syscall
-      rw [big_slice_ctEq 19 (by omega)]; rfl⟩
+      show (bigTemplate[bigOffCtEq + 18]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_ctEq 18 (by omega)]; rfl⟩
   · exact ⟨by
-      show bigTemplate[bigOffRevoke + 22]? = some (S.SInstr.movRI .rax 7, none)
-      rw [big_slice_revoke 22 (by omega)]; rfl,
+      show bigTemplate[bigOffRevoke + 20]? = some (S.SInstr.movRI .rax 7, none)
+      rw [big_slice_revoke 20 (by omega)]; rfl,
     by
-      show (bigTemplate[bigOffRevoke + 23]?).map Prod.fst = some S.SInstr.syscall
-      rw [big_slice_revoke 23 (by omega)]; rfl⟩
+      show (bigTemplate[bigOffRevoke + 21]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_revoke 21 (by omega)]; rfl⟩
   · exact ⟨by
-      show bigTemplate[bigOffShare + 23]? = some (S.SInstr.movRI .rax 7, none)
-      rw [big_slice_share 23 (by omega)]; rfl,
+      show bigTemplate[bigOffShare + 20]? = some (S.SInstr.movRI .rax 7, none)
+      rw [big_slice_share 20 (by omega)]; rfl,
     by
-      show (bigTemplate[bigOffShare + 24]?).map Prod.fst = some S.SInstr.syscall
-      rw [big_slice_share 24 (by omega)]; rfl⟩
+      show (bigTemplate[bigOffShare + 21]?).map Prod.fst = some S.SInstr.syscall
+      rw [big_slice_share 21 (by omega)]; rfl⟩
   · exact ⟨by
       show bigTemplate[bigOffReleased + 5]? = some (S.SInstr.movRI .rax 1, none)
       rw [big_slice_released 5 (by omega)]; rfl,
@@ -188,12 +188,12 @@ theorem big_syscall_at_branch {a : Nat} (h1 : bigOffBranch ≤ a) (h2 : a < bigO
 /-- Every system call of the `CryptoWrap` segment range is at its call site (the three map
     calls). -/
 theorem big_syscall_at_cryptoWrap {a : Nat} (h1 : bigOffCryptoWrap ≤ a)
-    (h2 : a < bigOffCryptoWrap + 56)
+    (h2 : a < bigOffCryptoWrap + 63)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffCryptoWrap + k := ⟨a - bigOffCryptoWrap, by omega⟩
   rw [big_slice_cryptoWrap k (by omega)] at h
-  have hk : k < 56 := by omega
+  have hk : k < 63 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail,
@@ -209,12 +209,12 @@ theorem big_syscall_at_cryptoWrap {a : Nat} (h1 : bigOffCryptoWrap ≤ a)
 
 /-- Every system call of the first `AllocFree` segment range is at its call site. -/
 theorem big_syscall_at_allocFree1 {a : Nat} (h1 : bigOffAllocFree1 ≤ a)
-    (h2 : a < bigOffAllocFree1 + 18)
+    (h2 : a < bigOffAllocFree1 + 20)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffAllocFree1 + k := ⟨a - bigOffAllocFree1, by omega⟩
   rw [big_slice_allocFree1 k (by omega)] at h
-  have hk : k < 18 := by omega
+  have hk : k < 20 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -230,12 +230,12 @@ theorem big_syscall_at_allocFree1 {a : Nat} (h1 : bigOffAllocFree1 ≤ a)
 
 /-- Every system call of the `AllocFail` segment range is at its call site. -/
 theorem big_syscall_at_allocFail {a : Nat} (h1 : bigOffAllocFail ≤ a)
-    (h2 : a < bigOffAllocFail + 5)
+    (h2 : a < bigOffAllocFail + 6)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffAllocFail + k := ⟨a - bigOffAllocFail, by omega⟩
   rw [big_slice_allocFail k (by omega)] at h
-  have hk : k < 5 := by omega
+  have hk : k < 6 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -291,12 +291,12 @@ theorem big_syscall_at_swap {a : Nat} (h1 : bigOffSwap ≤ a) (h2 : a < bigOffSw
 
 /-- Every system call of the second `AllocFree` segment range is at its call site. -/
 theorem big_syscall_at_allocFree2 {a : Nat} (h1 : bigOffAllocFree2 ≤ a)
-    (h2 : a < bigOffAllocFree2 + 18)
+    (h2 : a < bigOffAllocFree2 + 20)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffAllocFree2 + k := ⟨a - bigOffAllocFree2, by omega⟩
   rw [big_slice_allocFree2 k (by omega)] at h
-  have hk : k < 18 := by omega
+  have hk : k < 20 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -312,12 +312,12 @@ theorem big_syscall_at_allocFree2 {a : Nat} (h1 : bigOffAllocFree2 ≤ a)
 
 /-- Every system call of the `Quarantine` segment range is at its call site. -/
 theorem big_syscall_at_quarantine {a : Nat} (h1 : bigOffQuarantine ≤ a)
-    (h2 : a < bigOffQuarantine + 21)
+    (h2 : a < bigOffQuarantine + 22)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffQuarantine + k := ⟨a - bigOffQuarantine, by omega⟩
   rw [big_slice_quarantine k (by omega)] at h
-  have hk : k < 21 := by omega
+  have hk : k < 22 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -332,12 +332,12 @@ theorem big_syscall_at_quarantine {a : Nat} (h1 : bigOffQuarantine ≤ a)
        done)
 
 /-- Every system call of the `Erase` segment range is at its call site. -/
-theorem big_syscall_at_erase {a : Nat} (h1 : bigOffErase ≤ a) (h2 : a < bigOffErase + 21)
+theorem big_syscall_at_erase {a : Nat} (h1 : bigOffErase ≤ a) (h2 : a < bigOffErase + 22)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffErase + k := ⟨a - bigOffErase, by omega⟩
   rw [big_slice_erase k (by omega)] at h
-  have hk : k < 21 := by omega
+  have hk : k < 22 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,
@@ -353,12 +353,12 @@ theorem big_syscall_at_erase {a : Nat} (h1 : bigOffErase ≤ a) (h2 : a < bigOff
 
 /-- Every system call of the `Persist` segment range is at its call site. -/
 theorem big_syscall_at_persist {a : Nat} (h1 : bigOffPersist ≤ a)
-    (h2 : a < bigOffPersist + 22)
+    (h2 : a < bigOffPersist + 23)
     (h : (bigTemplate[a]?).map Prod.fst = some S.SInstr.syscall) :
     ∃ n, (a, n) ∈ bigCallTable := by
   obtain ⟨k, rfl⟩ : ∃ k, a = bigOffPersist + k := ⟨a - bigOffPersist, by omega⟩
   rw [big_slice_persist k (by omega)] at h
-  have hk : k < 22 := by omega
+  have hk : k < 23 := by omega
   interval_cases k <;> first
     | (refine ⟨2, ?_⟩
        simp only [bigCallTable, bigOffBranch, bigOffCryptoWrap, bigOffAllocFree1, bigOffAllocFail, bigOffAccess,

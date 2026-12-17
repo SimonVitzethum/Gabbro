@@ -157,7 +157,7 @@ def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
     out takes its handles after its own. -/
 def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
-  | .free c' h _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .free c' h _ _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .grant c' d h _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
@@ -196,7 +196,7 @@ def Execution.ticketsAt (x : Execution) (i : Nat) : (Ctx → Nat → Option Nat)
 /-! What a read sees in a list of events: the newest update of a word that still holds. -/
 /-- The size of the cell an event allocates, if it allocates the cell of the handle `h`. -/
 def allocSize (h : Handle) : Ev → Option Nat
-  | .alloc _ base size gen _ _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
+  | .alloc _ base size gen _ _ _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
   | _ => none
 /-- The size of the cell of the handle `h`, from the allocation among the events read so far that created it. -/
 def cellSizeIn (evs : List Ev) (h : Handle) : Option Nat := evs.findSome? (allocSize h)
@@ -207,7 +207,7 @@ def coversIn (evs : List Ev) (h : Handle) (l : Nat) : Bool :=
   | none => false
 /-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
 def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
-  | some (.alloc _ base size _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
+  | some (.alloc _ base size _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
   | some (.erase _ h) => coversIn evs h l
   | _ => false
 /-- The event `e` is a fault of the word `l`. -/
@@ -280,7 +280,7 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
     List (Ctx × Nat × Nat × Bool) :=
   match x.event i with
   | some (.access _ e _ _) => if e.kind.writes then (e.ctx, e.loc, i, false) :: L else L
-  | some (.alloc c base size _ _ _ _ _ _ _) =>
+  | some (.alloc c base size _ _ _ _ _ _ _ _) =>
     if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
   | some (.erase c h) => ((List.range ((cellSizeIn (x.upTo i) h).getD 0)).map fun k => (c, h.base + k, i, false)) ++ L
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
@@ -422,8 +422,8 @@ an update that may still hold and sees none
     sequentially consistent write of its word or a write that does not happen before it (C11 §29.3). -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
-  freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂, a ≠ b →
-    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂)
+  freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂)
       →
       False
   readsFrom : ReadsFromReal x

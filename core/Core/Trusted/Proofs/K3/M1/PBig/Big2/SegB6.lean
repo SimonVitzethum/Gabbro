@@ -8,7 +8,7 @@ open Gabbro.Core.Goal
 theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
-    (hpc : (u.ctl 0).pc = pBigBase + 11)
+    (hpc : (u.ctl 0).pc = pBigBase + 17)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
     (hexec : Exec h u.ref c (((u.ctl c).atJoin (M.code p_big))) d tl i r l) :
     PBigInv ⟨Step.apply (applyOpt u.ref r) (.tick c d rd), upd u.ctl c l, upd u.uarch c w,
@@ -17,10 +17,10 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[11]? = some (.free (.num 2)) := by
-    rw [pBigS_cryptoWrap (show (7 : Nat) < 9 by omega)]
+  have hs : pBigS[17]? = some (.free (.num 2)) := by
+    rw [pBigS_cryptoWrap (show (13 : Nat) < 18 by omega)]
     simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 11) = some (.free 2) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 17) = some (.free 2) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -57,14 +57,14 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   obtain ⟨hheld3, cell32, hcell32, hlive3, hgen3⟩ := husable3
   have hcell33 : cell32 = cell3 := Option.some.inj (hcell32.symm.trans hcell3)
   rw [hcell33] at hcell32 hlive3 hgen3
-  have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+  have hcapnonce : CapLive u.ref ((u.ctl 0).cap 2) .nonce 0 := hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
   obtain ⟨husablen, hwriten, celln, hcelln, hkindn, hpurpn, hsizen⟩ := hcapnonce
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
       p_big)).cap 2) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := pBigBase + 12) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 18) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩

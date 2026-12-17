@@ -41,7 +41,7 @@ theorem pBig_access_formX {h : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event
 /-- The components of an allocation step in classified form at `p_big`. -/
 theorem pBig_alloc_formX {h : Hw} {s : State} {c : Ctx} {base size label : Nat} {kind : Kind}
     {purpose dur : Nat} {layout : Nat → Option (Nat × Nat)} {exec : Bool}
-    (hf : PBigFormX h s (.alloc c base size label kind purpose dur layout exec)) :
+    (hf : PBigFormX h s (.alloc c base size label kind purpose dur layout exec 0)) :
     c = 0 ∧ label = 0 ∧ exec = false ∧ (0 < size ∧ size ≤ 512) ∧
       (∀ off, off < size → layout off = some (0, 1)) ∧ base + size ≤ 2 ^ 64 ∧
       ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
@@ -145,7 +145,7 @@ theorem pBig_ctEq_formX {h : Hw} {s : State} {c : Ctx} {a b : Cap} {d : Nat}
 
 /-- The components of a freeing step in classified form at `p_big`. -/
 theorem pBig_free_formX {h : Hw} {s : State} {c : Ctx} {cap : Cap} {d : Nat}
-    (hf : PBigFormX h s (.free c cap d)) : c = 0 ∧ Usable s 0 cap ∧ cap.write = true := by
+    (hf : PBigFormX h s (.free c cap d 0)) : c = 0 ∧ Usable s 0 cap ∧ cap.write = true := by
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
       ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
       ⟨base, size, label, kind, purpose, dd', layout, exec, heq, -⟩ |

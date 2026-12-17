@@ -47,7 +47,7 @@ theorem rB10_textOk : ∀ s ∈ rB10S, StmtTextOk s := by
   · exact wordOk_numWord 1
 
 theorem rB10_wellFormed : WellFormedText rB10 :=
-  wellFormed_printNil rB10_textOk rB10_ne (fun t ht => by
+  wellFormed_printNil rB10_textOk rB10_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB10S, List.mem_singleton] at hs
     subst hs
@@ -122,7 +122,7 @@ theorem k3m1_nv230_j9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inr rfl))
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsAskB10[i]? = some (.alloc c b s g o l kd p du ly) → False := by
+      evsAskB10[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
     intro i c b s g o l p du kd ly hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>
@@ -289,7 +289,7 @@ theorem k3m1_nv230_j9 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hctx : e.ctx = 0 := (hnoAccessEv hi).2.2
         rw [hctx, hout0] at hout
         cases hout)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨rB10, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB10_wellFormed, hrowsH, xAskB10, hexecs, ?_⟩

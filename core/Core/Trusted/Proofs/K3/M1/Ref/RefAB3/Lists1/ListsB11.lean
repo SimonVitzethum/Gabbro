@@ -35,7 +35,7 @@ theorem rB3_textOk : ∀ s ∈ rB3S, StmtTextOk s := by
   exact stmtTextOk_grant_none
 
 theorem rB3_wellFormed : WellFormedText rB3 :=
-  wellFormed_printNil rB3_textOk rB3_ne (fun t ht => by
+  wellFormed_printNil rB3_textOk rB3_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB3S, List.mem_singleton] at hs
     subst hs
@@ -128,7 +128,7 @@ theorem rB4_textOk : ∀ s ∈ rB4S, StmtTextOk s := by
   exact stmtTextOk_erase
 
 theorem rB4_wellFormed : WellFormedText rB4 :=
-  wellFormed_printNil rB4_textOk rB4_ne (fun t ht => by
+  wellFormed_printNil rB4_textOk rB4_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [rB4S, List.mem_singleton] at hs
     subst hs
@@ -207,8 +207,8 @@ theorem k3m1_nv230_j26 {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem mem_no_alloc {evs : List Ev}
     (hclass : ∀ e ∈ evs, classifiedEv e = true)
     {i c b s g o l p du : Nat} {k : CellKind} {ly : Nat → Option (Nat × Nat)}
-    (hi : evs[i]? = some (.alloc c b s g o l k p du ly)) : False := by
-  have hm : (.alloc c b s g o l k p du ly) ∈ evs := List.mem_of_getElem? hi
+    (hi : evs[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
+  have hm : (.alloc c b s g o l k p du ly 0) ∈ evs := List.mem_of_getElem? hi
   have hc := hclass _ hm
   simp only [classifiedEv, Bool.false_eq_true] at hc
 

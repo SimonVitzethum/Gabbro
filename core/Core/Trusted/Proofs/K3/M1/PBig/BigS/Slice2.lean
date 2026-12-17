@@ -33,7 +33,7 @@ theorem big_slice_share (k : Nat) (hk : k < 25) :
   exact big_slice_flatten hpre (by rw [bigShareSegT_length]; exact hk)
 
 /-- Slice of the `CtEq` segment. -/
-theorem big_slice_ctEq (k : Nat) (hk : k < 65) :
+theorem big_slice_ctEq (k : Nat) (hk : k < 48) :
     bigTemplate[bigOffCtEq + k]? = (bigCtEqSegT bigOffCtEq)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -92,7 +92,7 @@ theorem big_slice_hash (k : Nat) (hk : k < 3) :
   exact big_slice_flatten hpre (by rw [bigHashSegT_length]; exact hk)
 
 /-- Slice of the `Mac` segment. -/
-theorem big_slice_mac (k : Nat) (hk : k < 21) :
+theorem big_slice_mac (k : Nat) (hk : k < 22) :
     bigTemplate[bigOffMac + k]? = (bigMacSegT bigOffMac)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,
@@ -136,7 +136,7 @@ theorem big_slice_fence (k : Nat) (hk : k < 1) :
   exact big_slice_flatten hpre (by rw [bigFenceSegT_length]; exact hk)
 
 /-- Slice of the `Lock` segment. -/
-theorem big_slice_lock (k : Nat) (hk : k < 3) :
+theorem big_slice_lock (k : Nat) (hk : k < 2) :
     bigTemplate[bigOffLock + k]? = (bigLockSegT bigOffLock)[k]? := by
   have hpre : ([bigBranchSegT bigOffBranch, bigCryptoWrapSegT bigOffCryptoWrap, bigAllocFreeSegT bigOffAllocFree1,
       bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess,

@@ -70,9 +70,9 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     intro i hh e a d hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly,
-      (recvMap φ x).event i ≠ some (.alloc c base size gen owner label kind purpose dur ly) := by
-    intro i c base size gen owner label kind purpose dur ly hi
+  have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly shp,
+      (recvMap φ x).event i ≠ some (.alloc c base size gen owner label kind purpose dur ly shp) := by
+    intro i c base size gen owner label kind purpose dur ly shp hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_lockAcquire : ∀ i c l r, (recvMap φ x).event i ≠ some (.lockAcquire c l r) := by
@@ -92,12 +92,12 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨fun a b s g o l kk pp hh => ?_, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2
       hh1 hh2 _ _ _ => ?_⟩
-    · obtain ⟨c, dur, ly, ha⟩ := hh
-      exact (hno_alloc a c _ s g o l kk pp dur ly ha).elim
-    · obtain ⟨c, dur, ly, ha⟩ := hh1
-      exact (hno_alloc a c _ s1 g1 o1 l1 k1 p1 dur ly ha).elim
-  · intro a b c1 c2 base s1 s2 g o1 o2 l1 l2 k1 k2 p1 p2 d1 d2 y1 y2 _ ha hb
-    exact (hno_alloc a c1 base s1 g o1 l1 k1 p1 d1 y1 ha).elim
+    · obtain ⟨c, dur, ly, _, ha⟩ := hh
+      exact (hno_alloc a c _ s g o l kk pp dur ly _ ha).elim
+    · obtain ⟨c, dur, ly, _, ha⟩ := hh1
+      exact (hno_alloc a c _ s1 g1 o1 l1 k1 p1 dur ly _ ha).elim
+  · intro a b c1 c2 base s1 s2 g o1 o2 l1 l2 k1 k2 p1 p2 d1 d2 y1 y2 q1 q2 _ ha hb
+    exact (hno_alloc a c1 base s1 g o1 l1 k1 p1 d1 y1 _ ha).elim
   · intro j hh e a d i hi
     exact (hno_access j hh e a d hi).elim
   · intro j hh e a d w hi
@@ -302,8 +302,8 @@ theorem execsB_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     exact haccess i hh e a d ((hnr (fun c m hc => by cases hc)).mp hi) hout'
   · intro i l v hi
     exact hfault i l v ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro i c base size gen owner label kind purpose dur ly hi hout'
-    exact halloc i c base size gen owner label kind purpose dur ly
+  · intro i c base size gen owner label kind purpose dur ly shp hi hout'
+    exact halloc i c base size gen owner label kind purpose dur ly shp
       ((hnr (fun c0 m hc => by cases hc)).mp hi) hout'
 
 end Gabbro.Core.Goal.M1.FamB

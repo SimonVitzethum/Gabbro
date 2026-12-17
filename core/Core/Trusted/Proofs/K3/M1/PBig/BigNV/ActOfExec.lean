@@ -19,7 +19,7 @@ open Gabbro.Core.Goal
     execution's control. -/
 theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     (hpw : h.pageWords = 512) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PBigInv u) (hpc109 : (u.ctl 0).pc ≠ pBigBase + 109)
+    {u : CSys} (hu : PBigInv u) (hended0 : u.ref.ended 0 = false)
     {i : Instr} {r : Option Step} {l : Ctl}
     (hinstr : (M.code p_big).instr (u.ctl 0).pc = some i)
     (hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big))
@@ -30,11 +30,14 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
         (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) i (touchOf (u.ctl 0) l i))
-        i.readsArrival)) v ∧ PBigInv v ∧ (v.ctl 0).pc = l.pc := by
+        i.readsArrival)) v ∧ PBigInv v ∧ (v.ctl 0).pc = l.pc ∧
+      v.ctl 0 = upd u.ctl 0 l 0 ∧
+      v.ref = Step.apply (applyOpt u.ref r)
+        (.tick 0 (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
+          i.readsArrival) := by
   have hstarted0 : u.ref.started 0 = true := by
     rw [hu.started 0]
     rfl
-  have hended0 : u.ref.ended 0 = false := hu.ended.2.1 hpc109
   have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1 0
   have hfin : ¬ CodeFinal (M.decl p_big) u := by
     intro hfin
@@ -58,7 +61,7 @@ theorem pBig_act_of_exec {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     CStep.act hfin hout0 hstarted0 hended0 hinstr hexec
   have hpw' : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512 :=
     ⟨⟨9, by omega⟩, by omega⟩
-  refine ⟨_, hstep, ?_, rfl⟩
+  refine ⟨_, hstep, ?_, rfl, rfl, rfl⟩
   obtain ⟨hinv, -, -⟩ := cstep_pBig_class hM hc hf hpw' hu hstep
   exact hinv
 

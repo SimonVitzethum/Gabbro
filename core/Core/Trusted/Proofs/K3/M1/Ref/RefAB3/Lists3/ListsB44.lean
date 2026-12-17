@@ -13,8 +13,8 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-!
   The `RaceFree` refutation (index `4`) on `rB14`: contexts `0`
-  and `1` both store the same word non-atomically, at `10` and
-  `13`, unordered.
+  and `1` both store the same word non-atomically, at `12` and
+  `15`, unordered.
 -/
 
 /-- No other context has events in the race execution. -/
@@ -25,7 +25,7 @@ theorem heventsRaceOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
     have hc := evsRaceB14_cases hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · simp only [tickEvN, Ev.ctx] at hctx
         exact absurd hctx.symm hc0
@@ -38,6 +38,14 @@ theorem heventsRaceOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
       · simp only [allocEv16, Ev.ctx] at hctx
         exact absurd hctx.symm hc0
       · simp only [allocEv16, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · simp only [tickEvN, Ev.ctx] at hctx
         exact absurd hctx.symm hc0
@@ -93,7 +101,7 @@ theorem heventsRaceOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
   · intro p hp
     exact (List.not_mem_nil hp).elim
 
-/-- NV:230 index `4` (`RaceFree`): the stores at `10` and `13` write
+/-- NV:230 index `4` (`RaceFree`): the stores at `12` and `15` write
     the same word from different contexts, both non-atomically,
     and are unordered. -/
 theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -146,12 +154,12 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact ⟨h1, by omega, by omega⟩)
       (fun hi => raceB14_accessEv hi)
   have hthread0 : Thread xRaceB14 (M.code rB14) h 0 (TCtl.init (M.code rB14) 0)
-      ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+      ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN]) ++
-        (idxFrom 10 [storeEvB14C0, tickEvN, touchEvN])) :=
+        (idxFrom 12 [storeEvB14C0, tickEvN, touchEvN])) :=
     threadRaceB14_0 hE hdur htouch tcell
   have hthread1 : Thread xRaceB14 (M.code rB14) h 1 (TCtl.init (M.code rB14) 1)
-      (idxFrom 13 [storeEvB14, tickEvB11, touchEvB11]) :=
+      (idxFrom 15 [storeEvB14, tickEvB11, touchEvB11]) :=
     threadRaceB14_1 hE hdur htouch tcell
   have hexecs : M.execsB rB14 h xRaceB14 := by
     refine ⟨⟨ofList_wellFormed_any, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
@@ -174,8 +182,8 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
       by_cases hc0 : c = 0
       · subst hc0
         refine ⟨(idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN,
-            touchEvN, spawnEvB11, tickEvN, touchEvN]) ++
-          (idxFrom 10 [storeEvB14C0, tickEvN, touchEvN]), heventsRace0, ?_, ?_⟩
+            touchEvN, tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN]) ++
+          (idxFrom 12 [storeEvB14C0, tickEvN, touchEvN]), heventsRace0, ?_, ?_⟩
         · intro _
           refine ⟨hthread0, fun hne => absurd rfl hne, ?_, ?_⟩
           · intro j c₀ hs hj
@@ -187,7 +195,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
           cases hout
       · by_cases hc1 : c = 1
         · subst hc1
-          refine ⟨idxFrom 13 [storeEvB14, tickEvB11, touchEvB11], heventsRace1, ?_, ?_⟩
+          refine ⟨idxFrom 15 [storeEvB14, tickEvB11, touchEvB11], heventsRace1, ?_, ?_⟩
           · intro _
             refine ⟨hthread1, ?_, ?_, ?_⟩
             · intro _ p hp _
@@ -197,7 +205,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
               · have he : e = storeEvB14 := by
                   simpa only [List.getElem?_cons_zero, Option.some.injEq] using hj.symm
                 subst he
-                refine ⟨7, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
+                refine ⟨9, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
                   ⟨0, 1, 0, storeEvB14, by omega, rfl, rfl, rfl, rfl⟩))), ?_⟩
                 rintro ⟨k, hk, -, -⟩
                 exact (raceB14_no_crash hk).elim
@@ -205,7 +213,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   simpa only [List.getElem?_cons_succ, List.getElem?_cons_zero,
                     Option.some.injEq] using hj.symm
                 subst he
-                refine ⟨7, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
+                refine ⟨9, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
                   ⟨0, 1, 0, tickEvB11, by omega, rfl, rfl, rfl, rfl⟩))), ?_⟩
                 rintro ⟨k, hk, -, -⟩
                 exact (raceB14_no_crash hk).elim
@@ -213,7 +221,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   simpa only [List.getElem?_cons_succ, List.getElem?_cons_zero,
                     Option.some.injEq] using hj.symm
                 subst he
-                refine ⟨7, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
+                refine ⟨9, 0, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inl
                   ⟨0, 1, 0, touchEvB11, by omega, rfl, rfl, rfl, rfl⟩))), ?_⟩
                 rintro ⟨k, hk, -, -⟩
                 exact (raceB14_no_crash hk).elim
@@ -243,10 +251,12 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hc := evsRaceB14_cases hi
         rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
           ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
         · simp only [tickEvN, reduceCtorEq] at hcase
         · simp only [touchEvN, reduceCtorEq] at hcase
         · simp only [allocEv16, reduceCtorEq] at hcase
+        · simp only [tickEvN, reduceCtorEq] at hcase
+        · simp only [touchEvN, reduceCtorEq] at hcase
         · simp only [tickEvN, reduceCtorEq] at hcase
         · simp only [touchEvN, reduceCtorEq] at hcase
         · simp only [tickEvN, reduceCtorEq] at hcase
@@ -268,17 +278,19 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
       cases hout
     · intro i l v hi
       exact (raceB14_no_fault hi).elim
-    · intro i c base size gen owner label kind purpose du ly hi hout
+    · intro i c base size gen owner label kind purpose du ly shp hi hout
       have hc := evsRaceB14_cases hi
       rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
         ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+        ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [allocEv16, Ev.alloc.injEq] at hcase
         obtain ⟨rfl, -⟩ := hcase
         rw [houtall 0] at hout
         cases hout
+      · simp only [tickEvN, reduceCtorEq] at hcase
+      · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
@@ -296,7 +308,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rB14_wellFormed, hrowsH, xRaceB14, hexecs, ?_⟩
   intro hg
   have h4 : RaceFree xRaceB14 := hg
-  have hcon := h4 10 13 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
+  have hcon := h4 12 15 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 1 <<< 64⟩ none 1
     noHandle ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1 rfl rfl (by
       intro h
       change (0 : Nat) = 1 at h

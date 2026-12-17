@@ -23,7 +23,7 @@ theorem evsRaceB14_mem {i : Nat} {e : Ev} (h : evsRaceB14[i]? = some e) :
   have hm := List.mem_of_getElem? h
   simp only [evsRaceB14, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl <;>
+    rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
       eq_self_iff_true, true_or, or_true, false_or]
 
@@ -98,17 +98,19 @@ theorem raceB14_no_switch {i c d : Nat} : evsRaceB14[i]? ≠ some (Ev.switchDoma
     `512` words at base `0`. -/
 theorem raceB14_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsRaceB14[i]? = some (.alloc c b s g o l kd p du ly)) :
+    (hi : evsRaceB14[i]? = some (.alloc c b s g o l kd p du ly shp)) :
     i = 2 ∧ s = 512 ∧ b = 0 := by
   have hc := evsRaceB14_cases hi
   rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
     ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEv16, Ev.alloc.injEq] at hcase
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hcase
     exact ⟨rfl, rfl, rfl⟩
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
@@ -131,10 +133,12 @@ theorem raceB14_accessEv {i : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d
   have hc := evsRaceB14_cases hi
   rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
     ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEv16, reduceCtorEq] at hcase
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
@@ -161,10 +165,12 @@ theorem raceB14_dom (i : Nat) : xRaceB14.DomainAt 0 i 0 := by
   have hsp := evsRaceB14_cases hs
   rcases hsp with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
     ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
-    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [allocEv16, reduceCtorEq] at hcase
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
   · simp only [touchEvN, reduceCtorEq] at hcase
   · simp only [tickEvN, reduceCtorEq] at hcase
@@ -183,15 +189,16 @@ theorem raceB14_dom (i : Nat) : xRaceB14.DomainAt 0 i 0 := by
 
 /-- The events of context `0` in the race execution. -/
 theorem heventsRace0 : xRaceB14.EventsOf 0
-    ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+    ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
         spawnEvB11, tickEvN, touchEvN]) ++
-      (idxFrom 10 [storeEvB14C0, tickEvN, touchEvN])) := by
+      (idxFrom 12 [storeEvB14C0, tickEvN, touchEvN])) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
     have hc := evsRaceB14_cases hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨0, tickEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨1, touchEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨2, allocEv16, hi, rfl⟩)
@@ -199,9 +206,11 @@ theorem heventsRace0 : xRaceB14.EventsOf 0
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨4, touchEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨5, tickEvN, hi, rfl⟩)
     · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨6, touchEvN, hi, rfl⟩)
-    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨7, spawnEvB11, hi, rfl⟩)
-    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨8, tickEvN, hi, rfl⟩)
-    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨9, touchEvN, hi, rfl⟩)
+    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨7, tickEvN, hi, rfl⟩)
+    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨8, touchEvN, hi, rfl⟩)
+    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨9, spawnEvB11, hi, rfl⟩)
+    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨10, tickEvN, hi, rfl⟩)
+    · exact List.mem_append_left _ (mem_idxFrom.mpr ⟨11, touchEvN, hi, rfl⟩)
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨0, storeEvB14C0, hi, rfl⟩)
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨1, tickEvN, hi, rfl⟩)
     · exact List.mem_append_right _ (mem_idxFrom.mpr ⟨2, touchEvN, hi, rfl⟩)
@@ -217,31 +226,31 @@ theorem heventsRace0 : xRaceB14.EventsOf 0
   · intro p hp
     rcases List.mem_append.mp hp with hp | hp
     · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
-      have hevm : e ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+      have hevm : e ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hj
-      have hjlen : j < 10 := (List.getElem_of_getElem? hj).1
+      have hjlen : j < 12 := (List.getElem_of_getElem? hj).1
       refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-      · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+      · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [storeEvB14C0, tickEvN, touchEvN] ++
           [storeEvB14, tickEvB11, touchEvB11])[0 + j]? = some e
-        have hb1 : 0 + j < 13 := by omega
-        have hb2 : 0 + j < 10 := by omega
+        have hb1 : 0 + j < 15 := by omega
+        have hb2 : 0 + j < 12 := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_left hb2]
         simpa only [Nat.zero_add] using hj
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
-        rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+        rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
       · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hevm
-        rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+        rcases hevm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
     · obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
       have hevm : e ∈ [storeEvB14C0, tickEvN, touchEvN] := List.mem_of_getElem? hj
       refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-      · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+      · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [storeEvB14C0, tickEvN, touchEvN] ++
-          [storeEvB14, tickEvB11, touchEvB11])[10 + j]? = some e
-        have hb1 : 10 + j < 13 := by
+          [storeEvB14, tickEvB11, touchEvB11])[12 + j]? = some e
+        have hb1 : 12 + j < 15 := by
           have hjlen : j < 3 := (List.getElem_of_getElem? hj).1
           omega
-        have hb2 : 10 ≤ 10 + j := by omega
+        have hb2 : 12 ≤ 12 + j := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_right hb2]
         simpa only [List.length_append, List.length_cons, List.length_nil,
           Nat.add_sub_cancel_left] using hj
@@ -252,24 +261,24 @@ theorem heventsRace0 : xRaceB14.EventsOf 0
   · rw [List.pairwise_append]
     refine ⟨?_, ?_, ?_⟩
     · have h := pairwise_idxFrom_hb_append (pre := []) (es :=
-        [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
+        [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
           tickEvN, touchEvN]) (post := [storeEvB14C0, tickEvN, touchEvN, storeEvB14,
         tickEvB11, touchEvB11]) (dom := fun _ => 0) (dur := none)
         (fun e he => by
           simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
-          rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl)
+          rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl)
         (fun e he => by
           simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
-          rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl)
-      rw [show (([] ++ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+          rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl)
+      rw [show (([] ++ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN]) ++ ([storeEvB14C0, tickEvN, touchEvN, storeEvB14,
             tickEvB11, touchEvB11])) =
-          [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
+          [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
             tickEvN, touchEvN] ++ [storeEvB14C0, tickEvN, touchEvN, storeEvB14, tickEvB11,
             touchEvB11] from by simp only [List.append_assoc, List.nil_append]] at h
       exact h
     · have h := pairwise_idxFrom_hb_append (pre :=
-        [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
+        [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11,
           tickEvN, touchEvN]) (es := [storeEvB14C0, tickEvN, touchEvN])
         (post := [storeEvB14, tickEvB11, touchEvB11]) (dom := fun _ => 0) (dur := none)
         (fun e he => by
@@ -278,45 +287,45 @@ theorem heventsRace0 : xRaceB14.EventsOf 0
         (fun e he => by
           simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
           rcases he with rfl | rfl | rfl <;> rfl)
-      rw [show [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
-            spawnEvB11, tickEvN, touchEvN].length = 10 from rfl] at h
+      rw [show [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
+            spawnEvB11, tickEvN, touchEvN].length = 12 from rfl] at h
       exact h
     · intro p hp q hq
       obtain ⟨j, ep, hjp, rfl⟩ := mem_idxFrom.mp hp
       obtain ⟨j2, eq, hjq, rfl⟩ := mem_idxFrom.mp hq
-      have hjlen : j < 10 := (List.getElem_of_getElem? hjp).1
+      have hjlen : j < 12 := (List.getElem_of_getElem? hjp).1
       have hj2len : j2 < 3 := (List.getElem_of_getElem? hjq).1
-      have hemm : ep ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+      have hemm : ep ∈ [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN] := List.mem_of_getElem? hjp
       have hemm2 : eq ∈ [storeEvB14C0, tickEvN, touchEvN] := List.mem_of_getElem? hjq
       have hepctx : ep.ctx = 0 := by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm
-        rcases hemm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+        rcases hemm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
       have heqctx : eq.ctx = 0 := by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm2
         rcases hemm2 with rfl | rfl | rfl <;> rfl
       have hepof : ep.ofHw = false := by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm
-        rcases hemm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+        rcases hemm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
       have heqof : eq.ofHw = false := by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hemm2
         rcases hemm2 with rfl | rfl | rfl <;> rfl
       have hevp : evsRaceB14[0 + j]? = some ep := by
-        have hjlen : j < 10 := (List.getElem_of_getElem? hjp).1
-        show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+        have hjlen : j < 12 := (List.getElem_of_getElem? hjp).1
+        show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [storeEvB14C0, tickEvN, touchEvN] ++
           [storeEvB14, tickEvB11, touchEvB11])[0 + j]? = some ep
-        have hb1 : 0 + j < 13 := by omega
-        have hb2 : 0 + j < 10 := by omega
+        have hb1 : 0 + j < 15 := by omega
+        have hb2 : 0 + j < 12 := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_left hb2]
         simpa only [Nat.zero_add] using hjp
-      have hevq : evsRaceB14[10 + j2]? = some eq := by
+      have hevq : evsRaceB14[12 + j2]? = some eq := by
         have hj2len : j2 < 3 := (List.getElem_of_getElem? hjq).1
-        show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+        show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
             spawnEvB11, tickEvN, touchEvN] ++ [storeEvB14C0, tickEvN, touchEvN] ++
-          [storeEvB14, tickEvB11, touchEvB11])[10 + j2]? = some eq
-        have hb1 : 10 + j2 < 13 := by omega
-        have hb2 : 10 ≤ 10 + j2 := by omega
+          [storeEvB14, tickEvB11, touchEvB11])[12 + j2]? = some eq
+        have hb1 : 12 + j2 < 15 := by omega
+        have hb2 : 12 ≤ 12 + j2 := by omega
         rw [List.getElem?_append_left hb1, List.getElem?_append_right hb2]
         simpa only [List.length_append, List.length_cons, List.length_nil,
           Nat.add_sub_cancel_left] using hjq
@@ -324,13 +333,14 @@ theorem heventsRace0 : xRaceB14.EventsOf 0
 
 
 /-- The events of context `1` in the race execution. -/
-theorem heventsRace1 : xRaceB14.EventsOf 1 (idxFrom 13 [storeEvB14, tickEvB11, touchEvB11]) := by
+theorem heventsRace1 : xRaceB14.EventsOf 1 (idxFrom 15 [storeEvB14, tickEvB11, touchEvB11]) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
     have hc := evsRaceB14_cases hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
@@ -340,6 +350,12 @@ theorem heventsRace1 : xRaceB14.EventsOf 1 (idxFrom 13 [storeEvB14, tickEvB11, t
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [allocEv16, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
+      · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · exact False.elim ((by omega : ¬ ((0 : Nat) = 1)) hctx)
       · simp only [tickEvN, reduceCtorEq] at hcrash
@@ -377,10 +393,10 @@ theorem heventsRace1 : xRaceB14.EventsOf 1 (idxFrom 13 [storeEvB14, tickEvB11, t
     obtain ⟨j, e, hj, rfl⟩ := mem_idxFrom.mp hp
     have hevm : e ∈ [storeEvB14, tickEvB11, touchEvB11] := List.mem_of_getElem? hj
     refine ⟨?_, Or.inl ⟨?_, ?_⟩⟩
-    · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN,
+    · show ([tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
           spawnEvB11, tickEvN, touchEvN] ++ [storeEvB14C0, tickEvN, touchEvN] ++
-        [storeEvB14, tickEvB11, touchEvB11])[13 + j]? = some e
-      have hbound : 13 ≤ 13 + j := by omega
+        [storeEvB14, tickEvB11, touchEvB11])[15 + j]? = some e
+      have hbound : 15 ≤ 15 + j := by omega
       rw [List.getElem?_append_right hbound]
       simpa only [List.length_append, List.length_cons, List.length_nil,
         Nat.add_sub_cancel_left] using hj
