@@ -23,7 +23,7 @@ theorem pBig_formX_ctx {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s st) 
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -32,10 +32,11 @@ theorem pBig_formX_ctx {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s st) 
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq <;>
     first
+      | exact Or.inl (by assumption)
       | exact Or.inl rfl
       | exact Or.inr rfl
 
@@ -53,7 +54,7 @@ theorem pBig_formX_capUsed {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s 
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -62,10 +63,11 @@ theorem pBig_formX_capUsed {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s 
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq <;>
     first
+      | exact Or.inl ⟨by assumption, rfl⟩
       | exact Or.inl ⟨rfl, rfl⟩
       | exact Or.inr rfl
       | cases hu
@@ -84,7 +86,7 @@ theorem pBig_formX_capEnded {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -93,10 +95,11 @@ theorem pBig_formX_capEnded {h : Hw} {s : State} {st : Step} (hf : PBigFormX h s
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq <;>
     first
+      | exact ⟨by assumption, rfl⟩
       | exact ⟨rfl, rfl⟩
       | cases he
 
@@ -112,7 +115,7 @@ theorem pBig_formX_mark_ctx {h : Hw} {s : State} {c : Ctx} {p : Nat}
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -121,7 +124,7 @@ theorem pBig_formX_mark_ctx {h : Hw} {s : State} {c : Ctx} {p : Nat}
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq
   exact ⟨rfl, rfl⟩
@@ -138,7 +141,7 @@ theorem pBig_formX_require_ctx {h : Hw} {s : State} {c : Ctx} {p : Nat}
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -147,7 +150,7 @@ theorem pBig_formX_require_ctx {h : Hw} {s : State} {c : Ctx} {p : Nat}
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq
   exact ⟨rfl, rfl⟩
@@ -164,7 +167,7 @@ theorem pBig_formX_endCtx_ctx {h : Hw} {s : State} {c : Ctx}
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -173,7 +176,7 @@ theorem pBig_formX_endCtx_ctx {h : Hw} {s : State} {c : Ctx}
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
     cases heq
   exact rfl
@@ -234,7 +237,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     · rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
       · obtain ⟨hc1, -, -, -, -, -⟩ := pBig_access_formX hfi
         subst hc1
-        rcases hstep hj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+        rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+        · cases heq
+        · cases heq
         · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX hfj
           subst hc2
           exact hconf.2.1 (hfi.2.1.2.2.1.trans hfj.2.1.2.2.1.symm)
@@ -252,8 +257,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         | some stj =>
           rw [hrj] at hj
           simp only [Option.bind_some] at hj
-          rcases hstep hri with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
-          · cases hi
+          rcases hstep hri with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+          · cases heq
+            cases hi
           · cases hi
           · rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
             · cases hj
@@ -280,15 +286,18 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         | some stj =>
           rw [hrj] at hj
           simp only [Option.bind_some] at hj
-          rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
-          · cases hj
+          rcases hstep hrj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+          · cases heq
+            cases hj
           · cases hj
           · have hcap := pBig_formX_capEnded hfj hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
       · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX hfi
         subst hc
-        rcases hstep hj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+        rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+        · cases heq
+        · cases heq
         · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfj
           subst hc'
           rcases lt_trichotomy i j with hlt | heq | hgt
@@ -298,8 +307,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
             cases hj
           · exact hnhb2 (pBig_hb_po hgt hj hi rfl rfl rfl)
     · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
-        rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
-        · exact ⟨rfl, rfl⟩
+        rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+        · cases heq
+          exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
         · rcases hfi.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
@@ -310,7 +320,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -319,7 +329,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
             cases heq <;>
             first
@@ -331,7 +341,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         have hstep_eq : ri = .access c2 v2 e2 a2 d2 := Option.some.inj (hi.symm.trans hj)
         subst hstep_eq
         rcases hri with hrr | hrr <;> cases hrr
-      rcases hstep hj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+      rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+      · cases heq
+      · cases heq
       · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX hfj
         subst hc2
         rcases lt_trichotomy i j with hlt | heq | hgt
@@ -339,8 +351,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         · exact absurd heq hijne
         · exact hnhb2 (pBig_hb_po hgt hj hi hctxi.1.symm rfl hctxi.2)
     · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
-        rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
-        · exact ⟨rfl, rfl⟩
+        rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+        · cases heq
+          exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
         · rcases hfi.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
@@ -351,7 +364,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -360,15 +373,16 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
               | cases hwi
       have hctxj : rj.ctx = 0 ∧ rj.ofHw = false := by
-        rcases hstep hj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
-        · exact ⟨rfl, rfl⟩
+        rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+        · cases heq
+          exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
         · rcases hfj.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
@@ -379,7 +393,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -388,7 +402,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
             cases heq <;>
             first
@@ -408,8 +422,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         | some stj =>
           rw [hrj] at hj
           simp only [Option.bind_some] at hj
-          rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
-          · cases hj
+          rcases hstep hrj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+          · cases heq
+            cases hj
           · cases hj
           · have hcap := pBig_formX_capEnded hfj hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
@@ -423,14 +438,16 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         | some stj =>
           rw [hrj] at hj
           simp only [Option.bind_some] at hj
-          rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
-          · cases hj
+          rcases hstep hrj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+          · cases heq
+            cases hj
           · cases hj
           · have hcap := pBig_formX_capEnded hfj hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
-        rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
-        · exact ⟨rfl, rfl⟩
+        rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+        · cases heq
+          exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
         · rcases hfi.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
@@ -441,7 +458,7 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
     ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-    ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+    ⟨dst', cap', heq, -⟩ |
     ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
     ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
     ⟨o', heq, -⟩ | heq |
@@ -450,13 +467,15 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     heq | ⟨heq, -⟩ |
     ⟨heq, -⟩ | heq |
     ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-    heq | ⟨dd''', cap', aa', heq, -⟩ |
+    heq |
     ⟨dd''', cap', heq, -⟩ <;>
             cases heq <;>
             first
               | exact ⟨rfl, rfl⟩
               | (rcases hri with hrr | hrr <;> cases hrr)
-      rcases hstep hj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
+      rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
+      · cases heq
+      · cases heq
       · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfj
         subst hc'
         have hijne : i ≠ j := by
@@ -470,7 +489,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         · exact absurd heq hijne
         · exact hnhb2 (pBig_hb_po hgt hj hi hctxi.1.symm rfl hctxi.2)
   · intro i f c cap e hi _ hfbind _ _ hfilt
-    rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
+    rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+    · cases heq
+    · cases heq
     · have hc0 : c = 0 := pBig_formX_endCtx_ctx hfi
       subst hc0
       cases hrf : (emitted CEv.emit es)[f]? with
@@ -480,13 +501,16 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
       | some stf =>
         rw [hrf] at hfbind
         simp only [Option.bind_some] at hfbind
-        rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
-        · cases hfbind
+        rcases hstep hrf with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hff
+        · cases heq
+          cases hfbind
         · cases hfbind
         · have hcap := pBig_formX_capEnded hff hfbind
           exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
   · intro i c d' z cz e hi hz hlt _
-    rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
+    rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+    · cases heq
+    · cases heq
     · rcases pBig_switch_formX hfi with ⟨hc, -, -⟩ | ⟨hc, -, -⟩ <;> subst hc
       · rcases hstep hz with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfz
         · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfz
@@ -500,7 +524,9 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
     rcases hstep hw with ⟨d0, rd, rfl⟩ | ⟨cell0, w0, rfl⟩ | hfw
     · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX hfw
       subst hc
-      rcases hstep hz with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfz
+      rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
+      · cases heq
+      · cases heq
       · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfz
         subst hc'
         exact pBig_hb_po hlt hw hz rfl rfl rfl
@@ -523,11 +549,15 @@ theorem pBig_requiredOrdered_of_reaches {M : CodeModel} {h : Hw}
     exact hres
   intro i c p hi
   obtain ⟨j, c', hjmark, hjlt, hcrash⟩ := hrun.2.2.2.2.1 i c p hi
-  rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
+  rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
+  · cases heq
+  · cases heq
   · obtain ⟨hc, hp⟩ := pBig_formX_require_ctx hfi
     subst hc
     subst hp
-    rcases hstep hjmark with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfm
+    rcases hstep hjmark with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfm
+    · cases heq
+    · cases heq
     · obtain ⟨hc', hp'⟩ := pBig_formX_mark_ctx hfm
       subst hc'
       subst hp'

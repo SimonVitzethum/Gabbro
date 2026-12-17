@@ -29,7 +29,7 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+      ⟨dst', cap', heq, -⟩ |
       ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
       ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
       ⟨o', heq, -⟩ | heq |
@@ -38,7 +38,7 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
       heq | ⟨heq, -⟩ |
       ⟨heq, -⟩ | heq |
       ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-      heq | ⟨dd''', cap', aa', heq, -⟩ |
+      heq |
       ⟨dd''', cap', heq, -⟩ <;>
       cases heq
   | join c c' =>
@@ -51,7 +51,7 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+      ⟨dst', cap', heq, -⟩ |
       ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
       ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
       ⟨o', heq, -⟩ | heq |
@@ -60,7 +60,7 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
       heq | ⟨heq, -⟩ |
       ⟨heq, -⟩ | heq |
       ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-      heq | ⟨dd''', cap', aa', heq, -⟩ |
+      heq |
       ⟨dd''', cap', heq, -⟩ <;>
       cases heq
   | preempt c c' =>
@@ -73,7 +73,7 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
-      ⟨dst', cap', aa', heq, -⟩ | ⟨dst', cap', heq, -⟩ |
+      ⟨dst', cap', heq, -⟩ |
       ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ | ⟨key', purpose', dd'', cell'', heq, -⟩ |
       ⟨key', dest'', dcell', dcap', heq, -⟩ | ⟨aa'', bb', dd'', heq, -⟩ |
       ⟨o', heq, -⟩ | heq |
@@ -82,7 +82,7 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
       heq | ⟨heq, -⟩ |
       ⟨heq, -⟩ | heq |
       ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ |
-      heq | ⟨dd''', cap', aa', heq, -⟩ |
+      heq |
       ⟨dd''', cap', heq, -⟩ <;>
       cases heq
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
