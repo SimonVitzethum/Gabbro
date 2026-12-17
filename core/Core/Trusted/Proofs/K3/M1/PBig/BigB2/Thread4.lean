@@ -103,9 +103,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
-             rcases hnv with hnv | ⟨off, hnv, hj⟩ <;> first | omega
-               | (rcases hj with hj | ⟨r, hj⟩ <;>
-                 simp only [reduceCtorEq, Instr.jump.injEq, Instr.branch.injEq] at hj <;> omega))
+             rcases hnv with hnv | ⟨off, hnv, hj⟩; trace_state)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
