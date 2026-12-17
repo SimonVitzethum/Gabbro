@@ -194,8 +194,8 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
         simp only [h, Option.bind_some, hmem2 q hq]
   have hio : (M.simage (rText [.label 0 1, .switch n n])).io = S.genericContract.io :=
     simage_io_of_scontract (rText_scontract hprint hos hdur
-      (by rw [hrowsText]; exact List.not_mem_nil 17)
-      (by rw [hrowsText]; exact List.not_mem_nil 19))
+      (by rw [hrowsText]; intro hh; cases hh)
+      (by rw [hrowsText]; intro hh; cases hh))
   have hql : (M.simage (rText [.label 0 1, .switch n n])).decl.qlabel 0 = 1 :=
     label_simage_qlabel hprintLabel
   exact ⟨hw, hhw, hcrashes, hfaults, hcpu, hsamp, hspec, hbufLim, hdoit, hfixed,
