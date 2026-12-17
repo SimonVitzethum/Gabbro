@@ -143,13 +143,14 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
       have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
         ⟨0, dd2, fun _ => some (0, 1), shp2, ha⟩
-      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
+      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, rfl⟩, ?_⟩,
         a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
       · intro l hl1 hl2 hloses
         rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
           ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
         · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
-        · exact (hno_free l 0 ⟨b, g, true⟩ d3 hl).elim
+        · obtain ⟨shp3, hl⟩ := hl
+          exact (hno_free l 0 ⟨b, g, true⟩ d3 shp3 hl).elim
         · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
         · exact (hno_revoke l 0 ⟨b, g, true⟩ hl).elim
         · exact (hno_protect l 0 ⟨b, g, true⟩ hl).elim
@@ -170,10 +171,13 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
           omega
       · intro f hf
         rcases hf with ⟨c2, hh2, d2, he⟩ | ⟨c2, hh2, he⟩ | ⟨c2, hh2, he⟩
-        · exact (hno_free f c2 hh2 d2 he.1).elim
+        · obtain ⟨shp, heq, -, -⟩ := he
+          exact (hno_free f c2 hh2 d2 shp heq).elim
         · exact (hno_quarantine f c2 hh2 he.1).elim
         · exact (hno_revoke f c2 hh2 he.1).elim
-test
+    · rw [heq] at hi huses
+      obtain ⟨rfl, rfl⟩ := huses
+      obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, hcrash⟩ :=
         halloc_before i b g (Or.inl ⟨rf, v, dd, hi⟩)
       have hmem_a : (a2, Ev.alloc 0 b 512 g owner 0 .data 0 dd2
           (fun _ => some (0, 1)) shp2) ∈ evs0 :=
@@ -184,13 +188,14 @@ test
       have hb_ai : Hb x a2 i := hb_of_lt hmem_a hmem_i halt
       have hcreated : x.Created a2 b 512 g owner 0 .data 0 :=
         ⟨0, dd2, fun _ => some (0, 1), shp2, ha⟩
-      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), ha, rfl⟩, ?_⟩,
+      refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, rfl⟩, ?_⟩,
         a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
       · intro l hl1 hl2 hloses
         rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
           ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
         · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
-        · exact (hno_free l 0 ⟨b, g, true⟩ d3 hl).elim
+        · obtain ⟨shp3, hl⟩ := hl
+          exact (hno_free l 0 ⟨b, g, true⟩ d3 shp3 hl).elim
         · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
         · exact (hno_revoke l 0 ⟨b, g, true⟩ hl).elim
         · exact (hno_protect l 0 ⟨b, g, true⟩ hl).elim
@@ -211,7 +216,8 @@ test
           omega
       · intro f hf
         rcases hf with ⟨c2, hh2, d2, he⟩ | ⟨c2, hh2, he⟩ | ⟨c2, hh2, he⟩
-        · exact (hno_free f c2 hh2 d2 he.1).elim
+        · obtain ⟨shp, heq, -, -⟩ := he
+          exact (hno_free f c2 hh2 d2 shp heq).elim
         · exact (hno_quarantine f c2 hh2 he.1).elim
         · exact (hno_revoke f c2 hh2 he.1).elim
     · rw [heq] at huses
