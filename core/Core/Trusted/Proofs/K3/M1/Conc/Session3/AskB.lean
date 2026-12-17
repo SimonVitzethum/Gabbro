@@ -131,7 +131,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
             simp only [Option.some.injEq, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl⟩ := h2
             exact ⟨hqid0, hlabm, hpaym⟩
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
         | takeNone m q _ =>
           refine htr ?_ (hcontra ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
@@ -152,7 +152,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
             exact hmsg r hr
           · intro pp mm h
             cases h
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
       · rw [rins] at hs
         cases hs with
@@ -180,7 +180,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
                   hctlLab, joinLabel_zero_zero]
             · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
               exact hlab r
-          · show t.pc + 1 = 4
+          · show t.pc + 1 = 7
             rw [hpc]
       · rw [rins] at hs
         cases hs
@@ -225,7 +225,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
         | ask qq =>
           obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
             Or.inr (Or.inl ⟨_, rfl, rins, rfl, by
-              show t.pc + 1 = 2
+              show t.pc + 1 = 5
               rw [hpc]⟩)⟩
           refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
           · simp only [List.mem_cons] at hp
@@ -244,7 +244,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
                   hw.timingCell dm, w, false⟩)}, evs, rfl, hcont, ?_, ?_⟩
               · refine ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1, ?_⟩
                 refine Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)
-                show t.pc + 1 = 2
+                show t.pc + 1 = 5
                 rw [hpc]
               · simp only [ne_eq, Option.some_ne_none, not_false_eq_true]
             · obtain ⟨pre, t2, evs2, hdecomp, hth2, hinv2', howed2⟩ := ihD p hp hpask
@@ -260,7 +260,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
           obtain ⟨ihA, ihD⟩ := ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
               ⟨_, rfl, rins, rfl, by
-                show t.pc + 1 = 5
+                show t.pc + 1 = 8
                 rw [hpc]⟩)))))))⟩
           refine ⟨fun p hp hpask => ?_, fun p hp hpask => ?_⟩
           · simp only [List.mem_cons] at hp
