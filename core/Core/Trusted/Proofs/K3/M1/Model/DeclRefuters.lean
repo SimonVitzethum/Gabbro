@@ -129,7 +129,7 @@ theorem l_eq_of_declLines_nil {x : String} (hx : x ∈ L) (h : declLines x = [])
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [p0_declLines] at h
-    simp only [List.cons_ne_nil] at h
+    simp only [p0D, List.cons_ne_nil] at h
   · rw [declLines_p_det] at h
     simp only [List.cons_ne_nil] at h
   · rw [declLines_p_fault] at h
