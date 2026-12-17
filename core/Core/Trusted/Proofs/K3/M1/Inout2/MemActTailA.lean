@@ -93,7 +93,7 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
       (fun c hc => by simp only [upd, hc, ↓reduceIte]; exact hpcOther c hc),
       memCtlInv_next hctlAJ,
       (fun hbad => by have hcontra : base + 10 = base := hpc'.symm.trans hbad; omega),
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w,
       ?_, hpc⟩))))))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -190,7 +190,7 @@ theorem cstep_mem_act_tail {M : CodeModel} {txt : String} {base : Nat}
       ?_⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d,
       cell, w, ?_, hpc⟩)))))))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl hpc'))))))))
+        (Or.inl hpc')))))))))
     · intro c hc
       simp only [upd, hc, ↓reduceIte]
       exact hpcOther c hc
