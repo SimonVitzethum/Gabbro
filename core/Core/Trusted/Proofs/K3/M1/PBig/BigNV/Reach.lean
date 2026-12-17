@@ -313,7 +313,10 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
             (u.ctl 0).pc = pBigBase + 112 ∨ (u.ctl 0).pc = pBigBase + 129 := by
           rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
             rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-            omega
+            rw [hpcu] <;> first
+              | exact (hn22 rfl).elim
+              | exact (hn123 rfl).elim
+              | repeat (first | exact Or.inl rfl | apply Or.inr)
         obtain ⟨rb, tg, hi_eq, htg, -⟩ := hc12 hdisj
         have hdis := hc8 rb tg hi_eq
         have hregne : ((u.ctl 0).atJoin (M.code p_big)).reg rb ≠ 0 := by
@@ -329,19 +332,27 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
             omega
         have hpc' : (t.ctl 0).pc = pBigBase + n := by
           have h1 := (hb rb tg hi_eq).1 hregne
-          have hn2le : 2 ≤ n := by omega
-          rw [h1, htg, hpcu]
-          have hsub : pBigBase + (n - 2) + 2 = pBigBase + n := by omega
-          exact hsub
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            rw [h1, htg, hpcu]
         refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
         · intro hbad
-          exact absurd hbad (by omega)
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            rcases hbad with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl
         · intro hbad
-          exact absurd hbad (by omega)
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            rcases hbad with rfl | rfl
         · intro hbad
-          exact absurd hbad (by omega)
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            cases hbad
         · intro hbad
-          exact absurd hbad (by omega)
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            cases hbad
     · obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ := ih (n - 1) (by omega) (by omega) (by omega)
       obtain ⟨i, t, r, d, l', hi, hc8, hc9, hc10, hc11, -, hexec, hreach1, hinv,
         ⟨-, -, hp, hs8, hs9⟩, href⟩ :=
